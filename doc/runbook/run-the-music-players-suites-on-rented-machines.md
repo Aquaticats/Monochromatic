@@ -51,7 +51,7 @@ Some of this line is needed because the command runs as root and without a login
 
 On Beam the same line works with three changes:
 `--backend beam`,
-`--vcpus 14` (two such machines fit into the account's 30 processors),
+`--vcpus 7 --memory 16` (four such machines fit into the account's 30 processors),
 and no `sudo` and no `setpriv`,
 which a Beam container refuses.
 The tests with folders that may not be read or written then see root,
@@ -68,6 +68,9 @@ and `mvm` waits for room and says so in its output,
 where nobody looks while a run is taken for a slow one.
 `mvm --backend gcloud list` shows who holds them.
 Take the other backend instead of waiting.
+
+One name (`--name`) carries one run at a time:
+a second run with the same name ends at once and says so.
 
 ## Measured
 
@@ -86,6 +89,18 @@ on machines with 16 processors:
   the first time,
   with Clippy and the suite of `truepeak-core`:
   under 6 minutes on 14 processors.
+- Desktop on Beam on 2026-12-24,
+  with the prepared state,
+  Clippy and the suite of `truepeak-core`,
+  from the machine being ready until its state was saved:
+  2:39 minutes on 14 processors and 2:41 on 7,
+  one run each.
+  Half the machine is enough.
+  A run on 7 processors with a slow disk failed 34 tests that write to the music folder
+  and wait ten seconds for the answer;
+  the next one on the same size passed.
+- Of a run of six minutes,
+  two and a half were waiting for room on Beam.
 - The price `mvm` named was 0.144 USD per hour on Beam and 0.077 USD per hour on Google Cloud.
 
 ## The Mac and the Windows laptop

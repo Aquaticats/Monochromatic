@@ -20,6 +20,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     landing_still_stands,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_examined_outcome::{
     OutcomeOfOne,
     record_examined,
@@ -89,6 +90,7 @@ pub(super) fn retry_remembered(
     examined_this_sweep: &HashSet<PathBuf>,
     sweep: &mut LandedSweep,
 ) {
+    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
     for remembered in earlier_kept {
         if examined_this_sweep.contains(&remembered.worktree) {
             continue;
@@ -97,6 +99,13 @@ pub(super) fn retry_remembered(
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         };
+        // What: note the branch the earlier merge landed it on, for every line this sweep says about it.
+        // Why:  this sweep's merge ran in another branch, often `main`, and the work did not land there.
+        if remembered.destination != sweep.landed_branch {
+            sweep
+                .landed_earlier_on
+                .insert(one.worktree.clone(), remembered.destination.clone());
+        }
         // Another landing can write this record after the queued merge took
         // its registration list. Only a merge that saw the worktree can retry it.
         if place.current_root == Some(one.worktree.as_path())
@@ -235,6 +244,15 @@ pub(super) fn retry_remembered(
                 });
                 continue;
             }
+        }
+        // A record an earlier release wrote can name a base that was only brought into a branch made from it
+        // (issue 7271), so the direction is asked again, and such a record is dropped.
+        if !lineage.landed(
+            remembered.branch.as_str(),
+            format!("refs/heads/{}", remembered.destination).as_str(),
+        ) {
+            forget_kept(place.common_dir, remembered.worktree.as_path());
+            continue;
         }
         let examined: Examined = examine_and_remove(
             place,

@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.monochromatic.musicplayer.core.TRACK_LOAD_ERROR_ID
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -593,7 +594,9 @@ private fun feedbackMessageSurface(
                 text = message.text,
                 color = content,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = FEEDBACK_TEXT_MAX_LINES,
+                // Why a track failed is the whole point of its message, so at a large font or in a narrow window
+                // the card grows instead of ending that sentence in an ellipsis.
+                maxLines = if (message.id == TRACK_LOAD_ERROR_ID) Int.MAX_VALUE else FEEDBACK_TEXT_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
                 // What:     The message's own words report themselves, and the hop is answered from them (E3).
                 // Why:      The surface's buttons are taller than its text, so a box would answer the strip too low.

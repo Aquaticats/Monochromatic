@@ -301,7 +301,7 @@ fn a_restore_does_not_list_a_saved_track_that_lies_in_a_trash_folder() {
 }
 
 #[test]
-fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
+fn without_a_keystore_the_saved_track_is_loaded_before_the_walk_ends() {
     let root = test_root("no-keystore");
     let _a = put_track(&root, "A/1.flac");
     let saved = put_track(&root, "Z/track.flac");
@@ -316,8 +316,8 @@ fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
     assert!(controller.restore_run.is_some());
     assert_eq!(
         controller.queue.current_path(),
-        None,
-        "without the keystore the saved track waits for the full walk"
+        Some(&saved),
+        "a track named in clear waits for neither the keystore nor the walk"
     );
     wait_for_restore(&mut controller);
     assert_eq!(controller.queue.current_path(), Some(&saved));

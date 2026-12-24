@@ -239,9 +239,13 @@ fn a_row_chosen_among_a_plain_opens_batches_is_chosen_in_the_new_list() {
     put(&other.path("z.flac"));
     let drive = HungDrive::hang(&other.root);
     rig.send(Command::OpenRoot { root: other.root.clone(), select: None, play: false });
-    rig.controller.apply_folder_answer(Answer::Batch { first_index: 0, names: vec!["y.flac".to_string()] });
+    rig.controller.apply_folder_answer(Answer::Batch {
+        first_index: 0,
+        names: vec!["y.flac".to_string(), "z.flac".to_string()],
+        paths: vec![other.path("y.flac"), other.path("z.flac")],
+    });
     rig.send(Command::SelectIndex(1));
-    assert_eq!(rig.selected(), Some(rig.tree.path("a1.flac")), "the old list is not chosen in");
+    assert_eq!(rig.selected(), Some(other.path("z.flac")), "the shown row is chosen at once, not one of the old list");
     drive.release();
     rig.finish();
     assert_eq!(rig.selected(), Some(other.path("z.flac")));
@@ -258,7 +262,7 @@ fn a_question_about_a_closed_folder_asks_the_drive_nothing_more() {
     };
     let asked = Asked {
         root: tree.root.clone(),
-        question: Question::PlainOpen,
+        question: Question::PlainOpen { settled: std::sync::mpsc::channel().0 },
         tracks: Arc::default(),
         loaded: None,
         reported: Default::default(),

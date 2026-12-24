@@ -290,6 +290,8 @@ internal class BackgroundSweepRun(
         val done: MutableList<Pair<String, Long>> = ArrayList()
         /** Planned tracks that could not be decoded, with their signatures. */
         val failures: MutableList<Pair<String, Long>> = ArrayList()
+        /** Whether a track was passed over, which leaves this look unfinished. */
+        var passedOver = false
         /** Outcome tally of this run's planned tracks. */
         val tally = sweepTracksInParallel(
             items = planned,
@@ -307,6 +309,8 @@ internal class BackgroundSweepRun(
                     failures.add(track.uri to signature)
                 } else if (outcome != SweepOutcome.SKIPPED) {
                     done.add(track.uri to signature)
+                } else {
+                    passedOver = true
                 }
                 outcome
             },
@@ -333,6 +337,11 @@ internal class BackgroundSweepRun(
                 BACKGROUND_TAG,
                 "PeakSweepWorker look cut short processed=${tally.processed}/${tally.total} stopped=${stopped()}",
             )
+            return BackgroundSweepResult.SWEPT_PARTIAL
+        }
+        // A track passed over for a leaving card is still unmeasured: not noting the look makes the next run take it.
+        if (passedOver) {
+            Log.i(BACKGROUND_TAG, "PeakSweepWorker passed tracks over; the look is not noted")
             return BackgroundSweepResult.SWEPT_PARTIAL
         }
         writeSweepLook(context, folderKey, mark, trackCount = indexed.size)

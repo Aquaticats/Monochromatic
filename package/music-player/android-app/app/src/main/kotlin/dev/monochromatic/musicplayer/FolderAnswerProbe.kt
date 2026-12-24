@@ -302,13 +302,13 @@ internal fun nameOfFolderNotThere(context: Context, trackUri: String): String? {
     // ```ts
     // const tree = heldRoot(app); if (tree === null) return null;
     // ```
-    /** The chosen folder the app holds a grant on. */
-    val tree: Uri = LibraryRoot.heldRoot(context) ?: return null
+    /** The chosen folder, also when its access was taken away: a track then fails because of the folder. */
+    val tree: Uri = LibraryRoot.rememberedRoot(context) ?: return null
     // A track of the folder is a document below its tree address.
     if (!trackUri.startsWith("$tree/document/")) {
         return null
     }
-    if (probeFolder(context, tree).answer == FolderAnswer.THERE) {
+    if (LibraryRoot.heldRoot(context) != null && probeFolder(context, tree).answer == FolderAnswer.THERE) {
         return null
     }
     return SafTreeSource.treeFolderNameOf(tree)

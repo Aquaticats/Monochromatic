@@ -81,6 +81,9 @@ pub mod licenses;
 /// ```
 pub mod identity;
 
+/// Makes the player known to Windows' notifications before its first one.
+mod windows_notification_registration;
+
 /// What:
 ///      `pub mod queue;` the play-queue model module.
 /// Why:
@@ -1315,6 +1318,13 @@ pub mod scan_indicator;
 /// the analysis indicator's Pause and Resume stop and restart the sweep workers through it (D107).
 pub mod sweep_gate;
 
+/// Counts the music files open on the drive and refuses more while it is being ejected.
+pub(crate) mod files_on_the_drive;
+/// Listens for the eject of the opened folder's drive.
+pub(crate) mod drive_watch;
+/// Lets go of the drive and goes on when it is back.
+pub(crate) mod controller_drive_leaving;
+
 /// What:
 /// `pub mod what_is_heard_goes_first;` the sign that background reading steps aside for.
 /// Why:
@@ -1369,6 +1379,13 @@ pub mod unplayable_notification_logic;
 /// the report leaves the engine thread without waiting on the bus;
 /// off Linux the handle does nothing.
 pub mod unplayable_notification;
+
+/// What:
+/// `pub mod notification_permission;` watches whether the person lets the player notify them.
+/// Why:
+/// the Permissions page shows it on macOS and Windows (D152),
+/// and the analysis indicator tries again after it changed.
+pub mod notification_permission;
 
 /// What:
 /// `pub mod state_and_event_notification;` the notifications for what came about by itself (D148).

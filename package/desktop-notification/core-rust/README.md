@@ -13,12 +13,11 @@ refuses or is missing holds nobody up:
 every bus step ends within a stated time,
 and the app is warned once.
 Nothing takes the place of a notification that cannot appear.
-Linux and macOS are built.
-`Poster` and `ProgressNotification` exist on Windows too,
+Linux,
+macOS and Windows are built.
+`Poster` and `ProgressNotification` exist on each,
 with the same functions,
-and answer `NotificationError::NotBuilt`,
-so an app is written once;
-nothing is warned about.
+so an app is written once.
 
 ## Use
 
@@ -48,6 +47,16 @@ and `icon_file` where a system wants a file.
   and whether a press leaves it up.
   `on_press` is given the pressed button's key,
   on a thread of the crate's.
+- `hear_body_clicks(call)`,
+  once and before the first notification:
+  a click on any notification itself calls it,
+  never a button.
+  Linux offers it as the action `default`,
+  where the server has actions (a Plasma job view has no click);
+  macOS reports it,
+  and brings the app to the front by itself;
+  Windows reports a press on the toast's body,
+  while the program runs (not pressed on a real screen).
 - `failed(what, error)`:
   the one warning;
   `warned()` says whether it was logged.
@@ -81,6 +90,112 @@ and,
 with the feature `recording-server`,
 a private bus with a notification service that records each call,
 for an app's own tests.
+
+## Windows
+
+Toast notifications through the `windows` crate,
+for a program that was not installed as a package.
+No process is started for a notification and no window is opened.
+Everything in this section was seen in a Windows Server 2025 (build 26100) guest,
+unless it says it was not tried.
+On Windows 11 IoT Enterprise LTSC (build 26100),
+from a session over ssh,
+registering,
+posting,
+replacing,
+withdrawing,
+the progress toast and unregistering were accepted
+and the toasts were listed by Windows;
+nothing was looked at on that screen and nothing pressed.
+
+### Registration
+
+`windows::register(identity)` writes one key for the current person,
+`HKCU\Software\Classes\AppUserModelId\<windows_app_user_model_id>`,
+with `DisplayName` (`app_name`) and `IconUri` (`icon_file`,
+when there is one).
+It writes only an entry that is missing or different,
+and answers whether it wrote.
+The entry shows nowhere by itself.
+`windows::unregister(identity)` takes the app's toasts out of the notification center and deletes the key.
+What Windows keeps of the person's notification settings for the app stays.
+
+The crate never calls `register` by itself.
+The music player calls it once in a run,
+before its first notification,
+and writes its icon to `notification-icon.ico` in its own configuration folder.
+It has no setting that undoes this.
+A person takes both away with the player closed:
+
+```powershell
+# Windows PowerShell, as the person who ran the player
+Remove-Item -Path 'HKCU:\Software\Classes\AppUserModelId\Monochromatic.MusicPlayer'
+Remove-Item -Path "$env:APPDATA\monochromatic\musicplayer\config\notification-icon.ico"
+```
+
+The next run of the player that has something to say puts both back.
+
+The key alone was enough to show,
+replace,
+update and remove toasts and to hear presses while the program runs.
+No Start menu shortcut and no COM activator are made.
+A shortcut without the key was not tried,
+and counts as not registered.
+
+### What each function does
+
+- `post`:
+  a toast with a tag of its own.
+- `replace`:
+  a toast with the same tag and group,
+  which takes the old one's place;
+  with a banner again unless the urgency is low.
+- `withdraw`:
+  `ToastNotificationHistory.Remove`.
+- `Urgency::Low`:
+  no banner,
+  only the notification center.
+  `Sound::Silent`:
+  a silent audio element;
+  the guest has no sound device,
+  so no sound was heard or checked.
+- `Lifetime`:
+  nothing is set for either,
+  so Windows' own expiry applies;
+  Microsoft documents it as three days,
+  which was not tried.
+- Buttons and `on_press`:
+  `ToastNotification.Activated`,
+  from the banner and from the notification center,
+  on a thread of Windows',
+  and only while the program runs.
+  A click on the body presses no button and reaches `hear_body_clicks`.
+  Windows takes a toast down at every press;
+  one with `AfterPress::Stays` is shown again at once without a banner.
+- `permission` and `ask_permission`:
+  `ToastNotifier.Setting` (off for the app,
+  the person or by policy is `Refused`).
+  Before the app's first toast Windows has nothing to say,
+  and the answer is `NothingToAsk`.
+  Nothing is opened:
+  Windows has no prompt.
+  The switched-off cases were not tried.
+- Texts are encoded for XML,
+  characters XML forbids are left out,
+  and a toast Windows refuses as too large is posted again with its texts cut.
+- `ProgressNotification`:
+  one toast with `AdaptiveProgressBar`,
+  no banner,
+  no sound,
+  its values changed with `ToastNotifier.Update`.
+  Pause and Resume replace the toast,
+  because a button's words cannot change in place.
+  It is removed at `close`.
+  A job that failed then says why in an ordinary notification of its own.
+
+A player that ends without withdrawing leaves its toasts in the notification center.
+What a press on one does then was not tried;
+no COM activator is registered that could start the program.
 
 ### Where the code of a system goes
 
@@ -135,7 +250,7 @@ nothing was posted on a real screen yet.
   macOS is expected to take a pressed notification down (not yet seen),
   so one whose press leaves it up is delivered again,
   quietly.
-  A click on the notification itself is not reported.
+  A click on the notification itself presses no button and reaches `hear_body_clicks`.
 - Progress:
   one quiet notification titled with the job,
   its body the count,
@@ -152,45 +267,11 @@ nothing was posted on a real screen yet.
 - A call has three seconds to be answered,
   else `NoAnswer`.
 
-## How each function will be answered on Windows
-
-Nothing in this section was run.
-It rests on `doc/planning/music-player-desktop-notifications-on-macos-and-windows.md`,
-which names the sources and the trials still owed.
-
-- Identity:
-  `windows_app_user_model_id` is registered with a Start menu shortcut and a COM activator;
-  `app_name` is the shortcut's name and `icon_file` its icon.
-- `post`:
-  a toast with a tag and group.
-- `replace`:
-  a toast with the same tag and group,
-  or `ToastNotifier.Update` for data alone.
-- `withdraw`:
-  `ToastNotificationHistory.Remove`.
-- Lifetime:
-  a lasting toast stays in the action centre until removed;
-  one that goes by itself gets an expiry time.
-- Urgency and sound:
-  a silent audio element for `Sound::Silent`;
-  low urgency posts without a banner.
-- Buttons and `on_press`:
-  toast actions with `activationType="background"`,
-  answered by the COM activator.
-- Permission:
-  `ToastNotifier.Setting` for `permission()`;
-  there is no prompt,
-  so `ask_permission()` answers as `permission()` does.
-- Progress:
-  a toast with `AdaptiveProgressBar`,
-  updated with `ToastNotifier.Update`.
-
 ## Who else posts notifications here
 
 Neither was moved.
 
-- `package/wg/cli-quicker-exempt/src/desktop_notification.rs`
-  runs `busctl` from a worker thread and replaces by id.
+- `package/wg/cli-quicker-exempt/src/desktop_notification.rs` runs `busctl` from a worker thread and replaces by id.
   Its root watcher posts as the desktop user by dropping ids through `setpriv`
   (`user_client.rs`),
   which a bus connection inside the process cannot do,
@@ -210,4 +291,13 @@ Neither was moved.
 # from the repository root
 pants --no-pantsd export-codegen //package/desktop-notification/core-rust:test
 pants --no-pantsd export-codegen //package/desktop-notification/core-rust:lint.clippy
+```
+
+The tests that show real toasts are ignored in an ordinary run,
+because they write the current person's registry.
+On a disposable Windows machine with a signed-in desktop:
+
+```powershell
+# from package/desktop-notification/core-rust
+cargo test -- --include-ignored --test-threads=1
 ```

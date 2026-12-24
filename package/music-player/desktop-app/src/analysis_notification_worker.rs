@@ -82,6 +82,9 @@ pub(crate) enum Input {
         /// The signal that the listener read.
         ProgressSignal,
     ),
+    /// The notification permission differs from what it was,
+    /// so a given-up indicator is tried again.
+    TryAgain,
     /// Close the indicator and end the thread.
     Stop,
 }
@@ -177,6 +180,10 @@ impl Worker {
                 }) => self.machine.progress(now, done, total),
                 Ok(Input::Fail(message)) => self.machine.failed(message),
                 Ok(Input::Signal(signal)) => self.on_signal(now, &signal),
+                Ok(Input::TryAgain) => {
+                    self.machine.allow_again();
+                    Vec::new()
+                }
                 Err(RecvTimeoutError::Timeout) => self.machine.tick(now),
                 Ok(Input::Stop) | Err(RecvTimeoutError::Disconnected) => {
                     let closing = self.machine.stop();
@@ -236,23 +243,23 @@ impl Worker {
             if let Err(error) = outcome {
                 // A system the crate cannot notify on yet is not warned about.
                 // A missing permission is said as such: no service is missing then.
-                // This runs once, because the indicator is given up for the rest of the run.
+                // This runs once per failed try, because the indicator is then given up until the permission changes.
                 if error == NotificationError::NotBuilt {
                     tracing::debug!(error = %error, "analysis runs without a progress indicator");
                 } else if error == NotificationError::NotAskedYet {
                     tracing::warn!(
-                        "analysis progress indicator not shown: the person was not asked yet to allow notifications; analysis runs without one for the rest of this run"
+                        "analysis progress indicator not shown: the person was not asked yet to allow notifications; analysis runs without one until the notification permission changes"
                     );
                 // `matches!` asks whether the error is that case, whatever words it carries.
                 } else if matches!(error, NotificationError::Refused(_)) {
                     tracing::warn!(
                         error = %error,
-                        "analysis progress indicator not shown: notifications from the player are turned off; analysis runs without one for the rest of this run"
+                        "analysis progress indicator not shown: notifications from the player are turned off; analysis runs without one until the notification permission changes"
                     );
                 } else {
                     tracing::warn!(
                         error = %error,
-                        "analysis progress indicator unavailable (no notification service answered, or a call failed); analysis runs without one for the rest of this run"
+                        "analysis progress indicator unavailable (no notification service answered, or a call failed); analysis runs without one until the notification permission changes"
                     );
                 }
                 self.shown.forget();
@@ -273,6 +280,8 @@ impl Worker {
         &mut self,
         view: &IndicatorView,
     ) -> Result<(), NotificationError> {
+        // Windows shows nothing for a player it does not know.
+        crate::windows_notification_registration::register_before_a_notification();
         return self.shown.open(view);
     }
 

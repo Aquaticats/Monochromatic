@@ -919,7 +919,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    On KDE it is a Plasma job (`org.kde.kuiserver`) with a native Pause button;
    elsewhere it is one freedesktop notification replaced in place;
   with neither,
-  analysis runs without an indicator.
+  analysis runs without an indicator
+  until the notification permission changes.
    The logic file holds the pure rules (rate limit of two updates a second,
   skipping repeats,
   pause and dismissal),
@@ -928,6 +929,15 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and the handle runs them on its own thread so the window and the sweep workers never wait on the bus.
    Protocol facts and pitfalls:
   `doc/troubleshooting/plasma-job-view-progress-protocol.md`.
+- `src/notification_permission.rs`:
+  whether the person lets the player notify them,
+  watched on a thread of its own for the Permissions page (D152).
+  It reads at startup,
+  when the window comes to the front and when the page opens,
+  and after a change the analysis indicator is tried again.
+  On macOS a press asks a person not asked yet,
+  the only place the player asks (D151);
+  every other press opens the system's notification settings.
 - `src/unplayable_notification_logic.rs`,
   `src/unplayable_notification_history.rs`,
   `src/unplayable_notification.rs`:

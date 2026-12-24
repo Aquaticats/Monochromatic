@@ -41,6 +41,17 @@ class TransportWishTest {
     }
 
     @Test
+    fun aCallDuringALoadBehindThePlayingTrackGivesBothBack() {
+        enginePlaying = true
+        val load = PendingLoad(generation = 1, uri = "a", play = false, keepsCurrent = true)
+        opening = load
+        wish.pauseForAWhile()
+        assertFalse(enginePlaying)
+        wish.resumeAfterInterruption()
+        assertTrue("the track that was heard goes on", enginePlaying)
+    }
+
+    @Test
     fun aSecondInterruptionKeepsWhatTheFirstNoted() {
         enginePlaying = true
         wish.pauseForAWhile()

@@ -207,7 +207,7 @@ impl Controller {
                 // if (this.queue.playIndex(index) != null) { ... }
                 // ```
                 // A row among the batches of a folder still being opened is chosen once its list is installed.
-                if self.hold_selection_for_the_opening_folder(index) {
+                if self.press_walked_row(index) {
                     return;
                 }
                 let before = self.queue.current_index();

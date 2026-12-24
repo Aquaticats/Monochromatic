@@ -80,15 +80,18 @@ impl Controller {
             Some(run) => (run.early, run.selected_for_restore.clone()),
             None => return,
         };
-        if !early {
+        // A row the person pressed stands; the page was planned around the saved track.
+        if !early || self.folder_questions.pressed.is_some() {
             return;
         }
+        // The track the person moved to meanwhile is the one to keep.
+        let kept: Option<PathBuf> = self.queue.current_path().cloned().or(selected_path);
         self.queue.install(list);
         let root: PathBuf = match self.source_root.as_ref() {
             Some(root) => root.clone(),
             None => PathBuf::new(),
         };
-        let found: Option<usize> = match selected_path.as_ref() {
+        let found: Option<usize> = match kept.as_ref() {
             Some(path) => match crate::walk_order::locate(self.queue.tracks(), &root, path) {
                 Ok(index) => Some(index),
                 Err(_) => self.queue.position_of_path(path),
@@ -112,10 +115,12 @@ impl Controller {
         id: u64,
         first_index: usize,
         names: Vec<String>,
+        paths: Vec<PathBuf>,
     ) {
         if !self.restore_matches(id) {
             return;
         }
+        self.note_walked_rows(first_index, paths);
         self.emit(Update::ScanBatch {
             first_index,
             names,
@@ -187,6 +192,10 @@ impl Controller {
                 events: notice_events,
             });
         }
+        // The track the person moved to meanwhile, by a press or by Next, is the one to keep.
+        let current: Option<PathBuf> = self.queue.current_path().cloned();
+        self.folder_questions.pressed = None;
+        self.forget_walked_rows();
         self.queue.install(list);
         if run.early {
             if run.loaded {
@@ -194,7 +203,7 @@ impl Controller {
                     Some(root) => root.clone(),
                     None => PathBuf::new(),
                 };
-                let found: Option<usize> = match run.selected_for_restore.as_ref() {
+                let found: Option<usize> = match current.as_ref().or(run.selected_for_restore.as_ref()) {
                     Some(path) => match crate::walk_order::locate(self.queue.tracks(), &root, path) {
                         Ok(index) => Some(index),
                         Err(_) => self.queue.position_of_path(path),
@@ -221,7 +230,12 @@ impl Controller {
         self.finish_restore_from_full_queue(run.position, run.selected_plain);
         // A sealed track is selected when the cache has opened its name.
         if opening {
-            self.ask_for_sealed_selection(run.position, unanswered);
+            // The cache can open the name once it has the listing, which the walk's end does not wait for.
+            if self.music_folder_start.listing_settling.is_some() {
+                self.folder_questions.sealed_ask = Some((run.position, unanswered));
+            } else {
+                self.ask_for_sealed_selection(run.position, unanswered);
+            }
         }
     }
 
@@ -306,7 +320,7 @@ impl Controller {
     /// ```ts
     /// askForSealedSelection(position: number, unanswered: string[]): void
     /// ```
-    fn ask_for_sealed_selection(&mut self, position: f64, unanswered: std::collections::HashSet<PathBuf>) {
+    pub(crate) fn ask_for_sealed_selection(&mut self, position: f64, unanswered: std::collections::HashSet<PathBuf>) {
         let stored = crate::session::Session::load();
         // `let ... else` leaves when the session holds no sealed name.
         let Some(sealed_hex) = stored.selected_sealed.as_ref() else {

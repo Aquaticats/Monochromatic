@@ -113,6 +113,7 @@ impl Controller {
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;
         self.music_folder_start.wake_feed = None;
+        self.music_folder_start.listing_settling = None;
         self.music_folder_start.first_restore = None;
         self.music_folder_start.place_awaiting_the_walk = None;
         self.music_folder_start.flush_wanted = false;
@@ -283,6 +284,12 @@ impl Controller {
             }
             return;
         };
+        // The person pressed eject and the write lost the race against it:
+        // the folder refuses nothing, the records are kept and nothing is told.
+        if self.an_eject_was_announced() {
+            tracing::info!("a write did not reach the ejected drive; it is kept");
+            return;
+        }
         self.music_folder_start.folder_writable = Some(false);
         // Before anything is put into the private cache below: a sleeping one takes nothing.
         self.wake_private_cache();

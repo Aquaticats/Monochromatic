@@ -264,7 +264,8 @@ fun trackLoadFailureMessage(
                 "The folder “$folderNotThere” couldn't be read."
             }
         LoadFailure.TIMED_OUT ->
-            "Could not play ${shortName(fileName)}.\nThe music library did not answer in time. Try again in a moment."
+            // Proposed words, short enough for two lines at the ordinary font.
+            "Could not play ${shortName(fileName)}.\nThe music library did not answer."
         LoadFailure.NO_OUTPUT, LoadFailure.OUTPUT_LOST ->
             "Could not play ${shortName(fileName)}.\nThe sound output could not be opened. Press Play to try again."
     },

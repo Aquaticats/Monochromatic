@@ -10,6 +10,7 @@ import android.database.Cursor
 import android.database.CursorWrapper
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
@@ -40,6 +41,9 @@ internal sealed interface FolderAnswer {
 
     /** Answers no cursor, as a vanished folder or a failed provider does. */
     data object NoCursor : FolderAnswer
+
+    /** Rows the provider says are not all of them: more is loading, or listing failed. */
+    data class InPart(val rows: List<Map<String, Any?>>, val failed: Boolean) : FolderAnswer
 
     /** Throws this failure, as a revoked grant or an unavailable card does. */
     data class Fails(val failure: Exception) : FolderAnswer
@@ -93,6 +97,15 @@ internal class WalkDocumentsProvider : ContentProvider() {
         return when (val answer = answers[folderId] ?: FolderAnswer.Rows(emptyList())) {
             is FolderAnswer.Rows -> rowsCursor(columns = columns, rows = answer.rows)
             FolderAnswer.NoCursor -> null
+            is FolderAnswer.InPart -> rowsCursor(columns = columns, rows = answer.rows).also { cursor ->
+                (cursor as MatrixCursor).extras = Bundle().apply {
+                    if (answer.failed) {
+                        putString(DocumentsContract.EXTRA_ERROR, "invented failure")
+                    } else {
+                        putBoolean(DocumentsContract.EXTRA_LOADING, true)
+                    }
+                }
+            }
             is FolderAnswer.Fails -> throw answer.failure
             is FolderAnswer.StopsAfter -> StoppingCursor(
                 cursor = rowsCursor(columns = columns, rows = answer.rows),
@@ -183,6 +196,17 @@ class SafTreeSourceWalkTest {
             assertEquals(listOf(treeUri.toString() to result), handed)
         } finally {
             ChosenFolderWalks.receiver = earlier
+        }
+    }
+
+    /** Rows a provider hands out while saying they are not all of them never make a whole walk. */
+    @Test(timeout = 30_000L)
+    fun aListingTheProviderCallsPartialIsNotWhole() {
+        for (failed in listOf(false, true)) {
+            provider.answers = mapOf("primary:Music" to FolderAnswer.InPart(emptyList(), failed))
+            /** Result of the walk. */
+            val result = walk()
+            assertFalse("failed=$failed", result.complete)
         }
     }
 

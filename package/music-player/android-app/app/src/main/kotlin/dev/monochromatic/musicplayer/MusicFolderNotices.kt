@@ -238,6 +238,8 @@ internal class MusicFolderNotices(
             // On the notification thread, so it cannot overtake a post that is still to be remembered.
             ReadOnlyFolderNotificationWorker.submit {
                 SessionStore.clearReadOnlyFolderNoticeSituation(context, readOnlyFolderFingerprint(folder))
+                // The state the message told of has ended, so the message leaves the shade.
+                withdrawReadOnlyFolderNotifications(context, folder, MEDIA_LIBRARY_IDENTITY)
             }
         }
     }

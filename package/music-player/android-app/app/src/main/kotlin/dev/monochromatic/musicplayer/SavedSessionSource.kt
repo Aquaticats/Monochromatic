@@ -28,15 +28,6 @@ import android.content.Context
 // ```
 import dev.monochromatic.musicplayer.core.FolderPlace
 
-// What:     A deferred value that is already complete when made with one.
-// Why:      A chosen folder whose grant is gone answers "no place" at once.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const answer = Promise.resolve(null);
-// ```
-import kotlinx.coroutines.CompletableDeferred
-
 // What:     The thread pools coroutines run on.
 // Why:      The grant list is read off the main thread.
 //
@@ -117,15 +108,17 @@ class ContextSavedSessionSource(private val context: Context) : SavedSessionSour
         val folder: String = LibraryRoot.rememberedRoot(context)?.toString().orEmpty()
         /** Whether the grant for it is still held. */
         val held: Boolean = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(context) } != null
+        // What:     `if (!held) return ...` resumes nothing from a folder the app may not read.
+        // Why:      Its file could only fail to open, which would read as a fault of the file. The stored
+        //           selection is kept for the folder's return.
+        if (!held) {
+            return RestoreOutcome(session = null, keepStoredSelection = true)
+        }
         return chooseRestore(
             question = FolderPlaceQuestion(
                 folder = folder,
                 read = read,
-                answer = if (held) {
-                    MusicFolderProcessOwner.lastPlaceOf(context, folder)
-                } else {
-                    CompletableDeferred<FolderPlace?>(null)
-                },
+                answer = MusicFolderProcessOwner.lastPlaceOf(context, folder),
                 openNow = ::openNow,
                 awaitOpen = ::openAwaitingUnlock,
             ),

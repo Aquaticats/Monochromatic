@@ -138,6 +138,15 @@ draws what stands where the tracks would be:
   nothing for half a second,
   then `Loading your library…`.
 
+A chosen folder whose access was taken away in Android's settings stays chosen:
+the player says it may no longer read the folder,
+with words that are still proposed,
+and concludes nothing about its files.
+The library closes without telling of a removed track,
+the session is not saved over,
+and opening the folder again brings the list,
+the levels and the place back.
+
 While no folder is open and there is no track,
 the narrow bar holds neither a word nor a caret,
 only their room,
@@ -159,6 +168,48 @@ and in tabletop posture,
 words and buttons scroll together.
 A screen reader hears headline and sentence as one element,
 once per message.
+
+## A card or drive that is taken out
+
+Android's volume service ends any process that still holds a file open on a volume it is taking away,
+and about two thirds of a second lie between its announcement and that.
+
+- **The announcement** is heard from the media broadcasts and `StorageManager`'s volume callback,
+  whichever comes first,
+  on a thread of its own and with the app in the background too
+  ([`LeavingVolumeWatch.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LeavingVolumeWatch.kt)).
+- **Every file of the app on that volume is let go of**,
+  whoever opened it:
+  each open file's number is pointed at a stand-in that can be neither read nor written
+  ([`files_on_a_leaving_volume.rs`](rust/src/files_on_a_leaving_volume.rs)),
+  at once and again within half a second.
+  A card is matched under `/storage` and under `/mnt`,
+  since Android lists a file of the app under either.
+- **Less is open in the first place:**
+  the playing track is read ahead into memory and closed once it is there whole,
+  through [`package/file-read-ahead`](../../file-read-ahead/core-rust/README.md),
+  and so is a track of a chosen folder being measured,
+  where the memory limit for track levels leaves room
+  ([`read_ahead.rs`](rust/src/read_ahead.rs)).
+- **What is heard:**
+  a track that is whole in memory goes on to its end.
+  Any other pauses at the last sound heard and keeps its place,
+  with no message:
+  the folder shows as not there.
+  Pressing Play then says the folder could not be read.
+- **When the card is back**,
+  the provider is asked until it answers,
+  with growing waits of about twelve seconds in all;
+  the track is loaded again at its place,
+  paused,
+  and pressing Play asks again should the provider have stayed silent.
+  Facts that could not be written are written,
+  and tracks passed over are measured.
+- **An eject that does not happen**
+  (the volume is still mounted a few seconds later)
+  opens the track again and goes on playing if it was playing.
+- **A track still opening** when the card leaves fails as the folder's,
+  and the track that was playing keeps its place.
 
 ## Trash is never listed
 
@@ -1618,6 +1669,12 @@ The two keystore notices are the exception to the two-line limit:
 they wrap to as many lines as their wording needs at the width the overlay has,
 without an ellipsis,
 so their whole text shows at every width.
+The message about a track that could not be played has no line cap either:
+two lines at the ordinary font,
+and whole at the largest one.
+Where the room above the deck is lower than the messages,
+they come down over the deck by what is missing
+(`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
 the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
@@ -1985,6 +2042,44 @@ A saved selection that is locked waits off the main thread as described under
 The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
 nothing here was measured on a device,
 and the one device log quoted is that run's.
+
+## A track takes over only when it can start
+
+While a track is loaded,
+asking for another one (a row tap,
+Next,
+Previous,
+the end of a track,
+a headset key)
+leaves the loaded one playing,
+shown,
+saved and given to the media session,
+with its own time,
+until the new file has opened and its header reads as audio.
+Once the open has lasted as long as the loading notice waits (`LOADING_NOTICE_DELAY_MS`),
+the asked row shows a small circle over its end inset,
+which moves nothing,
+and tells a screen reader `Opening` (proposed wording).
+Another request takes the place of the one under way,
+and a tap on the shown row drops it.
+Play,
+pause and seek act on the track that is heard;
+play and pause also reach the one on its way.
+A track that never opens leaves all of that as it was:
+a tapped one is reported by the message,
+and one the player moved to by itself is passed over as before.
+With no track loaded,
+the asked one is shown at once,
+at its start.
+
+The engine holds the open (`PlayerController`,
+`RustEngine.loadBehindCurrent`,
+`OpeningBehind.kt`),
+looks at the header on the thread that opens files (`rust/src/opening_probe.rs`),
+and tells the controller once the worker has taken the load.
+A worker that does not take it within the load's time limit (`TakeOverWatch.kt`) makes the open a failed one.
+The worker has closed the old output by then,
+so the old track is shown paused at its second and opened again behind the stuck load.
 
 ## Tapping a track row (D124)
 

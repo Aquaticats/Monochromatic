@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! mountProcOfThisPidNamespace(); const writer = ATaskOfANumber.start(3000000); read(`/proc/3000000/status`); await once(process.stdin, 'end'); writer.end();
+//! mountProcOfThisPidNamespace(); const number = Number(process.env.DISPOSABLE_TEST_FOLDERS_WRITER_NUMBER); const writer = ATaskOfANumber.start(number); read(`/proc/${number}/status`); await once(process.stdin, 'end'); writer.end();
 //! ```
 
 /// The number this half asks for,
@@ -25,7 +25,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { THE_INNER_HALF_S_REPORT, THE_NUMBER_THE_WRITER_IS_GIVEN } from './a_writer_a_nested_namespace_gives_its_number';
+/// // import { THE_INNER_HALF_S_REPORT, THE_NUMBER_VARIABLE } from './a_writer_a_nested_namespace_gives_its_number';
 /// ```
 /// The task of a number the kernel is asked for,
 /// and the one way a control mounts the procfs of the namespace it made.

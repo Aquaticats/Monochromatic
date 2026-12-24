@@ -18,6 +18,8 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import type { Context } from "android/content";
 // ```
+import dev.monochromatic.musicplayer.core.FocusRingPlacement
+import androidx.compose.ui.graphics.RectangleShape
 import android.content.Context
 
 // What:     `import android.util.Log` writes the route and template decisions to the log.
@@ -143,6 +145,7 @@ import dev.monochromatic.musicplayer.core.railFor
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -2038,6 +2041,9 @@ fun playerHost(
                 rootFocused = focusState.isFocused
                 hostHasFocus = focusState.hasFocus
             }
+            // The playback area is a focus stop of its own (its keys work while it holds focus), so it shows that:
+            // the ring runs inside the window's edge, where nothing clips it (D117, D120).
+            .keyboardFocusRing(visible = rootFocused, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
@@ -2076,10 +2082,20 @@ fun playerHost(
                         } else {
                             null
                         }
+                        /** Row whose open has lasted long enough to be worth showing, so a quick one shows nothing. */
+                        var waitedFor: Int? by remember { mutableStateOf<Int?>(null) }
+                        LaunchedEffect(state.openingIndex) {
+                            waitedFor = null
+                            /** Row asked for, or none. */
+                            val asked: Int = state.openingIndex ?: return@LaunchedEffect
+                            delay(LOADING_NOTICE_DELAY_MS)
+                            waitedFor = asked
+                        }
                         CompositionLocalProvider(
                             LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
                             LocalTrackRowLines provides rowLines,
                             LocalPlayingIndex provides state.currentIndex,
+                            LocalOpeningIndex provides waitedFor?.takeIf { row -> row == state.openingIndex },
                             LocalFirstVisibleTrack provides firstVisibleTrack,
                             LocalVisibleTrackCount provides visibleTrackCount,
                             LocalVisibleTrackIndices provides visibleTrackIndices,

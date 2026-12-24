@@ -10,9 +10,6 @@ import {
   type Action,
   chordKeys,
   focusIs,
-  pauseFor,
-  repeatAction,
-  sequenceOf,
   tapKey,
 } from './actions.ts';
 import {
@@ -22,6 +19,7 @@ import {
 import { expect, } from './errors.ts';
 import { pathExists, } from './files.ts';
 import { WIDE_WINDOW, } from './layout.ts';
+import { moveToSettingsRow, } from './settings-row.ts';
 import { pollUntil, } from './poll.ts';
 import {
   press,
@@ -57,12 +55,6 @@ const EXIT_LOOK_PAUSE_MS = 200;
  writes no state line, so it is waited out instead of waited for.
  */
 export const MOVE_SETTLE_MS = 250;
-
-/**
- How many Down presses lead from the first template row of the Settings list to the Text size row: past the other
- template row, the Auto-play switch and the Invert theme switch.
- */
-const DOWNS_TO_TEXT_SIZE = 4;
 
 /**
  How many Tab presses may be needed to reach a number or the Reset row on the Text size page.
@@ -155,36 +147,6 @@ export async function quitApp(session: Session,): Promise<void> {
 }
 
 /**
- Builds the action that taps a navigation key of the Settings list and gives the app a moment to move the keyboard
- position, which writes no state line.
-
- @param key - key name
-
- @returns the action
-
- @example
- ```ts
- await tapAndSettle('down',)(session,);
- ```
- */
-export function tapAndSettle(key: string,): Action {
-  return sequenceOf([
-    tapKey(key,),
-    pauseFor(MOVE_SETTLE_MS,),
-  ],);
-}
-
-/**
- Moves the keyboard to the first row of the Settings list.
- */
-export const MOVE_TO_FIRST_ROW: Action = tapAndSettle('home',);
-
-/**
- Moves the keyboard down by one row without changing a size.
- */
-export const MOVE_DOWN_ONE_ROW: Action = tapAndSettle('down',);
-
-/**
  Condition: the Text size page shows with its first number focused.
 
  @param state - a state of the app
@@ -226,11 +188,10 @@ export async function openSettingsOnTextSizePage(session: Session,): Promise<voi
     what: 'Settings',
   },);
   await wait(MOVE_SETTLE_MS,);
-  await MOVE_TO_FIRST_ROW(session,);
-  await repeatAction({
-    action: MOVE_DOWN_ONE_ROW,
-    times: DOWNS_TO_TEXT_SIZE,
-  },)(session,);
+  await moveToSettingsRow({
+    session,
+    row: 'text-size',
+  },);
   await press({
     session,
     act: tapKey('enter',),

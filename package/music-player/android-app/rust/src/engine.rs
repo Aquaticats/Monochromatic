@@ -450,6 +450,11 @@ pub(crate) struct Control {
     /// loadsRequested: SharedU64;
     /// ```
     pub(crate) loads_requested: AtomicU64,
+    /// How many loads the worker has finished with,
+    /// started or failed.
+    /// From then the published position and length are that load's,
+    /// not those of the track before it.
+    pub(crate) handled_load: AtomicU64,
     /// Whether the latest attempt to open the output again was refused,
     /// so nothing can sound whatever the play wish says.
     pub(crate) output_refused: AtomicBool,
@@ -614,6 +619,7 @@ impl Control {
             // loadsRequested: makeSharedU64(0),
             // ```
             loads_requested: AtomicU64::new(0),
+            handled_load: AtomicU64::new(0),
             output_refused: AtomicBool::new(false),
             output_failures: AtomicU64::new(0),
             output_failure_asked: AtomicBool::new(false),
@@ -715,7 +721,7 @@ pub(crate) enum Command {
         /// ```ts
         /// // the `file: FileHandle` payload of { kind: "load" }
         /// ```
-        std::fs::File,
+        Box<dyn symphonia::core::io::MediaSource>,
         /// What:
         ///      Second field `.1` of the `Load` variant:
         ///  an `f32` starting gain (32-bit float;
@@ -826,6 +832,13 @@ pub(crate) enum Command {
 /// }
 /// ```
 pub struct Engine {
+    /// Where the loaded track's file lay when it was handed over,
+    /// or nothing before the first load.
+    /// `Option<PathBuf>` is `string | null` for a path.
+    source_path: Option<std::path::PathBuf>,
+    /// The loaded track as it is being read into memory,
+    /// to ask whether it is there whole.
+    held: Option<monochromatic_file_read_ahead::HeldFile>,
     /// What:
     ///      `tx: Sender<Command>`.
     ///  The SEND end of the command channel.
@@ -1025,6 +1038,8 @@ impl Engine {
         // return new Engine(tx, /* worker */ worker, control, /* playIntent */ false);
         // ```
         return Ok(Engine {
+            source_path: None,
+            held: None,
             tx,
             worker: Some(worker),
             control,
@@ -1103,6 +1118,8 @@ impl Engine {
         // ```ts
         // this.playIntent = play;
         // ```
+        // Noted here, while the file is certainly open, for the day its card leaves.
+        self.source_path = crate::files_on_a_leaving_volume::target_of(std::os::fd::AsRawFd::as_raw_fd(&file));
         self.play_intent = play;
         // What:     `.fetch_add(1, Ordering::Release)` adds one to the shared counter as one step.
         //           `.store(play, Ordering::Release)` then writes whether to play.
@@ -1136,8 +1153,11 @@ impl Engine {
         //   throw new PlayerError.Unsupported("engine worker gone");
         // }
         // ```
+        // Read ahead from here on: a file that is in memory whole is closed.
+        let (held, source) = crate::read_ahead::hold(file, crate::read_ahead::room_bytes());
+        self.held = Some(held);
         self.tx
-            .send(Command::Load(file, starting_gain))
+            .send(Command::Load(Box::new(source), starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
         // What:     `Ok(())`. `Ok(...)` wraps the success channel of `Result`, and `()` is
         //           the unit value ("nothing"). No trailing `;`, so this is the tail
@@ -1149,6 +1169,28 @@ impl Engine {
         // return; // success, no value
         // ```
         return Ok(());
+    }
+
+    /// Whether the loaded track still reads from a file under `folder`,
+    /// a volume's mount folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// needsFilesUnder(folder: string): boolean
+    /// ```
+    pub fn needs_files_under(
+        &self,
+        folder: &std::path::Path,
+    ) -> bool {
+        // `as_deref` lends the path out of the option; `is_some_and` asks only when there is one.
+        // A track that is in memory whole needs no file any more.
+        if self.held.as_ref().is_some_and(monochromatic_file_read_ahead::HeldFile::is_whole) {
+            return false;
+        }
+        return self
+            .source_path
+            .as_deref()
+            .is_some_and(|path| return crate::files_on_a_leaving_volume::is_on_volume(path, folder));
     }
 
     /// What:
@@ -1484,6 +1526,13 @@ impl Engine {
         // return Atomics.load(this.control.ended, 0);
         // ```
         return self.control.ended.load(Ordering::Acquire);
+    }
+
+    /// What:
+    ///      `pub fn handled_load(&self) -> u64`,
+    ///      the number of the last load the worker finished with.
+    pub fn handled_load(&self) -> u64 {
+        return self.control.handled_load.load(Ordering::Acquire);
     }
 
     /// What:

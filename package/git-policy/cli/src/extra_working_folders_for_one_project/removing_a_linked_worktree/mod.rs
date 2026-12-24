@@ -208,6 +208,11 @@
 //! - `worktree_removal_held_worktrees.rs`:
 //!   whether a worktree whose removal found its clone held still has a running holder,
 //!   and the retry a command starts once every recorded holder is gone.
+//! - `worktree_branch_reflog.rs`:
+//!   the commits a branch's own reflog says it was made from and moved between.
+//! - `worktree_branch_which_was_made_from_which.rs`:
+//!   whether a branch a merge brought in was brought to its own base,
+//!   or whether the branch that moved only took its base's newer state.
 //! - `worktree_branch_tips_merged_into_a_destination.rs`:
 //!   the current destination and exact tip for each queued landing.
 //! - `worktree_landed_kept_retry.rs`:
@@ -230,6 +235,15 @@
 //! - `worktree_removal_finishes_an_interrupted_destroy.rs`:
 //!   the finish of a removal a command killed once its destroy happened,
 //!   and the words for what a person still has to do.
+//! - `worktree_removal_what_stood_when_it_was_allowed.rs`:
+//!   the list of what stood in a folder when its removal was allowed,
+//!   and the first entry that is newer.
+//! - `worktree_removal_finishes_what_git_left.rs`:
+//!   the finish of a removal Git carried out part way,
+//!   from the record written before Git runs.
+//! - `worktree_removal_finishes_a_removal_cut_short.rs`:
+//!   the finish of a removal a kill cut short,
+//!   queued by a command and made by the commit service.
 //! - `worktree_removal_goes_around_a_foreign_volume.rs`:
 //!   the removal that goes around a subvolume or a mount point it did not make,
 //!   and the words it says about what it left.
@@ -521,6 +535,19 @@ pub mod worktree_removal_rescue_removal_state;
 /// The finish of a removal whose destroy happened and whose registration did not go.
 pub mod worktree_removal_interrupted_destroy;
 
+/// The finish of a removal Git carried out part way:
+/// the record written before Git runs,
+/// and the deletion of what Git left once the registration is gone.
+pub(crate) mod worktree_removal_finishes_what_git_left;
+
+/// The list of what stood in a folder when its removal was allowed,
+/// and whether anything there is newer.
+pub(crate) mod worktree_removal_what_stood_when_it_was_allowed;
+
+/// The finish of a removal a kill cut short,
+/// queued by a command and made by the commit service.
+pub(crate) mod worktree_removal_finishes_a_removal_cut_short;
+
 /// The finish of a removal a command killed once its destroy happened,
 /// and the words for what a person still has to do.
 pub mod worktree_removal_finishes_an_interrupted_destroy;
@@ -641,6 +668,13 @@ pub(crate) mod worktree_removal_leftover_folder;
 /// Whether a held worktree's recorded holders still run,
 /// and the retry a command starts once they are gone.
 pub(crate) mod worktree_removal_held_worktrees;
+
+/// The commits a branch's own reflog says it was made from and moved between.
+pub mod worktree_branch_reflog;
+
+/// Which of two branches was made from the other,
+/// and so whether a merge between them landed work.
+pub(crate) mod worktree_branch_which_was_made_from_which;
 
 /// Branch tips still present in the original merge destination.
 pub(crate) mod worktree_branch_tips_merged_into_a_destination;

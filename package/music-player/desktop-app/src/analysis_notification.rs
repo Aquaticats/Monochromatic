@@ -22,14 +22,12 @@
 //! - If neither answers,
 //!   one warning is logged,
 //!   the analysis runs without an indicator,
-//!   and the bus is not tried again for the rest of the run.
+//!   and it is not tried again until the notification permission changes.
 //!
 //! Pause requests from the indicator are passed to `NotifierConfig::on_pause` on the notifier thread;
 //! the callback must return quickly (set a flag and unpark a worker,
 //! for example).
-//! The handle is the same on every system:
-//! on macOS and Windows the notification crate answers that it cannot post yet,
-//! and the analysis runs without an indicator.
+//! The handle is the same on every system.
 
 /// Imports the channel module whose `channel` function creates the worker's input queue,
 /// and the sender that the handle posts through.
@@ -222,6 +220,15 @@ impl AnalysisNotifier {
     }
 
     /// What:
+    /// `try_again` lets an indicator that was given up open at the next report.
+    /// Why:
+    /// the notification permission changed,
+    /// and only that makes another try worth its while.
+    pub fn try_again(&self) {
+        self.post(Input::TryAgain);
+    }
+
+    /// What:
     /// `shutdown` closes the indicator,
     /// stops the thread and waits for it.
     /// Why:
@@ -250,3 +257,8 @@ impl AnalysisNotifier {
         }
     }
 }
+
+/// Tests of the notifier thread against a private bus.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "analysis_notification_tests.rs"]
+mod tests;

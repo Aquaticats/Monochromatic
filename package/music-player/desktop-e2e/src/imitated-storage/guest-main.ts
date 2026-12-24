@@ -25,11 +25,11 @@ import {
   opensOfFilesEndingIn,
   pathExists,
   SLEEP_AFTER_MS,
-  STORAGES,
   waitedOn,
 } from '@monochromatic-dev/imitated-storage-core/ts';
 
 import { saysTrackWasMeasured, } from './app-log-lines.ts';
+import { timelineOfClick, } from './click-timeline.ts';
 import {
   clickToSound,
   countsOf,
@@ -48,6 +48,10 @@ import {
   SWEEP_STARTED,
 } from './newest-sweep-has-ended.ts';
 import { probeWhileMeasuring, } from './probe-while-measuring.ts';
+import {
+  remountReadOnly,
+  storageAsked,
+} from './read-only-mount.ts';
 
 /**
  Programs the storages run, as the setup script leaves them in the guest.
@@ -119,11 +123,12 @@ const MEDIAN_AT = 20;
  */
 async function main(name: string,): Promise<Record<string, unknown>> {
   /**
-   The storage asked for.
+   The storage asked for, and whether its folder is to be read-only.
    */
-  const storage = STORAGES[name];
-  if (storage === undefined)
-    throw new Error(`no storage named ${name}`,);
+  const {
+    storage,
+    readOnly,
+  } = storageAsked(name,);
   if (!(await pathExists(LIBRARY,)))
     await writeLibrary({
       root: LIBRARY,
@@ -138,6 +143,8 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     library: LIBRARY,
     programs: GUEST_PROGRAMS,
   },);
+  if (readOnly)
+    remountReadOnly();
   mounted.dropCaches();
   /**
    Loopback bytes before the first start.
@@ -237,7 +244,8 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     mounted,
     name: `${name}-second`,
   },);
-  await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + ASLEEP_MARGIN_MS : SETTLE_MS,);
+  // Over a folder that cannot be written the click comes while the walk may still go on.
+  await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + ASLEEP_MARGIN_MS : (readOnly ? AIM_MS : SETTLE_MS),);
   mounted.dropCaches();
   /**
    Click with whatever measuring is left.
@@ -318,8 +326,25 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   ),) as unknown : null;
   await mounted.unmount();
 
+  /**
+   What happened between each click and its sound.
+   */
+  const clickTimelines = {
+    whileMeasuring: await timelineOfClick({
+      app: first.app,
+      tracePath: first.trace,
+      click,
+    },),
+    afterRestart: await timelineOfClick({
+      app: second.app,
+      tracePath: second.trace,
+      click: quietClick,
+    },),
+  };
+
   return {
     storage: name,
+    clickTimelines,
     coldListMs: first.listMs,
     secondColdListMs: second.listMs,
     warmListMs: third.listMs,

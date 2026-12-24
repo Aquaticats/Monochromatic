@@ -351,7 +351,7 @@ impl Controller {
                 versions,
             } => {
                 // Files that could not be read because their folder left are not broken.
-                if self.music_folder_start.folder_gone {
+                if self.music_folder_start.folder_gone || self.a_drive_is_leaving() {
                     return;
                 }
                 if generation != self.analysis_generation {

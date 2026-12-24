@@ -65,6 +65,7 @@ const BASE_FIELDS = {
   search_ring: null,
   seq: 1,
   settings_selected: 0,
+  settings_row: '',
   memory_limit_mb: null,
   text_size_folder_name_px: 14,
   text_size_group_heading_px: 20,

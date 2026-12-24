@@ -825,6 +825,22 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
     return open_media_source(Box::new(file), Hint::new());
 }
 
+/// The same for a track that is being measured:
+/// it is read into memory where the memory limit allows it,
+/// so its file is closed before a card can leave with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openBorrowedFdForMeasuring(fd: number): Source
+/// ```
+pub fn open_borrowed_fd_for_measuring(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
+    // SAFETY: as in `open_borrowed_fd`: the caller's descriptor is open for this whole call and is only borrowed.
+    let borrowed = unsafe { BorrowedFd::borrow_raw(fd) };
+    // `?` hands a failed copy to the caller.
+    let file = File::from(borrowed.try_clone_to_owned()?);
+    return open_media_source(crate::read_ahead::for_measuring(file), Hint::new());
+}
+
 /// What:
 ///      `struct SymphoniaSource { ... }`.
 ///  A record holding the live decode state for a non-Opus track.

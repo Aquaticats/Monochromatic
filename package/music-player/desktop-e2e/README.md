@@ -52,6 +52,7 @@ it refuses to start while another run of this suite is active.
    a systemd user session with `systemd-run` and `systemctl`,
    `pgrep`,
    ImageMagick (`magick`),
+   Tesseract (`tesseract`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
   installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
@@ -167,6 +168,7 @@ and the run goes on with the next session instead of ending without a report.
 # package/music-player/desktop-e2e
 pants --no-pantsd export-codegen //package/music-player/desktop-e2e:run.imitated-storage   # every storage
 node src/imitated-storage/cli.ts control hard-disk   # some storages
+node src/imitated-storage/cli.ts nfs-wifi-read-only   # a network folder mounted read-only
 ```
 
 `guest-scale.ts` counts the file system calls of a start with a million empty files in 100,000 folders.
@@ -191,6 +193,13 @@ so no render node is needed.
 Results go to `E2E_OUT`,
 default `target/imitated-storage` in the app directory,
 one JSON file for each storage.
+The command refuses a release build of the app that is older than a source Cargo lists for it,
+or that was made at another path,
+as a copy in a new worktree is (`src/imitated-storage/current-build.ts`):
+build the app in the same checkout first.
+Each result also holds,
+for both clicks,
+the lines of the app's log and of its trace from the click to the sound (`clickTimelines`).
 No figure is judged:
 no owner's decision or earlier measurement gives a limit.
 The host is not slowed,
@@ -373,6 +382,13 @@ nothing repeats a storage to show their spread.
   `menu_y`,
   `menu_width`,
   `menu_height`).
+- `src/merged-session.ts` and its `merged-*.ts` modules check the Permissions page,
+  a message drawn whole in the window,
+  a folder renamed away and back,
+  and the last track and place after a quit and a start.
+  The message is read off the screenshot with Tesseract (`tesseract`,
+  with its English data).
+- `src/settings-row.ts` moves to a Settings row by the name the app reports for it.
 - `src/music-folder-cache-session.ts` and its step modules
    (`music-folder-cache-step-*.ts`,
    `music-folder-cache-probes*.ts`,

@@ -169,3 +169,33 @@ fn an_output_that_stays_away_is_told_and_a_play_tries_it_without_waiting() {
     // Well under the longest wait of 5 s, which the output would otherwise have sat out.
     assert!(asked.elapsed() < Duration::from_millis(2500), "waited {:?}", asked.elapsed());
 }
+
+// A track that fits in memory lets its file go: a card may leave, and the track plays on to its end. Until then,
+// and only for a folder its file lies under, the engine says it still needs the file.
+#[test]
+fn a_track_in_memory_whole_needs_its_folder_no_more_and_plays_to_its_end() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let track = wav_track(&vec![FIRST; TRACK_RATE as usize * 2]);
+    let path = std::fs::read_link(format!("/proc/self/fd/{}", track.as_raw_fd())).expect("the track is open");
+    let folder = path.parent().expect("a folder").to_path_buf();
+    assert!(!engine.needs_files_under(&folder), "nothing is loaded");
+
+    engine.load(track.as_raw_fd(), true, 0.5).expect("the load is queued");
+    drop(track);
+    next_sound(&speaker, |_| return true);
+    wait_for("the file to be let go of", || {
+        return (!engine.needs_files_under(&folder)).then_some(());
+    });
+    wait_for("the file to be closed", || {
+        let open = std::fs::read_dir("/proc/self/fd").expect("the open files are listed");
+        let held = open.flatten().any(|entry| {
+            return std::fs::read_link(entry.path()).is_ok_and(|target| return target.starts_with(&folder));
+        });
+        return (!held).then_some(());
+    });
+    wait_for("the end of the track", || {
+        let _ = speaker.pull(1024);
+        return engine.is_ended().then_some(());
+    });
+}

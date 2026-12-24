@@ -274,6 +274,30 @@ suspend fun measureAndCache(
     context: Context,
     uri: Uri,
     dispatcher: CoroutineDispatcher = sweepDecodeDispatcher,
+): SweepOutcome = unlessVolumeLeft(uri.toString()) { measureOnAMountedVolume(context, uri, dispatcher) }
+
+/**
+ * Measures with [measure] unless the card or drive of [uri] is leaving, and calls a failure that such a leaving fell
+ * into skipped: the file is not broken, so nobody is told it is.
+ */
+internal suspend fun unlessVolumeLeft(uri: String, measure: suspend () -> SweepOutcome): SweepOutcome {
+    if (LeavingVolumes.isAway(uri)) {
+        return SweepOutcome.SKIPPED
+    }
+    /** Announcements for this volume before the measuring. */
+    val before: Long = LeavingVolumes.departuresOf(uri)
+    /** What the measuring came to. */
+    val outcome: SweepOutcome = measure()
+    /** Whether it says something against the file. */
+    val failed: Boolean = outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE
+    return if (failed && LeavingVolumes.departuresOf(uri) != before) SweepOutcome.SKIPPED else outcome
+}
+
+/** The measuring itself, for a track whose volume was mounted when it began. */
+private suspend fun measureOnAMountedVolume(
+    context: Context,
+    uri: Uri,
+    dispatcher: CoroutineDispatcher,
 ): SweepOutcome {
     // A folder that holds its own levels is measured into its file instead.
     MusicFolderMeasuring.sweepOne(context, uri, dispatcher)?.let { outcome -> return outcome }

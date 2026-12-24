@@ -3198,8 +3198,21 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-user-notifications 0.3.2",
  "tracing",
+ "windows 0.101.0",
  "zbus 6.8.0",
  "zruntime",
+]
+
+[[package]]
+name = "monochromatic-drive-unmount-notice"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "libc",
+ "monochromatic-mounted-volumes",
+ "tracing",
+ "windows-sys 0.101.0",
+ "zbus 6.8.0",
 ]
 
 [[package]]
@@ -3225,6 +3238,29 @@ version = "0.1.0"
 dependencies = [
  "libc",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "monochromatic-parallel-work-within-a-budget"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "rustix 1.1.7",
+ "sysinfo",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "monochromatic-starting-and-watching-programs"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "monochromatic-parallel-work-within-a-budget",
+ "rustix 1.1.7",
+ "serde_json",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -3282,9 +3318,11 @@ dependencies = [
  "icu_provider",
  "libc",
  "monochromatic-desktop-notification",
+ "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",
  "monochromatic-mounted-volumes",
+ "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
  "notify-debouncer-mini",
  "opus",
@@ -5836,8 +5874,20 @@ dependencies = [
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
+ "tokio-macros",
  "tracing",
  "windows-link 0.101.0",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

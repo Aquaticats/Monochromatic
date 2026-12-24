@@ -104,6 +104,19 @@ impl HeardFirst {
         return self.raised.lock().unwrap_or_else(PoisonError::into_inner).times;
     }
 
+    /// Make every waiter look again,
+    /// after the drive began to leave.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wakeWaiters(): void
+    /// ```
+    pub(crate) fn wake_waiters(&self) {
+        // Holding the lock means no waiter is between its look and its sleep.
+        let _raised = self.raised.lock().unwrap_or_else(PoisonError::into_inner);
+        self.lowered.notify_all();
+    }
+
     /// Sleeps until no guard is alive.
     pub fn wait_until_lowered(&self) {
         let mut raised = self.raised.lock().unwrap_or_else(PoisonError::into_inner);
@@ -114,7 +127,8 @@ impl HeardFirst {
         // ```ts
         // while (raised.holders > 0) await lowered;
         // ```
-        while raised.holders > 0 {
+        // An eject ends the wait: a waiting reader may hold a file open on the drive, and its next read is refused.
+        while raised.holders > 0 && !crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
             raised = self.lowered.wait(raised).unwrap_or_else(PoisonError::into_inner);
         }
     }

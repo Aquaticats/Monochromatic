@@ -69,6 +69,16 @@ mod bench;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod decode;
+/// Closing every file this process holds on a card or drive that is about to be taken away.
+#[cfg(any(target_os = "android", test))]
+mod files_on_a_leaving_volume;
+/// A track read into memory ahead of its decoder,
+/// so its file can be closed.
+#[cfg(any(target_os = "android", test))]
+mod read_ahead;
+/// The entry Kotlin calls for that.
+#[cfg(target_os = "android")]
+mod files_on_a_leaving_volume_jni;
 /// What:
 ///      `mod engine;` declares the `engine` child module,
 ///  compiled from `engine.rs`.
@@ -164,6 +174,9 @@ mod engine_worker_gain_order;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod engine_worker_late_gain;
+/// Whether an opened file is one the engine can start (`opening_probe.rs`).
+#[cfg(any(target_os = "android", test))]
+mod opening_probe;
 /// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.

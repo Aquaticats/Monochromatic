@@ -11512,11 +11512,6 @@
         "the_facts_one_worktree_removal_audit_line_carries",
         "worktree_audit"
       ],
-      "worktree_branch_reflog": [
-        "cli",
-        "making_a_worktree_quickly",
-        "worktree_branch_reflog"
-      ],
       "worktree_change_a_rung_cannot_serve": [
         "cli",
         "making_a_worktree_quickly",

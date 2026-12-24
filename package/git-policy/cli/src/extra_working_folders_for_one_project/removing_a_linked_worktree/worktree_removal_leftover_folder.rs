@@ -358,6 +358,9 @@ pub(crate) fn delete_the_leftover_folder_with(
             return Verdict::Done;
         }
         Err(reason) => {
+            // The look is kept with main's commit, so later commands queue it again only after main moves and not each
+            // time one of them runs.
+            record_look(item, &second);
             return Verdict::Retry(format!(
                 "the leftover folder {} cannot be removed ({reason})",
                 target.display()

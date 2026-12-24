@@ -500,6 +500,37 @@ class PlaybackService : MediaSessionService() {
     /** Main-thread handler that debounces change signals into one rescan. */
     private val handler: Handler = Handler(Looper.getMainLooper())
 
+    /** Brings back what a leaving volume stopped, once its provider answers. */
+    private val returnOfVolume: ReturnOfVolume by lazy {
+        ReturnOfVolume(
+            controller = controller,
+            answers = { folder, track ->
+                withContext(Dispatchers.IO) { volumeAnswers(this@PlaybackService, folder, track) }
+            },
+            writeFacts = {
+                MusicFolderProcessOwner.followRememberedFolder(this)
+                MusicFolderProcessOwner.of(this).flush()
+            },
+            measureAgain = {
+                rescan()
+                analyzeNewTracks()
+            },
+        )
+    }
+
+    /** Hears volumes leave and return, on the watch's thread, and hands both to the controller on the main one. */
+    private val volumeListener: LeavingVolumeListener = object : LeavingVolumeListener {
+        /** Pauses a track that still reads from the volume. */
+        override fun leaving(folder: String) {
+            handler.post { controller.volumeLeaving(folder) }
+        }
+
+        /** Loads the waiting track again. */
+        override fun returned(folder: String, ejected: Boolean) {
+            scope.launch(Dispatchers.Main) { returnOfVolume.returned(folder, ejected) }
+        }
+    }
+
     /** Latest report of the files the player passed in its current walk, read when the delayed post runs. */
     private var latestUnplayableReport: UnplayableReport? = null
 
@@ -969,6 +1000,11 @@ class PlaybackService : MediaSessionService() {
         // this.controller = new PlayerController(createAudioEngine(this));
         // ```
         controller = PlayerController(createAudioEngine(this))
+        // A card or drive that leaves is the controller's to hear: the track that read from it pauses.
+        LeavingVolumes.add(volumeListener)
+        controller.onHeldTrackWanted = { folder ->
+            scope.launch(Dispatchers.Main) { returnOfVolume.returned(folder, ejected = false) }
+        }
         // What:     `brainPlayer = BrainPlayer(controller, Looper.getMainLooper())` assigns
         //           the other `lateinit` field by constructing a `BrainPlayer` from the
         //           brain and the MAIN looper (`Looper.getMainLooper()` returns the UI
@@ -1477,6 +1513,8 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            // A chosen folder without its grant is not read, and nothing about it is restored or saved.
+            if (heldTree == null && closedUnreadableFolder()) return@launchLoad
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1980,6 +2018,37 @@ class PlaybackService : MediaSessionService() {
     // }
     // ```
     /**
+     * Closes the library when the chosen folder's access was taken away, and answers whether it was.
+     *
+     * The session is saved first and not again until a load has restored it, so the place stays. Nothing about the
+     * folder's files is concluded. Called on the main thread from a library load, which then ends.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async closedUnreadableFolder(): Promise<boolean>
+     * ```
+     */
+    private suspend fun closedUnreadableFolder(): Boolean {
+        // What:     `?: return false` leaves when the folder's access was not taken away.
+        // Why:      The load goes on then.
+        withContext(Dispatchers.IO) { LibraryRoot.folderAccessTaken(this@PlaybackService) } ?: return false
+        Log.w(LOG_TAG, "the chosen folder may not be read any more; its library closes")
+        saveSession(leavingFront = true)
+        // What:     Both flags fall back to their values from before the first load.
+        // Why:      No empty session is saved over the stored one, and the folder's return loads afresh.
+        sessionRestored = false
+        libraryLoaded = false
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
+        backgroundWalkJob?.cancel()
+        walkFinishedForSelection = false
+        controller.closeLibrary()
+        watchGrantedTree()
+        MusicFolderProcessOwner.followRememberedFolder(this)
+        return true
+    }
+
+    /**
      * Defines rescan behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
@@ -1993,6 +2062,8 @@ class PlaybackService : MediaSessionService() {
         // if (!this.libraryLoaded) return;
         // ```
         if (!libraryLoaded) return
+        // A track that waits for its card must not be taken for one that left the library; the return lists anew.
+        if (controller.waitsForAVolume()) return
         // A lost grant or another folder is followed here; it returns at once.
         MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `if (loadJob?.isActive == true) return` bails when a load/reload/restore (or
@@ -2029,6 +2100,8 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            // Access taken away in Android's settings shows here, when the app comes back to the front.
+            if (heldTree == null && closedUnreadableFolder()) return@launchLoad
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -2406,6 +2479,7 @@ class PlaybackService : MediaSessionService() {
      * its call shape and effects.
      */
     override fun onDestroy() {
+        LeavingVolumes.remove(volumeListener)
         contentResolver.unregisterContentObserver(mediaObserver)
         contentResolver.unregisterContentObserver(treeObserver)
         handler.removeCallbacks(rescanRunnable)

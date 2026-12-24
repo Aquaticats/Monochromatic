@@ -289,7 +289,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
                 common_dir.as_path(),
             );
     }
-    for line in requeued {
+    // A removal a kill cut short is handed to the commit service here too; this command walks and waits for nothing.
+    for line in requeued.into_iter().chain(crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_a_removal_cut_short::hand_on_what_a_kill_left(&context, common_dir.as_path())) {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }
@@ -431,7 +432,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // A proof-refused clone whose worktree is gone is said once, with what is missing and what a person
     //  can do, because the service runs with nobody watching and this is the command that shows it.
     for notice in
-        &crate::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(common_dir.as_path())
+        &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(common_dir.as_path())
     {
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.

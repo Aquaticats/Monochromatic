@@ -18,6 +18,17 @@ use slint::{
     LogicalPosition,
 };
 
+use monochromatic_desktop_notification::notice::Permission;
+use music_player::notification_permission::{
+    PermissionSystem,
+    PermissionWatch,
+    SystemSettings,
+};
+
+use crate::ui_permissions::{
+    status_words,
+    wire_notification_permission,
+};
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
     advance,
@@ -117,6 +128,41 @@ fn escape(app: &AppWindow) {
 fn walk_to_the_row(app: &AppWindow) {
     tap(app, "End");
     tap(app, "Up");
+}
+
+/// The list names the row the keyboard position is on,
+/// which the runs of the real window ask for instead of counting key presses.
+#[test]
+fn the_list_names_the_row_under_the_keyboard() {
+    let app = settings_at(NARROW_WIDTH);
+    press(&app, "Home");
+    let mut names: Vec<String> = vec![settings_row(&app)];
+    loop {
+        press(&app, "Down");
+        let name = settings_row(&app);
+        if names.last() == Some(&name) {
+            break;
+        }
+        names.push(name);
+    }
+    assert_eq!(
+        names,
+        [
+            "template-0",
+            "template-1",
+            "auto-play",
+            "invert-theme",
+            "text-size",
+            "memory",
+            "permissions",
+            "licenses"
+        ]
+    );
+}
+
+/// Gives the name the Settings list holds for the row under the keyboard.
+fn settings_row(app: &AppWindow) -> String {
+    return app.global::<crate::Focus>().get_settings_row().to_string();
 }
 
 /// The row stands in the list between Memory and Licenses,
@@ -285,4 +331,148 @@ fn narrowing_the_window_on_the_page_leaves_the_keyboard_on_back() {
     escape(&app);
     assert_eq!(app.get_route(), Route::Settings.to_int());
     assert_eq!(focus_label(&app), "settings-list");
+}
+
+/// A played system:
+/// the answer it gives,
+/// and what was done to it.
+struct PlayedSystem {
+    answer: Permission,
+    done: std::sync::mpsc::Sender<&'static str>,
+}
+
+impl SystemSettings for PlayedSystem {
+    fn permission(&mut self) -> Permission {
+        let _ = self.done.send("read");
+        return self.answer;
+    }
+
+    fn ask_permission(&mut self) -> Permission {
+        let _ = self.done.send("ask");
+        return Permission::Allowed;
+    }
+
+    fn open_settings(&mut self) {
+        let _ = self.done.send("open");
+    }
+}
+
+/// Waits for the next thing done to the played system.
+fn next(done: &std::sync::mpsc::Receiver<&'static str>) -> &'static str {
+    return done.recv_timeout(std::time::Duration::from_secs(5)).expect("something was done");
+}
+
+/// The Permissions page of a played system,
+/// opened,
+/// with what was done to the system.
+fn played_page(
+    width: f32,
+    system: PermissionSystem,
+    answer: Permission,
+) -> (AppWindow, PermissionWatch, std::sync::mpsc::Receiver<&'static str>) {
+    let (sender, done) = std::sync::mpsc::channel();
+    let app = settings_at(width);
+    let watch = wire_notification_permission(
+        &app,
+        Some(system),
+        move || {
+            return PlayedSystem {
+                answer,
+                done: sender,
+            };
+        },
+        || {},
+    )
+    .expect("this system has a row");
+    // The read at startup.
+    assert_eq!(next(&done), "read");
+    click(&app, &only(&app, "SettingsPage::permissions-touch"));
+    // The page read the permission again as it appeared.
+    assert_eq!(next(&done), "read");
+    return (app, watch, done);
+}
+
+/// Linux shows no row:
+/// the page is as it was.
+#[test]
+fn a_system_without_the_permission_has_no_row() {
+    let app = settings_at(NARROW_WIDTH);
+    let watch = wire_notification_permission(
+        &app,
+        None,
+        || {
+            return PlayedSystem {
+                answer: Permission::NothingToAsk,
+                done: std::sync::mpsc::channel().0,
+            };
+        },
+        || {},
+    );
+    assert!(watch.is_none());
+    click(&app, &only(&app, "SettingsPage::permissions-touch"));
+    assert_eq!(ElementHandle::find_by_element_id(&app, "PermissionsPage::notifications-touch").count(), 0);
+}
+
+/// macOS and Windows show the row,
+/// with the long sentence in a wide window,
+/// the short one in a narrow one,
+/// and the word for each answer.
+#[test]
+fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
+    for system in [PermissionSystem::MacOs, PermissionSystem::Windows] {
+        for (width, sentence) in [(360.0, "For measuring and unplayable files. Optional."), (
+            WIDE_WIDTH,
+            "Tell you about measuring and about files that can't be played. The player works without them.",
+        )] {
+            let (app, watch, _done) = played_page(width, system, Permission::Refused);
+            let row = only(&app, "PermissionsPage::notifications-touch");
+            assert!(row.size().height >= TARGET_SIZE);
+            assert!(row.absolute_position().x + row.size().width <= width);
+            for (answer, word) in [
+                (Permission::Allowed, "Allowed"),
+                (Permission::Refused, "Not allowed"),
+                (Permission::NotAsked, "Not allowed"),
+                (Permission::NothingToAsk, "Not known yet"),
+            ] {
+                app.set_notifications_status(status_words(answer).into());
+                settle();
+                assert_eq!(row.accessible_description().as_deref(), Some(format!("{sentence} {word}").as_str()));
+            }
+            watch.shutdown();
+        }
+    }
+}
+
+/// A press by pointer asks on macOS while not asked,
+/// and opens the settings otherwise.
+#[test]
+fn pressing_the_row_asks_or_opens_the_settings() {
+    for (system, answer, expected) in [
+        (PermissionSystem::MacOs, Permission::NotAsked, "ask"),
+        (PermissionSystem::MacOs, Permission::Allowed, "open"),
+        (PermissionSystem::MacOs, Permission::Refused, "open"),
+        (PermissionSystem::Windows, Permission::Allowed, "open"),
+        (PermissionSystem::Windows, Permission::Refused, "open"),
+    ] {
+        let (app, watch, done) = played_page(NARROW_WIDTH, system, answer);
+        click(&app, &only(&app, "PermissionsPage::notifications-touch"));
+        assert_eq!(next(&done), "read", "{system:?} {answer:?}: the press reads first");
+        assert_eq!(next(&done), expected, "{system:?} {answer:?}");
+        watch.shutdown();
+    }
+}
+
+/// The keyboard reaches the row from Back,
+/// and Enter and Space press it.
+#[test]
+fn the_keyboard_presses_the_row() {
+    let (app, watch, done) = played_page(NARROW_WIDTH, PermissionSystem::Windows, Permission::Allowed);
+    press(&app, "Tab");
+    assert_eq!(focus_label(&app), "permissions-notifications");
+    for key in ["\n", " "] {
+        press(&app, key);
+        assert_eq!(next(&done), "read");
+        assert_eq!(next(&done), "open");
+    }
+    watch.shutdown();
 }

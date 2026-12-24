@@ -214,17 +214,32 @@ impl Controller {
     /// pollPrivateListing(): boolean
     /// ```
     pub(crate) fn poll_private_listing(&mut self) -> bool {
-        let Some(done) = self.music_folder_start.wake_feed.as_ref() else {
-            return false;
-        };
-        if done.try_recv().is_err() {
+        // Two things can hold a sweep back: a waking cache's listing, and a walk answered before the cache had it.
+        // A sender that is gone without sending has nothing left to give either.
+        let woke: bool = matches!(&self.music_folder_start.wake_feed, Some(done) if !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        let settled: bool = matches!(&self.music_folder_start.listing_settling, Some(done) if !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        if woke {
+            self.music_folder_start.wake_feed = None;
+        }
+        if settled {
+            self.music_folder_start.listing_settling = None;
+        }
+        if !woke && !settled {
             return false;
         }
-        self.music_folder_start.wake_feed = None;
         if self.music_folder_start.measurement_wanted {
             self.start_queue_measurement();
         }
-        self.tell_startable_tracks();
+        // A saved track known only by its sealed name can be asked for now, unless a row was chosen since.
+        if let Some((position, unanswered)) = self.folder_questions.sealed_ask.take()
+            && self.queue.current_path().is_none()
+        {
+            self.ask_for_sealed_selection(position, unanswered);
+        }
+        // Only a woken cache has to be told again; a settled walk's install already told it what it needs.
+        if woke {
+            self.tell_startable_tracks();
+        }
         return true;
     }
 }

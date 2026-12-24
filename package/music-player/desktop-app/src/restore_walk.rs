@@ -67,6 +67,9 @@ pub(crate) enum RestoreEvent {
         first_index: usize,
         /// Names relative to the opened folder.
         names: Vec<String>,
+        /// The files of those names,
+        /// so that one can be played before the walk ends.
+        paths: Vec<PathBuf>,
     },
     /// The whole opened folder has been walked.
     WalkDone {
@@ -118,7 +121,7 @@ fn run_restore_walk(
     cache: CacheHandle,
     events: Sender<RestoreEvent>,
     wake: Thread,
-) {
+) -> bool {
     // What:     `is_folder(&root)` returns `Ok` with whether the saved path is a folder, or `Err` with why that
     //           cannot be told.
     // Why:      A folder that does not answer must not be taken for a single file.
@@ -134,15 +137,6 @@ fn run_restore_walk(
         None
     };
     let Some(listing) = root_listing else {
-        // What:     Close the listing even when the saved root is a single file.
-        // Why:      The actor must stop holding lookups back once the walk has nothing to list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // cache.finishListing();
-        // ```
-        cache.finish_listing();
-        cache.wait_unlock_settled();
         // A saved path that did not answer gives no track and no whole look.
         let mut denied: Vec<PathBuf> = Vec::new();
         let (tracks, unanswered): (Vec<PathBuf>, Vec<PathBuf>) = match root_kind {
@@ -166,7 +160,7 @@ fn run_restore_walk(
         };
         let _ = events.send(event);
         wake.unpark();
-        return;
+        return true;
     };
     // What:     Report the opened folder's own files to the cache page catalog before its subfolders.
     // Why:      Page clusters keep root loose files in their walk position and locks need the root rows.
@@ -193,29 +187,20 @@ fn run_restore_walk(
                 list: crate::prepared_track_list::PreparedList::prepare(tracks.clone(), Some(&root)),
             };
             if !sink.send(event) {
-                return;
+                return false;
             }
         }
         PagePlan::None => {}
     }
     if !walk_root_batched(&listing, &plan, &mut sink) {
-        return;
+        return false;
     }
     if !sink.finish() {
-        return;
+        return false;
     }
     if !matches!(plan, PagePlan::None) {
         crate::walk_order::sort_in_walk_order(&root, &mut sink.out);
     }
-    // What:     Wait for the end-of-listing unlock fallback before announcing the finished walk.
-    // Why:      Restore then opens the sealed selection without reading every page to find the secret.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // cache.finishListing();
-    // ```
-    cache.finish_listing();
-    cache.wait_unlock_settled();
     // What:     `mut` makes the list changeable; `if let Some(saved) = ..` runs when a track is saved. `std::slice::from_ref`
     //           lends one path as a list of one.
     // Why:      a saved track in a folder that gave no answer stays listed. Adding it sorts the whole list, so it is
@@ -237,7 +222,7 @@ fn run_restore_walk(
         gaps: crate::drive_answer::Gaps::of(&root, &sink.unanswered, &sink.denied),
         unanswered: std::mem::take(&mut sink.unanswered).into_iter().collect(),
     };
-    let _ = sink.send(event);
+    return sink.send(event);
 }
 
 /// Starts the scan worker thread.
@@ -248,9 +233,19 @@ pub(crate) fn spawn_restore_walk(
     cache: CacheHandle,
     events: Sender<RestoreEvent>,
     wake: Thread,
+    settled: Sender<()>,
 ) {
     let _detached = thread::spawn(move || {
-        run_restore_walk(id, root, selected, cache, events, wake);
+        let done = wake.clone();
+        if !run_restore_walk(id, root, selected, cache.clone(), events, wake) {
+            return;
+        }
+        // The walk's end is answered first: the end of the listing may wait for the keyring.
+        cache.finish_listing();
+        cache.wait_unlock_settled();
+        // `send` fails only when nobody listens any more.
+        let _ = settled.send(());
+        done.unpark();
     });
 }
 

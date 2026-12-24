@@ -380,32 +380,28 @@ pub(crate) fn start_analysis_notifier() -> AnalysisNotifier {
 }
 
 /// What:
+/// `desktop_settings` builds the running system's side of the notification permission.
+/// Why:
+/// the permission watch calls it on its own thread,
+/// under the name every notification shows.
+pub(crate) fn desktop_settings() -> music_player::notification_permission::DesktopSettings {
+    return music_player::notification_permission::DesktopSettings::new(app_identity());
+}
+
+/// What:
 /// `app_identity` names the app to the desktop for every system notification it posts.
 /// Why:
 /// the analysis indicator (D107) and the "cannot be played" notification (D122) show the same name,
 /// icon and desktop entry,
 /// so they are built from one value.
 pub(crate) fn app_identity() -> Identity {
-    // What:     `cfg!(windows)` is true in a Windows build; `current_exe().ok()` is the path of this program, or
-    //           `None` when the system does not say.
-    // Why:      Windows wants a file for the icon of the Start menu shortcut, and the program holds the icon;
-    //           macOS takes the bundle's and Linux the icon's name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const iconFile = process.platform === 'win32' ? process.execPath : undefined;
-    // ```
-    let icon_file = if cfg!(windows) {
-        std::env::current_exe().ok()
-    } else {
-        None
-    };
     return Identity {
         bundle_identifier: music_player::identity::MACOS_BUNDLE_IDENTIFIER.to_string(),
         windows_app_user_model_id: music_player::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
-        icon_file,
+        // The Windows registration names its own icon file (`windows_notification_registration.rs`).
+        icon_file: None,
         desktop_entry: music_player::identity::APP_ID.to_string(),
-        app_name: "Music Player".to_string(),
+        app_name: music_player::identity::APP_NAME.to_string(),
         app_icon: env!("CARGO_PKG_NAME").to_string(),
     };
 }

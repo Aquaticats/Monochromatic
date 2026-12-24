@@ -73,6 +73,8 @@ data class PlayerUiState(
 
     /** Current track's load-order index, or null when nothing is selected. */
     val currentIndex: Int? = null,
+    /** Library index of the track being opened while [currentIndex] goes on, or null when none is. */
+    val openingIndex: Int? = null,
 
     /** Tab-order index of the page that holds the current track, or null when nothing is selected. */
     val playingPageIndex: Int? = null,

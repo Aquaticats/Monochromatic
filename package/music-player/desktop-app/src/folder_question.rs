@@ -80,7 +80,11 @@ pub(crate) enum Question {
         Change,
     ),
     /// What a folder opened without a music-folder cache holds.
-    PlainOpen,
+    PlainOpen {
+        /// Told once the private cache has the listing,
+        /// which the answer does not wait for.
+        settled: Sender<()>,
+    },
 }
 
 /// A question with everything it needs,
@@ -252,6 +256,9 @@ pub(crate) enum Answer {
         first_index: usize,
         /// Names to show.
         names: Vec<String>,
+        /// The files of those names,
+        /// so that one can be played before the walk ends.
+        paths: Vec<PathBuf>,
     },
     /// The whole folder was walked again.
     Walked {
@@ -364,6 +371,7 @@ impl BatchListener for Listener<'_> {
         self.reply.send(Answer::Batch {
             first_index: self.sent,
             names: crate::scan_stream::batch_names(self.root, batch),
+            paths: batch.to_vec(),
         });
         self.sent += batch.len();
         if !self.pause.is_zero() {
@@ -510,7 +518,7 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             }
             reply.send(Answer::Planned { tracks, dirty, plan, list, observed: disk.observed(), drive });
         }
-        Question::PlainOpen => {
+        Question::PlainOpen { settled } => {
             let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
             // `Ok` carries whether it is a folder, `Err` why that cannot be told. `&` lends the path.
             let kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
@@ -522,12 +530,7 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             };
             let found: Vec<PathBuf> = if was_folder {
                 cache.begin_listing();
-                let walked: Vec<PathBuf> =
-                    scan_streaming(&root, crate::scan_stream::STREAM_BATCH, &mut listening);
-                if !reply.is_abandoned() {
-                    cache.finish_listing();
-                }
-                walked
+                scan_streaming(&root, crate::scan_stream::STREAM_BATCH, &mut listening)
             } else {
                 crate::playback::expand_paths(vec![root.clone()])
             };
@@ -541,6 +544,13 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
                 gaps,
                 was_folder,
             });
+            // The private cache may wait for the keyring, so the list is answered first.
+            if was_folder && !reply.is_abandoned() {
+                cache.finish_listing();
+            }
+            // `send` fails only when nobody listens any more.
+            let _ = settled.send(());
+            reply.wake.unpark();
         }
     }
 }
