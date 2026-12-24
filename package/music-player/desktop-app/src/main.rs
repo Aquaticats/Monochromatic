@@ -261,6 +261,10 @@ mod ui_menu;
 /// icons and dividers for one track.
 mod ui_menu_model;
 
+/// The file size of the track menu,
+/// read away from the window thread.
+mod ui_menu_size;
+
 /// Window binding for the broken-keystore notices and the system unlock prompt.
 mod keystore_notices;
 
@@ -1010,16 +1014,17 @@ fn main() -> Result<()> {
         {
             update_notifier.report(*done, *total);
         }
-        // What:     hand the files that cannot be played to the system notification, before the window sees the update.
+        // What:     hand the files that cannot be played, and the measures of those that play again, to the system
+        //           notification, before the window sees the update.
         // Why:      D122: the window marks the rows and draws no message; the notifier thread posts the notification,
-        //           so this only queues a message on the engine thread.
-        if let Update::Unplayable(paths) = &update {
-            unplayable_engine_notifier.report(paths);
-        }
-        #[cfg(target_os = "linux")]
-        if let Update::Measures(measures) = &update {
-            unplayable_engine_notifier.measured(measures);
-        }
+        //           so this only queues a message on the engine thread.  The notifier picks what concerns it, the
+        //           same on every system.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // unplayableEngineNotifier.hear(update);
+        // ```
+        unplayable_engine_notifier.hear(&update);
         // What:     hand tracks the folder walk has found to the Search index, on the engine thread.
         // Why:      D111: Search works while the library is still being scanned; the window needs no part in it.
         if matches!(update, Update::ScanBatch { .. }) {

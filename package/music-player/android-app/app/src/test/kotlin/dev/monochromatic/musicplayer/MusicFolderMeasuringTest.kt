@@ -206,6 +206,36 @@ class MusicFolderMeasuringTest {
         assertEquals(0.125f, later)
     }
 
+    /**
+     * The order an emulator saw every track decoded again in: levels in the folder's file, a card pulled while
+     * measuring so that a write fails, the card back. The folder still counts as refusing writes until one works,
+     * and what its file holds is measured already all the same.
+     */
+    @Test(timeout = CASE_MS)
+    fun aFailedWriteDoesNotMakeTheFileHeldTracksUnmeasuredAgain() {
+        PeakSweepService.resetStartStateForTests()
+        /** Tracks the file holds whole measurements of. */
+        val held: List<String> = listOf("$folder/document/Two.flac", "$folder/document/Three.flac")
+        answerFirstLook(held.map { uri -> MusicFolderLevel(path = uri, gain = 0.5f, kind = 2) })
+        MusicFolderMeasuring.keepPrivately = { _, _, _ -> }
+        runBlocking { measureAndCache(context, Uri.parse(track), Dispatchers.IO) }
+        library.answers.put(
+            MusicFolderAnswer.Written(
+                levels = emptyList(),
+                noLongerCounting = emptyList(),
+                recordsWritten = 0,
+                failure = MusicFolderWriteFailureReport(4, null, false, null),
+                kept = listOf(track),
+            ),
+        )
+        notWritten.take()
+        assertEquals(MusicFolderPlace.PRIVATE, owner.known.placeOf(folder))
+        PeakSweepService.startIfNeeded(context, held + track)
+        assertNull("nothing is left to measure", startedService())
+        PeakSweepService.startIfNeeded(context, held + "$folder/document/New.flac")
+        assertNotNull("a track the file lacks starts the service", startedService())
+    }
+
     /** A file that changed after it was measured gets no private entry with the old level. */
     @Test(timeout = CASE_MS)
     fun aChangedFileIsNotKeptPrivately() {

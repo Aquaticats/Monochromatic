@@ -219,6 +219,8 @@ impl FdoNotification {
         return Ok(FdoNotification {
             proxy,
             id,
+            // `None`: nothing was replaced yet.
+            former: None,
             owner,
         });
     }
@@ -232,7 +234,12 @@ impl FdoNotification {
         look: &ProgressLook,
         view: &ProgressView,
     ) -> zbus::Result<()> {
-        self.id = FdoNotification::notify(&self.proxy, self.id, look, view)?;
+        let answered = FdoNotification::notify(&self.proxy, self.id, look, view)?;
+        if answered != self.id {
+            // `Some(..)`: here is one. The person may have dismissed it while this call was under way.
+            self.former = Some(self.id);
+            self.id = answered;
+        }
         return Ok(());
     }
 
@@ -254,6 +261,7 @@ impl FdoNotification {
         sender: &str,
         id: u32,
     ) -> bool {
-        return self.owner == sender && self.id == id;
+        // `Some(id)` is compared with the kept one, which may be none.
+        return self.owner == sender && (self.id == id || self.former == Some(id));
     }
 }

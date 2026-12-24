@@ -163,6 +163,27 @@ private class StandInFacade(val hang: Boolean = false, val hangInCalls: Boolean 
     }
 }
 
+/** Stand-in for a provider whose addresses no path gives: only a held list or a walk names a track. */
+private class OpaqueFacade(private val inner: StandInFacade = StandInFacade()) : MusicFolderFacade by inner {
+    private val addresses: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
+
+    override fun remember(tracks: List<Pair<String, String>>) {
+        for ((uri, path) in tracks) {
+            addresses.putIfAbsent(path, uri)
+        }
+    }
+
+    override fun look(walk: FolderWalkResult) {
+        for (track in walk.tracks) {
+            addresses[track.displayPath] = track.uri
+        }
+    }
+
+    override fun trackUriOf(path: String): String? = addresses[path]
+
+    fun answer(answer: MusicFolderAnswer) = inner.answer(answer)
+}
+
 /** Records what reaches the table of gains and the teller of writes. */
 private class Recorder : MusicFolderGains, MusicFolderWrites {
     val calls: MutableList<String> = mutableListOf()
@@ -401,4 +422,59 @@ class MusicFolderOwnerTest {
         owner.follow { null }
         assertEquals(null, runBlocking { asked.await() })
     }
+
+    /** The file's answer and then a walk, with nothing held: the order of a first start on another device's folder. */
+    @Test(timeout = 10_000L)
+    fun aWalkNamesTheOpeningsLevelsAndPlaceForAProviderWithOpaqueAddresses() {
+        val facade = OpaqueFacade()
+        val owner = MusicFolderOwner(
+            facadeFor = { _ -> facade },
+            gains = recorder,
+            writes = recorder,
+            control = { task -> task.run() },
+        )
+        val asked = owner.lastPlaceOf("music")
+        facade.answer(
+            MusicFolderAnswer.Opened(
+                paths = listOf("a.flac"),
+                levels = listOf(level),
+                seconds = mapOf("a.flac" to 3.0),
+                lastPlace = FolderPlace(null, "a.flac", positionSecs = 4.0, writtenAtNanos = 9L),
+            ),
+        )
+        assertTrue("the place waits for its track's address", !asked.isCompleted)
+        owner.offerWalk("music", walkOfOpaque(complete = false, tracks = emptyList())) { "music" }
+        assertTrue("a walk that is not whole may still be followed by one that names it", !asked.isCompleted)
+        owner.offerWalk("music", walkOfOpaque(complete = true, tracks = listOf(Track("opaque-7", "a.flac")))) { "music" }
+        assertEquals("opaque-7", runBlocking { asked.await() }?.trackUri)
+        assertEquals(0.5f, owner.known.trackOf("opaque-7")?.gain)
+        assertEquals(3.0, owner.known.trackOf("opaque-7")?.seconds)
+        assertEquals(listOf("set opaque-7=0.5"), recorder.calls)
+    }
+
+    /** A whole walk without the place's track ends the wait: the track is gone. */
+    @Test(timeout = 10_000L)
+    fun aWholeWalkWithoutThePlacesTrackAnswersThePlaceUnnamed() {
+        val facade = OpaqueFacade()
+        val owner = MusicFolderOwner(
+            facadeFor = { _ -> facade },
+            gains = recorder,
+            writes = recorder,
+            control = { task -> task.run() },
+        )
+        val asked = owner.lastPlaceOf("music")
+        owner.offerWalk("music", walkOfOpaque(complete = true, tracks = emptyList())) { "music" }
+        facade.answer(
+            MusicFolderAnswer.Opened(
+                paths = emptyList(),
+                levels = emptyList(),
+                lastPlace = FolderPlace(null, "gone.flac", positionSecs = 4.0, writtenAtNanos = 9L),
+            ),
+        )
+        assertEquals(null, runBlocking { asked.await() }?.trackUri)
+        assertTrue(asked.isCompleted)
+    }
+
+    private fun walkOfOpaque(complete: Boolean, tracks: List<Track>): FolderWalkResult =
+        FolderWalkResult(tracks = tracks, files = emptyList(), complete = complete)
 }

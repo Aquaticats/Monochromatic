@@ -282,9 +282,10 @@ class PeakSweepService : Service() {
         }
         /** What to analyze: new and changed files, and the earlier failures when this start retries them. */
         val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).plan(
-            // In a folder's file what stands there is known; the ledger only remembers failures.
+            // What the folder's file holds is measured, also while the folder refuses writes, as after a card was
+            // pulled; with the file as the place the ledger only remembers failures.
             uris = library.map { track -> track.uri }.filterNot { uri ->
-                inFile && MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri)
+                MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri)
             },
             signatureOf = TrackSignatures::of,
             retryFailed = retryFailed.also { retryFailed = false },
@@ -673,7 +674,7 @@ class PeakSweepService : Service() {
             /** What a sweep would analyze now. */
             val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).plan(
                 uris = uris.filterNot { uri ->
-                    inFile && MusicFolderProcessOwner.of(context).known.measuredWhole(uri)
+                    MusicFolderProcessOwner.of(context).known.measuredWhole(uri)
                 },
                 signatureOf = TrackSignatures::of,
                 retryFailed = processStart.getAndSet(false) || deferredFailureRetry,

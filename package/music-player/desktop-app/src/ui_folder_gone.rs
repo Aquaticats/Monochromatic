@@ -49,9 +49,11 @@ pub(crate) fn apply(
             ejected,
         } => {
             crate::ui_screen::project(app);
+            // The line under the title says what is so, however the folder went (D150).
+            app.set_folder_missing(true);
             // A person who pressed eject needs no message about it.
             if !ejected {
-                crate::ui_system_notices::folder_gone(app, name);
+                crate::ui_system_notices::folder_gone(name);
             }
         }
         Update::FolderBack => {

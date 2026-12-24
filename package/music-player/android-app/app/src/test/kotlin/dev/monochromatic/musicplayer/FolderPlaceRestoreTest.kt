@@ -202,6 +202,46 @@ class FolderPlaceRestoreTest {
         assertEquals(listOf(IN_APP to false), engine.loads)
     }
 
+    /** A press of Play with no place of the app's own must end, so that its waiting notice goes. */
+    @Test(timeout = 10_000L)
+    fun aPlayRequestWithoutAPlaceOfItsOwnGivesUpOnAHangingFolder() {
+        LimitedProviderCalls.limitMs = SHORT_GRACE_MILLIS
+        try {
+            val outcome: RestoreOutcome = runBlocking {
+                chooseRestore(
+                    question = FolderPlaceQuestion(
+                        folder = FOLDER,
+                        read = StoredSessionRead(session = Session(), sealedSelection = null),
+                        answer = CompletableDeferred(),
+                        openNow = { SelectionOpen.Unusable },
+                        awaitOpen = { SelectionOpen.Unusable },
+                    ),
+                    uriOfPath = { null },
+                )
+            }
+            assertEquals(null, outcome.session)
+        } finally {
+            LimitedProviderCalls.resetForTests()
+        }
+    }
+
+    /** The launch's own restore goes on waiting, so a slow folder's place still shows. */
+    @Test(timeout = 10_000L)
+    fun aSlowFolderIsStillRestoredAtALaunchWithoutAPlaceOfItsOwn() {
+        LimitedProviderCalls.limitMs = SHORT_GRACE_MILLIS
+        try {
+            val answer: CompletableDeferred<FolderPlace?> = CompletableDeferred()
+            Thread {
+                Thread.sleep(SHORT_GRACE_MILLIS * 5)
+                answer.complete(folderPlace)
+            }.start()
+            restore(StoredSessionRead(session = Session(), sealedSelection = null), answer)
+            assertEquals(listOf(IN_FOLDER to false), engine.loads)
+        } finally {
+            LimitedProviderCalls.resetForTests()
+        }
+    }
+
     @Test(timeout = 10_000L)
     fun aChoiceMadeMeanwhileWins() {
         controller.selectIndex(1)

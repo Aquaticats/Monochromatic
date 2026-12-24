@@ -18,9 +18,11 @@
 //! - The analysis indicator (D107) has its own thread and connection with its own failure rule,
 //!   so a failure of one never disables the other.
 //!
-//! The handle is the same on every system:
-//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
-//! so nothing is shown there.
+//! The handle is the same on every system,
+//! and the notification crate posts on Linux,
+//! macOS and Windows;
+//! where the system shows none,
+//! the row mark is the only sign.
 
 /// Imports the path type that names an unplayable file.
 use std::path::PathBuf;
@@ -168,6 +170,35 @@ impl UnplayableNotifier {
         self.thread.send(Input::Report(paths.to_vec()));
     }
 
+    /// What:
+    /// `hear` takes one update from the engine and keeps what concerns this notification:
+    /// files that could not be played,
+    /// and measures that prove a file plays again.
+    /// `match` picks by the update's kind,
+    /// like a `switch` on a tag.
+    /// Why:
+    /// the app hands every update here on every system,
+    /// so no system can be left without one of the two kinds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function hear(update: Update): void {
+    ///   if (update.kind === 'unplayable') report(update.paths);
+    ///   if (update.kind === 'measures') measured(update.measures);
+    /// }
+    /// ```
+    pub fn hear(
+        &self,
+        update: &crate::command::Update,
+    ) {
+        match update {
+            crate::command::Update::Unplayable(paths) => self.report(paths),
+            crate::command::Update::Measures(measures) => self.measured(measures),
+            // `_` is every other kind, which says nothing about a file that cannot be played.
+            _ => {}
+        }
+    }
+
     /// A real peak proves that a track decoded.
     /// A duration alone is available even for a broken file.
     pub fn measured(&self, measures: &[(PathBuf, crate::track_measure::TrackMeasure)]) {
@@ -187,7 +218,9 @@ impl UnplayableNotifier {
     /// and waits for it.
     /// Why:
     /// a report posted just before the app closes should still reach the desktop;
-    /// the wait is bounded by the method timeout of the one call that may be in flight.
+    /// a quit is quick,
+    /// so it waits half a second at most (`NOTIFIER_END_WAIT` of the notification crate),
+    /// and a report the server has not taken by then is lost.
     pub fn shutdown(&self) {
         self.thread.shutdown(Input::Stop);
     }

@@ -39,6 +39,11 @@ use crate::ui_test_support::{
     settle,
 };
 
+thread_local! {
+    /// The addresses the Settings line asked this test thread's opener to open.
+    static OPENED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// What:
 /// `MIN_TARGET_PX` is the 48 px minimum hit target the Learn more action keeps.
 /// Why:
@@ -216,7 +221,17 @@ fn window_with_settings(
     // ```ts
     // uiFolderWriteNotice.wire(app);
     // ```
-    crate::ui_folder_write_notice::wire(&app);
+    // What:     The opener given here only writes the address into the thread's list, so no browser starts.
+    // Why:      the tests read what Learn more asked to open.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiFolderWriteNotice.wire(app, (url) => opened.push(url));
+    // ```
+    OPENED.with(|opened| return opened.borrow_mut().clear());
+    crate::ui_folder_write_notice::wire(&app, |url: &str| {
+        OPENED.with(|opened| return opened.borrow_mut().push(url.to_string()));
+    });
     settle();
     return app;
 }
@@ -313,27 +328,26 @@ fn the_settings_line_learn_more_action_is_at_least_48_by_48() {
 }
 
 /// What:
-/// Learn more hands the release help address to its callback and changes nothing on screen.
+/// Learn more hands the release help address to the opener and changes nothing on screen.
 /// Why:
-/// the window callback opens nothing itself in a test.
+/// a link that opens nothing is the fault this guards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// click learnMore; assert learnedUrl === helpPageUrl(APP_VERSION);
+/// click learnMore; assert opened === [helpPageUrl(APP_VERSION)];
 /// ```
 #[test]
-fn the_settings_line_learn_more_hands_the_help_address_to_the_callback_and_opens_nothing() {
+fn the_settings_line_learn_more_opens_the_help_address() {
     let view = view_for(FolderWriteFailureSituation::SharedFolder);
     let app = window_with_settings(443.0, 900.0);
-    crate::ui_folder_write_notice::reset_learned_url();
     show_line(&app, &view);
     let settings_learn: ElementHandle =
         element(&app, "FolderWriteNoticeSettingsLine::line-learn-touch");
     click_center(&app, &settings_learn);
     assert_eq!(
-        crate::ui_folder_write_notice::learned_url(),
-        Some(help_page_url(env!("CARGO_PKG_VERSION"))),
-        "the Settings line carries the release-pinned help address"
+        OPENED.with(|opened| return opened.borrow().clone()),
+        vec![help_page_url(env!("CARGO_PKG_VERSION"))],
+        "the opener got the release-pinned help address once"
     );
     assert_eq!(
         ElementHandle::find_by_element_type_name(&app, "FolderWriteNoticeSettingsLine").count(),
