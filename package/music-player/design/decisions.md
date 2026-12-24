@@ -5458,3 +5458,31 @@ no badge,
 no count of what is missing,
 no message,
 and a permission that is not allowed is shown as a state and not as a fault.
+
+### D153. The desktop player is to ship as a Flatpak too, and to work under AppArmor and SELinux (2026-12-24)
+
+The owner:
+"Please note we're planning to distribute it as a flatpak too,
+and it has to be compatible with apparmor and selinux."
+
+- The Flatpak comes beside the other packages and replaces none.
+- Work on the desktop player from now on takes both into account:
+  a new call to the system,
+  a new program it starts or a new place it writes to is checked against them before it is built.
+- On Linux the page "Permissions" (D152) can therefore have something to show.
+
+What the player reaches for today on Linux,
+read in the code on this day:
+the keyring,
+the notification service and Plasma's job view over the session bus,
+RealtimeKit,
+PipeWire,
+the file chooser through the desktop portal or `zenity`,
+`xdg-open`,
+`xdg-user-dir`,
+the trash,
+the mount table and `/sys/dev/block`,
+file watching,
+the hidden folder in the music folder,
+and a decoder program for some AAC files.
+Which of these a sandbox or a policy stops is not known yet.
