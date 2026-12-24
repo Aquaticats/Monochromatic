@@ -65,6 +65,22 @@ which a Beam container refuses.
 The tests with folders that may not be read or written then see root,
 end at once and say so.
 
+### The bars that count only on a release build
+
+Some tests allow far more time in a debug build than in a release build,
+so the suite run of `Desktop, on Google Cloud` cannot fail them for being slow.
+The task `//package/music-player/desktop-app:test.release` runs them on a release build.
+On a rented machine,
+which has no Pants set up for this package,
+end the command line of `Desktop, on Google Cloud` with this instead of `cargo nextest run --locked --no-fail-fast`,
+with the same settings before it:
+
+```sh
+# package/music-player/desktop-app
+cargo nextest run --locked --no-fail-fast --release \
+  -E 'test(/(^|::)(refresh_scale_tests|scale_tests|search_scale_tests)::/) | test(/typing_during_a_slow_scan_finds_known_and_new_tracks_within_the_bar$/)'
+```
+
 The end-to-end scenarios need the nested compositor and a graphics card and stay on this computer.
 
 ## When a machine does not come
