@@ -21,6 +21,7 @@
     <binary>music-player</binary>
   </provides>
   <releases>
-    <release version="0.1.21" date="2026-12-24"/>
+    <!-- bin/build-flatpak-from-the-commit.ts fills these from Cargo.toml and from the commit it builds. -->
+    <release version="@VERSION@" date="@DATE@"/>
   </releases>
 </component>
