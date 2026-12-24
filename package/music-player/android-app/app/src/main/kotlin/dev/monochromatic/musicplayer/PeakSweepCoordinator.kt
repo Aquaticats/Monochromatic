@@ -9,8 +9,7 @@
 // `sweepTracksInParallel` walks a list of work items across N coroutine workers
 // pulling from one lock-free atomic cursor (so every item is claimed exactly
 // once, no matter the worker count or interleaving), reports per-outcome tallies,
-// flushes the caller's cache on a fixed cadence so an abrupt kill loses at most a
-// batch, and honors cooperative cancellation (a stopped service/worker unwinds
+// asks the caller to write what it holds at a pause and at the end, and honors cooperative cancellation (a stopped service/worker unwinds
 // its decoders, and the tail still flushes once under `NonCancellable`).
 //
 // It is deliberately generic (`<T>`) and free of any Android type: the per-track
@@ -130,9 +129,9 @@ import dev.monochromatic.musicplayer.core.SweepPauseGate
 /**
  * Runs [process] over the first [maxTracks] of [items] across [workers] coroutines on [dispatcher],
  * a lock-free [AtomicInteger] cursor handing each index to whichever worker is free so every visited
- * item is claimed exactly once. Calls [onFlush] after every [flushBatch] [SweepOutcome.MEASURED]
- * results and once more at the end (even under cancellation, via [NonCancellable]), so an abrupt stop
- * loses at most one batch. Fires [onProgress] every [notifyEvery] visited items when [notifyEvery] is
+ * item is claimed exactly once. Calls [onFlush] when a pause is reached and once more at the end (even under
+ * cancellation, via [NonCancellable]); writes between those are the caller's cache's own.
+ * Fires [onProgress] every [notifyEvery] visited items when [notifyEvery] is
  * positive. Cooperative cancellation of the calling scope stops the workers promptly. Pass
  * [workers] of 1 for a serial sweep. Returns the [SweepTally].
  *
@@ -140,12 +139,12 @@ import dev.monochromatic.musicplayer.core.SweepPauseGate
  * is claimed (a decode already running finishes), resuming continues the same sweep, and cancelling the
  * scope while paused ends the workers instead of hanging them. Null means the sweep cannot be paused.
  *
- * @throws IllegalArgumentException when [workers] or [flushBatch] is not positive
+ * @throws IllegalArgumentException when [workers] is not positive
  *
  * @example
  * ```kotlin
  * val tally = sweepTracksInParallel(
- *     items = tracks, workers = 4, dispatcher = pool, flushBatch = 32, notifyEvery = 16,
+ *     items = tracks, workers = 4, dispatcher = pool, notifyEvery = 16,
  *     maxTracks = Int.MAX_VALUE,
  *     process = { measureAndCache(ctx, it.uri.toUri(), pool) },
  *     // The native decision cache commits each write itself, so Kotlin has nothing to flush.
@@ -158,7 +157,6 @@ suspend fun <T> sweepTracksInParallel(
     items: List<T>,
     workers: Int,
     dispatcher: CoroutineDispatcher,
-    flushBatch: Int,
     notifyEvery: Int,
     maxTracks: Int,
     process: suspend (T) -> SweepOutcome,
@@ -167,7 +165,6 @@ suspend fun <T> sweepTracksInParallel(
     pauseGate: SweepPauseGate? = null,
 ): SweepTally {
     require(workers > 0) { "workers must be positive, was $workers" }
-    require(flushBatch > 0) { "flushBatch must be positive, was $flushBatch" }
     // What:     `minOf(items.size, maxTracks)` is the highest index the workers
     //           will claim: the whole list, or the cap, whichever is smaller.
     // Why:      The test passes a small cap for a fast slice; the service passes
@@ -183,7 +180,7 @@ suspend fun <T> sweepTracksInParallel(
     val cursor = AtomicInteger(0)
     /** Count of items visited (any outcome), the basis for progress and the tally. */
     val processed = AtomicInteger(0)
-    /** Running count of fresh measurements, also the flush-cadence clock. */
+    /** Running count of fresh measurements. */
     val measured = AtomicInteger(0)
     /** Running count of cache hits. */
     val cached = AtomicInteger(0)
@@ -211,7 +208,7 @@ suspend fun <T> sweepTracksInParallel(
                         // Why:      D84 reads Pause as a temporary pause: no new claim while paused, so a paused
                         //           worker never holds an index, and the same sweep continues on resume. The wait is
                         //           cancellable, so a stopped service does not hang on a paused gate.
-                        // A pause ends a batch: what was measured is written before the worker rests.
+                        // A pause writes what was measured before the worker rests.
                         if (pauseGate?.paused?.value == true) {
                             onFlush()
                         }
@@ -222,18 +219,11 @@ suspend fun <T> sweepTracksInParallel(
                             break
                         }
                         // What:     `when (process(items[index]))` runs the injected
-                        //           per-item op and tallies its outcome. For a
-                        //           MEASURED result we also advance the flush clock:
-                        //           `measured.incrementAndGet()` returns a unique
-                        //           value per measurement, so exactly one worker sees
-                        //           each multiple of `flushBatch` and flushes, making
-                        //           the cadence deterministic under any interleaving.
-                        // Why:      Bounded loss on a kill without a per-item disk write.
+                        //           per-item op and tallies its outcome.
+                        // Why:      When a measured level is written is not decided here:
+                        //           the music folder's owner writes it when due.
                         when (process(items[index])) {
-                            SweepOutcome.MEASURED ->
-                                if (measured.incrementAndGet() % flushBatch == 0) {
-                                    onFlush()
-                                }
+                            SweepOutcome.MEASURED -> measured.incrementAndGet()
                             SweepOutcome.CACHED -> cached.incrementAndGet()
                             SweepOutcome.UNFINGERPRINTABLE -> unfingerprintable.incrementAndGet()
                             SweepOutcome.FAILED -> failed.incrementAndGet()
@@ -251,9 +241,9 @@ suspend fun <T> sweepTracksInParallel(
     } finally {
         // What:     `withContext(NonCancellable) { onFlush() }` persists whatever is
         //           in memory once the workers have stopped, ignoring cancellation.
-        // Why:      On a clean stop (timeout, service stop) the tail batch is saved
-        //           rather than lost; a hard process kill cannot run this, which is
-        //           why the periodic flush above is the real kill-resilience.
+        // Why:      On a clean stop (timeout, service stop) what waits is saved
+        //           rather than lost; a hard process kill cannot run this,
+        //           why the folder's owner also writes by itself while measuring runs.
         withContext(NonCancellable) {
             onFlush()
         }
