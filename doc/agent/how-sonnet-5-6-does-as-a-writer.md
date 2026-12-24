@@ -1749,6 +1749,51 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Places, levels and warnings of the right folder, 2026-12-24
+
+- **Asked:**
+  ten findings of the overall review about what is saved,
+  shown and said when folders change,
+  each shown by a failing test and mended.
+- **Time:**
+  63 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  nine and a part of the tenth;
+  the rest needs a store for many folders,
+  which the brief had ruled out.
+- **Report against diff:**
+  every claim that was checked held;
+  it named what its own mends cost,
+  and a whole suite it had run here by mistake.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The chosen track while the list changes, 2026-12-24
+
+- **Asked:**
+  three findings of the overall review:
+  a press during a first walk of a million rows,
+  a replaced file,
+  a row whose file does not open.
+- **Time:**
+  59 minutes,
+  ended by itself.
+- **Done:**
+  the first two and the third for a pressed row;
+  the press went from two seconds to two milliseconds on the same computer.
+- **Report against diff:**
+  every claim that was checked held;
+  it left what a decision of the owner forbids,
+  quoted it and changed nothing there.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Measuring and sound when a drive or a device hangs, 2026-12-24
 
 - **Asked:**
@@ -3017,7 +3062,10 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Done:**
   a way that gives the same failure line for line is mended,
   and a failed case now shows what the command said.
-  What happened on the rented machine is not proven.
+  What happened on the rented machine was not proven by it.
+  The session then found it in the logs of four gates:
+  the test is green where it ran before the base image was built and red where it ran after,
+  because the program that builds the image runs as root and makes the shared folder first.
 - **Report against diff:**
   the code does what the report says,
   and the report opens with what is not proven.
