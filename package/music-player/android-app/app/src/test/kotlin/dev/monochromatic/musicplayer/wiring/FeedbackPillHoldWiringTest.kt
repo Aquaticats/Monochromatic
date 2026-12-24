@@ -19,6 +19,15 @@ package dev.monochromatic.musicplayer.wiring
 // import { createComposeRule, onNodeWithText, onRoot, pressKey, assertIsFocused } from "compose/ui/test";
 // ```
 import androidx.compose.ui.test.SemanticsMatcher
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
+import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.test.core.app.ApplicationProvider
+import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasText
@@ -89,6 +98,7 @@ import dev.monochromatic.musicplayer.playerHost
 // ```
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -384,6 +394,88 @@ class FeedbackPillHoldWiringTest {
         assertEquals(
             "the whole visible time starts again once the pointer left the notice",
             nowMs + FEEDBACK_NOTICE_DURATION_MS,
+            feedback.queue.nextExpiryMs(),
+        )
+    }
+
+    // What:     `private fun startScreenReader()` switches Robolectric's accessibility service on, with explore by touch.
+    // Why:      Compose sends accessibility events, and accepts the screen reader's focus, only while a screen reader
+    //           runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const startScreenReader = () => { fakeAccessibility.enabled = true; fakeAccessibility.touchExploration = true; };
+    // ```
+    /** Makes the device answer as one with TalkBack running. */
+    private fun startScreenReader() {
+        /** The platform's accessibility service of the test application. */
+        val manager: AccessibilityManager = ApplicationProvider.getApplicationContext<Context>()
+            .getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setEnabled(true)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+    }
+
+    // What:     `private fun SemanticsNodeInteraction.takeScreenReaderFocus()` is an extension function, a method added
+    //           to the finder's type from outside. It asks the drawn view for accessibility focus on the found node,
+    //           which is the call TalkBack makes.
+    // Why:      The test rule has no action for the screen reader's focus, which is not the keyboard's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takeScreenReaderFocus = (node) => view.nodeProvider.performAction(node.id, "ACCESSIBILITY_FOCUS");
+    // ```
+    /** Gives this node the screen reader's focus, and fails when the view refuses it. */
+    private fun SemanticsNodeInteraction.takeScreenReaderFocus() {
+        /** The found node, whose id is its virtual view id in the accessibility tree. */
+        val node = fetchSemanticsNode()
+        composeTestRule.runOnIdle {
+            /** The view Compose draws into, which answers accessibility requests. */
+            val view: View = (node.root as ViewRootForTest).view
+            assertTrue(
+                "the view gives the node the screen reader's focus",
+                view.accessibilityNodeProvider.performAction(
+                    node.id,
+                    AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                    null,
+                ),
+            )
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /**
+     * Confirms the screen reader's focus on the pill's text, its Undo control or its Dismiss control holds the timer,
+     * and
+     * that focus leaving the pill starts the whole time again.
+     */
+    @Test
+    fun theScreenReadersFocusInsideThePillHoldsItsTimeAndLeavingStartsItOver() {
+        startScreenReader()
+        showHost()
+        showTrashUndo()
+        /** The production Undo message the pill draws, whose text the case focuses. */
+        val message = trashUndoMessage(inventedTrashRecord())
+        /** The control that closes the pill. */
+        val dismiss = composeTestRule.onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.UNDO))
+        /** The message's words. */
+        val words = composeTestRule.onNodeWithText(message.text)
+        /** The pill's Undo control. */
+        val undo = composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL)
+        for (part in listOf(words, undo, dismiss)) {
+            part.takeScreenReaderFocus()
+            assertNull("a pill with the screen reader inside schedules no expiry", feedback.queue.nextExpiryMs())
+        }
+        nowMs = START_MS + FEEDBACK_UNDO_DURATION_MS
+        assertEquals(
+            "a pill held past its time is still drawn",
+            listOf(message.id),
+            feedback.queue.expire(nowMs).visible().map { visible -> visible.id },
+        )
+        composeTestRule.onNodeWithContentDescription("Settings").takeScreenReaderFocus()
+        assertEquals(
+            "the whole visible time starts again once the screen reader left the pill",
+            nowMs + FEEDBACK_UNDO_DURATION_MS,
             feedback.queue.nextExpiryMs(),
         )
     }
