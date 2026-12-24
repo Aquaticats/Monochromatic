@@ -21,6 +21,12 @@ use std::path::{
     PathBuf,
 };
 
+/// What a walk tells the watcher,
+/// and what the registration thread keeps of it.
+use crate::as_read::{
+    WatchRequest,
+    Watched,
+};
 /// What:
 /// `use crate::change_set::Change;`.
 /// What a burst of events means for the folder.
@@ -30,12 +36,6 @@ use crate::change_set::Change;
 /// The paths of a change,
 /// to name an appeared folder once more.
 use crate::change_set::DirtyPaths;
-/// What a walk tells the watcher,
-/// and what the registration thread keeps of it.
-use crate::as_read::{
-    WatchRequest,
-    Watched,
-};
 
 /// What:
 ///      `use crate::change_set::IgnoredFolders;`.
@@ -676,7 +676,10 @@ fn watch_loop(
                 continue;
             }
             WatchRequest::Watch(root) => root,
-            WatchRequest::WatchAsRead { opening, root } => {
+            WatchRequest::WatchAsRead {
+                opening,
+                root,
+            } => {
                 if let Some(previous) = watched.take() {
                     let _unwatched = watcher.unwatch(&previous);
                 }
@@ -684,17 +687,28 @@ fn watch_loop(
                     previous.unwatch_all(&mut watcher);
                 }
                 let _told = opened_sender.send(root.clone());
-                let mode: RecursiveMode =
-                    if crate::as_read::ONE_FOLDER_AT_A_TIME { RecursiveMode::NonRecursive } else { RecursiveMode::Recursive };
+                let mode: RecursiveMode = if crate::as_read::ONE_FOLDER_AT_A_TIME {
+                    RecursiveMode::NonRecursive
+                } else {
+                    RecursiveMode::Recursive
+                };
                 match watcher.watch(&root, mode) {
-                    Ok(()) => tracing::info!(root = %root.display(), "watching the folder as it is read"),
-                    Err(error) => tracing::warn!(root = %root.display(), error = %error, "watch failed"),
+                    Ok(()) => {
+                        tracing::info!(root = %root.display(), "watching the folder as it is read")
+                    }
+                    Err(error) => {
+                        tracing::warn!(root = %root.display(), error = %error, "watch failed")
+                    }
                 }
                 as_read = Some(Watched::new(opening, root));
                 count_handled(&registered);
                 continue;
             }
-            WatchRequest::AboutToList { opening, folder, done } => {
+            WatchRequest::AboutToList {
+                opening,
+                folder,
+                done,
+            } => {
                 if crate::as_read::ONE_FOLDER_AT_A_TIME
                     && let Some(current) = as_read.as_mut()
                     && current.opening == opening
