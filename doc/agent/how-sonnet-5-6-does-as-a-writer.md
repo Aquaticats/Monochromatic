@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop suite on the Mac after the review's mends, 2026-12-24
+
+- **Asked:**
+  to run Clippy and the whole suite on the real Mac at the merged state,
+  and to mend what fails.
+- **Time:**
+  26 minutes,
+  ended by itself.
+- **Done:**
+  all green with no change to the source.
+  The failures of its first tries came from files it had not copied over,
+  and it said so.
+- **Report against diff:**
+  there was no diff;
+  the numbers stand in its logs.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The window with a million tracks, and without a mouse, 2026-12-24
 
 - **Asked:**
