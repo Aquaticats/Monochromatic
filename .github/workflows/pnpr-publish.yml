@@ -12,8 +12,9 @@ name: pnpr-publish
 #   is stored. pnpr trusts only this file on refs/heads/main
 #   (package/config/pnpr/config.yaml, workflow_ref claim), so renaming the file
 #   or running it from another ref makes every publish fail.
-# - A package that fails to build fails the run and blocks its dependents; fix it
-#   or add it to PNPR_EXCLUDED_PACKAGES in package/config/pnpr/src/generated-config-settings.ts.
+# - A package is uploaded only after its own tests pass. One that fails to build or
+#   to pass them fails the run and blocks its dependents; fix it or add it to
+#   PNPR_EXCLUDED_PACKAGES in package/config/pnpr/src/generated-config-settings.ts.
 # - workflow_dispatch retries; the optional input limits the run to named packages.
 
 on:
@@ -36,7 +37,7 @@ on:
         required: false
         default: ''
       rebuild_check:
-        description: 'Build and pack every configured package against an empty disposable registry without publishing'
+        description: 'Build, pack and test every configured package against an empty disposable registry without publishing'
         type: boolean
         required: false
         default: false
@@ -52,8 +53,9 @@ env:
   # re-run pnpm install and would otherwise restore the deduplicated layout.
   pnpm_config_dedupe_direct_deps: 'false'
 
+# A rebuild check never publishes and takes long, so it does not hold publishes in the queue.
 concurrency:
-  group: pnpr-publish
+  group: ${{ inputs.rebuild_check && 'pnpr-rebuild-check' || 'pnpr-publish' }}
   cancel-in-progress: false
 
 jobs:
@@ -118,7 +120,7 @@ jobs:
             await wait(1000);
           }
 
-      - name: Build and pack every configured package
+      - name: Build, pack and test every configured package
         if: inputs.rebuild_check
         env:
           PNPR_REGISTRY_ORIGIN: http://127.0.0.1:17677

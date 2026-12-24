@@ -163,7 +163,8 @@ the latest run reads every manifest and publishes every missing version.
       or `bin` target,
       or whose packed manifest still exports the `./ts` source subpaths,
       fails before upload,
-5.   publishes each tarball with a fresh OIDC workload token,
+5.   runs the package's own tests (see "Tests before upload"),
+6.   publishes each tarball with a fresh OIDC workload token,
       moving `latest` only forward (older versions get `backfill`).
 
 A failed package fails the run and blocks its dependents.
@@ -188,9 +189,11 @@ Locally,
 and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
 `PNPR_PUBLISH_TOKEN` is read from the environment or the repository's encrypted `.env.local.json`
 through `@monochromatic-dev/env-local-json-core`;
-`pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run` builds and packs without publishing or probing trust.
+`pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run` builds,
+packs and tests without publishing or probing trust.
 
-The workflow's `rebuild_check` input runs that same build-and-pack path against an empty disposable registry.
+The workflow's `rebuild_check` input runs that same build,
+pack and test path against an empty disposable registry.
 Its `verify_image` input tests a digest-pinned image with real GitHub workload credentials
 and an isolated trust configuration.
 That check also exercises anonymous-write refusal,
@@ -215,6 +218,39 @@ pack,
 inspect and smoke invocations ran for `fs-path/core`;
 the npm publish line and the pnpr publish and dry-run lines were not run,
 because they publish or build against a registry.
+
+## Tests before upload
+
+A version is uploaded only after the package's own tests pass on the files just built.
+Only packages about to be published are tested.
+
+-   The task is `test.unit` in the package's `BUILD`,
+    or `test` when there is no `test.unit`.
+    Other test targets (`test.integration`,
+    `test.container`,
+    `test.browser` and the like) do not run here.
+-   An `adhoc_tool` target runs with `pants export-codegen` and a `run_shell_command` target with `pants run`,
+    because `export-codegen` on the second kind runs nothing and exits 0.
+    A test target of any other kind holds its package back.
+-   The publisher builds first what the built files load from other workspace packages,
+    because a test task builds nothing itself.
+-   A package whose tests fail is not published.
+    Neither is any package depending on it through `dependencies`,
+    `peerDependencies` or `optionalDependencies`:
+    installing that one would ask the registry for a version it does not have.
+    Every other package still publishes,
+    and the run ends red,
+    naming each held-back package and each failing test.
+-   A package that declares no test,
+    or whose test task runs no test file,
+    is published,
+    with a warning starting `<package name>: untested:`.
+-   The next run publishes a held-back version once its tests pass.
+    A push starts a run only when it changes a manifest,
+    `config.yaml`,
+    the publisher or the workflow;
+    after a fix that changes none of these,
+    start the workflow by hand.
 
 ## Pants task environment declarations
 
