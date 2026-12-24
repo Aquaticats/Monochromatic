@@ -227,7 +227,8 @@ fn build(
         return;
     }
     PENDING.set(Some((wanted, receive)));
-    app.global::<PickerLayout>().set_pending(true);    let window = app.as_weak();
+    app.global::<PickerLayout>().set_pending(true);
+    let window = app.as_weak();
     POLLER.with(|poller| {
         poller.start(slint::TimerMode::Repeated, POLL, move || {
             if let Some(app) = window.upgrade() {
