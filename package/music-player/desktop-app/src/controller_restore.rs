@@ -142,6 +142,7 @@ impl Controller {
     ) {
         // This path keeps the levels in the private cache, so the cache must be awake.
         self.peaks.wake_up();
+        self.tell_whether_levels_need_the_keyring();
         self.volume = volume;
         self.restore_run = None;
         // What:     Drop any notice wait kept from an older restore attempt.
@@ -192,6 +193,7 @@ impl Controller {
             events_tx.clone(),
             wake.clone(),
             settled_in,
+            self.known_folders.clone(),
         );
         // `is_some` is read before `sealed` is moved to the keyring's thread.
         let holds_a_sealed_song: bool = sealed.is_some();

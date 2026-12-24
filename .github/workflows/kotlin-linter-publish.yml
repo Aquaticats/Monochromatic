@@ -136,6 +136,10 @@ jobs:
         echo "$install_dir/bin" >> "$GITHUB_PATH"
         "$install_dir/bin/java" -version
 
+    # Before the upload, which Maven Central never takes back.
+    - name: Run the linter's own tests
+      run: pants --no-pantsd export-codegen //package/linter/kotlin:test
+
     - name: Build and resolve signed Central bundle
       env:
         ORG_GRADLE_PROJECT_signingKey: ${{ secrets.MAVEN_SIGNING_KEY }}

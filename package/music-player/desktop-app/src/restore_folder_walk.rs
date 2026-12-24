@@ -1,5 +1,8 @@
 //! Folder listing and paced batch state for the restore walk.
 
+/// Import the source of the walk's listings,
+/// from this crate's `folders_read_ahead.rs`.
+use crate::folders_read_ahead::FoldersReadAhead;
 /// Imports the borrowed and owned path types.
 use std::path::{
     Path,
@@ -71,10 +74,16 @@ pub(super) struct FolderListing {
 /// Lists one folder into its audio files,
 /// listing metadata and subfolders in natural order.
 pub(super) fn read_folder(
+    folders: &mut FoldersReadAhead,
     dir: &Path,
-    opened: &Path,
 ) -> FolderListing {
-    let read = crate::folder_listing::read_folder_listing(dir, opened);
+    // `None` comes only for a walk that was told to end,
+    // which this one never is;
+    // `match` then reads the folder here.
+    let read = match folders.get(dir) {
+        Some(read) => read,
+        None => crate::folder_listing::read_folder_listing(dir, dir),
+    };
     let Some(scanned) = read.folder else {
         return FolderListing {
             files: Vec::new(),
@@ -201,7 +210,7 @@ pub(super) fn collect_tree(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&current, root);
+        let listing: FolderListing = read_folder(&mut sink.folders, &current);
         sink.record_listing(&current, &listing);
         report_folder_listing(cache, root, &current, &listing.entries);
         out.extend(listing.files);
@@ -229,6 +238,9 @@ pub(super) fn collect_tree(
 
 /// Walk state that holds every track in final order and sends paced batches.
 pub(super) struct RestWalk {
+    /// Where the listings come from,
+    /// several folders ahead of the walk.
+    pub(super) folders: FoldersReadAhead,
     /// Restore attempt these events belong to.
     id: u64,
     /// Opened folder that batch names are relative to.
@@ -266,8 +278,10 @@ impl RestWalk {
         cache: CacheHandle,
         events: Sender<RestoreEvent>,
         wake: Thread,
+        folders: FoldersReadAhead,
     ) -> RestWalk {
         return RestWalk {
+            folders,
             id,
             root,
             cache,
@@ -416,7 +430,7 @@ pub(super) fn walk_subtree_batched(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&current, &sink.root);
+        let listing: FolderListing = read_folder(&mut sink.folders, &current);
         sink.record_listing(&current, &listing);
         report_folder_listing(&sink.cache, &sink.root, &current, &listing.entries);
         // What:     Report a leaf folder's subtree before pushing its tracks into the paced batch.

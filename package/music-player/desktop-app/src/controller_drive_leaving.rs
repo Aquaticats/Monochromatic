@@ -228,6 +228,7 @@ impl Controller {
         self.refresh.reset();
         if let Some(watcher) = self.watcher.as_mut() {
             watcher.unwatch();
+            self.known_folders = None;
         }
         self.flush_before_switch();
     }
