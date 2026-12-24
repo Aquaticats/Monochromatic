@@ -15,6 +15,7 @@ use std::{
         HashMap,
         HashSet,
     },
+    os::unix::fs::PermissionsExt,
     time::Duration,
 };
 
@@ -36,6 +37,7 @@ use crate::lean_podman_cleanup::{
 };
 use crate::lean_podman_real::{
     CONTAINER_LIST_ARGUMENTS,
+    RealPodman,
     parse_containers,
     parse_images,
     parse_volumes,
@@ -1339,4 +1341,111 @@ fn an_image_that_is_still_there_or_cannot_be_asked_about_is_kept_with_the_reason
         );
     }
     assert_eq!(outcome.kept_images.len(), 3, "{outcome:?}");
+}
+
+/// What:
+/// `fn a_dry_run_removes_an_old_working_container_and_judges_its_image()` is the control of the working-container cleanup through the real
+/// Podman reader,
+/// its stand-in program and a process table this control made.
+/// Why:
+/// The old working container holds the only old image,
+/// so the image is judged like any other only after the container is gone from its users.
+/// Whether a build runs decides that,
+/// and a reader of this computer's processes answers for whatever else is building on it,
+/// so the reader is given a table of its own,
+/// once with no build in it and once with one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a dry run removes an old working container and judges its image', () => { ... });
+/// ```
+#[test]
+fn a_dry_run_removes_an_old_working_container_and_judges_its_image() {
+    let root = scratch();
+    let program: std::path::PathBuf = root.path().join("podman");
+    let calls: std::path::PathBuf = root.path().join("calls.log");
+    let created: i64 = NOW - 8 * DAY;
+    let images: String = format!(
+        "[{{\"Id\":\"aaaaaaaaaaaa\",\"Names\":[\"localhost/fixture:old\"],\"Created\":{created}}},\
+         {{\"Id\":\"bbbbbbbbbbbb\",\"Names\":[\"localhost/fixture:new\"],\"Created\":{NOW}}}]"
+    );
+    let containers: String = format!(
+        "[{{\"Id\":\"old-working-container\",\"ImageID\":\"aaaaaaaaaaaa\",\"Created\":{created},\"State\":\"storage\",\"Command\":[\"buildah\"]}}]"
+    );
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" >> \"{calls}\"\n\
+             case \"$1 $2\" in\n\
+             'images '*) printf '%s\\n' '{images}' ;;\n\
+             'ps '*) printf '%s\\n' '{containers}' ;;\n\
+             'volume '*) printf '%s\\n' '[]' ;;\n\
+             'image exists') exit 0 ;;\n\
+             'image inspect') printf 'sha256:aaaaaaaaaaaa\\n' ;;\n\
+             *) exit 99 ;;\n\
+             esac\n",
+            calls = calls.display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+    // What: `geteuid().as_raw()` is the number of the account this test runs as.
+    // Why: only a build of that account keeps a container, so the made processes have to be its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const account = process.geteuid();
+    // ```
+    let account: u32 = rustix::process::geteuid().as_raw();
+    let quiet: std::path::PathBuf = root.path().join("proc-without-a-build");
+    write_process(&quiet, "10", account, &["/usr/bin/podman", "images"]);
+    let building: std::path::PathBuf = root.path().join("proc-with-a-build");
+    write_process(&building, "11", account, &["/usr/bin/podman", "build", "."]);
+
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &RealPodman::running_with_proc_root(&program, &quiet),
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut log,
+    );
+    assert_eq!(
+        outcome.containers,
+        vec![String::from("old-working-container")],
+        "{log:?}"
+    );
+    assert_eq!(
+        outcome.images,
+        vec![String::from("aaaaaaaaaaaa")],
+        "{log:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with(
+                "would remove working container old-working-container (image aaaaaaaaaaaa): podman listed 1 containers",
+            );
+        }),
+        "{log:?}"
+    );
+
+    let beside_a_build: PodmanOutcome = clean_podman(
+        &RealPodman::running_with_proc_root(&program, &building),
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut log,
+    );
+    assert!(beside_a_build.containers.is_empty(), "{beside_a_build:?}");
+    assert!(beside_a_build.images.is_empty(), "{beside_a_build:?}");
+    let asked: String = std::fs::read_to_string(&calls).expect("the calls of the stand-in");
+    assert!(
+        !asked.contains("rm --force") && !asked.contains("rmi"),
+        "a dry run asked Podman to remove something: {asked}"
+    );
 }
