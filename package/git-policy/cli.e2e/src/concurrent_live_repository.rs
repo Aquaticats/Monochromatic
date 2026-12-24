@@ -91,11 +91,25 @@ impl RepositoryCommandRunner for LiveRepositoryCommands {
         command: &'a RepositoryCommand,
     ) -> Pin<Box<dyn Future<Output = Result<ProcessOutcome, String>> + Send + 'a>> {
         // Box::pin holds the command in place until its asynchronous output is available.
+        // What:     `.clone()` makes a second owned copy of the map (a `BTreeMap` is a sorted map, the sibling of
+        //           the unordered `HashMap`), and `.insert(...)` adds a variable to the copy alone.
+        // Why:      the scenario's own environment is compared with a captured one, and the Git started here needs
+        //           the settings that keep it from leaving a detached maintenance process behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const env = { ...command.env, GIT_CONFIG_GLOBAL: FIXTURE_GLOBAL_CONFIG };
+        // ```
+        let mut env: std::collections::BTreeMap<String, String> = command.env.clone();
+        env.insert(
+            String::from("GIT_CONFIG_GLOBAL"),
+            String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG),
+        );
         return Box::pin(run_process(CommandSpec {
             command: command.program.clone(),
             args: command.args.clone(),
             cwd: command.cwd.clone(),
-            env: command.env.clone(),
+            env,
             input: None,
         }));
     }

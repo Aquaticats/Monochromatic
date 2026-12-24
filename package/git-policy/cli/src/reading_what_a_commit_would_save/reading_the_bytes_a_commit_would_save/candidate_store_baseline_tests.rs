@@ -148,7 +148,7 @@ fn overlay_selects_a_private_index() {
         .current_dir(&repo)
         .env("GIT_INDEX_FILE", &private_index)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .args(["add", "private.txt"]);
     // What: the staging into the private index runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails here.
     let add: std::process::Output = output_of_within_bound(&mut add_command, FIXTURE_GIT_BOUND)

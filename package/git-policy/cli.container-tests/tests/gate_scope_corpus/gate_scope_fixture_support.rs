@@ -154,7 +154,7 @@ pub fn fixture_environment(
     environment.insert(String::from("LANG"), String::from("C"));
     environment.insert(String::from("LC_ALL"), String::from("C"));
     environment.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
-    environment.insert(String::from("GIT_CONFIG_GLOBAL"), String::from("/dev/null"));
+    environment.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
     return environment;
 }
 

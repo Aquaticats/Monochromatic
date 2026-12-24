@@ -79,11 +79,6 @@ pub(super) fn prepared(name: &str) -> (Fixture, PathBuf, PathBuf) {
     git(&fixture, &repo, &["add", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
     // The commit must not leave a maintenance child of Git's own running in the fixture after the control ends.
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "base\nmore\n").expect("edit");
     let runtime: PathBuf = runtime_for(name);
     std::fs::create_dir_all(&runtime).expect("runtime directory");

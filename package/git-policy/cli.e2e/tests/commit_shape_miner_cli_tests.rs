@@ -44,7 +44,7 @@ const REAL_GIT: &str = "/usr/bin/git";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// spawn(REAL_GIT, args, { env: { HOME, XDG_RUNTIME_DIR, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' } });
+/// spawn(REAL_GIT, args, { env: { HOME, XDG_RUNTIME_DIR, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: FIXTURE_GLOBAL_CONFIG } });
 /// ```
 fn isolate_environment(
     command: &mut Command,
@@ -56,7 +56,7 @@ fn isolate_environment(
         .env("XDG_RUNTIME_DIR", runtime)
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", git_policy_cli_e2e::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_CONFIG_SYSTEM", "/dev/null");
 }
 

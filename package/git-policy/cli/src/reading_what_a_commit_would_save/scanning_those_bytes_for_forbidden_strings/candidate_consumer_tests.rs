@@ -92,6 +92,23 @@ use std::rc::Rc;
 /// The real Git 2.56.0 executable installed in the verification image.
 const REAL_GIT: &str = "/usr/bin/git";
 
+/// What:
+///  the global configuration file this package's fixtures give their Git.
+///  `env!("CARGO_MANIFEST_DIR")` is this package's folder,
+///  read while the test is built,
+///  and `concat!` joins it to the file's place into one constant `&str`.
+/// Why:
+///  Its `maintenance.auto=false` keeps this fixture's Git from leaving a detached process behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIXTURE_GLOBAL_CONFIG = join(packageFolder, 'src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig');
+/// ```
+const FIXTURE_GLOBAL_CONFIG: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig"
+);
+
 /// Set only in the re-executed child:
 ///  names the directory the control may use.
 const ISOLATED_FIXTURE_VARIABLE: &str = "CLI_GIT_NATIVE_CONSUMER_FIXTURE";
@@ -108,7 +125,7 @@ fn git(
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", FIXTURE_GLOBAL_CONFIG)
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")

@@ -15,7 +15,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::matches_stored_exactly;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::{
     commit_all,
@@ -67,7 +67,7 @@ fn restored(
 #[test]
 fn a_link_to_an_identical_index_cannot_stand_in_for_either_file() {
     let root = fixture("fill-post-restore-linked-index");
-    let repo = repository_without_automatic_maintenance(root.as_path(), "source");
+    let repo = repository(root.as_path(), "source");
     tracked(repo.as_path(), "file", b"original\n");
     commit_all(repo.as_path(), "source");
     let seed = repo.join(".git").join(INDEX_NAME);
@@ -102,7 +102,7 @@ fn a_link_to_an_identical_index_cannot_stand_in_for_either_file() {
 #[test]
 fn the_post_restore_check_refuses_a_path_written_after_the_restore() {
     let root: PathBuf = fixture("fill-post-restore-check");
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "source");
+    let repo: PathBuf = repository(root.as_path(), "source");
     tracked(repo.as_path(), "a.txt", b"one\n");
     tracked(repo.as_path(), "b.txt", b"kept\n");
     commit_all(repo.as_path(), "fixture");
@@ -147,7 +147,7 @@ fn the_post_restore_check_refuses_a_path_written_after_the_restore() {
 #[test]
 fn the_compared_set_is_the_entries_the_restore_rewrote() {
     let root: PathBuf = fixture("fill-post-restore-set");
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "source");
+    let repo: PathBuf = repository(root.as_path(), "source");
     tracked(repo.as_path(), "a.txt", b"one\n");
     tracked(repo.as_path(), "b.txt", b"kept\n");
     tracked(repo.as_path(), "c.txt", b"gone at the target commit\n");
@@ -220,7 +220,7 @@ fn reset_the_fixture((repo, admin): (&Path, &Path)) {
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config");
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
     let output: std::process::Output =
         output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("real Git starts");
     assert!(
@@ -235,7 +235,7 @@ fn reset_the_fixture((repo, admin): (&Path, &Path)) {
 #[test]
 fn the_reset_records_the_stat_data_of_the_paths_it_writes() {
     let root: PathBuf = fixture("fill-post-restore-reset");
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "source");
+    let repo: PathBuf = repository(root.as_path(), "source");
     tracked(repo.as_path(), "a.txt", b"one\n");
     commit_all(repo.as_path(), "first");
     let captured: Vec<u8> =

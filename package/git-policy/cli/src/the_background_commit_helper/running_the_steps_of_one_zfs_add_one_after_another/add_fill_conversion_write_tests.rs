@@ -23,7 +23,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::common_source;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::fence_the_clone;
@@ -88,7 +88,7 @@ fn status_with_the_private_index(
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config");
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
     let output: std::process::Output =
         output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("real Git starts");
     assert!(
@@ -126,7 +126,7 @@ fn recorded_size(
 ///  so the work tree holds each blob and the index records it,
 ///  which is the state the fence exists for.
 fn converting_source(root: &Path) -> PathBuf {
-    let repo: PathBuf = repository_without_automatic_maintenance(root, "source");
+    let repo: PathBuf = repository(root, "source");
     tracked(repo.as_path(), ".gitattributes", b"*.txt text eol=crlf\n");
     tracked(repo.as_path(), CONVERTED, CONVERTED_BLOB);
     tracked(repo.as_path(), AWKWARD, AWKWARD_BLOB);
@@ -242,7 +242,7 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
 #[test]
 fn a_source_no_conversion_rule_reaches_writes_nothing() {
     let root: PathBuf = fixture("fill-conversion-write-none");
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "source");
+    let repo: PathBuf = repository(root.as_path(), "source");
     tracked(repo.as_path(), UNCONVERTED, UNCONVERTED_BLOB);
     commit_all(repo.as_path(), "fixture");
     let source = common_source(&git_context(), &main_identity(repo.as_path())).expect("a source");

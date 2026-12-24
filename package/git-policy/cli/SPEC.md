@@ -4953,11 +4953,17 @@ A later finish is made by the commit service alone
   (`worktree_removal_what_stood_when_it_was_allowed.rs`).
   Before the first deletion,
   after Git's run,
-  a list of every folder and of every file with more than one name is written beside the record.
+  a list of every folder and of every file with more than one name is written beside the record,
+  with the newest change time that stood there and every file that carries it.
   With a list,
   a folder stood when the list names it,
-  and a file stood when its change time is not later than the list's,
+  and a file stood when its change time is earlier than that newest one,
+  when it carries that one and the list names it,
   or when it only lost names and its content's time and size are unchanged.
+  The kernel writes change times in steps of some milliseconds,
+  so a file written right after the list can carry the same one as a file that stood:
+  the list does not name it,
+  and it stays.
   Without a list,
   every entry's change time must be no later than the record's.
   The deletion's own changes (a folder's change time,

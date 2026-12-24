@@ -21,8 +21,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::{
     repository,
-    repository_without_automatic_maintenance,
-};
+    };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::io::ErrorKind;
 
@@ -738,7 +737,7 @@ fn take_the_lock_a_maintenance_run_takes(lock: &Path) {
 #[test]
 fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
     let root: PathBuf = fixture("doctor-changes-nothing");
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "repo");
+    let repo: PathBuf = repository(root.as_path(), "repo");
     let common: PathBuf = repo.join(".git");
     // A save and a log line an earlier release wrote under the earlier spelling, and a log line of the current spelling
     //  beside it, which settling would have folded into the earlier one.

@@ -17,6 +17,14 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     settle_fixture,
 };
 use crate::support_resource_limits::ServiceLaunch;
+/// Ending the programs that run from a fixture's folder,
+/// from this test program's own support.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endTheProgramsRunningFrom } from './binary_support_fixture_ends_started_services';
+/// ```
+use crate::support_fixture_ends_started_services::end_the_programs_running_from;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -327,6 +335,10 @@ impl Drop for Fixture {
             Err(poisoned) => poisoned.into_inner().take(),
         };
         drop(stopped);
+        // Then the commit services a wrapped command started itself: they are no child of this process and their
+        // working folder is `/`, so they are found by the program they run, the wrapper in this fixture's folder.
+        // A process that survives this stays unsaid here, because a panic while unwinding would end the test run.
+        let _still_running: Vec<i32> = end_the_programs_running_from(self.root.as_path());
         // Then whatever product code started here and a failed control never ended (a hook that waits with one `sleep`).
         end_processes_working_in(self.root.as_path());
         settle_fixture(self.root.as_path(), keeping_the_fixtures());

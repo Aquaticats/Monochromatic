@@ -649,11 +649,6 @@ fn the_first_commit_of_a_branch_lands_through_the_service() {
         &base,
         &["init", "--quiet", "--initial-branch=main"],
     );
-    git(
-        &fixture,
-        &base,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     write(&base, "a.txt", "first\n");
     write(&base, "b.txt", "second\n");
     write(&base, "c.txt", "untracked\n");

@@ -69,9 +69,12 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { keepWhatStands } from './whatStood';
+/// import { keepWhatStands, listOf } from './whatStood';
 /// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_what_stood_when_it_was_allowed::keep_what_stands;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_what_stood_when_it_was_allowed::{
+    keep_what_stands,
+    list_of,
+};
 /// The record read back.
 ///
 /// In TS you'd write (pseudocode):
@@ -182,6 +185,67 @@ fn a_file_written_after_the_list_stays() {
     std::fs::write(planted.target.join("mine"), b"mine\n").expect("a later file");
     assert!(matches!(finish(&planted), Late::Newer(path) if path.ends_with("mine")));
     assert!(planted.target.join("mine").exists() && planted.target.join("second-name").exists());
+    remove(planted.root.as_path());
+}
+
+/// The record of the planted removal.
+fn record_of(planted: &Planted) -> PathBuf {
+    return planted
+        .common
+        .join("monochromatic-git-policy-cli/removals-handed-to-git/linked");
+}
+
+/// Write the planted list anew with `moment` as the newest instant it saw,
+/// or with none.
+/// No program can set a change time,
+/// so the list moves to the instant of the file and not the file to that of the list.
+fn move_the_list_to(
+    planted: &Planted,
+    moment: Option<(i64, i64)>,
+) {
+    let list: PathBuf = list_of(record_of(planted).as_path());
+    let written: String = std::fs::read_to_string(list.as_path()).expect("the list");
+    let mut text: String = match moment {
+        Some((seconds, nanoseconds)) => format!("t {seconds} {nanoseconds}\n"),
+        None => String::new(),
+    };
+    for line in written.lines() {
+        if !line.starts_with("t ") {
+            text.push_str(format!("{line}\n").as_str());
+        }
+    }
+    std::fs::write(list.as_path(), text).expect("the list written anew");
+}
+
+#[test]
+fn a_file_of_the_newest_instant_that_the_list_does_not_name_stays() {
+    use std::os::unix::fs::MetadataExt as _;
+    let planted: Planted = planted("late-same-instant", true);
+    std::fs::write(planted.target.join("mine"), b"mine\n").expect("a later file");
+    let facts: std::fs::Metadata =
+        std::fs::symlink_metadata(planted.target.join("mine")).expect("its facts");
+    move_the_list_to(&planted, Some((facts.ctime(), facts.ctime_nsec())));
+    assert!(matches!(finish(&planted), Late::Newer(path) if path.ends_with("mine")));
+    assert!(planted.target.join("mine").exists());
+    remove(planted.root.as_path());
+}
+
+#[test]
+fn a_file_of_the_newest_instant_that_stood_goes_with_the_rest() {
+    let planted: Planted = planted("late-newest-stood", false);
+    std::fs::write(planted.target.join("last"), b"last\n").expect("the last file before the list");
+    keep_what_stands(record_of(&planted).as_path(), planted.target.as_path()).expect("the list");
+    assert!(matches!(finish(&planted), Late::Finished));
+    assert!(!planted.target.exists());
+    remove(planted.root.as_path());
+}
+
+#[test]
+fn a_list_whose_newest_instant_is_torn_keeps_the_folder() {
+    let planted: Planted = planted("late-torn-instant", true);
+    move_the_list_to(&planted, None);
+    assert!(matches!(finish(&planted), Late::Newer(_)));
+    assert!(planted.target.join("second-name").exists());
     remove(planted.root.as_path());
 }
 

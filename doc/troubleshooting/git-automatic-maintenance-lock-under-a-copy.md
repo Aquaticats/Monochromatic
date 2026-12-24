@@ -251,6 +251,13 @@ Patterns that fail:
    and a control whose subject is what such a run does keeps taking it.
    The listing control whose subject is a command's writing takes the quiet fixture
    (`stale_ref_locks_tests.rs`'s `leftovers` lists every lock below the Git directory for the same reason).
+   Note 2026-12-24T05:46:00-05:00:
+   that maker is gone.
+   Every fixture's Git now reads one global configuration that turns automatic maintenance off
+   (`package/git-policy/cli/src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig`),
+   so the tradeoffs of this item's last lines no longer hold:
+   `repository()` keeps no setting of its own,
+   and a control about such a run sets `maintenance.auto` in its repository.
 
 ## What does not work
 
