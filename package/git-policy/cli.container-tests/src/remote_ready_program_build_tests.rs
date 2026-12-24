@@ -64,7 +64,11 @@ impl GateCommandRunner for RecordedCommands {
 
 /// Every command line the build of a clean tree starts.
 fn started_lines() -> Vec<Vec<String>> {
-    let root: tempfile::TempDir = tempfile::tempdir().expect("a disposable repository folder");
+    // The test program itself stands in the build directory, which is where this package's tests may write.
+    let program: PathBuf = std::env::current_exe().expect("the running test program");
+    let build_directory: &Path = program.parent().expect("the program's folder");
+    let root: tempfile::TempDir =
+        tempfile::tempdir_in(build_directory).expect("a disposable repository folder");
     let mut commands: RecordedCommands = RecordedCommands {
         lines: Vec::new(),
     };
