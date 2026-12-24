@@ -83,6 +83,9 @@ function byteReader(socket: Socket,): (count: number,) => Promise<Buffer> {
   const chunks = socket[Symbol.asyncIterator]();
   return async function read(count: number,): Promise<Buffer> {
     while (held.bytes.length < count) {
+      /**
+       The stream's next chunk.
+       */
       // oxlint-disable-next-line eslint/no-await-in-loop -- a stream is read in order
       const next = await chunks.next();
       if (next.done === true)
@@ -118,7 +121,13 @@ function fields(parts: readonly (readonly [bytes: 2 | 4 | 8, value: bigint | num
 /**
  Agrees on the export with the client.
  */
-async function handshake(socket: Socket, read: (count: number,) => Promise<Buffer>, size: number,): Promise<void> {
+async function handshake(
+  { socket, read, size, }: {
+    readonly socket: Socket;
+    readonly read: (count: number,) => Promise<Buffer>;
+    readonly size: number;
+  },
+): Promise<void> {
   socket.write(fields([[8, PROTOCOL.greeting,], [8, PROTOCOL.option,], [2, PROTOCOL.handshakeFlags,],],),);
   await read(4,);
   for (;;) {
@@ -153,16 +162,18 @@ async function handshake(socket: Socket, read: (count: number,) => Promise<Buffe
  Serves one client until it disconnects.
  */
 async function serve(
-  socket: Socket,
-  file: FileHandle,
-  size: number,
-  current: { model: DiskModel; },
+  { socket, file, size, current, }: {
+    readonly socket: Socket;
+    readonly file: FileHandle;
+    readonly size: number;
+    readonly current: { readonly model: DiskModel; };
+  },
 ): Promise<void> {
   /**
    Exact reads of the connection.
    */
   const read = byteReader(socket,);
-  await handshake(socket, read, size,);
+  await handshake({ socket, read, size, },);
   /**
    Head position and idle time.
    */
@@ -261,6 +272,8 @@ async function main(): Promise<void> {
    Reads which disk to imitate.
    */
   function model(): DiskModel {
+    // Read while holding the event loop, so that no request is served between the signal and the switch.
+    // oxlint-disable-next-line no-restricted-syntax/no-sync -- the moment the disk model switches; see doc/synchronous-calls-in-the-imitated-storage-bench.md
     return DISK_MODELS[readFileSync(modelPath, 'utf8',).trim() as keyof typeof DISK_MODELS];
   }
 
@@ -272,10 +285,11 @@ async function main(): Promise<void> {
     current.model = model();
   },);
   setInterval(function report(): void {
+    // oxlint-disable-next-line no-restricted-syntax/no-sync -- another process reads the counts at any moment; see doc/synchronous-calls-in-the-imitated-storage-bench.md
     writeFileSync(statsPath, JSON.stringify(stats,),);
   }, 200,);
   createServer(function accept(socket,): void {
-    void serve(socket, file, Number(size,), current,);
+    void serve({ socket, file, size: Number(size,), current, },);
   },).listen(socketPath,);
 }
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  The part of a run that happens inside the guest: build one storage, start the app on it three times, do what a
  person does, and print what was seen as one line of JSON.
@@ -8,12 +9,15 @@
  */
 
 import {
-  existsSync,
   readFileSync,
-  readdirSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
+import {
+  readdir,
+  readFile,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
@@ -21,12 +25,18 @@ import {
   type App,
   startApp,
 } from './app-session.ts';
+import {
+  countsUnderrun,
+  saysTrackWasMeasured,
+  showsListWithRows,
+  showsMovedFocus,
+} from './app-log-lines.ts';
 import { writeLibrary, } from './library.ts';
 import {
   newestSweepHasEnded,
   SWEEP_STARTED,
 } from './newest-sweep-has-ended.ts';
-import { run, } from './shell.ts';
+import { runHoldingEventLoop, } from './shell.ts';
 import { SLEEP_AFTER_MS, } from './disk-model.ts';
 import {
   type Mounted,
@@ -40,6 +50,12 @@ import {
   storageCalls,
   totalsByThread,
 } from './trace.ts';
+import {
+  forcedFiles,
+  musicOpens,
+  waitedOn,
+} from './trace-summary.ts';
+import { pathExists, } from './whether-path-exists.ts';
 
 /**
  Where the library is generated once.
@@ -92,79 +108,19 @@ const KEY_PROBES = 40;
 const ROW = { x: 900, first: 90, second: 162, } as const;
 
 /**
- A line of the list shown with at least one row.
+ One key given to the window: when, and how long it stayed unanswered, or -1.
  */
-const LIST_SHOWN = /the library screen was projected.*rows=[1-9]/;
-
-/**
- A line of the window answering a moved focus.
- */
-const FOCUS_MOVED = /"reason":"focus"/;
-
-/**
- A line of one track measured.
- */
-const MEASURED = /measured; upsert queued/;
-
-/**
- What a wait overlapped: the main thread's storage calls added up, and the longest calls of every thread.
- */
-function waitedOn(calls: readonly Call[], from: number, to: number,): { mainThreadMs: number; mainThreadCalls: number; longest: string[]; } {
-  /**
-   Start and end as times of day, which the trace uses.
-   */
-  const [start, end,] = [from % 86_400_000, to % 86_400_000,];
-  /**
-   Calls that ran during the wait.
-   */
-  const during = calls.filter(function overlaps(call,): boolean {
-    return call.atMs < end && call.atMs + call.tookMs > start;
-  },);
-  /**
-   Those of the thread that draws the window and takes the keys.
-   */
-  const onMain = during.filter(function isMain(call,): boolean {
-    return call.thread === 'main';
-  },);
-  return {
-    mainThreadMs: Math.round(onMain.reduce(function add(sum, call,): number {
-      return sum + call.tookMs;
-    }, 0,),),
-    mainThreadCalls: onMain.length,
-    longest: during.toSorted(function longestFirst(a, b,): number {
-      return b.tookMs - a.tookMs;
-    },)
-      .slice(0, 5,)
-      .map(function describe(call,): string {
-        return `${call.thread} ${call.name} ${call.path} ${call.tookMs.toFixed(0,)} ms`;
-      },),
-  };
-}
-
-/**
- Every `fsync` of one start, counted by the file it forced to the disk.
- */
-function forcedFiles(calls: readonly Call[],): Record<string, number> {
-  /**
-   Count by thread and path, with the device's long identifier cut out.
-   */
-  const counts: Record<string, number> = {};
-  for (const call of calls) {
-    if (call.name !== 'fsync' && call.name !== 'fdatasync')
-      continue;
-    /**
-     Thread and file.
-     */
-    const key = `${call.thread} ${call.path.replace(/-[0-9a-f]{16}-\d+[.\d]*/, '-<device>',)}`;
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return counts;
-}
+type ProbedKey = {
+  readonly from: number;
+  readonly tookMs: number;
+};
 
 /**
  Clicks a row and gives the time until sound was recorded.
  */
-async function clickToSound(app: App, y: number,): Promise<{ from: number; heardMs: number; }> {
+async function clickToSound(
+  { app, y, }: { readonly app: App; readonly y: number; },
+): Promise<{ from: number; heardMs: number; }> {
   /**
    When the click was given.
    */
@@ -203,7 +159,7 @@ async function msUntilMeasuringEnds(app: App,): Promise<number> {
 /**
  Moves the focus and gives how long the window left the key unanswered.
  */
-async function probeKey(app: App,): Promise<{ from: number; tookMs: number; }> {
+async function probeKey(app: App,): Promise<ProbedKey> {
   /**
    Lines before the key.
    */
@@ -213,7 +169,7 @@ async function probeKey(app: App,): Promise<{ from: number; tookMs: number; }> {
    */
   const from = Date.now();
   await app.send('key tab tap',);
-  return { from, tookMs: await app.waitFor(FOCUS_MOVED, after, ANSWER_BOUND_MS,), };
+  return { from, tookMs: await app.waitFor(showsMovedFocus, after, ANSWER_BOUND_MS,), };
 }
 
 /**
@@ -221,14 +177,16 @@ async function probeKey(app: App,): Promise<{ from: number; tookMs: number; }> {
  */
 function underrunLines(app: App,): string[] {
   return app.log().filter(function counts(line,): boolean {
-    return /underrun|short_callbacks=[1-9]/i.test(line,);
+    return countsUnderrun(line,);
   },);
 }
 
 /**
  One start of the app with its trace kept.
  */
-async function start(mounted: Mounted, name: string,): Promise<{ app: App; listMs: number; trace: string; }> {
+async function start(
+  { mounted, name, }: { readonly mounted: Mounted; readonly name: string; },
+): Promise<{ app: App; listMs: number; trace: string; }> {
   /**
    Where this start's trace goes.
    */
@@ -240,42 +198,35 @@ async function start(mounted: Mounted, name: string,): Promise<{ app: App; listM
   /**
    Time until rows stand in the window.
    */
-  const waited = await app.waitFor(LIST_SHOWN, 0, LIST_BOUND_MS,);
+  const waited = await app.waitFor(showsListWithRows, 0, LIST_BOUND_MS,);
   return { app, listMs: waited === -1 ? -1 : Date.now() - app.startedAt, trace, };
 }
 
 /**
  The calls and counts of one start.
  */
-function countsOf(trace: string, mounted: Mounted,): { calls: Call[]; totals: ReturnType<typeof totalsByThread>; twice: number; } {
+async function countsOf(
+  { trace, mounted, }: { readonly trace: string; readonly mounted: Mounted; },
+): Promise<{ calls: Call[]; totals: ReturnType<typeof totalsByThread>; twice: number; }> {
   /**
    Calls on the storage.
    */
-  const calls = storageCalls({ trace: readFileSync(trace, 'utf8',), roots: [mounted.music, mounted.home,], },);
+  const calls = storageCalls({ trace: await readFile(trace, 'utf8',), roots: [mounted.music, mounted.home,], },);
   return { calls, totals: totalsByThread(calls,), twice: bytesReadTwice(calls,), };
 }
 
 /**
  Bytes the loopback has sent, which for a network folder is what was fetched.
  */
-function loopbackBytes(): number {
-  return Number(readFileSync('/sys/class/net/lo/statistics/tx_bytes', 'utf8',),);
-}
-
-/**
- How often a music file was opened.
- */
-function musicOpens(calls: readonly Call[],): number {
-  return calls.filter(function opensMusic(call,): boolean {
-    return call.name === 'openat' && call.path.endsWith('.wav',);
-  },).length;
+async function loopbackBytes(): Promise<number> {
+  return Number(await readFile('/sys/class/net/lo/statistics/tx_bytes', 'utf8',),);
 }
 
 /**
  Where the music is changed from: a network folder's server, else the folder itself.
  */
-function elsewhere(mounted: Mounted,): string {
-  return existsSync('/var/tmp/mp-server/music',) && mounted.music.startsWith('/mnt/n',)
+async function elsewhere(mounted: Mounted,): Promise<string> {
+  return await pathExists('/var/tmp/mp-server/music',) && mounted.music.startsWith('/mnt/n',)
     ? '/var/tmp/mp-server/music'
     : mounted.music;
 }
@@ -290,30 +241,41 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   const storage = STORAGES[name];
   if (storage === undefined)
     throw new Error(`no storage named ${name}`,);
-  if (!existsSync(LIBRARY,))
-    writeLibrary(LIBRARY, SHAPE.folders, SHAPE.tracksPerFolder,);
+  if (!(await pathExists(LIBRARY,)))
+    await writeLibrary({ root: LIBRARY, folders: SHAPE.folders, tracksPerFolder: SHAPE.tracksPerFolder, },);
   /**
    The storage with the library on it.
    */
-  const mounted = await mountStorage(storage, LIBRARY, `${dirname(fileURLToPath(import.meta.url,),)}/block-server.ts`,);
-  mounted.dropCaches();
+  const mounted = await mountStorage({
+    storage,
+    library: LIBRARY,
+    serverScript: `${dirname(fileURLToPath(import.meta.url,),)}/block-server.ts`,
+  },);
+  /**
+   Folder in which the music is changed from elsewhere, found before anything is measured.
+   */
+  const changedIn = await elsewhere(mounted,);
+  await mounted.dropCaches();
   /**
    Loopback bytes before the first start.
    */
-  const bytesBefore = loopbackBytes();
+  const bytesBefore = await loopbackBytes();
 
   // First start, cold, without levels: playing and using the window while the library is measured.
-  const first = await start(mounted, `${name}-first`,);
+  /**
+   The first start.
+   */
+  const first = await start({ mounted, name: `${name}-first`, },);
   // A person needs about a second to aim; a click given as the rows are laid out was seen to be lost.
   await pause(1000,);
   /**
    The click on the first row.
    */
-  const click = await clickToSound(first.app, ROW.first,);
+  const click = await clickToSound({ app: first.app, y: ROW.first, },);
   /**
    Key probes while measuring.
    */
-  const keys: { from: number; tookMs: number; }[] = [];
+  const keys: ProbedKey[] = [];
   /**
    What the sound server had connected while the first track should have been playing.
    */
@@ -321,9 +283,10 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    What is done at which probe, as a person would.
    */
-  const actions: Record<number, () => Promise<void> | void> = {
+  const actions: Record<number, () => unknown> = {
+    // The commands and writes of these actions hold the event loop, as the recording runs meanwhile.
     3: function readLinks(): void {
-      links.push(...run('pw-link', ['--links',],).split('\n',),);
+      links.push(...runHoldingEventLoop({ command: 'pw-link', args: ['--links',], },).split('\n',),);
     },
     4: async function saveSettings(): Promise<void> {
       await first.app.send('key ctrl press',);
@@ -336,8 +299,12 @@ async function main(name: string,): Promise<Record<string, unknown>> {
       await first.app.send(`click ${String(ROW.x,)} ${String(ROW.second,)} left`,);
     },
     12: function changeFiles(): void {
-      writeFileSync(`${elsewhere(mounted,)}/set 000/added.wav`, readFileSync(`${LIBRARY}/set 000/000.wav`,),);
-      run('mv', [`${elsewhere(mounted,)}/set 001/000.wav`, `${elsewhere(mounted,)}/set 001/renamed.wav`,],);
+      // oxlint-disable-next-line no-restricted-syntax/no-sync -- written while the recording runs; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+      writeFileSync(`${changedIn}/set 000/added.wav`, readFileSync(`${LIBRARY}/set 000/000.wav`,),);
+      runHoldingEventLoop({
+        command: 'mv',
+        args: [`${changedIn}/set 001/000.wav`, `${changedIn}/set 001/renamed.wav`,],
+      },);
     },
     18: function stopAnswering(): void {
       mounted.hang(HANG_MS,);
@@ -369,7 +336,7 @@ async function main(name: string,): Promise<Record<string, unknown>> {
    Tracks measured by the end of the wait.
    */
   const measuredLines = first.app.log().filter(function one(line,): boolean {
-    return MEASURED.test(line,);
+    return saysTrackWasMeasured(line,);
   },);
   /**
    Measurements made, and tracks they were made of.
@@ -391,27 +358,30 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Calls of the first start.
    */
-  const firstCounts = countsOf(first.trace, mounted,);
+  const firstCounts = await countsOf({ trace: first.trace, mounted, },);
   /**
    Loopback bytes of the first start.
    */
-  const firstBytes = loopbackBytes() - bytesBefore;
+  const firstBytes = await loopbackBytes() - bytesBefore;
 
   // Second start, cold, after a restart: are the levels there, and a click without measuring running.
-  mounted.dropCaches();
-  const second = await start(mounted, `${name}-second`,);
+  await mounted.dropCaches();
+  /**
+   The second start.
+   */
+  const second = await start({ mounted, name: `${name}-second`, },);
   await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + 2000 : 3000,);
-  mounted.dropCaches();
+  await mounted.dropCaches();
   /**
    Click with whatever measuring is left.
    */
-  const quietClick = await clickToSound(second.app, ROW.first,);
+  const quietClick = await clickToSound({ app: second.app, y: ROW.first, },);
   await pause(3000,);
   /**
    Tracks measured again after the restart.
    */
   const remeasured = second.app.log().filter(function one(line,): boolean {
-    return MEASURED.test(line,);
+    return saysTrackWasMeasured(line,);
   },).length;
   /**
    Whether the second start was still measuring.
@@ -426,10 +396,13 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Calls of the second start.
    */
-  const secondCounts = countsOf(second.trace, mounted,);
+  const secondCounts = await countsOf({ trace: second.trace, mounted, },);
 
   // Third start, warm.
-  const third = await start(mounted, `${name}-third`,);
+  /**
+   The third start.
+   */
+  const third = await start({ mounted, name: `${name}-third`, },);
   await pause(2000,);
   // A network storage stops answering, and the person quits over it; a drive in the computer goes on.
   mounted.hang(HANG_MS,);
@@ -446,16 +419,16 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Sizes of what is in it.
    */
-  const facts = existsSync(hidden,)
-    ? readdirSync(hidden,).map(function size(entry,): string {
-      return `${entry} ${String(statSync(`${hidden}/${entry}`,).size,)} bytes`;
-    },)
+  const facts = await pathExists(hidden,)
+    ? await Promise.all((await readdir(hidden,)).map(async function size(entry,): Promise<string> {
+      return `${entry} ${String((await stat(`${hidden}/${entry}`,)).size,)} bytes`;
+    },),)
     : [];
   /**
    Block requests, for a block storage.
    */
-  const block = storage.family === 'block' ? JSON.parse(readFileSync('/run/mp/disk/stats.json', 'utf8',),) as unknown : null;
-  mounted.unmount();
+  const block = storage.family === 'block' ? JSON.parse(await readFile('/run/mp/disk/stats.json', 'utf8',),) as unknown : null;
+  await mounted.unmount();
 
   return {
     storage: name,
@@ -467,20 +440,20 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     secondStartStillMeasuring: secondSweeping,
     recordingWhileMeasuring: first.app.recorded(click.from, busyEnd,),
     soundLinks: links,
-    gaps: gaps.map(function relative([at, length,],): string {
+    gaps: gaps.map(function relative([at, length,]: readonly [number, number],): string {
       return `${String(length,)} ms at +${String(at - click.from,)} ms`;
     },),
     underrunLines: underruns.slice(0, 5,),
     underrunLineCount: underruns.length,
-    keyMaxMs: Math.max(...keys.map(function took(key,): number {
+    keyMaxMs: Math.max(...keys.map(function took(key: ProbedKey,): number {
       return key.tookMs;
     },),),
-    keyMedianMs: keys.map(function took(key,): number {
+    keyMedianMs: keys.map(function took(key: ProbedKey,): number {
       return key.tookMs;
     },).toSorted(function up(a, b,): number {
       return a - b;
     },)[20],
-    keysUnanswered: keys.filter(function lost(key,): boolean {
+    keysUnanswered: keys.filter(function lost(key: ProbedKey,): boolean {
       return key.tookMs === -1;
     },).length,
     sweepEndedMs: sweptMs === -1 ? -1 : busyEnd + sweptMs - first.app.startedAt,
@@ -499,13 +472,21 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     block,
     firstStartCalls: firstCounts.totals,
     secondStartCalls: secondCounts.totals,
-    waitedOnForClick: waitedOn(firstCounts.calls, click.from, click.from + Math.max(click.heardMs, 0,),),
-    waitedOnForList: waitedOn(firstCounts.calls, first.app.startedAt, first.app.startedAt + first.listMs,),
-    slowKeys: keys.filter(function slow(key,): boolean {
+    waitedOnForClick: waitedOn({
+      calls: firstCounts.calls,
+      from: click.from,
+      to: click.from + Math.max(click.heardMs, 0,),
+    },),
+    waitedOnForList: waitedOn({
+      calls: firstCounts.calls,
+      from: first.app.startedAt,
+      to: first.app.startedAt + first.listMs,
+    },),
+    slowKeys: keys.filter(function slow(key: ProbedKey,): boolean {
       return key.tookMs >= SLOW_MS;
-    },).slice(0, 4,).map(function explain(key,): object {
+    },).slice(0, 4,).map(function explain(key: ProbedKey,): object {
       return { atMs: key.from - first.app.startedAt, tookMs: key.tookMs,
-        calls: waitedOn(firstCounts.calls, key.from, key.from + key.tookMs,), };
+        calls: waitedOn({ calls: firstCounts.calls, from: key.from, to: key.from + key.tookMs, },), };
     },),
   };
 }
@@ -514,6 +495,6 @@ async function main(name: string,): Promise<Record<string, unknown>> {
  What was seen, or why the storage could not be tried.
  */
 const result = await main(process.argv[2] ?? '',);
-writeFileSync(`/var/tmp/result-${process.argv[2] ?? ''}.json`, JSON.stringify(result,),);
+await writeFile(`/var/tmp/result-${process.argv[2] ?? ''}.json`, JSON.stringify(result,),);
 process.stdout.write(`${JSON.stringify(result,)}\n`,);
 process.exit(0,);

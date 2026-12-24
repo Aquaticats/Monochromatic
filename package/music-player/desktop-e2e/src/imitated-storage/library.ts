@@ -5,10 +5,10 @@
  */
 
 import {
-  copyFileSync,
-  mkdirSync,
-  writeFileSync,
-} from 'node:fs';
+  copyFile,
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
 
 /**
  Sample rate of the tracks.
@@ -74,10 +74,16 @@ export function toneWav(seconds: number,): Buffer {
 
  @example
  ```ts
- writeLibrary('/var/tmp/library', 40, 50,);
+ await writeLibrary({ root: '/var/tmp/library', folders: 40, tracksPerFolder: 50, },);
  ```
  */
-export function writeLibrary(root: string, folders: number, tracksPerFolder: number,): void {
+export async function writeLibrary(
+  { root, folders, tracksPerFolder, }: {
+    readonly root: string;
+    readonly folders: number;
+    readonly tracksPerFolder: number;
+  },
+): Promise<void> {
   /**
    The long track, written once and copied.
    */
@@ -86,9 +92,12 @@ export function writeLibrary(root: string, folders: number, tracksPerFolder: num
    The short one.
    */
   const short = toneWav(1,);
-  mkdirSync(`${root}/00 first`, { recursive: true, },);
-  for (const track of [1, 2, 3, 4,])
-    writeFileSync(`${root}/00 first/0${String(track,)} long.wav`, long,);
+  await mkdir(`${root}/00 first`, { recursive: true, },);
+  // One file after another throughout: the order in which the entries are made stays the same from run to run.
+  for (const track of [1, 2, 3, 4,]) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
+    await writeFile(`${root}/00 first/0${String(track,)} long.wav`, long,);
+  }
   for (const folder of Array.from({ length: folders, }, function index(_unused, at,): number {
     return at;
   },)) {
@@ -96,11 +105,15 @@ export function writeLibrary(root: string, folders: number, tracksPerFolder: num
      This folder.
      */
     const path = `${root}/set ${String(folder,).padStart(3, '0',)}`;
-    mkdirSync(path,);
-    writeFileSync(`${path}/000.wav`, short,);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
+    await mkdir(path,);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
+    await writeFile(`${path}/000.wav`, short,);
     for (const track of Array.from({ length: tracksPerFolder - 1, }, function index(_unused, at,): number {
       return at + 1;
-    },))
-      copyFileSync(`${path}/000.wav`, `${path}/${String(track,).padStart(3, '0',)}.wav`,);
+    },)) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- entries are made in order
+      await copyFile(`${path}/000.wav`, `${path}/${String(track,).padStart(3, '0',)}.wav`,);
+    }
   }
 }

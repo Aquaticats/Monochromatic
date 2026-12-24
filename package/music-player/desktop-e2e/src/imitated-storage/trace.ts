@@ -110,6 +110,9 @@ export function storageCalls(
     const parts = traceLine(line,);
     if (parts === NOT_THAT_FORM)
       continue;
+    /**
+     Each of them by name.
+     */
     const { id, thread, hours, minutes, seconds, rest, } = parts;
     if (rest.endsWith('<unfinished ...>',)) {
       open.set(id, rest,);

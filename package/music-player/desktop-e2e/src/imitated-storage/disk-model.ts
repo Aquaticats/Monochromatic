@@ -175,7 +175,7 @@ export const DISK_MODELS: Readonly<Record<'card' | 'consumer-ssd' | 'hard-disk' 
   },
   'hard-disk': {
     queueDepth: 1,
-    cost: function hardDisk(request, state,): number {
+    cost: function hardDisk(request, state: Readonly<DiskState>,): number {
       return hardDiskCost({ request, state, },);
     },
   },

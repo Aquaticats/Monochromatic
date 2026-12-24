@@ -6,15 +6,15 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { readFileSync, } from 'node:fs';
 import {
-  openSync,
-  readFileSync,
-  rmSync,
-  existsSync,
-} from 'node:fs';
+  open,
+  rm,
+} from 'node:fs/promises';
 import { connect, } from 'node:net';
 
 import { pause, } from './storages.ts';
+import { pathExists, } from './whether-path-exists.ts';
 
 /**
  Samples the recording takes in one second, and bytes of one two-channel 16-bit frame.
@@ -74,7 +74,7 @@ export type App = {
   /**
    Waits for a log line that matches, after the given count of lines; gives the wait in milliseconds, or -1.
    */
-  readonly waitFor: (pattern: RegExp, after: number, boundMs: number,) => Promise<number>;
+  readonly waitFor: (matches: (line: string,) => boolean, after: number, boundMs: number,) => Promise<number>;
   readonly send: (command: string,) => Promise<void>;
   /**
    When sound was first recorded after a moment, or 0.
@@ -83,7 +83,7 @@ export type App = {
   /**
    Silences between sounding blocks after a moment, as [start, length] in milliseconds of the wall clock.
    */
-  readonly gaps: (from: number, to: number,) => [number, number][];
+  readonly gaps: (from: number, to: number,) => (readonly [start: number, length: number])[];
   /**
    Presses Ctrl+Q and gives how long the window and the process took to go.
    */
@@ -159,19 +159,19 @@ async function msUntilNoWindow(from: number,): Promise<number> {
 export async function startApp(
   { music, home, tracePath, }: { readonly music: string; readonly home: string; readonly tracePath: string; },
 ): Promise<App> {
-  rmSync(SOCKET, { force: true, },);
+  await rm(SOCKET, { force: true, },);
   /**
    File the compositor and the app write to.
    */
   const logPath = `${tracePath}.log`;
   /**
-   Its file descriptor.
+   The same file, opened.
    */
-  const out = openSync(logPath, 'w',);
+  const out = await open(logPath, 'w',);
   /**
    Each recorded block: when it was recorded and whether it sounded.
    */
-  const blocks: { at: number; sounds: boolean; }[] = [];
+  const blocks: { readonly at: number; readonly sounds: boolean; }[] = [];
   /**
    Bytes not yet judged.
    */
@@ -221,7 +221,7 @@ export async function startApp(
     '-e', 'trace=openat,statx,newfstatat,getdents64,read,write,pread64,fsync,fdatasync,rename,renameat2,unlink',
     '/opt/mp/app', music,
   ], {
-    stdio: ['ignore', out, out,],
+    stdio: ['ignore', out.fd, out.fd,],
     env: {
       ...process.env,
       XDG_CONFIG_HOME: `${home}/config`,
@@ -240,16 +240,21 @@ export async function startApp(
       resolve();
     },);
   },);
+  // The compositor holds its own copy of the file from here on.
+  await out.close();
 
   /**
    The log so far, without color codes.
    */
   function log(): string[] {
-    // oxlint-disable-next-line no-control-regex, no-restricted-syntax/no-regex -- the color codes of the app's logger
+    // Read while holding the event loop: a wait for a line ends with the read that found it, and reading in pieces
+    // between other events would end it later. See doc/synchronous-calls-in-the-imitated-storage-bench.md.
+    // oxlint-disable-next-line no-control-regex, no-restricted-syntax/no-regex, no-restricted-syntax/no-sync -- the color codes of the app's logger; the read is part of the wait that is measured
     return readFileSync(logPath, 'utf8',).replaceAll(/\u001B\[[0-9;]*m/g, '',).split('\n',);
   }
 
-  while (!existsSync(SOCKET,)) {
+  // oxlint-disable-next-line eslint/no-await-in-loop -- polling for the socket
+  while (!(await pathExists(SOCKET,))) {
     if (Date.now() - startedAt > QUIT_BOUND_MS)
       throw new Error(`the compositor's socket never appeared; see ${logPath}`,);
     // oxlint-disable-next-line eslint/no-await-in-loop -- polling for the socket
@@ -259,14 +264,14 @@ export async function startApp(
   return {
     startedAt,
     log,
-    waitFor: async function waitFor(pattern, after, boundMs,): Promise<number> {
+    waitFor: async function waitFor(matches, after, boundMs,): Promise<number> {
       /**
        Start of the wait.
        */
       const from = Date.now();
       while (Date.now() - from < boundMs) {
-        if (log().slice(after,).some(function matches(line,): boolean {
-          return pattern.test(line,);
+        if (log().slice(after,).some(function found(line,): boolean {
+          return matches(line,);
         },))
           return Date.now() - from;
         // oxlint-disable-next-line eslint/no-await-in-loop -- polling the log
@@ -294,11 +299,11 @@ export async function startApp(
         return block.sounds && block.at >= moment;
       },)?.at ?? 0;
     },
-    gaps: function gaps(from, to,): [number, number][] {
+    gaps: function gaps(from, to,): (readonly [start: number, length: number])[] {
       /**
        Silences found.
        */
-      const found: [number, number][] = [];
+      const found: (readonly [start: number, length: number])[] = [];
       /**
        Blocks of the running silence, and whether sound was heard yet.
        */
@@ -329,7 +334,9 @@ export async function startApp(
       const from = Date.now();
       for (const command of ['key ctrl press', 'key q tap', 'key ctrl release',]) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- keys in order
-        await sendLine(command,).catch(function gone(): void {},);
+        // The app may be gone before the last key is given; that the key was refused changes nothing.
+        // oxlint-disable-next-line eslint/no-await-in-loop -- keys in order
+        await Promise.allSettled([sendLine(command,),],);
       }
       /**
        When the window went, asked while the process is waited for.

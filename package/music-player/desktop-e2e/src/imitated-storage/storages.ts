@@ -6,12 +6,15 @@
 
 import { spawn, } from 'node:child_process';
 import {
-  cpSync,
-  mkdirSync,
-  writeFileSync,
-} from 'node:fs';
+  cp,
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
 
-import { run, } from './shell.ts';
+import {
+  run,
+  runHoldingEventLoop,
+} from './shell.ts';
 
 /**
  A storage on the block server: which disk, which file system.
@@ -84,15 +87,17 @@ export const STORAGES: Readonly<Record<string, Storage>> = {
 export type Mounted = {
   readonly music: string;
   readonly home: string;
-  readonly dropCaches: () => void;
+  readonly dropCaches: () => Promise<void>;
   readonly hang: (ms: number,) => void;
-  readonly unmount: () => void;
+  readonly unmount: () => Promise<void>;
 };
 
 /**
  Starts a program that keeps running beside the run.
  */
-function background(command: string, args: readonly string[],): () => void {
+function background(
+  { command, args, }: { readonly command: string; readonly args: readonly string[]; },
+): () => void {
   /**
    The running program.
    */
@@ -114,19 +119,25 @@ export async function pause(ms: number,): Promise<void> {
 /**
  Empties the kernel's page cache, so the next start reads from the storage.
  */
-function dropPageCache(): void {
-  run('sync', [],);
-  writeFileSync('/proc/sys/vm/drop_caches', '3',);
+async function dropPageCache(): Promise<void> {
+  await run({ command: 'sync', args: [], },);
+  await writeFile('/proc/sys/vm/drop_caches', '3',);
 }
 
 /**
  Builds a block storage, copies the library in unslowed, then turns the imitation on.
  */
-async function mountBlock(storage: BlockStorage, library: string, serverScript: string,): Promise<Mounted> {
-  run('rm', ['-rf', '/run/mp/disk',],);
-  mkdirSync('/run/mp/disk', { recursive: true, },);
-  run('truncate', ['-s', String(DEVICE_BYTES,), '/var/tmp/mp-disk.img',],);
-  writeFileSync('/run/mp/disk/model', 'unslowed',);
+async function mountBlock(
+  { storage, library, serverScript, }: {
+    readonly storage: BlockStorage;
+    readonly library: string;
+    readonly serverScript: string;
+  },
+): Promise<Mounted> {
+  await run({ command: 'rm', args: ['-rf', '/run/mp/disk',], },);
+  await mkdir('/run/mp/disk', { recursive: true, },);
+  await run({ command: 'truncate', args: ['-s', String(DEVICE_BYTES,), '/var/tmp/mp-disk.img',], },);
+  await writeFile('/run/mp/disk/model', 'unslowed',);
   /**
    The block server; the model file switches it.
    */
@@ -137,27 +148,29 @@ async function mountBlock(storage: BlockStorage, library: string, serverScript: 
     { stdio: ['ignore', 'ignore', 'inherit',], },
   );
   await pause(500,);
-  run('nbd-client', ['-unix', '/run/mp/disk/nbd.sock', '/dev/nbd0', '-b', '4096',],);
-  run(storage.mkfs[0], [...storage.mkfs.slice(1,), '/dev/nbd0',],);
-  mkdirSync('/mnt/d', { recursive: true, },);
-  run('mount', ['/dev/nbd0', '/mnt/d',],);
-  cpSync(library, '/mnt/d/music', { recursive: true, preserveTimestamps: true, },);
-  mkdirSync('/mnt/d/home', { recursive: true, },);
-  run('sync', [],);
-  writeFileSync('/run/mp/disk/model', storage.model,);
+  await run({ command: 'nbd-client', args: ['-unix', '/run/mp/disk/nbd.sock', '/dev/nbd0', '-b', '4096',], },);
+  await run({ command: storage.mkfs[0], args: [...storage.mkfs.slice(1,), '/dev/nbd0',], },);
+  await mkdir('/mnt/d', { recursive: true, },);
+  await run({ command: 'mount', args: ['/dev/nbd0', '/mnt/d',], },);
+  await cp(library, '/mnt/d/music', { recursive: true, preserveTimestamps: true, },);
+  await mkdir('/mnt/d/home', { recursive: true, },);
+  await run({ command: 'sync', args: [], },);
+  await writeFile('/run/mp/disk/model', storage.model,);
   server.kill('SIGHUP',);
   return {
     music: '/mnt/d/music',
     home: '/mnt/d/home',
     dropCaches: dropPageCache,
-    hang: function noHang(): void {},
-    unmount: function unmount(): void {
-      writeFileSync('/run/mp/disk/model', 'unslowed',);
+    hang: function noHang(): void {
+      // A drive in the computer has no network to lose.
+    },
+    unmount: async function unmount(): Promise<void> {
+      await writeFile('/run/mp/disk/model', 'unslowed',);
       server.kill('SIGHUP',);
-      run('umount', ['/mnt/d',],);
-      run('nbd-client', ['-d', '/dev/nbd0',],);
+      await run({ command: 'umount', args: ['/mnt/d',], },);
+      await run({ command: 'nbd-client', args: ['-d', '/dev/nbd0',], },);
       server.kill('SIGTERM',);
-      run('rm', ['-f', '/var/tmp/mp-disk.img',],);
+      await run({ command: 'rm', args: ['-f', '/var/tmp/mp-disk.img',], },);
     },
   };
 }
@@ -165,61 +178,80 @@ async function mountBlock(storage: BlockStorage, library: string, serverScript: 
 /**
  Starts a server for the folder on the loopback, mounts it, and slows the loopback.
  */
-async function mountNetwork(storage: NetworkStorage, library: string,): Promise<Mounted> {
-  run('rm', ['-rf', '/var/tmp/mp-server', '/var/tmp/mp-home', '/var/tmp/mp-vfs',],);
-  mkdirSync('/var/tmp/mp-server', { recursive: true, },);
-  mkdirSync('/var/tmp/mp-home', { recursive: true, },);
-  mkdirSync('/mnt/n', { recursive: true, },);
-  cpSync(library, '/var/tmp/mp-server/music', { recursive: true, preserveTimestamps: true, },);
+async function mountNetwork(
+  { storage, library, }: { readonly storage: NetworkStorage; readonly library: string; },
+): Promise<Mounted> {
+  await run({ command: 'rm', args: ['-rf', '/var/tmp/mp-server', '/var/tmp/mp-home', '/var/tmp/mp-vfs',], },);
+  await mkdir('/var/tmp/mp-server', { recursive: true, },);
+  await mkdir('/var/tmp/mp-home', { recursive: true, },);
+  await mkdir('/mnt/n', { recursive: true, },);
+  await cp(library, '/var/tmp/mp-server/music', { recursive: true, preserveTimestamps: true, },);
   /**
    What has to be stopped at the end.
    */
-  const stops: (() => void)[] = [];
+  const stops: (() => unknown)[] = [];
   if (storage.protocol === 'nfs') {
-    run('systemctl', ['start', 'nfs-server',],);
-    run('exportfs', ['-o', 'rw,no_root_squash,fsid=7', 'localhost:/var/tmp/mp-server',],);
-    run('mount', ['-t', 'nfs4', 'localhost:/var/tmp/mp-server', '/mnt/n',],);
-    stops.push(function unexport(): void {
-      run('exportfs', ['-u', 'localhost:/var/tmp/mp-server',],);
+    await run({ command: 'systemctl', args: ['start', 'nfs-server',], },);
+    await run({ command: 'exportfs', args: ['-o', 'rw,no_root_squash,fsid=7', 'localhost:/var/tmp/mp-server',], },);
+    await run({ command: 'mount', args: ['-t', 'nfs4', 'localhost:/var/tmp/mp-server', '/mnt/n',], },);
+    stops.push(async function unexport(): Promise<void> {
+      await run({ command: 'exportfs', args: ['-u', 'localhost:/var/tmp/mp-server',], },);
     },);
   }
   else if (storage.protocol === 'smb') {
-    writeFileSync('/run/mp/smb.conf', '[global]\nmap to guest = Bad User\n[mp]\npath = /var/tmp/mp-server\n'
+    await writeFile('/run/mp/smb.conf', '[global]\nmap to guest = Bad User\n[mp]\npath = /var/tmp/mp-server\n'
       + 'guest ok = yes\nread only = no\nforce user = root\n',);
     // The package's own service already listens with a configuration of its own.
-    run('systemctl', ['stop', 'smbd',],);
-    stops.push(background('smbd', ['--foreground', '--no-process-group', '--configfile=/run/mp/smb.conf',],),);
+    await run({ command: 'systemctl', args: ['stop', 'smbd',], },);
+    stops.push(background({
+      command: 'smbd',
+      args: ['--foreground', '--no-process-group', '--configfile=/run/mp/smb.conf',],
+    },),);
     await pause(1500,);
-    run('mount', ['-t', 'cifs', '//127.0.0.1/mp', '/mnt/n', '-o', 'guest,vers=3.1.1',],);
+    await run({ command: 'mount', args: ['-t', 'cifs', '//127.0.0.1/mp', '/mnt/n', '-o', 'guest,vers=3.1.1',], },);
   }
   else {
-    stops.push(background('/opt/mp/rclone', ['serve', 'webdav', '/var/tmp/mp-server', '--addr', '127.0.0.1:8123',],),);
+    stops.push(background({
+      command: '/opt/mp/rclone',
+      args: ['serve', 'webdav', '/var/tmp/mp-server', '--addr', '127.0.0.1:8123',],
+    },),);
     await pause(1500,);
-    stops.push(background('/opt/mp/rclone', [
-      'mount', ':webdav:', '/mnt/n', '--webdav-url', 'http://127.0.0.1:8123', '--webdav-vendor', 'rclone',
-      '--tpslimit', String(DRIVE_REQUESTS_PER_SECOND,), '--cache-dir', '/var/tmp/mp-vfs',
-      '--vfs-cache-mode', storage.protocol.slice('rclone-'.length,),
-    ],),);
+    stops.push(background({
+      command: '/opt/mp/rclone',
+      args: [
+        'mount', ':webdav:', '/mnt/n', '--webdav-url', 'http://127.0.0.1:8123', '--webdav-vendor', 'rclone',
+        '--tpslimit', String(DRIVE_REQUESTS_PER_SECOND,), '--cache-dir', '/var/tmp/mp-vfs',
+        '--vfs-cache-mode', storage.protocol.slice('rclone-'.length,),
+      ],
+    },),);
     await pause(3000,);
-    run('mountpoint', ['-q', '/mnt/n',],);
+    await run({ command: 'mountpoint', args: ['-q', '/mnt/n',], },);
   }
-  run('tc', ['qdisc', 'add', 'dev', 'lo', 'root', 'netem', 'delay', `${String(storage.roundTripMs / 2,)}ms`, 'limit', '100000',],);
+  await run({
+    command: 'tc',
+    args: ['qdisc', 'add', 'dev', 'lo', 'root', 'netem', 'delay', `${String(storage.roundTripMs / 2,)}ms`, 'limit', '100000',],
+  },);
   return {
     music: '/mnt/n/music',
     home: '/var/tmp/mp-home',
     dropCaches: dropPageCache,
     hang: function hang(ms,): void {
-      run('tc', ['qdisc', 'change', 'dev', 'lo', 'root', 'netem', 'loss', '100%',],);
+      runHoldingEventLoop({ command: 'tc', args: ['qdisc', 'change', 'dev', 'lo', 'root', 'netem', 'loss', '100%',], },);
       // A program of its own brings the network back: this one may be waiting on the silent storage by then.
-      background('sh', ['-c', `sleep ${String(ms / 1000,)}; tc qdisc change dev lo root netem delay ${
-        String(storage.roundTripMs / 2,)
-      }ms loss 0%`,],);
+      background({
+        command: 'sh',
+        args: ['-c', `sleep ${String(ms / 1000,)}; tc qdisc change dev lo root netem delay ${
+          String(storage.roundTripMs / 2,)
+        }ms loss 0%`,],
+      },);
     },
-    unmount: function unmount(): void {
-      run('tc', ['qdisc', 'del', 'dev', 'lo', 'root',],);
-      run('umount', ['-l', '/mnt/n',],);
-      for (const stop of stops.toSorted())
-        stop();
+    unmount: async function unmount(): Promise<void> {
+      await run({ command: 'tc', args: ['qdisc', 'del', 'dev', 'lo', 'root',], },);
+      await run({ command: 'umount', args: ['-l', '/mnt/n',], },);
+      for (const stop of stops) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- stopped one after another, in the order started
+        await stop();
+      }
     },
   };
 }
@@ -234,11 +266,21 @@ async function mountNetwork(storage: NetworkStorage, library: string,): Promise<
 
  @example
  ```ts
- await mountStorage({ family: 'block', model: 'unslowed', mkfs: ['mkfs.ext4',], }, '/root/library', './block-server.mjs',);
+ await mountStorage({
+   storage: { family: 'block', model: 'unslowed', mkfs: ['mkfs.ext4',], },
+   library: '/root/library',
+   serverScript: './block-server.ts',
+ },);
  ```
  */
-export async function mountStorage(storage: Storage, library: string, serverScript: string,): Promise<Mounted> {
+export async function mountStorage(
+  { storage, library, serverScript, }: {
+    readonly storage: Storage;
+    readonly library: string;
+    readonly serverScript: string;
+  },
+): Promise<Mounted> {
   return storage.family === 'block'
-    ? await mountBlock(storage, library, serverScript,)
-    : await mountNetwork(storage, library,);
+    ? await mountBlock({ storage, library, serverScript, },)
+    : await mountNetwork({ storage, library, },);
 }
