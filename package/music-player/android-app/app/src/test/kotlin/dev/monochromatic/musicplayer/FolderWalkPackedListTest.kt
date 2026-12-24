@@ -178,8 +178,11 @@ class FolderWalkPackedListTest {
     @Test
     fun aScanWhoseBatchesFellShortHandsOnTheWalksList() {
         library(3)
-        scan(source = { walk() }) { outcome ->
+        // A streaming walk whose batches the scan never gets: its answer is not sorted yet when the walk returns.
+        scan(source = { walk { } }) { outcome ->
             assertNull(outcome.final)
+            // Read before any row: this list is installed on the main thread, which must not be the one to sort it.
+            assertTrue("sorted before it is handed on", (outcome.returned as LibraryRows).isSorted)
             assertEquals(3, outcome.returned.size)
             assertNotSame(outcome.returned[0], outcome.returned[0])
         }

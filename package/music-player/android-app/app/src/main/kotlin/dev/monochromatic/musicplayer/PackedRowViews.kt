@@ -111,6 +111,9 @@ internal class LibraryRows(override val size: Int, private val sorted: Lazy<Pack
     /** The packed list, sorted when first read. */
     override val packed: PackedTracks get() = sorted.value
 
+    /** Whether the list has been sorted, so that reading a row costs no sort. */
+    val isSorted: Boolean get() = sorted.isInitialized()
+
     /** The value at one position. */
     override fun get(index: Int): Track {
         /** The sorted list. */

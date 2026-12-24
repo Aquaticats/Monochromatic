@@ -138,6 +138,8 @@ class LibraryScanner(
                 Log.w(SCANNER_LOG_TAG, "scan reported ${ingest.found} tracks but returned ${loaded.tracks.size}")
                 /** The source's sorted list; a view of packed rows stays one. */
                 val returned: List<Track> = loaded.tracks
+                // A streaming walk sorts its answer at the first read, and this one is read on the main thread.
+                withContext(Dispatchers.Default) { (returned as? PackedBacked)?.packed }
                 ensureCurrent(token)
                 handedOver = true
                 ingest.cancel()
