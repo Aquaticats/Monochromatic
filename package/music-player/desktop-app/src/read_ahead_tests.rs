@@ -427,3 +427,18 @@ fn opening_a_song_asks_the_drive_for_nothing_near_its_end() {
         assert!(far.is_empty(), "{name}: read near the end at {far:?}");
     }
 }
+
+/// A sweep that comes to a song already held for playing measures it from memory:
+/// it asks the drive for none of its bytes.
+/// The file is taken away,
+/// so any read of the drive would fail the measurement.
+#[test]
+fn a_sweep_that_comes_to_a_held_song_reads_it_from_memory() {
+    let path = copy("tone.flac", "swept");
+    let mut player = ReadAhead::default();
+    let held = player.play(&path);
+    until(&mut || return held.is_whole());
+    std::fs::remove_file(&path).expect("take the file away");
+    let measured = crate::truepeak::resolve_full(&path).expect("measured from the held bytes");
+    assert!(measured.measured_peak > 0.0);
+}
