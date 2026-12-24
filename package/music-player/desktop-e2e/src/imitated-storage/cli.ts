@@ -39,6 +39,11 @@ import { requireCurrentBuild, } from './current-build.ts';
 import { GUEST_SETUP, } from './guest-setup.ts';
 import { describeResult, } from './report.ts';
 import { stageGuestFiles, } from './stage-guest-files.ts';
+import {
+  failureReport,
+  guestRunLine,
+  KERNEL_LINES,
+} from './storage-failure.ts';
 
 /**
  Folder of these sources.
@@ -99,25 +104,6 @@ function resultFrom(line: string,): Readonly<Record<string, unknown>> {
   if (!isFieldsObject(value,))
     throw new Error(`the guest's result is not an object: ${line}`,);
   return value;
-}
-
-/**
- Gives everything a failed command said: `mvm` hands on what the guest wrote, its errors included, as its own output,
- which the error's message leaves out.
-
- @param error - what was caught
-
- @returns the message, and the output when there is one
-
- @example
- ```ts
- whatWasSaid(new Error('no output',),);
- ```
- */
-function whatWasSaid(error: unknown,): string {
-  if (Error.isError(error,) && ('stdout' in error))
-    return `${String(error,)}\n${String(error.stdout,)}`;
-  return String(error,);
 }
 
 /**
@@ -283,6 +269,13 @@ async function main(): Promise<void> {
     for (const name of names) {
       rl.info(`trying ${name}`,);
       try {
+        // The kernel log of a storage that fails is then about that storage.
+        // oxlint-disable-next-line eslint/no-await-in-loop -- one storage at a time in the one guest
+        await mvm([
+          'exec',
+          guest,
+          'dmesg --clear',
+        ],);
         /**
          The guest's answer: its last line is the result.
          */
@@ -292,7 +285,10 @@ async function main(): Promise<void> {
           guest,
           'export XDG_RUNTIME_DIR=/run/mp HOME=/root '
             + 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/mp/bus; '
-            + `timeout 900 /opt/mp/node /opt/mp/src/guest-main.ts ${name}`,
+            + guestRunLine({
+              program: '/opt/mp/node /opt/mp/src/guest-main.ts',
+              name,
+            },),
         ],);
         /**
          The result line.
@@ -321,7 +317,16 @@ async function main(): Promise<void> {
             out,
             `${name}.failure.txt`,
           ),
-          whatWasSaid(error,),
+          await failureReport({
+            error,
+            readKernel: async function readKernel(): Promise<string> {
+              return await mvm([
+                'exec',
+                guest,
+                KERNEL_LINES,
+              ],);
+            },
+          },),
         );
         process.exitCode = 1;
       }

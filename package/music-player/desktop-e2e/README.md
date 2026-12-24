@@ -200,6 +200,11 @@ build the app in the same checkout first.
 Each result also holds,
 for both clicks,
 the lines of the app's log and of its trace from the click to the sound (`clickTimelines`).
+A storage that cannot be tried leaves `<name>.failure.txt` instead:
+the command,
+the end of what the guest's program printed with its exit status,
+and the guest's kernel messages of that storage.
+
 No figure is judged:
 no owner's decision or earlier measurement gives a limit.
 The host is not slowed,
