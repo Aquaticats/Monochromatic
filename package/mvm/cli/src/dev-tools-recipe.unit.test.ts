@@ -439,5 +439,93 @@ await describe({
         expect(script,).toContain('sync',);
       },
     },),
+    it({
+      name: 'leaves pacman\'s keyring alone on a system without pacman',
+      fn: async () => {
+        expect(machineTracesRemovalScript(),).not.toContain('gnupg',);
+      },
+    },),
+    it({
+      name: 'for a machine that boots, checks the keyring service, orders the guest agent after it, then removes the keyring',
+      fn: async () => {
+        /**
+         Lines of the removal of a CachyOS guest.
+         */
+        const lines = machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },)
+          .split('\n',);
+        /**
+         Where the script fails without the service that makes the next keyring.
+         */
+        const check = lines.indexOf('systemctl is-enabled --quiet cachyos-pacman-init.service',);
+        /**
+         Where the guest agent is ordered after that service.
+         */
+        const order = lines.findIndex(function writesTheOrder(line,) {
+          return line.includes('After=cachyos-pacman-init.service',)
+            && line.endsWith('> /etc/systemd/system/qemu-guest-agent.service.d/mvm-pacman-keyring.conf',);
+        },);
+        /**
+         Where the keyring goes.
+         */
+        const removal = lines.indexOf('rm --recursive --force /etc/pacman.d/gnupg',);
+        expect(check,).toBeGreaterThan(-1,);
+        expect(order,).toBeGreaterThan(check,);
+        expect(removal,).toBeGreaterThan(order,);
+        expect(lines.indexOf('sync',),).toBeGreaterThan(removal,);
+      },
+    },),
+    it({
+      name: 'for a container image, makes a new keyring, deletes its private half and asks no service manager',
+      fn: async () => {
+        /**
+         Removal of a CachyOS container image.
+         */
+        const script = machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },);
+        expect(script,).toContain('pacman-key --init',);
+        expect(script,).toContain('/etc/pacman.d/gnupg/private-keys-v1.d',);
+        expect(script,).not.toContain('systemctl',);
+      },
+    },),
+    it({
+      name: 'is part of the recipe digest, in both of CachyOS\'s ways of clearing, so a changed removal bakes anew',
+      fn: async () => {
+        /**
+         Folder holding the fixed fixture lock.
+         */
+        const root = await rootWithFixedLock();
+        /**
+         Pins the digest covers.
+         */
+        const pins = await devToolsPinsOf({ root, },);
+        await Promise.all(([
+          {
+            cleanup: machineTracesRemovalScript(),
+            packages: DEV_TOOLS_PACKAGES,
+            system: 'ubuntu',
+          },
+          {
+            cleanup: [
+              machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),
+              machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },),
+            ].join('\n',),
+            packages: DEV_TOOLS_CACHYOS_PACKAGES,
+            system: 'cachyos',
+          },
+        ] as const).map(async function digestCovers({ cleanup, packages, system, },) {
+          /**
+           Recipe of one system.
+           */
+          const { digest, script, } = await devToolsRecipeOf({ root, system, },);
+          expect(
+            createHash('sha256',)
+              .update(JSON.stringify({ cleanup, packages, pins, },),)
+              .update('\n',)
+              .update(script.replaceAll(digest, '__MVM_DEV_TOOLS_DIGEST__',),)
+              .digest('hex',)
+              .slice(0, digest.length,),
+          ).toBe(digest,);
+        },),);
+      },
+    },),
   ],
 },);
