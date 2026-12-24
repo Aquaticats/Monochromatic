@@ -450,11 +450,15 @@ except making rows.
    Check:
    `LibraryIngestTest`;
    an added batch of 4,096 into a million makes no row.
-9. **Signatures read from the columns**.
+9. **Signatures read from the columns** (done):
+   the map is gone,
+   63 bytes a song in the dumps under "What Android's own runtime counts".
    Check:
    `TrackSignatures` tests;
    ceiling down about 70 bytes.
-10. **Scan metadata derived from the columns**.
+10. **Scan metadata derived from the columns** (done):
+    the map is gone,
+    119 bytes a song in the same dumps.
     Check:
     the fingerprint tests;
     ceiling down about 150 bytes.
@@ -468,6 +472,20 @@ except making rows.
     walk the sorted runs instead of making sets of all addresses.
     Check:
     a list that fails on a full read while these run.
+
+    Partly done.
+    At 100,000 songs on the JVM:
+    a planned first measuring holds under 1 MB over the list (54.5 MB before),
+    cache views hold nothing while they are sent,
+    a remembered walk difference laid over a listing holds 67 bytes a song with its rows,
+    and `LibraryAsTheAppHoldsItHeapTest` counts 101 bytes a song listed,
+    4 more with every level known
+    and 95 more while a measuring begins.
+    Not done:
+    the sweep reads its own listing of the index and not the installed list,
+    the folder owner still makes (address,
+    path) pairs for its kept list,
+    and no list that fails on a full read was written.
 13. **The whole chain at a million**:
     listing,
     install,
