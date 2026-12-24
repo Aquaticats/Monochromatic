@@ -3,7 +3,8 @@
 /**
  The test step of the Windows firewall tests job of `.github/workflows/push-checks.yml`.
 
- This entry reads the plan's `PACKAGES` list, prints the state of the runner's firewall, tests each crate through
+ This entry reads the plan's `PACKAGES` list, switches the runner's firewall on and prints its state before and after,
+ tests each crate through
  `ci-push-checks-windows-firewall-tests.ts`, writes the state token the record step carries and turns a red crate into
  the step's status. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's
  Node.
@@ -27,7 +28,7 @@ import { encodePackageRecordState, } from './ci-push-checks-per-package-record-s
 import {
   MEASURED_TIMES_NEXTEST_CONFIG,
   outcomeSummaryLinesOf,
-  printFirewallState,
+  switchFirewallOn,
   testWindowsFirewallCrates,
   type CrateOutcome,
 } from './ci-push-checks-windows-firewall-tests.ts';
@@ -123,12 +124,10 @@ async function runWindowsFirewallTests(): Promise<void> {
       },
     },);
   }
-  say('::group::the state of the runner\'s firewall before the tests',);
-  await printFirewallState({
+  await switchFirewallOn({
     cwd,
     run,
   },);
-  say('::endgroup::',);
   /**
    What became of each crate.
    */

@@ -50,6 +50,23 @@ success-output = 'immediate'
 `;
 
 /**
+ The one command that switches every profile of the runner's firewall on. A hosted Windows runner may come with the
+ firewall off, and Windows then refuses nothing, which two tests need it to do.
+ */
+const SWITCH_FIREWALL_ON: {
+  readonly file: string;
+  readonly args: readonly string[];
+} = {
+  file: 'powershell.exe',
+  args: [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    'Set-NetFirewallProfile -All -Enabled True',
+  ],
+};
+
+/**
  The programs that print the state of the runner's firewall: whether each profile is on, what it does with a connection no
  rule names, and whether the firewall's service runs.
  */
@@ -358,8 +375,8 @@ export function crateOutcomeOf({
 //region Running the step
 
 /**
- Prints the state of the runner's firewall, which tests that expect a refused connection need switched on. It only reads,
- and a program that fails is reported and does not fail the step.
+ Prints the state of the runner's firewall. It only reads, and a program that fails is reported and does not fail the
+ step.
 
  @param cwd - the checkout root
 
@@ -397,6 +414,58 @@ export async function printFirewallState({
     if (answer.status !== 0) printError(`::warning::${file} ${args.join(' ',)} ended with status ${String(answer.status,)}`,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
+}
+
+/**
+ Switches the runner's firewall on, printing its state before and after. A switch that fails is reported and the tests run
+ all the same, so their results still say what else is red.
+
+ @param cwd - the checkout root
+
+ @param run - what runs a program and prints what it wrote
+
+ @param print - where the step's lines go
+
+ @param printError - where the step's error lines go
+
+ @example
+ ```ts
+ await switchFirewallOn({ cwd, run });
+ ```
+ */
+export async function switchFirewallOn({
+  cwd,
+  run,
+  print = say,
+  printError = sayOnStandardError,
+}: {
+  readonly cwd: string;
+  readonly run: CargoProgramRunner;
+  readonly print?: (line: string,) => void;
+  readonly printError?: (line: string,) => void;
+},): Promise<void> {
+  print('::group::the state of the runner\'s firewall before it is switched on',);
+  await printFirewallState({
+    cwd,
+    run,
+    printError,
+  },);
+  print('::endgroup::',);
+  /**
+   What switching it on left.
+   */
+  const switched = await run({
+    ...SWITCH_FIREWALL_ON,
+    cwd,
+  },);
+  if (switched.status !== 0) printError(`::error::The runner's firewall could not be switched on (status ${String(switched.status,)})`,);
+  print('::group::the state of the runner\'s firewall before the tests',);
+  await printFirewallState({
+    cwd,
+    run,
+    printError,
+  },);
+  print('::endgroup::',);
 }
 
 /**

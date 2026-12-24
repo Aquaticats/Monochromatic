@@ -1303,7 +1303,8 @@ jobs:
     needs: quick
 # The tests of the crates of package/windows-firewall, whose Windows code compiles and runs nowhere else. The plan selects
 # the crates a push can have changed and the red ones, so this Windows job starts on the push and never on the daily run.
-# Some tests add and remove rules of the runner's firewall and time them, which a runner thrown away after the job allows.
+# The test step switches the runner's firewall on, and tests add and remove its rules and time that, which a runner thrown
+# away after the job allows.
     if: ${{ !cancelled() && needs.quick.outputs.check-windows-firewall-tests-runs == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 60

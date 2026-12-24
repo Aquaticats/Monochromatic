@@ -1,6 +1,6 @@
 /**
  Cases for running the Windows firewall crate tests: what is read out of nextest's report, and the job's test step run as
- a subprocess with stand-ins for `cargo`, `netsh.exe` and `sc.exe`.
+ a subprocess with stand-ins for `cargo`, `netsh.exe`, `sc.exe` and `powershell.exe`.
 
  The two nextest reports below were captured on 2026-12-24 from `cargo nextest run --color=never --no-fail-fast
  --no-tests=fail` of cargo-nextest 0.9.154 on a crate made for the capture, which holds one passing, one failing and one
@@ -226,6 +226,7 @@ async function runStep({
     ...[
       'netsh.exe',
       'sc.exe',
+      'powershell.exe',
     ].map(async function write(name: string,) {
       await fixture.writeProgram({
         name,
@@ -414,7 +415,7 @@ await describe({
       name: 'the test step program',
       children: [
         it({
-          name: 'prints the firewall state, then fetches and tests one crate after another and records that none is red',
+          name: 'switches the firewall on between two prints of its state, then fetches and tests one crate after another',
           fn: async () => {
             const { run, calls, config, } = await runStep({
               packages: `${FIRST} ${SECOND}`,
@@ -430,10 +431,17 @@ await describe({
               },
             },);
             expect(run.status,).toBe(0,);
+            expect(calls.find(function isSwitch(call: Call,): boolean {
+              return call.program === 'powershell.exe';
+            },)?.args.at(-1,),).toBe('Set-NetFirewallProfile -All -Enabled True',);
             expect(run.githubOutput,).toBe('record-state=state=0\n',);
             expect(calls.map(function nameOf(call: Call,): string {
               return `${call.program} ${call.args[0] ?? ''} ${call.folder}`;
             },),).toStrictEqual([
+              'netsh.exe advfirewall checkout',
+              'netsh.exe advfirewall checkout',
+              'sc.exe query checkout',
+              'powershell.exe -NoProfile checkout',
               'netsh.exe advfirewall checkout',
               'netsh.exe advfirewall checkout',
               'sc.exe query checkout',

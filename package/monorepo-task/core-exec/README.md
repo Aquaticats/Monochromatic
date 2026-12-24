@@ -2469,8 +2469,9 @@ so none is left out,
 and the tests marked `ignore`,
 which are helper processes and long measurements,
 are not run.
-Before the tests the step prints the state of the runner's firewall,
-which the tests that expect a refused connection need switched on.
+Before the tests the step switches the runner's firewall on with `Set-NetFirewallProfile -All -Enabled True`
+and prints its state before and after,
+because Windows with the firewall off refuses nothing and two tests expect a refused connection.
 The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
 A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
 A red crate is named in an error annotation with the tests that did not pass.
