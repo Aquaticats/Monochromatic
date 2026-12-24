@@ -443,6 +443,10 @@ into the unsigned repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
 with the license notices inside.
 Uncommitted changes are not built.
+A second build adds a commit to the repository folder already there and keeps the earlier ones,
+which is what an installation updates from;
+the single file is replaced and holds only the newest.
+Remove `dist/flatpak/repo` to start a repository over.
 It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;

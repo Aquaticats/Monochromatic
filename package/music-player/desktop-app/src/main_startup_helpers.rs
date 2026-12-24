@@ -404,7 +404,7 @@ pub(crate) fn app_identity() -> Identity {
         bundle_identifier: music_player::identity::MACOS_BUNDLE_IDENTIFIER.to_string(),
         windows_app_user_model_id: music_player::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
         icon_file,
-        desktop_entry: music_player::identity::APP_ID.to_string(),
+        desktop_entry: music_player::identity::app_id().to_string(),
         app_name: "Music Player".to_string(),
         app_icon: env!("CARGO_PKG_NAME").to_string(),
     };

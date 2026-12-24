@@ -147,7 +147,7 @@ use zbus::Connection;
 use zbus::Variant;
 
 /// What:
-///      `use crate::identity::APP_ID;` imports the Wayland app id (the `.desktop`
+///      `use crate::identity::app_id;` imports the Wayland app id (the `.desktop`
 ///           basename `<APP_ID>.desktop` and the X11 `WM_CLASS` are the same string) from the shared identity module,
 ///  instead of defining a local constant here.
 ///  `crate::` roots the path at this crate.
@@ -166,7 +166,7 @@ use zbus::Variant;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { APP_ID } from "./identity"; // Linux only
+/// import { appId } from "./identity"; // Linux only
 /// ```
 #[cfg(target_os = "linux")]
 use crate::identity::APP_ID;
@@ -251,21 +251,21 @@ const UPDATE_MEMBER: &str = "Update";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function setWindowAppId(attributes: WindowAttributes): WindowAttributes {
-///   return attributes.withName(APP_ID, APP_ID); // Linux build
+///   return attributes.withName(appId(), appId()); // Linux build
 /// }
 /// ```
 #[cfg(target_os = "linux")]
 pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
-    // What:     `attributes.with_name(APP_ID, APP_ID)`. Set the name pair (Wayland app
+    // What:     `attributes.with_name(app_id(), app_id())`. Set the name pair (Wayland app
     //           id = first arg; the same field feeds the X11 `WM_CLASS`). Tail
     //           expression -> return value.
     // Why:      One call sets the id under whichever display server is in use.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return attributes.withName(APP_ID, APP_ID);
+    // return attributes.withName(appId(), appId());
     // ```
-    return attributes.with_name(APP_ID, APP_ID);
+    return attributes.with_name(app_id(), app_id());
 }
 
 /// What:
@@ -397,18 +397,18 @@ impl Launcher {
             crate::dbus_step_bound::DBUS_STEP_BOUND,
         )
         .ok();
-        // What:     `Launcher { connection, app_uri: format!("application://{APP_ID}.desktop") }`.
+        // What:     `Launcher { connection, app_uri: format!("application://{}.desktop", app_id()) }`.
         //           Build the handle (field shorthand for `connection`); `format!`
         //           builds the URI string. Tail expression -> return value.
         // Why:      The URI never changes, so format it once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { connection, appUri: `application://${APP_ID}.desktop` };
+        // return { connection, appUri: `application://${appId()}.desktop` };
         // ```
         return Launcher {
             connection,
-            app_uri: format!("application://{APP_ID}.desktop"),
+            app_uri: format!("application://{}.desktop", app_id()),
         };
     }
 

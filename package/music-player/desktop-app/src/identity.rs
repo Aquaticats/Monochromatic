@@ -72,6 +72,81 @@ use std::path::PathBuf;
 pub const APP_ID: &str = "monochromatic.music-player";
 
 /// What:
+///     `pub fn app_id_given(flatpak_id: Option<&str>) -> &str` picks the name the desktop knows the player by.
+///     `Option<&str>` is a borrowed text that may be absent,
+///     the sibling of an owned `Option<String>`.
+///     The answer borrows from the argument or is the constant.
+/// Why:
+///     Inside a Flatpak the desktop entry is named after the Flatpak's ID,
+///     not after `APP_ID`,
+///     and a taskbar matches a window and its progress to an entry by that name.
+///     An empty value counts as absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const appIdGiven = (flatpakId?: string): string => flatpakId || APP_ID;
+/// ```
+pub fn app_id_given(flatpak_id: Option<&str>) -> &str {
+    // What:     `match` takes the value out of the `Option`; `if !id.is_empty()` narrows the first arm.
+    // Why:      The tail value of the match is the return value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (flatpakId) return flatpakId; return APP_ID;
+    // ```
+    return match flatpak_id {
+        Some(id) if !id.is_empty() => id,
+        _ => APP_ID,
+    };
+}
+
+/// What:
+///     `pub fn flatpak_id() -> Option<&'static str>` reads `FLATPAK_ID` once.
+///     `&'static str` is text that lives as long as the program.
+///     `OnceLock<Option<String>>` is a slot filled on first use and read from any thread.
+/// Why:
+///     Flatpak sets this variable inside its sandbox and nowhere else,
+///     so it also tells whether the player runs inside one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const flatpakId = (): string | undefined => process.env.FLATPAK_ID;
+/// ```
+pub fn flatpak_id() -> Option<&'static str> {
+    // What:     `static` declares one slot for the whole program.
+    // Why:      The environment does not change while the player runs.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let slot: string | undefined;
+    // ```
+    static FLATPAK_ID: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    // What:     `get_or_init` fills the slot on the first call; `.ok()` turns a missing variable into `None`;
+    //           `.as_deref()` lends the owned text as `&str`.
+    // Why:      The tail value is returned.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (slot ??= process.env.FLATPAK_ID);
+    // ```
+    return FLATPAK_ID
+        .get_or_init(|| return std::env::var("FLATPAK_ID").ok())
+        .as_deref();
+}
+
+/// What:
+///     `pub fn app_id() -> &'static str` is `app_id_given` with what this process was told.
+/// Why:
+///     The window,
+///     the taskbar progress and the notifications have to carry the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const appId = () => appIdGiven(flatpakId());
+/// ```
+pub fn app_id() -> &'static str {
+    return app_id_given(flatpak_id());
+}
+
+/// What:
 ///      `pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";`.
 ///           Another `const` string slice (see `APP_ID` for the `&str` vs `String` note).
 /// Why:
