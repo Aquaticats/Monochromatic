@@ -28,6 +28,7 @@ pub mod opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path;
 pub mod parsing_the_words_of_a_git_step;
 pub mod reading_paths_and_listening_sockets_from_the_machine;
 pub mod reading_the_pathnames_git_prints_and_the_hook_paths_it_configures;
+pub mod recording_where_a_push_spent_its_time;
 pub mod recording_the_write_the_program_is_stuck_in;
 pub mod recording_where_worktree_add_spent_its_time;
 pub mod saving_files_so_a_crash_leaves_no_half_file;

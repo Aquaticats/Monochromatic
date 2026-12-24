@@ -64,6 +64,13 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     git_context,
     git_text,
 };
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::drain;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock_tests::{
+    PushLine,
+    read_adding_up,
+};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -4945,3 +4952,209 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
 }
 
 //endregion
+
+/// The captured lines of a journal that start with `start`.
+fn lines_starting(
+    entries: &[crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured],
+    start: &str,
+) -> Vec<String> {
+    return entries
+        .iter()
+        .filter(|entry| {
+            return entry.message.starts_with(start);
+        })
+        .map(|entry| {
+            return entry.message.clone();
+        })
+        .collect();
+}
+
+/// The wait a control's remote hook or stand-in makes,
+/// long enough that the step holding it stands out.
+const HELD: Duration = Duration::from_millis(600);
+
+/// Drain the stage's one queued push with real Git and give back the line it left.
+fn line_of_one_push(
+    stage: &Stage,
+    environment: &[(&str, &str)],
+) -> String {
+    let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(environment);
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        drain(
+            stage.repo.join(".git").as_path(),
+            &handlers,
+            &ClaimTime::read(),
+        );
+    });
+    let mut lines: Vec<String> = lines_starting(entries.as_slice(), "pushed ");
+    assert_eq!(lines.len(), 1, "{entries:?}");
+    return lines.remove(0);
+}
+
+/// Put an executable hook of the remote that runs `script`.
+fn remote_hook(
+    stage: &Stage,
+    script: &str,
+) {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        stage.remote.join("hooks").join("pre-receive").as_path(),
+        format!("#!/bin/sh\n{script}\n").as_bytes(),
+    );
+}
+
+/// A push that landed:
+/// the server's wait is `git push`'s time,
+/// planning,
+/// the transfer's questions and the tracking reference after the push have their own,
+/// and a repository without Git LFS has no LFS step.
+#[test]
+fn the_line_of_a_delivered_push_says_where_the_time_went() {
+    let stage: Stage = stage_without_a_hook("push-line-delivered");
+    remote_hook(&stage, format!("sleep {}", HELD.as_secs_f64()).as_str());
+    let line: String = line_of_one_push(&stage, NO_PROMPT);
+    let read: PushLine = read_adding_up(line.as_str());
+    assert!(line.contains("outcome=done"), "{line}");
+    assert!(read.step("git_push_ms") >= HELD.as_millis(), "{line}");
+    for field in ["plan_ms", "verified_ms", "after_push_ms"] {
+        assert!(read.step(field) > 0, "{field}: {line}");
+    }
+    for field in ["lfs_query_ms", "pointer_scan_ms", "lfs_upload_ms"] {
+        assert_eq!(read.step(field), 0, "{field}: {line}");
+    }
+    assert_eq!(read.git_lfs, "not_started", "{line}");
+    remove(stage.root.as_path());
+}
+
+/// A push the server's hook refused and a push the service ended because it showed nothing:
+/// each line still holds the wait under `git push`.
+#[test]
+fn the_line_of_a_refused_or_stopped_push_keeps_the_wait_under_git_push() {
+    let refused: Stage = stage_without_a_hook("push-line-refused");
+    remote_hook(&refused, format!("sleep {}; exit 1", HELD.as_secs_f64()).as_str());
+    let line: String = line_of_one_push(&refused, NO_PROMPT);
+    let read: PushLine = read_adding_up(line.as_str());
+    assert!(!line.contains("outcome=done"), "{line}");
+    assert!(read.step("git_push_ms") >= HELD.as_millis(), "{line}");
+    remove(refused.root.as_path());
+
+    let stopped: Stage = stage("push-line-stopped");
+    let stall: Duration = Duration::from_secs(STALL_SECONDS_NUMBER);
+    let line: String = line_of_one_push(
+        &stopped,
+        &[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)],
+    );
+    let read: PushLine = read_adding_up(line.as_str());
+    assert!(line.contains("outcome=retrying"), "{line}");
+    assert!(read.step("git_push_ms") >= stall.as_millis(), "{line}");
+    remove(stopped.root.as_path());
+}
+
+/// A push of a commit that adds `text` as a file,
+/// in a repository with a Git LFS setting and a stand-in `git-lfs` that waits `HELD`.
+/// The stand-in is no `git-lfs`:
+/// it sends nothing and exits 0.
+fn line_of_a_large_file_push(
+    name: &str,
+    text: &str,
+    stored: Option<&str>,
+) -> String {
+    let stage: Stage = stage_without_a_hook(name);
+    git(stage.repo.as_path(), &["config", "lfs.locksverify", "false"]);
+    std::fs::write(stage.repo.join("large.bin"), text).expect("file");
+    git(stage.repo.as_path(), &["add", "--", "large.bin"]);
+    git(stage.repo.as_path(), &["commit", "--quiet", "--message=three"]);
+    if let Some(object) = stored {
+        let folder: PathBuf = stage
+            .repo
+            .join(".git/lfs/objects")
+            .join(&object[..2])
+            .join(&object[2..4]);
+        std::fs::create_dir_all(folder.as_path()).expect("storage");
+        std::fs::write(folder.join(object), b"0123456789").expect("object");
+    }
+    let bin: PathBuf = stage.root.join("bin");
+    std::fs::create_dir_all(bin.as_path()).expect("bin directory");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        bin.join("git-lfs").as_path(),
+        format!("#!/bin/sh\nsleep {}\nexit 0\n", HELD.as_secs_f64()).as_bytes(),
+    );
+    // The push searches the program list of the command that asked for it, so the stand-in's folder is handed over that way.
+    //  The work item is the one the drain claims: the stage's own record, whose identifier the list is kept under.
+    let path: String = format!("{}:/usr/bin:/bin", bin.display());
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
+        stage.item.git_dir.as_path(),
+        stage.item.id().as_str(),
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+            std::ffi::OsString::from("PATH"),
+            std::ffi::OsString::from(path.as_str()),
+        )]),
+    );
+    let line: String = line_of_one_push(&stage, NO_PROMPT);
+    remove(stage.root.as_path());
+    return line;
+}
+
+/// The line says whether `git-lfs` was started and,
+/// when the wrapper's own scan declined,
+/// why.
+#[test]
+fn the_line_of_a_push_says_when_git_lfs_was_started_and_why() {
+    let object: String = "ab".repeat(32);
+    let pointer: String =
+        format!("version https://git-lfs.github.com/spec/v1\noid sha256:{object}\nsize 10\n");
+    let cases: [(&str, &str, Option<&str>, &str); 3] = [
+        ("push-line-lfs-missing", pointer.as_str(), None, "object_not_stored"),
+        ("push-line-lfs-found", pointer.as_str(), Some(object.as_str()), "found_objects"),
+        ("push-line-lfs-none", "plain text\n", None, "not_started"),
+    ];
+    for (name, text, stored, word) in cases {
+        let line: String = line_of_a_large_file_push(name, text, stored);
+        let read: PushLine = read_adding_up(line.as_str());
+        assert!(line.contains("outcome=done"), "{line}");
+        assert_eq!(read.git_lfs, word, "{line}");
+        assert!(read.step("lfs_query_ms") > 0, "{line}");
+        if word == "not_started" {
+            assert_eq!(read.step("lfs_upload_ms"), 0, "{line}");
+        } else {
+            assert!(read.step("lfs_upload_ms") >= HELD.as_millis(), "{line}");
+        }
+    }
+}
+
+/// The line of a try that the plan made and that landed holds the same steps.
+#[test]
+fn the_line_of_a_push_that_landed_on_a_later_try_says_each_step() {
+    let stage: Stage = stage("push-line-later-try");
+    let handlers: Arc<GitHandlers> = Arc::new(
+        GitHandlers::new(git_context())
+            .with_push_environment(&[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)]),
+    );
+    let git_dir: PathBuf = stage.repo.join(".git");
+    let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
+    let _wake: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    let due: Vec<Due> = vec![Due {
+        git_dir: git_dir.clone(),
+        item: stage.item.clone(),
+        attempt: 1,
+    }];
+    let mut replanning: Replanning = Replanning {
+        first: None,
+        changes: Vec::new(),
+        plans: None,
+    };
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+            run_due_push_retries_awaiting(git_dir.as_path(), handlers.as_ref(), due.as_slice(), &mut replanning),
+        );
+    });
+    let lines: Vec<String> = lines_starting(entries.as_slice(), "the push of ");
+    let landed: &String = lines
+        .iter()
+        .find(|line| {
+            return line.contains(" landed on try 2 ");
+        })
+        .unwrap_or_else(|| panic!("no line of a landed try in {entries:?}"));
+    let read: PushLine = read_adding_up(landed.as_str());
+    assert!(read.step("git_push_ms") > 0, "{landed}");
+    remove(stage.root.as_path());
+}
