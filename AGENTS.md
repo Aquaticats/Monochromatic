@@ -21,9 +21,11 @@ indentation and Markdown link destinations.
 Split under new tags.
 
 SKX:
-A skill may explain a rule in plain text right after it,
-where the length limit on rules does not apply.
-Explain only what a reader needs to follow the rule.
+In a skill,
+plain text after a rule may explain it,
+give examples and so on;
+the length limit on rules does not cover that text.
+Add only what could help a reader interpret the rule better.
 
 SLF:
 Each tagged rule makes sense alone:
