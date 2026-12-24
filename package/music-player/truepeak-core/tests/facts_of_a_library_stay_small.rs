@@ -30,17 +30,23 @@ const TRACKS: usize = 100_000;
 const TRACKS_OF_A_FOLDER: usize = 10;
 /// Most bytes for each track that the opened library may keep.
 /// It took 125;
-/// with a map of whole records it took 372.
+/// with a map of whole records it took 377.
 const HELD_LIMIT: usize = 140;
 /// Most bytes for each track at any moment of reading the file,
 /// the launch list and levels handed to the app among them.
-/// It took 358;
-/// collecting all records before storing them took 719.
+/// It took 363;
+/// with a map of whole records it took 723.
 const READ_PEAK_LIMIT: usize = 400;
+/// Most bytes for each track at any moment of reading a file whose tracks are all marked gone,
+/// so the app is handed an empty launch list and the reading alone is counted.
+/// It took 130;
+/// collecting all records before storing them took 380.
+const READ_ALONE_LIMIT: usize = 180;
 /// Most bytes for each track that a look with nothing changed may add,
 /// its report among them.
-/// It took 164;
-/// indexing every fact for recognition took 450.
+/// It took 166;
+/// indexing every fact for recognition took 279,
+/// and with a map of whole records too 452.
 const LOOK_PEAK_LIMIT: usize = 200;
 
 /// Bytes allocated and not yet freed.
@@ -145,40 +151,54 @@ fn observed(index: usize) -> ObservedFile {
     return ObservedFile { path: path(index), size: 1000 + index as u64, time_nanos: 1_700_000_000_123_456_789 };
 }
 
+/// Writes the facts file of the made library:
+/// measured records with every value present,
+/// as a measured library holds them,
+/// each marked gone on `gone_since_day` when one is given.
+fn write_facts(dir: &std::path::Path, identity: CacheIdentity, gone_since_day: Option<u32>) {
+    let records: Vec<Record> = (0..TRACKS)
+        .map(|index| {
+            let file = observed(index);
+            return Record::Fact(TrackFact {
+                path: file.path,
+                size: file.size,
+                time_nanos: file.time_nanos,
+                duration_secs: Some(200.0),
+                gain: Some(0.5),
+                measured_peak: Some(0.9),
+                decision_kind: Some(DecisionKind::FullScanExact),
+                measured_by: Some(identity),
+                content_id: Some(index as u128),
+                gone_since_day,
+            });
+        })
+        .collect();
+    let written = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(dir.join(file_name(FileKind::Facts, 1, 1)))
+        .expect("make the facts file");
+    write_new_file_unforced(&written, &records).expect("write the facts file");
+}
+
 #[test]
 fn a_library_of_many_tracks_takes_few_bytes_for_each() {
     let identity = CacheIdentity { policy_id: 1, meter_id: 2, decoder_stack_id: 3, schema_version: 4 };
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("facts-stay-small-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("make the fixture folder");
-    {
-        // Measured records with every value present, as a measured library holds them.
-        let records: Vec<Record> = (0..TRACKS)
-            .map(|index| {
-                let file = observed(index);
-                return Record::Fact(TrackFact {
-                    path: file.path,
-                    size: file.size,
-                    time_nanos: file.time_nanos,
-                    duration_secs: Some(200.0),
-                    gain: Some(0.5),
-                    measured_peak: Some(0.9),
-                    decision_kind: Some(DecisionKind::FullScanExact),
-                    measured_by: Some(identity),
-                    content_id: Some(index as u128),
-                    gone_since_day: None,
-                });
-            })
-            .collect();
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .open(dir.join(file_name(FileKind::Facts, 1, 1)))
-            .expect("make the facts file");
-        write_new_file_unforced(&file, &records).expect("write the facts file");
-    }
+    // The same records marked gone: the app is handed an empty list, so only the reading is counted.
+    write_facts(&dir, identity, Some(1));
+    let before_gone = start_counting();
+    let (gone_library, gone_answer) =
+        MusicFolderLibrary::open(Box::new(Folder(dir.clone())), Box::new(App), identity).expect("open");
+    let read_alone = (PEAK.load(Ordering::Relaxed) - before_gone) / TRACKS;
+    assert!(gone_answer.launch_list.is_empty());
+    drop(gone_answer);
+    drop(gone_library);
 
+    write_facts(&dir, identity, None);
     let before_read = start_counting();
     let (mut library, answer) =
         MusicFolderLibrary::open(Box::new(Folder(dir.clone())), Box::new(App), identity).expect("open");
@@ -200,7 +220,13 @@ fn a_library_of_many_tracks_takes_few_bytes_for_each() {
 
     std::fs::remove_file(dir.join(file_name(FileKind::Facts, 1, 1))).expect("remove the facts file");
     std::fs::remove_dir(&dir).expect("remove the fixture folder");
-    println!("bytes for each track: held {held}, peak of the reading {read_peak}, peak of the look {look_peak}");
+    println!(
+        "bytes for each track: held {held}, peak of the reading alone {read_alone}, with the launch list {read_peak}, peak of the look {look_peak}"
+    );
+    assert!(
+        read_alone <= READ_ALONE_LIMIT,
+        "reading the facts file alone took {read_alone} bytes for each track at once, more than {READ_ALONE_LIMIT}"
+    );
     assert!(held <= HELD_LIMIT, "the opened library keeps {held} bytes for each track, more than {HELD_LIMIT}");
     assert!(
         read_peak <= READ_PEAK_LIMIT,
