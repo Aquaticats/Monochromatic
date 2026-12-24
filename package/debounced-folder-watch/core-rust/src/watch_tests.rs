@@ -571,7 +571,8 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
             .expect("system clock should be after Unix epoch")
             .as_nanos();
         let dir = crate::test_scratch::scratch_root().join(format!("watch_ignored_{nanos}"));
-        std::fs::create_dir_all(dir.join(".own")).expect("watch fixture directory should be created");
+        std::fs::create_dir_all(dir.join(".own"))
+            .expect("watch fixture directory should be created");
         let (tx, rx) = mpsc::channel::<Change>();
         let mut watcher = FolderWatcher::new(ignored, move |change| {
             let _ = tx.send(change);
@@ -579,7 +580,10 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
         .expect("OS watcher should start");
         watcher.watch(&dir);
         assert!(watcher.wait_until_registered(1, Duration::from_secs(10)));
-        assert_eq!(rx.recv_timeout(Duration::from_secs(10)), Ok(Change::Everything));
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(10)),
+            Ok(Change::Everything)
+        );
         std::fs::write(dir.join(".own").join("a"), b"x").expect("the file is written");
         let ignored_write = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
         assert!(
@@ -587,12 +591,16 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
             "a write into an ignored folder is no change, but this arrived: {ignored_write:?}"
         );
         std::fs::write(dir.join("b"), b"y").expect("the file is written");
-        let change = rx.recv_timeout(Duration::from_secs(10)).expect("a change is reported");
+        let change = rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("a change is reported");
         let Change::Paths(set) = change else {
             panic!("a write is not everything: {change:?}")
         };
         assert!(
-            set.sorted().iter().all(|(path, _)| return !path.starts_with(dir.join(".own"))),
+            set.sorted()
+                .iter()
+                .all(|(path, _)| return !path.starts_with(dir.join(".own"))),
             "nothing of the ignored folder is named: {set:?}"
         );
         drop(watcher);
@@ -611,7 +619,10 @@ fn an_unwatched_folder_and_a_folder_that_is_not_there_report_nothing() {
     assert!(watcher.wait_until_registered(2, Duration::from_secs(10)));
     std::fs::write(dir.join("a"), b"changed").expect("the file is written");
     let after = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
-    assert!(after.is_err(), "nothing is watched, but this arrived: {after:?}");
+    assert!(
+        after.is_err(),
+        "nothing is watched, but this arrived: {after:?}"
+    );
     drop(watcher);
     std::fs::remove_dir_all(&dir).ok();
 }

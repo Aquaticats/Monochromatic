@@ -472,8 +472,10 @@ pub enum Change {
 /// creations as `Create`,
 /// removals as `Remove`.
 pub(crate) fn event_is_a_plain_write(kind: &EventKind) -> bool {
-    return matches!(kind, EventKind::Modify(ModifyKind::Data(_) | ModifyKind::Metadata(_)))
-        || (cfg!(windows) && matches!(kind, EventKind::Modify(ModifyKind::Any)));
+    return matches!(
+        kind,
+        EventKind::Modify(ModifyKind::Data(_) | ModifyKind::Metadata(_))
+    ) || (cfg!(windows) && matches!(kind, EventKind::Modify(ModifyKind::Any)));
 }
 
 /// What:
@@ -502,12 +504,10 @@ pub(crate) fn folder_was_only_read_or_touched(
 ///     `fn(&OsStr) -> bool` is the type of a plain function that takes a borrowed name and answers yes or no.
 ///     `OsStr` is a name as the operating system holds it;
 ///     its sibling `str` must be valid UTF-8,
-///     and a file name need
-///     not be.
+///     and a file name need not be.
 ///     A plain function pointer is used,
 ///     not a boxed closure (`Box<dyn Fn>`),
-///     because the answer depends on
-///     nothing but the name,
+///     because the answer depends on nothing but the name,
 ///     so the record can be copied to the watcher's thread.
 ///     `#[derive(Clone, Copy, Debug)]` lets the record be copied by assignment and printed.
 /// Why:

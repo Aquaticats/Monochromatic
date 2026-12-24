@@ -42,7 +42,10 @@ impl tracing::field::Visit for Records {
         value: &dyn std::fmt::Debug,
     ) {
         let line: String = format!("{}={value:?}\n", field.name());
-        self.0.lock().expect("no test panics while it logs").push_str(&line);
+        self.0
+            .lock()
+            .expect("no test panics while it logs")
+            .push_str(&line);
     }
 }
 
@@ -154,11 +157,11 @@ fn a_watcher_backend_error_is_logged_when_it_becomes_everything() {
     let failure: notify_debouncer_mini::notify::Result<Event> = Err(
         notify_debouncer_mini::notify::Error::generic("the watcher backend stopped"),
     );
-    let records = Records::default();
-    let change: Option<Change> = tracing::subscriber::with_default(records.clone(), || {
+    let output = Records::default();
+    let change: Option<Change> = tracing::subscriber::with_default(output.clone(), || {
         return Change::of_event(&failure);
     });
-    let records: String = records.text();
+    let records: String = output.text();
     assert_eq!(change, Some(Change::Everything));
     assert!(
         records.contains("watcher backend"),
@@ -351,8 +354,17 @@ fn named(paths: &[&str]) -> Change {
 
 #[test]
 fn a_path_in_an_ignored_folder_is_left_out_and_the_others_stay() {
-    let change = named(&["/top/kept", "/top/.own", "/top/a/.own/b", "/top/.trash/c", "/top/a/.trash"]);
-    assert_eq!(without_ignored(change, Path::new("/top"), IGNORED), Some(named(&["/top/kept"])));
+    let change = named(&[
+        "/top/kept",
+        "/top/.own",
+        "/top/a/.own/b",
+        "/top/.trash/c",
+        "/top/a/.trash",
+    ]);
+    assert_eq!(
+        without_ignored(change, Path::new("/top"), IGNORED),
+        Some(named(&["/top/kept"]))
+    );
 }
 
 #[test]
@@ -370,7 +382,10 @@ fn a_name_above_the_watched_folder_counts_only_for_the_folders_ignored_anywhere(
         "a folder opened on purpose inside a trash is watched like any other"
     );
     let in_an_own = named(&["/disk/.own/album/a"]);
-    assert_eq!(without_ignored(in_an_own, Path::new("/disk/.own/album"), IGNORED), None);
+    assert_eq!(
+        without_ignored(in_an_own, Path::new("/disk/.own/album"), IGNORED),
+        None
+    );
 }
 
 #[test]
@@ -388,6 +403,14 @@ fn everything_stays_everything_and_nothing_is_ignored_without_names() {
 
 #[test]
 fn a_path_outside_the_top_folder_lies_in_no_folder_below_it() {
-    assert!(lies_in_a_folder_below(Path::new("/top/.trash/a"), Path::new("/top"), is_trash));
-    assert!(!lies_in_a_folder_below(Path::new("/other/.trash/a"), Path::new("/top"), is_trash));
+    assert!(lies_in_a_folder_below(
+        Path::new("/top/.trash/a"),
+        Path::new("/top"),
+        is_trash
+    ));
+    assert!(!lies_in_a_folder_below(
+        Path::new("/other/.trash/a"),
+        Path::new("/top"),
+        is_trash
+    ));
 }

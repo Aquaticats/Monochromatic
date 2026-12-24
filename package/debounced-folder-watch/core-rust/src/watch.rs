@@ -206,8 +206,9 @@ impl FolderWatcher {
         let registered: Arc<(Mutex<u64>, Condvar)> = Arc::new((Mutex::new(0), Condvar::new()));
         let thread_registered: Arc<(Mutex<u64>, Condvar)> = Arc::clone(&registered);
         let _debounce = thread::spawn(move || debounce_loop(quiet_for, on_change));
-        let _registration =
-            thread::spawn(move || watch_loop(watcher, inbox, thread_registered, catch_up, opened_sender));
+        let _registration = thread::spawn(move || {
+            watch_loop(watcher, inbox, thread_registered, catch_up, opened_sender)
+        });
         return Some(FolderWatcher {
             requests,
             registered,
@@ -605,8 +606,7 @@ fn debounce_loop<F: Fn(Change)>(
 ///       Keeps the slow recursive registration off the caller's thread.
 /// A change made while the registration was still running (28 seconds for one million music files,
 /// after the music player had finished walking them) was not seen by the watch,
-/// so one report of "everything"
-///  after the registration catches it up.
+/// so one report of "everything" after the registration catches it up.
 /// It cannot start a loop,
 /// because the reads of a program that then walks the folder are not changes.
 fn watch_loop(
