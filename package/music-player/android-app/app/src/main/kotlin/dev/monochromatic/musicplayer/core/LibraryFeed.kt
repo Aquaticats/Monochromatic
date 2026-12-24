@@ -24,13 +24,13 @@ import dev.monochromatic.musicplayer.Track
 // ```ts
 // const feed = new LibraryFeed(search, generation);
 // feed.accept(batch);   // after the player shows the batch
-// feed.finish();
+// feed.finish(sameTracksInTheFedOrder);
 // ```
 /**
  * Feeds the tracks of one scan to the Search index.
  *
  * Call [accept] with each batch after the player's list contains it, from one thread at a time, and [finish] when the
- * scan ends. The feed holds every track's raw path until [finish], because a shrinking shared prefix needs them.
+ * scan ends. The batches must not be changed afterwards: the service reads addresses from them until [finish].
  */
 class LibraryFeed(
     /** The service whose index receives the tracks. */
@@ -38,8 +38,8 @@ class LibraryFeed(
     /** Number of the library in the service; the service refuses a feed of a replaced library. */
     private val generation: Long,
 ) {
-    /** Tracks found so far in arrival order. */
-    private val arrival = ArrayList<Track>()
+    /** The first track fed, or null before it; its folders are the ones every path shares. */
+    private var first: Track? = null
 
     /** Shared prefix of the raw paths found so far, created with the first track because its URI names the root. */
     private var prefix: CommonPrefix? = null
@@ -47,13 +47,10 @@ class LibraryFeed(
     /** Number of leading segments that the paths in the index have lost. */
     private var stripped: Int = 0
 
-    /** Number of tracks appended to the index. */
-    private var fed: Int = 0
-
     /** Whether the service refused this feed because its library was replaced, after which nothing more is sent. */
     private var refused: Boolean = false
 
-    /** Appends one batch to the index, and rewrites the index's paths first when the shared prefix shrank. */
+    /** Appends one batch to the index, and first lengthens the index's paths when the shared prefix shrank. */
     @Synchronized
     fun accept(added: List<Track>) {
         if (refused || added.isEmpty()) {
@@ -64,29 +61,42 @@ class LibraryFeed(
         added.forEach { track -> shared.add(track.displayPath) }
         /** Segments that every path found so far shares, up to the library root. */
         val strip: Int = shared.count
-        /** Display paths of the new tracks under the shared prefix. */
-        val names: List<String> = added.map { track -> relativeOf(track.displayPath, strip) }
-        /** Whether the service still owns this feed's library and accepted the batch. */
-        val accepted: Boolean = search.append(generation, names, added.map { track -> track.uri })
-        if (!accepted) {
+        /** The track fed first, when one was. */
+        val earlier: Track? = first
+        if (earlier != null && strip != stripped) {
+            // A shared prefix only ever gets shorter as paths are added.
+            check(strip < stripped) { "the shared prefix grew from $stripped to $strip segments" }
+            /** The segments that the paths already in the index must get back. */
+            val restored: String = relativeOf(earlier.displayPath, strip)
+                .split('/')
+                .take(stripped - strip)
+                .joinToString("/")
+            if (!search.restoreLeadingFolders(generation, restored)) {
+                refused = true
+                return
+            }
+        }
+        if (!search.append(generation, CutPathsAndAddresses(added, strip))) {
             refused = true
             return
         }
-        arrival.addAll(added)
-        if (strip != stripped && fed > 0) {
-            search.replacePaths(generation, arrival.map { track -> relativeOf(track.displayPath, strip) })
-        }
+        first = earlier ?: added.first()
         stripped = strip
-        fed = arrival.size
     }
 
-    /** Tells the service that the scan ended, so an empty or unmatched answer is final, and drops the raw paths. */
+    /**
+     * Tells the service that the scan ended, so an empty or unmatched answer is final. [sameTracks], when given,
+     * holds the fed tracks in the order fed, and the service answers from it instead of the batches.
+     */
     @Synchronized
-    fun finish() {
-        arrival.clear()
-        arrival.trimToSize()
-        if (!refused) {
-            search.setComplete(true)
+    fun finish(sameTracks: PathsAndAddresses? = null) {
+        first = null
+        if (refused) {
+            return
         }
+        if (sameTracks != null) {
+            search.answerFrom(generation, sameTracks)
+        }
+        search.setComplete(true)
     }
 }
