@@ -1566,9 +1566,7 @@ What a review at a gate finds later is added to the run it belongs to.
   all of it in both,
   each with pictures and with guards seen failing.
 - **Report against diff:**
-  the desktop run's diff was not yet read when this was written;
-  for Android,
-  every claim that was checked held.
+  every claim that was checked held in both.
 - **Found by itself:**
   the desktop run had damaged a file by writing filtered command output back into it,
   as the session had done an hour before,
@@ -1576,3 +1574,85 @@ What a review at a gate finds later is added to the run it belongs to.
   rule BOP now names the trap.
 - **Rounds:**
   one each.
+
+### Songs in a trash folder are no tracks, desktop and Android, 2026-12-24
+
+- **Asked:**
+  the trash folders of the systems left out wherever the player lists a folder,
+  in two runs,
+  Android after the desktop with the same names.
+- **Time:**
+  33 minutes on the desktop and 19 on Android,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the Android run read in Android's sources which of its own trashed files a folder walk shows
+  and left them out too.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
+### The Undo message holds its time while it has the focus on Android, 2026-12-24
+
+- **Asked:**
+  why a test about the keyboard's focus failed,
+  and a mend of whichever was at fault.
+- **Time:**
+  21 minutes,
+  ended by itself.
+- **Done:**
+  all of it:
+  the test's fault,
+  shown with a control,
+  and written up.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Messages in the desktop window are read whole, 2026-12-24
+
+- **Asked:**
+  no message cut off at any window size,
+  with pictures before and after.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  all of it for a single message;
+  it named by itself that several at once can reach over the buttons in the smallest window.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  It said itself that a wrong command had opened windows on the owner's desktop for a moment.
+- **Rounds:**
+  one.
+
+### No turn of the desktop controller walks the whole library, 2026-12-24
+
+- **Asked:**
+  six situations in which the controller's work must not grow with the library,
+  with a counter and a measurement at a million files.
+- **Time:**
+  95 minutes,
+  past the hour of the brief,
+  mostly release builds and runs with a million files.
+- **Done:**
+  the counter reads zero in all six;
+  its first line said that three turns still grow in time,
+  and one cause was not found.
+- **Report against diff:**
+  every claim that was checked held,
+  the spread between runs included.
+- **Found by the session:**
+  a rescan whose list changed in the meantime walks the folder again,
+  without a bound while files keep coming;
+  a run of its own mends it.
+- **Rounds:**
+  one.
