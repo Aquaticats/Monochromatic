@@ -254,7 +254,8 @@ fun trackLoadFailureMessage(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // folderNotThere === null ? "Its file could not be opened." : `The folder “${folderNotThere}” couldn't be read.`
+        // folderNotThere === null ? "Its file could not be opened."
+        //   : `The folder “${folderNotThere}” couldn't be read.`
         // ```
         LoadFailure.UNREADABLE -> "Could not play ${shortName(fileName)}.\n" +
             if (folderNotThere == null) {

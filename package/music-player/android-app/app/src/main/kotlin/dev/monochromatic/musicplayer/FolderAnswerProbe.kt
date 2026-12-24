@@ -144,19 +144,37 @@ internal fun probeFolder(context: Context, treeUri: Uri): FolderProbe {
     } catch (gone: FileNotFoundException) {
         Log.w(FOLDER_ANSWER_LOG_TAG, "the folder is not there", gone)
         FolderProbe(FolderAnswer.GONE)
-    } catch (failure: RuntimeException) {
-        // Android's provider wraps "No root for <volume>" and "Missing file" in an IllegalArgumentException.
-        // What:     `.orEmpty()` turns a missing message into empty text.
-        // Why:      The wrapped error is only named in the message.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const notFound = (failure.message ?? "").includes("FileNotFoundException");
-        // ```
-        val notFound: Boolean = failure.message.orEmpty().contains("FileNotFoundException")
-        Log.w(FOLDER_ANSWER_LOG_TAG, "the folder did not answer", failure)
-        FolderProbe(if (notFound) FolderAnswer.GONE else FolderAnswer.SILENT)
+    } catch (failure: IllegalArgumentException) {
+        unanswered(failure)
+    } catch (failure: IllegalStateException) {
+        unanswered(failure)
+    } catch (failure: UnsupportedOperationException) {
+        unanswered(failure)
     }
+}
+
+/**
+ * Tells a folder that is gone from one that gave no answer, by what the provider threw.
+ *
+ * Android's provider wraps "No root for <volume>" and "Missing file" in an IllegalArgumentException.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function unanswered(failure: Error): FolderProbe
+ * ```
+ */
+private fun unanswered(failure: RuntimeException): FolderProbe {
+    // What:     `.orEmpty()` turns a missing message into empty text.
+    // Why:      The wrapped error is only named in the message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notFound = (failure.message ?? "").includes("FileNotFoundException");
+    // ```
+    /** Whether the message names a file that is not there. */
+    val notFound: Boolean = failure.message.orEmpty().contains("FileNotFoundException")
+    Log.w(FOLDER_ANSWER_LOG_TAG, "the folder did not answer", failure)
+    return FolderProbe(if (notFound) FolderAnswer.GONE else FolderAnswer.SILENT)
 }
 
 /**
@@ -181,6 +199,7 @@ private fun volumeIsAway(context: Context, treeUri: Uri): Boolean {
     // ```ts
     // const volume = treeDocumentId.split(":")[0];
     // ```
+    /** The volume the folder lies on. */
     val volume: String = treeDocumentPathOf(DocumentsContract.getTreeDocumentId(treeUri)).documentVolume
     if (volume in BUILT_IN_VOLUME_IDS) {
         return false
@@ -193,6 +212,7 @@ private fun volumeIsAway(context: Context, treeUri: Uri): Boolean {
     // ```ts
     // const storage = app.service(StorageManager);
     // ```
+    /** The system's list of volumes. */
     val storage: StorageManager = context.getSystemService(StorageManager::class.java)
     // What:     `firstOrNull { ... }` is `find`; `it` is the item; `?.state` reads the field or gives nothing.
     // Why:      The volume with the folder's number, if the system still lists it.
@@ -201,6 +221,7 @@ private fun volumeIsAway(context: Context, treeUri: Uri): Boolean {
     // ```ts
     // const state = storage.volumes.find((v) => v.uuid?.toLowerCase() === volume.toLowerCase())?.state;
     // ```
+    /** The state of the folder's volume. */
     val state: String = storage.storageVolumes.firstOrNull { it.uuid.equals(volume, ignoreCase = true) }?.state
         ?: return false
     // A card mounted read only is there, and refuses writes.
@@ -216,7 +237,7 @@ private fun volumeIsAway(context: Context, treeUri: Uri): Boolean {
  * ```
  */
 private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
-    // The folder's own document, named through the grant on it.
+    /** The folder's own document, named through the grant on it. */
     val folder: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
     // What:     `?: return ...` leaves with that value when the query answers no cursor (no result set).
     // Why:      A provider that is gone or gave up answers nothing.
@@ -225,6 +246,7 @@ private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
     // ```ts
     // const rows = query(folder, ["flags"]); if (rows === null) return { answer: "SILENT", supportsCreate: null };
     // ```
+    /** The provider's answer: the folder's row. */
     val cursor = context.contentResolver.query(
         folder,
         arrayOf(DocumentsContract.Document.COLUMN_FLAGS),
@@ -243,6 +265,7 @@ private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
         if (!open.moveToFirst()) {
             FolderProbe(FolderAnswer.GONE)
         } else {
+            /** Where the flags stand in the row, or -1. */
             val flagsColumn: Int = open.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
             // What:     `.toLong()` widens a 32-bit number; `and` is the bit operator TS writes `&`.
             // Why:      One bit of the flags offers creating files.
@@ -251,6 +274,7 @@ private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
             // ```ts
             // const supportsCreate = column < 0 ? null : (flags & FLAG_DIR_SUPPORTS_CREATE) !== 0;
             // ```
+            /** The create flag read from the row. */
             val supportsCreate: Boolean? = if (flagsColumn < 0) {
                 null
             } else {
@@ -278,6 +302,7 @@ internal fun nameOfFolderNotThere(context: Context, trackUri: String): String? {
     // ```ts
     // const tree = heldRoot(app); if (tree === null) return null;
     // ```
+    /** The chosen folder the app holds a grant on. */
     val tree: Uri = LibraryRoot.heldRoot(context) ?: return null
     // A track of the folder is a document below its tree address.
     if (!trackUri.startsWith("$tree/document/")) {
