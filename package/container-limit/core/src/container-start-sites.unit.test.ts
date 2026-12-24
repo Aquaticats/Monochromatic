@@ -131,7 +131,7 @@ const SAMPLE_COMMAND_LINES: readonly {
   readonly reason: string;
 }[] = [
   {
-    path: 'package/cargo-shadow/cli/src/lean_podman_cleanup_tests.rs',
+    path: 'package/podman/lean/src/podman_cleanup_tests.rs',
     argvText: ', "build", "--file", "Containerfile"',
     reason: 'the command line of a made-up process, which the test writes under a scratch folder that stands for /proc',
   },
@@ -464,25 +464,28 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The generic cell command runner takes the program and arguments from its caller, which bounds them.
     'package/test-harness/core-matrix/src/running-one-cell-command.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
-  // The Rust sources that name the tool. `cargo-shadow`'s real Podman is the one place a Rust program runs it: it runs
-  // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its
-  // callers build, and starts nothing. The reader's own tests write a stand-in program named `podman` in a scratch folder
-  // under the build directory and run `podman image inspect` through it, so they start nothing either. The step that
-  // reaches `lean_podman_real.rs` names the tool in prose, the cleanup's tests drive a fake Podman, hold a sample
-  // source line whose `podman build` is text and write a made-up `podman build` process (`SAMPLE_COMMAND_LINES`), and the gate's process-look control names a `podman run` line only in a doc
-  // comment, as the length an ordinary command line reaches. The run summary's mechanism labels carry the word
-  // `podman` a line opens with, and the two forced-removal tests quote the shape of the gate's `podman run` and the line
-  // it printed, each in a doc comment.
+  // The Rust sources that name the tool. `podman-lean`'s real Podman is the one place a Rust program runs it: it runs
+  // `info`, `images`, `ps`, `rmi`, `volume ls`, `volume rm` and the `rm` and `inspect` of one thing through a command
+  // whose arguments its callers build, and starts no container. The tests of the reader and of a whole pass write a
+  // stand-in program named `podman` in a scratch folder under the build directory, so they start nothing either. The
+  // cleanup's tests drive a fake Podman, hold a sample source line whose `podman build` is text and write a made-up
+  // `podman build` process (`SAMPLE_COMMAND_LINES`), and the run's mechanism labels of `cargo-shadow` name no start.
   ...[
-    'package/cargo-shadow/cli/src/lean_podman_cleanup_tests.rs',
-    'package/cargo-shadow/cli/src/lean_podman_real.rs',
-    'package/cargo-shadow/cli/src/lean_podman_real_tests.rs',
-    'package/cargo-shadow/cli/src/lean_run_steps.rs',
-    'package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs',
+    'package/podman/lean/src/podman_cleanup_tests.rs',
+    'package/podman/lean/src/podman_real.rs',
+    'package/podman/lean/src/podman_real_tests.rs',
+    'package/podman/lean/src/podman_real/stopped_containers.rs',
+    'package/podman/lean/src/podman_nameless_tests.rs',
+    'package/podman/lean/src/podman_stopped_tests.rs',
+    // The program and its step over pause processes name the tool; the step reads `/proc` and runs no program.
+    'package/podman/lean/Cargo.toml',
+    'package/podman/lean/src/main.rs',
+    'package/podman/lean/src/pause_processes.rs',
+    'package/podman/lean/src/pause_processes/identity.rs',
+    'package/podman/lean/src/pause_processes_tests.rs',
+    'package/podman/lean/src/pass_tests.rs',
     // Reads `/proc` to find builds that are running, `podman build` among them; it runs no program.
-    'package/cargo-shadow/cli/src/lean_podman_cleanup/running_builds.rs',
-    // The tests of the run's order, over stand-in steps; they run no program.
-    'package/cargo-shadow/cli/src/lean_run_tests.rs',
+    'package/podman/lean/src/podman_cleanup/running_builds.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The container tools that moved from TypeScript to Rust, `cargo-shadow`'s container test run and mvm's Podman route.
   // These build a `run` or `create` line and take the shared limits themselves.
