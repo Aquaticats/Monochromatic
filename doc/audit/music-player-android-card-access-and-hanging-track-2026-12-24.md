@@ -242,3 +242,53 @@ To repeat:
 open a card folder of many unmeasured tracks,
 pull the card just before the progress ends,
 put it back.
+
+## All of it in a row, as a person might
+
+### Opening a folder that has no saved place leaves the old track playing, unnamed (fault)
+
+While a card track played,
+`Open` was used to open a folder the app had not played from (`Phone Album`).
+The new list appeared,
+the old track went on playing,
+and the deck showed no name and `0:00` of `0:00`,
+with a Pause button.
+The media session was empty (`state=NONE`) and the media notification was gone,
+so from outside the app there was no way to see or stop what was playing.
+The app's Pause button did stop it.
+Seen twice:
+`Measure Album` to the test provider's folder,
+and `Card Album` to `Phone Album`.
+Opening a folder that did have a saved place stopped the old track and showed that place,
+paused.
+
+![The unnamed track](https://monochromatic-lfs.aquaticat.workers.dev/6ed6f438489981370d4ce7772500b393fc1355915e738f35d6ca12ac2652928a/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/old-track-plays-unnamed-after-opening-another-folder.png)
+
+[Film](music-player-android-card-access-and-hanging-track-2026-12-24/opening-an-unplayed-folder-while-music-plays.mp4)
+
+```text
+# logcat (the engine's position goes on after the new folder is open)
+04:19:10.846 D/BrainPlayer: position anchor 87740 ms differs from engine 88993 ms; resync
+04:19:12.098 D/BrainPlayer: position anchor 88993 ms differs from engine 90240 ms; resync
+```
+
+To repeat:
+play any track,
+press `Open`,
+choose a folder never played from.
+
+### The rest of the pass (works)
+
+Home,
+`Clear access`,
+back:
+the words.
+`Open a folder`,
+`Allow`:
+the same track at its place,
+paused.
+Play;
+card pulled:
+it went on without a message;
+card back:
+still going.
