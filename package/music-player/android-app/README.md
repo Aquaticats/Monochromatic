@@ -1612,6 +1612,13 @@ The other three section 8a notices do:
   and `PlayerHost` reports `RowsChanged` from the visible page's measures.
   Its wording is `KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT` in the core file.
   `finishGenerationCheck` reports `LockOpened` when the first view registration opens the old store through its folder locks without a keystore answer or a new generation.
+  While a chosen folder holds its own levels,
+  no view is registered with the private cache and neither call reports:
+  the levels come from the folder,
+  so nothing is measured again.
+  When that folder stops holding them in the same run of the app,
+  the registration that follows reports the new generation.
+  A generation replaced in an earlier run of the app is not reported later.
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
