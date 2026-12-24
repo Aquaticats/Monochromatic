@@ -1139,6 +1139,22 @@ each read takes a path the gather names or one seam a control scripts,
 and a read the machine refuses answers the checks it feeds unknown with that read's own words.
 The gather includes the clones' requests and receipts.
 The separate facts about a removal needed to check its holders still have no live gather here.
+The settling-clones check
+(`settling_clone_checks.rs`,
+gathered by `settling_clone_gathering.rs`)
+answers one finding per clone whose binding has stood at `settling` longer than a pass of the commit service takes:
+`CLAIM_LEASE` plus `OBJECT_STEP_CEILING` plus `MOUNT_WAIT`,
+counted from the binding's last write.
+The reason is the binding's `settleReason` and,
+where the service recorded a notice for that clone,
+its sentence,
+which the shown marker keeps after the notice was said.
+The room is ZFS's `used` of the origin snapshot and of the clone,
+or the words of the read that failed.
+No record at `settling` opens no device for this check.
+The check takes no lock,
+syncs no pool and changes nothing,
+and the command's exit status does not depend on it.
 The unresolved requests check applies `standing_of` to the local intent and the receipt under the dataset GUID.
 That comparison checks the dataset,
 nonce,
