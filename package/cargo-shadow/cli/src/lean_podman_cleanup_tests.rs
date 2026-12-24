@@ -61,51 +61,51 @@ const GRACE: i64 = 7 * DAY;
 /// ```ts
 /// const spareTime = (): Deadline => deadlineAfter(60_000);
 /// ```
-fn spare_time() -> Deadline {
+pub(super) fn spare_time() -> Deadline {
     return Deadline::after(Duration::from_secs(60));
 }
 
 /// A Podman that holds fixtures and records what it was asked to remove.
-struct Fake {
+pub(super) struct Fake {
     /// The image rows.
-    images: Vec<Image>,
+    pub(super) images: Vec<Image>,
     /// The container rows.
-    containers: Vec<Container>,
+    pub(super) containers: Vec<Container>,
     /// Whether a build of this account is running now,
     /// or why that cannot be told.
-    builds: Result<bool, String>,
+    pub(super) builds: Result<bool, String>,
     /// The dangling volumes.
-    volumes: Vec<Volume>,
+    pub(super) volumes: Vec<Volume>,
     /// The refusal Podman gives for a removal whose first reference is this key.
-    refusals: HashMap<String, String>,
+    pub(super) refusals: HashMap<String, String>,
     /// What each reference names when it is asked again,
     /// over the rows the listing holds,
     /// which is how a build moves a tag between the listing and the removal.
-    moved: HashMap<String, Option<String>>,
+    pub(super) moved: HashMap<String, Option<String>>,
     /// The references each image removal was given.
-    removal_calls: RefCell<Vec<Vec<String>>>,
+    pub(super) removal_calls: RefCell<Vec<Vec<String>>>,
     /// The references the second question was asked about,
     /// in order.
-    inspect_calls: RefCell<Vec<String>>,
+    pub(super) inspect_calls: RefCell<Vec<String>>,
     /// Volume names asked for.
-    removed_volumes: RefCell<Vec<String>>,
+    pub(super) removed_volumes: RefCell<Vec<String>>,
     /// Container ids asked for.
-    removed_containers: RefCell<Vec<String>>,
+    pub(super) removed_containers: RefCell<Vec<String>>,
     /// Refusals Podman gives when removing a container of this id.
-    container_refusals: HashMap<String, String>,
+    pub(super) container_refusals: HashMap<String, String>,
     /// The image id that goes when the reference of this key is removed,
     /// as an untagged parent goes with its child.
-    takes_with: HashMap<String, String>,
+    pub(super) takes_with: HashMap<String, String>,
     /// The image ids that no longer exist.
-    gone: RefCell<HashSet<String>>,
+    pub(super) gone: RefCell<HashSet<String>>,
     /// The answers to whether an image of this id exists,
     /// given in order before the fixture's own answer.
-    existence: RefCell<HashMap<String, Vec<Result<bool, String>>>>,
+    pub(super) existence: RefCell<HashMap<String, Vec<Result<bool, String>>>>,
 }
 
 impl Fake {
     /// A Podman with these image rows and no container.
-    fn with_images(images: Vec<Image>) -> Fake {
+    pub(super) fn with_images(images: Vec<Image>) -> Fake {
         return Fake {
             images,
             containers: Vec::new(),
@@ -220,7 +220,7 @@ impl PodmanApi for Fake {
 }
 
 /// An image row.
-fn image(
+pub(super) fn image(
     id: &str,
     repository: &str,
     tag: &str,
@@ -231,11 +231,13 @@ fn image(
         repository: repository.to_string(),
         tag: tag.to_string(),
         created: NOW - idle,
+        parent: String::new(),
+        size: 0,
     };
 }
 
 /// The words of a piece of source text.
-fn references(text: &str) -> HashSet<String> {
+pub(super) fn references(text: &str) -> HashSet<String> {
     let mut words: HashSet<String> = HashSet::new();
     words_of(text, &mut words);
     return words;
@@ -705,7 +707,9 @@ fn podmans_json_lists_parse_into_rows() {
             id: String::from("296e28a85203"),
             repository: String::from("localhost/git-policy-native-test"),
             tag: String::from("development"),
-            created: 1_794_110_226
+            created: 1_794_110_226,
+            parent: String::new(),
+            size: 0
         }
     );
     assert_eq!(rows[1].repository, "<none>");
@@ -930,7 +934,7 @@ fn a_deadline_that_passes_inside_the_loop_stops_it_at_the_next_removal() {
 }
 
 /// A Buildah working container holding this image.
-fn working_container(
+pub(super) fn working_container(
     id: &str,
     image_id: &str,
     age: i64,
@@ -1162,7 +1166,7 @@ fn podmans_container_json_parses_into_working_and_podman_made_rows() {
 }
 
 /// Writing one process entry's status and command line for the running-build question.
-fn write_process(
+pub(super) fn write_process(
     proc_root: &std::path::Path,
     pid: &str,
     uid: u32,

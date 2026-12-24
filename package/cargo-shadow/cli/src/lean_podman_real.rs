@@ -257,6 +257,17 @@ pub fn parse_images(text: &str) -> Result<Vec<Image>, String> {
             .get("Created")
             .and_then(serde_json::Value::as_i64)
             .unwrap_or(0);
+        let parent: String = entry
+            .get("ParentId")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .chars()
+            .take(12)
+            .collect();
+        let size: u64 = entry
+            .get("Size")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(0);
         let mut named: bool = false;
         if let Some(names) = entry.get("Names").and_then(serde_json::Value::as_array) {
             for name in names.iter().filter_map(serde_json::Value::as_str) {
@@ -268,6 +279,8 @@ pub fn parse_images(text: &str) -> Result<Vec<Image>, String> {
                         repository: repository.to_string(),
                         tag: tag.to_string(),
                         created,
+                        parent: parent.clone(),
+                        size,
                     });
                     named = true;
                 }
@@ -279,6 +292,8 @@ pub fn parse_images(text: &str) -> Result<Vec<Image>, String> {
                 repository: String::from("<none>"),
                 tag: String::from("<none>"),
                 created,
+                parent,
+                size,
             });
         }
     }

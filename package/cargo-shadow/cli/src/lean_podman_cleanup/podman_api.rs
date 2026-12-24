@@ -27,6 +27,12 @@ pub struct Image {
     pub tag: String,
     /// The creation time in seconds from the epoch.
     pub created: i64,
+    /// The id of the image this one is built on,
+    /// empty when the listing names none.
+    pub parent: String,
+    /// The size Podman lists,
+    /// the parent's bytes included.
+    pub size: u64,
 }
 
 /// What:

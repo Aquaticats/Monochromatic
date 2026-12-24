@@ -454,3 +454,10 @@ fn created_of(
 #[cfg(test)]
 #[path = "lean_podman_cleanup_tests.rs"]
 mod lean_podman_cleanup_tests;
+
+/// The tests of what goes after a day:
+/// images that carry no name,
+/// and working containers of builds that ended.
+#[cfg(test)]
+#[path = "lean_podman_nameless_tests.rs"]
+mod lean_podman_nameless_tests;
