@@ -677,7 +677,14 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Result of the unseen folder walk, or null when it threw before returning. */
             val walk: FolderWalkResult? = try {
-                SafTreeSource.query(contentResolver, treeUri)
+                // What:     `.withPlainLists()` makes every row of the walk's packed list once, off the main thread.
+                // Why:      the lines below read the rows several times, some of them on the main thread.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // walk = await withPlainLists(await SafTreeSource.query(contentResolver, treeUri));
+                // ```
+                SafTreeSource.query(contentResolver, treeUri).withPlainLists()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (expectedFailure: Exception) {
