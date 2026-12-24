@@ -194,7 +194,9 @@ impl Controller {
             return;
         };
         if answer.library.list.tracks.is_empty() {
-            if self.peaks.is_asleep() {
+            // A track the session knows by its hash alone is found only by hashing the walked names,
+            // which the first opening does, whether the cache sleeps or not.
+            if self.peaks.is_asleep() || pending.kind.knows_its_track_by_hash_alone() {
                 self.begin_first_opening(pending, &answer);
             } else {
                 // A folder known to refuse writes opens as before: the saved track shows from the keystore

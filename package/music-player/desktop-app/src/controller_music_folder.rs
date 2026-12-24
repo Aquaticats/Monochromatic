@@ -168,6 +168,21 @@ impl SessionPlace {
     }
 }
 
+/// The methods of a pending open.
+impl PendingOpenKind {
+    /// Whether no name,
+    /// plain or sealed,
+    /// says which track to choose and only the hash of the last place does.
+    pub(crate) fn knows_its_track_by_hash_alone(&self) -> bool {
+        // `match` takes the two kinds apart and hands out the name each would choose by, with its place.
+        let (named, place): (bool, &SessionPlace) = match self {
+            PendingOpenKind::Restore { selected, place, .. } => (selected.is_some(), place),
+            PendingOpenKind::OpenRoot { select, place, .. } => (select.is_some(), place),
+        };
+        return !named && !place.holds_sealed_track && place.last_place.is_some();
+    }
+}
+
 /// One pending open that waits for the device's own cache answer.
 pub(crate) enum PendingOpenKind {
     /// A session restore with its saved place and settings.

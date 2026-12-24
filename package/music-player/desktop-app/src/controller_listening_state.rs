@@ -226,8 +226,9 @@ impl Controller {
                 session.selected_sealed = Some(sealed);
                 self.listening_unsealed = None;
             }
+            // No name is written readable, whatever stops the sealing: `last_place` below brings the track back.
             Sealing::Refused => {
-                session.selected = Some(relative.clone());
+                session.selected = None;
                 session.selected_sealed = None;
                 self.listening_unsealed = None;
             }
