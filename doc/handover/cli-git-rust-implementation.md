@@ -139,9 +139,9 @@ Still open:
   a base branch that keeps its worktree (issue 7271),
   and `doctor` on settling copies (issue 7259,
   point three).
-  Joined on `fix/git-policy-cli-the-changes-for-alpha-140-together`,
-  with the gate `rg-r15`,
-  the local checks and three review parts running on it:
+  Also on `main` since 2026-12-24T04:05-05:00,
+  with the local checks green
+  and the gate `rg-r15` and three review parts still running on them:
   - what the review found in pushing and in removals;
   - a blocked removal tries again for eight seconds and names only what holds it (issue 7256).
     Its scan of other accounts' processes needs root's handler of the same release;
@@ -158,7 +158,7 @@ Still open:
   because the wrong advice is on `main`.
   After the release:
   tell the music player session to stop `music-player-integration-folder-is-in-use.service`.
-  Not begun:
+  Being written on `fix/git-policy-cli-the-settling-command-ends-a-gone-worktree`:
   `settle-worktree-clone-record` cannot finish where the worktree's registration is gone,
   and other printed advice still names it.
 - **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
@@ -185,7 +185,7 @@ Still open:
     657 GB belonged to worktrees that are gone
     ([whose they are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
     A folder goes with its worktree from release `0.1.5-alpha.64` of `cargo-shadow` on,
-    which is on its way since 2026-12-24T03:50-05:00.
+    installed 2026-12-24T03:59-05:00.
     It names only the folders of worktrees that stood while a pass looked,
     so those 657 GB go by the bar of a day.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
