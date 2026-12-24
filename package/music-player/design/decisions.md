@@ -5220,10 +5220,8 @@ Snackbar:
 - a folder just chosen that cannot be opened or kept;
 - a track just tapped that cannot be played or finds no sound output.
 
-Nearly the whole window,
-in the place the tracks and folders would take;
-the header and the playback controls keep theirs (D149).
-Its look is open until the owner has chosen among built variants:
+Nearly the whole window.
+Its look is open until the owner has chosen among built variants (D149):
 
 - no folder chosen yet,
   and no music where the player looked;
@@ -5297,19 +5295,21 @@ Huge unnecessary layout changes are banned.
 'Today' doesn't violate this rule.
 Consider overall feel/transition(term used loosely)."
 
-When tracks,
+And:
+"I wasn't telling you to drop the redo.
+I was only saying you have to not make the state worse and follow the new rule."
+
+A state is judged by the overall feel of passing into the next one,
+as when tracks,
 a folder or a sound output come or go,
-the window does not rebuild itself.
-What exists in both states stands in the same place in both;
-only the place of what is missing changes.
-A state is judged by how it turns into the next one,
 not by its picture alone.
-"Today" is the layout of 2026-12-23:
-the header,
-"Open folder",
-search,
-the settings and the playback controls stay where they are without tracks,
-and the message stands where the track list would be.
+A change of layout between them that is huge and not needed is out;
+nothing may get worse than it was.
+"Today" is the layout of 2026-12-23,
+in which the header and the playback controls stand in the same place with and without tracks.
+The owner said that it does not break the rule,
+which does not make it the best one:
+the look without tracks is still to be chosen.
 
 The pictures were turned down for two more reasons.
 
