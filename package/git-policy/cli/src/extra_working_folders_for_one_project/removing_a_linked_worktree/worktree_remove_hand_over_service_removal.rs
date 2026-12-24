@@ -54,6 +54,16 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     SecondLook,
     why_the_worktree_stays,
 };
+/// What:
+///  `Landed` is the branch a landing named and the commit that landed.
+/// Why:
+///  The look is handed both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Landed } from './worktree_removal_the_checkout_a_landed_commit_is_compared_in';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::Landed;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;`
 //           imports the removal made around a volume this removal did not make.
 // Why:      That answer needs the volume report and the record a person reads, which are
@@ -383,14 +393,14 @@ pub(crate) fn remove_the_worktree_of(
         ));
     }
     let source: Option<PathBuf> = compared_with_of(registration.admin.as_path());
-    // What: `match` takes the branch's name or the failure; a failure keeps the worktree.
-    // Why:  the checkout of that branch is what the ignored files are compared with, whatever folder the hand-over wrote.
+    // What: `match` takes the branch and commit, or the failure; a failure keeps the worktree.
+    // Why:  they say which checkout the ignored files are compared with, whatever folder the hand-over wrote.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const landedOn = queuedDestination(target, admin); // throws, then keep
+    // const landedOn = queuedLanding(target, admin); // throws, then keep
     // ```
-    let landed_on: Option<String> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::queued_destination(
+    let landed_on: Option<(String, String)> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::queued_landing(
         target.as_path(),
         registration.admin.as_path(),
     ) {
@@ -409,7 +419,14 @@ pub(crate) fn remove_the_worktree_of(
         context: &context,
         common_dir: item.git_dir.as_path(),
         sight,
-        landed_on: landed_on.as_deref(),
+        // What: `as_ref` borrows the owned pair and `map` with the closure `|(branch, tip)| ..` builds the borrowed record.
+        // Why:  the look borrows both texts.
+        landed_on: landed_on.as_ref().map(|(branch, tip)| {
+            return Landed {
+                branch: branch.as_str(),
+                tip: tip.as_str(),
+            };
+        }),
         source: source.as_deref(),
     };
     #[cfg(target_os = "linux")]

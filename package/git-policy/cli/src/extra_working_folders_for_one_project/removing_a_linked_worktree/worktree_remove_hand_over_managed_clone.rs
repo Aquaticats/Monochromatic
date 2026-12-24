@@ -27,6 +27,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::path::Path;
+/// What:
+///  `Landed` is the branch a landing named and the commit that landed.
+/// Why:
+///  The look is handed both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Landed } from './worktree_removal_the_checkout_a_landed_commit_is_compared_in';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::Landed;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::{
     a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence,
     the_removals_cancelling,
@@ -49,7 +59,7 @@ struct ManagedCloneCheck {
     context: GitContext,
     common_dir: std::path::PathBuf,
     sight: SightOfEveryProgram,
-    landed_on: Option<String>,
+    landed_on: Option<(String, String)>,
     source: Option<std::path::PathBuf>,
     target: std::path::PathBuf,
     admin: std::path::PathBuf,
@@ -91,7 +101,14 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         context: &state.context,
         common_dir: state.common_dir.as_path(),
         sight: &state.sight,
-        landed_on: state.landed_on.as_deref(),
+        // What: `as_ref` borrows the owned pair and `map` with the closure `|(branch, tip)| ..` builds the borrowed record.
+        // Why:  the look borrows both texts.
+        landed_on: state.landed_on.as_ref().map(|(branch, tip)| {
+            return Landed {
+                branch: branch.as_str(),
+                tip: tip.as_str(),
+            };
+        }),
         source: state.source.as_deref(),
     };
     let item = &state.item;
@@ -202,7 +219,11 @@ pub(super) fn remove_the_queued_clone(
         common_dir: look.common_dir.to_path_buf(),
         // The copy shares what it notes with the handler's own sight.
         sight: look.sight.clone(),
-        landed_on: look.landed_on.map(str::to_owned),
+        // What: `map` with the closure `|landed| ..` copies both borrowed texts into an owned pair.
+        // Why:  the check outlives the look it was made from.
+        landed_on: look.landed_on.map(|landed| {
+            return (landed.branch.to_owned(), landed.tip.to_owned());
+        }),
         source: look.source.map(Path::to_path_buf),
         target: target.to_path_buf(),
         admin: admin.to_path_buf(),
