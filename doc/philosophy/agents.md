@@ -1408,6 +1408,44 @@ which is no load on the machine.
 On this drive both arms are fast,
 so the ratio hides the same thing.
 
+#### Measure-vs-ask: why speed has automatic tests, and where they run (HFM, TRW, FBW)
+
+async-prompt `0.1.0-alpha.9` to `0.1.0-alpha.11` painted each late segment half a second late in bash
+whenever Linux named bash's wait for a key anything but `do_select`.
+The delay was a fallback written on purpose.
+Its test asserted that the segment arrives,
+and passed.
+This computer's kernel gives the known name,
+so no ordinary run here reached the wait;
+an outside review on a different kernel found it on 2026-12-23.
+
+The owner wrote that day:
+"This is part of why automatic performance testing is so important."
+Then on where it runs:
+"You'd have to do gh CI or rented machine for consistent perf."
+Then,
+on a draft of `TRW`:
+""alternating" is fine-ish on this machine,
+gh ci or rented machine is when you want consistent perf."
+Asked to confirm,
+the owner accepted that taking turns here shows which version is slower,
+and that automatic tests,
+which need the same numbers from run to run,
+run on GitHub CI or a rented machine.
+
+Two drafts were sent back.
+`HFM` first covered "whatever a person waits for",
+which the owner called too narrow;
+it now covers everything we build.
+Offered processor,
+memory and disk use as well,
+the owner chose speed only.
+`FBW` first listed "fallback,
+grace period,
+retry,
+poll",
+which the owner called "Too jargon-ish."
+
 #### Before editing code: why an fsync needs a reason (FSY)
 
 On 2026-12-23 the owner read about an `fsync` in the music player's session file and answered:
