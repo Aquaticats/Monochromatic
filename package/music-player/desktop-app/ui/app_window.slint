@@ -182,9 +182,7 @@ export component AppWindow inherits Window {
     in property <string> folder-write-notice-help-url: "";
     in property <string> folder-write-notice-settings-line: "";
 
-    // Lasting states of the player (D148), told by a system notification. Nothing draws them yet: the owner chooses
-    // how the playback controls show them.
-    in property <bool> sound-output-missing: false;
+    // True while a locked keyring keeps true peaks waiting (D148); a system notification tells it once.
     in property <bool> keyring-waiting: false;
     // The keyring's sentence for its line in Settings, which carries Unlock; empty when nothing waits.
     in property <string> keyring-waiting-line: "";
