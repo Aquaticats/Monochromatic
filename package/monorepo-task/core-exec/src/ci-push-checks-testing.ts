@@ -277,6 +277,13 @@ export {
   workflowPermissionViolationsOf,
 } from './ci-push-checks-workflow-permissions.ts';
 export {
+  checkWorkflowSecurity,
+  WORKFLOW_SECURITY_ARGUMENTS,
+  WORKFLOW_SECURITY_FOLDER,
+  WORKFLOW_SECURITY_PROGRAM,
+  type WorkflowSecurityRunner,
+} from './ci-push-checks-workflow-security.ts';
+export {
   type Absence,
   type Ancestry,
   type ChangedPaths,
