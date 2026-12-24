@@ -27,23 +27,22 @@
 //! Pause requests from the indicator are passed to `NotifierConfig::on_pause` on the notifier thread;
 //! the callback must return quickly (set a flag and unpark a worker,
 //! for example).
-//! Off Linux the handle exists and does nothing.
+//! The handle is the same on every system:
+//! on macOS and Windows the notification crate answers that it cannot post yet,
+//! and the analysis runs without an indicator.
 
 /// Imports the channel module whose `channel` function creates the worker's input queue,
 /// and the sender that the handle posts through.
-#[cfg(target_os = "linux")]
 use std::sync::mpsc::{
     self,
     Sender,
 };
 /// Imports the shared ownership and lock types that let every clone of the notifier reach one worker.
-#[cfg(target_os = "linux")]
 use std::sync::{
     Arc,
     Mutex,
 };
 /// Imports the handle through which the last notifier clone joins the worker thread.
-#[cfg(target_os = "linux")]
 use std::thread::JoinHandle;
 /// Imports the D-Bus session connection that the indicator's calls travel over.
 #[cfg(target_os = "linux")]
@@ -51,7 +50,6 @@ use zbus::Connection;
 
 /// Imports the thread's input type and state,
 /// which the handle posts to and starts.
-#[cfg(target_os = "linux")]
 use crate::analysis_notification_worker::{
     Input,
     Worker,
@@ -107,7 +105,7 @@ impl NotifierConfig {
             suspendable,
             on_pause,
             #[cfg(target_os = "linux")]
-            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
+            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
         };
     }
 }
@@ -117,7 +115,6 @@ impl NotifierConfig {
 /// Why:
 /// the last clone to go away stops the thread;
 /// `Drop` cannot run per clone.
-#[cfg(target_os = "linux")]
 struct Shared {
     /// Queue through which the app and the signal listeners send the thread its inputs.
     sender: Sender<Input>,
@@ -127,7 +124,6 @@ struct Shared {
 }
 
 /// Methods of `Shared`.
-#[cfg(target_os = "linux")]
 impl Drop for Shared {
     /// What:
     /// `drop` asks the thread to close the indicator and stop,
@@ -147,7 +143,6 @@ impl Drop for Shared {
 /// Why:
 /// the sweep's progress callback,
 /// the pause callback and the shutdown path each need one.
-#[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct AnalysisNotifier {
     /// The part of the handle that every clone points at.
@@ -155,7 +150,6 @@ pub struct AnalysisNotifier {
 }
 
 /// Methods of `AnalysisNotifier`.
-#[cfg(target_os = "linux")]
 impl AnalysisNotifier {
     /// What:
     /// `spawn` starts the notifier thread.
@@ -255,52 +249,4 @@ impl AnalysisNotifier {
             tracing::warn!("analysis notifier thread panicked");
         }
     }
-}
-
-/// What:
-/// `AnalysisNotifier` off Linux is a handle that does nothing.
-/// Why:
-/// macOS and Windows get an indicator through their own notification APIs in a later step (D107),
-/// and the app code that holds the handle stays the same on every platform.
-#[cfg(not(target_os = "linux"))]
-#[derive(Clone)]
-pub struct AnalysisNotifier;
-
-/// Methods of the off-Linux `AnalysisNotifier`.
-#[cfg(not(target_os = "linux"))]
-impl AnalysisNotifier {
-    /// What:
-    /// `spawn` builds the empty handle.
-    /// Why:
-    /// it mirrors the Linux constructor.
-    pub fn spawn(_config: NotifierConfig) -> AnalysisNotifier {
-        return AnalysisNotifier;
-    }
-
-    /// What:
-    /// `report` does nothing.
-    /// Why:
-    /// there is no indicator off Linux yet.
-    pub fn report(
-        &self,
-        _done: usize,
-        _total: usize,
-    ) {
-    }
-
-    /// What:
-    /// `fail` does nothing.
-    /// Why:
-    /// there is no indicator off Linux yet.
-    pub fn fail(
-        &self,
-        _message: &str,
-    ) {
-    }
-
-    /// What:
-    /// `shutdown` does nothing.
-    /// Why:
-    /// there is nothing to close off Linux yet.
-    pub fn shutdown(&self) {}
 }

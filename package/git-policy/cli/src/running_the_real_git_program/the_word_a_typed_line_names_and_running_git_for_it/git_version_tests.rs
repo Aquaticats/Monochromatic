@@ -130,7 +130,7 @@ fn an_older_release_is_accepted() {
 
 /// The warning for an older Git names the Git that was found,
 /// the release it reported,
-/// the release the wrapper was tested with,
+/// the oldest release without a warning,
 /// and that the command continues;
 /// a Git at or above the minimum draws none.
 #[test]

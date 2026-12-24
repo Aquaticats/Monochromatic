@@ -11,7 +11,7 @@ use std::time::{
 };
 
 use super::*;
-use crate::recording_server::PrivateBus;
+use crate::linux::recording_server::PrivateBus;
 
 /// A short bound for the tests that must see a step end,
 /// so each takes a fraction of a second.

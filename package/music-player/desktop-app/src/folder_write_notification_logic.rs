@@ -71,7 +71,6 @@ use crate::folder_write_notice::notice_view;
 /// ```ts
 /// // imported only on Linux
 /// ```
-#[cfg(target_os = "linux")]
 #[path = "folder_write_notification_history.rs"]
 mod history;
 
@@ -378,7 +377,6 @@ impl Ledger {
     /// Why:
     /// the notifier thread reads it once at start,
     /// away from startup and playback.
-    #[cfg(target_os = "linux")]
     pub(crate) fn restore() -> Self {
         // What:     `history::entry_key()` reads the keystore secret quietly.
         // Why:      the persisted keys are domain-separated by it.
@@ -569,7 +567,6 @@ impl Ledger {
         // ```
         self.attempted.remove(&key);
         self.delivered.remove(&key);
-        #[cfg(target_os = "linux")]
         history::save(&self.delivered, self.entry_key);
     }
 
@@ -593,7 +590,6 @@ impl Ledger {
         // ```ts
         // history.save(this.delivered, this.entryKey);
         // ```
-        #[cfg(target_os = "linux")]
         history::save(&self.delivered, self.entry_key);
     }
 }

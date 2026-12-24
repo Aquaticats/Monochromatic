@@ -126,7 +126,7 @@ impl PrivateBus {
         &self,
         timeout: Duration,
     ) -> zbus::Result<Connection> {
-        return crate::dbus_step_bound::connect(
+        return crate::linux::dbus_step_bound::connect(
             zbus::connection::Builder::address(self.address.as_str()),
             timeout,
         );

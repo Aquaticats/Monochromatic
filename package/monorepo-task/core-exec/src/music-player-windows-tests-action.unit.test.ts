@@ -547,6 +547,7 @@ const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
         await writeFile(join(target, 'debug/deps/search_core-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/libsearch_core-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/search-core-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/libmonochromatic_desktop_notification-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/other.rlib',), 'x',);
         const run = await runWindows({
           fixture,
@@ -562,6 +563,9 @@ const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
         ).toBe(false,);
         expect(
           await exists(join(target, 'debug/deps/libpaired_text-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/libmonochromatic_desktop_notification-abc.rlib',),),
         ).toBe(false,);
         expect(
           await exists(join(target, 'debug/deps/search_core-abc.rlib',),),

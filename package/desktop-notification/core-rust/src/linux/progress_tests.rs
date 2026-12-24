@@ -5,23 +5,23 @@
 
 use zbus::Variant;
 
-use crate::freedesktop::{
+use crate::linux::freedesktop::{
     Backend,
     BusSignal,
     CLOSED_BY_USER,
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH,
 };
-use crate::notice::AppIdentity;
-use crate::progress_messages::*;
-use crate::progress_view::{
+use crate::what_every_system_shares::notice::AppIdentity;
+use crate::linux::progress_messages::*;
+use crate::what_every_system_shares::progress_view::{
     PauseWords,
     ProgressAction,
     ProgressEnd,
     ProgressLook,
     ProgressView,
 };
-use crate::signal_listener::spawn_listener;
+use crate::linux::signal_listener::spawn_listener;
 use super::*;
 
 /// An invented title.
@@ -49,6 +49,9 @@ fn look() -> ProgressLook {
 /// so a failing assertion reads like the real payload.
 fn identity() -> AppIdentity {
     return AppIdentity {
+        bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
+        windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
+        icon_file: None,
         desktop_entry: "monochromatic.music-player".to_string(),
         app_name: "Music Player".to_string(),
         app_icon: "multimedia-player".to_string(),
@@ -182,8 +185,8 @@ fn notification_actions_follow_the_pause_state() {
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::dbus_step_bound::METHOD_TIMEOUT;
-use crate::recording_server::PrivateBus;
+use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
+use crate::linux::recording_server::PrivateBus;
 
 // What: the fallback notification opens, is replaced in place and is closed over a real private bus.
 // Why: these are the zbus 6 calls (`Proxy::new`, `call`, `DBusProxy`) the indicator makes, run through `block_on`;
@@ -224,7 +227,7 @@ fn a_listener_forwards_an_action_signal_from_a_private_bus() {
     })
     .expect("the listener subscribes");
     // A signal of another interface is the negative control: it must not be forwarded.
-    crate::dbus_step_bound::step(service.emit_signal(
+    crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
         "org.example.Other",
@@ -232,7 +235,7 @@ fn a_listener_forwards_an_action_signal_from_a_private_bus() {
         &(7_u32, "pause"),
     ))
     .expect("the control signal is sent");
-    crate::dbus_step_bound::step(service.emit_signal(
+    crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
         NOTIFICATIONS_INTERFACE,
@@ -257,7 +260,7 @@ fn a_listener_forwards_an_action_signal_from_a_private_bus() {
     );
     drop(receiver);
     // The listener ends on the next signal once its receiver is gone.
-    crate::dbus_step_bound::step(service.emit_signal(
+    crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
         NOTIFICATIONS_INTERFACE,
@@ -274,10 +277,10 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
     let (service, calls, closed) = bus.serve_recording_closes(Default::default(), &["actions"]);
     let address = bus.address.clone();
     let (sender, receiver) = mpsc::channel();
-    let mut shown = ProgressNotification::new(
+    let mut shown = ProgressNotification::on_bus(
         look(),
         Box::new(move || {
-            return crate::dbus_step_bound::connect(
+            return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
                 METHOD_TIMEOUT,
             );
@@ -286,7 +289,7 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
     );
     shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
     shown.update(&view(20, "2 of 10", false)).expect("it is replaced");
-    crate::dbus_step_bound::step(service.emit_signal(
+    crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
         NOTIFICATIONS_INTERFACE,
@@ -307,10 +310,10 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
 fn a_bus_with_no_notification_service_fails_the_open_and_is_not_tried_again() {
     let bus = PrivateBus::start();
     let address = bus.address.clone();
-    let mut shown = ProgressNotification::new(
+    let mut shown = ProgressNotification::on_bus(
         look(),
         Box::new(move || {
-            return crate::dbus_step_bound::connect(
+            return crate::linux::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
                 METHOD_TIMEOUT,
             );

@@ -4,5 +4,11 @@
     "folder": "reading_saved_commits_and_files",
     "file": "whether_the_refs_or_objects_are_kept_elsewhere",
     "why": "It says whether the usual folders hold the references and objects of a repository at all, which every reader of the objects Git saved on disk asks before it looks."
+  },
+  "native/reading_what_git_saved_on_disk/reading_saved_commits_and_files/the_ref_store_a_setting_moves_to_a_path.rs": {
+    "crate": "cli",
+    "folder": "reading_saved_commits_and_files",
+    "file": "the_ref_store_a_setting_moves_to_a_path",
+    "why": "It reads the repository's own configuration and the environment for a ref store kept at a path, the reading the commit, the merge and the pull refuse on."
   }
 }

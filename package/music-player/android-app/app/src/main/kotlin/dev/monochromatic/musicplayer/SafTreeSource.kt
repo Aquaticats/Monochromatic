@@ -181,6 +181,16 @@ import dev.monochromatic.musicplayer.core.isTrashFolderName
 // ```
 import dev.monochromatic.musicplayer.core.joinDisplayPath
 
+// What:     `import dev.monochromatic.musicplayer.core.realFileName` imports the app's own function from
+//           `core/TrashFolders.kt`: the name a document's file rules are asked with.
+// Why:      A trashed song's display name has lost the prefix that says it is trashed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { realFileName } from "./core/TrashFolders";
+// ```
+import dev.monochromatic.musicplayer.core.realFileName
+
 // What:     `import kotlinx.coroutines.CancellationException` pulls in the special
 //           exception a coroutine throws when it is cancelled. It is an `Exception`
 //           subtype, but a SPECIAL one: catching and swallowing it would break
@@ -1095,7 +1105,9 @@ object SafTreeSource {
                         if (!isTrashFolderName(child.name)) {
                             pending.addLast(Frame(documentId = child.id, prefix = childPath))
                         }
-                    } else if (isAudioFile(child.name)) {
+                    } else if (isAudioFile(realFileName(treeUri.authority, child.id, child.name))) {
+                        // The real name decides, so that a song in Android's trash, shown under its old name, is
+                        // no track, and a file that is only shown under a trashed-looking name is one.
                         if (!FolderLockReporter.isCacheOpen()) {
                             /** This audio file's name, size and time for its folder's early lock attempt. */
                             val lockFile: FolderLockFile = FolderLockFile(

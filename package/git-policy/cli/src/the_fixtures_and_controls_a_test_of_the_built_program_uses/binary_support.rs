@@ -53,6 +53,9 @@ pub fn hermetic(
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        // A service such a command starts takes this along. The tests run in a container too, where a release's service
+        // would leave every removal queued: a fixture's folders are reached by no program outside that container.
+        .env("CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE", "1")
         // No run reaches the host's journal: the entries the wrapper sends go to an abstract name nobody listens at, unless a
         //  control binds the name it passes itself.
         .env(

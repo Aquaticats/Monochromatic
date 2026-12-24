@@ -27,10 +27,10 @@ use zbus::{
 };
 
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
-use crate::dbus_step_bound::step;
+use crate::linux::dbus_step_bound::step;
 /// Imports the service's names,
 /// its signals and the lookup of who owns it.
-use crate::freedesktop::{
+use crate::linux::freedesktop::{
     Backend,
     BusSignal,
     NOTIFICATIONS_INTERFACE,
@@ -38,8 +38,16 @@ use crate::freedesktop::{
     NOTIFICATIONS_PATH,
     owner_of,
 };
+/// Imports the sorting of a bus error into the reason a caller can act on.
+use crate::linux::bus_errors::explain;
+/// Imports the reason a notification could not be had.
+use crate::what_every_system_shares::notification_error::NotificationError;
+/// Imports the one warning of a poster.
+use crate::what_every_system_shares::one_warning::OneWarning;
+/// Imports what a press calls.
+use crate::what_every_system_shares::press::OnPress;
 /// Imports what the app says of itself and of one notification.
-use crate::notice::{
+use crate::what_every_system_shares::notice::{
     AfterPress,
     AppIdentity,
     Lifetime,
@@ -49,7 +57,7 @@ use crate::notice::{
     Urgency,
 };
 /// Imports the thread that reads the signals of a subscription.
-use crate::signal_listener::{
+use crate::linux::signal_listener::{
     spawn_listener_on_stream,
     subscriber_stream,
 };
@@ -74,18 +82,6 @@ pub const EXPIRY_SERVER_DEFAULT: i32 = -1;
 /// type Connect = () => Connection;
 /// ```
 pub type Connect = Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>;
-
-/// What a press of a button calls,
-/// with the button's key.
-/// `Arc<dyn Fn(&str) ...>` is a shared function that threads may call.
-pub type OnPress = Arc<dyn Fn(&str) + Send + Sync + 'static>;
-
-/// Make an `OnPress` of a function.
-/// `'static` says the function keeps nothing borrowed,
-/// because a listener thread calls it after this call returned.
-pub fn on_press(call: impl Fn(&str) + Send + Sync + 'static) -> OnPress {
-    return Arc::new(call);
-}
 
 /// A notification that is up,
 /// as far as the app knows.
@@ -140,15 +136,19 @@ pub struct Poster {
     /// The open connection;
     /// `None` before the first use and after a failure.
     connection: Option<Connection>,
-    /// Whether the one warning of this poster was already logged.
-    warned: bool,
+    /// The one warning of this poster.
+    warning: OneWarning,
 }
 
 /// Methods of `Poster`.
 impl Poster {
     /// Build a poster that has not connected yet,
     /// so that starting an app never waits for the bus.
-    pub fn new(
+    ///
+    /// Linux only:
+    /// an app passes `session`,
+    /// and a test the private bus.
+    pub fn on_bus(
         identity: AppIdentity,
         connect: Connect,
     ) -> Poster {
@@ -157,7 +157,8 @@ impl Poster {
             connect,
             // `None`: no connection yet.
             connection: None,
-            warned: false,
+            // `default()` is the value that has not warned.
+            warning: OneWarning::default(),
         };
     }
 
@@ -165,7 +166,7 @@ impl Poster {
     /// which is what an app passes outside its tests.
     pub fn session(identity: AppIdentity) -> Poster {
         // `Box::new` puts the function on the heap so it fits the `Connect` type.
-        return Poster::new(identity, Box::new(crate::dbus_step_bound::connect_session));
+        return Poster::on_bus(identity, Box::new(crate::linux::dbus_step_bound::connect_session));
     }
 
     /// Whether the person lets the app notify them:
@@ -197,31 +198,26 @@ impl Poster {
 
     /// Whether the one warning was logged.
     pub fn warned(&self) -> bool {
-        return self.warned;
+        return self.warning.warned();
     }
 
-    /// Whether a connection is kept.
+    /// Whether a connection is kept;
+    /// Linux only,
+    /// for an app's tests.
     pub fn connected(&self) -> bool {
         return self.connection.is_some();
     }
 
     /// Log the first failure as a warning and the later ones as debug lines.
     /// `what` says which notification could not be posted and what the person still has.
-    /// A desktop without a notification server would otherwise warn on every report.
     pub fn failed(
         &mut self,
         // `&'static str` is a text built into the program.
         what: &'static str,
         // `&` lends the error for the log line.
-        error: &zbus::Error,
+        error: &NotificationError,
     ) {
-        if self.warned {
-            // `%error` writes the error as its readable text.
-            tracing::debug!(error = %error, "{what}");
-            return;
-        }
-        self.warned = true;
-        tracing::warn!(error = %error, "{what}");
+        self.warning.failed(what, error);
     }
 
     /// What:
@@ -244,7 +240,7 @@ impl Poster {
         &mut self,
         notice: &Notice,
         on_press: Option<OnPress>,
-    ) -> zbus::Result<Shown> {
+    ) -> Result<Shown, NotificationError> {
         let mut shown = Shown {
             // `Arc::new` shares the number; `AtomicU32::new(0)` is "replace nothing".
             id: Arc::new(AtomicU32::new(0)),
@@ -265,14 +261,15 @@ impl Poster {
         &mut self,
         shown: &mut Shown,
         notice: &Notice,
-    ) -> zbus::Result<()> {
-        let connection = self.connection()?;
+    ) -> Result<(), NotificationError> {
+        // `.map_err(explain)` turns the library's error into the caller's reason; `?` returns it.
+        let connection = self.connection().map_err(explain)?;
         let outcome = self.notify(&connection, shown, notice);
         // A failed call drops the connection.
         if outcome.is_err() {
             self.connection = None;
         }
-        return outcome;
+        return outcome.map_err(explain);
     }
 
     /// Take a notification down;
@@ -284,11 +281,11 @@ impl Poster {
     pub fn withdraw(
         &mut self,
         shown: &Shown,
-    ) -> zbus::Result<()> {
-        let connection = self.connection()?;
-        let proxy = notification_proxy(&connection)?;
+    ) -> Result<(), NotificationError> {
+        let connection = self.connection().map_err(explain)?;
+        let proxy = notification_proxy(&connection).map_err(explain)?;
         // `&(x,)` is a one-element tuple, the arguments of the call.
-        return step(proxy.call("CloseNotification", &(shown.id(),)));
+        return step(proxy.call("CloseNotification", &(shown.id(),))).map_err(explain);
     }
 
     /// The `Notify` call with all that goes around it:

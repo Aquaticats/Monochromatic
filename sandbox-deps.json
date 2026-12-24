@@ -295,7 +295,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       },
       "valibot": {
         "kind": "store",
@@ -465,7 +465,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       }
     },
     "package/advisor/evidence-size": {
@@ -557,7 +557,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       },
       "valibot": {
         "kind": "store",
@@ -3465,7 +3465,7 @@
     "package/llm/token-count": {
       "@anthropic-ai/sdk": {
         "kind": "store",
-        "version": "1.24.0(zod@4.6.7)"
+        "version": "1.25.0(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -4697,7 +4697,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       }
     },
     "package/pi-plugin/auto-mode": {
@@ -4731,7 +4731,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       }
     },
     "package/pi-plugin/bash-poke": {
@@ -4935,7 +4935,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       }
     },
     "package/pi-plugin/guardrail": {
@@ -5147,7 +5147,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       }
     },
     "package/pi-plugin/qwen-token-plan-individual": {
@@ -6051,7 +6051,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       },
       "valibot": {
         "kind": "store",
@@ -6093,7 +6093,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       },
       "valibot": {
         "kind": "store",
@@ -6143,7 +6143,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.11"
+        "version": "1.4.12"
       },
       "valibot": {
         "kind": "store",

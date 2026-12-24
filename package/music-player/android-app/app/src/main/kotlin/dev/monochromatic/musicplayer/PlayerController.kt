@@ -2145,22 +2145,6 @@ class PlayerController(private val engine: AudioEngine) {
         return Track(uri = uri, displayPath = path)
     }
 
-    // What:     `fun dropMeasures(uris: Set<String>)` forgets the shown measures of some tracks.
-    // Why:      A replaced or edited file keeps its URI; dropping its old measure makes the page refresh read the new
-    //           one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // dropMeasures(uris): void { this.uiState = { ...this.uiState, measures: omit(this.uiState.measures, uris) }; }
-    // ```
-    /** Removes the measures of [uris] so the next page refresh reads them again. */
-    fun dropMeasures(uris: Set<String>) {
-        if (uris.isEmpty()) {
-            return
-        }
-        uiState = uiState.copy(measures = uiState.measures - uris)
-    }
-
     // What:     `fun mergeMeasures(updates: Map<String, TrackMeasure>)` publishes newly read measures.
     // Why:      The refresh reads tracks in batches, and each batch replaces only its own keys.
     //

@@ -35,6 +35,9 @@ const PATIENCE: Duration = Duration::from_secs(5);
 
 fn identity() -> Identity {
     return Identity {
+        bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
+        windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
+        icon_file: None,
         desktop_entry: "monochromatic.music-player".to_string(),
         app_name: "Music Player".to_string(),
         app_icon: "multimedia-player".to_string(),

@@ -5,7 +5,6 @@
 /// Map types holding attempted and delivered notice fingerprints.
 use std::collections::{BTreeMap, HashMap};
 /// Persisted version history of announced failures on Linux.
-#[cfg(target_os = "linux")]
 #[path = "unplayable_notification_history.rs"]
 mod history;
 
@@ -123,7 +122,6 @@ impl Ledger {
 
     /// Read the previous deliveries on the worker thread,
     /// away from startup and playback.
-    #[cfg(target_os = "linux")]
     pub(crate) fn restore() -> Self {
         let entry_key = history::entry_key();
         let delivered = history::load(entry_key);
@@ -166,7 +164,6 @@ impl Ledger {
     }
 
     /// Persist only successfully sent warnings that have a stable file fingerprint.
-    #[cfg(target_os = "linux")]
     pub(crate) fn delivered(&mut self, batch: Batch) {
         if batch.versions.is_empty() {
             return;
@@ -176,7 +173,6 @@ impl Ledger {
     }
 
     /// A known good measurement allows a subsequent failure to surface even with identical metadata.
-    #[cfg(target_os = "linux")]
     pub(crate) fn recovered(&mut self, paths: &[PathBuf]) {
         if self.attempted.is_empty() && self.delivered.is_empty() {
             return;

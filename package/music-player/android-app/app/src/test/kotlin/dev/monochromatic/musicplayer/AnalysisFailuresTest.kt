@@ -41,6 +41,17 @@ class AnalysisFailuresTest {
         assertTrue(MeasureInvalidation.pending.isEmpty())
     }
 
+    @Test
+    fun aReadEndsTheStalenessOfWhatItAnswersButNotOfALaterReport() {
+        MeasureInvalidation.take()
+        MeasureInvalidation.report(listOf("content://a/1", "content://a/2", "content://a/3"))
+        val asked: Map<String, Long> = MeasureInvalidation.pending
+        // Reported again while its read runs, so that read may have missed the newer measure.
+        MeasureInvalidation.report(listOf("content://a/2"))
+        MeasureInvalidation.settle(asked = asked, read = setOf("content://a/1", "content://a/2"))
+        assertEquals(setOf("content://a/2", "content://a/3"), MeasureInvalidation.take())
+    }
+
     @Test(timeout = 60_000)
     fun twoReportsThatOverlapKeepBothSets() {
         MeasureInvalidation.take()

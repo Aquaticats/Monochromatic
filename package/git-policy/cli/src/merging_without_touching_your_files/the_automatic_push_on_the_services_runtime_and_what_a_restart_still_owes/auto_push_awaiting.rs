@@ -86,11 +86,12 @@ use std::io::Write;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plan = await planNamedPushOnTheRuntime({ gitPath, cwd }, branchRef);
+/// const plan = await planNamedPushOnTheRuntime({ gitPath, cwd }, branchRef, tip);
 /// ```
 pub(crate) async fn plan_named_push_awaiting(
     git: &PushGit,
     branch_ref: &str,
+    tip: &str,
     err: &mut (dyn Write + Send),
 ) -> Result<Planned, SingleFlightError> {
     let Some(settings) = read_push_settings_awaiting(git, branch_ref).await? else {
@@ -141,6 +142,27 @@ pub(crate) async fn plan_named_push_awaiting(
         } => (remote, Vec::new()),
         NamedPush::Skip(note) => return Ok(skipped_with(note, err)),
     };
+    // What:     A branch with no upstream whose tip the push remote already holds under another name is not pushed.
+    // Why:      A fast-forward of a new branch onto a published commit adds nothing to back up, and pushing it would
+    //           make a remote branch of nothing new. A commit that just landed is never held, so its push is unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (upstream === undefined && await heldOnlyElsewhere(git, remote, branchRef, tip)) return skipWithoutAWord();
+    // ```
+    if upstream.is_none()
+        && remote_holds_it_under_another_name_awaiting(git, remote.as_str(), branch_ref, tip).await?
+    {
+        debug(
+            TAG,
+            format!("{remote} already holds {tip}; skipping auto-push of {branch_ref}").as_str(),
+        );
+        return Ok(Planned::Skip(AutoPushResult {
+            outcome: AutoPushOutcome::Skipped,
+            exit_code: 0,
+            shown: String::new(),
+        }));
+    }
     // What:     The push the settings name, and whether it is the one that gives the branch its upstream.
     // Why:      A branch the settings name no upstream for is given one by the push that delivers it,
     //           which is what `--set-upstream` needs; one that has an upstream keeps it.
@@ -158,6 +180,50 @@ pub(crate) async fn plan_named_push_awaiting(
             targets,
         },
     });
+}
+
+/// What:
+///  Whether the remote-tracking references of `remote` hold `tip`,
+///  and the one of the branch's own name is not `tip` itself.
+/// Why:
+///   A remote that holds the commit needs no new branch for it.
+///   The branch of its own name standing at exactly this commit is the exception:
+///  that push creates nothing and gives the branch its upstream,
+///  which a push that delivered and was tried again relies on.
+///   A question Git refuses answers no,
+///  so the push runs as it did before this reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refs = await git(['for-each-ref', '--contains=' + tip, '--format=%(objectname) %(refname)', `refs/remotes/${remote}/`]);
+/// return refs.length > 0 && !refs.includes(`${tip} refs/remotes/${remote}/${branch}`);
+/// ```
+async fn remote_holds_it_under_another_name_awaiting(
+    git: &PushGit,
+    remote: &str,
+    branch_ref: &str,
+    tip: &str,
+) -> Result<bool, SingleFlightError> {
+    let Some(branch) = branch_ref.strip_prefix("refs/heads/") else {
+        return Ok(false);
+    };
+    let arguments: Vec<OsString> = [
+        String::from("for-each-ref"),
+        format!("--contains={tip}"),
+        String::from("--format=%(objectname) %(refname)"),
+        format!("refs/remotes/{remote}/"),
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    let output = run_query_awaiting(git, &arguments).await?;
+    if output.code != Some(0) {
+        return Ok(false);
+    }
+    let listed: std::borrow::Cow<'_, str> = String::from_utf8_lossy(output.stdout.as_slice());
+    let own: String = format!("{tip} refs/remotes/{remote}/{branch}");
+    let lines: Vec<&str> = listed.lines().collect();
+    return Ok(!lines.is_empty() && !lines.contains(&own.as_str()));
 }
 
 /// What:
@@ -217,7 +283,7 @@ pub async fn push_once_awaiting(
     undecided: &[String],
     err: &mut (dyn Write + Send),
 ) -> Result<AutoPushResult, SingleFlightError> {
-    let planned: Planned = plan_named_push_awaiting(git, branch_ref, err).await?;
+    let planned: Planned = plan_named_push_awaiting(git, branch_ref, sent_up_to, err).await?;
     let (pushed_ref, upstream, sent, set_upstream): (String, Option<String>, Sent, bool) =
         match planned {
             Planned::Skip(result) => return Ok(result),
