@@ -99,12 +99,13 @@ fn fetched() -> RentedFetchedCommit {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Behaviour = { slow?: string; fails?: string; meet: boolean };
+/// type Behaviour = { slow?: [step: string, until: string]; fails?: string; meet: boolean };
 /// ```
 #[derive(Default)]
 struct Behaviour<'a> {
-    /// This step's download takes a while.
-    slow: Option<&'a str>,
+    /// This step's download does not end before the event named beside it has happened,
+    /// or before a few seconds have gone by while the script waits for that very download.
+    slow: Option<(&'a str, &'a str)>,
     /// This step's download fails with status 22.
     fails: Option<&'a str>,
     /// Every step's download waits until every step has begun its own.
@@ -128,7 +129,7 @@ fn stand_in_of(world: &World, behaviour: &Behaviour<'_>) -> String {
     // `.display()` renders a path as text.
     let events: String = world.calls.with_file_name("events.log").display().to_string();
     // `.unwrap_or("")` gives the empty name, which no step has, when no step was named.
-    let slow: &str = behaviour.slow.unwrap_or("");
+    let (slow, until): (&str, &str) = behaviour.slow.unwrap_or(("", ""));
     let fails: &str = behaviour.fails.unwrap_or("");
     // What:     `usize::from(bool)` is 1 or 0; `*` multiplies.
     // Why:      A meeting of no steps is over at once.
@@ -148,7 +149,13 @@ while test \"$(grep --count '^began ' '{events}')\" -lt {meeting}; do
   if test $looks -gt 200; then printf 'met-nobody %s\\n' \"$step\" >> '{events}'; break; fi
   sleep 0.05
 done
-if test \"$step\" = '{slow}'; then sleep 0.6; fi
+if test \"$step\" = '{slow}'; then
+  looks=0
+  until grep --quiet --line-regexp '{until}' '{events}' || test $looks -ge 60; do
+    looks=$((looks + 1))
+    sleep 0.05
+  done
+fi
 printf ' and the rest of %s\\n' \"$step\"
 if test \"$step\" = '{fails}'; then printf 'failed %s\\n' \"$step\" >> '{events}'; exit 22; fi
 printf 'ended %s\\n' \"$step\" >> '{events}'
@@ -179,7 +186,8 @@ fn prepare_world(prefix: &str, behaviour: &Behaviour<'_>) -> World {
 out=
 prev=
 for arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; done
-case \"$*\" in
+for url in \"$@\"; do :; done
+case \"$url\" in
   *git-manpages*) step=git-manual-pages ;;
   */pants.*) step=pants ;;
   *openssh-*) step=openssh ;;
@@ -320,7 +328,7 @@ fn each_step_started_beside_is_over_before_the_accounts_files_are_handed_over() 
         let world = prepare_world(
             format!("steps-wait-{step}-").as_str(),
             &Behaviour {
-                slow: Some(step),
+                slow: Some((step, "hand-over")),
                 ..Behaviour::default()
             },
         );
@@ -338,7 +346,7 @@ fn a_fetch_with_the_systems_git_is_over_before_that_git_is_replaced() {
     let world = prepare_world(
         "steps-relink-",
         &Behaviour {
-            slow: Some("commit-fetch"),
+            slow: Some(("commit-fetch", "replace-system-git")),
             ..Behaviour::default()
         },
     );
@@ -355,7 +363,7 @@ fn a_fetch_with_the_images_git_does_not_hold_the_git_step() {
     let world = prepare_world(
         "steps-image-git-",
         &Behaviour {
-            slow: Some("commit-fetch"),
+            slow: Some(("commit-fetch", "hand-over")),
             ..Behaviour::default()
         },
     );
@@ -385,7 +393,7 @@ fn a_step_that_fails_beside_the_others_names_itself_and_ends_the_preparation_wit
         "steps-fail-",
         &Behaviour {
             fails: Some("openssh"),
-            slow: Some("linter"),
+            slow: Some(("linter", "hand-over")),
             ..Behaviour::default()
         },
     );
@@ -487,7 +495,10 @@ case $1 in
       if test $looks -gt 200; then printf 'met-nobody crates\\n' >> '{events}'; break; fi
       sleep 0.05
     done
-    sleep 0.3
+    case \"$*\" in *cli.fuzz*)
+      looks=0
+      until grep --quiet '^checks-began' '{events}' || test $looks -ge 60; do looks=$((looks + 1)); sleep 0.05; done ;;
+    esac
     printf 'ended crates\\n' >> '{events}' ;;
   build) printf 'gate-program-build\\n' >> '{events}' ;;
 esac
