@@ -100,6 +100,9 @@ fn the_line_a_pass_prints(
     return clock_record::the_line_a_pass_prints(state, why, whether, &crate::lean_clock::NAMES);
 }
 
+/// The controls of this module's reading and of the three lines.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
 #[cfg(test)]
 #[path = "lean_clock_record_reading_tests.rs"]
 mod lean_clock_record_reading_tests;
