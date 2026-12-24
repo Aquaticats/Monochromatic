@@ -78,10 +78,26 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
 - `feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`:
   [the owner's decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 
+Briefed and waiting for one of the sixteen places for writers:
+
+- `feat/ssg-aquati.cat-is-tested-before-it-is-published`.
+- `feat/monorepo-task-core-exec-npm-packages-are-tested-before-they-are-published`,
+  which also takes the inline scripts of `cache-prune.yml` and `kotlin-linter-publish.yml`.
+
+Being investigated:
+how the packages get speed tests,
+and what fills the Gradle cache of the Android tests.
+
 Next,
 not begun:
-tests before each publish that is not named in a branch here,
-and speed tests.
+tests before a crate is published
+(after `cargo-publish.yml` has landed),
+and a job that runs the `test.wayland` tasks
+(after the Rust tests have landed).
+
+GitHub's machines are what the work waits for most:
+one run at a time for each writer,
+and none for a commit that is no longer the head.
 
 ## Main is red and does not say why
 
