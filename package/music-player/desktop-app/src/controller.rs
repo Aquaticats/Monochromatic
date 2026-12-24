@@ -575,16 +575,6 @@ pub(crate) struct Controller {
     pub(crate) folder_presence: Option<crate::folder_presence::FolderPresence>,
     /// Failures to open files that wait for a look at the folder before anything is said.
     pub(crate) waiting_failures: crate::controller_folder_gone::WaitingFailures,
-    /// When the folder was last looked at,
-    /// on the clock of the listening state.
-    pub(crate) folder_looked_at_nanos: u64,
-    /// Set while a move of Next,
-    /// Previous or the end of a track loads its file:
-    /// a file that does not open then waits for a look at the folder before another is tried.
-    pub(crate) walk_waits_for_a_look: bool,
-    /// Set while the walk runs that a look has just allowed,
-    /// so that it asks for no second one.
-    pub(crate) walk_follows_a_look: bool,
     /// The last listening state the music folder did not take,
     /// written when a folder that was away is back.
     pub(crate) listening_owed: Option<truepeak_core::appended_records::ListeningState>,
@@ -709,9 +699,6 @@ impl Controller {
             folder_wait: None,
             folder_presence: None,
             waiting_failures: Default::default(),
-            folder_looked_at_nanos: 0,
-            walk_waits_for_a_look: false,
-            walk_follows_a_look: false,
             listening_owed: None,
             listening_pending: None,
             listening_due_nanos: None,
@@ -1155,15 +1142,7 @@ impl Controller {
             // ```ts
             // if (!this.loadCurrent()) this.setPlaying(false);
             // ```
-            Some(_) => {
-                // A file that did not open waits for a look at the folder; what plays goes on meanwhile.
-                self.walk_waits_for_a_look = true;
-                let loaded: bool = self.load_current();
-                self.walk_waits_for_a_look = false;
-                if !loaded && self.waiting_failures.walked.is_none() {
-                    self.set_playing(false);
-                }
-            }
+            Some(_) => self.load_after_a_move(),
             // What:     `None => self.stop_at_scope_end()`. Nothing follows: stop, and put the cursor back on the first
             //           track of the scope, loaded and paused.
             // Why:      D2: In order stops at the end of the folder. Play then starts the folder again from the top.

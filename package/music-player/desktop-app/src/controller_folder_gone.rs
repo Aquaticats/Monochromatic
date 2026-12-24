@@ -98,6 +98,16 @@ pub(crate) struct WaitingFailures {
     /// Whether a person made that move,
     /// and so is owed an answer.
     pub(crate) moved_by_person: bool,
+    /// Set while a move of Next,
+    /// Previous or the end of a track loads its file:
+    /// a file that does not open then waits for a look at the folder before another is tried.
+    pub(crate) walk_waits: bool,
+    /// Set while the walk runs that a look has just allowed,
+    /// so that it asks for no second one.
+    pub(crate) walk_follows_a_look: bool,
+    /// When the folder was last looked at,
+    /// on the clock of the listening state.
+    pub(crate) looked_at_nanos: u64,
 }
 
 /// The methods for a folder that goes away while the player runs.
@@ -116,7 +126,7 @@ impl Controller {
         self.leave_the_folder_gone();
         // Whatever waited on the folder before has nothing to say about this one.
         self.waiting_failures = WaitingFailures::default();
-        self.folder_looked_at_nanos = self.listening_now_nanos();
+        self.waiting_failures.looked_at_nanos = self.listening_now_nanos();
         // What:     `Some(...)` is the present value of an `Option`; the old thread is ended by the assignment.
         // Why:      One folder is looked at.
         // In TS you'd write (pseudocode):
@@ -169,7 +179,7 @@ impl Controller {
             return false;
         };
         presence.look();
-        self.folder_looked_at_nanos = now;
+        self.waiting_failures.looked_at_nanos = now;
         return true
     }
 
@@ -181,7 +191,7 @@ impl Controller {
     /// pollFolderPresence(): boolean
     /// ```
     pub(crate) fn poll_folder_presence(&mut self) -> bool {
-        let since: u64 = self.listening_now_nanos().saturating_sub(self.folder_looked_at_nanos);
+        let since: u64 = self.listening_now_nanos().saturating_sub(self.waiting_failures.looked_at_nanos);
         // `as_nanos` counts in a wider number than the clock here holds; a minute fits.
         if self.playing && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
             self.look_at_the_folder();
@@ -214,6 +224,23 @@ impl Controller {
         return true
     }
 
+    /// Load the track a move has come to.
+    /// A file that does not open waits for a look at the folder;
+    /// what plays goes on meanwhile.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// loadAfterAMove(): void
+    /// ```
+    pub(crate) fn load_after_a_move(&mut self) {
+        self.waiting_failures.walk_waits = true;
+        let loaded: bool = self.load_current();
+        self.waiting_failures.walk_waits = false;
+        if !loaded && self.waiting_failures.walked.is_none() {
+            self.set_playing(false);
+        }
+    }
+
     /// Report the files a walk skipped once a look has found the folder there.
     ///
     /// In TS you'd write (pseudocode):
@@ -227,7 +254,7 @@ impl Controller {
         if files.is_empty() {
             return;
         }
-        if !self.walk_follows_a_look && self.look_at_the_folder() {
+        if !self.waiting_failures.walk_follows_a_look && self.look_at_the_folder() {
             self.waiting_failures.skipped.extend(files);
             return;
         }
@@ -269,9 +296,9 @@ impl Controller {
         {
             // The same walk past unreadable files as before, this time knowing the folder is there.
             // What it skips is told at once: the look that allowed it has just answered.
-            self.walk_follows_a_look = true;
+            self.waiting_failures.walk_follows_a_look = true;
             let loaded: bool = self.load_current();
-            self.walk_follows_a_look = false;
+            self.waiting_failures.walk_follows_a_look = false;
             if !loaded {
                 self.set_playing(false);
             }

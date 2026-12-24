@@ -418,7 +418,7 @@ impl Controller {
                     // ```
                     tracing::warn!(path = %path.display(), error = %e, "cannot open file");
                     // Before the file is called unplayable, or another is tried, the folder is looked at.
-                    if self.walk_waits_for_a_look
+                    if self.waiting_failures.walk_waits
                         && !crate::drive_answer::is_denial(&e)
                         && self.look_at_the_folder()
                     {

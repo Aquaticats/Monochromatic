@@ -145,7 +145,6 @@ impl Controller {
         // Why:      measuring before that would decode a track another device already measured.
     }
 
-    /// Show a cached folder open's list before any walk.
     /// Choose the track that was to be chosen and was not in the kept list,
     /// now that the walk's list is in the queue.
     /// A track the person has chosen meanwhile stays chosen,
@@ -190,6 +189,7 @@ impl Controller {
         self.set_playing(play);
     }
 
+    /// Show a cached folder open's list before any walk.
     pub(crate) fn install_cached_open(
         &mut self,
         root: &Path,
