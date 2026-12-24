@@ -8,7 +8,7 @@ and pause processes nobody needs.
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
 No release of this crate is out,
-and no timer runs it yet.
+and no timer runs it until somebody runs `podman-lean service-install`.
 
 It works as the account that starts it,
 never as root.
@@ -23,6 +23,7 @@ podman-lean --dry-run
 podman-lean --repository ~/Monochromatic
 podman-lean --deadline-minutes 30
 podman-lean end-pause-process --runtime-folder /path/to/a/runtime/folder
+podman-lean --repository ~/Monochromatic service-install
 ```
 
 - `--dry-run` removes nothing,
@@ -72,13 +73,84 @@ both start with `podman-lean:`.
 
 ## Running it from a timer
 
+```sh
+# package/podman/lean/README.md
+podman-lean --repository ~/Monochromatic service-install
+systemctl --user list-timers podman-lean.timer
+journalctl --user --unit=podman-lean.service
+```
+
+`service-install` writes `podman-lean.service` and `podman-lean.timer`
+into `~/.config/systemd/user`
+and enables the timer,
+so one pass runs each hour.
+The journal command shows the passes and what each printed.
+It refuses when the installed program,
+`.cache/chromapm-bin/podman-lean` of the main checkout,
+is not there.
+
+- `--no-enable` writes the units and enables and starts nothing.
+- `--unit-directory` writes them somewhere else.
+- It exits 0 when the units are written and,
+  without `--no-enable`,
+  the timer is enabled,
+  and 1 when not.
+  `--dry-run` and `--deadline-minutes` are refused with it (exit 2).
+
+The service is `Type=oneshot`:
+its `ExecStart` names the program and `--repository` whole,
+and its `PATH` holds `%h/.local/bin`,
+`%h/.cargo/bin`,
+`/usr/local/bin`,
+`/usr/bin` and `/bin`,
+where `git` and `podman` are looked for.
 A pass needs nothing from a terminal:
 every program it starts gets an empty input and is waited for within a bound.
-A timer's unit starts in the home folder,
-so it has to give `--repository` or a working directory in the repository,
-and `git` and `podman` have to be on its `PATH`.
+The limits and what they were measured from stand beside them in the unit.
 
-Two passes at once do no harm:
+The timer runs on the clock hour.
+An hour that comes while a pass still runs starts no second one.
+`Persistent=true` makes up the hours missed while the machine was off or nobody was logged in
+by one pass,
+not one for each.
+Without lingering (`loginctl enable-linger`) the timer runs only while the account is logged in.
+
+### Installing again
+
+The install never reloads the user manager
+(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+A manager that already holds one of the units is made to let go of it:
+the failed state of the service is cleared,
+the timer is stopped,
+and the install waits up to five seconds.
+The service is never stopped,
+so a pass that is running is not cut.
+A manager that started with the timer enabled,
+which is every login or boot after an install,
+never lets go of it,
+and so does one whose pass is running.
+The install then starts the timer again when it was running,
+says that the older words run until the manager next reads its unit files,
+and exits 1.
+The files are written all the same.
+What a manager does with a unit it holds is measured in
+`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+
+### The pause process and `KillMode=process`
+
+The first `podman` command after a login or boot starts a pause process
+that holds the user namespace all later `podman` commands share.
+Podman 6.2.1 moves it into a scope of its own (`podman-pause-<hex>.scope`).
+Where that move fails it stays in the control group of the service,
+and systemd's default `KillMode=control-group` ends it with the pass;
+the unit therefore says `KillMode=process`,
+which signals only the pass.
+The price:
+a `podman` command a killed pass left behind is not ended by systemd either.
+
+Two passes at once,
+one by the timer and one a person starts,
+do no harm:
 a removing pass holds a lock on `pass.lock` in its state directory until it ends,
 and a second one says so and does nothing.
 The kernel frees the lock when the process ends,
