@@ -32,10 +32,10 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -336,7 +336,6 @@ await describe({
 
     it({
       name: 'asks the guest again when the first shutdown request was lost, and keeps the bake',
-      timeout: 120_000,
       fn: async () => {
         /**
          State directory of this case's stand-in.

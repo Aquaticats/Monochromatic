@@ -15,7 +15,10 @@ use super::encode_terminal_key;
 
 #[test]
 fn encodes_printable_text() {
-    assert_eq!(encode_terminal_key("a", false, false, false), Some(vec![b'a']));
+    assert_eq!(
+        encode_terminal_key("a", false, false, false),
+        Some(vec![b'a'])
+    );
 }
 
 #[test]

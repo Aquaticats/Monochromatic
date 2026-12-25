@@ -259,9 +259,7 @@ fn run_check(options: &HashMap<String, String>) -> Outcome<String> {
             "read caniuse-lite {} and node-releases {} from the live registry\n",
             lock.caniuse_lite.version, lock.node_releases.version
         )),
-        LiveDataCheck::Skipped(reason) => {
-            Ok(format!("live data check skipped: {reason}\n"))
-        }
+        LiveDataCheck::Skipped(reason) => Ok(format!("live data check skipped: {reason}\n")),
     };
 }
 
@@ -300,10 +298,7 @@ pub fn run(arguments: &[String]) -> Outcome<String> {
             )?);
         }
         "check" => {
-            return run_check(&parse_options(
-                rest,
-                &["cache-dir", "registry", "mozilla"],
-            )?);
+            return run_check(&parse_options(rest, &["cache-dir", "registry", "mozilla"])?);
         }
         other => return Err(usage(&format!("unknown command {other:?}"))),
     }

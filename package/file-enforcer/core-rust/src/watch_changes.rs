@@ -145,7 +145,10 @@ pub fn collect_changed(
     }
     // notify reports both halves of one rename and then a third `Both` event with the same cookie;
     // ignoring the pair summary leaves one change per path and one watch cycle per save.
-    if matches!(event.kind, EventKind::Modify(ModifyKind::Name(RenameMode::Both))) {
+    if matches!(
+        event.kind,
+        EventKind::Modify(ModifyKind::Name(RenameMode::Both))
+    ) {
         return false;
     }
     // Reading a file is an access event; the run itself reads files, so counting accesses would loop forever.
@@ -163,7 +166,9 @@ pub fn collect_changed(
         if name.contains(STAGING_MARKER) {
             continue;
         }
-        let Ok(relative) = path.strip_prefix(root) else { continue };
+        let Ok(relative) = path.strip_prefix(root) else {
+            continue;
+        };
         let key = relative.display().to_string();
         // What: `unsettled` is true for a data write or a newly created regular file.
         // Why: Those start a write that only its close after writing makes whole.

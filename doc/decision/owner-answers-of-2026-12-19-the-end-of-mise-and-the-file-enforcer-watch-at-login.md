@@ -757,6 +757,19 @@ regions,
 machine kinds) is not decided;
 it is designed and put to the owner when that refusal first comes.
 
+That refusal came on 2026-12-24 at about 23:20-05:00,
+for a machine of eight processors:
+this workstation's processor was at 99 per cent (line:
+60),
+Google Cloud refused for its limit of 32 processors,
+all 32 of them in use,
+and Beam's machines held 28 of the account's 30.
+Nobody was told by `mvm`,
+because only a `create` sends the notification and this was a `run-commit`
+(being mended with [issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297)).
+The owner asked at 23:35 whether the bar is met,
+and the design is being prepared since then.
+
 ## Btrfs and ZFS run on Beam
 
 Asked how Beam was doing,
