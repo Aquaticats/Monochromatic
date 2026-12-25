@@ -217,7 +217,12 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
         return ending;
     }
     if skips_config
-        && let Some(ending) = recover_before_read_only(checks, environment, command_word(stripped))
+        && let Some(ending) = recover_before_read_only(
+            checks,
+            environment,
+            command_word(stripped),
+            command_region(stripped),
+        )
     {
         return ending;
     }

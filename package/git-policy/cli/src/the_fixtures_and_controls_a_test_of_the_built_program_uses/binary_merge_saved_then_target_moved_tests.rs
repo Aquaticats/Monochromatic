@@ -264,6 +264,72 @@ fn kept_refs(
 }
 
 /// What:
+///  The wait markers left beside the merge records.
+/// Why:
+///  A record that is gone must leave no marker behind either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitingMarkers = (repo) => readdirSync('.git/monochromatic-git-policy-cli-merges').filter((n) => n.endsWith('.waiting'));
+/// ```
+fn waiting_markers_of(repo: &Path) -> Vec<PathBuf> {
+    let folder: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
+    let Ok(entries) = std::fs::read_dir(folder.as_path()) else {
+        return Vec::new();
+    };
+    return entries
+        .flatten()
+        .map(|entry| return entry.path())
+        .filter(|path| return path.extension().is_some_and(|ext| return ext == "waiting"))
+        .collect();
+}
+
+/// What:
+///  The command printed in one line after the given introduction.
+/// Why:
+///  The test runs exactly the words the person was told to type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const printedCommand = (line, intro) => line.split(intro)[1].split('`')[0];
+/// ```
+fn printed_command(
+    line: &str,
+    introduction: &str,
+) -> String {
+    let (_, rest) = line
+        .split_once(introduction)
+        .unwrap_or_else(|| panic!("the line names the command after {introduction:?}: {line}"));
+    let (command, _) = rest
+        .split_once('`')
+        .unwrap_or_else(|| panic!("the printed command ends at a backtick: {line}"));
+    return command.to_owned();
+}
+
+/// What:
+///  Run one printed plain Git command of the form `git ...` in the repository.
+/// Why:
+///  The person copies the printed words and Git runs them outside the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runPrintedGit = (command) => git(command.split(' ').slice(1));
+/// ```
+fn run_printed_git(
+    fixture: &Fixture,
+    repo: &Path,
+    command: &str,
+) {
+    let parts: Vec<&str> = command.split_whitespace().collect();
+    assert_eq!(
+        parts.first(),
+        Some(&"git"),
+        "the printed command starts with git: {command}"
+    );
+    git(fixture, repo, &parts[1..]);
+}
+
+/// What:
 ///  Assert that `main` names a merge of `feature` onto the head the other session made.
 /// Why:
 ///  "Made again onto the target as it stands" is exactly these two parents.
@@ -1008,5 +1074,212 @@ fn a_waiting_saved_merge_is_said_by_commit_merge_pull_and_push() {
             "the command {arguments:?} names the waiting merge: {text}"
         );
     }
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The printed give-up command drops the record,
+///  its wait marker and its side ref,
+///  and the next commit says nothing about the merge.
+/// Why:
+///  Whoever no longer wants a waiting saved merge must be able to end it with one printed command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = await status(); const cmd = printedCommand(line, 'To give the saved merge up instead, run `');
+/// git(cmd); const said = await commit(); expect(said).not.toContain('still waits'); expect(records()).toEqual([]); expect(keptRefs()).toEqual([]);
+/// ```
+#[test]
+fn a_waiting_saved_merge_is_given_up_with_the_printed_command() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-give-up");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let _moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "f.txt", "f.txt of main\n");
+    let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let command: String = printed_command(
+        waiting.as_str(),
+        "To give the saved merge up instead, run `",
+    );
+    run_printed_git(&fixture, repo.as_path(), command.as_str());
+    std::fs::write(repo.join("after.txt"), b"after\n").expect("the next file");
+    git(&fixture, repo.as_path(), &["add", "--", "after.txt"]);
+    let after: String = said(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=after", "--", "after.txt"],
+    );
+    assert!(
+        !after.contains("still waits") && !after.contains("saved merge"),
+        "the next commit says nothing of the given-up merge: {after}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{after}");
+    assert_eq!(waiting_markers_of(repo.as_path()), Vec::<PathBuf>::new());
+    assert_eq!(kept_refs(&fixture, repo.as_path()), "", "{after}");
+    remove_settled(&fixture);
+}
+
+/// What:
+///  After the printed hand-merge command lands the saved commit,
+///  the next command says nothing and no record,
+///  marker or side ref is left.
+/// Why:
+///  Landing it by hand is the other half of the waiting line's promise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = await status(); const cmd = printedCommand(line, 'To land the saved commit by hand, run `');
+/// git(cmd); const said = await status(); expect(said).not.toContain('still waits'); expect(records()).toEqual([]); expect(keptRefs()).toEqual([]);
+/// ```
+#[test]
+fn a_waiting_saved_merge_lands_by_hand_with_the_printed_command() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-hand-land");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    std::fs::write(repo.join("g.txt"), b"mine\n").expect("the person's edit");
+    let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let command: String =
+        printed_command(waiting.as_str(), "To land the saved commit by hand, run `");
+    git(&fixture, repo.as_path(), &["checkout", "--", "g.txt"]);
+    let saved: String = answer(
+        &fixture,
+        repo.as_path(),
+        &[
+            "for-each-ref",
+            "--format=%(objectname)",
+            "refs/cli-git/kept",
+        ],
+    );
+    run_printed_git(&fixture, repo.as_path(), command.as_str());
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !text.contains("still waits") && !text.contains("saved merge"),
+        "the next command says nothing of the handed merge: {text}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{text}");
+    assert_eq!(waiting_markers_of(repo.as_path()), Vec::<PathBuf>::new());
+    assert_eq!(kept_refs(&fixture, repo.as_path()), "", "{text}");
+    assert_eq!(
+        answer(
+            &fixture,
+            repo.as_path(),
+            &["log", "-1", "--format=%P", "main"]
+        ),
+        format!("{moved} {saved}"),
+        "the hand merge is main's merge commit: {text}"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A hand merge that conflicts keeps the saved waiting line out of the person's way,
+///  and after they resolve and commit it,
+///  the next command drops the record and side ref silently.
+/// Why:
+///  The line must not come between the person and their resolution.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = await status(); const cmd = printedCommand(line, 'To land the saved commit by hand, run `');
+/// git(cmd); // conflicts; expect(await status()).not.toContain('still waits'); resolve(); git commit; const after = await status(); expect(after).not.toContain('still waits'); expect(records()).toEqual([]);
+/// ```
+#[test]
+fn a_hand_merge_that_conflicts_does_not_show_the_saved_waiting_line() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-hand-conflict");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let _moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "f.txt", "f.txt of main\n");
+    let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let command: String =
+        printed_command(waiting.as_str(), "To land the saved commit by hand, run `");
+    run_printed_git(&fixture, repo.as_path(), command.as_str());
+    assert!(
+        repo.join(".git/MERGE_HEAD").exists(),
+        "the hand merge stopped on its conflict"
+    );
+    let during: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !during.contains("still waits"),
+        "the saved line does not come between the person and the conflict: {during}"
+    );
+    std::fs::write(repo.join("f.txt"), b"resolved\n").expect("the resolution");
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--no-edit"],
+    );
+    let after: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !after.contains("still waits") && !after.contains("saved merge"),
+        "the line after the resolution says nothing: {after}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{after}");
+    assert_eq!(waiting_markers_of(repo.as_path()), Vec::<PathBuf>::new());
+    assert_eq!(kept_refs(&fixture, repo.as_path()), "", "{after}");
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A help request of merge,
+///  commit,
+///  pull or push does not wait for a saved merge
+///  and says no waiting line.
+/// Why:
+///  A help page moves nothing and must answer at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const args of [['merge','--help'], ['merge','-h'], ['help','merge'], ['commit','--help'], ['pull','--help'], ['push','--help']]) { const r = await run(args); expect(r.stderr).not.toContain('still waits'); expect(r.code).toBe(0); }
+/// ```
+#[test]
+fn help_requests_do_not_wait_for_a_saved_merge() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-help");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let _moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "f.txt", "f.txt of main\n");
+    let first: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        first.contains("still waits"),
+        "the saved merge waits: {first}"
+    );
+    for arguments in [
+        vec!["merge", "--help"],
+        vec!["merge", "-h"],
+        vec!["help", "merge"],
+        vec!["commit", "--help"],
+        vec!["commit", "-h"],
+        vec!["pull", "--help"],
+        vec!["push", "--help"],
+    ] {
+        let observed: Observed = run_commit(&fixture, repo.as_path(), arguments.as_slice());
+        let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+        assert!(
+            !text.contains("still waits"),
+            "the help request {arguments:?} says no waiting line: {text}"
+        );
+        assert_eq!(
+            observed.code,
+            Some(0),
+            "the help request {arguments:?} exits 0: {text}"
+        );
+    }
+    assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the record still waits"
+    );
+    assert_eq!(
+        waiting_markers_of(repo.as_path()).len(),
+        1,
+        "the marker still waits"
+    );
     remove_settled(&fixture);
 }

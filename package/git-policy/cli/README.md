@@ -7875,8 +7875,26 @@ and a Git process that does not start.
 The next command tries the merge again,
 and one line on standard error says that the saved merge still waits,
 names what it waits for,
-and gives the `git merge <commit>` that lands the saved commit by hand,
-said once beside the record rather than by every command.
+gives the `git merge <commit>` that lands the saved commit by hand,
+and gives the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
+Every command that moves or publishes a branch (`commit`,
+`merge`,
+`pull` and `push`)
+says that line at each run;
+other commands say it once beside the record for each cause.
+Deleting the side ref with its expected value drops the record and its wait marker at the next command,
+and a merge made by hand that lands the saved commit drops them silently at the next command.
+If the hand merge conflicts,
+the saved waiting line does not appear while that conflict is open;
+after the person resolves and commits it,
+the next command drops the record and side ref silently.
+A help request (`merge --help`,
+`merge -h`,
+`help merge`,
+and the same for `commit`,
+`pull` and `push`)
+moves nothing,
+says no waiting line and answers at once.
 
 The command that tried says which merge did not land,
 why,

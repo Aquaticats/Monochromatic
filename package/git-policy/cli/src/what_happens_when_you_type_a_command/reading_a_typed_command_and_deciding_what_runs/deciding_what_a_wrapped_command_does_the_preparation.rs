@@ -196,6 +196,7 @@ pub(super) fn prepare_guarded_command<F: RepositoryFacts>(
         &location.identity,
         environment,
         command_word(stripped),
+        command_region(stripped),
     ) {
         Gate::Clear => {}
         Gate::Stop(stderr) => {
@@ -319,6 +320,7 @@ pub(super) fn recover_before_read_only<F: RepositoryFacts>(
     checks: &ShippedChecks<F>,
     environment: &[(OsString, OsString)],
     word: &[u8],
+    region: &[OsString],
 ) -> Option<WrappedOutcome> {
     let Some(Ok(location)) = checks.facts.asked_location() else {
         return None;
@@ -328,6 +330,7 @@ pub(super) fn recover_before_read_only<F: RepositoryFacts>(
         &location.identity,
         environment,
         word,
+        region,
     ) {
         Gate::Clear => return None,
         Gate::Stop(stderr) => {

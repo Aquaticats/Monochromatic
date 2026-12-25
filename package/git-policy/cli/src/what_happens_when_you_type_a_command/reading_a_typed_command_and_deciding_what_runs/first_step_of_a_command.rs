@@ -381,7 +381,14 @@ pub fn recover_for_command_with_home(
     environment: &[(OsString, OsString)],
     home: Option<&Path>,
 ) -> Gate {
-    return recover_for_command_with_home_and_word(context, identity, environment, home, None);
+    return recover_for_command_with_home_and_word(
+        context,
+        identity,
+        environment,
+        home,
+        None,
+        None,
+    );
 }
 
 /// What:
@@ -399,6 +406,7 @@ pub(crate) fn recover_for_command_for_word(
     identity: &WorktreeIdentity,
     environment: &[(OsString, OsString)],
     word: &[u8],
+    region: &[OsString],
 ) -> Gate {
     let home: Option<PathBuf> = environment_home(environment);
     return recover_for_command_with_home_and_word(
@@ -407,7 +415,44 @@ pub(crate) fn recover_for_command_for_word(
         environment,
         home.as_deref(),
         Some(word),
+        Some(region),
     );
+}
+
+/// What:
+///  Whether a command asks for help and so moves nothing,
+///  read through the option readers the package already has.
+/// Why:
+///  A help request prints a page and exits without touching a branch,
+///  so it does not wait for a saved merge and says no waiting line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asksForHelp = (word, region) => word === 'help' || (word === 'merge' && runsNoMerge(region)) || parseErr(word, region) === 'help-requested';
+/// ```
+pub(crate) fn asks_for_help(
+    word: &[u8],
+    region: &[OsString],
+) -> bool {
+    return match word {
+        b"help" => true,
+        b"merge" => crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_options::runs_no_merge_of_its_own(region),
+        b"commit" => crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::parse_commit_region(region, &[])
+            .err()
+            .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),
+        b"push" => crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::parse_push_region(region, &[])
+            .err()
+            .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),
+        b"pull" => crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options(
+            region,
+            crate::relaying_what_git_writes_while_a_typed_network_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_options_before_the_remote::PULL_TABLE,
+            crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::DEFAULT_MODE,
+            &[],
+        )
+        .err()
+        .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),
+        _ => false,
+    };
 }
 
 /// What:
@@ -440,7 +485,13 @@ fn recover_for_command_with_home_and_word(
     environment: &[(OsString, OsString)],
     home: Option<&Path>,
     word: Option<&[u8]>,
+    region: Option<&[OsString]>,
 ) -> Gate {
+    if let (Some(word), Some(region)) = (word, region)
+        && asks_for_help(word, region)
+    {
+        return Gate::Clear;
+    }
     let Some((git_dir, common_dir, worktree_root)) = worktree_directories(identity) else {
         return Gate::Clear;
     };

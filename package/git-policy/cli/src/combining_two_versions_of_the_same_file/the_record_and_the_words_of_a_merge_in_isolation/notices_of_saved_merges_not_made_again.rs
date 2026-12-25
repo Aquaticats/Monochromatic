@@ -305,10 +305,16 @@ pub(crate) fn waiting_saved_merge_line(
     let branch: &str = target.strip_prefix("refs/heads/").unwrap_or(target);
     let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
     let saved: &str = intent.new_oid.as_str();
+    let give_up: String = match intent.side_ref.as_deref() {
+        Some(ref_name) => format!(
+            " To give the saved merge up instead, run `git update-ref -d --no-deref -- {ref_name} {saved}` in this worktree."
+        ),
+        None => String::new(),
+    };
     return format!(
         "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command on {side_ref}, still waits: \
          {why}. It is not in {branch}, its record stays, and the next git command in this worktree tries it again. To land the saved \
-         commit by hand, run `git merge -- {saved}` in this worktree.\n"
+         commit by hand, run `git merge -- {saved}` in this worktree.{give_up}\n"
     );
 }
 

@@ -56,6 +56,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     owner_liveness,
     parse_merge_intent,
     remove_merge_intent,
+    waiting_marker,
 };
 /// The mark of a merge that is installing in this worktree.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
@@ -358,6 +359,21 @@ fn try_again_reading<W: Write + ?Sized>(
     if checked_out.as_deref() != Some(target) {
         return Ok(Attempt::Leave);
     }
+    // What: the side ref is gone, so the person gave the saved merge up with the printed command.
+    // Why:  the record and its wait marker go and nothing is made again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (await resolve(sideRef) === undefined) { removeRecord(record); return leave; }
+    // ```
+    let Some(saved_at) = answer(session, &["rev-parse", "--verify", "--quiet", side_ref])? else {
+        let _removed: Result<(), _> = remove_merge_intent(record);
+        let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+        return Ok(Attempt::Leave);
+    };
+    if saved_at != intent.new_oid {
+        return Ok(Attempt::Leave);
+    }
     let Some(head) = answer(
         session,
         &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
@@ -365,7 +381,30 @@ fn try_again_reading<W: Write + ?Sized>(
     else {
         return Ok(Attempt::Leave);
     };
-    if head == intent.old_oid || is_behind(session, intent.new_oid.as_str(), head.as_str())? {
+    if head == intent.old_oid {
+        return Ok(Attempt::Leave);
+    }
+    // What: the branch already holds the saved merge, so the person landed it by hand or it landed earlier.
+    // Why:  the record, its wait marker and its side ref go and no line is said.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isAncestor(newOid, head)) { deleteSideRef(sideRef, newOid); removeRecord(record); return leave; }
+    // ```
+    if is_behind(session, intent.new_oid.as_str(), head.as_str())? {
+        let _deleted: Result<Option<String>, GitStartFailure> = answer(
+            session,
+            &[
+                "update-ref",
+                "-d",
+                "--no-deref",
+                "--",
+                side_ref,
+                intent.new_oid.as_str(),
+            ],
+        );
+        let _removed: Result<(), _> = remove_merge_intent(record);
+        let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
         return Ok(Attempt::Leave);
     }
     // What: a record holding the person's captured edits is never made again, and its owner is told so.

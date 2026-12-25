@@ -17089,8 +17089,17 @@ on the commit path:
   leave the record for the next command to try again,
   with one line saying that the saved merge still waits,
   what it waits for,
-  and the `git merge <commit>` that lands the saved commit by hand,
-  said once beside the record rather than by every command.
+  the `git merge <commit>` that lands the saved commit by hand,
+  and the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
+  Every command that moves or publishes a branch says that line at each run;
+  other commands say it once beside the record for each cause.
+  Deleting the side ref with its expected value drops the record and its marker at the next command,
+  and a merge made by hand that lands the saved commit drops them silently at the next command.
+  If the hand merge conflicts,
+  the saved waiting line stays out of the person's way while that conflict is open,
+  and after the resolution commit the next command drops the record and side ref silently.
+  A help request moves nothing,
+  says no waiting line and answers at once.
   Where it cannot be made again
   (a typed ref that is gone or would only fast-forward,
   a branch that no longer holds the commit the merge was saved on,
