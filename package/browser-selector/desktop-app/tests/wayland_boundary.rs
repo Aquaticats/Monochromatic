@@ -1,10 +1,11 @@
-// End-user boundary test: drives the browser selector inside this repo's nested Wayland
-// compositor (package/nested-wayland-session/cli), with a private session bus whose settings
-// portal answers the color-scheme read late and dark, and asserts that the first shown frame
-// already carries the dark ground instead of a white default flash. Exempt from
-// require-rustdoc/max-lines because it lives under tests/. Run via the package's `test.wayland`
-// Pants target; `#[ignore]` keeps it out of plain unit-test runs since it needs the compositor
-// release binary.
+// End-user boundary tests: drive the browser selector, and the picker server, inside this repo's
+// nested Wayland compositor (package/nested-wayland-session/cli), with a private session bus whose
+// settings portal answers the color-scheme read late and dark, and assert that the first shown frame
+// already carries the dark ground instead of a white default flash; the server's test also changes
+// the scheme while the server runs. Each program gets a home and a runtime folder of its own, so no
+// browser or profile of this machine is read. Exempt from require-rustdoc/max-lines because it lives
+// under tests/. Run via the package's `test.wayland` Pants target; `#[ignore]` keeps them out of
+// plain unit-test runs since they need the compositor release binary.
 
 use std::{
     cell::Cell,
@@ -47,12 +48,81 @@ use gio::glib::{
     prelude::ToVariant,
 };
 
+/// The connection between the client and the server.
+/// What:
+///     `browser_selector::` is this package's library,
+/// the code the server itself uses.
+/// Why:
+///     The server's test connects as a client does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use browser_selector::connection_between_client_and_server as connection;
+/// Read one message.
+/// What:
+///     `read_message` of the message format.
+/// Why:
+///     The server's answer is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use browser_selector::messages_between_client_and_server::read_message;
+/// Write one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The request is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use browser_selector::messages_between_client_and_server::write_message;
+/// The server's answers.
+/// What:
+///     `Answer` of the shared module of names and fields.
+/// Why:
+///     The test expects "done" after Escape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// ```
+use browser_selector::requests_and_answers_of_client_and_server::Answer;
+/// A request.
+/// What:
+///     `Request` of the shared module.
+/// Why:
+///     The test builds one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// ```
+use browser_selector::requests_and_answers_of_client_and_server::Request;
+/// The identity of this build.
+/// What:
+///     `BUILD_ID` of the shared module.
+/// Why:
+///     The server accepts only its own build's requests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// ```
+use browser_selector::requests_and_answers_of_client_and_server::BUILD_ID;
+
 const PORTAL_SERVICE: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_OBJECT_PATH: &str = "/org/freedesktop/portal/desktop";
 const SETTINGS_INTERFACE: &str = "org.freedesktop.portal.Settings";
 const APPEARANCE_NAMESPACE: &str = "org.freedesktop.appearance";
 const COLOR_SCHEME_KEY: &str = "color-scheme";
 const DARK_SCHEME_VALUE: u32 = 1;
+const LIGHT_SCHEME_VALUE: u32 = 2;
 const PORTAL_REPLY_DELAY: Duration = Duration::from_millis(1500);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 const DEADLINE: Duration = Duration::from_secs(15);
@@ -279,6 +349,18 @@ impl ControlSocket {
         &mut self,
         command: &str,
     ) {
+        let response = self.ask(command);
+        assert!(
+            response.starts_with("ok"),
+            "command {command:?} answered {response:?}"
+        );
+    }
+
+    /// Sends one command and answers the compositor's reply line.
+    fn ask(
+        &mut self,
+        command: &str,
+    ) -> String {
         self.reader
             .get_mut()
             .write_all(format!("{command}\n").as_bytes())
@@ -287,11 +369,58 @@ impl ControlSocket {
         self.reader
             .read_line(&mut response)
             .expect("read control response");
-        assert!(
-            response.starts_with("ok"),
-            "command {command:?} answered {response:?}"
-        );
+        return response.trim_end().to_owned();
     }
+}
+
+/// What:
+///     The compositor with nothing of this machine's desktop or home in its environment:
+///     a home with one
+///     fixture browser,
+///     the given runtime folder,
+///     no system desktop entries and the private session bus.
+/// Why:
+///     No test reads a browser or a profile of this machine,
+///     and no socket of the desktop is in reach.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function disposableCompositor(run: string, runtime: string, busAddress: string): Command;
+/// ```
+fn disposable_compositor(
+    run_directory: &Path,
+    runtime_directory: &Path,
+    bus_address: &str,
+) -> Command {
+    let home = run_directory.join("home");
+    let applications = home.join(".local/share/applications");
+    fs::create_dir_all(&applications).expect("make the applications folder");
+    // `/usr/bin/true` stands for a browser that does nothing.
+    fs::write(
+        applications.join("fixture-browser.desktop"),
+        "[Desktop Entry]\nType=Application\nName=Fixture Browser\nExec=/usr/bin/true %U\n\
+         MimeType=x-scheme-handler/http;x-scheme-handler/https;\n",
+    )
+    .expect("write a fixture browser");
+    // What:     `.env_clear()` drops every variable the test has; `.env(name, value)` sets one.
+    // Why:      See above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = { PATH, HOME: home, XDG_RUNTIME_DIR: runtime, /* ... */ };
+    // ```
+    let mut command = Command::new(compositor_binary());
+    command
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").expect("PATH is set"))
+        .env("LANG", "C.UTF-8")
+        .env("HOME", &home)
+        .env("XDG_RUNTIME_DIR", runtime_directory)
+        .env("XDG_DATA_DIRS", run_directory.join("no-system-data"))
+        .env("DBUS_SESSION_BUS_ADDRESS", bus_address)
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit());
+    return command;
 }
 
 fn pump_main_context() {
@@ -415,7 +544,7 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         install_delayed_portal(&portal.address, Arc::clone(&delayed_done));
 
     let control_socket = socket_dir.path().join("control.sock");
-    let spawned = Command::new(compositor_binary())
+    let spawned = disposable_compositor(&run_dir, socket_dir.path(), &portal.address)
         .arg("--headless")
         .arg("--size")
         .arg(WINDOW_SIZE)
@@ -424,12 +553,6 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         .arg("--")
         .arg(app_binary())
         .arg(TARGET_URL)
-        .env_remove("DISPLAY")
-        .env_remove("WAYLAND_DISPLAY")
-        .env_remove("WAYLAND_SOCKET")
-        .env("DBUS_SESSION_BUS_ADDRESS", &portal.address)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
         .spawn()
         .expect("spawn nested compositor hosting the browser selector");
     let compositor = KillOnDrop(spawned);
@@ -498,4 +621,167 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         light_frame_count, 0,
         "white frames appeared after the window was shown"
     );
+}
+
+/// Whether every channel of a pixel is brighter than half:
+/// the light palette's ground.
+fn is_light(pixel: [u8; 3]) -> bool {
+    return pixel.iter().all(|channel| return *channel > u8::MAX / 2);
+}
+
+/// What:
+///     The server's first window is dark although the portal answers late,
+///     and the server follows a later
+///     change to light.
+/// Why:
+///     The server must know the color scheme before its first window,
+///     and follows later changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)("the server's color scheme", () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
+    assert!(
+        compositor_binary().exists(),
+        "build nested-wayland-session first"
+    );
+    let socket_dir = short_socket_directory();
+    let run_dir = run_directory();
+    let frames_dir = run_dir.join("frames");
+    fs::create_dir_all(&frames_dir).expect("create frames directory");
+    let portal = start_private_bus(socket_dir.path());
+    let delayed_done = Arc::new(AtomicBool::new(false));
+    let (portal_connection, _portal_node) =
+        install_delayed_portal(&portal.address, Arc::clone(&delayed_done));
+
+    let control_socket = socket_dir.path().join("control.sock");
+    // `env!("CARGO_BIN_EXE_...")` is the path of the server this test run built.
+    let spawned = disposable_compositor(&run_dir, socket_dir.path(), &portal.address)
+        .arg("--headless")
+        .arg("--size")
+        .arg(WINDOW_SIZE)
+        .arg("--socket")
+        .arg(&control_socket)
+        .arg("--")
+        .arg(env!("CARGO_BIN_EXE_monochromatic-browser-selector-server"))
+        .spawn()
+        .expect("spawn nested compositor hosting the picker server");
+    let compositor = KillOnDrop(spawned);
+
+    let mut control = ControlSocket::connect(&control_socket);
+    let display = control.ask("display");
+    let display_name = display.strip_prefix("ok ").expect("a display name");
+    control.expect_ok(&format!(
+        "record {} {RECORD_FPS} bmp",
+        frames_dir.display()
+    ));
+
+    // What:     The address comes from the shared function of the server's runtime folder; the wait tries to
+    //           connect until the server listens.
+    // Why:      The test is the client.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const client = await waitFor(() => connect(addressForRuntimeFolder(runtime)));
+    // ```
+    let address =
+        connection::address_for_runtime_folder(socket_dir.path()).expect("an address");
+    let found = std::cell::RefCell::new(None);
+    wait_until("the server to listen", || {
+        let Ok(connected) = connection::connect(&address) else {
+            return false;
+        };
+        found.replace(Some(connected));
+        return true;
+    });
+    let mut client = found.into_inner().expect("a connection");
+    client.set_read_limit(DEADLINE).expect("limit each read");
+    let request = Request {
+        build_id: BUILD_ID.into(),
+        desktop_session: socket_dir.path().join(display_name).into_os_string(),
+        focus_permission: Default::default(),
+        current_folder: run_dir.clone().into_os_string(),
+        arguments: vec![TARGET_URL.into()],
+    };
+    write_message(&mut client, &request.to_fields()).expect("send a request");
+
+    let clear_corner = {
+        wait_until("first recorded frame", || {
+            let files = frame_files(&frames_dir);
+            return files.first().is_some_and(|path| return try_read_bmp(path).is_some());
+        });
+        read_bmp(&frame_files(&frames_dir)[0]).corner()
+    };
+    let latest_corner = || {
+        return frame_files(&frames_dir)
+            .last()
+            .and_then(|path| return try_read_bmp(path))
+            .map(|frame| return frame.corner());
+    };
+    wait_until("the window", || {
+        return delayed_done.load(Ordering::SeqCst)
+            && latest_corner().is_some_and(|corner| return corner != clear_corner);
+    });
+    let shown_count = frame_files(&frames_dir).len();
+    wait_until("tail frames after the window appears", || {
+        return frame_files(&frames_dir).len() >= shown_count + TAIL_FRAME_COUNT;
+    });
+    let dark_count = frame_files(&frames_dir).len();
+
+    // What:     The portal announces a light scheme, as a desktop does when the user changes it.
+    // Why:      The window is open while it changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // portal.emit('SettingChanged', 'org.freedesktop.appearance', 'color-scheme', new Variant('u', 2));
+    // ```
+    let changed = (
+        APPEARANCE_NAMESPACE,
+        COLOR_SCHEME_KEY,
+        glib::Variant::from_variant(&LIGHT_SCHEME_VALUE.to_variant()),
+    )
+        .to_variant();
+    portal_connection
+        .emit_signal(
+            None,
+            PORTAL_OBJECT_PATH,
+            SETTINGS_INTERFACE,
+            "SettingChanged",
+            Some(&changed),
+        )
+        .expect("announce a light scheme");
+    wait_until("a light window", || {
+        return latest_corner().is_some_and(|corner| {
+            return corner != clear_corner && is_light(corner);
+        });
+    });
+    control.expect_ok("record stop");
+
+    control.expect_ok("key esc");
+    let answered = read_message(&mut client)
+        .expect("read the answer")
+        .expect("an answer");
+    assert_eq!(Answer::from_fields(answered).expect("an answer"), Answer::Done);
+    control.expect_ok("quit");
+    drop(compositor);
+
+    let files = frame_files(&frames_dir);
+    let shown_before_the_change: Vec<[u8; 3]> = files
+        .iter()
+        .take(dark_count)
+        .map(|path| return read_bmp(path).corner())
+        .filter(|corner| return *corner != clear_corner)
+        .collect();
+    assert!(
+        !shown_before_the_change.is_empty(),
+        "the server's window was never shown"
+    );
+    let light: Vec<&[u8; 3]> = shown_before_the_change
+        .iter()
+        .filter(|corner| return is_light(**corner))
+        .collect();
+    assert!(light.is_empty(), "light frames before the change: {light:?}");
 }

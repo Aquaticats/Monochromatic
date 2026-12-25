@@ -1,0 +1,42 @@
+//! Tests of the picker server,
+//! each running the real program inside the headless nested compositor
+//! with a runtime folder and a home of its own,
+//! and playing its client over the socket.
+//! Run through `pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland`,
+//! which builds the compositor first.
+//!
+//! Files of this test,
+//! each using only files listed before it:
+//!
+//! - `fixtures.rs`:
+//!   the fixture browsers of a disposable home.
+//! - `running_server.rs`:
+//!   a server in its compositor and the client's side.
+//! - `choosing_a_row.rs`:
+//!   what a choice answers and what the browser gets.
+//! - `windows_of_requests.rs`:
+//!   several windows,
+//!   cancelling,
+//!   closing and vanishing.
+//! - `server_lifetime.rs`:
+//!   another build,
+//!   the idle stop and a second server.
+
+/// What:
+///     `mod name;` makes the file of that name part of this test program.
+/// Why:
+///     The tests are spread over files by what they are about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './choosing_a_row.ts';
+/// ```
+mod choosing_a_row;
+/// The fixture browsers.
+mod fixtures;
+/// A server in its compositor.
+mod running_server;
+/// The server's life.
+mod server_lifetime;
+/// The windows of requests.
+mod windows_of_requests;
