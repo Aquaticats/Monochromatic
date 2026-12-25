@@ -65,7 +65,7 @@ const STATED_BOOT_AS_THE_KERNEL_PRINTS_IT: &str = "11111111-1111-1111-1111-11111
 const OTHER_BOOT: &str = "22222222222222222222222222222222";
 
 /// A machine ID that is not the reader's.
-const OTHER_MACHINE: &str = "33333333333333333333333333333333";
+const ID_OF_ANOTHER_HOST: &str = "33333333333333333333333333333333";
 
 /// A process namespace number that is not the reader's.
 const OTHER_SCOPE: &str = "7";
@@ -82,7 +82,7 @@ const CEILING: Duration = Duration::from_secs(30);
 
 /// The identity a writer of another computer or boot leaves.
 fn elsewhere(boot: &str) -> String {
-    return format!("{PLANTED_BIRTH}#{boot}#{OTHER_SCOPE}#{OTHER_MACHINE}");
+    return format!("{PLANTED_BIRTH}#{boot}#{OTHER_SCOPE}#{ID_OF_ANOTHER_HOST}");
 }
 
 /// Write one record naming `pid` by `identity` and give its path.
@@ -156,7 +156,7 @@ fn a_record_of_another_boot_or_machine_goes_only_when_its_boot_is_stated_over() 
         common,
         "container-of-the-running-boot",
         UNGIVEN_PID,
-        format!("{PLANTED_BIRTH}#{here_boot}#{OTHER_SCOPE}#{OTHER_MACHINE}").as_str(),
+        format!("{PLANTED_BIRTH}#{here_boot}#{OTHER_SCOPE}#{ID_OF_ANOTHER_HOST}").as_str(),
     );
     let namespace: PathBuf = plant(
         common,
