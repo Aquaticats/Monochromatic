@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop opens songs named from outside, 2026-12-25
+
+- **Asked:**
+  to let the desktop player take any number of songs and folders from a file manager,
+  open the folder that holds them all,
+  and leave the person's own folder and place alone.
+- **Time:**
+  five hours and 50 minutes in two parts,
+  much of it waiting for rented machines.
+- **Done:**
+  split the rule for the common folder into a crate of its own with a table of cases for Android,
+  asked each drive on its own thread,
+  showed 16 rules failing without their line,
+  and measured what opening a whole home folder costs.
+- **Report against diff:**
+  held.
+  It named what it had decided itself,
+  each open to a veto.
+- **Found by the session:**
+  two comments that described older code,
+  and two conflicts with `main`.
+- **Rounds:**
+  two.
+
 ### How Windows gets to know the player, 2026-12-25
 
 - **Asked:**
@@ -7663,3 +7687,27 @@ which did the same for the container tests.
   It says of one guard that it did not take it out to see its tests fail.
 - **Rounds:**
   one.
+
+### An add asks Git once for the untracked files, 2026-12-25
+
+- **Asked:**
+  answer several questions of a worktree add from one listing of Git instead of a listing for each.
+- **Time:**
+  79 minutes;
+  696,046 tokens.
+- **Done:**
+  three questions start no Git any more,
+  shown with counts;
+  the count for a real ZFS add is expected from the code and not measured,
+  which it says.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it built what the brief said although its own measurement showed that this saves only half,
+  and put that first in its report with the other way beside it.
+  It worked on another writer's rented machine by mistake for a while,
+  replaced the source there,
+  and then counted none of those runs.
+- **Rounds:**
+  one,
+  and a second by a Pi writer for the other way.
