@@ -232,11 +232,8 @@ fn run_the_retry_settle(
     }
     // A clone the pool keeps calling busy after the wait becomes the worktree, as one that could not be
     // unmounted does: the fill mounts it at its slot again and proves its tree first.
-    if destroy_the_added_clone_unless_it_stays_busy(
-        steps,
-        record,
-        written_before_the_last_proof,
-    )? == TheRecordedClone::StillBusy
+    if destroy_the_added_clone_unless_it_stays_busy(steps, record, written_before_the_last_proof)?
+        == TheRecordedClone::StillBusy
     {
         let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
             steps,

@@ -303,10 +303,7 @@ fn a_clone_with_something_else_is_kept_named_and_not_read_again() {
     );
     assert_eq!(unable.taken(), Vec::<String>::new());
     let left: String = doctor_set_aside_clones_report(&blocked.common);
-    assert!(
-        left.contains("could not be compared in 3 looks"),
-        "{left}"
-    );
+    assert!(left.contains("could not be compared in 3 looks"), "{left}");
     assert!(left.contains("the root handler did not mount"), "{left}");
 }
 

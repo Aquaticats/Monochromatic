@@ -377,11 +377,8 @@ pub(crate) fn finish_with_gits_own_checkout(
             TheClonesFate::SetAside
         } else {
             // A copy the pool keeps calling busy stays, and the fill mounts it again and makes the worktree of it.
-            let destroyed: TheRecordedClone = destroy_the_added_objects(
-                steps,
-                record,
-                written_before_the_last_proof,
-            )?;
+            let destroyed: TheRecordedClone =
+                destroy_the_added_objects(steps, record, written_before_the_last_proof)?;
             if destroyed == TheRecordedClone::StillBusy {
                 let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                     steps,

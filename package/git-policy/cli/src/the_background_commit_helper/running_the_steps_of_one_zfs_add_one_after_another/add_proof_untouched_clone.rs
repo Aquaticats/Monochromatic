@@ -431,13 +431,12 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
         destination: steps.route.destination.as_path(),
         device: steps.device,
     };
-    let (made, lines): (AsItWasMade, Vec<String>) =
-        unmount_a_clone_nobody_wrote_into(
-            place,
-            record,
-            EveryEntry::IsNotReadWhileSomebodyWaits,
-            Some(steps.waiting()),
-        )?;
+    let (made, lines): (AsItWasMade, Vec<String>) = unmount_a_clone_nobody_wrote_into(
+        place,
+        record,
+        EveryEntry::IsNotReadWhileSomebodyWaits,
+        Some(steps.waiting()),
+    )?;
     for line in lines {
         steps.out.borrow_mut().push(line);
     }
