@@ -35,7 +35,7 @@ export const BASE_ID = 'sha256:stand-in-base';
 /**
  The same ID without its prefix, as a manifest records it.
  */
-export const BASE_ID_DIGITS = BASE_ID.slice('sha256:'.length);
+export const BASE_ID_DIGITS: string = BASE_ID.slice('sha256:'.length);
 
 /**
  Made-up Git version line the stand-in image reports.
@@ -74,7 +74,7 @@ export const DEBUG_TESTS = [
 /**
  Folder of a copy that holds the build contexts.
  */
-export const CONTEXTS = `${SCANNER}/node_modules/.monochromatic/forbidden-strings`;
+export const CONTEXTS: string = `${SCANNER}/node_modules/.monochromatic/forbidden-strings`;
 
 /**
  What a manifest of the evidence holds, as far as these tests read it.
