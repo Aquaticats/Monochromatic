@@ -15,6 +15,7 @@ import {
   registryFileName,
   rehearsalBranchMarker,
   releaseBranchNamespace,
+  releaseBranchOutput,
   releaseCommitOutput,
   releaseHosts,
   releaseWorkflow,
@@ -86,6 +87,32 @@ Options:
   --ref <branch>        with --dry-run: start the release workflow of this branch, and release a commit of it
   --repo <owner/name>   repository for gh (default: read from the working directory)
   --root <dir>          repository root, where gh runs (default: the checkout that holds this package)
+  --help                print this text
+`;
+
+/**
+ Usage text of the command that prepares a release on a runner.
+ */
+export const prepareUsage: string = `Usage: crate-release-prepare --crate <name> --to <version> --commit <sha> --branch <name> --branch-head <sha> --repo <owner/name> --output <file>
+
+Asks whether <sha> can be released as <version>: the branch the release is dispatched on holds it, it carries the release
+steps of that branch's generation, and the version is not released already. Then makes the branch
+${releaseBranchNamespace}<crate>-<version> at the commit, or for a dry run (DRY_RUN=true) the branch
+${releaseBranchNamespace}${rehearsalBranchMarker}<crate>-<version> and a throwaway branch to merge into, and appends the release
+branch's name as ${releaseBranchOutput} to <file>. The release workflow runs it before it checks out the commit.
+The environment must hold GH_TOKEN, a token that may write the repository's contents.
+
+Required:
+  --crate <name>        crate name, as ${registryFileName} lists it
+  --to <version>        version being released
+  --commit <sha>        commit to release, a full object name
+  --branch <name>       branch the release is dispatched on
+  --branch-head <sha>   commit that branch pointed to at the dispatch
+  --repo <owner/name>   repository
+  --output <file>       workflow step output file
+
+Options:
+  --root <dir>          repository root (default: the checkout that holds this package)
   --help                print this text
 `;
 

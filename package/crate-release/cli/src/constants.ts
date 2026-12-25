@@ -231,6 +231,11 @@ export const staleHeadMessage = 'Expected branch to point to';
 export const releaseCommitOutput = 'release_commit';
 
 /**
+ Name of the release job's output that carries the release branch's name to the push and publish steps.
+ */
+export const releaseBranchOutput = 'release_branch';
+
+/**
  How a comparison of two commits stands, as the compare endpoint names it; only a head that is ahead of the base, or the
  base itself, holds the base.
  */
