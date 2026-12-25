@@ -67,6 +67,8 @@ The folder belongs to the administrator.
   readable by everyone,
   changed only after the person confirms.
   The owner decided that.
+- The key is of the kind that `age` makes by default today.
+  That kind is also meant to hold against quantum computers.
 - The key does not get into such a backup.
   Installing says so,
   and prints how to keep a copy of it elsewhere.
@@ -83,7 +85,11 @@ The folder belongs to the administrator.
 - Sites are regexes that match the whole name.
   The owner decided that everything is a regex.
   A dot that would match any character is refused,
-  and a pattern that covers a whole ending such as `.*[.]com` is refused too.
+  and so is a wildcard that a stranger could fill by registering a name.
+  That covers `[^.]+[.]com`,
+  and also `[^.]+[.]github[.]io`,
+  since anyone can have a site there.
+  The public list of such endings decides that.
 - A mistake anywhere in the rules means that nothing is given out,
   and the message says where the mistake is.
 
@@ -100,6 +106,24 @@ The folder belongs to the administrator.
 4.  The real value without limits.
     Declared the same way,
     under a name that says so.
+
+### Who is asking
+
+- The command is installed with a group of its own
+  that no person and no other program is in.
+  Linux tells the service the group of whoever asks,
+  so the service knows the real command from a copy.
+  The first idea was to look at the file of the program that asks.
+  A thief could have started the real command and taken control of it.
+  Linux does not allow that for a program with a group of its own.
+- Because of that the service needs no special rights.
+- Where a program has switched off new rights for everything it starts,
+  as some sandboxes do,
+  the command does not get its group.
+  Stand-ins work there and real values do not.
+- A request that names another site than the one its connection was opened for is refused.
+  Many sites share the same servers,
+  and the secret could end up with a stranger there.
 
 ### Using it
 

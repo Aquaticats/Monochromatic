@@ -61,9 +61,9 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PROBE_WAIT } from './service_server_start_through_the_manager.js';
+/// import { PROBE_WAIT } from 'monochromatic-starting-and-watching-programs';
 /// ```
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::PROBE_WAIT;
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::PROBE_WAIT;
 /// What:
 ///  `Path` is a borrowed file path,
 ///  and `PathBuf` owns one.

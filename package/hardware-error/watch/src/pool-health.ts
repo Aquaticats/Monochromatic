@@ -182,6 +182,13 @@ export async function poolPass({
     deadlineMs,
   },);
   if (!attempt.ok) {
+    // A command the watch's own stop ended says nothing about the pool: what the last pass knew stands.
+    if (signal.aborted) {
+      return {
+        snapshot: previous ?? {},
+        finding: NOT_FOUND,
+      };
+    }
     return {
       snapshot: {
         ...(previous?.lastLine === undefined ? {} : { lastLine: previous.lastLine, }),

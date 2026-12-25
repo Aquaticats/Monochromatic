@@ -196,13 +196,15 @@ fn a_notification_opens_and_is_replaced_over_a_private_bus() {
     let bus = PrivateBus::start();
     let (service, calls) = bus.serve_notifications(Duration::ZERO);
     let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
-    let mut open = FdoNotification::open(&client, &look(), &view(10, "1 of 10", false))
-        .expect("the notification opens");
+    let mut server = ServerAnswer::default();
+    let mut open =
+        FdoNotification::open(&client, &look(), &view(10, "1 of 10", false), &mut server)
+            .expect("the notification opens");
     let owner = service
         .unique_name()
         .expect("the service has a unique name");
     assert!(open.owns(owner.as_str(), 1));
-    open.update(&look(), &view(20, "2 of 10", false))
+    open.update(&look(), &view(20, "2 of 10", false), &mut server)
         .expect("the replacement is sent");
     let seen = calls.lock().expect("not poisoned").clone();
     assert_eq!(seen.len(), 2);

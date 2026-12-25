@@ -119,6 +119,22 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/monorepo-task/core-exec:ci:install-orca
+# Workspace: installs Orca into system folders of a GitHub runner with sudo, which a Pants sandbox cannot
+adhoc_tool(
+    name="ci.install-orca",
+    runnable="//:node",
+    args=["src/ci-push-checks-rust-tests-install-orca.ts"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "RUNNER_TEMP", "GITHUB_ACTIONS"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/monorepo-task/core-exec:lint:types
 # Workspace: writes its TypeScript build info into the package cache folder in the checkout
 adhoc_tool(

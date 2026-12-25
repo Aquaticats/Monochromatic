@@ -22,6 +22,8 @@ slint-build = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
+# The boundary test takes a picture of its window when it fails.
+monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
