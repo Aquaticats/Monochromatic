@@ -197,7 +197,7 @@ private fun failureText(failure: TrackActionFailure, name: String): String = whe
     TrackActionFailure.FILE_MANAGER_NO_FOLDER ->
         "Could not open the folder of $name.\nChoose that folder with Open first."
     TrackActionFailure.FILE_MANAGER_OTHER_PROVIDER ->
-        "Could not open the folder of $name.\nFolders picked from there cannot be shown."
+        "Could not open the folder of $name.\nThe file manager cannot show folders of other apps."
     TrackActionFailure.CLIPBOARD_FAILED -> "Could not copy the file name of $name."
 }
 
