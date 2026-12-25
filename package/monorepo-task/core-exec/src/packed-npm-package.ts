@@ -255,6 +255,28 @@ export async function placeBuiltFiles(
 }
 
 /**
+ The files of one entry under `dist/`, by their path from that entry.
+
+ @param path - The entry, a folder or one file
+
+ @returns The folder's files, one empty path for a file, and none for an entry that is not there
+
+ @example
+ ```ts
+ await filesOfEntry('package/a/b/dist/final');
+ ```
+ */
+async function filesOfEntry(path: string,): Promise<readonly string[]> {
+  /**
+   What is there.
+   */
+  const facts = await pathFacts(path,);
+  if (!facts.exists)
+    return [];
+  return facts.isFile ? ['',] : await filesUnder({ folder: path, },);
+}
+
+/**
  Which built files of the folder are not the packed ones: changed, gone, or added.
 
  @param unpacked - The unpacked `package` folder
@@ -310,9 +332,23 @@ export async function builtDifferences(
      Files of both, by path.
      */
     const [packedFiles, loadedFiles,] = await Promise.all([
-      filesUnder({ folder: packed, },),
-      filesUnder({ folder: loaded, },),
+      filesOfEntry(packed,),
+      filesOfEntry(loaded,),
     ],);
+    /**
+     How a line names one of them.
+
+     @param file - its path from the entry
+
+     @returns its path from the package folder
+     */
+    function named(file: string,): string {
+      return join(
+        'dist',
+        entry,
+        file,
+      );
+    }
     /**
      Files the folder holds and the tarball does not.
      */
@@ -321,14 +357,14 @@ export async function builtDifferences(
         return (!onlyPacked) && (!packedFiles.includes(file,));
       },)
       .map(function addedLine(file: string,): string {
-        return `dist/${entry}/${file} is not in the tarball`;
+        return `${named(file,)} is not in the tarball`;
       },);
     /**
      Files of the tarball that are gone from the folder or hold other bytes.
      */
     const changed = await Promise.all(packedFiles.map(async function compareFile(file: string,): Promise<string> {
       if (!loadedFiles.includes(file,))
-        return `dist/${entry}/${file} is gone`;
+        return `${named(file,)} is gone`;
       /**
        Bytes of both.
        */
@@ -342,7 +378,7 @@ export async function builtDifferences(
           file,
         ),),
       ],);
-      return packedBytes.equals(loadedBytes,) ? '' : `dist/${entry}/${file} differs from the tarball's`;
+      return packedBytes.equals(loadedBytes,) ? '' : `${named(file,)} differs from the tarball's`;
     },),);
     return [
       ...changed.filter(function isDifference(line: string,): boolean {

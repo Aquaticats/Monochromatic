@@ -36,6 +36,7 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import { PACKAGE_TEST_OWN_BUILDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
+import { sayOnStandardError, } from './github-actions-step-support.ts';
 
 //region What the shard reports
 
@@ -266,6 +267,33 @@ export async function testAndPackPackages({
   }
 
   /**
+   Does one part of packing or comparing a package, keeping what it throws as that package's problem: an exception that
+   left the shard would hold back every package of it.
+
+   @param folder - the package folder
+
+   @param step - what to do
+   */
+  async function forItsOwnSake({
+    folder,
+    step,
+  }: {
+    readonly folder: string;
+    readonly step: () => Promise<void>;
+  },): Promise<void> {
+    try {
+      await step();
+    }
+    catch (error) {
+      sayOnStandardError(`::error::${folder}: ${String(error,)}`,);
+      packed.set(
+        folder,
+        `it could not be packed or compared: ${String(error,)}`,
+      );
+    }
+  }
+
+  /**
    The packages a push runs something of.
    */
   const testedFolders = folders.filter(function hasTasks(folder: string,): boolean {
@@ -289,7 +317,12 @@ export async function testAndPackPackages({
       readonly cwd: string;
     },): Promise<PackageTestRun> {
       // Every build the tests need is done by now, so the tarball is packed from the files they are about to load.
-      await packOnce(folder,);
+      await forItsOwnSake({
+        folder,
+        step: async function packBeforeTheTests(): Promise<void> {
+          await packOnce(folder,);
+        },
+      },);
       /**
        The package's own unit tests.
        */
@@ -304,17 +337,22 @@ export async function testAndPackPackages({
           'its test task ran no test file',
         );
       if (((packed.get(folder,) ?? '') === '') && (run.status === 0))
-        differing.set(
+        await forItsOwnSake({
           folder,
-          await differences({
-            folder,
-            tarball: join(
-              outputDirectory,
-              tarballNameOf(folder,),
-            ),
-            cwd,
-          },),
-        );
+          step: async function compareAfterTheTests(): Promise<void> {
+            differing.set(
+              folder,
+              await differences({
+                folder,
+                tarball: join(
+                  outputDirectory,
+                  tarballNameOf(folder,),
+                ),
+                cwd,
+              },),
+            );
+          },
+        },);
       return run;
     },
   },)).map(function toPair(outcome: PackageTestOutcome,) {
@@ -344,7 +382,12 @@ export async function testAndPackPackages({
       },);
       continue;
     }
-    await packOnce(folder,);
+    await forItsOwnSake({
+      folder,
+      step: async function packWhatNoTestPacked(): Promise<void> {
+        await packOnce(folder,);
+      },
+    },);
     /**
      Built files its tests changed after it was packed.
      */

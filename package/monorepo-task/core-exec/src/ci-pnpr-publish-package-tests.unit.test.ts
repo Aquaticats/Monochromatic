@@ -144,6 +144,10 @@ type Behavior = {
    Built files its tests changed.
    */
   readonly changed?: readonly string[];
+  /**
+   What comparing its built files throws.
+   */
+  readonly comparingThrows?: string;
 };
 
 /**
@@ -236,6 +240,11 @@ async function runShard({
     },
     differences: async function differences({ folder, },) {
       steps.push(`compare ${folder}`,);
+      /**
+       What the comparison fails with, if it does.
+       */
+      const thrown = behaviors[folder]?.comparingThrows;
+      if (thrown !== undefined) throw new Error(thrown,);
       return behaviors[folder]?.changed ?? [];
     },
   },);
@@ -389,6 +398,30 @@ await describe({
           },
         },),
         it({
+          name: 'holds back only the package whose comparison threw, and finishes the others',
+          fn: async () => {
+            await using checkout = await scratchCheckout({
+              'package/a/odd/BUILD': TEST_TARGET,
+              'package/a/fine/BUILD': TEST_TARGET,
+            },);
+            const { results, } = await runShard({
+              root: checkout.root,
+              folders: [
+                'package/a/odd',
+                'package/a/fine',
+              ],
+              behaviors: { 'package/a/odd': { comparingThrows: 'stands in for an unreadable built file', }, },
+            },);
+            expect(results.map(function toVerdict(result,) {
+              return result.verdict;
+            },),).toStrictEqual([
+              'red',
+              'green',
+            ],);
+            expect(results[0]?.reason,).toContain('stands in for an unreadable built file',);
+          },
+        },),
+        it({
           name: 'runs the unit tests a push leaves to another of its checks',
           fn: async () => {
             await using checkout = await scratchCheckout({
@@ -453,6 +486,64 @@ await describe({
     describe({
       name: packedDifferences.name,
       children: [
+        it({
+          name: 'compares a file that lies directly in dist, and names every built file of a folder that is gone',
+          fn: async () => {
+            await using checkout = await scratchCheckout({
+              'packed/package/package.json': '{}',
+              'packed/package/dist/face.otf': 'stands in for a font\n',
+              'packed/package/dist/final/index.mjs': 'export {};\n',
+              'package/a/core/dist/face.otf': 'stands in for a font\n',
+              'package/a/core/dist/final/index.mjs': 'export {};\n',
+            },);
+            const tarball = join(
+              checkout.root,
+              'a--core.tgz',
+            );
+            await once(
+              spawn(
+                'tar',
+                [
+                  '--create',
+                  '--gzip',
+                  '--file',
+                  tarball,
+                  '--directory',
+                  join(
+                    checkout.root,
+                    'packed',
+                  ),
+                  'package',
+                ],
+              ),
+              'close',
+            );
+            const request = {
+              folder: 'package/a/core',
+              tarball,
+              cwd: checkout.root,
+            };
+            expect(await packedDifferences(request,),).toStrictEqual([],);
+            await writeFile(
+              join(
+                checkout.root,
+                'package/a/core/dist/face.otf',
+              ),
+              'another font\n',
+            );
+            await rm(
+              join(
+                checkout.root,
+                'package/a/core/dist/final',
+              ),
+              { recursive: true, },
+            );
+            expect((await packedDifferences(request,)).toSorted(),).toStrictEqual([
+              'dist/face.otf differs from the tarball\'s',
+              'dist/final/index.mjs is gone',
+            ],);
+          },
+        },),
         it({
           name: 'names a built file that changed since it was packed, and passes over one the tarball leaves out',
           fn: async () => {
