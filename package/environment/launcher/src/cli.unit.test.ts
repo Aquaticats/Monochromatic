@@ -41,7 +41,7 @@ const CLI = fileURLToPath(
  TypeScript source the committed launcher bundle is built from.
  */
 const SOURCE_CLI = fileURLToPath(
-  new URL('./bin/launcher.ts', import.meta.url,),
+  new URL('bin/launcher.ts', import.meta.url,),
 );
 
 /**
