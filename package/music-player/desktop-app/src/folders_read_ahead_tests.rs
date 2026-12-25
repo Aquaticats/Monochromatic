@@ -420,6 +420,7 @@ fn walk_a_tree(wide: &[usize]) {
     let drive: Arc<DriveInMemory> = drive_of(wide);
     let mut listener = OnTheDriveInMemory(Arc::clone(&drive));
     let began = std::time::Instant::now();
+    eprintln!("TRACE start wide={wide:?}");
     let found: Vec<PathBuf> = scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener);
     let took = began.elapsed();
     {

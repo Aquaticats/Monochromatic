@@ -473,8 +473,8 @@ impl Shared {
             let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
             let before: String = questions.count.trace();
             let next: usize = questions.count.next(rate);
-            eprintln!("TRACE win ms={} answers={} rate={:.0} [{}] -> [{}] next={} askers={} inflight={} waiting={} thrown(empty,fewaskers,other)={},{},{}",
-                elapsed.as_millis(), questions.answers, rate, before, questions.count.trace(), next, questions.askers, questions.in_flight.len(), questions.waiting.len(),
+            eprintln!("TRACE win id={:p} heard={} ms={} answers={} rate={:.0} [{}] -> [{}] next={} askers={} inflight={} waiting={} thrown(empty,fewaskers,other)={},{},{}",
+                self, questions.folders.len(), elapsed.as_millis(), questions.answers, rate, before, questions.count.trace(), next, questions.askers, questions.in_flight.len(), questions.waiting.len(),
                 THROWN[0].swap(0, Ordering::Relaxed), THROWN[1].swap(0, Ordering::Relaxed), THROWN[2].swap(0, Ordering::Relaxed));
             tracing::debug!(at_once = next, rate, "folders asked at once");
         }
