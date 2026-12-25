@@ -122,10 +122,9 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   and shows the packages listed on this page red.
 - **Two of tonight's landings turned `main` red** (run 51706823465):
   the container ledger did not list the package tests' image pull
-  (mended),
-  and formatting put `package_repair_toolchain_copy_removal.rs` one line over its limit
-  (being split,
-  as is `git-policy/cli.bench/src/measure_git_program.rs` by its owner).
+  and formatting put two Rust files over their line limit.
+  All three are mended;
+  no finished run has shown it yet.
   Since then every landing runs the repository lint over its files,
   the container ledger,
   and every test that reaches a changed file.
