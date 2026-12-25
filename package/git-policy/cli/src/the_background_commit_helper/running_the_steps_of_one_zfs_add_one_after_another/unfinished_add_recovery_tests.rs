@@ -287,7 +287,10 @@ fn a_typed_add_or_removal_names_this_slot_answers_for_each_destination() {
         &record,
         [None, Some(slot.join("sub").join("..").as_path())]
     ));
-    assert!(!a_typed_add_or_removal_names_this_slot(&record, [None, None]));
+    assert!(!a_typed_add_or_removal_names_this_slot(
+        &record,
+        [None, None]
+    ));
     assert!(!a_typed_add_or_removal_names_this_slot(
         &record,
         [

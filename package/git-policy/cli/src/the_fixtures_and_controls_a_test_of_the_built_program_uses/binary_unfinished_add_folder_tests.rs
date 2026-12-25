@@ -340,7 +340,11 @@ fn a_command_in_the_folder_a_failed_add_left_is_refused() {
             &case,
             case.slot.as_path(),
             &[],
-            &["did not run", "same `git worktree add`", "git worktree remove"],
+            &[
+                "did not run",
+                "same `git worktree add`",
+                "git worktree remove",
+            ],
         );
     }
 }

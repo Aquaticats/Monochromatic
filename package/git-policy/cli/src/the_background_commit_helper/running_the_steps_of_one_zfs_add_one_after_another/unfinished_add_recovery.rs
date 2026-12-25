@@ -315,16 +315,16 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             &mut own,
             a_worktree_list,
         ) {
-                Scan::Meets(records) => records,
-                Scan::Refused(line) => return Err(line),
-                Scan::Unreadable(reason) => {
-                    lines.push(format!(
-                        "monochromatic-git-policy-cli: unfinished worktree recovery could not inspect {} ({reason}). Its unfinished worktrees were left alone.\n",
-                        directory.display()
-                    ));
-                    continue;
-                }
-            };
+            Scan::Meets(records) => records,
+            Scan::Refused(line) => return Err(line),
+            Scan::Unreadable(reason) => {
+                lines.push(format!(
+                    "monochromatic-git-policy-cli: unfinished worktree recovery could not inspect {} ({reason}). Its unfinished worktrees were left alone.\n",
+                    directory.display()
+                ));
+                continue;
+            }
+        };
         lines.extend(what_the_service_settled(
             directory.as_path(),
             a_worktree_command,
