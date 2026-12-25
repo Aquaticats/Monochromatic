@@ -9,6 +9,12 @@
  @module
  */
 
+import { busyTickSecondsOf, } from './guest-processor-ticks.ts';
+import {
+  memoryKillCountsFromMetrics,
+  memoryKillsOf,
+} from './memory-kill-counts.ts';
+
 //region Constants
 
 /**
@@ -85,6 +91,14 @@ export type GuestMetricsReading = {
    */
   readonly peakMemoryBytes?: number;
   /**
+   Memory-kill count the guest read before the command ran, when it read one.
+   */
+  readonly memoryKillCountStart?: number;
+  /**
+   Memory-kill count the guest read after the command ran, when it read one.
+   */
+  readonly memoryKillCountEnd?: number;
+  /**
    Guest processor count `/proc/stat` listed, when the fallback was read.
    */
   readonly guestCpuCount?: number;
@@ -140,6 +154,11 @@ export type RunUsage = {
    Highest memory the guest held, in bytes.
    */
   readonly peakMemoryBytes: number;
+  /**
+   Processes killed for memory while the command ran, zero when none was killed
+   or the guest offered no count.
+   */
+  readonly memoryKills: number;
 };
 
 //endregion Shapes
@@ -397,6 +416,7 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
     endUptimeSeconds,
     ...(guestCpuCount === undefined ? {} : { guestCpuCount, }),
     ...(highestProcessorsCenti === undefined ? {} : { highestProcessorsCenti, }),
+    ...memoryKillCountsFromMetrics(text,),
     ...(markUptimeSeconds === undefined ? {} : { markUptimeSeconds, }),
     ...(peakMemoryBytes === undefined ? {} : { peakMemoryBytes, }),
     startUptimeSeconds,
@@ -408,61 +428,6 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof N
 //endregion Parsing
 
 //region Combining with the host's setup
-
-/**
- Processor seconds represented by the `/proc/stat` ticks the guest read,
- derived from the total ticks the kernel reports for the wall time of the guest
- script, so no clock-tick rate is written here.
-
- @param busyEnd - busy ticks at the guest read after the command
-
- @param busyStart - busy ticks at the guest read before the command
-
- @param guestCpuCount - processors the guest kernel counted
-
- @param guestSeconds - seconds the guest script ran
-
- @param totalEnd - all ticks at the guest read after the command
-
- @param totalStart - all ticks at the guest read before the command
-
- @returns processor seconds the guest's work used
-
- @example
- ```ts
- busyTickSecondsOf({ busyEnd: 61000, busyStart: 1000, guestCpuCount: 4, guestSeconds: 35, totalEnd: 122000, totalStart: 2000 });
- ```
- */
-function busyTickSecondsOf({
-  busyEnd,
-  busyStart,
-  guestCpuCount,
-  guestSeconds,
-  totalEnd,
-  totalStart,
-}: {
-  readonly busyEnd: number;
-  readonly busyStart: number;
-  readonly guestCpuCount: number;
-  readonly guestSeconds: number;
-  readonly totalEnd: number;
-  readonly totalStart: number;
-},): number {
-  /**
-   Processor seconds represented by one `/proc/stat` tick.
-   */
-  const tickSeconds = guestSeconds > 0
-    ? (guestSeconds * guestCpuCount)
-      / Math.max(
-        1,
-        totalEnd - totalStart,
-      )
-    : 0;
-  return Math.max(
-    0,
-    busyEnd - busyStart,
-  ) * tickSeconds;
-}
 
 /**
  Combines one guest metrics reading with the host's machine-create duration.
@@ -602,6 +567,7 @@ export function runUsageFromGuestMetrics({
       0,
       machineCreateSeconds,
     ),
+    memoryKills: memoryKillsOf(reading,),
     peakMemoryBytes: Math.max(
       0,
       reading.peakMemoryBytes ?? 0,
