@@ -27,6 +27,11 @@ path = "src/lib.rs"
 name = "wfwc"
 path = "src/main.rs"
 
+# The empty program the speed test times the command against (tests/how_fast_the_wfwc_command_answers.rs); it is not installed.
+[[bin]]
+name = "wfwc-empty-program"
+path = "src/bin/empty_program.rs"
+
 [dependencies]
 # Reads the command line, writes short help with examples and suggests the nearest command.
 clap = { workspace = true, features = ["derive"] }
@@ -60,6 +65,10 @@ windows = { workspace = true, features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
+
+[dev-dependencies]
+# Takes turns of a command answer and an empty Rust program, and judges the processor-time ratio (tests/how_fast_the_wfwc_command_answers.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

@@ -205,6 +205,9 @@ without Windows.
 The tests in `tests/` start the built `wfwc`:
 on Windows for `--help` and a mistyped command,
 elsewhere for the refusal.
+The speed test in `tests/how_fast_the_wfwc_command_answers.rs`
+times a Windows `wfwc --help` answer in turns against an empty Rust program built from this package,
+and holds it to a bound set from five measurements on GitHub's Windows runner.
 
 ```sh
 # package/windows-firewall/command-app/
