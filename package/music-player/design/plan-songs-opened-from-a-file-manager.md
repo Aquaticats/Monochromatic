@@ -20,8 +20,9 @@ No product code exists for it yet.
   Dolphin and a KDE launcher were not run.
 - macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
   Nothing was run there.
-- Android rests on its documents and on the source of Android's own Files app.
-  No phone or emulator was run.
+- Android rests on its documents,
+  on the source of Android's own Files app and on the emulator trial under "Android".
+  No phone was run.
 - What the player does today was read from the code and not run.
 
 ## What happens today
@@ -367,16 +368,65 @@ Built as (**Written by Claude**):
   and code finds a folder's tracks by the prefix `<tree>/document/`
   (`MusicFolderMeasuring.folderOf` and `stillToWrite`).
 
-To be tried on an emulator,
-and on the phone with its cloud app,
-before steps 9 and 10:
-the action,
-address,
-type and grant that the phone's Files app and a cloud app send for one and several songs;
-whether "Files by Google" sends media-library or file-provider addresses;
-whether `takePersistableUriPermission` is refused;
-the service's grant after the activity is gone;
-providers that call a song `application/octet-stream`.
+Tried on an emulator on 2026-12-24
+(Android 37.2 image with Google Play,
+headful;
+Android's own Files app,
+a probe app that only logged what it got,
+and the test documents provider with opaque ids):
+
+- One song:
+  `ACTION_VIEW` with the document address as data,
+  the type,
+  and flags that grant reading and writing.
+- Several:
+  `ACTION_SEND_MULTIPLE`,
+  read grant only,
+  `EXTRA_STREAM` and clip data with the same addresses in the order they were selected.
+  Songs of one type are sent as `audio/*`;
+  one song of unknown type among them makes the type `*/*`.
+- Addresses:
+  `content://com.android.externalstorage.documents/document/primary%3AMusic%2F…` from storage folders,
+  `content://com.android.providers.media.documents/document/audio%3A48` from the "Audio" root,
+  and the provider's own with an opaque id from the second provider.
+- `takePersistableUriPermission` was refused for every one of them,
+  so no grant outlives the run.
+- A service started with the addresses as clip data and `FLAG_GRANT_READ_URI_PERMISSION`
+  read them 8 and 30 seconds later,
+  also after the task was removed.
+  Without that grant (the control) the read was refused with `SecurityException` once the task was gone.
+- A document under a kept tree of the same provider answers a query and `findDocumentPath`;
+  one outside the tree is refused by both.
+  The test provider answers the query and throws `UnsupportedOperationException` for `findDocumentPath`.
+- A media library address becomes a document under a kept tree with `MediaStore.getDocumentUri`,
+  also without the media permission;
+  a media documents address needs `getMediaUri` first.
+  `getDocumentUri` on a document address throws.
+- Android's storage provider calls `.wave` `application/octet-stream` and `.mp4` `video/mp4`;
+  the other extensions the player lists are told as audio.
+
+Still to be looked at on the phone:
+what Google's Files app ("Files by Google") and a cloud app send for one and several songs
+(media library or file provider addresses,
+type,
+grant),
+and whether a cloud provider answers `findDocumentPath`.
+
+Built from this (**Written by Claude**):
+
+- The player is offered for `audio/*` and the `application/` types of Ogg and FLAC,
+  and for `application/octet-stream` views only where the address ends like a song
+  (`.wave`,
+  `.flac`,
+  `.opus`).
+  It is not offered for `video/mp4`,
+  nor for a share of type `*/*`:
+  it would then stand under every share.
+- A song plays from its address under the kept tree before its folder is listed.
+  The folder comes from `findDocumentPath`;
+  where a provider has none,
+  the tree's folders are listed until the songs are found.
+- A visit keeps only the volume and the playback mode in the session.
 
 ## The virtual folder
 
