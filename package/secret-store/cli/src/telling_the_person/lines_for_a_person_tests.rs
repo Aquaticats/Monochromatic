@@ -1,7 +1,7 @@
 //! What:
 //! Writing a line to somebody who is there,
-to somebody who has gone,
-and to a full disk.
+//! to somebody who has gone,
+//! and to a full disk.
 //! Why:
 //! Only the last one is a problem.
 //!

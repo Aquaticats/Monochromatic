@@ -256,7 +256,7 @@ pub fn change_the_rules() -> Result<i32, String> {
             break;
         };
         for mistake in mistakes {
-            remark(&format!("{mistake}"));
+            remark(&mistake.to_string());
         }
         if !yes("These rules have a mistake and cannot be saved. Edit them again?")? {
             remove_the_copy(&copy);
@@ -435,7 +435,7 @@ pub fn save_the_rules(copy: &Path) -> Result<i32, String> {
         return Err(format!("the rules have a mistake: {}", mistakes[0]));
     }
     for line in what_is_different(&before, &after) {
-        say(&format!("{line}"));
+        say(&line);
     }
     if !yes("Save these changes?")? {
         return Err(String::from("nothing was changed"));

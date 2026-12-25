@@ -5922,6 +5922,24 @@ That covers the desktop as built,
 also the open deck that leaves the top row free.
 The Android button is shown on its own.
 
+The owner on the page with the pictures and recordings of the Android button and deck (2026-12-25T02:28:10-05:00):
+"Right,
+but the message goes to the right half,
+because then it doesn't need to dodge."
+So button and deck are accepted as on that page.
+With two halves side by side a message stands at the bottom of the right half,
+at the same place whether the deck is open or not,
+and nothing lifts it.
+The owner was asked about the open deck of the round button;
+that it holds in a tall window with two halves too is **Written by Claude**:
+the reason is the same there,
+and the desktop app has always done so.
+In one column,
+such as in split screen,
+there is no right half:
+there it stays over the button or the opened deck,
+as built (**Written by Claude**).
+
 Turned down with the floating card:
 a smallest window height,
 title lines that give way first,
