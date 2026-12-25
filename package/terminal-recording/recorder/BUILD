@@ -126,7 +126,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.container",
     runnable="//:node",
-    args=["tests/record-in-container.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "tests/record-in-container.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build", ":image.build"],
     workdir=".",
     environment="workspace",

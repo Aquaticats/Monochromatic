@@ -236,7 +236,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.semantic-bridge-host",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/typescript-sync-adapter.unit.test.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/typescript-sync-adapter.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type", "//:external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type"],
     workdir=".",
     cache_scope="success",
@@ -250,7 +250,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.external-consumer-host",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/external-consumer.unit.test.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/external-consumer.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type", "//:external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type"],
     workdir=".",
     cache_scope="success",
@@ -264,7 +264,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.external-channel-workers",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/external-channel-workers.unit.test.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/external-channel-workers.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type", "//:external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type"],
     workdir=".",
     cache_scope="success",

@@ -329,7 +329,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.e2e",
     runnable="//:node",
-    args=["src/lifecycle.expensive.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/lifecycle.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     runnable_dependencies=["//:flatpak", "//:qemu-img", "//:systemd-run", "//:virsh"],

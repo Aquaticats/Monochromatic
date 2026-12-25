@@ -88,7 +88,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.matrix",
     runnable="//:node",
-    args=["src/matrix.unit.matrix.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/matrix.unit.matrix.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     runnable_dependencies=["//:podman"],

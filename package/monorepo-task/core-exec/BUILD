@@ -335,7 +335,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_1",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-push-scope.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-push-scope.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_0", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -350,7 +350,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_2",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-changed-entries.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-changed-entries.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_1", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -365,7 +365,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_3",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-link-target-text.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-link-target-text.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_2", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -380,7 +380,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_4",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-whole-tree.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-whole-tree.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_3", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -395,7 +395,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_5",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-deny-list.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-deny-list.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_4", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -410,7 +410,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_6",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-workflow.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-workflow.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_5", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -441,7 +441,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.tsrs-failure",
     runnable="//:node",
-    args=["../pants-build/src/sandbox-setup.ts", "--", "node", "src/tsrs-failure.unit.test.ts"],
+    args=["../pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/tsrs-failure.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_monorepo-task_core-exec", "//:external_inputs_package_monorepo-task_core-exec"],
     workdir=".",
     cache_scope="success",
@@ -456,7 +456,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.tsrs-filter",
     runnable="//:node",
-    args=["src/tsrs-filter.expensive.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/tsrs-filter.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",

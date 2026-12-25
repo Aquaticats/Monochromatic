@@ -164,8 +164,13 @@ and it is extracted under `$HOME/node`.
 The lock is `chromapm.lock.json`.
 this package hardcodes no Node version.
 
-Test files execute as `$HOME/node/bin/node <file>`,
+Test files execute as `$HOME/node/bin/node --import=<preload> <file>`,
 with no package manager in the path.
+The preload is `package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts` of the mounted checkout,
+so a node cell fails when its test file ends with status 0 without having run a test.
+Bun and deno cells,
+and `host:` cells,
+do not load it.
 
 Node's official Linux builds require glibc and `libatomic`.
 Before installing Node the runner installs the distro's atomic library and `jq`

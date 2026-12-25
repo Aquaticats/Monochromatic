@@ -450,6 +450,7 @@ await describe({
 
             expect(cmd,).toContain(
               '$HOME/node/bin/node'
+                + ' --import=/workspace/package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts'
                 + " '/workspace/packages/foo/src/bar.ts'",
             );
           },
@@ -536,7 +537,7 @@ await describe({
             },);
 
             expect(cmd,).toContain(
-              "$HOME/node/bin/node '/workspace/test.ts'",
+              "$HOME/node/bin/node --import=/workspace/package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts '/workspace/test.ts'",
             );
           },
         },),

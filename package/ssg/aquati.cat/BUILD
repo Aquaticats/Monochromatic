@@ -646,7 +646,7 @@ run_shell_command(
 adhoc_tool(
     name="test.caddy-block",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/build/caddy-block.integration.test.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/build/caddy-block.integration.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_ssg_aquati.cat", "//:external_inputs_package_ssg_aquati.cat"],
     workdir=".",
     cache_scope="success",
@@ -700,7 +700,7 @@ run_shell_command(
 adhoc_tool(
     name="test.cloudfront-function",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "publish/cloudfront-function.unit.test.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "publish/cloudfront-function.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build.js.node", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_ssg_aquati.cat", "//:external_inputs_package_ssg_aquati.cat"],
     workdir=".",
     cache_scope="success",
