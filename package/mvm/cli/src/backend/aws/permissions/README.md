@@ -37,9 +37,34 @@ of `AskWhatMayBeRentedAndItsPrice` that shows
 `servicequotas:GetAWSDefaultServiceQuota` was not called,
 since the account's list held every quota asked.
 
-Only `sizes` is built,
-so no other statement has been used by a call,
-and each for rounds 2 and 3 is a forecast of what they will call.
+### A machine, from 04:11 to 04:35-05:00
+
+`create`,
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy` and `leftovers` ran with that profile in `us-east-1`,
+and no call was refused.
+Both roles were made under the boundary,
+and `iam:AddRoleToInstanceProfile` passed with the condition `iam:PassedToService` as
+`HandTheRolesToEc2AndTheScheduler` holds it,
+so neither file needed a change.
+The group of network rules,
+a marked launch template,
+a spot fleet of one machine,
+a schedule,
+an SSH session over Session Manager,
+a termination and the removal of the template and the schedule all went through.
+
+Not tried:
+`ec2:CreateDefaultVpc` (the region had a default network),
+a request on demand,
+`servicequotas:GetAWSDefaultServiceQuota` as before,
+and the statements for images (round 3).
+Whether `ssm:TerminateSession` and its neighbours pass was not looked for.
+`iam:CreateServiceLinkedRole` may or may not have been used:
+whether the account already had Amazon's role for spot machines was not read.
 
 ## The two files
 

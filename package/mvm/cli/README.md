@@ -973,6 +973,25 @@ and `create` refuses before renting anything when it is missing.
 The key pair `mvm` makes for these machines stays on the computer that made them,
 so a machine is reached from that computer only.
 
+Measured against Amazon on 2026-12-25 in `us-east-1`,
+on a computer with many builds at work,
+one machine of each:
+a `create` answered after 48 s,
+an `exec` that does nothing much after 8 to 19 s,
+a `destroy` after 39 s.
+Each call starts `aws` anew,
+which is most of it.
+
+Whether a command that says nothing for longer than Session Manager lets a session idle is cut
+was being measured with a command silent for 70 minutes when this was written;
+`ssh` sends a sign of life every 30 s.
+
+A firewall on this computer that asks before a program connects holds the plugin:
+the session opens,
+nothing comes through,
+and `ssh` says that the banner exchange timed out.
+`mvm` says so in one line.
+
 ### When a machine ends by itself
 
 EC2 has no setting that deletes a machine after a time,
