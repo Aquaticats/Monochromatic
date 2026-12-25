@@ -36,24 +36,17 @@ hands it a Pi that answers every member the plugins call,
 and calls one handler a number of times,
 and compares that run with a Node that loads an extension registering nothing,
 the two taking turns.
-The built file is read to find which host modules it imports,
-and the control loads those same modules before its empty extension.
-The host modules are the ones Pi provides to extensions from its own loaded copies:
-`@earendil-works/pi-coding-agent`,
-`@earendil-works/pi-agent-core`,
-`@earendil-works/pi-tui`,
-`@earendil-works/pi-ai` and its compat,
-models,
-oauth and providers/all entries,
-`typebox` with its compile and value entries,
-the `@mariozechner` aliases of those four,
-and the `@sinclair/typebox` aliases of typebox.
-Inside Pi their import costs nothing of the plugin's time,
-because the host already has them loaded:
-the installed Pi bundle gives extensions its virtual modules,
-and its unbundled loader aliases the same names to its own files.
-A plugin that imports none of them is timed against the bare empty extension,
-as before.
+The built file is read to find which host modules it imports;
+the timed child loads those modules before the extension and reports the processor time that took from
+`process.cpuUsage()` on its last line,
+and the parent takes that time off the run.
+The control loads no host module,
+only an empty extension,
+so every plugin is measured alike:
+its own load and answers against an empty extension.
+The host module names are read from the installed Pi's `dist/core/extensions/virtual-modules.js`:
+they are the ones Pi provides to extensions from its own loaded copies,
+inside Pi their import costs nothing of the plugin's time because the host already has them loaded.
 A plugin that registers no event handler,
 or whose only handler reads a model registry the fake host does not stand up,
 passes `calls: 0` and no event,
