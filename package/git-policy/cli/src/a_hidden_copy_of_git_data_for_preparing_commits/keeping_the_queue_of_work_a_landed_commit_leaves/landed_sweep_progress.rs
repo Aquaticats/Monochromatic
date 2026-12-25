@@ -192,7 +192,8 @@ pub(crate) fn mark_worktree_looked_at(
         return Ok(());
     }
     let path: PathBuf = progress_path(common_dir, id);
-    let mut line: String = path_bytes::hex_of_path(worktree);
+    let mut line: String = String::from("\n");
+    line.push_str(path_bytes::hex_of_path(worktree).as_str());
     line.push_str(LINE_END);
     line.push('\n');
     return match append_entry(path.as_path(), line.as_bytes(), &UNPINNED_LOG) {

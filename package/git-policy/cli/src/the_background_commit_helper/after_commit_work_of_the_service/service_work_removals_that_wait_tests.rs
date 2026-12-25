@@ -546,7 +546,7 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
     let _release_the_gate: ReleaseTheSlowLook = ReleaseTheSlowLook(Arc::clone(&gate));
     let looks: Arc<Mutex<Vec<(std::thread::ThreadId, PathBuf)>>> = Arc::new(Mutex::new(Vec::new()));
     let (reached_sender, reached_receiver) = std::sync::mpsc::channel::<()>();
-    let reached_sender: Arc<Mutex<Option<std::sync::mpsc::Sender<()>>>> =
+    let reached_sender_cell: Arc<Mutex<Option<std::sync::mpsc::Sender<()>>>> =
         Arc::new(Mutex::new(Some(reached_sender)));
     let (events_sender, events_receiver) = std::sync::mpsc::channel::<String>();
     let gate_for_look: Arc<(Mutex<bool>, Condvar)> = Arc::clone(&gate);
@@ -566,13 +566,20 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
         if !first {
             return;
         }
-        if let Some(sender) = reached_sender.lock().expect("the reached sender").take() {
+        if let Some(sender) = reached_sender_cell
+            .lock()
+            .expect("the reached sender")
+            .take()
+        {
             let _sent = sender.send(());
         }
         let (lock, wake) = &*gate_for_look;
         let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
         while !*released {
-            released = wake.wait(released).expect("the gate wait");
+            let waited = wake
+                .wait_timeout(released, Duration::from_secs(1))
+                .expect("the gate wait");
+            released = waited.0;
         }
     });
     let started: Instant = Instant::now();
@@ -626,11 +633,16 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
             *released = true;
             wake.notify_all();
         }
-        let finished = events_receiver
-            .recv_timeout(Duration::from_secs(60))
-            .expect("the second call finishes after the running sweep ends");
+        let finished = loop {
+            let event = events_receiver
+                .recv_timeout(Duration::from_secs(60))
+                .expect("the second call finishes after the running sweep ends");
+            if event.starts_with("second:") {
+                break event;
+            }
+        };
         assert!(
-            finished.starts_with("second:") && finished.contains("Done"),
+            finished.contains("Done"),
             "the waiting try then finishes the sweep: {finished}"
         );
         return handle.join().expect("the second call's thread");
@@ -662,7 +674,10 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
         from_first, 1,
         "the first try looked at its slow worktree only and stopped at the next"
     );
-    let mut seen: Vec<PathBuf> = records.into_iter().map(|(_thread, path)| path).collect();
+    let mut seen: Vec<PathBuf> = records
+        .into_iter()
+        .map(|(_thread, path)| return path)
+        .collect();
     let mut expected: Vec<PathBuf> = worktrees;
     expected.sort();
     assert_eq!(
@@ -764,7 +779,10 @@ fn a_look_longer_than_three_retries_still_finishes_the_sweep() {
         let (lock, wake) = &*gate_for_look;
         let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
         while !*released {
-            released = wake.wait(released).expect("the gate wait");
+            let waited = wake
+                .wait_timeout(released, Duration::from_secs(1))
+                .expect("the gate wait");
+            released = waited.0;
         }
     });
     let handlers: SweepsAwaitingSlowly = SweepsAwaitingSlowly {

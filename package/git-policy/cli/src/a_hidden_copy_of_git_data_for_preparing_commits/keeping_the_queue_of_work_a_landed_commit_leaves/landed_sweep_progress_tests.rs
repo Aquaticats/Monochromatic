@@ -74,7 +74,7 @@ fn a_worktree_is_appended_one_line_and_a_torn_line_is_passed_over() {
         .expect("append a torn line");
     let torn: String = path_bytes::hex_of_path(third.as_path());
     handle
-        .write_all(torn[..4].as_bytes())
+        .write_all(&torn.as_bytes()[..4])
         .expect("a cut line with no end marker and no newline");
     drop(handle);
     assert_eq!(
@@ -122,7 +122,7 @@ fn the_progress_list_goes_when_recovery_gives_the_sweep_up() {
         repository: common.clone(),
         git_dir: common.clone(),
         branch_ref: String::from("refs/worktree/cli-git-service/landed-sweep"),
-        oid: String::from("given-up-oid"),
+        oid: String::from("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
         parent: String::new(),
         created: now_iso(),
         tries: MAX_TRIES + 10,
