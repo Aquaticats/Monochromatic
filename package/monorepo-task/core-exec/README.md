@@ -2392,7 +2392,7 @@ with its reason:
 a lingering user manager,
 unprivileged user namespaces,
 the repository's history,
-a tool of `chromapm.lock.json`,
+a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
 a Pants task run first
@@ -3686,3 +3686,6 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
+bash-output-filter:
+  output passed the filter's 120000-byte bound,
+  forwarding 40694 bytes after it unfiltered
