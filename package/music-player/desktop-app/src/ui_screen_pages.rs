@@ -50,10 +50,17 @@ use crate::ui_screen_view::ScreenState;
 /// ```ts
 /// let duplicateSongFolderCalls = 0;
 /// ```
+/// How many times the window counted repeated song names in tests.
+/// Why:
+/// a drawing test proves the count happens when the list arrives,
+/// not on each projection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let duplicateSongFolderCalls = 0;
+/// ```
 #[cfg(test)]
-thread_local! {
-    static DUPLICATE_SONG_FOLDER_CALLS: std::cell::Cell<usize> = std::cell::Cell::new(0);
-}
+static DUPLICATE_SONG_FOLDER_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// Count one call to `duplicate_song_folders` in tests.
 /// Why:
@@ -65,7 +72,7 @@ thread_local! {
 /// ```
 #[cfg(test)]
 fn count_duplicate_song_folders() {
-    DUPLICATE_SONG_FOLDER_CALLS.with(|count| count.set(count.get() + 1));
+    DUPLICATE_SONG_FOLDER_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Reset the test count of `duplicate_song_folders` calls.
@@ -78,7 +85,7 @@ fn count_duplicate_song_folders() {
 /// ```
 #[cfg(test)]
 pub(crate) fn reset_duplicate_song_folder_calls() {
-    DUPLICATE_SONG_FOLDER_CALLS.with(|count| count.set(0));
+    DUPLICATE_SONG_FOLDER_CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// How many times `duplicate_song_folders` ran in tests so far.
@@ -91,7 +98,7 @@ pub(crate) fn reset_duplicate_song_folder_calls() {
 /// ```
 #[cfg(test)]
 pub(crate) fn duplicate_song_folder_calls() -> usize {
-    return DUPLICATE_SONG_FOLDER_CALLS.with(|count| count.get());
+    return DUPLICATE_SONG_FOLDER_CALLS.load(std::sync::atomic::Ordering::Relaxed);
 }
 
 /// The folder of each opened song whose shown name repeats,
@@ -128,12 +135,19 @@ fn duplicate_song_folders(
             folders.push(None);
             continue;
         }
-        let folder: Option<String> = paths
-            .get(index)
-            .and_then(|path| return path.parent())
-            .and_then(|parent| return parent.file_name())
-            .map(|value| return value.to_string_lossy().into_owned())
-            .filter(|value| return !value.is_empty());
+        let folder: Option<String> = match paths.get(index) {
+            Some(path) => match path.parent() {
+                Some(parent) => match parent.file_name() {
+                    Some(name) => {
+                        let text: String = name.to_string_lossy().into_owned();
+                        if text.is_empty() { None } else { Some(text) }
+                    }
+                    None => None,
+                },
+                None => None,
+            },
+            None => None,
+        };
         folders.push(folder);
     }
     return folders;

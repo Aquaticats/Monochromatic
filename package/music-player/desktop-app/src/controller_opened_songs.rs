@@ -141,17 +141,53 @@ pub(crate) enum OpenedSongPresence {
     NoAnswer,
 }
 
-/// What:
-///     `type OpenedSongAsk` is a function that says what one path is.
+/// What one asking thread uses to ask what an opened song's path is.
 /// Why:
 ///     production asks the file system;
-///     a test plays a silent drive and counts the questions.
+///     a test lends `named_paths_how` so it can play a silent drive and count questions;
+///     a named value stands in place of a closure the lint would report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OpenedSongAsk = (path: string) => OpenedSongPresence;
+/// class OpenedSongAsker { presence(path: string): OpenedSongPresence { /* lent ask or file system */ } }
 /// ```
-pub(crate) type OpenedSongAsk = Arc<dyn Fn(&Path) -> OpenedSongPresence + Send + Sync>;
+pub(crate) struct OpenedSongAsker {
+    /// The test stand-in ask,
+    /// when one was lent.
+    #[cfg(test)]
+    lent: Option<crate::named_paths::Ask>,
+}
+
+/// Asking through the test stand-in or the file system.
+impl OpenedSongAsker {
+    /// What:
+    ///     `presence` says whether `path` is there,
+    ///     is gone,
+    ///     or gave no answer.
+    /// Why:
+    ///     the asking threads call this for each song without a closure over the stand-in.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// presence(path: string): OpenedSongPresence { return this.lent ? mapped(this.lent(path)) : openedSongPresence(path); }
+    /// ```
+    fn presence(
+        &self,
+        path: &Path,
+    ) -> OpenedSongPresence {
+        #[cfg(test)]
+        if let Some(ask) = self.lent.as_ref() {
+            return match ask(path) {
+                crate::named_paths::Kind::Missing => OpenedSongPresence::Gone,
+                crate::named_paths::Kind::Denied => OpenedSongPresence::NoAnswer,
+                crate::named_paths::Kind::Folder
+                | crate::named_paths::Kind::Song
+                | crate::named_paths::Kind::OtherFile => OpenedSongPresence::There,
+            };
+        }
+        return opened_song_presence(path);
+    }
+}
 
 /// What one asking thread tells the controller.
 /// Why:
@@ -225,43 +261,34 @@ fn opened_song_presence(path: &Path) -> OpenedSongPresence {
     };
 }
 
-/// The function one opened-song ask thread uses to ask about its songs.
+/// The asker one opened-song ask thread uses.
 /// Why:
-/// production asks the file system;
 /// a test lends `named_paths_how` so it can count questions or hold a drive silent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openedSongAskFor(controller: Controller): OpenedSongAsk
+/// function openedSongAskerFor(controller: Controller): Arc<OpenedSongAsker>
 /// ```
 #[cfg(test)]
-fn opened_song_ask_for(controller: &Controller) -> OpenedSongAsk {
-    return match controller.named_paths_how.clone() {
-        Some(how) => {
-            let asked = how.ask;
-            Arc::new(move |path: &Path| return match asked(path) {
-                crate::named_paths::Kind::Missing => OpenedSongPresence::Gone,
-                crate::named_paths::Kind::Denied => OpenedSongPresence::NoAnswer,
-                crate::named_paths::Kind::Folder
-                | crate::named_paths::Kind::Song
-                | crate::named_paths::Kind::OtherFile => OpenedSongPresence::There,
-            }) as OpenedSongAsk
-        }
-        None => Arc::new(opened_song_presence) as OpenedSongAsk,
+fn opened_song_asker_for(controller: &Controller) -> Arc<OpenedSongAsker> {
+    let lent: Option<crate::named_paths::Ask> = match controller.named_paths_how.as_ref() {
+        Some(how) => Some(Arc::clone(&how.ask)),
+        None => None,
     };
+    return Arc::new(OpenedSongAsker { lent });
 }
 
-/// The function one opened-song ask thread uses to ask about its songs.
+/// The asker one opened-song ask thread uses.
 /// Why:
 /// production has no test stand-in and asks the file system itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openedSongAskFor(controller: Controller): OpenedSongAsk { return openedSongPresence; }
+/// function openedSongAskerFor(controller: Controller): Arc<OpenedSongAsker> { return new OpenedSongAsker(); }
 /// ```
 #[cfg(not(test))]
-fn opened_song_ask_for(_controller: &Controller) -> OpenedSongAsk {
-    return Arc::new(opened_song_presence) as OpenedSongAsk;
+fn opened_song_asker_for(_controller: &Controller) -> Arc<OpenedSongAsker> {
+    return Arc::new(OpenedSongAsker {});
 }
 
 /// The mount points one opened-song ask groups its paths by.
@@ -503,11 +530,14 @@ impl Controller {
             let (sender, answers) = mpsc::channel::<OpenedSongAnswer>();
             self.opened_songs_refresh = Some(OpenedSongsRefresh { answers, sender });
         }
-        let Some(reply) = self.opened_songs_refresh.as_ref().map(|refresh| return refresh.sender.clone()) else {
-            return;
+        let reply: Sender<OpenedSongAnswer> = {
+            let Some(refresh) = self.opened_songs_refresh.as_ref() else {
+                return;
+            };
+            refresh.sender.clone()
         };
         let mount_points: Vec<PathBuf> = mount_points_for_opened_ask(self);
-        let ask: OpenedSongAsk = opened_song_ask_for(self);
+        let ask: Arc<OpenedSongAsker> = opened_song_asker_for(self);
         let groups = crate::named_paths::drive_groups(&self.opened_songs, &mount_points);
         for (drive, places) in groups {
             if self.opened_songs_pending_drives.contains(&drive) {
@@ -526,7 +556,7 @@ impl Controller {
             let folders: Vec<PathBuf> = folder_set.into_iter().collect();
             self.opened_songs_pending_drives.insert(drive.clone());
             let answers: Sender<OpenedSongAnswer> = reply.clone();
-            let asker: OpenedSongAsk = Arc::clone(&ask);
+            let asker: Arc<OpenedSongAsker> = Arc::clone(&ask);
             let done_drive: Option<PathBuf> = drive.clone();
             let spawned = std::thread::Builder::new()
                 .name("opened-song-ask".to_owned())
@@ -534,7 +564,7 @@ impl Controller {
                 .spawn(move || {
                     if ask_songs {
                         for song in songs {
-                            let presence: OpenedSongPresence = asker(&song);
+                            let presence: OpenedSongPresence = asker.presence(&song);
                             if answers.send(OpenedSongAnswer::Song { path: song, presence }).is_err() {
                                 return;
                             }
@@ -635,12 +665,12 @@ impl Controller {
     /// showOpenedSongsAgain(): void { /* install filtered list, restore selection or report gone */ }
     /// ```
     fn show_opened_songs_again(&mut self) {
-        let visible: Vec<PathBuf> = self
-            .opened_songs
-            .iter()
-            .filter(|remembered| return !self.opened_songs_removed.contains(*remembered))
-            .cloned()
-            .collect();
+        let mut visible: Vec<PathBuf> = Vec::with_capacity(self.opened_songs.len());
+        for remembered in &self.opened_songs {
+            if !self.opened_songs_removed.contains(remembered) {
+                visible.push(remembered.clone());
+            }
+        }
         if visible.as_slice() == self.queue.tracks() {
             return;
         }
