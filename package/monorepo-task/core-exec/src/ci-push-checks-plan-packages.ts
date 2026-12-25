@@ -172,6 +172,7 @@ export type PackagePlanner = {
  @param testable - what the package tests check can test
 
  @param browserSuites - the packages that hold browser tests
+
  @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, or nothing when they were not read
 
  @param crates - what the Rust tests check can test
