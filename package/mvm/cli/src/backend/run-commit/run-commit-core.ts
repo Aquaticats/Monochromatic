@@ -219,7 +219,9 @@ export async function runCommitWithPorts({
     quietReport: args.quietReport === true,
     results: plan.results,
     rl,
-    script: runCommitGuestScript(plan.script,),
+    script: (args.quietReport === true)
+      ? plan.script
+      : runCommitGuestScript(plan.script,),
     templateName: plan.templateName,
   },);
 }
@@ -385,18 +387,20 @@ async function runOnChosenPort({
    Metrics text the guest wrapper left, when it could be pulled out.
    */
   let metricsText: string | undefined;
-  try {
-    metricsText = (await port.pullFile({
-      guestPath: RUN_COMMIT_METRICS_PATH,
-      name: machineName,
-    },)).toString('utf8',);
-  }
-  catch (error: unknown) {
-    tagged({
-      tag: 'runCommitMetricsPull',
-      l,
-    },)
-      .debug(`could not pull the guest metrics of ${machineName}: ${caughtValueText(error,)}`,);
+  if (!quietReport) {
+    try {
+      metricsText = (await port.pullFile({
+        guestPath: RUN_COMMIT_METRICS_PATH,
+        name: machineName,
+      },)).toString('utf8',);
+    }
+    catch (error: unknown) {
+      tagged({
+        tag: 'runCommitMetricsPull',
+        l,
+      },)
+        .debug(`could not pull the guest metrics of ${machineName}: ${caughtValueText(error,)}`,);
+    }
   }
   /**
    Guest metrics the pulled text stated.
@@ -459,7 +463,7 @@ async function runOnChosenPort({
     ? 1
     : commandExitCode;
   await teardownOnce();
-  if ((job !== undefined) && (usage !== undefined)) {
+  if ((!quietReport) && (job !== undefined) && (usage !== undefined)) {
     await emitRunReport(
       buildRunReportFromUsage({
         created: chosen.created,

@@ -125,7 +125,7 @@ export async function runOneShotInAMachine({
     ...(args.from !== undefined ? { from: args.from, } : {}),
     ...(args.image !== undefined ? { image: args.image, } : {}),
     ...(args.needs !== undefined ? { needs: args.needs, } : {}),
-    measure: true,
+    ...(args.quietReport === true ? {} : { measure: true, }),
     ...(args.network !== undefined ? { network: args.network, } : {}),
     ...(args.screen !== undefined ? { screen: args.screen, } : {}),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),

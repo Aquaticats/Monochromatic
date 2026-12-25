@@ -35,6 +35,29 @@ export const RUN_COMMIT_MARK_PATH = '/root/.mvm-run-command-start';
 export const RUN_METRICS_MARK_ENV = 'MVM_RUN_METRICS_MARK';
 
 /**
+ Guest path the `run-commit` wrapper writes the checkout-complete mark to.
+ */
+export const RUN_COMMIT_CHECKOUT_MARK_PATH = '/root/.mvm-run-checkout';
+
+/**
+ Environment variable the inner `run-commit` script reads to know where to write
+ the checkout-complete mark.
+ */
+export const RUN_METRICS_CHECKOUT_ENV = 'MVM_RUN_METRICS_CHECKOUT';
+
+/**
+ Processor root the guest measurement reads, overridable for tests of a guest
+ without proc files.
+ */
+export const RUN_METRICS_PROC_ENV = 'MVM_RUN_METRICS_PROC';
+
+/**
+ Control group root the guest measurement reads, overridable for tests of a
+ guest without cgroup files.
+ */
+export const RUN_METRICS_CGROUP_ENV = 'MVM_RUN_METRICS_CGROUP';
+
+/**
  Milliseconds in one second for the guest's sample interval.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
@@ -81,32 +104,37 @@ function posixQuotedWord(word: string,): string {
  ```
  */
 function metricsShellPreamble({
+  checkoutMarkPath,
   markPath,
   metricsPath,
 }: {
+  readonly checkoutMarkPath: string;
   readonly markPath: string;
   readonly metricsPath: string;
 },): readonly string[] {
   return [
     `mvm_metrics_file=${metricsPath}`,
     `mvm_metrics_mark_file=${markPath}`,
+    `mvm_metrics_checkout_file=${checkoutMarkPath}`,
     'mvm_metrics_peak_file="${mvm_metrics_file}.peak"',
+    'mvm_metrics_proc="${MVM_RUN_METRICS_PROC:-/proc}"',
+    'mvm_metrics_cgroup_root="${MVM_RUN_METRICS_CGROUP:-/sys/fs/cgroup}"',
     'mvm_metrics_cgroup_dir=""',
-    'if [ -r /proc/self/cgroup ]; then',
+    'if [ -r "$mvm_metrics_proc/self/cgroup" ]; then',
     '  while IFS=: read -r mvm_cg_h mvm_cg_c mvm_cg_p; do',
-    '    if [ "$mvm_cg_h" = "0" ] && [ -z "$mvm_cg_c" ] && [ -n "$mvm_cg_p" ] && [ -d "/sys/fs/cgroup$mvm_cg_p" ]; then',
-    '      mvm_metrics_cgroup_dir="/sys/fs/cgroup$mvm_cg_p"',
+    '    if [ "$mvm_cg_h" = "0" ] && [ -z "$mvm_cg_c" ] && [ -n "$mvm_cg_p" ] && [ -d "$mvm_metrics_cgroup_root$mvm_cg_p" ]; then',
+    '      mvm_metrics_cgroup_dir="$mvm_metrics_cgroup_root$mvm_cg_p"',
     '    fi',
-    '  done < /proc/self/cgroup',
+    '  done < "$mvm_metrics_proc/self/cgroup"',
     'fi',
     'mvm_metrics_uptime() {',
     '  mvm_up=0.00',
-    '  read -r mvm_up mvm_up_rest < /proc/uptime 2>/dev/null || true',
+    '  read -r mvm_up mvm_up_rest < "$mvm_metrics_proc/uptime" 2>/dev/null || true',
     '  printf \'%s\\n\' "$mvm_up"',
     '}',
     'mvm_metrics_uptime_centi() {',
     '  mvm_up=0.00',
-    '  read -r mvm_up mvm_up_rest < /proc/uptime 2>/dev/null || true',
+    '  read -r mvm_up mvm_up_rest < "$mvm_metrics_proc/uptime" 2>/dev/null || true',
     '  case "$mvm_up" in',
     '    *.*) mvm_up_s=${mvm_up%%.*}; mvm_up_f=${mvm_up#*.};;',
     '    *) mvm_up_s=$mvm_up; mvm_up_f=00;;',
@@ -121,7 +149,7 @@ function metricsShellPreamble({
     '  mvm_cpu_busy=0',
     '  mvm_cpu_total=0',
     '  mvm_cpu_count=0',
-    '  if [ -r /proc/stat ]; then',
+    '  if [ -r "$mvm_metrics_proc/stat" ]; then',
     '    while read -r mvm_cpu_key mvm_cpu_rest; do',
     '      case "$mvm_cpu_key" in',
     '        cpu)',
@@ -131,11 +159,11 @@ function metricsShellPreamble({
     '          ;;',
     '        cpu[0-9]*) mvm_cpu_count=$(( mvm_cpu_count + 1 ));;',
     '      esac',
-    '    done < /proc/stat',
+    '    done < "$mvm_metrics_proc/stat"',
     '  fi',
     '}',
     'mvm_metrics_cpu_usec() {',
-    '  for mvm_cg in "$mvm_metrics_cgroup_dir" "/sys/fs/cgroup" "/sys/fs/cgroup/cpu,cpuacct"; do',
+    '  for mvm_cg in "$mvm_metrics_cgroup_dir" "$mvm_metrics_cgroup_root" "$mvm_metrics_cgroup_root/cpu,cpuacct"; do',
     '    [ -n "$mvm_cg" ] || continue',
     '    if [ -r "$mvm_cg/cpu.stat" ]; then',
     '      while read -r mvm_cg_k mvm_cg_v; do',
@@ -153,7 +181,7 @@ function metricsShellPreamble({
     '  return 1',
     '}',
     'mvm_metrics_mem_current() {',
-    '  for mvm_cg in "$mvm_metrics_cgroup_dir" "/sys/fs/cgroup" "/sys/fs/cgroup/memory"; do',
+    '  for mvm_cg in "$mvm_metrics_cgroup_dir" "$mvm_metrics_cgroup_root" "$mvm_metrics_cgroup_root/memory"; do',
     '    [ -n "$mvm_cg" ] || continue',
     '    for mvm_cg_file in "$mvm_cg/memory.current" "$mvm_cg/memory.usage_in_bytes"; do',
     '      if [ -r "$mvm_cg_file" ]; then',
@@ -168,7 +196,7 @@ function metricsShellPreamble({
     '  printf \'0\\n\'',
     '}',
     'mvm_metrics_mem_peak() {',
-    '  for mvm_cg in "$mvm_metrics_cgroup_dir" "/sys/fs/cgroup" "/sys/fs/cgroup/memory"; do',
+    '  for mvm_cg in "$mvm_metrics_cgroup_dir" "$mvm_metrics_cgroup_root" "$mvm_metrics_cgroup_root/memory"; do',
     '    [ -n "$mvm_cg" ] || continue',
     '    for mvm_cg_file in "$mvm_cg/memory.peak" "$mvm_cg/memory.max_usage_in_bytes"; do',
     '      if [ -r "$mvm_cg_file" ]; then',
@@ -219,7 +247,7 @@ function metricsShellPreamble({
     '            mvm_cpu_total=$(( mvm_cpu_busy + ${4:-0} + ${5:-0} ))',
     '            ;;',
     '        esac',
-    '      done < /proc/stat',
+    '      done < "$mvm_metrics_proc/stat"',
     '    fi',
     '  }',
     '  mvm_s_peak_cpu=0',
@@ -288,6 +316,10 @@ function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     'if [ -r "$mvm_metrics_mark_file" ]; then',
     '  read -r mvm_metrics_mark_uptime < "$mvm_metrics_mark_file" 2>/dev/null || true',
     'fi',
+    'mvm_metrics_checkout_uptime=""',
+    'if [ -r "$mvm_metrics_checkout_file" ]; then',
+    '  read -r mvm_metrics_checkout_uptime < "$mvm_metrics_checkout_file" 2>/dev/null || true',
+    'fi',
     'mvm_metrics_read_cpu',
     'mvm_metrics_busy_end=$mvm_cpu_busy',
     'mvm_metrics_total_end=$mvm_cpu_total',
@@ -309,6 +341,7 @@ function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     '  printf \'version=1\\n\'',
     '  printf \'start_uptime=%s\\n\' "$mvm_metrics_start_uptime"',
     '  printf \'mark_uptime=%s\\n\' "$mvm_metrics_mark_uptime"',
+    '  printf \'checkout_uptime=%s\\n\' "$mvm_metrics_checkout_uptime"',
     '  printf \'end_uptime=%s\\n\' "$mvm_metrics_end_uptime"',
     '  if [ -n "$mvm_metrics_usec_start" ] && [ -n "$mvm_metrics_usec_end" ]; then',
     '    printf \'cpu_usage_usec_start=%s\\n\' "$mvm_metrics_usec_start"',
@@ -321,8 +354,8 @@ function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     '  printf \'proc_cpus=%s\\n\' "$mvm_metrics_cpus"',
     '  printf \'highest_processors_centi=%s\\n\' "$mvm_metrics_peak_cpu"',
     '  printf \'peak_memory_bytes=%s\\n\' "$mvm_metrics_peak_mem"',
-    '} || true',
-    'rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" 2>/dev/null || true',
+    '} > "$mvm_metrics_file" 2>/dev/null || true',
+    'rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" 2>/dev/null || true',
   ];
 }
 
@@ -343,21 +376,26 @@ function metricsShellEpilogue(innerStatus: string,): readonly string[] {
  ```
  */
 export function runCommitGuestScript(script: string, {
+  checkoutMarkPath = RUN_COMMIT_CHECKOUT_MARK_PATH,
   markPath = RUN_COMMIT_MARK_PATH,
   metricsPath = RUN_COMMIT_METRICS_PATH,
 }: {
+  readonly checkoutMarkPath?: string;
   readonly markPath?: string;
   readonly metricsPath?: string;
 } = {},): string {
   return [
     ...metricsShellPreamble({
+      checkoutMarkPath: posixQuotedWord(checkoutMarkPath,),
       markPath: posixQuotedWord(markPath,),
       metricsPath: posixQuotedWord(metricsPath,),
     },),
+    `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(checkoutMarkPath,)}`,
     `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(markPath,)}`,
     `sh -c ${posixQuotedWord(script,)}`,
     'mvm_metrics_status=$?',
     ...metricsShellEpilogue('$mvm_metrics_status',),
+    'exit "$mvm_metrics_status"',
     '',
   ].join('\n',);
 }
@@ -378,6 +416,7 @@ export function runCommitGuestScript(script: string, {
 export function runOneShotGuestScript(commandLine: string,): string {
   return [
     ...metricsShellPreamble({
+      checkoutMarkPath: '"${HOME:-/tmp}/.mvm-run-checkout"',
       markPath: '"${HOME:-/tmp}/.mvm-run-command-start"',
       metricsPath: '"${HOME:-/tmp}/.mvm-run-metrics"',
     },),
@@ -385,6 +424,7 @@ export function runOneShotGuestScript(commandLine: string,): string {
     '  mvm_metrics_status=$1',
     '  trap - EXIT 2>/dev/null || true',
     ...metricsShellEpilogue('$mvm_metrics_status',),
+    '  exit "$mvm_metrics_status"',
     '}',
     'trap \'mvm_metrics_finish $?\' EXIT',
     'mvm_metrics_uptime > "$mvm_metrics_mark_file" 2>/dev/null || true',

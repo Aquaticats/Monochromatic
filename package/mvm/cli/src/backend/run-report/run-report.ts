@@ -208,6 +208,26 @@ export function buildRunSummaryLine({
    Memory peak in gibibytes.
    */
   const peakGiB = usage.peakMemoryBytes / BYTES_PER_GIBIBYTE;
+  /**
+   Longest measured setup part named when setup took longer than command.
+   */
+  const setupParts: readonly (readonly [string, number | undefined])[] = [
+    ['asking, booting and first connection', usage.machineCreateSeconds,],
+    ['checkout', usage.checkoutSeconds,],
+    ['tools', usage.toolsSeconds,],
+  ];
+  /**
+   Part with the largest measured duration, or undefined when setup was not
+   longer than command.
+   */
+  const longestSetupPart = (usage.setupSeconds <= usage.commandSeconds)
+    ? undefined
+    : setupParts.reduce<readonly [string, number]>(
+      (best, part,) => (part[1] !== undefined) && (part[1] > best[1])
+        ? [part[0], part[1],]
+        : best,
+      ['setup', 0,],
+    );
   return `mvm: ran on ${provider}: ${kind}${
     (sizeWords === '') ? '' : `, ${sizeWords}`
   }; setup ${fixed(usage.setupSeconds, SECOND_DECIMALS,)} s, command ${
@@ -218,7 +238,11 @@ export function buildRunSummaryLine({
     fixed(usage.averageProcessors, PROCESSOR_DECIMALS,)
   }${rentedWords}, highest over a minute ${
     fixed(usage.highestProcessors, PROCESSOR_DECIMALS,)
-  }${rentedWords}; peak memory ${fixed(peakGiB, MEMORY_DECIMALS,)} GiB`;
+  }${rentedWords}; peak memory ${fixed(peakGiB, MEMORY_DECIMALS,)} GiB${
+    (longestSetupPart === undefined) ? '' : `; longest setup part: ${longestSetupPart[0]} ${
+      fixed(longestSetupPart[1], SECOND_DECIMALS,)
+    } s`
+  }`;
 }
 
 /**

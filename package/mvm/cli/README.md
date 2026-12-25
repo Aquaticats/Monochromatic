@@ -701,9 +701,8 @@ setup and command time,
 cost at the create's hourly price,
 and average and highest processors used of the rented vCPUs,
 with an optional second line suggesting a larger or smaller size and saying one run is no proof.
-Pass `--no-run-report` to leave both lines off for a caller that parses standard error;
-the record is still saved under mvm's data folder,
-as [what a run record holds](doc/what-a-run-record-holds-and-how-a-backend-reads-it.md) describes.
+Pass `--no-run-report` to leave both lines off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
+the record shape is in [what a run record holds](doc/what-a-run-record-holds-and-how-a-backend-reads-it.md).
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;

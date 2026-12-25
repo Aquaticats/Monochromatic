@@ -46,11 +46,14 @@ package folder and normalized command.
       },
       "usage": {
         "averageProcessors": 2.34,
+        "checkoutSeconds": 12.4,
         "commandSeconds": 31.44,
         "cpuSeconds": 73.6,
         "highestProcessors": 5.25,
+        "machineCreateSeconds": 5.12,
         "peakMemoryBytes": 536870912,
-        "setupSeconds": 5.12
+        "setupSeconds": 320.12,
+        "toolsSeconds": 302.6
       },
       "status": 0
     }

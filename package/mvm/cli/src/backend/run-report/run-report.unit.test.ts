@@ -43,6 +43,7 @@ import {
   normalisedCommand,
   parseGuestMetrics,
   parser,
+  RUN_METRICS_CHECKOUT_ENV,
   runCommitGuestScript,
   runOneShotGuestScript,
   runUsageFromGuestMetrics,
@@ -99,6 +100,7 @@ function syntheticUsage(overrides: Partial<RunUsage> = {},): RunUsage {
   return {
     averageProcessors: 2,
     commandSeconds: 30,
+    machineCreateSeconds: 5,
     cpuSeconds: 60,
     highestProcessors: 3.5,
     peakMemoryBytes: 536_870_912,
@@ -157,6 +159,153 @@ await describe({
             const reading = parseGuestMetrics(metrics,);
             expect(reading,).toBeDefined();
             expect(reading?.endUptimeSeconds,).toBeGreaterThanOrEqual(reading?.startUptimeSeconds ?? 0,);
+          },
+        },),
+        it({
+          name: 'keeps stdout, stderr and status when proc and cgroup files are missing',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-no-proc-',),);
+            /**
+             Folder with neither proc nor cgroup files.
+             */
+            const empty = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-empty-',),);
+            const ran = spawnSync(
+              'sh',
+              ['-c', runOneShotGuestScript('printf out; printf err >&2; exit 9'),],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  MVM_RUN_METRICS_CGROUP: empty.path,
+                  MVM_RUN_METRICS_PROC: empty.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(9,);
+            expect(ran.stdout,).toBe('out',);
+            expect(ran.stderr,).toBe('err',);
+          },
+        },),
+        it({
+          name: 'keeps stdout, stderr and status when the metrics file cannot be written',
+          fn: async () => {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-unwritable-',),);
+            /**
+             Regular file standing where the metrics folder should be.
+             */
+            const blocker = join(
+              folder.path,
+              'blocker',
+            );
+            await writeFile(
+              blocker,
+              '',
+            );
+            const wrapper = runCommitGuestScript(
+              'printf out; printf err >&2; exit 4',
+              {
+                checkoutMarkPath: join(blocker, 'checkout'),
+                markPath: join(blocker, 'mark'),
+                metricsPath: join(blocker, 'metrics'),
+              },
+            );
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: folder.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(4,);
+            expect(ran.stdout,).toBe('out',);
+            expect(ran.stderr,).toBe('err',);
+          },
+        },),
+        it({
+          name: 'leaves the command output and signal in place when the guest dies mid-run',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-killed-',),);
+            const ran = spawnSync(
+              'sh',
+              ['-c', runOneShotGuestScript('printf out; kill -KILL $$'),],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.stdout,).toBe('out',);
+            expect(ran.signal,).toBe('SIGKILL',);
+          },
+        },),
+        it({
+          name: 'records checkout and tools spans when run-commit marks checkout end',
+          fn: async () => {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-checkout-',),);
+            const metricsPath = join(
+              folder.path,
+              'metrics',
+            );
+            const markPath = join(
+              folder.path,
+              'mark',
+            );
+            const checkoutPath = join(
+              folder.path,
+              'checkout',
+            );
+            const wrapper = runCommitGuestScript(
+              [
+                `if [ -n "\${${RUN_METRICS_CHECKOUT_ENV}:-}" ]; then`,
+                '  read -r up _ < /proc/uptime',
+                `  printf '%s\\n' "$up" > "\${${RUN_METRICS_CHECKOUT_ENV}}"`,
+                'fi',
+                'sleep 1',
+                `if [ -n "\${${RUN_METRICS_MARK_ENV}:-}" ]; then`,
+                '  read -r up _ < /proc/uptime',
+                `  printf '%s\\n' "$up" > "\${${RUN_METRICS_MARK_ENV}}"`,
+                'fi',
+                'sleep 1',
+                'exit 0',
+              ].join('\n',),
+              {
+                checkoutMarkPath: checkoutPath,
+                markPath,
+                metricsPath,
+              },
+            );
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: folder.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(0,);
+            const reading = parseGuestMetrics(await readFile(
+              metricsPath,
+              'utf8',
+            ),);
+            expect(reading?.checkoutUptimeSeconds,).toBeDefined();
+            if (reading?.checkoutUptimeSeconds !== undefined && reading.markUptimeSeconds !== undefined) {
+              expect(reading.checkoutUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
+              expect(reading.checkoutUptimeSeconds,).toBeLessThan(reading.markUptimeSeconds,);
+            }
           },
         },),
         it({
@@ -383,6 +532,30 @@ await describe({
             expect(built.record.cost,).toBeUndefined();
             expect(built.record.kind,).toBe('container',);
             expect(built.record.version,).toBe(RUN_RECORD_VERSION,);
+          },
+        },),
+        it({
+          name: 'names the longest setup part when setup took longer than the command',
+          fn: async () => {
+            /**
+             Summary line for a synthetic run whose tools setup was longest.
+             */
+            const line = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 8, },
+                sizeLine: '',
+              },
+              provider: 'gcloud',
+              usage: syntheticUsage({
+                machineCreateSeconds: 20,
+                checkoutSeconds: 10,
+                commandSeconds: 30,
+                setupSeconds: 330,
+                toolsSeconds: 300,
+              },),
+            },);
+            expect(line,).toContain('longest setup part: tools 300.00 s',);
           },
         },),
         it({

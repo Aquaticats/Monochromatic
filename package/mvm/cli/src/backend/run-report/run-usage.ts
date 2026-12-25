@@ -54,6 +54,10 @@ export type GuestMetricsReading = {
    */
   readonly markUptimeSeconds?: number;
   /**
+   Guest uptime when checkout finished, when the guest wrote that mark.
+   */
+  readonly checkoutUptimeSeconds?: number;
+  /**
    Guest uptime when the caller's command ended, in seconds.
    */
   readonly endUptimeSeconds: number;
@@ -108,6 +112,19 @@ export type RunUsage = {
    run when it was shorter.
    */
   readonly highestProcessors: number;
+  /**
+   Seconds the host spent asking for, booting and connecting to the machine.
+   */
+  readonly machineCreateSeconds: number;
+  /**
+   Seconds the guest spent checking out the commit, when it marked that end.
+   */
+  readonly checkoutSeconds?: number;
+  /**
+   Seconds the guest spent preparing its toolchain after checkout, when checkout
+   was marked.
+   */
+  readonly toolsSeconds?: number;
   /**
    Highest memory the guest held, in bytes.
    */
@@ -232,6 +249,13 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | undefine
     name: 'mark_uptime',
   },);
   /**
+   Guest uptime when checkout finished, when the guest recorded that mark.
+   */
+  const checkoutUptimeSeconds = decimalField({
+    map,
+    name: 'checkout_uptime',
+  },);
+  /**
    Usage reported from the control group's own processor count.
    */
   const usecStart = decimalField({
@@ -305,6 +329,7 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | undefine
   return {
     ...(busyStart === undefined ? {} : { busyStart, }),
     ...(busyEnd === undefined ? {} : { busyEnd, }),
+    ...(checkoutUptimeSeconds === undefined ? {} : { checkoutUptimeSeconds, }),
     ...(cpuSeconds === undefined ? {} : { cpuSeconds, }),
     endUptimeSeconds,
     ...(guestCpuCount === undefined ? {} : { guestCpuCount, }),
@@ -356,6 +381,34 @@ export function runUsageFromGuestMetrics({
    Guest uptime the caller's command started at, or the end when no mark came.
    */
   const mark = reading.markUptimeSeconds ?? reading.endUptimeSeconds;
+  /**
+   Guest uptime when checkout finished, when the guest recorded that mark.
+   */
+  const checkoutMark = reading.checkoutUptimeSeconds;
+  /**
+   Seconds the guest spent from script start to checkout end, when marked.
+   */
+  const checkoutSeconds = (checkoutMark === undefined)
+    ? undefined
+    : Math.max(
+      0,
+      Math.min(
+        guestSeconds,
+        checkoutMark - reading.startUptimeSeconds,
+      ),
+    );
+  /**
+   Seconds the guest spent from checkout end to command start, when marked.
+   */
+  const toolsSeconds = (checkoutMark === undefined)
+    ? undefined
+    : Math.max(
+      0,
+      Math.min(
+        guestSeconds,
+        mark - checkoutMark,
+      ),
+    );
   /**
    Guest setup time.
    */
@@ -428,17 +481,23 @@ export function runUsageFromGuestMetrics({
   const sampledHighest = (reading.highestProcessorsCenti ?? 0) / CENTISECONDS_PER_SECOND;
   return {
     averageProcessors,
+    ...(checkoutSeconds === undefined ? {} : { checkoutSeconds, }),
     commandSeconds,
     cpuSeconds,
     highestProcessors: Math.max(
       sampledHighest,
       averageProcessors,
     ),
+    machineCreateSeconds: Math.max(
+      0,
+      machineCreateSeconds,
+    ),
     peakMemoryBytes: Math.max(
       0,
       reading.peakMemoryBytes ?? 0,
     ),
     setupSeconds,
+    ...(toolsSeconds === undefined ? {} : { toolsSeconds, }),
   };
 }
 
