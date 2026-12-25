@@ -7588,3 +7588,25 @@ which did the same for the container tests.
   which it says twice.
 - **Rounds:**
   one.
+
+### A file only root may read comes back from Google, 2026-12-25
+
+- **Asked:**
+  find why `run-commit --pull` said that a file which was there is not,
+  and bring it back.
+- **Time:**
+  120 minutes,
+  a restart of the harness included;
+  471,431 tokens.
+- **Done:**
+  everything that was asked,
+  shown on real machines with equal hashes for small and large files.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it corrected two statements of the issue it was given,
+  with what it had looked at.
+  Two of its attempts on a kept template ended at a disk limit,
+  and it says that this case is not shown.
+- **Rounds:**
+  one.
