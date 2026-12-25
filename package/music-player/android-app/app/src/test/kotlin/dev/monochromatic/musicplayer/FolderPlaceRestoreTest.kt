@@ -129,6 +129,8 @@ class FolderPlaceRestoreTest {
     /** What the key store answers; null stands for a selection that stays locked. */
     private var opens: Boolean = true
 
+    private var toldStayedSealed: Int = 0
+
     /** The folder's place, written at time 10. */
     private val folderPlace: FolderPlace = FolderPlace(null, "Folder.flac", positionSecs = 30.0, writtenAtNanos = 10L)
 
@@ -149,7 +151,13 @@ class FolderPlaceRestoreTest {
             if (opens) SelectionOpen.Opened("$IN_APP\nApp.flac".toByteArray()) else SelectionOpen.Locked
         }
         keeper.awaiting = true
-        FolderPlaceRestore(controller, keeper, walkEnded = { true }, graceMillis = SHORT_GRACE_MILLIS).apply(
+        FolderPlaceRestore(
+            controller,
+            keeper,
+            walkEnded = { true },
+            graceMillis = SHORT_GRACE_MILLIS,
+            tellStayedSealed = { toldStayedSealed += 1 },
+        ).apply(
             FolderPlaceQuestion(
                 folder = FOLDER,
                 read = read,
@@ -187,6 +195,30 @@ class FolderPlaceRestoreTest {
         val outcome: RestoreOutcome = restore(appPlace(writtenAt = 11L), answered(folderPlace))
         assertEquals(emptyList<Pair<String, Boolean>>(), engine.loads)
         assertTrue(outcome.keepStoredSelection)
+    }
+
+    @Test(timeout = 10_000L)
+    fun theLineIsToldOnlyWhenTheSealedPlaceStaysShut() {
+        opens = false
+        restore(appPlace(writtenAt = 11L), answered(folderPlace))
+        assertEquals(1, toldStayedSealed)
+    }
+
+    @Test(timeout = 10_000L)
+    fun aTrackTheFoldersRecordBringsBackWithoutTheKeyIsNotToldAsLost() {
+        opens = false
+        restore(appPlace(writtenAt = 10L), answered(folderPlace))
+        assertEquals(listOf(IN_FOLDER to false), engine.loads)
+        assertEquals(0, toldStayedSealed)
+    }
+
+    @Test(timeout = 10_000L)
+    fun aTrackChosenMeanwhileIsNotFollowedByTheLine() {
+        opens = false
+        val requestsAtStart: Int = controller.requestNumber
+        controller.selectIndex(1)
+        restore(appPlace(writtenAt = 11L), answered(folderPlace), requestsAtStart)
+        assertEquals(0, toldStayedSealed)
     }
 
     @Test(timeout = 10_000L)

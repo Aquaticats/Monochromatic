@@ -1,0 +1,279 @@
+/**
+ The package test kinds check: every package has the tests its kind needs, or an entry that says why; no entry outlives
+ its gap; and some task runs every test file.
+
+ @module
+ */
+
+import { posix, } from 'node:path';
+
+import {
+  EXCUSE_LIST,
+  excuseListOf,
+  type Excuse,
+  type ExcuseList,
+} from './package-test-kinds-excuses.ts';
+import { hasCode, } from './package-test-kinds-needs.ts';
+import {
+  exampleTestFile,
+  isPartOfAnother,
+  MANIFEST_NAMES,
+  needsOf,
+  testExtensionFor,
+  type Finding,
+} from './package-test-kinds-judging.ts';
+import { runTestFiles, } from './package-test-kinds-reach.ts';
+import {
+  repositoryOf,
+  type PackageFolder,
+} from './package-test-kinds-repository.ts';
+import {
+  suppliedTo,
+  type Supplied,
+} from './package-test-kinds-supplied.ts';
+import { packageFolderOf, } from './package-test-kinds-test-files.ts';
+import type { CheckoutTree, } from './package-test-kinds-tree.ts';
+
+export type { Finding, } from './package-test-kinds-judging.ts';
+
+//region Shapes
+/**
+ What the check found.
+ */
+export type CheckResult = {
+  /**
+   How many packages were judged.
+   */
+  readonly packages: number;
+  /**
+   Everything refused.
+   */
+  readonly findings: readonly Finding[];
+};
+
+//endregion Shapes
+
+//region The check
+
+/**
+ Reads the excuse list of a tree, empty when the tree holds none.
+
+ @param tree - the checkout
+
+ @returns the list
+
+ @example
+ ```ts
+ await excusesOf(tree);
+ ```
+ */
+async function excusesOf(tree: CheckoutTree,): Promise<ExcuseList> {
+  if (!tree.paths
+    .includes(EXCUSE_LIST,)) return {
+      excuses: [],
+      problems: [],
+    };
+  return excuseListOf({ text: await tree.textOf(EXCUSE_LIST,), },);
+}
+
+/**
+ Runs the check on a tree.
+
+ @param tree - the checkout
+
+ @returns how many packages were judged and everything refused
+
+ @example
+ ```ts
+ await checkPackageTestKinds({ tree: await checkoutTreeOf({ root }) });
+ ```
+ */
+export async function checkPackageTestKinds({ tree, }: { readonly tree: CheckoutTree; },): Promise<CheckResult> {
+  /**
+   Everything read from the tree.
+   */
+  const repository = await repositoryOf({ tree, },);
+  /**
+   The test files some task runs.
+   */
+  const run = runTestFiles({ repository, },);
+  /**
+   The list of excuses.
+   */
+  const list = await excusesOf(tree,);
+  /**
+   The packages judged: every one but sidecars and fixtures.
+   */
+  const judged = [...repository.packages,].filter(function needsTests([folder,]: readonly [
+    string,
+    PackageFolder,
+  ],): boolean {
+    return !isPartOfAnother({
+      repository,
+      folder,
+    },);
+  },);
+  /**
+   What each judged package's run tests supply.
+   */
+  const supplied = new Map<string, readonly Supplied[]>(judged
+    .map(function supplies([folder, entry,]: readonly [
+      string,
+      PackageFolder,
+    ],): [
+      string,
+      readonly Supplied[],
+    ] {
+      return [
+        folder,
+        suppliedTo({
+          repository,
+          run,
+          entry,
+        },),
+      ];
+    },),);
+  /**
+   Everything refused, and the excuses that excused something.
+   */
+  const findings: Finding[] = [
+    ...repository.unreadable,
+    ...list.problems
+      .map(function inList(problem,): string {
+        return `${EXCUSE_LIST}: ${problem}`;
+      },),
+  ].map(function unreadable(detail,): Finding {
+    return {
+      problem: 'unreadable',
+      detail,
+    };
+  },);
+  /**
+   The excuses that still excuse something.
+   */
+  const used = new Set<Excuse>();
+  /**
+   The excuse of one package for one thing.
+
+   @param folder - the package
+
+   @param kind - the kind
+
+   @param covers - whether an entry's command or file pattern covers what is asked about
+
+   @returns whether an entry excuses it
+
+   @example
+   ```ts
+   excusing({ folder: 'package/a/b', kind: 'own-tests', covers: () => true });
+   ```
+   */
+  function excusing({
+    folder,
+    kind,
+    covers,
+  }: {
+    readonly folder: string;
+    readonly kind: string;
+    readonly covers: (name: string,) => boolean;
+  },): boolean {
+    /**
+     The excuses that cover it.
+     */
+    const found = list.excuses
+      .filter(function isFor(excuse,): boolean {
+        return (excuse.folder === folder) && (excuse.kind === kind)
+          && covers(excuse.name,);
+      },);
+    for (const excuse of found) used.add(excuse,);
+    return found.length > 0;
+  }
+  for (const [folder, entry,] of judged) {
+    if (hasCode(entry,) && (!MANIFEST_NAMES.some(function holds(name,): boolean {
+      return repository.paths
+        .has(`${folder}/${name}`,);
+    },))) findings.push({
+      problem: 'unclear',
+      folder,
+    },);
+    /**
+     What its tests supply, as kind and command.
+     */
+    const has = new Set((supplied.get(folder,) ?? []).map(function keyOf(one,): string {
+      return `${one.kind} ${one.command}`;
+    },),);
+    for (const {
+      kind,
+      command,
+    } of needsOf(entry,)) {
+      if (has.has(`${kind} ${command}`,) || excusing({
+        folder,
+        kind,
+        covers: function isCommand(name,): boolean {
+          return name === command;
+        },
+      },)) continue;
+      findings.push({
+        problem: 'missing',
+        folder,
+        kind,
+        command,
+        example: exampleTestFile({
+          repository,
+          supplied,
+          kind,
+          extension: testExtensionFor({
+            entry,
+            kind,
+            command,
+          },),
+        },),
+      },);
+    }
+  }
+  for (const [folder,] of repository.packages) {
+    /**
+     The package's test files no task runs and no entry covers.
+     */
+    const unrun = [...repository.testFiles
+      .keys(),].filter(function isUnrun(path,): boolean {
+        return (packageFolderOf(path,) === folder) && (!run.has(path,))
+          && (!excusing({
+            folder,
+            kind: 'unrun-test-files',
+            covers: function matches(pattern,): boolean {
+              return posix.matchesGlob(
+                path.slice(folder.length + 1,),
+                pattern,
+              );
+            },
+          },));
+      },);
+    if (unrun.length > 0) findings.push({
+      problem: 'unrun',
+      folder,
+      files: unrun.map(function insidePackage(path,): string {
+        return path.slice(folder.length + 1,);
+      },),
+    },);
+  }
+  return {
+    packages: judged.length,
+    findings: [
+      ...findings,
+      ...list.excuses
+        .filter(function isUnused(excuse,): boolean {
+          return !used.has(excuse,);
+        },)
+        .map(function stale(excuse,): Finding {
+          return {
+            problem: 'stale',
+            folder: excuse.folder,
+            excuse,
+          };
+        },),
+    ],
+  };
+}
+
+//endregion The check

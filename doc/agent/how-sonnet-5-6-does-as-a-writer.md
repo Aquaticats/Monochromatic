@@ -1749,6 +1749,139 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A plan for media keys on three systems, 2026-12-24
+
+- **Asked:**
+  one page to build from,
+  every library read in its source,
+  with small programs on a private bus.
+- **Time:**
+  about 14 minutes,
+  243 tool calls,
+  a history of 256,000 tokens.
+- **Done:**
+  it found a library nobody here knew,
+  counted how often each wakes a paused player,
+  and saw that a second copy of the player would take the first one off the bus.
+- **Report against diff:**
+  it says what it did not run,
+  and marks each choice as its own.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The track menu of Android keeps its song, 2026-12-24
+
+- **Asked:**
+  the menu acts on the song it was opened on,
+  and a look at every other place that keeps a row number.
+- **Time:**
+  about 19 minutes.
+- **Done:**
+  four tests seen failing with the neighbour played,
+  and a mend of a few lines.
+  Seven other places are judged one by one.
+- **Report against diff:**
+  it names the one lookup that walks the list on the main thread.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The kept list of Android never later than today, 2026-12-24
+
+- **Asked:**
+  the first rows as early as on main,
+  the whole list as soon as it is read,
+  measured in turns.
+- **Time:**
+  about 79 minutes.
+- **Done:**
+  the walk shows its rows at once and the kept list takes their place.
+  At 20,000 songs the whole list stands after 2.9 s and not 11.8,
+  the last place after 3.0 and not 12.1,
+  medians of five.
+- **Report against diff:**
+  it says that two of five starts were later with their first row,
+  that 100,000 songs were not measured,
+  and that folders in the media index never use this way.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  three,
+  two of them by handover.
+
+### The last round on the Windows laptop, 2026-12-24
+
+- **Asked:**
+  one commit,
+  every package,
+  and a restart with a folder saved in other upper and lower case.
+- **Time:**
+  about 57 minutes.
+- **Done:**
+  2,235 desktop tests pass.
+  The restart it was asked to try showed a real fault:
+  every song of that folder stood in the list twice.
+- **Report against diff:**
+  it names which commit saw which tests,
+  and that its own setup had failed the first runs.
+- **Found by the session:**
+  the comparison went by path,
+  which it had itself named as open for macOS.
+  The session put the comparison in that the player already had,
+  and asked the Mac once whether it holds there.
+- **Rounds:**
+  one,
+  and a mend by the session.
+
+### The folder pane of Android composes what is seen, 2026-12-24
+
+- **Asked:**
+  no more names composed than stand on the screen,
+  the same picture,
+  and how long the pane stays empty at first.
+- **Time:**
+  about 105 minutes in this run,
+  after 36 in the one before.
+- **Done:**
+  65 names composed and not 100,000,
+  with 90 pictures the same pixel for pixel and a control that differs.
+  Asked for the empty moment,
+  it measured it,
+  and mended it at 10,000 folders.
+- **Report against diff:**
+  it names two slow turns it cannot explain,
+  and a test that fails on main too.
+- **Found by the session:**
+  nothing in its own change.
+  The session mended the test on main.
+- **Rounds:**
+  two,
+  by handover.
+
+### The keyring notices only when they are true, 2026-12-24
+
+- **Asked:**
+  two messages that could show for the wrong folder,
+  read in the code and shown by nothing.
+- **Time:**
+  about 60 minutes.
+- **Done:**
+  both were real and are shown by tests.
+  The window now knows whether the open folder needs the keyring at all,
+  which also takes down the line in Settings and spares a needless prompt.
+- **Report against diff:**
+  it says that one of its tests had waited ten minutes for a write nobody was sure to make,
+  and which commit the whole suite had not seen.
+- **Found by the session:**
+  nothing to send back.
+  The session ran the linter of the package,
+  which the run had left out.
+- **Rounds:**
+  one.
+
 ### The last round on the Mac, 2026-12-24
 
 - **Asked:**
@@ -5129,5 +5262,130 @@ which did the same for the container tests.
   and a `tee` that ended first stopped the removal.
   It also took a guard out again that made no difference.
   It went on past the hour without a word.
+- **Rounds:**
+  None.
+
+### The cleaning of Podman leftovers becomes a program of its own (issue 7277), 2026-12-24
+
+- **Asked:**
+  Move the Podman part out of `cargo-shadow` into a new program `podman-lean`,
+  never copy it,
+  and leave `cargo-shadow` without any of it.
+- **Time:**
+  58 minutes for the last part,
+  879 tool calls in all.
+- **Done:**
+  Ten commits,
+  97 files,
+  two new packages,
+  all 87 tests moved with the code and the guards each named with the test that fails without them.
+- **Report against diff:**
+  They agree.
+  The report lists where the new program behaves differently from the old one,
+  which nobody had asked for and which was the most useful part.
+- **Found by the session:**
+  Nothing to change in the code.
+  Its merge made one test of another package red on `main`:
+  the new file `bounded_calls.rs` was missing in the list of files that start containers.
+  The report had said that this test failed already,
+  for seven other files,
+  and not that an eighth was its own.
+- **What to watch:**
+  A test that is red before the work hides what the work adds.
+  The writer compared "still fails" and not the list of names.
+  A brief for such a case asks for the difference between the two failures.
+- **Rounds:**
+  None.
+
+### A call to a machine at Google takes as long as its command, 2026-12-24
+
+- **Asked:**
+  Find out what a call that does nothing spends 12 to 16 s on,
+  and take away what is ours.
+- **Time:**
+  Two parts,
+  68 minutes for the second,
+  about 700,000 tokens read by its last answers.
+- **Done:**
+  Kept SSH connections with tests against a stand-in guest,
+  and checks on real machines.
+- **Report against diff:**
+  They agree.
+  It names two earlier full runs that failed and says what it changed for them.
+- **Found by the session:**
+  One point after the first report:
+  the kept connection stood in the control group of the call that opened it,
+  so a service that ended would have cut the commands of others.
+  The second part put it into a scope of its own,
+  with a control that is red without it.
+  The session landed it after running one test file alone that had passed its 30 s limit in the full run.
+- **What to watch:**
+  Its transcript had grown to three times the mark at which a fresh agent is cheaper.
+  It raised waits in its own tests for a busy computer,
+  which hides nothing here because they wait for an event;
+  the tests beside them with a fixed limit stayed as they were and failed in the landing.
+- **Rounds:**
+  One.
+
+### A test fails when what it needs is absent (two packages), 2026-12-24
+
+- **Asked:**
+  Tests that returned early without a manager,
+  Podman or a key counted as passed.
+  Make them fail,
+  and let a run say that it knows of the absence.
+- **Time:**
+  25 minutes,
+  378 tool calls.
+- **Done:**
+  Four commits,
+  a small helper with its own test in each of two packages,
+  every case shown in three states:
+  missing,
+  missing and said,
+  present.
+- **Report against diff:**
+  They agree,
+  down to the table of what was seen.
+- **Found by the session:**
+  Two things beside the task that it had named and rightly left alone:
+  the live Hetzner test ended by deleting every server of the account,
+  and three tasks could not start,
+  because Pants asked `scp` for a version it cannot tell.
+  The session repaired both on the same branch.
+  The helper stands twice,
+  which the rules forbid;
+  the brief had not said where it belongs.
+- **What to watch:**
+  Its list "found and not done" was worth as much as the change.
+  Without a place named for shared code it writes it twice.
+- **Rounds:**
+  None.
+
+### One helper for a test without what it needs, and a skipped test is not a passed one, 2026-12-24
+
+- **Asked:**
+  Move a helper that stood twice into the test harness,
+  and take skipped tests off the `[PASS]` line,
+  after finding out who reads that line.
+- **Time:**
+  24 minutes,
+  301 tool calls.
+- **Done:**
+  Two commits,
+  the red test of the second part shown first,
+  seven guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It names the readers of the line in another package,
+  what each will do with the new form,
+  and the one sentence there that is no longer true.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  The question who reads a line,
+  asked in the brief,
+  gave the most useful paragraph of the report:
+  the wrapper's gate counts these lines.
 - **Rounds:**
   None.
