@@ -5,7 +5,10 @@
  */
 
 export { createCallLine, } from './calls-in-line.ts';
-export { AWS_CALL_ATTEMPTS, } from './config.ts';
+export {
+  AWS_CALL_ATTEMPTS,
+  AWS_OWN_PROFILE,
+} from './config.ts';
 export {
   nextFleetTurn,
   offersAfterRefusal,

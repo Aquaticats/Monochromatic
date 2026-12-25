@@ -1301,15 +1301,17 @@ It calls the AWS CLI version 2 (`aws`),
 which keeps the sign-in;
 `MVM_AWS_COMMAND` names another command,
 as a JSON array.
-The sign-in is meant to be an IAM Identity Center profile.
-`MVM_AWS_PROFILE` names it,
-and without it the CLI chooses its default:
+It signs in with the profile `mvm`,
+an IAM Identity Center profile that may rent machines and do nothing else;
+`MVM_AWS_PROFILE` names another.
+The CLI's default profile is never used unasked,
+because a person's own sign-in may hold every right of the account:
 
 ```sh
 # package/mvm/cli/README.md
 aws configure sso --profile mvm
 aws sso login --profile mvm
-MVM_AWS_PROFILE=mvm mvm --backend aws sizes --vcpus 4 --memory 8
+mvm --backend aws sizes --vcpus 4 --memory 8
 ```
 
 When nobody is signed in,

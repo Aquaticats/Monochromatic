@@ -22,6 +22,7 @@ import {
 
 import {
   AWS_CALL_ATTEMPTS,
+  AWS_OWN_PROFILE,
   createCallLine,
   maskAwsText,
   QUOTED_END_CHARACTERS,
@@ -528,20 +529,24 @@ await describe({
       },
     },),
     it({
-      name: 'names the profile of MVM_AWS_PROFILE on every call, and none without it',
+      name: 'names the profile made for mvm on every call, and the one of MVM_AWS_PROFILE when it is set',
       fn: async () => {
         await using made = await awsCase({ regions: { 'eu-west-1': WEST, }, },);
         await made.mvm(['sizes',],);
-        expect((await made.calls()).filter(function profiled(call,) {
+        const own = await made.calls();
+        const other = 'another-sign-in';
+        await made.mvm(['sizes',], { MVM_AWS_PROFILE: other, },);
+        const named = (await made.calls()).slice(own.length,);
+        function profilesOf(calls: typeof own,): readonly string[] {
+          return [...new Set(calls.map(function profileOf(call,) {
+            return call[call.indexOf('--profile',) + 1] ?? '';
+          },),),];
+        }
+        expect(own.every(function profiled(call,) {
           return call.includes('--profile',);
-        },),).toEqual([],);
-        const before = (await made.calls()).length;
-        await made.mvm(['sizes',], { MVM_AWS_PROFILE: 'mvm', },);
-        const named = (await made.calls()).slice(before,);
-        expect(named.every(function profiled(call,) {
-          return call[call.indexOf('--profile',) + 1] === 'mvm';
         },),).toBe(true,);
-        expect(named.length,).toBeGreaterThan(0,);
+        expect(profilesOf(own,),).toEqual([AWS_OWN_PROFILE,],);
+        expect(profilesOf(named,),).toEqual([other,],);
       },
     },),
     it({
@@ -660,15 +665,15 @@ await describe({
     ...[
       {
         env: {},
-        line: 'mvm: nobody is signed in to AWS: type `aws sso login`, or first `aws configure sso` if this computer was never set up for it',
+        line: 'mvm: nobody is signed in to AWS: type `aws sso login --profile mvm`, or first `aws configure sso --profile mvm` if this computer was never set up for it',
         name: 'no sign-in at all',
         signIn: { message: 'An error occurred (NoCredentials): Unable to locate credentials. You can configure credentials by running "aws login".', status: 253, },
       },
       {
-        env: { MVM_AWS_PROFILE: 'mvm', },
-        line: 'mvm: nobody is signed in to AWS: type `aws sso login --profile mvm`, or first `aws configure sso --profile mvm` if this computer was never set up for it',
+        env: { MVM_AWS_PROFILE: 'other', },
+        line: 'mvm: nobody is signed in to AWS: type `aws sso login --profile other`, or first `aws configure sso --profile other` if this computer was never set up for it',
         name: 'a profile nobody signed in with',
-        signIn: { message: 'Error loading SSO Token: Token for mvm does not exist', status: 255, },
+        signIn: { message: 'Error loading SSO Token: Token for other does not exist', status: 255, },
       },
       {
         env: { MVM_AWS_PROFILE: 'mvm', },
@@ -678,13 +683,13 @@ await describe({
       },
       {
         env: {},
-        line: 'mvm: the AWS sign-in has ended: type `aws sso login`',
+        line: 'mvm: the AWS sign-in has ended: type `aws sso login --profile mvm`',
         name: 'a token Amazon calls expired',
         signIn: { message: 'An error occurred (RequestExpired) when calling the DescribeRegions operation (reached max retries: 0): Request has expired.', status: 254, },
       },
       {
         env: { MVM_AWS_PROFILE: `AdministratorAccess-${ACCOUNT}`, },
-        line: 'mvm: no AWS profile of the asked name is set up: type `aws configure sso --profile "$MVM_AWS_PROFILE"` (mvm reads the name from MVM_AWS_PROFILE)',
+        line: 'mvm: no AWS profile of the asked name is set up: type `aws configure sso --profile "$MVM_AWS_PROFILE"` (mvm uses mvm unless MVM_AWS_PROFILE names another)',
         name: 'a profile that is not set up, whose name holds an account number',
         signIn: { message: `The config profile (AdministratorAccess-${ACCOUNT}) could not be found`, status: 255, },
       },
