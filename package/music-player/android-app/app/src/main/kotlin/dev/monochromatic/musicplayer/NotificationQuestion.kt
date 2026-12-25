@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
@@ -58,10 +60,10 @@ private val REASON_MAXIMUM_WIDTH = 360.dp
 private val SHORT_WINDOW_HEIGHT = 480.dp
 
 /**
- * Share of a short window's width beside the system's dialog: the dialog's edge was measured at 22 percent of the
- * width on a phone on its side at twice the text size (Android 17 emulator, 2026-12-24).
+ * Share of a short window's width free beside the system's dialog: on a phone on its side at twice the text size
+ * the camera's inset took 152 px and the dialog began at 540 px of 2424 (Android 17 emulator, 2026-12-24).
  */
-private const val REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW: Float = 0.21f
+private const val REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW: Float = 0.15f
 
 /** Preferences file of the one remembered fact below. */
 private const val QUESTION_PREFS: String = "notification-question"
@@ -144,8 +146,15 @@ internal fun BoxScope.notificationReasonOverlay() {
     }
     /** The window's size, which says where the dialog leaves room. */
     val window: DpSize = LocalWindowInfo.current.containerDpSize
+    /** Whether only the strip beside the dialog is free. */
+    val short: Boolean = window.height < SHORT_WINDOW_HEIGHT
+    /**
+     * Type size. In a short window it does not follow the text size: the strip beside the dialog holds the
+     * sentence's longest word at this size, and at twice this size it would break inside words and be covered.
+     */
+    val typeSize: TextUnit = if (short) with(LocalDensity.current) { REASON_TEXT_SP.dp.toSp() } else REASON_TEXT_SP.sp
     /** Widest the message may be. */
-    val maximumWidth: Dp = if (window.height < SHORT_WINDOW_HEIGHT) {
+    val maximumWidth: Dp = if (short) {
         minOf(REASON_MAXIMUM_WIDTH, window.width * REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW)
     } else {
         REASON_MAXIMUM_WIDTH
@@ -159,17 +168,17 @@ internal fun BoxScope.notificationReasonOverlay() {
         modifier = Modifier
             .align(Alignment.BottomStart)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(8.dp)
+            .padding(4.dp)
             .widthIn(max = maximumWidth),
     ) {
         Text(
             text = NOTIFICATIONS_REASON_SENTENCE,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = REASON_TEXT_SP.sp,
+                fontSize = typeSize,
                 fontWeight = FontWeight.Bold,
             ),
             modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .padding(horizontal = 8.dp, vertical = 12.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
