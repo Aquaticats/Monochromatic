@@ -44,7 +44,7 @@ const MESSAGES = 4;
  Measured 2026-12-25 on a rented machine of 4 processors (Node 26.15.1), four runs of five turns each:
  6.01 to 7.82.
  */
-const MOST_TIMES_A_MODULE_THAT_DOES_NOTHING = 12.0;
+const MOST_TIMES_A_MODULE_THAT_DOES_NOTHING = 12;
 
 await describe({
   name: 'how fast the cost-dismissal dsh plugin loads and folds',

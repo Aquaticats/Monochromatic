@@ -29,7 +29,7 @@ const BUILT_PLUGIN_URL = new URL('../dist/final/node/index.mjs', import.meta.url
  Measured 2026-12-25 on a rented machine of 4 processors (Node 26.15.1), four runs of five turns each:
  1.61 to 1.77.
  */
-const MOST_TIMES_AN_EMPTY_PLUGIN = 3.0;
+const MOST_TIMES_AN_EMPTY_PLUGIN = 3;
 
 await describe({
   name: 'how fast the qwen-token-plan-individual dsh plugin loads',

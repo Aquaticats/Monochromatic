@@ -30,7 +30,7 @@ const BUILT_PLUGIN_URL = new URL('../dist/final/node/index.mjs', import.meta.url
  10.82 to 15.22. Its start loads the external Pi AI, DSH agent, session store, system prompt, tools, Schemastery
  and Typebox modules, which its siblings' starts do not load.
  */
-const MOST_TIMES_AN_EMPTY_PLUGIN = 23.0;
+const MOST_TIMES_AN_EMPTY_PLUGIN = 23;
 
 await describe({
   name: 'how fast the advisor dsh plugin loads',
