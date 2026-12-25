@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T05:58-05:00.
+as of 2026-12-25T07:02-05:00.
 
 With a writer:
 
@@ -58,18 +58,12 @@ With a writer:
 - `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
   those two entries,
   and the last shell steps over the limit.
-- the fifth bundle,
-  on `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
-  the container tests of the list of tasks that no workflow runs,
-  every night,
-  and the sandbox setup that reads the checkout's own install and not the whole package store,
-  with the counts of what a start of `launcher` and of `pnpm-shadow` reads.
 - the sixth bundle,
   on `feat/monorepo-task-core-exec-the-nightly-container-tests-count-as-run`:
   the check that every test task is run by a job or listed with a reason,
   fitted to the nightly job.
-- `fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile`:
-  `wg-quicker` cannot add its peers on Ubuntu 26.04,
+  In it is `fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile`:
+  `wg-quicker` could not add its peers on Ubuntu 26.04,
   which its lifecycle test showed on its first run in CI.
 - `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
   four container tests of the scanner build on an image that only one computer has.
@@ -78,15 +72,25 @@ With a writer:
   and took 126 to 138 ms where its bundle took 46 and an empty Node 25
   (measured in turns on 2026-12-25).
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
-  a crate release takes the tested commit and not whatever `main` holds,
-  so nothing on `main` waits for a release and no release is refused because `main` moved
-  ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
-  A review found that an alpha of a library would never have reached `main`;
-  the writer mends that and four smaller things.
-  It lands only while no release is running,
-  because one on its way would be stranded.
+- `test/fy-cli-counts-the-disk-work-of-a-call`,
+  `test/backup-path-cli-counts-the-disk-work-of-a-backup` and
+  `test/fs-id-cli-counts-the-disk-work-of-a-question`,
+  then the same for `terminal-exec/cli`,
+  `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
+- `ci/multi-apt-asks-only-ubuntus-own-lists`:
+  `apt-get update` asks other vendors' package lists too,
+  and one of them answered 403 from 2026-12-12 to 2026-12-16.
+- `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`.
 
+A crate release publishes the commit it names,
+whatever `main` does meanwhile,
+since 2026-12-25T06:21-05:00
+([how, and the rescue](../decision/releases-run-in-ci.md)).
+The first real one,
+an alpha of `before-enter`,
+went through whole.
+An alpha goes to GitHub alone,
+so an upload to crates.io from a release branch has not been seen yet.
 
 Both this computer and GitHub are full
 (load 96 on 30 threads and all 20 machines running with 12 jobs waiting,
@@ -126,9 +130,18 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   and the tests or the lint of `mvm/cli`,
   `core-exec` and `music-player/design`,
   each with a mend on `main` or on a branch.
-- **A lock file written on a rented machine is asked neither for the age nor for the publisher of a crate**,
-  because `mvm run-commit` starts the plain `cargo`.
-  With the session of the Git wrapper.
+- **A lock file can be written without anyone asking for the age or the publisher of a crate**,
+  in two places.
+  On a rented machine `mvm run-commit` starts the plain `cargo`.
+  On this computer an agent's shell finds `/usr/bin/cargo` before our shadow of it,
+  and `cargo metadata --offline` writes a missing or stale lock file
+  with the newest version the local index holds:
+  so three lock files took crates that were hours old on 2026-12-25.
+  The lock check on GitHub finds them,
+  but only after the push.
+  With the session of the Git wrapper:
+  the shadow comes first,
+  and judges every command that changes a lock file.
 - **The account's hourly limit of GitHub calls was used up from about 04:40 to 04:49** on 2026-12-25,
   mostly by one script that read 3,300 logs.
   One program asks for all sessions since.
@@ -142,6 +155,17 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   19 and 14 minutes on GitHub;
   a replay of an earlier run puts the end at about 35.
   No run of `main` has shown it yet.
+
+- **The Android job fails on `main`**,
+  because a program it starts imports a workspace package and the job installs none.
+  The mend lands as a commit of its own.
+- **The package store of this computer holds 92,402 entries of checkouts that are gone**,
+  of 100,778
+  ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
+  No build step reads them since 2026-12-25T06:59-05:00.
+  They are not removed yet:
+  each new worktree writes its own again,
+  so the growth ends first.
 
 ## Packages that CI does not test
 
@@ -265,8 +289,9 @@ so each gap is confirmed before a test is written.
   [the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
   All other Rust is read every night in two parts since 2026-12-24T22:06-05:00
   (until then none was).
-  In that trial 5,873 files were read without an error and 15 with one.
-  The nightly run has not shown it yet.
+  The first night (run 51772185611,
+  2026-12-25T05:41-05:00) read 6,065 files without an error and 15 with one;
+  the longer part took 58.5 of its 90 minutes.
 
 ## Workflows that break the repository's own rules
 

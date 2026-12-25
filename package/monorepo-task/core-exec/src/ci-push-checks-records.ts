@@ -19,6 +19,7 @@ import {
   countLeftOut,
   finishedRunsOf,
   type ReadNote,
+  type RecordingEvent,
 } from './ci-push-checks-records-run-list.ts';
 import {
   NOTHING_FOUND,
@@ -178,6 +179,9 @@ export type RecordTable = {
  @param deepenHistoryTo - deepens the checkout's history to the moment it is given, and answers the line the run's log
  carries for it
 
+ @param event - the event whose runs wrote the records read: a push for every check, the daily run for the checks that
+ run at night
+
  @returns each check's state, with one line saying how much was read
 
  @example
@@ -196,6 +200,7 @@ export async function readRecordsOf({
   deepenHistoryTo,
   runsLimit = RUNS_READ_LIMIT,
   attempts = READ_ATTEMPTS,
+  event = 'push',
 }: {
   readonly runner: ProgramRunner;
   readonly repository: string;
@@ -207,6 +212,7 @@ export async function readRecordsOf({
   readonly deepenHistoryTo?: (moment: Date,) => Promise<string>;
   readonly runsLimit?: number;
   readonly attempts?: number;
+  readonly event?: RecordingEvent;
 },): Promise<RecordTable> {
   /**
    What is known so far, by check id, from a record step that passed at the run's own head.
@@ -249,6 +255,7 @@ export async function readRecordsOf({
     workflowFile,
     attempts,
     note,
+    event,
   },);
   /**
    The most runs that can hold a record whose jobs this read may ask for.
@@ -459,6 +466,7 @@ export async function readRecordsOf({
       since: reading.reached
         .value,
       note,
+      event,
     },);
   }
   return tableOf({

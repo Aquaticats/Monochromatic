@@ -14,9 +14,7 @@ import { diskWeightArguments, } from '@monochromatic-dev/container-limit-core/ts
 import { isRecord, } from '../gcloud/record-fields.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
-import {
-  floorsInEffect,
-} from '../size-request.ts';
+import { containerAllocation, } from '../size-request.ts';
 import {
   PODMAN_IDLE_COMMAND,
   podmanContainerName,
@@ -85,12 +83,12 @@ export function listedNames({
 
  @param vcpus - processors the caller wrote, when any
 
- @returns the two numbers Podman is given: each one the caller wrote, and one
- processor and one gibibyte for a number left out
+ @returns the two numbers Podman is given: each one the caller wrote, and
+ {@link DEFAULT_CONTAINER_ALLOCATION}'s number for one left out or both
 
  @example
  ```ts
- podmanAllocation({ vcpus: 2 }); // { memoryMiB: 1_024, processors: 2 }
+ podmanAllocation({ vcpus: 2 }); // { memoryMiB: 8_192, processors: 2 }
  ```
  */
 export function podmanAllocation({
@@ -104,25 +102,18 @@ export function podmanAllocation({
   readonly processors: number;
 } {
   /**
-   Floors in effect for this request.
+   The numbers this container is made with.
    */
-  const floors = floorsInEffect({
-    named: (vcpus === undefined) && (memoryGiB === undefined),
-    request: {
-      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-      ...((vcpus === undefined) ? {} : { vcpus, }),
-    },
+  const allocation = containerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
   },);
   return {
     memoryMiB: Math.max(
       MINIMUM_PODMAN_MEMORY_MIB,
-      Math.round((floors.request
-        .memoryGiB
-        ?? 1) * MEBIBYTES_PER_GIBIBYTE),
+      Math.round(allocation.memoryGiB * MEBIBYTES_PER_GIBIBYTE),
     ),
-    processors: floors.request
-      .vcpus
-      ?? 1,
+    processors: allocation.vcpus,
   };
 }
 
