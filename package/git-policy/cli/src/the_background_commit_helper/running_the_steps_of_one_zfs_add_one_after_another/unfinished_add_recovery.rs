@@ -387,7 +387,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             || [direct_add_destination, direct_removal_destination]
                 .into_iter()
                 .flatten()
-                .any(|destination| names_the_same_slot(destination, slot_path))
+                .any(|destination| return names_the_same_slot(destination, slot_path))
         {
             continue;
         }
