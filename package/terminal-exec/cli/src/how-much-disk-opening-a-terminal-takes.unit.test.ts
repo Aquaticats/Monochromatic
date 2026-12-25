@@ -13,7 +13,7 @@
  `XDG_DATA_DIRS`, so those lookups fail, each once, because the resolution order asks every path its specification
  names.
  The shared logger's file sink is off in the counted start,
- as the launcher's disk test turns it off:
+ as the environment launcher's disk test turns it off:
  its probe, retention sweep and log record belong to logger-core, not to resolving and starting a terminal.
 
  Linux and `strace` only.
