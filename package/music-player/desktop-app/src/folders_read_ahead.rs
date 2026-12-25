@@ -17,6 +17,20 @@
 //!     as for measuring,
 //!     with the rules for rates that jump (`ReaderCount::for_rates_that_jump` in `measure/how_many_readers.rs`):
 //!     a hard disk that gets slower when it jumps is left at one.
+//!     A fixed count would not do:
+//!     over an imitated hard disk that serves its queue nearest first (2026-12-25,
+//!     ten walks each),
+//!     a tree of 400 folders took 18 s with 1,
+//!     8 or 32 folders at once,
+//!     but its first songs came after 0.16,
+//!     0.8 and 2.4 s,
+//!     and the longest wait of a song read meanwhile was 115,
+//!     620 and 990 ms.
+//!     The search stayed at one there.
+//!     It stayed at one over an imitated share 90 ms away too,
+//!     where its trials of two at once measured no faster than one,
+//!     though 32 at once read 100 folders in 4 s and one in 47 s:
+//!     an open fault.
 
 /// Import the count of what is open on the drive,
 /// from this crate's `files_on_the_drive.rs`.
