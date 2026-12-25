@@ -5547,3 +5547,33 @@ which did the same for the container tests.
   the finding and the sweep would have been two.
 - **Rounds:**
   None.
+
+### The containers of the early program build get limits, 2026-12-24
+
+- **Asked:**
+  First give two containers limits,
+  which a check on `main` was red for,
+  then test a build ended for memory and compare the time with and without limits.
+- **Time:**
+  68 and 57 minutes,
+  378 tool calls,
+  as two tasks one after the other in one agent.
+- **Done:**
+  Nine commits;
+  a third container without limits found and bounded.
+- **Report against diff:**
+  They agree.
+  It says that no build was compared often enough to promise a time.
+- **Found by the session:**
+  The message for a build that was killed named the memory bound as the only cause.
+  A computer short of memory kills in the same way,
+  so the session made it name both.
+- **What to watch:**
+  The brief asked for status 137.
+  It made a real build run out of memory and found that the usual status is 101,
+  because the kernel kills the compiler and cargo lives on:
+  a test of 137 alone would have been green and useless.
+  It also raised the processors from 8 to 16 where the brief asked for a report,
+  and said so in its first sentence.
+- **Rounds:**
+  None.
