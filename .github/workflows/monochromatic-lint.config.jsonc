@@ -2,8 +2,8 @@
 // Shell rules for the run steps of the GitHub Actions workflows.
 //
 // This file governs only the YAML in this directory: the nearest configuration wins, so the root
-// configuration does not apply here, and the repository-pinned monochromatic-lint, which does not
-// read YAML, never loads it. A binary that knows the shell rules checks every step's script.
+// configuration does not apply here. The repository-pinned monochromatic-lint reads these YAML files
+// and checks every step's script against these rules.
 // Each ratchet block below holds one file at the worst step it has today: lower its numbers as the
 // scripts move into TypeScript, and delete the block once the file passes the default budgets
 // (2 lines and no banned construct). Raising a number needs the repository owner's approval.
