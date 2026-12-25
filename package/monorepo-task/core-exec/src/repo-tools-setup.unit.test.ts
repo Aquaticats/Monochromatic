@@ -15,8 +15,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { createHash, } from 'node:crypto';
 import {
+  mkdir,
   readdir,
   readFile,
+  readlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -528,6 +530,82 @@ function expectNoSecret(run: StepRun,): void {
 
 //endregion Fixtures: a lock, release archives and the answers that serve them
 
+/**
+ Version the fake `electron` package's program prints once its download script ran.
+ */
+const ELECTRON_VERSION = '45.8.2';
+
+/**
+ Where the workspace member that depends on `electron` sees the package, inside the checkout.
+ */
+const ELECTRON_PACKAGE_FOLDER = 'package/electron-infra/core/node_modules/electron';
+
+/**
+ Writes a stand-in for the `electron` package the workspace's install holds: `install.js` leaves a marker beside itself,
+ as the real one leaves `dist`, and `cli.js` prints its version only when that marker is there.
+
+ @param fixture - Runner whose checkout gets the package
+
+ @param downloadStatus - Status the download script ends with
+
+ @returns The package's command-line file
+
+ @example
+ ```ts
+ const program = await writeElectronPackage({ fixture, downloadStatus: 0, },);
+ ```
+ */
+async function writeElectronPackage(
+  {
+    fixture,
+    downloadStatus,
+  }: {
+    readonly fixture: StepFixture;
+    readonly downloadStatus: number;
+  },
+): Promise<string> {
+  /**
+   The package's folder in the checkout.
+   */
+  const folder = join(
+    fixture.checkout,
+    ELECTRON_PACKAGE_FOLDER,
+  );
+  /**
+   The file a command line runs.
+   */
+  const program = join(
+    folder,
+    'cli.js',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  await Promise.all([
+    writeFile(
+      join(
+        folder,
+        'package.json',
+      ),
+      JSON.stringify({ type: 'commonjs', },),
+    ),
+    writeFile(
+      join(
+        folder,
+        'install.js',
+      ),
+      `require('node:fs').writeFileSync(require('node:path').join(__dirname, 'downloaded'), '');\nprocess.exit(${String(downloadStatus,)});\n`,
+    ),
+    writeFile(
+      program,
+      `#!${process.execPath}\nconst there = require('node:fs').existsSync(require('node:path').join(__dirname, 'downloaded'));\nconsole.log(there ? 'v${ELECTRON_VERSION}' : 'no program');\nprocess.exit(there ? 0 : 1);\n`,
+      { mode: 0o755, },
+    ),
+  ],);
+  return program;
+}
+
 await describe({
   name: 'repo-tools-setup step',
   children: [
@@ -672,7 +750,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, nextest, caddy, pagefind, agent-browser, uv, zig, zizmor, age, sops, bun, dprint.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -1452,6 +1530,116 @@ await describe({
     },),
 
     //endregion The npm route
+
+    //region A program the workspace's install holds
+
+    it({
+      name: 'downloads the program of the workspace electron package, links its command-line file and puts it on PATH',
+      fn: async function installsElectron() {
+        await using fixture = await createStepFixture();
+        const program = await writeElectronPackage({ fixture, downloadStatus: 0, },);
+        const run = await runSetup({ fixture, tools: 'electron', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        // The line comes from the linked program, which prints it only after the download script ran.
+        expect(run.stdout,).toBe(`v${ELECTRON_VERSION}\n`,);
+        /**
+         The entry on `PATH`.
+         */
+        const linked = join(
+          fixture.runnerTemp,
+          'repo-tools-bin',
+          'electron',
+        );
+        expect(await readlink(linked,),).toBe(program,);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'names the step that installs the workspace when its electron package is not there',
+      fn: async function electronNotInstalled() {
+        await using fixture = await createStepFixture();
+        const run = await runSetup({ fixture, tools: 'electron', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain(ELECTRON_PACKAGE_FOLDER,);
+        expect(run.stderr,).toContain('./.github/actions/pants-setup',);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+    it({
+      name: 'ends with the status of a failing electron download and writes no PATH entry',
+      fn: async function electronDownloadFails() {
+        await using fixture = await createStepFixture();
+        await writeElectronPackage({ fixture, downloadStatus: 3, },);
+        const run = await runSetup({ fixture, tools: 'electron', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(3,);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+
+    //endregion A program the workspace's install holds
+
+    it({
+      name: 'tells cargo-binstall where the release archive of slint-viewer is, at the locked version',
+      fn: async function installsSlintViewer() {
+        await using fixture = await createStepFixture();
+        /**
+         The installer's archive.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'cargo-binstall.tgz',
+          top: '',
+          members: { 'cargo-binstall': binstallSource(), },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              'cargo-binstall': {
+                version: BINSTALL_VERSION,
+                artifacts: { 'linux-x64': { url: BINSTALL_ARCHIVE_URL, sha256: archive.sha256, }, },
+              },
+              'cargo:slint-viewer': {
+                version: CRATE_VERSION,
+                bins: ['slint-viewer',],
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({
+          fixture,
+          tools: 'slint-viewer',
+          platform: 'Linux-X64',
+          extra: { FAKE_BINSTALL_PROGRAM: 'slint-viewer', },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(await binstallCalls(fixture,),).toEqual([
+          {
+            args: [
+              '--no-confirm',
+              '--disable-strategies',
+              'compile,quick-install',
+              '--version',
+              CRATE_VERSION,
+              '--root',
+              join(fixture.runnerTemp, 'repo-tools-cargo',),
+              '--pkg-url',
+              '{ repo }/releases/download/v{ version }/slint-viewer-linux.tar.gz',
+              '--pkg-fmt',
+              'tgz',
+              '--bin-dir',
+              'slint-viewer/{ bin }{ binary-ext }',
+              'slint-viewer',
+            ],
+            tokenPresent: true,
+          },
+        ],);
+        expectNoSecret(run,);
+      },
+    },),
 
     it({
       name: 'installs nextest with the locked cargo-binstall, at the version the lock records, and puts its cabinet on PATH',
