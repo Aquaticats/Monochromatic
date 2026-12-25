@@ -4,19 +4,6 @@
 //! waited for
 //! and ended.
 
-/// The record of a test's folders,
-/// from the file beside this one.
-/// What:
-///     `crate::` starts a path at this crate's own top,
-///     as a path from the project's root does.
-/// Why:
-///     A program is started into those folders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TestFolder } from './folders_a_test_gets.ts';
-/// ```
-use crate::folders_a_test_gets::TestFolder;
 /// What a failed test keeps,
 /// from the file beside this one.
 /// What:
@@ -43,6 +30,19 @@ use crate::evidence_of_a_failed_test::keep_the_logs;
 /// import { takeAPicture } from './evidence_of_a_failed_test.ts';
 /// ```
 use crate::evidence_of_a_failed_test::take_a_picture;
+/// The record of a test's folders,
+/// from the file beside this one.
+/// What:
+///     `crate::` starts a path at this crate's own top,
+///     as a path from the project's root does.
+/// Why:
+///     A program is started into those folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TestFolder } from './folders_a_test_gets.ts';
+/// ```
+use crate::folders_a_test_gets::TestFolder;
 /// The type of a value in the environment.
 /// What:
 ///     `OsStr` is text as the operating system holds it,

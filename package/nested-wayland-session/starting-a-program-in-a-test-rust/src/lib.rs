@@ -41,6 +41,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+/// What a failed test leaves for a person.
+mod evidence_of_a_failed_test;
 /// What:
 ///     `mod folders_a_test_gets;` makes the file of that name part of the crate.
 ///     Without `pub` before it,
@@ -53,13 +55,22 @@
 /// import * as foldersATestGets from './folders_a_test_gets.ts';
 /// ```
 mod folders_a_test_gets;
-/// What a failed test leaves for a person.
-mod evidence_of_a_failed_test;
 /// The lines of a log that report a failure.
 mod lines_reporting_a_failure;
 /// The program in its compositor.
 mod program_in_a_headless_compositor;
 
+/// Hand the picture of a failed test to a test that starts its compositor itself.
+/// What:
+///     `PictureWhenItsTestFails` is a value that asks a compositor for a picture when the test holding it fails.
+/// Why:
+///     The boundary tests of two packages drive their compositor's socket themselves and have no `Session`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PictureWhenItsTestFails } from './evidence_of_a_failed_test.ts';
+/// ```
+pub use evidence_of_a_failed_test::PictureWhenItsTestFails;
 /// Hand the folders of one test to the test.
 /// What:
 ///     `pub use` imports a name and offers it to whoever uses this crate.
@@ -72,17 +83,6 @@ mod program_in_a_headless_compositor;
 /// export { TestFolder } from './folders_a_test_gets.ts';
 /// ```
 pub use folders_a_test_gets::TestFolder;
-/// Hand the picture of a failed test to a test that starts its compositor itself.
-/// What:
-///     `PictureWhenItsTestFails` is a value that asks a compositor for a picture when the test holding it fails.
-/// Why:
-///     The boundary tests of two packages drive their compositor's socket themselves and have no `Session`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { PictureWhenItsTestFails } from './evidence_of_a_failed_test.ts';
-/// ```
-pub use evidence_of_a_failed_test::PictureWhenItsTestFails;
 /// Hand the check of a log to the test.
 /// What:
 ///     `lines_reporting_a_failure` picks the lines of a program's log that report a failure.

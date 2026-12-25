@@ -9,30 +9,6 @@
 //! CI uploads what a red window test left there
 //! (`package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-window.ts`).
 
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns,
-///     as `str` is to `String`.
-/// Why:
-///     The test's folder is only read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `const folder: string`.
-/// ```
-use std::path::Path;
-/// An owned path.
-/// What:
-///     `PathBuf` is a path this value owns and may extend,
-///     the sibling of the borrowed `Path`.
-/// Why:
-///     The folder of the evidence is built here and handed back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `let evidence: string`.
-/// ```
-use std::path::PathBuf;
 /// Read a stream line by line.
 /// What:
 ///     `BufRead` is the trait that gives a buffered stream `read_line`.
@@ -80,6 +56,30 @@ use std::io::Write;
 /// import { createConnection } from 'node:net';
 /// ```
 use std::os::unix::net::UnixStream;
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns,
+///     as `str` is to `String`.
+/// Why:
+///     The test's folder is only read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `const folder: string`.
+/// ```
+use std::path::Path;
+/// An owned path.
+/// What:
+///     `PathBuf` is a path this value owns and may extend,
+///     the sibling of the borrowed `Path`.
+/// Why:
+///     The folder of the evidence is built here and handed back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `let evidence: string`.
+/// ```
+use std::path::PathBuf;
 /// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit in the type.

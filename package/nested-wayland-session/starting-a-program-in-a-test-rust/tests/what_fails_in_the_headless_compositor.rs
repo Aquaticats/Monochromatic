@@ -375,11 +375,19 @@ fn a_failed_test_keeps_the_logs_and_a_picture_of_the_window() {
     // ```
     let evidence: std::path::PathBuf = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../target/window-test-evidence/from-the-tests")
-        .join(folder.path.file_name().expect("the test's folder has a name"));
+        .join(
+            folder
+                .path
+                .file_name()
+                .expect("the test's folder has a name"),
+        );
     // `std::fs::read_to_string` reads a whole file as text.
-    let program_log: String = std::fs::read_to_string(evidence.join("program.log"))
-        .expect("the program's log was kept");
-    assert!(program_log.contains("started"), "the program's log: {program_log}");
+    let program_log: String =
+        std::fs::read_to_string(evidence.join("program.log")).expect("the program's log was kept");
+    assert!(
+        program_log.contains("started"),
+        "the program's log: {program_log}"
+    );
     assert!(
         evidence.join("compositor.log").is_file(),
         "the compositor's log was kept"
