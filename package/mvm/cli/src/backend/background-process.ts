@@ -28,6 +28,47 @@ const MESSAGE_TOKEN_BYTES = 8;
 
 //endregion Constants
 
+//region This program's own workers
+
+/**
+ Whether this program answers the hidden words its background workers start with.
+ */
+const program = { runsItsOwnWorkers: false, };
+
+/**
+ Declares that this program answers the hidden words a background worker starts
+ with, as the `mvm` command does before it reads its own arguments.
+
+ @example
+ ```ts
+ declareThatThisProgramRunsItsOwnWorkers();
+ ```
+ */
+export function declareThatThisProgramRunsItsOwnWorkers(): void {
+  program.runsItsOwnWorkers = true;
+}
+
+/**
+ The script a background worker of this program is started with, or nothing for a
+ program that has not declared that it answers a worker's hidden words. Such a
+ program (a server or a test's helper that uses mvm's code) would run its own work
+ a second time beside itself instead of the worker's.
+
+ @returns path of the running script, or empty text when no worker may be started
+
+ @example
+ ```ts
+ const entry = scriptOfThisProgramsWorkers();
+ if (entry === '')
+   return;
+ ```
+ */
+export function scriptOfThisProgramsWorkers(): string {
+  return program.runsItsOwnWorkers ? (process.argv[1] ?? '') : '';
+}
+
+//endregion This program's own workers
+
 //region Background process
 
 /**
