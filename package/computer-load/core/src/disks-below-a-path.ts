@@ -433,7 +433,7 @@ async function devicesOfMount({
 
  @param device - device name to start from
 
- @param followed - devices on the way down to it, which end a walk that would go round
+ @param followed - devices on the way down to it, which this walk adds and removes, so a walk that would go round ends
 
  @param sources - probe sources
 
@@ -450,11 +450,20 @@ async function disksUnder({
   sources,
 }: {
   readonly device: string;
-  readonly followed: ReadonlySet<string>;
+  readonly followed: Set<string>;
   readonly sources: LocalResourceSources;
 },): Promise<readonly string[]> {
   if (followed.has(device,))
     return [];
+  followed.add(device,);
+  /**
+   Forgets this device on the way out, whether the walk returns or throws.
+   */
+  using _forgottenDevice = {
+    [Symbol.dispose](): void {
+      followed.delete(device,);
+    },
+  };
   /**
    Devices a mapped device lies on.
    */
@@ -464,23 +473,24 @@ async function disksUnder({
   },);
   if (below.length > 0) {
     /**
-     The way down, with this device on it.
-     */
-    const way = new Set([
-      ...followed,
-      device,
-    ],);
-    /**
      Disks under each of the devices below.
      */
-    const found = await Promise.all(below.map(async function under(next,) {
-      return await disksUnder({
+    const found: string[] = [];
+    for (const next of below) {
+      // Siblings share one ancestor set, so they run one after another.
+      /* oxlint-disable eslint/no-await-in-loop -- one shared ancestor set serves every branch */
+      /**
+       Disks below this device of the branch.
+       */
+      const under = await disksUnder({
         device: next,
-        followed: way,
+        followed,
         sources,
       },);
-    },),);
-    return found.flat();
+      /* oxlint-enable eslint/no-await-in-loop */
+      found.push(...under,);
+    }
+    return found;
   }
   /**
    The device's own folder, whose parent is the disk when it is a partition.

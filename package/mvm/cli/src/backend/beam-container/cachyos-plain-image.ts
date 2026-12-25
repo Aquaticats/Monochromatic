@@ -54,12 +54,12 @@ import { join, } from 'node:path';
 
 import { CACHE_DIR, } from '../../config.ts';
 import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '../../pacman-hooks-in-a-container.ts';
-import { BeamCreateFailureError, } from '../beam/failure.ts';
-import { isRecord as isBeamRecord, } from '../beam/records.ts';
+import { BeamCreateFailureError, } from '../beam-failure.ts';
+import { isRecord as isBeamRecord, } from '../plain-record.ts';
 import {
   maskBeamText,
   runBeam,
-} from '../beam/runner.ts';
+} from '../beam-command-runner.ts';
 import { storedImageAgeWords, } from '../stored-cloud-images/index.ts';
 import {
   type BeamImageAsk,

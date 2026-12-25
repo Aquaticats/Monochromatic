@@ -11,7 +11,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { diskWeightArguments, } from '@monochromatic-dev/container-limit-core/ts';
 
-import { isRecord, } from '../gcloud/record-fields.ts';
+import { isRecord, } from '../plain-record.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { containerAllocation, } from '../size-request.ts';

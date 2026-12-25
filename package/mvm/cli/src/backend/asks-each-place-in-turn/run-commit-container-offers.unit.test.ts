@@ -19,6 +19,7 @@ import {
 } from 'node:child_process';
 import { once, } from 'node:events';
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   rm,
@@ -39,6 +40,7 @@ import {
 
 import {
   ContainerRouteFailureError,
+  GcloudRunCommitFailureError,
   LXO_JOB_THRESHOLD_PERCENT,
   LXO_THRESHOLD_PERCENT,
   createAsksEachPlaceInTurnBackend,
@@ -512,6 +514,20 @@ async function buildWorld({
 //region Git fixture and child
 
 /**
+ Lock file that marks a repository whose commands get the pinned build tools.
+ */
+const TOOLCHAIN_LOCK = 'chromapm.lock.json';
+
+/**
+ This repository's own lock file.
+ */
+const REPOSITORY_LOCK_PATH = join(
+  import.meta.dirname,
+  '../../../../../..',
+  TOOLCHAIN_LOCK,
+);
+
+/**
  The environment a fixture's Git command runs with, isolated from the host.
  */
 function gitEnvOf(sandbox: Sandbox,): NodeJS.ProcessEnv {
@@ -561,7 +577,13 @@ type GitFixture = {
  Makes a checkout whose configured remote is an HTTPS-shaped URL rewritten to a
  local bare repository, with one pushed commit.
  */
-async function gitFixture({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<GitFixture> {
+async function gitFixture({
+  sandbox,
+  withBuildTools = false,
+}: {
+  readonly sandbox: Sandbox;
+  readonly withBuildTools?: boolean;
+},): Promise<GitFixture> {
   /**
    Directory holding both the checkout and the bare remote.
    */
@@ -658,6 +680,25 @@ async function gitFixture({ sandbox, }: { readonly sandbox: Sandbox; },): Promis
     sandbox,
     work,
   },);
+  if (withBuildTools) {
+    await copyFile(
+      REPOSITORY_LOCK_PATH,
+      join(
+        work,
+        TOOLCHAIN_LOCK,
+      ),
+    );
+    gitIn({
+      args: ['add', TOOLCHAIN_LOCK,],
+      sandbox,
+      work,
+    },);
+    gitIn({
+      args: ['commit', '--quiet', '--message', 'the pinned tools', '--', TOOLCHAIN_LOCK,],
+      sandbox,
+      work,
+    },);
+  }
   gitIn({
     args: ['branch', '--move', 'main',],
     sandbox,
@@ -956,6 +997,119 @@ await describe({
         expect(world.providers['beam-container'].creates,).toHaveLength(1,);
         expect(world.providers.podman.creates,).toHaveLength(1,);
         expect(said.join('',),).toContain('a cloud refused for a reason that is not room: beam-container: the token was not accepted',);
+      },
+    },),
+    it({
+      name: 'gives a job that needs the build tools to a Beam machine and to no Beam container, whose system is too old for them',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, withBuildTools: true, },);
+        /**
+         Stand-ins behind the ports of this case.
+         */
+        const asked = standIns();
+        const ports = portsOfStandIns(asked,);
+        const container = ports.get('beam-container',);
+        if (container === undefined)
+          throw new Error('the stand-ins have no Beam container port',);
+        /**
+         How often a Beam machine was asked for.
+         */
+        const machine = { creates: 0, };
+        await using world = await buildWorld({
+          probe: OVER_THRESHOLD,
+          runCommitPorts: new Map<ProviderName, RunCommitPort>([
+            ...ports,
+            [
+              'beam',
+              {
+                ...container,
+                createMachine: async function fullBeam(): Promise<CreatedMachine> {
+                  machine.creates += 1;
+                  throw new Error('no machine in this case',);
+                },
+                isRecoverableCreateFailure: function neverRecoverable(): boolean {
+                  return false;
+                },
+                kind: 'beam',
+              },
+            ],
+          ],),
+        },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        const outcome = await world.backend.runCommit?.({ prefix: 'rq', words: ['pants', '--version',], },);
+        expect(outcome?.exitCode,).toBe(0,);
+        expect(machine.creates,).toBe(1,);
+        expect(asked['beam-container'].creates,).toHaveLength(0,);
+        // This workstation stands last for its load and takes what no cloud took.
+        expect(asked.podman.creates,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'asks no other place, this workstation included, once a signal interrupted the create at the cheapest',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        /**
+         Stand-ins behind the ports of this case.
+         */
+        const asked = standIns();
+        const ports = portsOfStandIns(asked,);
+        const container = ports.get('beam-container',);
+        if (container === undefined)
+          throw new Error('the stand-ins have no Beam container port',);
+        /**
+         How often Google Cloud was asked for a machine.
+         */
+        const google = { creates: 0, };
+        await using world = await buildWorld({
+          probe: OVER_THRESHOLD,
+          runCommitPorts: new Map<ProviderName, RunCommitPort>([
+            ...ports,
+            [
+              'gcloud',
+              {
+                ...container,
+                createMachine: async function interruptedCreate(): Promise<CreatedMachine> {
+                  google.creates += 1;
+                  throw new GcloudRunCommitFailureError({
+                    kind: 'interrupted',
+                    message: 'the create was interrupted by SIGINT',
+                  },);
+                },
+                isRecoverableCreateFailure: function neverRecoverable(): boolean {
+                  return false;
+                },
+                kind: 'gcloud',
+              },
+            ],
+          ],),
+        },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        let caught: unknown;
+        try {
+          await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('interrupted by SIGINT',);
+        expect(google.creates,).toBe(1,);
+        expect(asked['beam-container'].creates,).toHaveLength(0,);
+        expect(asked.podman.creates,).toHaveLength(0,);
       },
     },),
     it({

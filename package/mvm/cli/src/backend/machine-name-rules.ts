@@ -1,0 +1,164 @@
+/**
+ Name validation shared by the backends that require a DNS-label machine name.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../config.ts';
+
+//region Shared DNS label helpers
+
+/**
+ Maximum length of a single DNS label (RFC 1123); the full `mvm-<name>` machine
+ name must fit within it.
+ */
+const MAX_LABEL_LENGTH = 63;
+
+/**
+ Checks whether `c` is allowed in a hostname label body: ASCII alphanumeric or
+ hyphen.
+
+ @param c - single-character string to inspect
+
+ @returns whether `c` is `[A-Za-z0-9-]`
+
+ @example
+ ```ts
+ isHostnameChar('a'); // true
+ isHostnameChar('_'); // false
+ ```
+ */
+function isHostnameChar(c: string,): boolean {
+  return ((c >= 'a') && (c <= 'z'))
+    || ((c >= 'A') && (c <= 'Z'))
+    || ((c >= '0') && (c <= '9'))
+    || (c === '-');
+}
+
+//endregion Shared DNS label helpers
+
+//region Beam names
+
+/**
+ Validates a VM name so the resulting `mvm-<name>` is a valid RFC 1123 label,
+ the same rule the other cloud backends apply: non-empty, only `[A-Za-z0-9-]`,
+ no leading or trailing hyphen, within the single-label length limit.
+
+ @param name - candidate VM name without the mvm- prefix
+
+ @throws Error when the resulting name is invalid
+
+ @example
+ ```ts
+ validateBeamName('dev-01'); // OK
+ validateBeamName('dev_01'); // throws (underscore)
+ ```
+ */
+export function validateBeamName(name: string,): void {
+  /**
+   Full machine name; the constraints below apply to this single label.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  if (name.length === 0) {
+    throw new Error('invalid VM name: must not be empty',);
+  }
+  if (fullName.length > MAX_LABEL_LENGTH) {
+    throw new Error(
+      `invalid VM name "${name}": machine name ${fullName} exceeds ${String(MAX_LABEL_LENGTH,)} characters`,
+    );
+  }
+  if (name.startsWith('-',) || name.endsWith('-',)) {
+    throw new Error(
+      `invalid VM name "${name}": must not start or end with a hyphen`,
+    );
+  }
+  for (const c of name) {
+    if (!isHostnameChar(c,)) {
+      throw new Error(
+        `invalid VM name "${name}": only letters, digits, and hyphens are allowed (no underscores or periods) for Beam machine names`,
+      );
+    }
+  }
+}
+
+//endregion Beam names
+
+//region Google Cloud names
+
+/**
+ Maximum length of a Compute Engine instance name, in characters.
+ */
+const MAX_GCLOUD_NAME_LENGTH = 63;
+
+/**
+ Whether `c` is allowed in a Compute Engine instance name: a lowercase ASCII
+ letter, a decimal digit or a hyphen.
+
+ @param c - character to inspect
+
+ @returns whether `c` is allowed
+
+ @example
+ ```ts
+ isGcloudNameChar('a'); // true
+ isGcloudNameChar('A'); // false
+ ```
+ */
+function isGcloudNameChar(c: string,): boolean {
+  return ((c >= 'a') && (c <= 'z'))
+    || ((c >= '0') && (c <= '9'))
+    || (c === '-');
+}
+
+/**
+ Validates a VM name so the resulting `mvm-<name>` is a valid Compute Engine
+ instance name: at most 63 characters of lowercase letters, digits and hyphens,
+ starting with a letter after mvm's prefix and ending with a letter or digit.
+
+ @param name - candidate VM name without the mvm- prefix
+
+ @throws Error when the resulting name is invalid
+
+ @example
+ ```ts
+ validateGcloudName('dev-01'); // OK
+ validateGcloudName('dev_01'); // throws (underscore)
+ ```
+ */
+export function validateGcloudName(name: string,): void {
+  /**
+   Full Compute Engine instance name the create would use.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  if (name.length === 0) {
+    throw new Error('invalid VM name: must not be empty',);
+  }
+  if (fullName.length > MAX_GCLOUD_NAME_LENGTH) {
+    throw new Error(
+      `invalid VM name "${name}": machine name ${fullName} exceeds ${String(MAX_GCLOUD_NAME_LENGTH,)} characters`,
+    );
+  }
+  /**
+   First character of the caller's name, which must be a lowercase letter.
+   */
+  const first = name.split('',)[0] ?? '';
+  if (!((first >= 'a') && (first <= 'z'))) {
+    throw new Error(
+      `invalid VM name "${name}": Google Compute Engine names must begin with a lowercase letter after the mvm- prefix`,
+    );
+  }
+  if (name.endsWith('-',)) {
+    throw new Error(
+      `invalid VM name "${name}": Google Compute Engine names must end with a letter or digit, not a hyphen`,
+    );
+  }
+  for (const c of name) {
+    if (!isGcloudNameChar(c,)) {
+      throw new Error(
+        `invalid VM name "${name}": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names`,
+      );
+    }
+  }
+}
+
+//endregion Google Cloud names
