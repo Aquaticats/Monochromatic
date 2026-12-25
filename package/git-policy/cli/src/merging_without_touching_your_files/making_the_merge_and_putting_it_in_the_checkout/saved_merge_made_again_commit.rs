@@ -36,6 +36,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// Running Git in the worktree,
 /// and its merge configuration.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
+    GitAnswerFailure,
     Session,
     read_config,
 };
@@ -115,6 +116,7 @@ pub(super) fn commit_the_merge(
     intent: &MergeIntent,
     ends: (&str, &str, &str),
 ) -> Result<(String, String), AgainStop> {
+    let mut lookups: GitLookups<'_> = GitLookups { session };
     let (head, tip, typed): (&str, &str, &str) = ends;
     // What: `map_err` turns the start failure into the reason text; `?` returns it.
     // Why:  the saved commit is where the message and the signature are.
@@ -123,9 +125,9 @@ pub(super) fn commit_the_merge(
     // ```ts
     // const saved = git(['cat-file', 'commit', intent.newOid]);
     // ```
-    let saved: GitOutput = session
+    let saved: GitOutput = lookups
         .run(&["cat-file", "commit", intent.new_oid.as_str()])
-        .map_err(a_git_answer)?;
+        .map_err(AgainStop::from_git_answer)?;
     if !saved.succeeded() {
         return Err(AgainStop::Not(format!(
             "the saved merge commit {} cannot be read",
@@ -172,7 +174,7 @@ pub(super) fn commit_the_merge(
     shape.signing = Signing::Never;
     let (tree, second_pass): (String, Vec<Merged>) = the_tree(place, session, &shape, ends)?;
     let touched: Vec<Vec<u8>> = diff_paths(
-        session
+        lookups
             .run(&[
                 "diff-tree",
                 "-r",
@@ -182,7 +184,7 @@ pub(super) fn commit_the_merge(
                 head,
                 tip,
             ])
-            .map_err(a_git_answer)?
+            .map_err(AgainStop::from_git_answer)?
             .stdout
             .as_slice(),
     );
@@ -239,7 +241,7 @@ pub(super) fn commit_the_merge(
             report.push('\n');
         }
     }
-    let config: MergeConfig = read_config(session).map_err(a_git_answer)?;
+    let config: MergeConfig = read_config(session).map_err(AgainStop::from_git_answer)?;
     let merged: String = commit_merge(
         session,
         &shape,
@@ -247,7 +249,7 @@ pub(super) fn commit_the_merge(
         (head, tip, checks.raised_tree.as_str()),
         message,
     )
-    .map_err(a_git_answer)?;
+    .map_err(AgainStop::from_git_answer)?;
     return Ok((merged, report));
 }
 
@@ -302,20 +304,44 @@ pub(super) fn the_tree(
 }
 
 /// What:
-///  A Git start failure is a wait and any other reason takes the typed ref off the record.
+///  One Git query whose failure carries its kind.
 /// Why:
-///  A process that could not start can start at the next command;
-///  a refusal of the merge itself cannot.
+///  The kind of failure decides whether the merge waits or ends,
+///  and the words alone must not decide it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aGitAnswer = (why) => why.includes('could not start') ? wait(gitLine(why)) : not(why);
+/// const run = (args) => session.run(args) // throws { kind, why }
 /// ```
-fn a_git_answer(why: String) -> AgainStop {
-    if why.contains("could not start") {
-        return AgainStop::Wait(format!("a Git process that can start ({why})"));
+struct GitLookups<'a> {
+    /// The session whose Git runs.
+    session: &'a Session,
+}
+
+impl GitLookups<'_> {
+    /// Run one query and keep whether Git could not start.
+    fn run(
+        &self,
+        arguments: &[&str],
+    ) -> Result<GitOutput, GitAnswerFailure> {
+        return self
+            .session
+            .run(arguments)
+            .map_err(GitAnswerFailure::CouldNotStart);
     }
-    return AgainStop::Not(why);
+}
+
+impl AgainStop {
+    /// A Git failure that could not start waits,
+    /// and a refusal ends the record.
+    fn from_git_answer(failure: GitAnswerFailure) -> AgainStop {
+        return match failure {
+            GitAnswerFailure::CouldNotStart(why) => {
+                AgainStop::Wait(format!("a Git process that can start ({why})"))
+            }
+            GitAnswerFailure::Refused(why) => AgainStop::Not(why),
+        };
+    }
 }
 
 /// What:

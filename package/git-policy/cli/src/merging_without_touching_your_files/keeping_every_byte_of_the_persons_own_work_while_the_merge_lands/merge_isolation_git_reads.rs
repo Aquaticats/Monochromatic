@@ -100,6 +100,36 @@ impl Session {
 }
 
 /// What:
+/// What:
+///  Why a Git query of a merge stopped:
+///  the process could not start,
+///  or it started and refused.
+/// Why:
+///  A process that could not start can start at the next command,
+///  so a saved merge waits for it,
+/// while a refusal is a fact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitAnswerFailure = { kind: 'could-not-start'; why: string } | { kind: 'refused'; why: string };
+/// ```
+pub enum GitAnswerFailure {
+    /// The Git process could not start.
+    CouldNotStart(String),
+    /// Git started and answered with a refusal.
+    Refused(String),
+}
+
+impl GitAnswerFailure {
+    /// The failure's words for a caller that only reports it.
+    pub fn into_message(self) -> String {
+        return match self {
+            GitAnswerFailure::CouldNotStart(why) => why,
+            GitAnswerFailure::Refused(why) => why,
+        };
+    }
+}
+
 ///  Read the settings in one Git call.
 /// Why:
 ///   The settings that change what a merge does but that this path does not reproduce defer the whole command to
@@ -112,15 +142,20 @@ impl Session {
 /// ```ts
 /// async function readMergeConfig(session): Promise<MergeConfig>;
 /// ```
-pub fn read_config(session: &Session) -> Result<MergeConfig, String> {
-    let output: GitOutput = session.run(&[
-        "config",
-        "--null",
-        "--get-regexp",
-        "^(merge\\.(ff|stat|verifysignatures|autostash)|branch\\..*\\.mergeoptions|commit\\.gpgsign)$",
-    ])?;
+pub fn read_config(session: &Session) -> Result<MergeConfig, GitAnswerFailure> {
+    let output: GitOutput = session
+        .run(&[
+            "config",
+            "--null",
+            "--get-regexp",
+            "^(merge\\.(ff|stat|verifysignatures|autostash)|branch\\..*\\.mergeoptions|commit\\.gpgsign)$",
+        ])
+        .map_err(GitAnswerFailure::CouldNotStart)?;
     if output.code != Some(0) && output.code != Some(1) {
-        return Err(format!("git config failed: {}", output.error_text()));
+        return Err(GitAnswerFailure::Refused(format!(
+            "git config failed: {}",
+            output.error_text()
+        )));
     }
     let mut config: MergeConfig = MergeConfig {
         stat: true,

@@ -110,6 +110,7 @@ use std::path::Path;
 /// import { WhereTheSavedMergesAre, Attempt, answer, is_behind, short } from './saved_merge_made_again_questions';
 /// ```
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::{
+    GitStartFailure,
     WhereTheSavedMergesAre,
     Attempt,
     answer,
@@ -220,7 +221,13 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
                 let _noted = out.write_all(lines.as_bytes());
             }
             Attempt::Wait(why) => {
-                tell_that_it_waits(place, record.as_path(), &intent, why.as_str(), out);
+                tell_that_it_waits(
+                    record.as_path(),
+                    &intent,
+                    why.as_str(),
+                    place.say_wait_each_command,
+                    out,
+                );
             }
             Attempt::Not(why) => tell_that_it_was_not_made(place, &intent, why.as_str(), out),
             Attempt::Leave => {}
@@ -306,7 +313,7 @@ fn try_again<W: Write + ?Sized>(
 ) -> Attempt {
     return match try_again_reading(place, session, record, intent, out) {
         Ok(attempt) => attempt,
-        Err(why) => Attempt::Wait(format!("a Git process could not start: {why}")),
+        Err(failure) => Attempt::Wait(format!("a Git process could not start: {}", failure.why)),
     };
 }
 
@@ -327,7 +334,7 @@ fn try_again_reading<W: Write + ?Sized>(
     record: &Path,
     intent: &MergeIntent,
     out: &mut W,
-) -> Result<Attempt, String> {
+) -> Result<Attempt, GitStartFailure> {
     // What: a tuple of the three fields a saved merge has, matched at once.
     // Why:  a record without all three, or a parked one, is recovery's alone.
     //
@@ -531,6 +538,7 @@ pub(crate) fn recover_dead_merges_after_making_saved_ones_again(
             repository: repository.as_slice(),
             environment: input.environment,
             write_corrections: input.write_corrections,
+            say_wait_each_command: true,
         },
         &mut std::io::stderr(),
     );

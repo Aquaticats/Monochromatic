@@ -216,7 +216,7 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     if let Some(ending) = stage_ending(pass.events.as_slice(), pass.end, command.as_str()) {
         return ending;
     }
-    if skips_config && let Some(ending) = recover_before_read_only(checks, environment) {
+    if skips_config && let Some(ending) = recover_before_read_only(checks, environment, command_word(stripped)) {
         return ending;
     }
     // `mut` allows the push gate to append its events.

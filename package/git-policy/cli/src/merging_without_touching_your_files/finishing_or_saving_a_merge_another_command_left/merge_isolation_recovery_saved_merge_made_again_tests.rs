@@ -108,6 +108,7 @@ fn recover_as_a_command_does(
             repository: &[],
             environment: environment.as_slice(),
             write_corrections: &stage_corrections_in_the_private_index,
+            say_wait_each_command: false,
         },
         said,
     );
@@ -589,6 +590,7 @@ fn a_saved_merge_waits_when_a_git_process_cannot_start() {
         repository: &[],
         environment: environment.as_slice(),
         write_corrections: &stage_corrections_in_the_private_index,
+        say_wait_each_command: false,
     };
     let mut said: Vec<u8> = Vec::new();
     let _made: bool = make_saved_merges_again(&where_it_is, &mut said);

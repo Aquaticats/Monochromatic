@@ -62,6 +62,25 @@ pub(crate) struct WhereTheSavedMergesAre<'a> {
     pub(crate) environment: &'a [(OsString, OsString)],
     /// How version corrections are staged into a private index.
     pub(crate) write_corrections: WriteTheCorrections<'a>,
+    /// Whether the command moves or publishes the branch,
+    /// so the wait line is said at every such command.
+    pub(crate) say_wait_each_command: bool,
+}
+
+/// What:
+///  A Git process that could not start,
+///  carried as a value rather than read from a message.
+/// Why:
+///  A failure that can start at the next command leaves the record waiting,
+///  and only the place it arose knows the kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitStartFailure = { kind: 'could-not-start'; message: string };
+/// ```
+pub(super) struct GitStartFailure {
+    /// The words the start failure carried.
+    pub(super) why: String,
 }
 
 /// What:
@@ -120,7 +139,7 @@ pub(super) enum AgainStop {
 pub(super) fn answer(
     session: &Session,
     arguments: &[&str],
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, GitStartFailure> {
     // What: `?` hands a Git start failure to the caller; a nonzero answer is `Ok(None)`.
     // Why:  a Git that could not start leaves the record waiting, while a Git that answered no is a fact.
     //
@@ -128,7 +147,9 @@ pub(super) fn answer(
     // ```ts
     // const output = session.run(args); if (!output.succeeded) return undefined;
     // ```
-    let output: GitOutput = session.run(arguments)?;
+    let output: GitOutput = session
+        .run(arguments)
+        .map_err(|why| GitStartFailure { why })?;
     if !output.succeeded() {
         return Ok(None);
     }
@@ -153,7 +174,7 @@ pub(super) fn is_behind(
     session: &Session,
     older: &str,
     newer: &str,
-) -> Result<bool, String> {
+) -> Result<bool, GitStartFailure> {
     return Ok(answer(session, &["merge-base", "--is-ancestor", older, newer])?.is_some());
 }
 

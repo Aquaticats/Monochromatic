@@ -53,6 +53,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_dirty_paths::dirty_paths;
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
+    GitAnswerFailure,
     Session,
     lines_of,
     read_config,
@@ -246,7 +247,7 @@ pub(crate) fn attempt_round(
         && !shape.no_edit
         && editor_would_open(auto_edit.as_deref(), stdin_and_stdout_are_one_terminal())
             .unwrap_or(true);
-    let config: MergeConfig = read_config(&session)?;
+    let config: MergeConfig = read_config(&session).map_err(GitAnswerFailure::into_message)?;
     if config.deferred {
         return Err(Bail::Forward(None));
     }

@@ -283,3 +283,62 @@ fn answer(
     let found: GitOutput = run_git(context, &GitRequest::new(worktree_root, arguments)).ok()?;
     return found.succeeded().then_some(found);
 }
+
+/// What:
+///  One waiting saved merge's line,
+///  naming the merge,
+///  what it waits for and how to land it by hand.
+/// Why:
+///  The same words reach the command that tried and `git policy doctor` while the record waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitingLine = (intent, why) => `... still waits: ${why} ... git merge ${intent.newOid} ...`;
+/// ```
+pub(crate) fn waiting_saved_merge_line(
+    intent: &crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent,
+    why: &str,
+) -> String {
+    let short = |reference: &str| return reference.strip_prefix("refs/heads/").unwrap_or(reference);
+    let source: &str = intent.typed_ref.as_deref().unwrap_or_default();
+    let target: &str = intent.target_ref.as_deref().unwrap_or_default();
+    let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
+    let saved: &str = intent.new_oid.as_str();
+    return format!(
+        "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command on {side_ref}, still waits: \
+         {why}. It is not in {branch}, its record stays, and the next git command in this worktree tries it again. To land the saved \
+         commit by hand, run `git merge {saved}` in this worktree.\n",
+        typed = short(source),
+        branch = short(target)
+    );
+}
+
+/// What:
+///  The lines of every saved merge record that waits,
+///  for the doctor report.
+/// Why:
+///  A person asking the doctor learns a saved merge still waits and how to finish it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitingSavedMergeLines = (gitDir) => records(gitDir).filter(hasWaitMarker).map(waitingLine).join('');
+/// ```
+pub(crate) fn waiting_saved_merge_lines(git_dir: &Path) -> String {
+    let Ok(records) = crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::list_merge_intents(git_dir) else {
+        return String::new();
+    };
+    let mut lines: String = String::new();
+    for record in records {
+        let Ok(why) = std::fs::read_to_string(crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::waiting_marker(record.as_path()).as_path()) else {
+            continue;
+        };
+        let Ok(bytes) = read_plain_file(record.as_path(), SMALL_FILE_LIMIT) else {
+            continue;
+        };
+        let Some(intent) = crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::parse_merge_intent(bytes.as_slice()) else {
+            continue;
+        };
+        lines.push_str(waiting_saved_merge_line(&intent, why.as_str()).as_str());
+    }
+    return lines;
+}

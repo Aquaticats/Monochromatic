@@ -253,6 +253,7 @@ fn settle_merges(
     common_dir: &Path,
     identity: &WorktreeIdentity,
     out: &mut dyn Write,
+    moving_or_publishing: bool,
 ) -> Result<(), RecoveryError> {
     // What: a saved merge of this branch that another command could not make again is said here, once.
     // Why:  the person whose branch it is learns it from their own next command (issue 7290).
@@ -312,6 +313,7 @@ fn settle_merges(
             repository: of_identity(identity).as_slice(),
             environment,
             write_corrections: &stage_corrections_in_the_private_index,
+            say_wait_each_command: moving_or_publishing,
         },
         out,
     );
@@ -379,6 +381,66 @@ pub fn recover_for_command_with_home(
     environment: &[(OsString, OsString)],
     home: Option<&Path>,
 ) -> Gate {
+    return recover_for_command_with_home_and_word(context, identity, environment, home, None);
+}
+
+/// What:
+///  The startup step for a command whose subcommand word is known.
+/// Why:
+///  A command that moves or publishes the branch says a waiting saved merge's line at every run,
+///  while other commands say it once for each cause.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recoverForCommandForWord({ context, identity, environment, word });
+/// ```
+pub fn recover_for_command_for_word(
+    context: &GitContext,
+    identity: &WorktreeIdentity,
+    environment: &[(OsString, OsString)],
+    word: &[u8],
+) -> Gate {
+    let home: Option<PathBuf> = environment_home(environment);
+    return recover_for_command_with_home_and_word(
+        context,
+        identity,
+        environment,
+        home.as_deref(),
+        Some(word),
+    );
+}
+
+/// What:
+///  Whether a subcommand moves or publishes the branch,
+///  so a waiting saved merge is named at every run.
+/// Why:
+///  Those commands are the ones whose person or session needs the line each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const movesOrPublishes = (word) => ['commit','merge','pull','push'].includes(word);
+/// ```
+fn moves_or_publishes_a_branch(word: Option<&[u8]>) -> bool {
+    return matches!(word, Some(b"commit" | b"merge" | b"pull" | b"push"));
+}
+
+/// What:
+///  The startup step with the home and the command word the caller knows.
+/// Why:
+///  The wait line's repetition depends on the word,
+///  and the home is a test's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recoverForCommandWithHomeAndWord({ context, identity, environment, home, word });
+/// ```
+fn recover_for_command_with_home_and_word(
+    context: &GitContext,
+    identity: &WorktreeIdentity,
+    environment: &[(OsString, OsString)],
+    home: Option<&Path>,
+    word: Option<&[u8]>,
+) -> Gate {
     let Some((git_dir, common_dir, worktree_root)) = worktree_directories(identity) else {
         return Gate::Clear;
     };
@@ -401,6 +463,7 @@ pub fn recover_for_command_with_home(
         common_dir,
         identity,
         &mut std::io::stderr(),
+        moves_or_publishes_a_branch(word),
     ) {
         return stopped(&error);
     }

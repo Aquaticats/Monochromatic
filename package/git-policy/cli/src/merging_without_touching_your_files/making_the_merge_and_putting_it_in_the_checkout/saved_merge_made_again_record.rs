@@ -31,6 +31,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::{
     UnmadeMerge,
     leave_the_notice,
+    waiting_saved_merge_line,
 };
 /// Keeping one commit on a name of the wrapper's own.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_apply_save::keep_on_a_side_ref;
@@ -206,38 +207,29 @@ pub(super) fn return_to_recovery(
 /// function tellThatItWaits(place, record, intent, why, out): void;
 /// ```
 pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
-    place: &WhereTheSavedMergesAre<'_>,
     record: &std::path::Path,
     intent: &MergeIntent,
     why: &str,
+    say_each_command: bool,
     out: &mut W,
 ) {
     let marker: std::path::PathBuf = waiting_marker(record);
     let already_said: bool = std::fs::read_to_string(marker.as_path())
         .map(|text| return text == why)
         .unwrap_or(false);
-    if already_said {
+    if already_said && !say_each_command {
         return;
     }
-    let source: &str = intent.typed_ref.as_deref().unwrap_or_default();
-    let target: &str = intent.target_ref.as_deref().unwrap_or_default();
-    let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
-    let saved: &str = intent.new_oid.as_str();
-    let line: String = format!(
-        "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command on {side_ref}, still waits: \
-         {why}. It is not in {branch}, its record stays, and the next git command in this worktree tries it again. To land the saved \
-         commit by hand, run `git merge {saved}` in this worktree.\n",
-        typed = short(source),
-        branch = short(target)
-    );
+    let line: String = waiting_saved_merge_line(intent, why);
     let _noted = out.write_all(line.as_bytes());
-    if let Err(error) = std::fs::write(marker.as_path(), why.as_bytes()) {
+    if !already_said
+        && let Err(error) = std::fs::write(marker.as_path(), why.as_bytes())
+    {
         debug(
             "savedMergeMadeAgain",
             format!("the wait marker {} could not be written: {error}", marker.display()).as_str(),
         );
     }
-    let _ = place;
 }
 
 /// What:

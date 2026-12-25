@@ -157,7 +157,11 @@ pub fn host_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// }
 /// ```
 pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return crate::the_background_commit_helper::landing_commits::owed_index_record_report::owed_index_record_lines(viewpoint.git_dir);
+    return format!(
+        "{}{}",
+        crate::the_background_commit_helper::landing_commits::owed_index_record_report::owed_index_record_lines(viewpoint.git_dir),
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::waiting_saved_merge_lines(viewpoint.git_dir)
+    );
 }
 
 /// What:
