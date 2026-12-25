@@ -187,8 +187,7 @@ fn sample_folder(name: &str) -> PathBuf {
 }
 
 /// What:
-///     `fn answer_to(sample: &Path, arguments: &[&str]) -> Output`
-///     starts the built program inside the sealed view,
+///     `fn answer_to(sample: &Path, arguments: &[&str]) -> Output` starts the built program inside the sealed view,
 ///     with the sample's trees in place of the machine's,
 ///     waits for it and gives back what it did.
 ///     `&[&str]` lends a list of borrowed texts;
