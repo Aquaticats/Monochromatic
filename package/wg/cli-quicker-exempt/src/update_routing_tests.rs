@@ -192,8 +192,11 @@ fn fixture(
     };
     let routing = UpdateRouting::new(RoutingSetup {
         uid: UID,
-        install_roots: install_roots(Path::new("/srv/tester"), Some(Path::new("/mnt/srv/tester")))
-            .roots,
+        install_roots: install_roots(
+            Path::new("/srv/tester"),
+            Some(Path::new("/mnt/srv/tester")),
+        )
+        .roots,
         proc_root: proc_root.clone(),
         cgroup_root: cgroup_root.clone(),
         adopter: Box::new(adopter),

@@ -93,8 +93,8 @@ fn an_argument_that_is_not_text_reaches_the_command_unchanged() {
 /// so its status and the output already read are answered when the drain bound passes.
 #[test]
 fn a_pipe_held_open_by_a_grandchild_ends_at_the_limit() {
-    let directory =
-        crate::test_scratch::scratch_root().join(format!("bounded-pipe-{}", std::process::id()));
+    let directory = crate::test_scratch::scratch_root()
+        .join(format!("bounded-pipe-{}", std::process::id()));
     let _cleared = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("make the fixture directory");
     let pid_file = directory.join("grandchild.pid");
