@@ -189,9 +189,10 @@ jobs:
         retention-days: 7
 
     - name: Serve the checked-in Caddy block
-      # The file test:caddy-block runs, outside that target's sandbox: the sandbox links the store packages of every
-      # workspace package it holds, the task CLI among them, which this job's filtered install leaves out, so the target
-      # stopped here on "store folder ... is missing" (run 51698786651).
+      # A workaround: the file test:caddy-block runs, outside that target's sandbox. The sandbox links the store packages
+      # of every workspace package it holds, the task CLI among them, which this job's filtered install leaves out, so the
+      # target stopped here on "store folder ... is missing" (run 51698786651). Call the target again once its sandbox
+      # links only what the suite needs.
       run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/src/build/caddy-block.integration.test.ts
 
     - name: Show that the sweep can fail and pass
