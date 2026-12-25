@@ -14,26 +14,15 @@
  */
 
 import {
-  type ChildProcess,
-  spawn,
-} from 'node:child_process';
-import { once, } from 'node:events';
-import {
-  mkdir,
   mkdtempDisposable,
   readdir,
   readFile,
-  writeFile,
 } from 'node:fs/promises';
 import {
   dirname,
   join,
 } from 'node:path';
 import { setTimeout as pause, } from 'node:timers/promises';
-import {
-  fileURLToPath,
-  pathToFileURL,
-} from 'node:url';
 
 import {
   describe,
@@ -42,166 +31,15 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-//region What each flavor builds
+import {
+  buildOnce,
+  filesOf,
+  FLAVORS,
+  startBuild,
+  writeSources,
+} from './a-package-built-again-fixture.ts';
 
-/**
- This package's folder, whose built configs the fixtures import.
- */
-const PACKAGE_ROOT = join(import.meta.dirname, '..',);
-
-/**
- The bundler's own built entry point.
- */
-const ROLLDOWN_ENTRY = fileURLToPath(import.meta.resolve('rolldown',),);
-
-/**
- The command a package's build task runs.
- */
-const ROLLDOWN_COMMAND = join(dirname(ROLLDOWN_ENTRY,), '..', 'bin', 'cli.mjs',);
-
-/**
- Longest one build of a two-module fixture may take before it is stopped.
- */
-const BUILD_DEADLINE_MILLISECONDS = 60_000;
-
-/**
- One flavor: the built module a fixture's config re-exports, the source it starts from and the folder it writes.
- */
-type Flavor = {
-  readonly name: string;
-  readonly importsConfig: (moduleUrl: string,) => string;
-  readonly builtModule: string;
-  readonly entry: string;
-  readonly outputFolder: string;
-};
-
-/**
- Lines that import a flavor's default config.
-
- @param moduleUrl - the built module
-
- @returns source naming `config`
- */
-function importsDefault(moduleUrl: string,): string {
-  return `import config from '${moduleUrl}';`;
-}
-
-/**
- The three flavors a package's build extends.
- */
-const FLAVORS: readonly Flavor[] = [
-  {
-    name: 'browser (neutral)',
-    importsConfig: importsDefault,
-    builtModule: 'dist/final/node/index.mjs',
-    entry: 'src/index.ts',
-    outputFolder: 'dist/final/neutral',
-  },
-  {
-    name: 'client',
-    importsConfig: importsDefault,
-    builtModule: 'dist/final/node/index.client.mjs',
-    entry: 'src/client.ts',
-    outputFolder: 'dist/client',
-  },
-  {
-    name: 'Node',
-    importsConfig: function importsNodeConfig(moduleUrl: string,) {
-      return `import { nodeConfig } from '${moduleUrl}';\nconst config = nodeConfig();`;
-    },
-    builtModule: 'dist/final/node/index.node.mjs',
-    entry: 'src/index.ts',
-    outputFolder: 'dist/final/node',
-  },
-];
-
-/**
- The plugin the fixture adds: it stops the build at three hooks until the test process answers.
- */
-const PAUSING_PLUGIN = `function pauseAt(hook) {
-  if (process.send === undefined) return undefined;
-  return new Promise((resolve) => {
-    process.once('message', resolve);
-    process.send(hook);
-  });
-}
-export const pausing = {
-  name: 'fixture:pauses-until-the-test-has-read',
-  renderStart: () => pauseAt('renderStart'),
-  generateBundle: () => pauseAt('generateBundle'),
-  writeBundle: () => pauseAt('writeBundle'),
-};
-`;
-
-//endregion What each flavor builds
-
-//region Fixtures
-
-/**
- Write a throwaway package of one flavor, whose lazily imported module gives the build a second file with a hashed name.
-
- @param root - the package's folder
-
- @param flavor - flavor
-
- @param build - text that tells one build's output from another's
- */
-async function writeSources({
-  root,
-  flavor,
-  build,
-}: {
-  readonly root: string;
-  readonly flavor: Flavor;
-  readonly build: string;
-},): Promise<void> {
-  await mkdir(join(root, 'src',), { recursive: true, },);
-  await Promise.all([
-    writeFile(join(root, 'package.json',), '{ "name": "fixture", "type": "module" }\n',),
-    writeFile(join(root, 'pausing.mjs',), PAUSING_PLUGIN,),
-    writeFile(
-      join(root, 'rolldown.config.mjs',),
-      `${flavor.importsConfig(pathToFileURL(join(PACKAGE_ROOT, flavor.builtModule,),).href,)}
-import { pausing } from './pausing.mjs';
-export default { ...config, plugins: [...config.plugins, pausing] };
-`,
-    ),
-    writeFile(
-      join(root, flavor.entry,),
-      `export const marker: string = '${build}';
-export async function load(): Promise<unknown> {
-  return await import('./lazy.ts');
-}
-`,
-    ),
-    writeFile(join(root, 'src/lazy.ts',), `export const lazy: string = '${build}';\n`,),
-  ],);
-}
-
-/**
- Every file of a folder with its text, by name; a folder that is not there holds none.
-
- @param folder - folder
-
- @returns texts by name
- */
-async function filesOf(folder: string,): Promise<ReadonlyMap<string, string>> {
-  /**
-   Names in the folder.
-   */
-  const names = await readdir(folder,);
-  /**
-   Each name with its text.
-   */
-  const texts = await Promise.all(names.toSorted()
-    .map(async function withText(name: string,) {
-      return [
-        name,
-        await readFile(join(folder, name,), 'utf8',),
-      ] as const;
-    },),);
-  return new Map(texts,);
-}
+//region Building while reading
 
 /**
  What one file holds now, or that it is not there.
@@ -224,29 +62,6 @@ async function textNow(path: string,): Promise<string> {
  Stands for a file that is not there.
  */
 const ABSENT = '(absent)';
-
-//endregion Fixtures
-
-//region Building while reading
-
-/**
- Start the fixture's build.
-
- @param root - fixture package
-
- @returns the build's process
- */
-function startBuild(root: string,): ChildProcess {
-  return spawn(
-    process.execPath,
-    [ROLLDOWN_COMMAND, '--configLoader', 'native', '--config', 'rolldown.config.mjs',],
-    {
-      cwd: root,
-      stdio: ['ignore', 'ignore', 'inherit', 'ipc',],
-      timeout: BUILD_DEADLINE_MILLISECONDS,
-    },
-  );
-}
 
 /**
  What a reader saw while a build ran.
@@ -301,10 +116,6 @@ async function buildWhileReading({
    */
   const ended = new AbortController();
   /**
-   The build.
-   */
-  const build = startBuild(root,);
-  /**
    Read one file of the last build and note what is wrong with it.
 
    @param name - file
@@ -327,18 +138,17 @@ async function buildWhileReading({
     }
   }
   /**
-   Read at each stop, then let the build go on.
+   The build, which reads every file of the last build at each hook it stops at.
    */
-  build.on('message', function atStop(hook: unknown,): void {
-    if ((typeof hook) !== 'string') return;
-    stops.push(hook,);
-    void (async function readAllThenContinue(): Promise<void> {
+  const build = startBuild({
+    root,
+    atStop: async function readAllBeforeGoingOn(hook: string,): Promise<void> {
+      stops.push(hook,);
       // Every file of the last build is still there at a stop: what this build no longer makes goes at its very end.
       await Promise.all([...last.keys(),].map(async function readAtStop(name,) {
         await readOne({ name, moment: `at ${hook}`, },);
       },),);
-      build.send('continue',);
-    })();
+    },
   },);
   /**
    Read again and again the files both builds make, for as long as the build runs.
@@ -361,13 +171,9 @@ async function buildWhileReading({
    */
   async function awaitEnd(): Promise<void> {
     /**
-     What the process's end reported: its exit code first.
-     */
-    const exit: readonly unknown[] = await once(build, 'exit',);
-    /**
      How the build ended.
      */
-    const [code,] = exit;
+    const code = await build.ended;
     ended.abort();
     if (code !== 0) throw new Error(`the fixture's build ended with ${String(code,)}`,);
   }
@@ -376,22 +182,6 @@ async function buildWhileReading({
     stops,
     gaps: [...gaps,],
   };
-}
-
-/**
- Build a fixture once, answering each stop at once.
-
- @param root - fixture package
-
- @throws Error when the build fails
- */
-async function buildOnce(root: string,): Promise<void> {
-  await buildWhileReading({
-    root,
-    output: root,
-    last: new Map(),
-    next: new Map(),
-  },);
 }
 
 //endregion Building while reading
