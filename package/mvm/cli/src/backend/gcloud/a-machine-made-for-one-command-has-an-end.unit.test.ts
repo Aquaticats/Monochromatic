@@ -479,8 +479,8 @@ await describe({
             },),
             'DEBUG_CALLS_END',
             '',
-          ].join('
-',),);
+          ].join(String.raw`
+`,),);
           expect(
             next.stderr.includes(`removing the machine ${String(left,)}`,)
               || next.stderr.includes(`ended ${String(left,)} on the gcloud backend, which a run that ended left behind`,),
