@@ -931,7 +931,7 @@ await describe({
          The refusal as a message quotes it.
          */
         const quoted = maskAwsText(longRefusal,);
-        expect(quoted,).toContain('characters left out',);
+        expect(quoted,).toContain('bytes left out',);
         expect(quoted,).toContain('end of refusal',);
         expect(quoted,).not.toContain(ACCOUNT,);
         expect(quoted,).not.toContain('arn:',);
