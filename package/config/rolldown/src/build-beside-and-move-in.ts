@@ -18,6 +18,7 @@ import {
 import {
   filesAndFoldersOf,
   moveFilesIntoPlace,
+  nothingLeftAlone,
   removeFilesNotKept,
 } from './move-files-into-place.ts';
 import {
@@ -91,6 +92,9 @@ async function ownFolderBeside(finalFolder: string,): Promise<AsyncDisposable & 
 
  @param movedLast - whether a file, named from the output folder, is moved only after the others are
 
+ @param leftAlone - whether a file or folder of the output folder is not this build's, so stays when the build made
+ no file by that name
+
  @throws NothingWasBuiltError when the steps wrote no file into that folder
 
  @throws Error what a step or a move threw
@@ -108,10 +112,12 @@ export async function buildBesideAndMoveIn({
   finalFolder,
   build,
   movedLast = noneLast,
+  leftAlone = nothingLeftAlone,
 }: {
   readonly finalFolder: string;
   readonly build: (folder: string,) => Promise<void>;
   readonly movedLast?: (name: string,) => boolean;
+  readonly leftAlone?: (name: string,) => boolean;
 },): Promise<void> {
   /**
    Folder of this build's own, as relative as the output folder is named, gone when this function ends.
@@ -137,5 +143,6 @@ export async function buildBesideAndMoveIn({
   await removeFilesNotKept({
     folder: finalFolder,
     kept: new Set(files,),
+    leftAlone,
   },);
 }

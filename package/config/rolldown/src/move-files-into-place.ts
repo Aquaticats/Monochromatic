@@ -351,6 +351,15 @@ function depthOf(name: string,): number {
 }
 
 /**
+ Says that nothing of a folder is left alone.
+
+ @returns false
+ */
+export function nothingLeftAlone(): boolean {
+  return false;
+}
+
+/**
  Remove every file of a folder that is not among those kept, then every folder left empty.
 
  A second build of the same output may be removing the same things, so what is already gone is no failure.
@@ -358,6 +367,8 @@ function depthOf(name: string,): number {
  @param folder - folder to clear of what is not kept
 
  @param kept - files that stay, named from that folder
+
+ @param leftAlone - whether a file or folder, named from that folder, is not this build's to remove
 
  @example
  ```ts
@@ -367,9 +378,11 @@ function depthOf(name: string,): number {
 export async function removeFilesNotKept({
   folder,
   kept,
+  leftAlone = nothingLeftAlone,
 }: {
   readonly folder: string;
   readonly kept: ReadonlySet<string>;
+  readonly leftAlone?: (name: string,) => boolean;
 },): Promise<void> {
   /**
    What the folder holds now.
@@ -379,7 +392,7 @@ export async function removeFilesNotKept({
     folders,
   } = await filesAndFoldersOf({ folder, },);
   await Promise.all(files.filter(function isNotKept(name: string,): boolean {
-    return !kept.has(name,);
+    return (!kept.has(name,)) && (!leftAlone(name,));
   },)
     .map(async function removeFile(name: string,): Promise<void> {
       await rm(
@@ -391,9 +404,15 @@ export async function removeFilesNotKept({
       );
     },),);
   /**
-   How deep each folder is, deepest first, each depth once.
+   Folders this build may remove when they hold nothing.
    */
-  const depths = [...new Set(folders.map(depthOf,),),].toSorted(function deepestFirst(
+  const removable = folders.filter(function isTheBuilds(name: string,): boolean {
+    return !leftAlone(name,);
+  },);
+  /**
+   How deep each of those is, deepest first, each depth once.
+   */
+  const depths = [...new Set(removable.map(depthOf,),),].toSorted(function deepestFirst(
     one: number,
     another: number,
   ): number {
@@ -402,7 +421,7 @@ export async function removeFilesNotKept({
   for (const depth of depths) {
     // A depth is removed only after the deeper one is, so a folder goes after the folders inside it.
     // oxlint-disable-next-line no-await-in-loop -- one depth at a time
-    await Promise.all(folders.filter(function isAtThisDepth(name: string,): boolean {
+    await Promise.all(removable.filter(function isAtThisDepth(name: string,): boolean {
       return depthOf(name,) === depth;
     },)
       .map(async function removeIfEmpty(name: string,): Promise<void> {

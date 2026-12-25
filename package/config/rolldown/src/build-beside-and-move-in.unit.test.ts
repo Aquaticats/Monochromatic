@@ -249,6 +249,21 @@ await describe({
       },
     },),
     it({
+      name: 'leaves alone what is not the build\'s in the output folder',
+      fn: async function leavesOthersAlone(): Promise<void> {
+        await withABuiltFolder(async function check({ output, },) {
+          await buildBesideAndMoveIn({
+            finalFolder: output,
+            build: buildNext,
+            leftAlone: function isOfAnotherTask(name: string,): boolean {
+              return name === 'gone' || name.startsWith('gone/',);
+            },
+          },);
+          expect(await filesIn(output,),).toStrictEqual({ ...NEXT, 'gone/deeper/note.txt': 'no longer made', },);
+        },);
+      },
+    },),
+    it({
       name: 'removes what a build whose process has ended left beside the folder',
       fn: async function clearsEndedBuilds(): Promise<void> {
         await withABuiltFolder(async function check({ root, output, },) {
