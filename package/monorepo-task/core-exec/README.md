@@ -4545,8 +4545,12 @@ the listing itself is counted and not printed.
 It asks before the other parts of the check,
 and then leaves the test tasks unjudged,
 since a file that cannot be read may have lost targets.
-A break that loses a target another one runs after stops the plan itself before any check,
-with an error that names the target and not the line.
+A break that loses a target another one runs after can end the plan step,
+which reads the crates' targets the same way,
+before this check runs:
+the error then names the missing target and not the line
+(seen in this check's own reading,
+not in the plan step).
 On 2026-12-24 a line cut in one `BUILD` file left Pants unable to read that package,
 and no check named it.
 
