@@ -249,7 +249,7 @@ await describe({
             const naming = sourceNames.filter(function namesConstant(_name, index,) {
               return namesIt[index] === true;
             },);
-            expect(naming,).toEqual(['memory-for-a-rented-machine.ts',],);
+            expect(naming,).toEqual(['backend/memory-for-a-rented-machine.ts',],);
           },
         },),
       ],
