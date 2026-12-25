@@ -976,7 +976,7 @@ In `package/monorepo-task/core-exec`:
   its channel,
   and a run that goes on when it cannot be shown.
 - `src/daily-update-whole-path.expensive.unit.test.ts`:
-  the real entry point over a disposable repository with real `git`
+  the real entry point over a disposable repository with real `git`,
   recording stand-ins for `gh`,
   `pants` and the compilers,
   and a notification service on a private bus;
