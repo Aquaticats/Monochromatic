@@ -444,7 +444,7 @@ export async function pullFileFromGcloudMachine({
       project: await projectToMask(),
       text: caughtValueText(first,),
     },);
-    rl.warn(`could not copy ${guestPath} by root and fetch it with scp, so root reads it over SSH: ${firstWhy}`,);
+    rl.warn(`could not copy ${guestPath} by root and fetch it with scp, so root reads it over SSH (this way holds the whole file as one text and ends at about 400 MB): ${firstWhy}`,);
     try {
       return await readByRootOverSsh({
         guestPath,
@@ -715,7 +715,7 @@ export async function pushFileToGcloudMachine({
       project: await projectToMask(),
       text: caughtValueText(first,),
     },);
-    rl.warn(`could not copy ${hostPath} to ${name} with scp and install it by root, so root writes it over SSH: ${firstWhy}`,);
+    rl.warn(`could not copy ${hostPath} to ${name} with scp and install it by root, so root writes it over SSH (this way holds the whole file as one text and ends at about 400 MB): ${firstWhy}`,);
     try {
       return await writeByRootOverSsh({
         guestPath,
