@@ -20,20 +20,6 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
-import {
-  appendFileSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-} from 'node:fs';
-import { homedir, } from 'node:os';
-import {
-  dirname,
-  isAbsolute,
-  join,
-} from 'node:path';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   HOURS_PER_DAY,
@@ -42,10 +28,13 @@ import {
   MS_PER_MINUTE,
 } from '@monochromatic-dev/const-core/ts';
 
+import { startDetachedProcess, } from '../background-process.ts';
 import { isRunCommitLockHeld, } from '../run-commit/run-commit-lock.ts';
-import { gcloudCommand, } from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
+import {
+  INTERNAL_GCLOUD_KEPT_DISK_SWEEP_FLAG,
+} from './run-commit-kept-disk-sweep-worker.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudDisk, } from './types.ts';
 
@@ -62,155 +51,6 @@ export const RUN_COMMIT_KEPT_DISK_LIFETIME_MS: number = MS_PER_DAY;
  name, so repeated listings in one command do not start a second removal.
  */
 const backgroundEndsStarted = new Set<string>();
-
-/**
- Name of the file one failed background removal appends its line to, under
- mvm's log folder.
- */
-const BACKGROUND_REMOVAL_FAILURE_FILE = 'gcloud-kept-disk-removals.jsonl';
-
-/**
- Node program one detached removal runs: it starts gcloud, and on a nonzero
- exit appends one JSON line naming the disk, its zone and the command's words
- to mvm's log folder.
- */
-const BACKGROUND_REMOVAL_RUNNER = [
-  "const {spawnSync}=require('node:child_process');",
-  "const {appendFileSync,mkdirSync}=require('node:fs');",
-  "const {dirname}=require('node:path');",
-  "const [cmd,...rest]=process.argv.slice(1);",
-  "const log=rest.pop();const name=rest.pop();const zone=rest.pop();",
-  "const r=spawnSync(cmd,rest,{encoding:'utf8'});",
-  "if(r.status!==0)try{mkdirSync(dirname(log),{recursive:true,mode:0o700});",
-  "appendFileSync(log,JSON.stringify({at:new Date().toISOString(),name,reason:[r.stderr||'',r.stdout||''].join('').trim()||('exited '+String(r.status)),zone})+String.fromCharCode(10),{mode:0o600});}catch{}",
-].join('');
-
-/**
- Path of the file background removal failures append to, under mvm's log
- folder (`$XDG_STATE_HOME/monochromatic/log`).
-
- @returns absolute file path
-
- @example
- ```ts
- backgroundRemovalFailureLogPath();
- ```
- */
-export function backgroundRemovalFailureLogPath(): string {
-  /**
-   Configured XDG state root, when absolute.
-   */
-  const configured = process.env.XDG_STATE_HOME;
-  /**
-   State root in use.
-   */
-  const state = ((configured !== undefined) && isAbsolute(configured,))
-    ? configured
-    : join(
-      homedir(),
-      '.local',
-      'state',
-    );
-  return join(
-    state,
-    'monochromatic',
-    'log',
-    BACKGROUND_REMOVAL_FAILURE_FILE,
-  );
-}
-
-/**
- Appends one line for a background removal that could not even start.
-
- @param disk - disk whose removal failed to start
-
- @param reason - why it failed to start
- */
-function recordBackgroundRemovalFailure({
-  disk,
-  reason,
-}: {
-  readonly disk: GcloudDisk;
-  readonly reason: string;
-},): void {
-  try {
-    /**
-     Path of the failure log.
-     */
-    const path = backgroundRemovalFailureLogPath();
-    mkdirSync(
-      dirname(path,),
-      {
-        mode: 0o700,
-        recursive: true,
-      },
-    );
-    appendFileSync(
-      path,
-      `${JSON.stringify({
-        at: new Date().toISOString(),
-        name: disk.name,
-        reason,
-        zone: disk.zone,
-      },)}\n`,
-      { mode: 0o600, },
-    );
-  }
-  catch {
-    // A log that cannot be written never fails the caller's command.
-  }
-}
-
-/**
- Says once, through the logger, how many background kept-disk removals failed
- since the last report and the last reason, then clears the failure file.
-
- @param rl - logger the one line reports through
- */
-export function reportBackgroundRemovalFailures({
-  rl,
-}: {
-  readonly rl: GcloudLog;
-},): void {
-  /**
-   Path of the failure log.
-   */
-  const path = backgroundRemovalFailureLogPath();
-  try {
-    /**
-     Failure lines the file holds.
-     */
-    const lines = readFileSync(
-      path,
-      'utf8',
-    ).split('\n',)
-      .filter(function notEmpty(line,) { return line !== ''; },);
-    if (lines.length === 0)
-      return;
-    /**
-     Last parsed failure line, when readable.
-     */
-    const lastText = lines.at(-1,) ?? '';
-    /**
-     Parsed last line, when JSON.
-     */
-    let last: { readonly name?: string; readonly reason?: string; readonly zone?: string; } = {};
-    try {
-      last = JSON.parse(lastText,) as typeof last;
-    }
-    catch {
-      last = { reason: lastText, };
-    }
-    rl.info(`${String(lines.length,)} background kept-disk removal${(lines.length === 1) ? '' : 's'} failed since the last report; last: ${last.reason ?? 'unknown reason'} (disk ${last.name ?? 'unknown'} in ${last.zone ?? 'unknown zone'})`,);
-    rmSync(
-      path,
-      { force: true, },
-    );
-  }
-  catch {
-    // No failure file, or one that cannot be read, says nothing.
-  }
-}
 
 //endregion Constants
 
@@ -237,32 +77,31 @@ export function isKeptRunCommitTemplateDisk(disk: GcloudDisk,): boolean {
 }
 
 /**
- The time a kept disk was last used, in milliseconds since the Unix epoch: its
- last detach time when Compute Engine reported one, otherwise its creation time.
+ The time a kept disk was made, in milliseconds since the Unix epoch.
 
  @param disk - disk read from the listing
 
- @returns milliseconds since the Unix epoch, or undefined when no readable time stands
+ @returns the time, or an empty object when no readable time stands
 
  @example
  ```ts
- lastUsedAtMsOf(disk);
+ lastUsedAtMsOf({ disk });
  ```
  */
-export function lastUsedAtMsOf(disk: GcloudDisk,): number | undefined {
+export function lastUsedAtMsOf({ disk, }: { readonly disk: GcloudDisk }): { readonly usedAtMs?: number } {
   /**
    Time the disk was made, in milliseconds since the Unix epoch, when known.
    */
-  const createdAtMs = disk.createdAtMs;
+  const {createdAtMs} = disk;
   if ((createdAtMs !== undefined) && Number.isFinite(createdAtMs,))
-    return createdAtMs;
-  return undefined;
+    return { usedAtMs: createdAtMs, };
+  return {};
 }
 
 /**
  Whether a disk is an expired kept `run-commit` template disk no machine uses,
  whatever local locks say: it carries mvm's kept labels, no machine attaches
- it, and its last use is 24 hours old or older.
+ it, and it was made 24 hours ago or more.
 
  @param disk - disk read from the listing
 
@@ -289,9 +128,9 @@ export function isExpiredKeptTemplateDisk({
     > 0)
     return false;
   /**
-   Time the disk was last used in milliseconds, when known.
+   Time the disk was made in milliseconds, when known.
    */
-  const usedAtMs = lastUsedAtMsOf(disk,);
+  const { usedAtMs } = lastUsedAtMsOf({ disk });
   if (usedAtMs === undefined)
     return false;
   return (nowMs - usedAtMs) >= RUN_COMMIT_KEPT_DISK_LIFETIME_MS;
@@ -309,10 +148,10 @@ export function isExpiredKeptTemplateDisk({
 
  @example
  ```ts
- isExpiredUnusedKeptRunCommitDisk({ disk, nowMs: Date.now() });
+ await isExpiredUnusedKeptRunCommitDisk({ disk, nowMs: Date.now() });
  ```
  */
-export function isExpiredUnusedKeptRunCommitDisk({
+export async function isExpiredUnusedKeptRunCommitDisk({
   disk,
   nowMs,
   ownTemplateName,
@@ -320,7 +159,7 @@ export function isExpiredUnusedKeptRunCommitDisk({
   readonly disk: GcloudDisk;
   readonly nowMs: number;
   readonly ownTemplateName?: string;
-},): boolean {
+},): Promise<boolean> {
   if (!isExpiredKeptTemplateDisk({
     disk,
     nowMs,
@@ -332,12 +171,12 @@ export function isExpiredUnusedKeptRunCommitDisk({
   const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
   if (templateName === ownTemplateName)
     return true;
-  return !isRunCommitLockHeld({ name: templateName, },);
+  return !(await isRunCommitLockHeld({ name: templateName, },));
 }
 
 /**
  One kept disk's age in words a person reads, such as "2 days old" or
- "45 minutes old", counted from its last use.
+ "45 minutes old", counted from when the disk was made.
 
  @param disk - disk whose age is asked
 
@@ -358,9 +197,9 @@ export function keptDiskAgeWords({
   readonly nowMs: number;
 },): string {
   /**
-   Time the disk was last used in milliseconds, when known.
+   Time the disk was made in milliseconds, when known.
    */
-  const usedAtMs = lastUsedAtMsOf(disk,);
+  const { usedAtMs } = lastUsedAtMsOf({ disk });
   if (usedAtMs === undefined)
     return 'age unknown';
   /**
@@ -417,43 +256,23 @@ function startBackgroundDiskDelete({
   readonly project: GcloudProject;
 },): void {
   /**
-   Configured gcloud executable and any leading arguments.
+   Entry script of this running command, which the detached worker runs again.
    */
-  const [executable, ...leading] = gcloudCommand();
-  /**
-   Detached child whose failure no one waits for.
-   */
-  const child = spawn(
-    process.execPath,
-    [
-      '-e',
-      BACKGROUND_REMOVAL_RUNNER,
-      executable,
-      ...leading,
-      'compute',
-      'disks',
-      'delete',
-      disk.name,
-      `--zone=${disk.zone}`,
-      '--quiet',
-      ...project.projectArgs,
-      '--format=json',
-      backgroundRemovalFailureLogPath(),
-      disk.name,
-      disk.zone,
+  const entry = process.argv[1];
+  if (entry === undefined)
+    return;
+  startDetachedProcess({
+    args: [
+      entry,
+      INTERNAL_GCLOUD_KEPT_DISK_SWEEP_FLAG,
+      JSON.stringify({
+        diskName: disk.name,
+        project,
+        zone: disk.zone,
+      },),
     ],
-    {
-      detached: true,
-      stdio: 'ignore',
-    },
-  );
-  child.on(
-    'error',
-    function ignoreStartFailure(): void {
-      // A detached removal that could not start is not the caller's failure.
-    },
-  );
-  child.unref();
+    executable: process.execPath,
+  },);
 }
 
 /**
@@ -476,10 +295,10 @@ function startBackgroundDiskDelete({
 
  @example
  ```ts
- endExpiredKeptDisksInBackground({ disks, nowMs: Date.now(), project, rl });
+ await endExpiredKeptDisksInBackground({ disks, nowMs: Date.now(), project, rl });
  ```
  */
-export function endExpiredKeptDisksInBackground({
+export async function endExpiredKeptDisksInBackground({
   disks,
   exceptTemplateNames = [],
   nowMs = Date.now(),
@@ -491,7 +310,7 @@ export function endExpiredKeptDisksInBackground({
   readonly nowMs?: number;
   readonly project: GcloudProject;
   readonly rl: GcloudLog;
-},): readonly GcloudDisk[] {
+},): Promise<readonly GcloudDisk[]> {
   /**
    Disks whose background removal this call started.
    */
@@ -503,10 +322,11 @@ export function endExpiredKeptDisksInBackground({
     const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
     if (exceptTemplateNames.includes(templateName,))
       continue;
-    if (!isExpiredUnusedKeptRunCommitDisk({
+    // oxlint-disable-next-line no-await-in-loop -- one disk at a time, each lock checked before it is left alone
+    if (!(await isExpiredUnusedKeptRunCommitDisk({
       disk,
       nowMs,
-    },))
+    },)))
       continue;
     /**
      Key deduplicating one disk across listings of this process.
@@ -523,10 +343,7 @@ export function endExpiredKeptDisksInBackground({
       },);
     }
     catch (error: unknown) {
-      recordBackgroundRemovalFailure({
-        disk,
-        reason: caughtValueText(error,),
-      },);
+      rl.info(`could not start the background removal: ${caughtValueText(error,)}`,);
       continue;
     }
     started.push(disk,);

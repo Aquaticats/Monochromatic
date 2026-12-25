@@ -127,7 +127,7 @@ export function createGcloudRunCommitPort({
           /**
            This region's disk quota numbers, when they could be read.
            */
-          const quota = await readGcloudRegionDiskQuota({
+          const { quota, } = await readGcloudRegionDiskQuota({
             diskType: state.bootDiskType,
             project: state.project,
             region: state.region,
@@ -241,13 +241,13 @@ export function createGcloudRunCommitPort({
             .mvm
             === 'true');
       },);
-      endExpiredKeptDisksInBackground({
+      await endExpiredKeptDisksInBackground({
         disks: listed,
         exceptTemplateNames: [templateName,],
         project,
         rl,
       },);
-      endExpiredKeptDisksInBackground({
+      await endExpiredKeptDisksInBackground({
         disks,
         exceptTemplateNames: [templateName,],
         project,

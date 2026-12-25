@@ -242,7 +242,10 @@ type StandInWorld = {
    */
   readonly diskQuotaRegions?: readonly string[];
   readonly diskQuotaRefusalsLeft?: Readonly<Record<string, number>>;
-  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, { readonly usage: number; readonly limit: number; }>>>>;
+  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, {
+    readonly usage: number;
+    readonly limit: number
+  }>>>>;
   readonly diskUpdateFails?: string;
   /**
    Text of a command line, as `compute disks create`, whose answer is held back after its

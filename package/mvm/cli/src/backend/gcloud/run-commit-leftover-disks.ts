@@ -19,8 +19,10 @@ import { removeGoneRunMachines, } from './run-commit-gone-run-machines.ts';
 import {
   endExpiredKeptDisksInBackground,
   isExpiredUnusedKeptRunCommitDisk,
-  reportBackgroundRemovalFailures,
 } from './run-commit-kept-disk-expiry.ts';
+import {
+  printGcloudKeptDiskMessages,
+} from './run-commit-kept-disk-sweep-worker.ts';
 import {
   isRunCommitDiskOfThisHost,
   RUN_COMMIT_RUN_LABEL,
@@ -123,7 +125,7 @@ export async function removeThisRunsCandidateDisks({
       runName,
     },);
   },);
-  endExpiredKeptDisksInBackground({
+  await endExpiredKeptDisksInBackground({
     disks,
     exceptTemplateNames: [runName,],
     project,
@@ -228,7 +230,10 @@ export async function takeOverLeftoverDisks({
   /**
    Disks the zones hold as the run starts.
    */
-  reportBackgroundRemovalFailures({ rl, },);
+  await printGcloudKeptDiskMessages();
+  /**
+   Disks the zones hold now.
+   */
   const listed = await listGcloudDisks({
     project,
     zones,
@@ -258,7 +263,7 @@ export async function takeOverLeftoverDisks({
       zones,
     },)
     : listed;
-  endExpiredKeptDisksInBackground({
+  await endExpiredKeptDisksInBackground({
     disks,
     exceptTemplateNames: [runName,],
     project,
@@ -275,11 +280,11 @@ export async function takeOverLeftoverDisks({
        */
       const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
       if ((templateName === runName)
-        && isExpiredUnusedKeptRunCommitDisk({
+        && (await isExpiredUnusedKeptRunCommitDisk({
           disk,
           nowMs: Date.now(),
           ownTemplateName: runName,
-        },)) {
+        },))) {
         rl.info(`removing the expired kept run-commit template disk ${disk.name} in ${disk.zone} so this run prepares a fresh one`,);
         try {
           // oxlint-disable-next-line no-await-in-loop -- one expired own template disk at a time, each confirmed gone

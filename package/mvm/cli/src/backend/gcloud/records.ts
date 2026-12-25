@@ -282,14 +282,14 @@ export function zoneOfRecord({
  timestampMsOf('2026-12-25T00:04:41.000-08:00'); // 1798176281000
  ```
  */
-function timestampMsOf(value: unknown,): number | undefined {
+function timestampMsOf(value: unknown,): { readonly ms?: number } {
   if ((typeof value) !== 'string')
-    return undefined;
+    return {};
   /**
    Parsed milliseconds for the text, or NaN when unreadable.
    */
   const parsed = Date.parse(value,);
-  return Number.isFinite(parsed,) ? parsed : undefined;
+  return Number.isFinite(parsed,) ? { ms: parsed, } : {};
 }
 
 /**
@@ -344,11 +344,11 @@ export function diskOfRecord({
   /**
    Time the disk was created, when its record carried a readable timestamp.
    */
-  const createdAtMs = timestampMsOf(value.creationTimestamp,);
+  const { ms: createdAtMs, } = timestampMsOf(value.creationTimestamp,);
   /**
    Time the disk was last detached, when its record carried a readable timestamp.
    */
-  const lastDetachedAtMs = timestampMsOf(value.lastDetachTimestamp,);
+  const { ms: lastDetachedAtMs, } = timestampMsOf(value.lastDetachTimestamp,);
   return {
     ...((createdAtMs === undefined) ? {} : { createdAtMs, }),
     labels: labelsOf(value.labels,),

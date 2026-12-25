@@ -11,12 +11,22 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { GCLOUD_RUN_COMMIT_DISK_SIZE_GB, LIST_TIMEOUT_MS, } from './config.ts';
+import {
+  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+  LIST_TIMEOUT_MS,
+} from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
-import { isRecord, NO_NUMBER, numberOf, } from './record-fields.ts';
+import {
+  isRecord,
+  NO_NUMBER,
+  numberOf,
+} from './record-fields.ts';
 import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import { isRunCommitLockHeld, } from '../run-commit/run-commit-lock.ts';
-import { isKeptRunCommitTemplateDisk, lastUsedAtMsOf, } from './run-commit-kept-disk-expiry.ts';
+import {
+  isKeptRunCommitTemplateDisk,
+  lastUsedAtMsOf,
+} from './run-commit-kept-disk-expiry.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
 import { deleteGcloudRunCommitDisk, } from './run-commit-templates.ts';
 import {
@@ -74,7 +84,7 @@ export type GcloudRegionDiskQuota = {
 
  @example
  ```ts
- const quota = await readGcloudRegionDiskQuota({ diskType: 'hyperdisk-balanced', project, region: 'asia-south2', rl });
+ const { quota } = await readGcloudRegionDiskQuota({ diskType: 'hyperdisk-balanced', project, region: 'asia-south2', rl });
  ```
  */
 export async function readGcloudRegionDiskQuota({
@@ -87,7 +97,7 @@ export async function readGcloudRegionDiskQuota({
   readonly project: GcloudProject;
   readonly region: string;
   readonly rl: GcloudLog;
-},): Promise<GcloudRegionDiskQuota | undefined> {
+},): Promise<{ readonly quota?: GcloudRegionDiskQuota }> {
   /**
    Metric this disk type is counted under.
    */
@@ -117,7 +127,7 @@ export async function readGcloudRegionDiskQuota({
       what: 'regions describe',
     },);
     if (!isRecord(parsed,))
-      return undefined;
+      return {};
     /**
      Quota entries the region record carried.
      */
@@ -136,19 +146,19 @@ export async function readGcloudRegionDiskQuota({
        */
       const limit = numberOf(entry.limit,);
       if ((usage === NO_NUMBER) || (limit === NO_NUMBER))
-        return undefined;
-      return {
+        return {};
+      return { quota: {
         limit,
         metric,
         usage,
-      };
+      }, };
     }
-    return undefined;
+    return {};
   }
   catch (error: unknown) {
     // A region quota that cannot be read leaves the create as it was.
     rl.debug(`the disk quota of region ${region} could not be read: ${caughtValueText(error,)}`,);
-    return undefined;
+    return {};
   }
 }
 
@@ -191,10 +201,10 @@ export function isGcloudRegionDiskQuotaNear({
 
  @example
  ```ts
- const oldest = oldestUnusedKeptDiskInRegion({ disks, exceptTemplateName: 'wt-a', region: 'asia-south2' });
+ const { disk: oldest } = await oldestUnusedKeptDiskInRegion({ disks, exceptTemplateName: 'wt-a', region: 'asia-south2' });
  ```
  */
-export function oldestUnusedKeptDiskInRegion({
+export async function oldestUnusedKeptDiskInRegion({
   disks,
   exceptTemplateName,
   region,
@@ -202,36 +212,41 @@ export function oldestUnusedKeptDiskInRegion({
   readonly disks: readonly GcloudDisk[];
   readonly exceptTemplateName: string;
   readonly region: string;
-},): GcloudDisk | undefined {
+},): Promise<{ readonly disk?: GcloudDisk }> {
   /**
    Candidate disks, with their last-used time for ordering.
    */
-  const candidates = disks
-    .filter(function isFreeKeptDisk(disk,) {
-      if (disk.region !== region)
-        return false;
-      if (!isKeptRunCommitTemplateDisk(disk,))
-        return false;
-      if (disk.usedBy
-        .length
-        > 0)
-        return false;
-      /**
-       Template name the disk carries.
-       */
-      const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
-      if (templateName === exceptTemplateName)
-        return false;
-      return !isRunCommitLockHeld({ name: templateName, },);
-    },)
-    .map(function withAge(disk,) {
-      return {
-        disk,
-        usedAtMs: lastUsedAtMsOf(disk,),
-      };
+  const candidates: {
+    readonly disk: GcloudDisk;
+    readonly usedAtMs: number;
+  }[] = [];
+  for (const disk of disks) {
+    if (disk.region !== region)
+      continue;
+    if (!isKeptRunCommitTemplateDisk(disk,))
+      continue;
+    if (disk.usedBy
+      .length
+      > 0)
+      continue;
+    /**
+     Template name the disk carries.
+     */
+    const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
+    if (templateName === exceptTemplateName)
+      continue;
+    // oxlint-disable-next-line no-await-in-loop -- one disk at a time, each lock checked before it is chosen
+    if (await isRunCommitLockHeld({ name: templateName, },))
+      continue;
+    candidates.push({
+      disk,
+      usedAtMs: lastUsedAtMsOf({ disk, },)
+        .usedAtMs
+        ?? Number.NEGATIVE_INFINITY,
     },);
+  }
   if (candidates.length === 0)
-    return undefined;
+    return {};
   candidates.sort(function oldestFirst(
     left,
     right,
@@ -239,14 +254,18 @@ export function oldestUnusedKeptDiskInRegion({
     /**
      Last-used time of the left disk, with unknown last.
      */
-    const leftAt = left.usedAtMs ?? Number.NEGATIVE_INFINITY;
+    const leftAt = left.usedAtMs;
     /**
      Last-used time of the right disk, with unknown last.
      */
-    const rightAt = right.usedAtMs ?? Number.NEGATIVE_INFINITY;
+    const rightAt = right.usedAtMs;
     return leftAt - rightAt;
   },);
-  return candidates[0]?.disk;
+  /**
+   Oldest candidate found.
+   */
+  const oldest = candidates[0];
+  return oldest === undefined ? {} : { disk: oldest.disk, };
 }
 
 /**
@@ -287,7 +306,7 @@ export async function freeKeptDiskPlaceInRegion({
   /**
    Oldest unused kept disk in this region, when one stands.
    */
-  const oldest = oldestUnusedKeptDiskInRegion({
+  const { disk: oldest, } = await oldestUnusedKeptDiskInRegion({
     disks,
     exceptTemplateName,
     region,

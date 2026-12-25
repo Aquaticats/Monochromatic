@@ -232,7 +232,7 @@ export async function gcloudRunCommitTemplateLines({
    Time this listing ages kept disks at.
    */
   const nowMs = Date.now();
-  endExpiredKeptDisksInBackground({
+  await endExpiredKeptDisksInBackground({
     disks,
     nowMs,
     project,
@@ -293,7 +293,7 @@ export async function refuseGcloudTemplateNameAsMachine({
    Time this refusal ages kept disks at.
    */
   const nowMs = Date.now();
-  endExpiredKeptDisksInBackground({
+  await endExpiredKeptDisksInBackground({
     disks,
     exceptTemplateNames: candidates,
     nowMs,

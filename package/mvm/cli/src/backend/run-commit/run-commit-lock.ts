@@ -22,10 +22,6 @@ import {
   symlink,
   unlink,
 } from 'node:fs/promises';
-import {
-  readFileSync,
-  readlinkSync,
-} from 'node:fs';
 import { join, } from 'node:path';
 
 import { DATA_DIR, } from '../../config.ts';
@@ -367,14 +363,14 @@ export async function acquireRunCommitLock({
 
  @returns the start time field, or empty text when it cannot be read
  */
-function processStartIdSync(pid: number,): string {
+async function processStartIdOfSync(pid: number,): Promise<string> {
   if (process.platform !== 'linux')
     return '';
   try {
     /**
      The process's stat line.
      */
-    const stat = readFileSync(
+    const stat = await readFile(
       `/proc/${String(pid,)}/stat`,
       'utf8',
     );
@@ -418,7 +414,7 @@ function processStartIdSync(pid: number,): string {
  const held = isRunCommitLockHeld({ name: 'wt-0123456789ab' });
  ```
  */
-export function isRunCommitLockHeld({
+export async function isRunCommitLockHeld({
   name,
   lockDirectory = join(
     DATA_DIR,
@@ -427,12 +423,12 @@ export function isRunCommitLockHeld({
 }: {
   readonly name: string;
   readonly lockDirectory?: string;
-},): boolean {
+},): Promise<boolean> {
   try {
     /**
      Target text of the lock link.
      */
-    const target = readlinkSync(join(
+    const target = await readlink(join(
       lockDirectory,
       `${name}.lock`,
     ),);
@@ -458,7 +454,7 @@ export function isRunCommitLockHeld({
       /**
        Start id of the live process in the owner's place.
        */
-      const liveStartId = processStartIdSync(owner.pid,);
+      const liveStartId = await processStartIdOfSync(owner.pid,);
       if ((liveStartId !== '') && (liveStartId !== owner.startId))
         return false;
     }

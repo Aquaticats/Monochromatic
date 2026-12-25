@@ -82,22 +82,26 @@ export async function prepareGcloudRunCommitDisk({
     return 'ready';
   candidate.asked = true;
   /**
-   What asking for the disk came to.
+   What asking for the disk came to, retrying once after evicting the oldest kept disk when the region refused.
    */
-  let disk = await createCandidateDisk({
-    attempt: option.attempt,
-    labels: runCommitDiskLabels({
-      hostMark: setup.hostMark,
-      runName: request.templateName,
-    },),
-    project: setup.project,
-    templateDiskName: setup.templateDiskName,
-  },);
-  if (disk === 'no-room-in-region') {
+  const disk = await (async function createOrEvictAndRetry(): Promise<Awaited<ReturnType<typeof createCandidateDisk>>> {
     /**
-     Whether the oldest unused kept disk there was removed to keep the new one.
+     First candidate disk create answer.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one bounded eviction before retrying the disk create once
+    const first = await createCandidateDisk({
+      attempt: option.attempt,
+      labels: runCommitDiskLabels({
+        hostMark: setup.hostMark,
+        runName: request.templateName,
+      },),
+      project: setup.project,
+      templateDiskName: setup.templateDiskName,
+    },);
+    if (first !== 'no-room-in-region')
+      return first;
+    /**
+     Whether the oldest unused kept disk was removed to make room.
+     */
     const freed = await freeKeptDiskPlaceInRegion({
       disks: listedDisks,
       exceptTemplateName: request.templateName,
@@ -106,19 +110,18 @@ export async function prepareGcloudRunCommitDisk({
         .region,
       rl,
     },);
-    if (freed) {
-      // oxlint-disable-next-line no-await-in-loop -- one retry after the oldest kept disk made room
-      disk = await createCandidateDisk({
-        attempt: option.attempt,
-        labels: runCommitDiskLabels({
-          hostMark: setup.hostMark,
-          runName: request.templateName,
-        },),
-        project: setup.project,
-        templateDiskName: setup.templateDiskName,
-      },);
-    }
-  }
+    if (!freed)
+      return first;
+    return await createCandidateDisk({
+      attempt: option.attempt,
+      labels: runCommitDiskLabels({
+        hostMark: setup.hostMark,
+        runName: request.templateName,
+      },),
+      project: setup.project,
+      templateDiskName: setup.templateDiskName,
+    },);
+  })();
   if (disk !== 'made') {
     /**
      Zone or region the disk found no room in.

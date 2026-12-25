@@ -190,7 +190,10 @@ export type GcloudWorld = {
    Per-region disk quota usage and limit the stand-in answers for
    `gcloud compute regions describe`, in gibibytes, keyed by quota metric.
    */
-  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, { readonly usage: number; readonly limit: number; }>>>>;
+  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, {
+    readonly usage: number;
+    readonly limit: number
+  }>>>>;
   readonly diskUpdateFails?: string;
   readonly holdAfter?: string;
   readonly holdBefore?: string;

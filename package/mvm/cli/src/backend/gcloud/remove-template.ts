@@ -116,7 +116,7 @@ export async function gcloudRemoveCommitTemplate({
     project,
     zones,
   },);
-  endExpiredKeptDisksInBackground({
+  await endExpiredKeptDisksInBackground({
     disks: templateDisks,
     exceptTemplateNames: candidates,
     project,
