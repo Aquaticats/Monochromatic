@@ -120,18 +120,33 @@ use std::os::fd::AsRawFd;
 /// import { chmodSync } from 'node:fs';
 /// ```
 use std::os::unix::fs::PermissionsExt;
-/// A borrowed path.
+/// Paths,
+/// borrowed and owned.
 /// What:
-///     `Path` is a path someone else owns,
-///     the sibling of the owned `PathBuf`.
+///     `Path` is a path someone else owns;
+///     `PathBuf` is a path this value owns,
+///     as `String` is to `str`.
 /// Why:
-///     Programs and files are named by one.
+///     Programs and files are named by one,
+/// and the copies' paths are kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::Path;
+/// An owned path.
+/// What:
+///     `PathBuf` is a path this value owns,
+///     the sibling of the borrowed `Path`.
+/// Why:
+///     The copied programs' paths are kept past the helper that made them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::PathBuf;
 /// A started program.
 /// What:
 ///     `Child` is the handle of a program this test started.
@@ -692,6 +707,100 @@ impl Drop for ChildProgram {
 }
 
 /// What:
+///     Copies the built client and server into `desk`'s home,
+///     beside each other,
+///     and makes both executable.
+///     Answers the copied client's path and the copied server's path.
+/// Why:
+///     The test then drops or replaces its own client file,
+///     untouched by other tests that run the build's programs at the same time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function copyProgramsBesideEachOther(desk: Desk): [client: string, server: string] {
+///   const copies = join(desk.hosting.home, 'copies');
+///   mkdirSync(copies, { recursive: true });
+///   const client = join(copies, 'monochromatic-browser-selector');
+///   const server = join(copies, 'monochromatic-browser-selector-server');
+///   copyFileSync(CLIENT_PROGRAM, client); copyFileSync(SERVER_PROGRAM, server);
+///   chmodSync(client, 0o755); chmodSync(server, 0o755);
+///   return [client, server];
+/// }
+/// ```
+fn copy_programs_beside_each_other(desk: &Desk) -> (PathBuf, PathBuf) {
+    // What:     `desk.hosting.folder.home()` is the test's disposable home; `.join("copies")` adds a folder.
+    // Why:      Copies of both programs stand together away from the build's own files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copies = join(desk.hosting.home, 'copies');
+    // ```
+    let copies = desk.hosting.folder.home().join("copies");
+    // What:     `std::fs::create_dir_all(&copies)` makes the folder and its parents.
+    // Why:      Both copied programs are written there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(copies, { recursive: true });
+    // ```
+    std::fs::create_dir_all(&copies).expect("make the copies' folder");
+    // What:     The client's file name is the one the shared crate's command line uses;
+    //           `copies.join(...)` names it in the copies' folder.
+    // Why:      The copied server finds its client beside itself by that name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copiedClient = join(copies, 'monochromatic-browser-selector');
+    // ```
+    let copied_client = copies.join("monochromatic-browser-selector");
+    // What:     `copies.join("monochromatic-browser-selector-server")` names the copied server.
+    // Why:      The server's own file must stand beside the client's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copiedServer = join(copies, 'monochromatic-browser-selector-server');
+    // ```
+    let copied_server = copies.join("monochromatic-browser-selector-server");
+    // What:     `std::fs::copy(CLIENT_PROGRAM, &copied_client)` copies the built client;
+    //           `.expect(...)` stops on failure.
+    // Why:      The test's own client file can then be dropped or replaced alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // copyFileSync(CLIENT_PROGRAM, copiedClient);
+    // ```
+    std::fs::copy(CLIENT_PROGRAM, &copied_client).expect("copy the client");
+    // What:     Copies the built server to stand beside the copied client.
+    // Why:      The server reads its own path to find the client file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // copyFileSync(SERVER_PROGRAM, copiedServer);
+    // ```
+    std::fs::copy(SERVER_PROGRAM, &copied_server).expect("copy the server");
+    // What:     `Permissions::from_mode(0o755)` makes the mode bits executable by all and writable by the
+    //           owner; `set_permissions` applies them. The two calls make both copies runnable.
+    // Why:      A copied program that lost its executable permission could not start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(copiedClient, 0o755); chmodSync(copiedServer, 0o755);
+    // ```
+    std::fs::set_permissions(&copied_client, std::fs::Permissions::from_mode(0o755))
+        .expect("make the copied client executable");
+    std::fs::set_permissions(&copied_server, std::fs::Permissions::from_mode(0o755))
+        .expect("make the copied server executable");
+    // What:     `(copied_client, copied_server)` is a pair; no trailing `;` returns it.
+    // Why:      The caller names each copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [copiedClient, copiedServer];
+    // ```
+    return (copied_client, copied_server);
+}
+
+/// What:
 ///     Starts `program` as the picker server in `desk`,
 ///     with its output in the log file the desk expects.
 ///     `&Path` and `&mut Desk` are lent.
@@ -801,30 +910,32 @@ fn starting_the_client_while_the_server_runs_takes_no_major_fault_for_the_client
     // const desk = new Desk('client-file-in-memory');
     // ```
     let mut desk = Desk::new("client-file-in-memory");
-    // What:     `Path::new(CLIENT_PROGRAM)` is the built client's path as a borrowed path.
-    // Why:      This is the file to drop from memory and the program to start.
+    // What:     Copies both built programs into this test's home; `&desk` lends the desk.
+    //           The pair's first field is the client's copy and its second the server's.
+    // Why:      Other tests start the build's client while this one drops its file;
+    //           a copy of its own keeps their page loads from putting the file back in memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const clientPath = CLIENT_PROGRAM;
+    // const [copiedClient, copiedServer] = copyProgramsBesideEachOther(desk);
     // ```
-    let client_path = Path::new(CLIENT_PROGRAM);
-    // What:     Drops the client's pages and fails the test plainly when the file system did not.
+    let (copied_client, copied_server) = copy_programs_beside_each_other(&desk);
+    // What:     Drops the copied client's pages and fails the test plainly when the file system did not.
     // Why:      A run where the file stays in memory proves nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // dropFileFromMemoryAndProveIt(clientPath);
+    // dropFileFromMemoryAndProveIt(copiedClient);
     // ```
-    drop_file_from_memory_and_prove_it(client_path);
-    // What:     Starts the real server in the test's desk; `&mut desk` and `&Path` are lent.
-    // Why:      The server is the program under test.
+    drop_file_from_memory_and_prove_it(&copied_client);
+    // What:     Starts the copied server in the test's desk; `&mut desk` and `&Path` are lent.
+    // Why:      The server is the program under test, with its client file beside it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const server = startServer(desk, SERVER_PROGRAM);
+    // const server = startServer(desk, copiedServer);
     // ```
-    let mut server = start_server(&mut desk, Path::new(SERVER_PROGRAM));
+    let mut server = start_server(&mut desk, &copied_server);
     // What:     `desk.listening_server()` waits until the server listens and answers its process number;
     //           `i32::try_from(server.child.id())` turns our child's number into the same type.
     // Why:      The listening process must be the server this test started.
@@ -864,16 +975,17 @@ fn starting_the_client_while_the_server_runs_takes_no_major_fault_for_the_client
     desk.hosting.key("esc");
     assert_eq!(answer(&mut ready), Some(Answer::Done));
     desk.hosting.wait_for_windows(0);
-    // What:     `desk.command(CLIENT_PROGRAM)` describes the real client with the test's environment;
+    // What:     `desk.command(&copied_client)` describes the copied client with the test's environment;
     //           `.arg(...)` gives it one link and `.stdout/.stderr(Stdio::null())` discard its output.
-    // Why:      The measured client is started here, with the server already running.
+    // Why:      The measured client is started here, with the server already running, and its file is the one
+    //           dropped from memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const clientCommand = desk.command(CLIENT_PROGRAM).arg('https://example.test/measured');
+    // const clientCommand = desk.command(copiedClient).arg('https://example.test/measured');
     // clientCommand.stdout = null; clientCommand.stderr = null;
     // ```
-    let mut client_command = desk.command(Path::new(CLIENT_PROGRAM));
+    let mut client_command = desk.command(&copied_client);
     client_command
         .arg("https://example.test/measured")
         .stdout(Stdio::null())
@@ -955,68 +1067,24 @@ fn an_update_that_replaces_the_client_file_releases_the_old_file_and_is_taken_ov
     // const desk = new Desk('client-file-replaced');
     // ```
     let mut desk = Desk::new("client-file-replaced");
-    // What:     `desk.hosting.folder.home()` is the test's disposable home; `.join("copies")` adds a folder.
-    // Why:      Copies of both programs stand together away from the build's own files.
+    // What:     Copies both built programs into this test's home; `&desk` lends the desk.
+    // Why:      The replacement changes only this test's copy of the client.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const copies = join(desk.hosting.home, 'copies');
+    // const [copiedClient, copiedServer] = copyProgramsBesideEachOther(desk);
     // ```
-    let copies = desk.hosting.folder.home().join("copies");
-    // What:     `std::fs::create_dir_all(&copies)` makes the folder and its parents.
-    // Why:      Both copied programs are written there.
+    let (copied_client, copied_server) = copy_programs_beside_each_other(&desk);
+    // What:     `copied_client.parent()` is the copies' folder; `.expect(...)` stops the test when it has none.
+    // Why:      The new file is staged beside the client's copy before the rename.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // mkdirSync(copies, { recursive: true });
+    // const copies = dirname(copiedClient);
     // ```
-    std::fs::create_dir_all(&copies).expect("make the copies' folder");
-    // What:     The client's file name is the one the shared crate's command line uses;
-    //           `copies.join(...)` names it in the copies' folder.
-    // Why:      The copied server finds its client beside itself by that name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const copiedClient = join(copies, 'monochromatic-browser-selector');
-    // ```
-    let copied_client = copies.join("monochromatic-browser-selector");
-    // What:     `copies.join("monochromatic-browser-selector-server")` names the copied server.
-    // Why:      The server's own file must stand beside the client's.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const copiedServer = join(copies, 'monochromatic-browser-selector-server');
-    // ```
-    let copied_server = copies.join("monochromatic-browser-selector-server");
-    // What:     `std::fs::copy(CLIENT_PROGRAM, &copied_client)` copies the built client;
-    //           `.expect(...)` stops on failure.
-    // Why:      The original build output is not changed by the replacement.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // copyFileSync(CLIENT_PROGRAM, copiedClient);
-    // ```
-    std::fs::copy(CLIENT_PROGRAM, &copied_client).expect("copy the client");
-    // What:     Copies the built server to stand beside the copied client.
-    // Why:      The server reads its own path to find the client file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // copyFileSync(SERVER_PROGRAM, copiedServer);
-    // ```
-    std::fs::copy(SERVER_PROGRAM, &copied_server).expect("copy the server");
-    // What:     `Permissions::from_mode(0o755)` makes the mode bits executable by all and writable by the
-    //           owner; `set_permissions` applies them. The two calls make both copies runnable.
-    // Why:      A copied program that lost its executable permission could not start.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // chmodSync(copiedClient, 0o755); chmodSync(copiedServer, 0o755);
-    // ```
-    std::fs::set_permissions(&copied_client, std::fs::Permissions::from_mode(0o755))
-        .expect("make the copied client executable");
-    std::fs::set_permissions(&copied_server, std::fs::Permissions::from_mode(0o755))
-        .expect("make the copied server executable");
+    let copies = copied_client
+        .parent()
+        .expect("the copied client has a folder");
     // What:     Starts the copied server with the desk's environment and waits for its log line saying it keeps
     //           the client file in memory.
     // Why:      The first lock must succeed before the replacement is made.
