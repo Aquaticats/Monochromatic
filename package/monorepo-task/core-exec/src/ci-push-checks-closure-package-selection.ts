@@ -14,6 +14,7 @@ import {
 } from './ci-push-checks-closure-record-state.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { dependentFoldersOf, } from './ci-push-checks-oxlint-package-selection.ts';
+import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -57,19 +58,9 @@ export const CLOSURE_SHARED_READ_PATTERNS: readonly string[] = [
  ```
  */
 export function isClosureSharedReadPath(path: string,): boolean {
-  return CLOSURE_SHARED_READ_PATTERNS.some(function matches(pattern: string,): boolean {
-    if (pattern.endsWith('/',)) return path.startsWith(pattern,);
-    if (pattern.endsWith('*',)) {
-      /**
-       The path the wildcard pattern starts with, without its trailing star.
-       */
-      const prefix = pattern.slice(
-        0,
-        -1,
-      );
-      return path.startsWith(prefix,);
-    }
-    return path === pattern;
+  return isAmongSharedPaths({
+    path,
+    patterns: CLOSURE_SHARED_READ_PATTERNS,
   },);
 }
 

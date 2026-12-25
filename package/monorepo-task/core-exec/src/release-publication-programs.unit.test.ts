@@ -47,6 +47,16 @@ const FILES: Readonly<Record<string, string>> = {
 };
 
 /**
+ The first character code of printable ASCII, the space.
+ */
+const FIRST_PRINTABLE_CODE = 32;
+
+/**
+ How many printable ASCII characters follow it, the space included.
+ */
+const PRINTABLE_ASCII_COUNT = 95;
+
+/**
  What the dry run or release is made from.
  */
 const RELEASE: Readonly<Record<string, string>> = {
@@ -445,6 +455,25 @@ await describe({
           },
         },),
         it({
+          name: 'prints every file of the folder in byte order, a checksums file first, in the line it prints',
+          fn: async function wholeLine() {
+            const { run, } = await runCreate({
+              dryRun: 'true',
+              files: {
+                ...downloaded(),
+                'assets/SHA256SUMS': 'sums\n',
+              },
+            },);
+            const files = [
+              'SHA256SUMS',
+              ...Object.keys(FILES,),
+            ].map(function path(name: string,) {
+              return `assets/${name}`;
+            },);
+            expect(run.stdout,).toContain(`DRY RUN, would run: gh release create ide-v1.2.3 ${files.join(' ',)} --repo owner/repository --title Monochromatic\\ IDE\\ 1.2.3\\ \\(pre-release\\) --notes-file notes.md --target ${'0'.repeat(40,)} --prerelease\n`,);
+          },
+        },),
+        it({
           name: 'creates the release from main with every file in one call, after asking for the tag',
           fn: async function releases() {
             const { run, calls, } = await runCreate({ dryRun: 'false', },);
@@ -554,6 +583,52 @@ await describe({
           },
         },);
       },),
+    },),
+    describe({
+      name: 'every printable ASCII character',
+      children: [
+        it({
+          name: 'is written as bash writes it, alone and at the start, the middle and the end of a word',
+          fn: async function everyPrintable() {
+            await using fixture = await createStepFixture();
+            const words = Array.from(
+              { length: PRINTABLE_ASCII_COUNT, },
+              function characterAt(
+                _unused: unknown,
+                index: number,
+              ) {
+                return String.fromCodePoint(FIRST_PRINTABLE_CODE + index,);
+              },
+            )
+              .flatMap(function placed(character: string,) {
+                return [
+                  character,
+                  `${character}a`,
+                  `a${character}b`,
+                  `a${character}`,
+                ];
+              },);
+            const bash = await fixture.run({
+              command: [
+                'bash',
+                '-c',
+                String.raw`for word in "$@"; do printf "%q\n" "$word"; done`,
+                'bash',
+                ...words,
+              ],
+              env: { LC_ALL: 'C.UTF-8', },
+            },);
+            expect(words.map(function quoted(word: string,) {
+              return shellWordAsPrintfQ(word,);
+            },),).toEqual(bash.stdout
+              .split('\n',)
+              .slice(
+              0,
+              words.length,
+              ),);
+          },
+        },),
+      ],
     },),
   ],
 },);
