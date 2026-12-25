@@ -98,7 +98,7 @@ use std::mem::{
 /// ```ts
 /// // Native COM support types.
 /// ```
-use windows::core::{
+use windows_core::{
     implement,
     BOOL,
     Error,
@@ -308,7 +308,7 @@ struct FakeDropData {
 /// ```ts
 /// function buildHdrop(paths: number[][]): StgMedium { ... }
 /// ```
-fn build_hdrop(paths: &[Vec<u16>]) -> windows::core::Result<STGMEDIUM> {
+fn build_hdrop(paths: &[Vec<u16>]) -> windows_core::Result<STGMEDIUM> {
     // What:     `header_size` is the DROPFILES header's byte size.
     // Why:      `pFiles` names the offset where the first path unit starts.
     //
@@ -485,7 +485,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// getData(formatRef) { check format; return buildHdrop(this.paths); }
     /// ```
-    fn GetData(&self, pformatetcin: *const FORMATETC) -> windows::core::Result<STGMEDIUM> {
+    fn GetData(&self, pformatetcin: *const FORMATETC) -> windows_core::Result<STGMEDIUM> {
         if pformatetcin.is_null() {
             // What:     Refuses a null format description.
             // Why:      There is no requested format to read.
@@ -541,7 +541,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
         &self,
         _pformatetc: *const FORMATETC,
         _pmedium: *mut STGMEDIUM,
-    ) -> windows::core::Result<()> {
+    ) -> windows_core::Result<()> {
         // What:     Returns E_NOTIMPL.
         // Why:      The fake supports only GetData.
         //
@@ -639,7 +639,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
         _pformatetc: *const FORMATETC,
         _pmedium: *const STGMEDIUM,
         _frelease: BOOL,
-    ) -> windows::core::Result<()> {
+    ) -> windows_core::Result<()> {
         // What:     Returns E_NOTIMPL.
         // Why:      The fake is read-only.
         //
@@ -659,7 +659,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// enumFormatEtc(direction) { throw E_NOTIMPL; }
     /// ```
-    fn EnumFormatEtc(&self, _dwdirection: u32) -> windows::core::Result<IEnumFORMATETC> {
+    fn EnumFormatEtc(&self, _dwdirection: u32) -> windows_core::Result<IEnumFORMATETC> {
         // What:     Returns E_NOTIMPL.
         // Why:      The test has no format enumerator.
         //
@@ -684,7 +684,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
         _pformatetc: *const FORMATETC,
         _advf: u32,
         _padvsink: Ref<'_, IAdviseSink>,
-    ) -> windows::core::Result<u32> {
+    ) -> windows_core::Result<u32> {
         // What:     Returns E_NOTIMPL.
         // Why:      No advise sink is supported.
         //
@@ -704,7 +704,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// dUnadvise(connection) { throw E_NOTIMPL; }
     /// ```
-    fn DUnadvise(&self, _dwconnection: u32) -> windows::core::Result<()> {
+    fn DUnadvise(&self, _dwconnection: u32) -> windows_core::Result<()> {
         // What:     Returns E_NOTIMPL.
         // Why:      There is no advise connection to remove.
         //
@@ -724,7 +724,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
     /// ```ts
     /// enumDAdvise() { throw E_NOTIMPL; }
     /// ```
-    fn EnumDAdvise(&self) -> windows::core::Result<IEnumSTATDATA> {
+    fn EnumDAdvise(&self) -> windows_core::Result<IEnumSTATDATA> {
         // What:     Returns E_NOTIMPL.
         // Why:      There is no advise enumerator.
         //

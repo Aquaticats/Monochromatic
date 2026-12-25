@@ -146,7 +146,7 @@ use windows::Win32::Foundation::{
 /// ```ts
 /// import type { GUID } from 'windows';
 /// ```
-use windows::core::{
+use windows_core::{
     implement,
     Error,
     GUID,
@@ -232,7 +232,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
         grfkeystate: MODIFIERKEYS_FLAGS,
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
-    ) -> windows::core::Result<()> {
+    ) -> windows_core::Result<()> {
         // What:     Ignores the unused key state and point.
         // Why:      The open verb drops files, not a window drag position.
         //
@@ -265,7 +265,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
         grfkeystate: MODIFIERKEYS_FLAGS,
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
-    ) -> windows::core::Result<()> {
+    ) -> windows_core::Result<()> {
         // What:     Ignores the unused key state and point.
         // Why:      The effect is always copy.
         //
@@ -294,7 +294,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
     /// ```ts
     /// dragLeave() { return; }
     /// ```
-    fn DragLeave(&self) -> windows::core::Result<()> {
+    fn DragLeave(&self) -> windows_core::Result<()> {
         // What:     Returns success for the empty leave.
         // Why:      The target holds no drag state to clear.
         //
@@ -326,7 +326,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
         grfkeystate: MODIFIERKEYS_FLAGS,
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
-    ) -> windows::core::Result<()> {
+    ) -> windows_core::Result<()> {
         // What:     Ignores the unused key state and point.
         // Why:      The open verb has no drop position to act on.
         //
@@ -415,7 +415,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
 /// ```ts
 /// function setCopyEffect(effectRef: number | null): void { if (!effectRef) throw new Error('null effect'); *effectRef = DROPEFFECT_COPY; }
 /// ```
-fn set_copy_effect(effect: *mut DROPEFFECT) -> windows::core::Result<()> {
+fn set_copy_effect(effect: *mut DROPEFFECT) -> windows_core::Result<()> {
     if effect.is_null() {
         // What:     Returns E_POINTER for the null effect pointer.
         // Why:      COM callers must pass a writable effect slot.
@@ -517,7 +517,7 @@ impl IClassFactory_Impl for DropTargetClassFactory_Impl {
         punkouter: Ref<'_, IUnknown>,
         riid: *const GUID,
         ppvobject: *mut *mut c_void,
-    ) -> windows::core::Result<()> {
+    ) -> windows_core::Result<()> {
         if !punkouter.is_null() {
             // What:     Refuses an aggregation request.
             // Why:      This class factory creates standalone objects only.
@@ -555,7 +555,7 @@ impl IClassFactory_Impl for DropTargetClassFactory_Impl {
         // const queried = queryInterface(unknown, riid, ppvobject);
         // ```
         // SAFETY: Explorer passed a writable interface-pointer slot for this call.
-        let queried: windows::core::HRESULT = unsafe { unknown.query(riid, ppvobject) };
+        let queried: windows_core::HRESULT = unsafe { unknown.query(riid, ppvobject) };
         // What:     Converts the HRESULT into success or an error.
         // Why:      Explorer receives the standard COM result for its request.
         //
@@ -576,7 +576,7 @@ impl IClassFactory_Impl for DropTargetClassFactory_Impl {
     /// ```ts
     /// lockServer(flock: boolean) { return; }
     /// ```
-    fn LockServer(&self, _flock: BOOL) -> windows::core::Result<()> {
+    fn LockServer(&self, _flock: BOOL) -> windows_core::Result<()> {
         // What:     Returns success without holding a separate reference count.
         // Why:      The process lives while the player runs or until the -Embedding wait ends.
         //

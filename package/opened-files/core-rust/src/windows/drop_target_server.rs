@@ -160,7 +160,7 @@ use windows::Win32::Foundation::{
 /// ```ts
 /// type Bool = number;
 /// ```
-use windows::core::BOOL;
+use windows_core::BOOL;
 
 /// What:
 ///     `DropTargetServer` owns the COM thread that serves the drop target class.
