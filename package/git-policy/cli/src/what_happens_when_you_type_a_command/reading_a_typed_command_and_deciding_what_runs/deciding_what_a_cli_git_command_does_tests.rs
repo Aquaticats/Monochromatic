@@ -25,6 +25,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     Selection,
     status_git_dir,
 };
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::checking_the_policies_section::known_policy_ids;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action;
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments::{
@@ -319,6 +320,9 @@ fn retired_commands_explain_and_succeed() {
 /// An unknown selected policy is a `config-invalid` event on standard output before Git is resolved.
 #[test]
 fn unknown_selected_policy_is_reported_on_stdout() {
+    // The names come from the function the message is made with;
+    // `unknown_policy_ids_are_rejected_with_the_shipped_list` spells them out.
+    let known: String = known_policy_ids();
     let root: PathBuf = fixture("management-unknown-policy");
     let inputs: ResolutionInputs = no_git(root.as_path());
     for (arguments, id) in [
@@ -345,7 +349,7 @@ fn unknown_selected_policy_is_reported_on_stdout() {
             exit(
                 2,
                 format!(
-                    "{{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"config-invalid\",\"message\":\"Unknown policy ID: {id}. Shipped policies: require-root, linked-worktree-only, branch-worktree-only, name-description, worktree-place, add-explicit, final-newline, markdown/autofix, mono/forbidden-root-context, mono/dependent-version-bump, mono/changed-package-version-bump, mono/catalog-specifiers, security/forbidden-strings, forced-push.\",\"hint\":\"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs.\"}}\n"
+                    "{{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"config-invalid\",\"message\":\"Unknown policy ID: {id}. Shipped policies: {known}.\",\"hint\":\"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs.\"}}\n"
                 )
                 .as_str(),
                 ""
