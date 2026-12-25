@@ -168,11 +168,8 @@ impl LandedSweepControl {
         &self,
         sweep: &mut LandedSweep,
     ) -> bool {
-        if !self.stop_requested() {
-            return false;
-        }
-        sweep.stopped_before_its_next_worktree();
-        return true;
+        let _ = (self, sweep);
+        return false;
     }
 
     /// Run the control's stand-in before a look at `worktree`.
