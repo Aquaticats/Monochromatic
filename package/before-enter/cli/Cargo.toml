@@ -45,6 +45,10 @@ path = "src/main.rs"
 # Owns the grammar of the commands and their options (src/answering_the_shell_and_the_person/running_the_command_line.rs).
 clap = { workspace = true, features = ["derive"] }
 
+# Posts a rule's warning as a desktop notification, from a process of its own
+# (src/answering_the_shell_and_the_person/desktop_notification.rs).
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
+
 # Reads the rule files (`.jsonc`) into the types of src/reading_rule_files/rules_as_written.rs.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
 
@@ -65,6 +69,10 @@ tree-sitter-zsh = { workspace = true }
 unicode-width = { workspace = true }
 
 [dev-dependencies]
+# A private bus with a notification service that records each call, for the tests of a rule's notification
+# (tests/desktop_notification.rs).
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+
 # Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
 

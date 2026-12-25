@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The folder pane composes only the names near the screen, 2026-12-25
+
+- **Asked:**
+  to make the folder pane of the Android app hold only the names near the screen,
+  which the plan said it did not.
+- **Time:**
+  two hours and 25 minutes,
+  two hours of it beside other runs,
+  ended by itself.
+- **Done:**
+  found that main had the mend for a day already and that the plan was out of date,
+  changed no code of the app,
+  measured old and new against each other with heap,
+  time and 300 pictures,
+  and left a test that fails on the old pane.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  nothing to send back.
+  The brief was wrong:
+  it took the plan for the code,
+  and the first look at the code was left to the run.
+- **Rounds:**
+  one.
+
 ### The desktop player's media controls looked at in a Windows guest, 2026-12-25
 
 - **Asked:**
@@ -7002,5 +7027,33 @@ which did the same for the container tests.
 - **Found by the writer:**
   the brief said that the program logs a failed `notify-send`,
   and it had logged nothing.
+- **Rounds:**
+  one.
+
+### `before-enter` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  a rule's warning goes through the notification crate,
+  and the shell does not wait for the desktop.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It timed the shell's wait on the old and the new program in turns,
+  with a desktop that answers,
+  one that is silent and none.
+- **Report against diff:**
+  the diff bore it out.
+- **Found by the writer:**
+  a check now takes about 0.08 ms more processor time,
+  and the speed test's bound was passed in some readings.
+  It said so and left the bound alone.
+- **What the session did after it:**
+  the bound had been measured on the workstation only,
+  and the old program stood just under it on the rented machine,
+  so the session set it again by the test's own rule.
+  It also named `dbus` among what CI installs for these tests.
 - **Rounds:**
   one.
