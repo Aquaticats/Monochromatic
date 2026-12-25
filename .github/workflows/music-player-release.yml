@@ -1,7 +1,7 @@
 name: music-player-release
 
-# Releases the music player (package/music-player): the desktop app for Windows, macOS, Linux (glibc, and
-# Alpine with musl) and the Android app, all in one GitHub pre-release. Decision and rationale:
+# Releases the music player (package/music-player): the desktop app for Windows, macOS, Linux (glibc, Alpine
+# with musl, and a Flatpak) and the Android app, all in one GitHub pre-release. Decision and rationale:
 # doc/decision/music-player-releases.md. How to cut a release: doc/runbook/release-the-music-player.md.
 #
 # - Trigger: a push to main that changes the product version in
@@ -33,12 +33,18 @@ name: music-player-release
 #   bytes this run built and attested: cargo and Gradle rebuild whatever their own fingerprints say changed.
 #   Entry sizes and hit rates are recorded in doc/decision/music-player-releases.md.
 #   The Alpine (musl) jobs and the Windows GNU job cache no cargo or target directory: every run builds them
-#   cold, and the decision document says why. The Windows GNU job caches only the MSYS2 package downloads.
+#   cold, and the decision document says why. The Windows GNU job caches only the MSYS2 package downloads. The
+#   Flatpak job caches nothing: the SDK and the runtime are larger than one cache entry may be
+#   (doc/decision/ci-caching.md).
+# - Flatpak: one x86_64 job builds the single file from the checked-out commit inside the freedesktop SDK, runs the
+#   desktop app's tests on the runtime, installs the file into a throwaway installation and starts it, and only then
+#   uploads it.
 # - Windows: the MSVC executables are linked by Visual Studio's link.exe, the GNU one by MinGW-w64 GNU ld
 #   (doc/decision/music-player-windows-linkers.md). The build prints the linker rustc ran and fails on lld.
 # - tools: the task CLI setup pins the node version; the runbook says how to update the pin.
 # - License notices: the notices job writes the desktop notices once with cargo-about and fails on a crate whose
-#   license is not on the allow-list; every desktop job embeds that file (music-player --licenses prints it) and ships
+#   license is not on the allow-list; every desktop job and the Flatpak job embed that file (music-player --licenses
+#   prints it) and ship
 #   it beside the program, and it is a release file of its own. The Android job writes the APK's notices itself (licensee
 #   for the Android libraries, cargo-about for the native crates), packages them as assets/THIRD-PARTY-LICENSES.txt,
 #   and ships them as a release file too. Decision: doc/decision/music-player-third-party-licenses.md.
@@ -54,7 +60,7 @@ on:
         description: >-
           Platform names separated by commas, or all. A branch proof run builds only these unless the branch changed a
           shared input; main always builds all of them. Names: android, linux-x64, linux-arm64, linux-musl-x64,
-          linux-musl-arm64, macos-arm64, windows-x64, windows-x64-gnu, windows-arm64.
+          linux-musl-arm64, linux-flatpak-x64, macos-arm64, windows-x64, windows-x64-gnu, windows-arm64.
         type: string
         default: all
   push:
@@ -103,7 +109,9 @@ jobs:
       platforms: ${{ steps.platforms.outputs.platforms }}
       desktop_matrix: ${{ steps.platforms.outputs.desktop_matrix }}
       build_desktop: ${{ steps.platforms.outputs.build_desktop }}
+      build_flatpak: ${{ steps.platforms.outputs.build_flatpak }}
       build_android: ${{ steps.platforms.outputs.build_android }}
+      desktop_notices: ${{ steps.platforms.outputs.desktop_notices }}
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -151,7 +159,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/music-player-release-plan.ts
 
     - name: Write notices for the selected desktop targets
-      if: ${{ steps.detect.outputs.should_build == 'true' && steps.platforms.outputs.build_desktop == 'true' }}
+      if: ${{ steps.detect.outputs.should_build == 'true' && steps.platforms.outputs.desktop_notices == 'true' }}
       uses: ./.github/actions/music-player-notices
       env:
         VERSION: ${{ steps.detect.outputs.version }}
@@ -247,6 +255,87 @@ jobs:
         CONTAINER_EXTRA_OPTIONS: '--pids-limit=1024'
         CONTAINER_LIMIT_DISK_WEIGHT: 'off'
         NOTICES: notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
+
+  # The desktop app as a Flatpak, x86_64. Its steps are one tested Node program
+  # (package/monorepo-task/core-exec/src/music-player-flatpak-job.ts). The Flatpak builds with the Rust of the SDK's
+  # rust-stable extension, not with the pinned nightly.
+  build-flatpak:
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_flatpak == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      # Attest build provenance for the file this job uploads.
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+
+    - name: Download the license notices
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: asset-desktop-notices
+        path: notices
+
+    # librsvg2-common draws the icon for appstream-compose, which flatpak-builder runs; weston is the compositor without
+    # a screen the built program is started on.
+    - name: Install Flatpak, its builder and a headless compositor
+      env:
+        LIBRARIES: flatpak flatpak-builder librsvg2-common appstream-compose weston
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    - name: Build the Flatpak
+      run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts build
+
+    - name: Run the package's tests inside the Flatpak runtime
+      env:
+        NEXTEST_VERSION: '0.9.148'
+        NEXTEST_SHA256: '223ba936714cc861a9cdedad5a8eb664dfdd69d6fbdf6cea6aa8184f523290dc'
+      run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts test
+
+    - name: Start the built bundle in a throwaway installation
+      run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts start-bundle
+
+    - name: Upload the start logs and picture
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        overwrite: true
+        name: music-player-flatpak-start
+        path: ${{ runner.temp }}/flatpak-start-out
+        retention-days: 7
+        if-no-files-found: ignore
+
+    - name: Package (Flatpak)
+      id: pkg
+      run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts package
+
+    - name: Attest provenance
+      if: ${{ needs.detect.outputs.dry_run == 'false' }}
+      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+      with:
+        subject-path: ${{ steps.pkg.outputs.asset }}
+
+    - name: Upload asset as workflow artifact
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        overwrite: true
+        name: asset-linux-flatpak-x64
+        path: ${{ steps.pkg.outputs.asset }}
+        if-no-files-found: error
+        retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
 
   build-android:
     needs: detect
@@ -489,7 +578,7 @@ jobs:
   # missing (its job failed or was skipped), a file the plan did not promise is there (a platform the
   # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
-    needs: [detect, build-desktop, build-android, android-fresh-runner]
+    needs: [detect, build-desktop, build-flatpak, build-android, android-fresh-runner]
     if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.3 minutes (2026-12-24).
@@ -544,14 +633,14 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, checksums, build-desktop]
+    needs: [detect, checksums, build-desktop, build-flatpak]
     # The file list can be complete even when tests fail. Reject any failed dependency,
-    # and allow a skipped desktop matrix only for a rehearsal of selected platforms.
+    # and allow a skipped desktop matrix or Flatpak job only for a rehearsal of selected platforms.
     if: >-
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' &&
           needs.checksums.result == 'success' &&
           (needs.detect.outputs.dry_run == 'true' ||
-           needs.build-desktop.result == 'success') }}
+           (needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')) }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.6 minutes (2026-12-24).
     timeout-minutes: 15
