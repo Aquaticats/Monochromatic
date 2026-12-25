@@ -1037,9 +1037,27 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
-  A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
-  an add at that slot and a removal of it go to their own routes instead;
-  it takes the slot's claim and re-reads the binding under it,
+  An unfinished add whose clone already stands costs the commands of other worktrees one record read:
+  they take no claim,
+  open no folder of it and wait for no settle.
+  The first such command asks the commit service to settle it and says so in one line;
+  the service makes one try after its upkeep,
+  and the next command says how it ended.
+  An add the service cannot settle stays,
+  and every later command names it in one line with the `git worktree remove --force` command that removes it and the reason.
+  It is tried again only after its records,
+  its clone's mount or the installed release changed,
+  after a person undid the one difference that kept its tree (noticed after the next commit),
+  or when a person asks with an add or a removal at that path.
+  A removal a person types does not wait behind a try:
+  it asks the try to let go and takes the slot when it has.
+  A command that stands inside the unfinished worktree,
+  or names it with `-C`,
+  `--git-dir` or `--work-tree`,
+  still settles it before Git runs.
+  A settle,
+  by the service or by such a command,
+  takes the slot's claim and re-reads the binding under it,
   so a completed add or a removed record between scan and claim is left alone;
   when the record reached the mounted phase and the fill prepared the exchange,
   or the exchange already ran,
