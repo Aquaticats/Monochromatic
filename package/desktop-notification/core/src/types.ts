@@ -1,0 +1,96 @@
+/**
+ What a caller says about one notification.
+
+ @module
+ */
+
+/**
+ How much a notification asks for attention.
+
+ @example
+ ```ts
+ const urgency: NotificationUrgency = 'critical';
+ ```
+ */
+export type NotificationUrgency = 'low' | 'normal' | 'critical';
+
+/**
+ Whether the desktop may play a sound: `allowed` leaves it to the desktop.
+
+ @example
+ ```ts
+ const sound: NotificationSound = 'silent';
+ ```
+ */
+export type NotificationSound = 'allowed' | 'silent';
+
+/**
+ One notification and the program that posts it.
+
+ @example
+ ```ts
+ const notification: DesktopNotification = { appName: 'Disk watcher', title: 'The disk reports errors', };
+ ```
+ */
+export type DesktopNotification = {
+  /**
+   Name of the program, shown in the notification's header.
+   */
+  readonly appName: string;
+
+  /**
+   The bold line.
+   */
+  readonly title: string;
+
+  /**
+   Text under the title; none when left out. A notification server that reads markup reads it in this text.
+   */
+  readonly body?: string;
+
+  /**
+   How much it asks for attention; `normal` when left out.
+   */
+  readonly urgency?: NotificationUrgency;
+
+  /**
+   Name of the kind of notification, so the person can set that kind apart from the program's others.
+   Plasma reads it as the name of a `<channel>.notifyrc` file. None when left out.
+   */
+  readonly channel?: string;
+
+  /**
+   Whether it stays until the person dismisses it; when left out the desktop takes it away by its own rule.
+   */
+  readonly stays?: boolean;
+
+  /**
+   Whether it may make a sound; `allowed` when left out.
+   */
+  readonly sound?: NotificationSound;
+
+  /**
+   Icon name or picture path of the program; none when left out.
+   */
+  readonly appIcon?: string;
+};
+
+/**
+ A notification and where the library that posts it is.
+
+ @example
+ ```ts
+ const options: PostNotificationOptions = {
+   appName: 'Disk watcher',
+   title: 'The disk reports errors',
+   libraryFile: '/opt/disk-watcher/desktop-notification-linux-x64.so',
+ };
+ ```
+ */
+export type PostNotificationOptions = DesktopNotification & {
+  /**
+   The library file, for a program installed as a single file outside the checkout;
+   when left out, the file this package's build made.
+   */
+  readonly libraryFile?: string;
+};

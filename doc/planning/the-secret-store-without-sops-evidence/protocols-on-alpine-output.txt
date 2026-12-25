@@ -1,0 +1,10 @@
+=== Alpine Linux v3.25
+# a program that ignores the service
+the site received: Bearer standin_GH_TOKEN_18_44277942_f27b1f119be452038c98
+# the same, with secret run
+the site received: Bearer gh-REAL-made-up-5c0e
+# declared: own certificates, real key, only its site
+postman-echo.com received: Bearer echo-REAL-made-up-7d31
+# another site
+secret: blocked. This program may only reach postman-echo[.]com, not example.com.
+fails: io: unexpected end of file

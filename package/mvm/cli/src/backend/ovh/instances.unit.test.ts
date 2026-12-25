@@ -52,6 +52,9 @@ import {
   STAND_IN_PROJECT,
   throwMessage,
 } from './fixture.ovh-api-stand-in.ts';
+import {
+  HANG_LIMIT_MS,
+} from '../../fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -67,12 +70,6 @@ const PROJECT_INSTANCES = [
 ] as const satisfies readonly OvhInstance[];
 
 //endregion Fixtures
-
-/**
- Longest one stand-in wait case may take; above the slowest measured case, so the
- former 5 s bound does not cut a loaded machine's own work.
- */
-const WAIT_CASE_TIMEOUT_MS = 60_000;
 
 //region Recording logger
 
@@ -1332,7 +1329,7 @@ await describe({
           expect(listingReads({ calls: standIn.calls, },),).toBe(3,);
           expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
         },
-        timeout: WAIT_CASE_TIMEOUT_MS,
+        timeout: HANG_LIMIT_MS,
       },);
     },),
     ...STOPPED_BY_THE_WAIT.filter(function notTheNotFoundAnswer(status,) {
@@ -1353,7 +1350,7 @@ await describe({
             run: () => waitUntilDeleted({
               instances: [{ id: 'instance-1', name: 'dev', },],
               pollIntervalMs: 1,
-              timeoutMs: 5_000,
+              timeoutMs: HANG_LIMIT_MS,
             },),
           },);
           expect(caughtValueText(error,),).toContain(`answered ${String(status,)}`,);
@@ -1409,7 +1406,7 @@ await describe({
         expect(standIn.calls,).toHaveLength(5,);
         expect(said,).toEqual(['instance dev is DELETING',],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
+      timeout: HANG_LIMIT_MS,
     },),
     it({
       name: 'waitUntilDeleted stops once two reads in a row find the machine gone from the listing and from its own record',
@@ -1475,7 +1472,7 @@ await describe({
         expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
         expect(said,).toEqual([],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
+      timeout: HANG_LIMIT_MS,
     },),
     it({
       name: 'waitUntilDeleted keeps reading when the project lists the machine again after one read called it gone',
@@ -1518,7 +1515,7 @@ await describe({
         expect(listingReads({ calls: standIn.calls, },),).toBe(4,);
         expect(said,).toEqual(['instance dev is DELETING',],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
+      timeout: HANG_LIMIT_MS,
     },),
     it({
       name: 'waitUntilDeleted never calls a machine gone whose own record says it is only soft-deleted',
@@ -1569,7 +1566,7 @@ await describe({
         expect(listingReads({ calls: standIn.calls, },),).toBe(2,);
         expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
+      timeout: HANG_LIMIT_MS,
     },),
     it({
       name: 'waitUntilDeleted throws at its bound, naming the machine, its last status, the bill and both commands',

@@ -29,7 +29,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -53,6 +52,11 @@ import {
   readBeamWorld,
   standInMachine,
 } from './fixture.beam-world.ts';
+import {
+  it,
+  UNDECIDING_QUOTA_WAIT_SECONDS,
+  boundLongEnough,
+} from '../../fixture.test-limits.ts';
 
 //region Helpers
 
@@ -83,12 +87,6 @@ const REAL_ACCOUNT_QUOTA_REFUSAL = 'Error: concurrency_limit_reached: cpu quota 
  captured line so the scenario's error-state record carries the same words.
  */
 const REAL_ACCOUNT_QUOTA_MESSAGE = REAL_ACCOUNT_QUOTA_REFUSAL.slice('Error: '.length,).trim();
-
-/**
- Longest one case of the create suite may take; above the slowest measured case,
- so the former 10 s and 30 s bounds do not cut a loaded machine's own work.
- */
-const BEAM_CASE_TIMEOUT_MS = 120_000;
 
 /**
  A shared-tier size refusal with a lower ceiling the case makes up, built from
@@ -401,6 +399,17 @@ async function startInterruptedCreate({
 }
 
 //endregion Helpers
+
+/**
+ Milliseconds in the second `--quota-wait-seconds` counts in.
+ */
+const MS_PER_SECOND = 1_000;
+
+/**
+ Deadline of the first try at a wait for quota room that must run out after a
+ retry.
+ */
+const FIRST_QUOTA_DEADLINE_MS = 2_000;
 
 await describe({
   name: 'Beam backend registry',
@@ -1154,7 +1163,7 @@ await describe({
             '--memory',
             '4',
             '--quota-wait-seconds',
-            '3',
+            UNDECIDING_QUOTA_WAIT_SECONDS,
             'dev-quota-room',
           ],
           env: beamEnv({ state, }),
@@ -1187,49 +1196,57 @@ await describe({
     it({
       name: 'stops at its deadline when the account processor quota stays full',
       fn: async () => {
-        await using sandbox = await createSandbox({},);
-        /**
-         State directory whose creates keep answering the account processor
-         quota refusal.
-         */
-        const state = await prepareBeamWorld({
-          machines: {},
-          sandbox,
-          scenario: { quotaRefusalsBeforeRoom: 100, },
+        await boundLongEnough({
+          firstBoundMs: FIRST_QUOTA_DEADLINE_MS,
+          reached: async function stoppedAfterARetry(deadlineMs,) {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory whose creates keep answering the account processor
+             quota refusal.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: { quotaRefusalsBeforeRoom: 100, },
+            },);
+            /**
+             What this create printed when its deadline passed.
+             */
+            const result = await runBeamCli({
+              args: [
+                'create',
+                '--vcpus',
+                '2',
+                '--memory',
+                '4',
+                '--quota-wait-seconds',
+                String(deadlineMs / MS_PER_SECOND,),
+                'dev-quota-deadline',
+              ],
+              env: beamEnv({ state, }),
+              sandbox,
+            },);
+            /**
+             Creates tried: the first refusal, then at least one retry before the
+             deadline.
+             */
+            const attempts = newCalls({ calls: await beamCalls({ state, },), },);
+            // The deadline is to run out after a retry, so a run too slow to retry
+            // under it is repeated under a longer one.
+            if (attempts.length < 2)
+              return false;
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('the account\'s processors are all in use',);
+            expect(result.stderr,).toContain('deadline',);
+            /**
+             World after the deadline: no machine was made.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(world.machines['mvm-dev-quota-deadline'],).toBeUndefined();
+            return true;
+          },
         },);
-        /**
-         What this create printed when its deadline passed.
-         */
-        const result = await runBeamCli({
-          args: [
-            'create',
-            '--vcpus',
-            '2',
-            '--memory',
-            '4',
-            '--quota-wait-seconds',
-            '2',
-            'dev-quota-deadline',
-          ],
-          env: beamEnv({ state, }),
-          sandbox,
-        },);
-        expect(result.exitCode,).not.toBe(0,);
-        expect(result.stderr,).toContain('the account\'s processors are all in use',);
-        expect(result.stderr,).toContain('deadline',);
-        /**
-         Creates tried: the first refusal, then at least one retry before the
-         deadline.
-         */
-        const attempts = newCalls({ calls: await beamCalls({ state, },), },);
-        expect(attempts.length,).toBeGreaterThanOrEqual(2,);
-        /**
-         World after the deadline: no machine was made.
-         */
-        const world = await readBeamWorld({ state, },);
-        expect(world.machines['mvm-dev-quota-deadline'],).toBeUndefined();
       },
-      timeout: BEAM_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'ends a wait for quota room on SIGTERM',
@@ -1255,7 +1272,7 @@ await describe({
             '--memory',
             '4',
             '--quota-wait-seconds',
-            '60',
+            UNDECIDING_QUOTA_WAIT_SECONDS,
             'dev-quota-sigterm',
           ],
           env: beamEnv({ state, }),
@@ -1276,7 +1293,6 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(world.machines['mvm-dev-quota-sigterm'],).toBeUndefined();
       },
-      timeout: BEAM_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'passes --quota-wait-seconds through a run that creates an ephemeral Beam machine',
@@ -1298,7 +1314,7 @@ await describe({
           args: [
             'run',
             '--quota-wait-seconds',
-            '3',
+            UNDECIDING_QUOTA_WAIT_SECONDS,
             '--',
             'true',
           ],
@@ -1323,7 +1339,6 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.machines,),).toEqual([],);
       },
-      timeout: BEAM_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes the error-state machine a generic refused create left and says when that removal failed',

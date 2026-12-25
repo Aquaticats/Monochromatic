@@ -4484,7 +4484,7 @@ fn a_commit_nothing_answers_states_the_bound_that_ran_out() {
 ///  A manager that takes the bus and answers nothing is the slow one,
 ///  and the library holds that answer on its own:
 ///  a manager that has not answered the probe by the probe's bound is no manager to this command
-///  (`service_server_start_through_the_manager_tests.rs`,
+///  (`server_start_through_the_service_manager_tests.rs` of the program library,
 ///  `a_probe_that_does_not_answer_in_time_is_no_manager`).
 ///  Nothing joined that to a commit:
 ///  `start_seamed` (`service_server_start_by_the_wrapper.rs`) asks the manager only where the probe answered,

@@ -85,7 +85,10 @@ pub fn start_reader(
     let thread = std::thread::Builder::new()
         .name("client-output".to_string())
         .spawn(move || return collect_bounded(stream, limit, shared))?;
-    return Ok(StreamCollector { bytes, thread });
+    return Ok(StreamCollector {
+        bytes,
+        thread,
+    });
 }
 
 /// Starts the reader of a client's stream,

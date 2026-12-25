@@ -204,8 +204,7 @@ pub fn with_only_the_fixtures_async_prompt(
             // ```ts
             // const shadowFolder = join(shadowRoot, `shadow-${folderNumber}`);
             // ```
-            let shadow_folder: PathBuf =
-                shadow_root.join(format!("shadow-{folder_number}"));
+            let shadow_folder: PathBuf = shadow_root.join(format!("shadow-{folder_number}"));
             // What: `fs::create_dir_all(&shadow_folder)` makes the shadow folder and its parents; `.expect(...)` fails the test if that is refused.
             // Why: symbolic links need a directory that already exists.
             //
