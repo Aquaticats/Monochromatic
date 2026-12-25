@@ -178,7 +178,7 @@ private class RestoredSecondEngine : AudioEngine {
 }
 
 /** One launch's controller, engine and keeper, with the service's save gate. */
-private class Launch(context: Context) {
+private class Launch(private val context: Context) {
     /** Whether the service's session gate lets a save through, false until the load finished. */
     private val restored: AtomicBoolean = AtomicBoolean(false)
 
