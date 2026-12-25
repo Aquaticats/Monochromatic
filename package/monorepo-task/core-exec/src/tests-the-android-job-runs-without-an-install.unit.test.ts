@@ -1,7 +1,8 @@
 /**
  The push checks' Android job installs no workspace package, and its app's `test.unit` task runs
- `root-unit-test-discovery.ts`, which runs the app's own TypeScript tests. So nothing either of them imports, at any
- depth, may be named by a package: Node would not find it there.
+ `root-unit-test-discovery.ts` in the app's folder. This runs it that way, with Node told to resolve nothing an install
+ would provide: in the program, and in each process it starts. So neither the program nor the app's own tests can come to
+ need one without this failing, however the import is written.
 
  @module
  */
@@ -11,99 +12,86 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { writeFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 
-import { importSpecifiersOf, } from './ci-push-checks-oxlint-import-specifiers.ts';
-import { importClosureOf, } from './ci-push-checks-package-tests-job-files.ts';
+import { createStepFixture, } from './github-actions-step-fixture.ts';
 
 /**
- The repository's root, where the paths here start.
+ The app's folder, which the task runs in.
  */
-const REPOSITORY = new URL('../../../../', import.meta.url,);
+const APP = fileURLToPath(new URL('../../../music-player/android-app', import.meta.url,),);
 
 /**
  The program the task runs.
  */
-const DISCOVERY = 'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts';
+const DISCOVERY = fileURLToPath(new URL('root-unit-test-discovery.ts', import.meta.url,),);
 
 /**
- Reads the files of this checkout, leaving out what it does not hold.
-
- @param paths - repository-relative paths
-
- @returns each text by path
-
- @example
- ```ts
- await textsOf(['pants.toml']);
- ```
+ A module that makes Node resolve paths and its own modules alone, as it does where nothing is installed. A type import
+ is gone before anything is resolved.
  */
-async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
-  /**
-   Each path with its text.
-   */
-  const entries = await Promise.all(paths.map(async function textOf(path: string,): Promise<readonly [string, string,]> {
-    return [
-      path,
-      await readFile(
-        new URL(
-          path,
-          REPOSITORY,
-        ),
-        'utf8',
-      ),
-    ];
-  },),);
-  return new Map(entries,);
-}
+const RESOLVES_NOTHING_INSTALLED = `
+import { isBuiltin, registerHooks } from 'node:module';
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const isPath = specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('file:');
+    if (!isPath && !isBuiltin(specifier)) throw new Error('nothing is installed: ' + specifier + ' from ' + context.parentURL);
+    return nextResolve(specifier, context);
+  },
+});
+`;
 
 await describe({
   name: 'the script tests of the Android job',
   children: [
     it({
-      name: 'import nothing by a package name, neither in the program that finds them nor in themselves',
+      name: 'run where Node resolves nothing that was installed',
       fn: async () => {
+        await using fixture = await createStepFixture();
         /**
-         The app's own test files.
+         The module as a file, for Node to load before the program.
          */
-        const tests = await Array.fromAsync(glob(
-          'package/music-player/android-app/bin/**/*.unit.test.ts',
-          { cwd: REPOSITORY, },
-        ),);
+        const hooks = join(
+          fixture.runnerTemp,
+          'resolves-nothing-installed.mjs',
+        );
+        await writeFile(
+          hooks,
+          RESOLVES_NOTHING_INSTALLED,
+        );
         /**
-         They, the program that runs them, and every file either imports by a relative path.
+         Inherited by every Node process the program starts.
          */
-        const files = await importClosureOf({
-          entries: [
-            DISCOVERY,
-            ...tests,
+        const env = { NODE_OPTIONS: `--import=${hooks}`, };
+        /**
+         A package asked for by name, to show that the module refuses one.
+         */
+        const byName = await fixture.run({
+          command: [
+            process.execPath,
+            '--input-type=module',
+            '--eval',
+            "await import('@monochromatic-dev/test-harness-core/ts')",
           ],
-          textsOf,
-          folderOfName: new Map(),
+          cwd: APP,
+          env,
         },);
+        expect(byName.stderr,).toContain('nothing is installed: @monochromatic-dev/test-harness-core/ts',);
         /**
-         Their texts.
+         The task's own run.
          */
-        const texts = await textsOf(files,);
-        /**
-         Each import of them that Node resolves through installed packages.
-         */
-        const byName = files.flatMap(function importsByName(file: string,): readonly string[] {
-          return importSpecifiersOf({ text: texts.get(file,) ?? '', },)
-            .filter(function needsAnInstall(specifier: string,): boolean {
-              return (!specifier.startsWith('.',)) && (!specifier.startsWith('node:',));
-            },)
-            .map(function said(specifier: string,): string {
-              return `${file} imports ${specifier}`;
-            },);
+        const tests = await fixture.run({
+          command: [
+            process.execPath,
+            DISCOVERY,
+          ],
+          cwd: APP,
+          env,
         },);
-        expect(byName,).toEqual([],);
-        // The list above was read from something: the app's tests, and the program's one import from another package.
-        expect(tests.length,).toBeGreaterThan(0,);
-        expect(files,).toContain('package/test-harness/core/src/list-files-with-git.ts',);
+        expect(`${tests.stdout}${tests.stderr}`,).toContain('unit test file passed: bin/instrumented-runner.unit.test.ts',);
+        expect(tests.status,).toBe(0,);
       },
     },),
   ],
