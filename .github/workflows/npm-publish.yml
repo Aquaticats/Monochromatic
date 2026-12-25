@@ -26,7 +26,9 @@ concurrency:
 jobs:
   pack:
     runs-on: ubuntu-latest
-    # The longest of the 4 newest passed runs took 1.1 minutes on 2026-12-24.
+    # The longest of the 4 newest passed runs took 1.1 minutes on 2026-12-24, before this job ran every test of the
+    # package. With them, one hosted runner ran these steps up to the upload for both packages of the choice in 4.5
+    # minutes on 2026-12-24 (run 51698223989 of a proof workflow).
     timeout-minutes: 15
     permissions:
       contents: read
