@@ -2153,7 +2153,7 @@ await describe({
           },
         },),
         it({
-          name: 'asks nothing about its use under --no-run-report',
+          name: 'prints no report under --no-run-report but still reads the guest metrics for a memory kill',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
@@ -2179,7 +2179,7 @@ await describe({
             expect(result.stderr,).not.toContain('mvm: ran on beam: ',);
             expect((await beamCalls({ state, },)).some(function namesTheMetrics(call,) {
               return call.includes(RUN_COMMIT_METRICS_PATH,);
-            },),).toBe(false,);
+            },),).toBe(true,);
           },
         },),
         it({
