@@ -267,6 +267,117 @@ since a backslash means something else in a pattern.
   That no longer counts.
   Starting an app through `secret` leaves no app password in a file for others to copy.
 
+### What the wider search changes
+
+DeepSeek's search is in
+[a research page](../research/prior-art-for-a-local-secret-store-2026-12-24.md).
+The conclusions here are Claude's,
+and not decided.
+
+- **A service,
+  not a program with an extra right.**
+  bubblewrap,
+  which many sandboxes use,
+  [always sets `no_new_privs`](https://github.com/containers/bubblewrap/blob/main/README.md).
+  1Password,
+  the one product found that does this on Linux,
+  macOS and Windows,
+  uses a different check on each.
+- **Never believe what a program says about itself.**
+  SPIRE refused to use a program's command line,
+  because ["it might be used with a false sense of security"](https://github.com/spiffe/spire/issues/5860).
+  A tool that runs inside Node.js or Python can only be told apart by its command line.
+  So such a tool should be started by `secret`,
+  which then knows what it started,
+  and asking with an app password should be for apps that are a program file of their own.
+- **Hold on to the process,
+  not its number.**
+  polkit calls checking by process number alone
+  ["now known broken"](https://polkit.pages.freedesktop.org/polkit/PolkitUnixProcess.html),
+  since numbers are reused.
+  The trial does exactly that.
+- **A path in a folder your programs can write to proves little.**
+  Microsoft says to
+  ["avoid creating path conditions for standard user writable locations, such as a user profile"](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/applocker/working-with-applocker-rules).
+  An entry that begins with `~/` is such a path.
+- **Never fall back to something weaker.**
+  Chrome's protection was bypassed because it
+  ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v)
+  when its service could not be reached.
+- **Hashes alone are fine for app passwords that `secret` makes itself.**
+  OWASP calls SHA-256
+  ["enough for a high-entropy random key"](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html),
+  with at least 128 bits of randomness.
+- **A pattern also covers what is added later.**
+  Kubernetes warns about this for its wildcards,
+  [including things "created in the future"](https://kubernetes.io/docs/concepts/security/rbac-good-practices/).
+  In sudo and AppArmor a simple wildcard stops at a slash;
+  `.*` does not,
+  so `~/tools/.*` covers every folder under it.
+  `secret check` should list what each pattern covers now.
+
+### One trial of everything together
+
+Built and run by Claude on 2026-12-25,
+in containers with CachyOS and Alpine.
+Nothing here is decided.
+A service holds the key,
+the rules file has the owner's form,
+some tools are started by `secret` and some apps ask for themselves.
+
+What worked on both systems:
+
+- Both ways gave the right secret,
+  also with `no_new_privs`.
+  A started tool kept its arguments and input,
+  and got only the secrets its entry lists.
+- A running app got a replaced secret at its next request,
+  without a restart.
+- Reading a secret by hand was refused without administrator rights and worked with them.
+- An unlisted program,
+  a copied app password,
+  and a program claiming to be `secret` were blocked.
+- With a mistake in the rules,
+  or with the service stopped,
+  nothing was given out,
+  and the message said why.
+- `secret check` listed the files each pattern covers now,
+  and marked those that other programs could replace.
+- The middle of 40 requests took between 2.8 and 5.8 ms over two runs on each system.
+
+What it taught,
+on CachyOS:
+
+- **A path can be faked without administrator rights.**
+  A program can give itself a private view of the disk
+  and put its own file at a listed path there.
+  Checking the path alone gave it the secret.
+  Checking that the running file is the very file at that path stopped it.
+- **A tool started by `secret` can be attacked from below.**
+  In such a private view the listed tool stayed untouched,
+  but the shell that runs it was swapped,
+  and the thief got the secret.
+  It stopped when `secret` refused to start tools for a program with a private view.
+  The cost:
+  `secret run` does not work inside sandboxes that use one.
+  Asking with an app password still did.
+- **`secret` has to be built in one piece.**
+  Built the usual way,
+  another program's code could be loaded into it through the environment,
+  and the service trusts `secret`.
+  Built with everything inside,
+  that code did not load.
+
+What it does not show:
+
+- Encryption was left out,
+  and the service was started by hand.
+- An app that asks can still have code planted in it through its environment,
+  as an earlier trial showed.
+  `secret run` clears the environment first,
+  so it is the stronger way of the two.
+- macOS and Windows were not part of it.
+
 ### There is no approve step
 
 The owner asked on 2026-12-25 what "approving rule changes" meant,

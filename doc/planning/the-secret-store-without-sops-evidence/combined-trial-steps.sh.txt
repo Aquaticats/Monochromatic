@@ -1,0 +1,26 @@
+umask 022; . /etc/os-release; echo "=== $PRETTY_NAME"; S=/home/you/.config/secret; mkdir -p $S/secrets $S/app-passwords /home/you/tools/deep; grep -q ^you: /etc/passwd || echo 'you:x:1000:1000::/home/you:/bin/sh' >> /etc/passwd; grep -q ^you: /etc/group || echo 'you:x:1000:' >> /etc/group
+echo the-key > $S/key; echo exa-REAL-7f3a91 > $S/secrets/EXA_API_KEY; echo lnk-REAL-40be > $S/secrets/LINKUP_API_KEY; echo hz-REAL-11d2 > $S/secrets/HCLOUD_TOKEN; cp /box/rules.jsonc $S/rules.jsonc; chown 1000:1000 /home/you /home/you/.config /home/you/tools /home/you/tools/deep; chown -R 0:0 $S; chmod -R go= $S
+for f in secret old-tool; do cp /box/$f /usr/local/bin/$f; chmod 755 /usr/local/bin/$f; done; cp /box/app /usr/local/bin/web-search; cp /box/thief /usr/local/bin/thief; for f in one deep/two; do cp /box/old-tool /home/you/tools/$f; chown 1000:1000 /home/you/tools/$f; done
+you() { setpriv --reuid 1000 --regid 1000 --clear-groups /bin/sh -c "cd ~you 2>/dev/null || cd /home/you; export HOME=/home/you; $1" 2>&1 | head -n 12 | cut -c1-170; }
+command -v setpriv > /dev/null && setpriv --help 2>&1 | grep -q reuid || you() { su you -s /bin/sh -c "$1" 2>&1 | head -n 12 | cut -c1-170; }
+t() { echo; echo "# $1"; echo "\$ $2"; you "$2"; }; admin() { echo; echo "# $1"; echo "\$ sudo $2"; /bin/sh -c "$2" 2>&1 | head -n 12 | cut -c1-170; }
+start() { SECRET_TRIAL="$1" /usr/local/bin/secret serve & SRV=$!; sleep 0.4; }; halt() { kill $SRV; wait $SRV 2>/dev/null; }
+start; echo "--- both ways"
+secret app-password search > /home/you/.config/web-search.password; chown 1000 /home/you/.config/web-search.password; chmod 600 /home/you/.config/web-search.password; echo "# an app password looks like: $(cut -c1-19 /home/you/.config/web-search.password)...$(tail -c 8 /home/you/.config/web-search.password)"
+t "secret starts a tool, with its arguments and input" "echo hello | secret run old-tool plan"; t "an app asks for itself" "web-search"
+t "both, where no new rights are allowed" "echo hi | $NNP secret run old-tool plan; $NNP web-search"
+echo "--- by hand"; t "you read one, as an app would" "secret show EXA_API_KEY"; admin "you read one, confirmed" "secret show EXA_API_KEY"
+echo; echo "# you replace one while an app runs"; you "web-search stay" & sleep 0.6; echo exa-REAL-new-88aa | secret set EXA_API_KEY; wait %2 2>/dev/null || sleep 1.6
+echo "--- not listed means blocked"; t "an app that is not listed" "secret run thief"; t "a copied app password, through secret" "secret get EXA_API_KEY < ~/.config/web-search.password"; t "a copied app password, straight to the service" "thief"; t "a program claims to be secret starting old-tool" "thief direct"; t "reading or changing the store" "cat $S/key; echo x >> $S/rules.jsonc"
+t "code planted through the environment of a started tool" "echo | BASH_ENV=/box/planted.sh ENV=/box/planted.sh secret run old-tool plan"
+echo "--- what the rules cover now"; t "anyone may look, names only" "secret check"
+echo; echo "--- speed"; you "web-search time"
+if [ -n "$DISGUISE" ]; then echo "--- disguise: the thief changes files in a private view of the disk"
+D='unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/local/bin/web-search && web-search"'
+R='unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/local/bin/old-tool && secret run old-tool plan"'
+B='unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/bin/bash && secret run old-tool plan"'
+halt; start path-only; t "swapped app asks, service checks the path only" "$D"; halt; start any-view; t "swapped app asks, service checks that it is the same file" "$D"
+t "swapped tool, started by secret" "$R"; t "the tool is untouched, but its shell is swapped" "$B"; halt; start; t "the same, when secret refuses to start tools in a private view" "$B"
+echo "--- what that costs a sandbox"; t "an app that asks, in a private view with nothing swapped" "unshare --user --map-root-user --mount web-search"; t "a tool started by secret, in the same view" "unshare --user --map-root-user --mount secret run old-tool plan"; t "a pretend administrator reads a secret" "unshare --user --map-root-user secret show EXA_API_KEY"
+echo "--- code planted inside secret"; halt; cp /box/secret-dynamic /usr/local/bin/secret && start && t "secret built the usual way" "echo | LD_PRELOAD=/box/libplanted.so secret run old-tool plan"; halt; cp /box/secret /usr/local/bin/secret && start && t "secret built in one piece" "echo | LD_PRELOAD=/box/libplanted.so secret run old-tool plan"; fi
+echo "--- when things break"; cp $S/rules.jsonc /tmp/keep; echo '{ "appPasswords": { "search": { "apps": ["web-search"] } } }' > $S/rules.jsonc; t "a mistake in the rules" "web-search"; cp /tmp/keep $S/rules.jsonc; halt; t "the service is not running" "web-search; secret run old-tool plan; echo \"exit \$?\""

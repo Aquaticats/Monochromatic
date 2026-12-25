@@ -1,0 +1,143 @@
+name: publish one crate
+description: >
+  The crates.io side of one crate of `cargo-publish.yml`: compile the packaged `.crate`, attest it, upload it through
+  trusted publishing, and record that the job passed. The workflow's three publish jobs run it, so a crate of any stage
+  goes through the same steps. A version that does not go to crates.io (alpha or beta) runs only the steps no
+  crates.io condition gates. The step programs run on the runner's own Node and need the checkout the calling job made.
+
+inputs:
+  leg:
+    description: The matrix entry the detect job planned for this crate, as JSON.
+    required: true
+  dry-run:
+    description: "'true' for a rehearsal, which uploads and attests nothing."
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install the system packages the crate compiles against
+      if: ${{ fromJSON(inputs.leg).toCratesIo && fromJSON(inputs.leg).systemPackages[0] }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts system-packages
+
+    - name: Install the Rust toolchain chromapm.lock.json names
+      if: ${{ fromJSON(inputs.leg).toCratesIo }}
+      uses: ./.github/actions/rust-toolchain-setup
+
+    # Packaging replaces a path dependency with its version requirement, so the crates.io index must already list the
+    # release this crate requires. A push that bumps both crates uploads the other one in an earlier stage.
+    - name: Wait for the releases this crate requires
+      if: ${{ fromJSON(inputs.leg).toCratesIo && fromJSON(inputs.leg).waitsFor[0] }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts wait-for-dependencies
+
+    # Key shape, restore-keys rule, and size budget: doc/decision/ci-caching.md
+    - name: Identify the Rust toolchain for the cache key
+      id: toolchain
+      if: ${{ fromJSON(inputs.leg).toCratesIo && fromJSON(inputs.leg).publishCache }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts toolchain-cache-id
+
+    # A restore step and a save step of their own: a dispatch from a branch restores main's entries and saves none, so a
+    # branch's entries cannot outlive their merge and push main's out of the 10 GB cap (doc/decision/ci-caching.md, the
+    # amendment of 2026-12-06).
+    - name: Restore the cargo build artifacts
+      id: cache
+      if: ${{ fromJSON(inputs.leg).toCratesIo && fromJSON(inputs.leg).publishCache }}
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ${{ fromJSON(inputs.leg).directory }}/target
+          !${{ fromJSON(inputs.leg).directory }}/target/package
+        key: cargo-v2-publish-${{ fromJSON(inputs.leg).publishCache }}-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles(format('{0}/Cargo.lock', fromJSON(inputs.leg).directory)) }}
+        restore-keys: |
+          cargo-v2-publish-${{ fromJSON(inputs.leg).publishCache }}-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-
+
+    # `cargo package` verifies by compiling the packaged crate and leaves the .crate at target/package/. Those bytes are
+    # attested and then uploaded by `cargo publish --no-verify`, which uses the existing .crate without packaging it again
+    # or deleting it. Attesting after `cargo publish` is not possible: without --no-verify, cargo deletes the .crate as
+    # part of its cleanup.
+    - name: Build .crate package (verifies by compile)
+      if: ${{ fromJSON(inputs.leg).toCratesIo }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts package
+
+    - name: Log cargo directory sizes
+      if: ${{ always() && fromJSON(inputs.leg).toCratesIo && fromJSON(inputs.leg).publishCache }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts report-cache
+
+    - name: Save the cargo build artifacts
+      if: ${{ fromJSON(inputs.leg).toCratesIo && fromJSON(inputs.leg).publishCache && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ${{ fromJSON(inputs.leg).directory }}/target
+          !${{ fromJSON(inputs.leg).directory }}/target/package
+        key: cargo-v2-publish-${{ fromJSON(inputs.leg).publishCache }}-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles(format('{0}/Cargo.lock', fromJSON(inputs.leg).directory)) }}
+
+    # THE CRATE'S TESTS GO HERE, before anything is attested or uploaded (a task of its own, not done yet). A step here
+    # runs for every crate this workflow uploads or releases, a version that goes only to GitHub releases included (the
+    # steps around it are gated on toCratesIo, this one must not be), and a failing step stops the upload. The crate's
+    # release job refuses without this job's record only where the crate's entry has "waitsForPublish" (the default);
+    # forbidden-strings and monochromatic-lint set it to false, so their releases would not wait for these tests yet.
+
+    - name: Attest .crate provenance
+      if: ${{ inputs.dry-run != 'true' && fromJSON(inputs.leg).toCratesIo }}
+      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+      with:
+        subject-path: ${{ fromJSON(inputs.leg).directory }}/target/package/${{ fromJSON(inputs.leg).crate }}-${{ fromJSON(inputs.leg).version }}.crate
+
+    - name: Authenticate with crates.io (Trusted Publishing)
+      id: auth
+      if: ${{ inputs.dry-run != 'true' && fromJSON(inputs.leg).toCratesIo }}
+      uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
+
+    - name: Publish (dry run)
+      if: ${{ inputs.dry-run == 'true' && fromJSON(inputs.leg).toCratesIo }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts publish-dry-run
+
+    # A push asks the crates.io index before it publishes (the detect job), a dispatch does not: it is also how the
+    # archives of a published version are built again, and crates.io accepts a version once. The first version of a crate
+    # is published by hand, because Trusted Publishing cannot be configured before the crate exists
+    # (doc/runbook/publish-crate-first-time.md).
+    - name: Publish (skips if this version is already on crates.io)
+      if: ${{ inputs.dry-run != 'true' && fromJSON(inputs.leg).toCratesIo }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+        CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts publish
+
+    - name: Record that this crate's publish job passed
+      if: ${{ fromJSON(inputs.leg).recordsPass }}
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts record-passed
+
+    # The crate's release job downloads it. A crate name holds no dot, so the pattern there matches this crate alone.
+    - name: Upload the record of this crate's publish job
+      if: ${{ fromJSON(inputs.leg).recordsPass }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: published.${{ fromJSON(inputs.leg).crate }}
+        path: ${{ runner.temp }}/published/${{ fromJSON(inputs.leg).crate }}
+        if-no-files-found: error
+        # A second run of every job uploads the same name again.
+        overwrite: true
+        retention-days: ${{ inputs.dry-run == 'true' && 1 || 7 }}
