@@ -10,10 +10,12 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { SITE_BUILD_FOLDER, } from './site-build-folder.ts';
+
 /**
- Output directory for generated static files.
+ Output directory for generated static files: `dist/`, or the folder a whole-site build collects in.
  */
-export const DIST = 'dist';
+export const DIST: string = SITE_BUILD_FOLDER;
 
 /**
  Writes content to a file in the dist directory, creating parent dirs as needed.

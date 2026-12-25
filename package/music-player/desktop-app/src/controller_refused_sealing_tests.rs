@@ -54,7 +54,6 @@ fn the_track_comes_back_without_its_name(tag: &str, seeded: bool) {
         root: root.clone(),
         selected: session.selected,
         position: session.position_secs,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     let chosen: PathBuf = root.join("b.wav");

@@ -443,7 +443,6 @@ impl Controller {
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
-        self.emit(Update::Volume(self.volume));
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));
         self.playing = false;
         let loaded: bool = self.load_current();
