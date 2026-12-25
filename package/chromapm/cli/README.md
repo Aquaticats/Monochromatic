@@ -430,7 +430,8 @@ or a Java major line such as `21`).
   and `android-sdk`.
   The route is how a tool installs;
   the request is where its versions come from.
-- A `cargo-binstall` row's `options` settle how its crate is built when no prebuilt archive fits.
+- A `cargo-binstall` row's `options` settle how its crate is built when no prebuilt archive fits
+  and the run was given `--compile-on-this-computer`.
   `cargoFeatures` names the features to activate,
   as `"cargoFeatures": ["unix"]` does for `cargo:coreutils`,
   and `"cargoNoDefaultFeatures": true` switches the crate's default features off.
@@ -445,6 +446,10 @@ or a Java major line such as `21`).
   `cargo:ssimulacra2_rs` does,
   because its default `video` feature links VapourSynth API symbols,
   and this machine's R81 exports none of them.
+  No prebuilt program of it was found on `linux-x64`
+  (a `cargo-binstall --dry-run` with 1.31.0 on 2026-12-25,
+  at version 0.5.2),
+  so a machine that holds no version of it gets it only with `--compile-on-this-computer`.
   The lock records both options beside the row,
   and `.github/actions/repo-tools-setup` passes the recorded switch to the installer it runs.
 - A row's `"options": { "systemPackage": "<package>" }` declares the distribution package
@@ -1201,7 +1206,7 @@ llama-cpu-cli \
   writes nothing,
   installs nothing,
   and exits 1 when something would move.
-- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile]`:
+- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer]`:
   with a tool,
   first adds the ones the plan does not hold yet and then installs,
   as `pnpm i -g <package>` does
@@ -1216,7 +1221,9 @@ llama-cpu-cli \
   runs the postinstall commands
   and then retires the old copies of this repository's tools
   (see "Old copies of this repository's tools").
-- `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--global]`:
+  It starts no compiler on this computer without `--compile-on-this-computer`
+  (see "No compiler starts unless the command asks").
+- `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,
   so a bare `add` is a usage error (status 2) (see "Adding a tool with install").
@@ -2125,6 +2132,88 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   under either policy.
   `list` never resolves and never writes.
 
+### No compiler starts unless the command asks
+
+`install` and `add` start no compiler on this computer.
+`--compile-on-this-computer` lets one run build from source what has nothing prebuilt.
+Without it:
+
+- A `cargo-binstall` row of a third-party crate runs with `--disable-strategies compile`.
+  cargo-binstall still takes the crate's own release archive or a quick-install build,
+  and compiles nothing.
+- A `cargo-git` row and a `go-install` row can only build,
+  so nothing is built for them.
+  A `cargo-git` version directory that already holds a finished build is still taken as installed.
+- A `uv` row runs `uv tool install` without `--no-build`,
+  so uv may build a plain Python package that ships only a source distribution.
+  The run gives uv a folder first on `PATH` whose stand-ins for `cc`,
+  `gcc`,
+  `g++`,
+  `c++`,
+  `clang`,
+  `clang++`,
+  `rustc`,
+  `cargo`,
+  `go`,
+  `make`,
+  `cmake`,
+  `ninja` and the other
+  compilers and build tools named in `src/toolchain/the_folder_that_refuses_compilers.rs`
+  each write one line naming the refused program and exit 127,
+  and sets `CC`,
+  `CXX`,
+  `CARGO`,
+  `RUSTC`,
+  `AR`,
+  `LD`,
+  `GO`,
+  `MAKE`,
+  `CMAKE`,
+  `NINJA` and the rest of that
+  module's compiler variables to those stand-ins.
+  uv 0.14.0's isolated build environment inherits the process's own `PATH`
+  (`crates/uv-build-frontend/src/lib.rs` reads `env::var_os(EnvVars::PATH)` into `modified_path` and sets it on the
+  backend with `.env(EnvVars::PATH, modified_path)` in `PythonRunner::run_script`,
+  [uv 0.14.0 source](https://github.com/astral-sh/uv/blob/0.14.0/crates/uv-build-frontend/src/lib.rs)),
+  with uv's temporary virtual environment's `bin` folder ahead of it and the refusal folder next.
+  A build that needs a compiler therefore fails with the stand-in's line naming it,
+  and uv's error carries that line into the stay-behind sentence.
+  Measured with uv 0.14.0 on 2026-12-25:
+  a plain `proxy-tools` 0.1.0 source build finished,
+  a C extension failed with `chromapm refused to start cc`,
+  and a Rust extension failed with `chromapm refused to start cargo`.
+  An absolute path to a compiler inside a package's own build script gets past this folder:
+  that is the limit of this fence,
+  and `--compile-on-this-computer` leaves no fence in the way at all.
+
+A tool that would have to be compiled stays behind:
+
+- The installed version stays and stays linked,
+  the other tools are installed,
+  and the run does not fail for this one.
+  It prints `chromapm install: <id> stayed behind at <old> (the lock pins <new>): <why>.
+  To compile it on this computer, run \`chromapm install --compile-on-this-computer\`` on one line,
+  with `-g` for the machine-wide pair,
+  and after it the downloader's own reason lines.
+  A download that timed out can look the same as a missing archive,
+  and those lines say which it was.
+- The run's summary line counts it in its own slot:
+  `chromapm install: <n> installed, <n> unchanged, <n> failed, <n> stayed behind`.
+- With no installed version the tool the lock names is missing,
+  so the run counts it as failed and exits 1,
+  saying `<new> was not installed and no other version of <id> is`.
+- `list` reports drift for it with both versions:
+  `drift   <id>  locked=<new>  observed=<old>`,
+  not `observed=(absent)`.
+
+A CI run is no exception:
+a job that needs a tool built passes the option.
+`update` has no such option and starts no compiler:
+all it installs are the `pnpm` and `uv` tools its lookups need.
+The option does not reach two things the plan can ask for by name:
+the build scripts `pnpm add --global` runs for the packages a row's `allowBuilds` names,
+and a row's postinstall commands.
+
 ## How it installs
 
 - `rustup toolchain install --no-self-update <channel>`,
@@ -2153,6 +2242,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
 - `cargo binstall --no-confirm --root <toolchain root>/cargo/<crate>/<locked> --version <locked> <crate>`
   (see "Cargo tool installs").
 - `cargo install --git <url> --rev <locked revision> --root <hidden directory> <package>`,
+  only with `--compile-on-this-computer`,
   built in a hidden directory beside the version's name
   and given that name only when the build has finished
   (see "A build from a Git source").
@@ -2170,7 +2260,10 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   `uv tool install --force <package>==<locked>`,
   or a wheel whose SHA-256 the lock records,
   is read back with the `uv tool list` that `list` uses,
-  for the same reason:
+  for the same reason
+  (without `--compile-on-this-computer` it runs with the compiler refusal folder first on `PATH`
+  and in the compiler variables,
+  see "No compiler starts unless the command asks"):
   a tool that is still absent,
   or listed at another version,
   fails the install with the package,
@@ -2185,7 +2278,32 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   Keep these settings the same when installing and running the tool.
   If the package is present but the commands are missing,
   [check both directories](../../../doc/troubleshooting/chromapm-cannot-find-the-tools-uv-installed.md).
-- `go install <module>@v<locked>` with `GOBIN` set to the `bin` directory of the version's install directory,
+  uv 0.14.0 removes the old environment and its entrypoints before it builds the new tool
+  (`crates/uv-tool/src/lib.rs` calls `uv_fs::remove_virtualenv` before creating the replacement),
+  so a failed build would otherwise leave no old program.
+  chromapm first installs the new version into a staging folder under the state directory's
+  `uv-install-staging/<operation>` with its own `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`;
+  when that staging install cannot finish without a compiler,
+  the old version stays untouched and the tool stays at its old version,
+  the run prints the stayed-behind line naming `--compile-on-this-computer`,
+  and links stay as they were.
+  When the staging install succeeds,
+  chromapm backs up the old environment beside the real uv tools folder
+  in `.chromapm-uv-backup-<tool>-<operation>` by renaming it on the same file system
+  (or under `<state dir>/uv-install-backup/<tool>/<operation>` by copying when that rename fails),
+  writes a `manifest.json` naming its entrypoint links,
+  runs the real install with `--no-build`
+  (retrying once without it only when uv refuses source distributions under that option,
+  still under the compiler fence when this run may not compile),
+  and restores the old environment and entrypoints if the real install or its read-back fails.
+  The staging and backup folders are removed after a successful install or restore.
+  A run killed between uv removing the real tool and the restore leaves the backup behind;
+  the next run that observes or installs the tool restores that backup first,
+  unless the real tool stands there whole,
+  in which case it removes the leftover backup.
+- `go install <module>@v<locked>`,
+  only with `--compile-on-this-computer`,
+  with `GOBIN` set to the `bin` directory of the version's install directory,
   after which `install` reads back the executables that directory holds.
   A Go install writes no record anywhere and no manager lists a Go tool,
   so the executables `go` writes are the whole record:
@@ -2328,8 +2446,10 @@ Each `cargo-binstall` tool installs into a cargo root of its own,
 `<toolchain root>/cargo/<crate>/<version>`:
 
 ```text
-# shape of the command install starts for a third-party crate (the paths are examples)
-cargo binstall --no-confirm --root <toolchain root>/cargo/fd-find/10.4.2 --version 10.4.2 fd-find
+# shape of the command install starts for a third-party crate (the paths are examples);
+# with --compile-on-this-computer the --disable-strategies pair is left out
+cargo binstall --no-confirm --root <toolchain root>/cargo/fd-find/10.4.2 --version 10.4.2 \
+  --disable-strategies compile fd-find
 
 # the same for a crate this repository publishes: the compile and quick-install strategies are switched off
 cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm/0.2.5 --version 0.2.5 \
@@ -2345,8 +2465,10 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm
   when the build-from-source fallback runs with it.
   `--root` is passed on to the fallback's `cargo install --root`,
   so one flag isolates both ways of installing.
-  The fallback exists for third-party crates only (see the next item).
-- A crate this repository publishes never compiles:
+  The fallback runs for a third-party crate only,
+  and only with `--compile-on-this-computer`.
+- A crate this repository publishes never compiles,
+  with that option too:
   `--disable-strategies compile,quick-install` makes a missing or unusable release archive fail the install instead of building the
   crate from source (cargo-binstall 1.26.2 otherwise builds it silently;
   measured 2026-11-04:
@@ -2364,8 +2486,7 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm
   for a timeout or rate limit,
   give the install a GitHub token or a longer `BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT`).
   Any other binstall failure keeps the generic message.
-  A third-party crate keeps cargo-binstall's strategies,
-  so one with no prebuilt archive is still compiled when needed.
+  A third-party crate with no prebuilt archive is compiled only with `--compile-on-this-computer`.
   The same flag switches off the quick-install strategy (the third-party cargo-quickinstall host of prebuilt binaries)
   for these crates,
   so their binaries come only from the crate's own release archive.
@@ -2381,7 +2502,7 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm
   because their later `-alpha` releases skip crates.io;
   the owner's answer and what is still open are in `doc/decision/chromapm-adoption.md`,
   "Our seven tools install from GitHub release archives".
-  A third-party crate keeps both strategies (measured 2026-11-04:
+  A third-party crate keeps quick-install in every run (measured 2026-11-04:
   `fastmod` and `apple-codesign` resolve only through quick-install).
 - Tracking stays on (no `--no-track`):
   the root's `.crates.toml` is the record `list` and `install` read,
@@ -5369,7 +5490,9 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   the plan and lock disagree,
   the lock's digest does not match,
   an install,
-  download or lookup failed,
+  download or lookup failed
+  (a tool that stays behind because it would have to be compiled is not a failure,
+  see "No compiler starts unless the command asks"),
   `list` found drift,
   `outdated` found a tool that would move,
   or the only product a verb had,

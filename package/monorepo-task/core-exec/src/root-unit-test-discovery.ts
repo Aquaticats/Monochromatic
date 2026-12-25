@@ -16,6 +16,11 @@
  A file that ends with status 0 without having run a test fails: every file is started with the preload of
  `package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts`.
 
+ A file that runs past its limit is ended with everything it started, named, and fails, and the others go on. Each file
+ is named as it starts and as it ends, and the files still running are named again and again while the run lasts. Files
+ with `.expensive.` in their name have no limit, because ending one can leave a rented machine running. See
+ `run-one-test-file-under-a-limit.ts`.
+
  @module
  */
 
@@ -32,16 +37,9 @@
 /* oxlint-disable stylistic/chain-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable stylistic/no-mixed-operators -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable stylistic/object-property-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
-/* oxlint-disable typescript/no-unsafe-assignment -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable typescript/no-unsafe-type-assertion -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable unicorn/prefer-code-point -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 
-import {
-  spawn,
-} from 'node:child_process';
-import {
-  once,
-} from 'node:events';
 import {
   chmodSync,
   existsSync,
@@ -55,6 +53,7 @@ import {
   homedir,
 } from 'node:os';
 import {
+  basename,
   dirname,
   join,
   relative,
@@ -71,6 +70,11 @@ import {
 import {
   availableProcessors,
 } from './processor-allowance.ts';
+import {
+  type EndTestFile,
+  runTestFileUnderLimit,
+  TEST_FILE_LIMIT_MILLISECONDS,
+} from './run-one-test-file-under-a-limit.ts';
 
 /**
  File whose presence marks a repository root.
@@ -97,6 +101,16 @@ const REFUSE_A_FILE_THAT_RAN_NO_TEST = new URL(
   '../../../test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
   import.meta.url,
 ).href;
+
+/**
+ Variable that replaces the limit of one test file, for this program's tests and for a run made slow on purpose.
+ */
+const LIMIT_VARIABLE = 'MONOCHROMATIC_TEST_FILE_LIMIT_MILLISECONDS';
+
+/**
+ How many times the files still running are named within one limit, so a file that will be ended is named well before.
+ */
+const STILL_RUNNING_LINES_PER_LIMIT = 10;
 
 /**
  Find the repository root above a starting directory.
@@ -346,6 +360,50 @@ async function fileWorkerPlan(fileCount: number,): Promise<{
 }
 
 /**
+ Read how long one test file may run.
+
+ @param env - environment of this run
+
+ @returns limit in milliseconds
+
+ @throws {@link Error} when the variable that replaces it holds no whole number above 0
+ */
+function testFileLimit(env: Readonly<Record<string, string | undefined>>,): number {
+  /**
+   What the variable holds.
+   */
+  const given = env[LIMIT_VARIABLE];
+  if (given === undefined) {
+    return TEST_FILE_LIMIT_MILLISECONDS;
+  }
+  /**
+   The number it reads as.
+   */
+  const limit = Number(given,);
+  if (!(Number.isInteger(limit,) && limit > 0)) {
+    throw new Error(`${LIMIT_VARIABLE} must be a whole number of milliseconds above 0, not ${JSON.stringify(given,)}`,);
+  }
+  return limit;
+}
+
+/**
+ Waits until everything written to one of this program's output streams has left the program.
+
+ @param stream - standard output or standard error
+ */
+async function written(stream: NodeJS.WriteStream,): Promise<void> {
+  // A write's callback is the only thing that says so, which this bridges once.
+  /**
+   Settles once the queued write has left the program.
+   */
+  const flushed = Promise.withResolvers<void>();
+  stream.write('', function leftTheProgram(): void {
+    flushed.resolve();
+  },);
+  await flushed.promise;
+}
+
+/**
  Run the selected test files in a bounded worker pool.
 
  @param files - absolute test file paths
@@ -379,29 +437,40 @@ async function runTestFiles({
     env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget,);
   }
   /**
+   How long one file may run.
+   */
+  const fileLimit = testFileLimit(env,);
+  /**
    Value used by this step.
    */
   const failures: string[] = [];
   /**
-   Value used by this step.
+   Files running now, by the name the lines call them: when each started and how to end it.
    */
-  const running = new Set<ReturnType<typeof spawn>>();
+  const running = new Map<string, {
+    readonly startedAt: number;
+    readonly end: EndTestFile;
+  }>();
   /**
-   End every running test child process.
+   End every running test file.
+
+   @param signal - signal this program was ended by
    */
-  function endAll(): void {
-    for (const proc of running) {
-      proc.kill('SIGKILL',);
+  function endAll(signal?: NodeJS.Signals,): void {
+    for (const { end, } of running.values()) {
+      end(signal,);
     }
   }
-  process.on('exit', endAll,);
+  process.on('exit', function endAtExit(): void {
+    endAll();
+  },);
   for (const signal of [
     'SIGINT',
     'SIGTERM',
     'SIGHUP',
   ] as const) {
     process.once(signal, function endOnSignal(): void {
-      endAll();
+      endAll(signal,);
       process.kill(process.pid, signal,);
     },);
   }
@@ -423,35 +492,73 @@ async function runTestFiles({
         continue;
       }
       /**
-       Value used by this step.
+       What the lines about this file call it.
        */
-      const proc = spawn(
-        'node',
-        [
+      const name = relative(fallback, file,);
+      console.log(`unit test file started: ${name}`,);
+      /**
+       When the file started.
+       */
+      const startedAt = performance.now();
+      /**
+       How the file ended.
+       */
+      const ending = await runTestFileUnderLimit({
+        args: [
           `--import=${REFUSE_A_FILE_THAT_RAN_NO_TEST}`,
           resolve(file,),
         ],
-        {
-          cwd: nearestPackageRoot({ file, fallback, },),
-          stdio: 'inherit',
-          env,
+        cwd: nearestPackageRoot({ file, fallback, },),
+        env,
+        name,
+        ...(basename(file,).includes('.expensive.',) ? {} : { limitMilliseconds: fileLimit, }),
+        onStart(end: EndTestFile,): void {
+          running.set(name, {
+            startedAt,
+            end,
+          },);
         },
-      );
-      running.add(proc,);
-      /**
-       Value used by this step.
-       */
-      const [code,] = await once(proc, 'exit',);
-      running.delete(proc,);
+      },);
+      running.delete(name,);
       // Each file is named as it ends: the package tests check quotes the line of a file that failed.
-      console.log(`unit test file ${code === 0 ? 'passed' : 'failed'}: ${relative(fallback, file,)}`,);
-      if (code !== 0) {
+      console.log(`unit test file ${ending.passed ? 'passed' : 'failed'}: ${name} after ${
+        String(Math.round((performance.now() - startedAt) / 1_000,),)
+      } s${ending.endedAtLimit ? ', ended at its limit' : ''}`,);
+      if (!ending.passed) {
         failures.push(file,);
       }
     }
   }
+  /**
+   What names the files still running.
+   */
+  const stillRunning = setInterval(function nameRunningFiles(): void {
+    if (running.size === 0) {
+      return;
+    }
+    /**
+     Each running file with the seconds it has run.
+     */
+    const names = [...running,].map(function nameWithSeconds([name, { startedAt, },],): string {
+      return `${name} (${String(Math.round((performance.now() - startedAt) / 1_000,),)} s)`;
+    },);
+    console.log(`unit test files still running: ${names.join(', ',)}`,);
+  }, fileLimit / STILL_RUNNING_LINES_PER_LIMIT,);
+  /**
+   What stops naming the files still running when this run ends.
+   */
+  using _stillRunningCleanup = {
+    [Symbol.dispose](): void {
+      clearInterval(stillRunning,);
+    },
+  };
   await Promise.all(Array.from({ length: limit, }, worker,),);
   if (failures.length > 0) {
+    // What the files printed went through this program, and an error thrown here ends it without the rest.
+    await Promise.all([
+      written(process.stdout,),
+      written(process.stderr,),
+    ],);
     throw new Error(`test files failed: ${failures.join(', ',)}`,);
   }
 }

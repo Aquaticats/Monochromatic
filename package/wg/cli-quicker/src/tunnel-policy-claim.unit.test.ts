@@ -198,6 +198,7 @@ async function upOverStandIns(): Promise<{
       ['sysctl', SUCCEEDING_PROGRAM,],
       ['systemd-cat', SUCCEEDING_PROGRAM,],
       ['busctl', SUCCEEDING_PROGRAM,],
+      ['sh', SUCCEEDING_PROGRAM,],
     ] as const).map(async ([name, text,]) => {
       const path = join(bin, name,);
       await writeFile(path, text,);

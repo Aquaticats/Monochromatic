@@ -1,0 +1,144 @@
+/**
+ Controls for leaving out a provider whose machines cannot meet a need, before
+ anything is rented.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  createGcloudRunCommitPort,
+  keepingNoNewTemplate,
+  providersWithoutTheNeed,
+} from '../../dist/final/node/index.mjs';
+import {
+  createSandbox,
+  runCli,
+} from '../fixture.cli-harness.ts';
+import { it, } from '../fixture.test-limits.ts';
+import {
+  beamCalls,
+  beamEnv,
+  prepareBeamWorld,
+} from './beam/fixture.beam-world.ts';
+
+/**
+ Runs one template save and one removal through a port that keeps no new
+ template, and answers what reached the provider.
+
+ @param templatePresent - whether the template stood before the run
+
+ @returns the saves that reached the provider and whether the removal said the state was saved
+
+ @example
+ ```ts
+ const { saves, savedAtTheEnd } = await throughThePort({ templatePresent: false });
+ ```
+ */
+async function throughThePort({ templatePresent, }: { readonly templatePresent: boolean; },): Promise<{
+  readonly saves: number;
+  readonly savedAtTheEnd: boolean;
+}> {
+  /**
+   What reached the provider.
+   */
+  const seen = {
+    savedAtTheEnd: false,
+    saves: 0,
+  };
+  const port = keepingNoNewTemplate({
+    ...createGcloudRunCommitPort(),
+    createTemplate: async function save(): Promise<void> {
+      seen.saves += 1;
+    },
+    destroyMachine: async function end({ templateSaved, },): Promise<void> {
+      seen.savedAtTheEnd = templateSaved;
+    },
+  },);
+  await port.createTemplate({
+    machineName: 'wt-1',
+    templateName: 'wt',
+    templatePresent,
+  },);
+  await port.destroyMachine({
+    name: 'wt-1',
+    templatePresent,
+    templateSaved: true,
+  },);
+  return seen;
+}
+
+await describe({
+  name: 'needs a provider cannot meet',
+  children: [
+    it({
+      name: 'leaves out Beam and Hetzner for KVM and nobody for a kernel of its own',
+      fn: async () => {
+        expect([...providersWithoutTheNeed({
+          needs: ['own-kernel', 'kvm',],
+          providers: ['gcloud', 'beam', 'ovh', 'hetzner',],
+        },).keys(),],).toEqual(['beam', 'hetzner',],);
+        expect(providersWithoutTheNeed({ needs: ['own-kernel',], providers: ['beam', 'hetzner',], },).size,).toBe(0,);
+      },
+    },),
+    ...[
+      ['create', '--needs-vm', 'kvm', 'dev-01',],
+      ['run', '--needs-vm', 'kvm', '--', 'true',],
+      ['run-commit', '--needs-vm', 'kvm', '--', 'true',],
+    ].map(function refusedCommand(args,) {
+      return it({
+        name: `refuses a Beam machine for a ${args[0] ?? ''} that needs KVM and asks Beam nothing`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          const state = await prepareBeamWorld({
+            machines: {},
+            sandbox,
+            scenario: {},
+          },);
+          const ran = await runCli({
+            args: ['--backend', 'beam', ...args,],
+            backendWords: [],
+            env: beamEnv({ state, },),
+            sandbox,
+          },);
+          expect(ran.exitCode,).not.toBe(0,);
+          expect(ran.stderr,).toContain('no /dev/kvm',);
+          expect(await beamCalls({ state, },),).toEqual([],);
+        },
+      },);
+    },),
+    ...[
+      ['create', '--needs-vm', 'kvm', 'dev-01',],
+      ['run', '--needs-vm', 'kvm', '--', 'true',],
+    ].map(function refusedAtHetzner(args,) {
+      return it({
+        name: `refuses a Hetzner server for a ${args[0] ?? ''} that needs KVM before it reads a token`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          const ran = await runCli({
+            args: ['--backend', 'hetzner', ...args,],
+            backendWords: [],
+            // Empty, so that a job let through ends here and never at Hetzner.
+            env: { HCLOUD_TOKEN: '', },
+            sandbox,
+          },);
+          expect(ran.exitCode,).not.toBe(0,);
+          expect(ran.stderr,).toContain('nothing was rented',);
+          expect(ran.stderr,).toContain('no /dev/kvm',);
+          expect(ran.stderr,).not.toContain('HCLOUD_TOKEN',);
+        },
+      },);
+    },),
+    it({
+      name: 'keeps no new template of a job a container could have run, and still renews one that stood',
+      fn: async () => {
+        expect(await throughThePort({ templatePresent: false, },),).toEqual({ savedAtTheEnd: false, saves: 0, },);
+        expect(await throughThePort({ templatePresent: true, },),).toEqual({ savedAtTheEnd: true, saves: 1, },);
+      },
+    },),
+  ],
+},);

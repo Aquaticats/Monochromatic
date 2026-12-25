@@ -117,15 +117,15 @@ export function findRunAddress(output: string): Lookup<string> {
 }
 
 /**
- Read when a run was created from the answer of `gh run view`.
+ Read when a run was created from GitHub's answer about it.
 
- @param body - JSON text printed by `gh run view --json createdAt,status,conclusion,url`
+ @param body - JSON text of `repos/<repository>/actions/runs/<run>`
 
  @returns the creation time as the API wrote it, or a miss when the answer is not JSON or lacks a time
 
  @example
  ```ts
- parseRunCreatedAt('{"createdAt":"2026-11-01T10:00:00Z"}');
+ parseRunCreatedAt('{"created_at":"2026-11-01T10:00:00Z"}');
  ```
  */
 export function parseRunCreatedAt(body: string): Lookup<string> {
@@ -136,12 +136,12 @@ export function parseRunCreatedAt(body: string): Lookup<string> {
   if (!answer.found)
     return answer;
   if ((!isRecord(answer.value)) || ((typeof answer.value
-    .createdAt) !== 'string')
+    .created_at) !== 'string')
     || Number.isNaN(Date.parse(answer.value
-      .createdAt as string)))
-    return missingValue('The run answer holds no createdAt time.');
+      .created_at as string)))
+    return missingValue('The run answer holds no created_at time.');
   return foundValue(answer.value
-    .createdAt as string);
+    .created_at as string);
 }
 
 
@@ -167,39 +167,39 @@ export type DispatchedRuns = {
 
  @param entry - one entry of the run listing
 
- @returns true when it has a numeric `databaseId`, a text `headSha` and a `createdAt` that is a time
+ @returns true when it has a numeric `id`, a text `head_sha` and a `created_at` that is a time
 
  @example
  ```ts
- isListedRun({ databaseId: 1, headSha: 'a', createdAt: '2026-11-01T10:00:00Z' });
+ isListedRun({ id: 1, head_sha: 'a', created_at: '2026-11-01T10:00:00Z' });
  ```
  */
 function isListedRun(entry: unknown): entry is {
-  readonly databaseId: number;
-  readonly headSha: string;
-  readonly createdAt: string;
+  readonly id: number;
+  readonly head_sha: string;
+  readonly created_at: string;
 } {
   return isRecord(entry)
-    && ((typeof entry.databaseId) === 'number')
-    && ((typeof entry.headSha) === 'string')
-    && ((typeof entry.createdAt) === 'string')
-    && (!Number.isNaN(Date.parse(entry.createdAt as string)));
+    && ((typeof entry.id) === 'number')
+    && ((typeof entry.head_sha) === 'string')
+    && ((typeof entry.created_at) === 'string')
+    && (!Number.isNaN(Date.parse(entry.created_at as string)));
 }
 
 /**
- Read the runs out of the answer of `gh run list`, oldest first.
+ Read the runs out of GitHub's listing of a workflow's runs, oldest first.
 
  Which of them belongs to a release is decided elsewhere: the list holds every manually started run of the publish
  workflow, whoever started it, so the order and the creation times are all this step reports.
 
- @param listing - JSON text printed by `gh run list --event workflow_dispatch --json databaseId,headSha,createdAt`
+ @param listing - JSON text of `repos/<repository>/actions/workflows/<workflow>/runs`
 
  @returns the runs oldest first with the number of entries that were not runs, or a miss when the listing is not JSON
- or not a list
+ or holds no list of runs
 
  @example
  ```ts
- parseDispatchedRuns('[]');
+ parseDispatchedRuns('{"workflow_runs":[]}');
  ```
  */
 export function parseDispatchedRuns(listing: string): Lookup<DispatchedRuns> {
@@ -209,12 +209,14 @@ export function parseDispatchedRuns(listing: string): Lookup<DispatchedRuns> {
   const runs = parseJson(listing);
   if (!runs.found)
     return runs;
-  if (!Array.isArray(runs.value))
-    return missingValue('The run listing is not a list.');
+  if ((!isRecord(runs.value)) || (!Array.isArray(runs.value
+    .workflow_runs)))
+    return missingValue('The answer holds no list of runs.');
   /**
    Every entry of the list, read or not.
    */
-  const entries = runs.value as readonly unknown[];
+  const entries = runs.value
+    .workflow_runs as readonly unknown[];
   /**
    Entries that have the fields of a run, oldest first.
    */
@@ -224,14 +226,14 @@ export function parseDispatchedRuns(listing: string): Lookup<DispatchedRuns> {
       first,
       second
     ) {
-      return Date.parse(first.createdAt) - Date.parse(second.createdAt);
+      return Date.parse(first.created_at) - Date.parse(second.created_at);
     });
   return foundValue({
     runs: readable.map(function toRun(entry) {
       return {
-        runId: String(entry.databaseId),
-        headSha: entry.headSha,
-        createdAt: entry.createdAt
+        runId: String(entry.id),
+        headSha: entry.head_sha,
+        createdAt: entry.created_at
       };
     }),
     unreadableEntries: entries.length - readable.length

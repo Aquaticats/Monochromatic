@@ -30,6 +30,10 @@ import { parseBranchName, } from './validate.ts';
 export type OriginContainment =
   | {
     readonly kind: 'contained';
+    /**
+     Name of origin's default branch, which holds every commit of the local branch of the same name.
+     */
+    readonly branch: string;
   }
     | {
       readonly kind: 'lacking';
@@ -320,18 +324,23 @@ function parseNewestLacking(stdout: string,): Lookup<{
  Build the verdict for a step that gave no answer.
 
  @param call - the call
- 
+
  @param result - how it ended
- 
+
  @returns the verdict
+
+ @example
+ ```ts
+ uncheckedVerdict({ call, result: { status: 128, stdout: '', stderr: 'fatal: no remote' } });
+ ```
  */
-function uncheckedVerdict({
+export function uncheckedVerdict({
   call,
   result,
 }: {
   readonly call: ProgramCall;
   readonly result: ProgramResult;
-},): OriginContainment {
+},): Extract<OriginContainment, { readonly kind: 'unchecked'; }> {
   /**
    Git's own message, trimmed.
    */
@@ -377,7 +386,7 @@ export async function checkOriginContainment({
    Print a call, then run it.
 
    @param call - the call
-   
+
    @returns how it ended
    */
   async function step(call: ProgramCall,): Promise<ProgramResult> {
@@ -436,7 +445,10 @@ export async function checkOriginContainment({
    */
   const containmentResult = await step(containmentCall,);
   if (containmentResult.status === ancestorStatuses.contained)
-    return { kind: 'contained', };
+    return {
+      kind: 'contained',
+      branch: branch.value,
+    };
   if (containmentResult.status !== ancestorStatuses.notContained)
     return uncheckedVerdict({
       call: containmentCall,
@@ -524,7 +536,7 @@ export function refusalLines(verdict: Exclude<OriginContainment, { readonly kind
   /**
    Why an unpublished source is a hazard, shared by both refusals.
    */
-  const hazard = `${releaseWorkflow} builds the default branch of ${originRemote}, and a published crate version can never be taken back on crates.io.`;
+  const hazard = `Without --commit, ${releaseWorkflow} releases the head of the default branch of ${originRemote}, and a published crate version can never be taken back on crates.io.`;
   /**
    The way back to a release, shared by both refusals.
    */

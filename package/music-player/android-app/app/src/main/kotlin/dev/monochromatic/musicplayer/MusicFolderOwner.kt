@@ -598,7 +598,11 @@ internal class MusicFolderOwner(
             failed = failure != null,
             worked = answer.recordsWritten > 0,
             ticket = ticket,
+            last = answer.last,
         )
+        if (!answer.last) {
+            return
+        }
         /** Tracks whose level could not be written. */
         val kept: List<String> =
             if (failure == null) emptyList() else answer.kept.mapNotNull(current.facade::trackUriOf)

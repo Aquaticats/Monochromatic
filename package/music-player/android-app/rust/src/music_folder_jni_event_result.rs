@@ -269,6 +269,7 @@ pub(crate) fn event_result_object<'local>(
         Event::Reported(report) => {
             env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(2))?;
             set_rows(env, &object, &report.rows)?;
+            env.set_field(&object, jni_str!("moreFollows"), jni_sig!("Z"), JValue::Bool(report.more_follows))?;
             env.set_field(&object, jni_str!("looked"), jni_sig!("Z"), JValue::Bool(report.looked))?;
             set_strings(env, &object, jni_str!("changedPaths"), &texts(report.changed.iter()))?;
             set_strings(env, &object, jni_str!("keptPaths"), &texts(report.kept.iter()))?;

@@ -47,7 +47,7 @@ const l = tagged({ tag: 'mvm', },);
  the billed test reports what an instance of the first region of the default list
  needs.
  */
-const RUNNING_TIMEOUT_MS = 300_000;
+export const RUNNING_TIMEOUT_MS = 300_000;
 
 /**
  The image status that means a snapshot can be booted.

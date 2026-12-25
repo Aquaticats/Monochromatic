@@ -53,8 +53,7 @@ now-playing.
 The persisted snapshot used to restore on launch:
 the Source Root,
 the optional Selected Track,
-and playback settings (volume,
-shuffle mode,
+and playback settings (shuffle mode,
 repeat-track) plus the Selected Track's resume position.
 It does not store the Queue.
 _Avoid_:
@@ -112,7 +111,6 @@ only the Selected Track can need explicit repair when its file moved.
 
 - "Session should only save the opened dir and the selected track" was resolved to mean stop materializing the Queue,
   not discard settings:
- volume,
    shuffle,
    repeat,
    and the Selected Track's resume position still persist.

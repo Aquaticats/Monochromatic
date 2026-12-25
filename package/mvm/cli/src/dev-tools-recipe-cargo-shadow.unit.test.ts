@@ -1,0 +1,374 @@
+/**
+ Controls for the `cargo-shadow` release one dev-tools machine installs: the
+ generated shell lines run in a throwaway home against a stand-in `curl`, so a
+ failed download and a differing checksum are shown to stop the preparation with
+ a sentence saying the command does not start, and a matching archive is shown
+ to install the program and its `cargo` link.
+
+ @module
+ */
+
+import { spawnSync, } from 'node:child_process';
+import { createHash, } from 'node:crypto';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readlink,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  cargoShadowInstallLinesOf,
+  cargoShadowReadyLinesOf,
+  DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
+  DEV_TOOLS_CARGO_SHADOW_BINARY,
+  DEV_TOOLS_DOWNLOAD_PATH,
+  devToolsRecipeOf,
+  readToolchainPins,
+  runCommitPreparationScriptOf,
+} from '../dist/final/node/index.mjs';
+
+/**
+ Workspace root holding the lock the recipe is generated from.
+ */
+const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
+
+/**
+ Writes the stand-in `curl` that copies one checked file or fails like an
+ unreachable release.
+
+ @param bin - folder the stand-in is written into
+
+ @returns the folder added to `PATH`
+
+ @example
+ ```ts
+ const bin = await standInCurl('/scratch/bin');
+ ```
+ */
+async function standInCurl(bin: string,): Promise<string> {
+  await mkdir(bin, { recursive: true, },);
+  await writeFile(
+    join(bin, 'curl',),
+    [
+      '#!/bin/sh',
+      'if test -n "$FAKE_CURL_FAIL"; then',
+      '  echo "curl: (7) Failed to connect to the release" >&2',
+      '  exit 7',
+      'fi',
+      'out=""',
+      'while test "$#" -gt 0; do',
+      '  if test "$1" = "--output"; then out="$2"; shift 2; else shift; fi',
+      'done',
+      'cp "$FAKE_CURL_SOURCE" "$out"',
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+  return bin;
+}
+
+/**
+ Turns the recipe paths into paths under one throwaway home.
+
+ @param lines - generated shell lines
+
+ @param home - throwaway home the lines run in
+
+ @returns one shell script with the paths under the home
+
+ @example
+ ```ts
+ const script = scriptInHome({ home, lines });
+ ```
+ */
+function scriptInHome({
+  home,
+  lines,
+}: {
+  readonly home: string;
+  readonly lines: readonly string[];
+},): string {
+  return lines.join('\n',)
+    .replaceAll('/opt/mvm-dev-tools', join(home, 'opt',),)
+    .replaceAll(DEV_TOOLS_DOWNLOAD_PATH, join(home, 'download',),)
+    .replaceAll('/usr/local/sbin', join(home, 'sbin',),)
+    .replaceAll('/usr/local/bin', join(home, 'bin',),)
+    .replaceAll('/etc/profile.d', join(home, 'profile.d',),);
+}
+
+/**
+ Runs one generated cargo-shadow install script in a throwaway home.
+
+ @param home - throwaway home
+
+ @param lines - shell lines to run
+
+ @param environment - extra environment for the stand-in curl or failure switch
+
+ @returns the finished process with its standard error
+
+ @example
+ ```ts
+ const run = runLines({ home, lines, environment: {} });
+ ```
+ */
+function runLines({
+  home,
+  lines,
+  environment = {},
+}: {
+  readonly home: string;
+  readonly lines: readonly string[];
+  readonly environment?: Readonly<Record<string, string>>;
+},): {
+  readonly status: number;
+  readonly stderr: string;
+} {
+  /**
+   Folder holding the stand-in curl.
+   */
+  const bin = join(home, 'bin',);
+  /**
+   Finished subprocess answer.
+   */
+  const answer = spawnSync(
+    'sh',
+    [
+      '-eu',
+      '-c',
+      scriptInHome({ home, lines, },),
+    ],
+    {
+      env: {
+        PATH: `${bin}:${process.env.PATH ?? ''}`,
+        ...environment,
+      },
+      encoding: 'utf8',
+    },
+  );
+  return {
+    status: ((typeof answer.status) === 'number') ? answer.status : -1,
+    stderr: answer.stderr,
+  };
+}
+
+/**
+ Reads a symbolic link's target, or empty text when the path is not a link.
+
+ @param path - path to read
+
+ @returns target or empty text
+
+ @example
+ ```ts
+ await linkTargetOf('/scratch/cargo');
+ ```
+ */
+async function linkTargetOf(path: string,): Promise<string> {
+  try {
+    return await readlink(path,);
+  }
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
+    return '';
+  }
+}
+
+/**
+ Folder with a stand-in curl and an empty home for one control.
+
+ @returns home folder and its stand-in curl folder
+
+ @example
+ ```ts
+ const { home, bin } = await homeWithStandInCurl();
+ ```
+ */
+async function homeWithStandInCurl(): Promise<{
+  readonly home: string;
+  readonly bin: string;
+}> {
+  /**
+   Throwaway home of this control.
+   */
+  const home = await mkdtemp(join(scratchRoot(), 'mvm-cargo-shadow-install-',),);
+  await mkdir(join(home, 'profile.d',), { recursive: true, },);
+  await mkdir(join(home, 'sbin',), { recursive: true, },);
+  return {
+    bin: await standInCurl(join(home, 'bin',),),
+    home,
+  };
+}
+
+await describe({
+  name: 'cargo-shadow install lines of the dev-tools recipe',
+  children: [
+    it({
+      name: 'says the command does not start when the release cannot be downloaded',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const release = {
+          release: '0.1.5-alpha.66',
+          sha256: 'a'.repeat(64,),
+          url: 'https://example.invalid/cargo-shadow.tar.gz',
+        };
+        const run = runLines({
+          environment: { FAKE_CURL_FAIL: '1', },
+          home,
+          lines: cargoShadowInstallLinesOf({ release, },),
+        });
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('could not be fetched',);
+        expect(run.stderr,).toContain('the command is not started and no bare cargo runs',);
+        const target = await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),);
+        expect(target,).toBe('',);
+      },
+    },),
+    it({
+      name: 'says the command does not start when the archive checksum differs',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const archive = join(home, 'wrong-archive',);
+        await writeFile(archive, 'not the release',);
+        const release = {
+          release: '0.1.5-alpha.66',
+          sha256: 'b'.repeat(64,),
+          url: 'https://example.invalid/cargo-shadow.tar.gz',
+        };
+        const run = runLines({
+          environment: { FAKE_CURL_SOURCE: archive, },
+          home,
+          lines: cargoShadowInstallLinesOf({ release, },),
+        });
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('different checksum than chromapm.lock.json names',);
+        expect(run.stderr,).toContain('the command is not started and no bare cargo runs',);
+        const target = await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),);
+        expect(target,).toBe('',);
+      },
+    },),
+    it({
+      name: 'installs the finished program, links cargo in its own folder and places that folder on PATH',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const archiveRoot = join(home, 'archive-root',);
+        const packageFolder = join(archiveRoot, 'package',);
+        await mkdir(packageFolder, { recursive: true, },);
+        const program = join(packageFolder, 'cargo-shadow',);
+        await writeFile(program, '#!/bin/sh\necho cargo-shadow\n',);
+        await chmod(program, 0o755,);
+        const archive = join(home, 'cargo-shadow.tar.gz',);
+        const tar = spawnSync('tar', [
+          '--create',
+          '--gzip',
+          '--file',
+          archive,
+          '-C',
+          archiveRoot,
+          'package',
+        ],);
+        expect(tar.status,).toBe(0,);
+        const sha256 = createHash('sha256',)
+          .update(await readFile(archive,),)
+          .digest('hex',);
+        const release = {
+          release: '0.1.5-alpha.66',
+          sha256,
+          url: 'https://example.invalid/cargo-shadow.tar.gz',
+        };
+        const run = runLines({
+          environment: { FAKE_CURL_SOURCE: archive, },
+          home,
+          lines: cargoShadowInstallLinesOf({ release, },),
+        });
+        expect(run.status,).toBe(0,);
+        expect(run.stderr,).toBe('',);
+        expect(
+          await readlink(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
+        ).toBe(join(home, 'opt', 'cargo-shadow', 'cargo-shadow',),);
+        expect(
+          await readFile(join(home, 'profile.d', 'mvm-dev-tools-cargo-shadow.sh',), 'utf8',),
+        ).toContain(`export PATH=${join(home, 'opt', 'cargo-shadow-bin',)}:$PATH`,);
+        expect(
+          await readlink(join(home, 'sbin', 'cargo',),),
+        ).toBe(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),);
+      },
+    },),
+    it({
+      name: 'says the command does not start when the cargo link on PATH is not the shadow',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const shadowBin = join(home, 'opt', 'cargo-shadow-bin',);
+        await mkdir(shadowBin, { recursive: true, },);
+        const shadow = join(shadowBin, 'cargo',);
+        await writeFile(shadow, '#!/bin/sh\n', { mode: 0o755, },);
+        const otherBin = join(home, 'other-bin',);
+        await mkdir(otherBin, { recursive: true, },);
+        const otherCargo = join(otherBin, 'cargo',);
+        await writeFile(otherCargo, '#!/bin/sh\n', { mode: 0o755, },);
+        const answer = spawnSync(
+          '/bin/sh',
+          ['-eu', '-c', scriptInHome({ home, lines: cargoShadowReadyLinesOf(), },),],
+          {
+            encoding: 'utf8',
+            env: { PATH: otherBin, },
+          },
+        );
+        expect(answer.status,).toBe(1,);
+        expect(answer.stderr,).toContain('cargo on PATH is not cargo-shadow',);
+        expect(answer.stderr,).toContain('the command is not started and no bare cargo runs',);
+      },
+    },),
+    it({
+      name: 'says the command does not start when the shadow link is missing',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const answer = spawnSync(
+          '/bin/sh',
+          ['-eu', '-c', scriptInHome({ home, lines: cargoShadowReadyLinesOf(), },),],
+          {
+            encoding: 'utf8',
+            env: { PATH: join(home, 'bin',), },
+          },
+        );
+        expect(answer.status,).toBe(1,);
+        expect(answer.stderr,).toContain('cargo-shadow is not installed in',);
+        expect(answer.stderr,).toContain('the command is not started and no bare cargo runs',);
+      },
+    },),
+    it({
+      name: 'puts the shadow folder before the toolchain on the run-commit PATH and turns off host shared state',
+      fn: async () => {
+        const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const script = (await runCommitPreparationScriptOf({
+          needsAndroidSdk: false,
+          needsWorkspace: false,
+          pins,
+          root: REPO_ROOT,
+        },)).join('\n',);
+        expect(script,).toContain(`export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:`,);
+        expect(script,).toContain('unset CARGO_SHADOW_PRIVATE_CARGO_STATE',);
+        expect(script,).toContain('export CARGO_BUILD_BUILD_DIR=target',);
+        expect(script,).toContain('mvm run-commit: cargo on PATH is not cargo-shadow',);
+        expect(cargoShadowReadyLinesOf().join('\n',),).toContain('command -v cargo',);
+        const recipe = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(recipe.script,).toContain(
+          `ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
+        );
+        expect(recipe.script,).toContain('mvm dev tools: installing cargo-shadow ',);
+      },
+    },),
+  ],
+},);

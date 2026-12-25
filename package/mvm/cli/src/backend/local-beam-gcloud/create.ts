@@ -1,10 +1,11 @@
 /**
  The virtual provider's create chain: validate the name, refuse a name already
- held, try this machine when the `LXO` probe admits it, and otherwise order every
- fitting Beam and Google Cloud machine offer by hourly price and make the
- cheapest that answers.
+ held, try this machine when the `LXO` probe admits it, and otherwise ask the
+ fitting Beam and Google Cloud offers in the order they are worth trying
+ (`offers-worth-their-price.ts`) until one answers. This machine takes the job
+ last when only its load passed it over.
 
- A capacity or quota refusal moves to the next price up; the all-full
+ A capacity or quota refusal moves to the next offer; the all-full
  notification fires only when every cloud offer refused for capacity or quota
  while this workstation also had no room.
 
@@ -33,15 +34,22 @@ import {
   ensureNameIsFree,
   NO_ADOPTED_MACHINE,
 } from './create-existing-machine.ts';
-import { offerPriceLine, } from './create-offer-lines.ts';
+import {
+  machineInsteadOfContainerLines,
+  offerPriceLine,
+} from './create-offer-lines.ts';
 import {
   isNotAboutRoom,
   movesToNextOffer,
   providerWords,
   type OfferFailureKind,
 } from './create-failure-kinds.ts';
-import { readCloudOffers, } from './create-read-cloud-offers.ts';
 import { stepsOnThisWorkstation, } from './create-this-workstation.ts';
+import {
+  askOrder,
+  type WorkstationStanding,
+} from './creation-order.ts';
+import { cloudOffersInTurn, } from './gather-offers.ts';
 import {
   imageExclusions,
   refuseImageNoPlaceMakes,
@@ -73,9 +81,9 @@ export type {
 
 /**
  Creates a machine through the chain: this workstation first while the `LXO`
- lines admit the job, then every fitting Beam and Google Cloud machine offer in
- hourly price order, then this workstation however full it is, when it was
- passed over only for its load.
+ lines admit the job, then every fitting Beam and Google Cloud offer in the
+ order they are worth trying, then this workstation however full it is, when it
+ was passed over only for its load.
 
  @param ctx - virtual context
 
@@ -141,6 +149,7 @@ export async function createOverChain({
    */
   const exclusions = imageExclusions({
     image,
+    kind,
     providers: ctx.providers,
   },);
   refuseImageNoPlaceMakes({
@@ -196,20 +205,22 @@ export async function createOverChain({
   if (local.kind === 'made')
     return workstation.madeHere(local.made,);
   /**
-   Every cloud offer in hourly price order and the named fallback notes.
+   Where this workstation stands for the rest of the asks: last when only its
+   load passed it over, never when it cannot be asked again.
    */
-  const plan = await readCloudOffers({
-    args,
-    ctx,
-    exclusions,
-    kind,
-    needs,
-    notAboutRoom,
-    refusals,
-  },);
-  for (const note of plan.notes) {
-    rl.info(note,);
-  }
+  const standing: WorkstationStanding = local.passedOverForLoad ? 'last' : 'never';
+  /**
+   Places this job is still asked of, in the order the chain asks them.
+   */
+  const order = askOrder({ standing, },);
+  /**
+   Whether this workstation is the last place asked.
+   */
+  const workstationLast = order.at(-1,) === 'this-workstation';
+  /**
+   Fallback notes of the price lists the offers were read from.
+   */
+  const notes: string[] = [];
   /**
    Failure kinds collected per provider, so the all-full notification fires only
    when every offer of every provider refused for capacity or full quota.
@@ -221,7 +232,29 @@ export async function createOverChain({
     beam: [],
     gcloud: [],
   };
-  for (const offer of plan.offers) {
+  for await (const offer of cloudOffersInTurn({
+    args: {
+      ...args,
+      needs,
+    },
+    ctx,
+    exclusions,
+    listingFailed: function noteRefusal({
+      provider,
+      reason,
+    },) {
+      /**
+       What the listing refused with.
+       */
+      const failure = `${(provider === 'gcloud') ? 'Google Cloud' : 'Cloud Run'} offer listing failed: ${reason}`;
+      refusals.push(failure,);
+      notAboutRoom.push(failure,);
+    },
+    note: function noteFallback(text,) {
+      notes.push(text,);
+      rl.info(text,);
+    },
+  },)) {
     /**
      Provider this offer would make the machine on.
      */
@@ -229,10 +262,9 @@ export async function createOverChain({
     /**
      What this priced offer's provider attempt answered.
      */
-    // oxlint-disable-next-line no-await-in-loop -- offers are tried one price at a time, stopping at the first that answers
     const attempt = await tryProvider({
       // A job this workstation was passed over for still has it to fall back on, so no place is waited for.
-      args: local.passedOverForLoad
+      args: workstationLast
         ? {
           ...offer.args,
           quotaWaitSeconds: 0,
@@ -255,8 +287,12 @@ export async function createOverChain({
           ...(attempt.made
             .notes
             ?? []),
-          ...plan.notes,
+          ...notes,
           line,
+          ...machineInsteadOfContainerLines({
+            kind,
+            offer,
+          },),
         ],
       };
     }
@@ -279,7 +315,6 @@ export async function createOverChain({
     /**
      The listing check after the failed offer.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one bounded cleanup before trying the next price or reporting
     const cleanup = await discardFailedAttempt({
       ctx,
       name,
@@ -313,7 +348,7 @@ export async function createOverChain({
       kinds.gcloud
         .push(failureKind,);
     if (!movesToNextOffer(failureKind,)) {
-      if (local.passedOverForLoad) {
+      if (workstationLast) {
         rl.info(`${offer.description} was refused (${failureKind}): ${reason}; no dearer machine is asked`,);
         break;
       }
@@ -329,7 +364,7 @@ export async function createOverChain({
    What the local step came to in the end: a machine passed over only for its
    load takes the job now that no other place did.
    */
-  const last = local.passedOverForLoad ? await workstation.afterEveryOtherPlace() : local;
+  const last = workstationLast ? await workstation.afterEveryOtherPlace() : local;
   if (last.kind === 'made')
     return workstation.madeHere(last.made,);
   /**
@@ -354,10 +389,7 @@ export async function createOverChain({
   /**
    Joined named fallback notes, empty when both price lists were current.
    */
-  const fallbackNote = (plan.notes
-    .length
-    === 0) ? '' : ` ${plan.notes
-      .join(' ')}`;
+  const fallbackNote = (notes.length === 0) ? '' : ` ${notes.join(' ')}`;
   throw new Error(
     `creating ${name} failed: every machine offer refused: ${refusals.length === 0 ? 'no machine offer was available' : refusals.join('; ',)}${fallbackNote}${
       (noteLine === '') ? '' : ` ${noteLine}`

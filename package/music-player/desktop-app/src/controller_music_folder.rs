@@ -193,8 +193,6 @@ pub(crate) enum PendingOpenKind {
         selected: Option<PathBuf>,
         /// Saved position in seconds.
         position: f64,
-        /// Saved volume.
-        volume: f32,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
         /// Session place that may be newer for the same track.
@@ -208,6 +206,9 @@ pub(crate) enum PendingOpenKind {
         play: bool,
         /// Session place that may be newer for the same track.
         place: SessionPlace,
+        /// Whether a song named from outside is loaded before the walk starts,
+        /// as a visit does (D171).
+        load_at_once: bool,
     },
 }
 
@@ -225,8 +226,6 @@ pub(crate) struct FirstRestore {
     pub(crate) selected: Option<PathBuf>,
     /// Position in that track.
     pub(crate) position: f64,
-    /// Restored volume.
-    pub(crate) volume: f32,
     /// Restored playback mode.
     pub(crate) playback_mode: PlaybackMode,
     /// Whether the track is named only by its sealed name,
@@ -502,6 +501,9 @@ mod wake;
 /// The cached list installation methods.
 #[path = "controller_music_folder_install.rs"]
 mod install;
+/// Showing a cached folder open's list before any walk.
+#[path = "controller_install_a_kept_open_list.rs"]
+mod kept_open_list;
 
 /// Unit tests of the cached start,
 /// the one look,
