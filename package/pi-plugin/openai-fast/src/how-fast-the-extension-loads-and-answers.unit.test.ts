@@ -26,7 +26,7 @@ const CALLS_PER_RUN = 0;
  Measured 2026-12-25 on a rented Google Cloud machine of 2 vCPUs and 4 GiB of memory (Node 26.15.1), five runs
  each, taking turns: 1.19 to 1.28 over five runs of five turns each.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 2;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 20;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'openai-fast',

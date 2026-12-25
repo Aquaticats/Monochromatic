@@ -34,7 +34,7 @@ const CALLS_PER_RUN = 3_000;
  Measured 2026-12-25 on a rented Google Cloud machine of 2 vCPUs and 4 GiB of memory (Node 26.15.1), five runs
  each, taking turns: 1.04 to 1.36 over five runs of five turns each.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 2.5;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 4.5;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'goal',

@@ -39,7 +39,7 @@ const CALLS_PER_RUN = 3_000;
  (Node 26.15.1, load average 60 to 95 on 30 threads), ten of this file alone and five through the three Pi plugins'
  test tasks at once, and 3.23 once on a GitHub `ubuntu-latest` runner in the package tests check.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 5;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 8;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'statusline',

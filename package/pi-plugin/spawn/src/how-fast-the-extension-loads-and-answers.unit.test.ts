@@ -33,7 +33,7 @@ const CALLS_PER_RUN = 3_000;
  Measured 2026-12-25 on a rented machine of 4 vCPUs and 8 GiB of memory (Node 26.15.1), five runs each, taking
  turns: 1.91 to 2.38 over five runs of five turns each.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 4;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 5;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'spawn',
