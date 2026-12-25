@@ -19,8 +19,10 @@ export {
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
 export {
+  boundedLinesWriter,
   failingLinesOf,
   redReasonOf,
+  runStreamed,
   typeCheckRedReasonOf,
   type PackageTestRun,
   type PackageTestRunner,

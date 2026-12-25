@@ -48,11 +48,6 @@ The `rg` command reads `endReason`,
 `idle` means that Pi finished by itself with an answer,
 and the last field is that answer.
 
-The recording shows the line an empty scratch folder got before
-[issue 7247](https://github.com/Aquaticats/Monochromatic/issues/7247),
-`held no keep/, so it was removed: nothing was removed`;
-the line now reads `the scratch folder ... was empty, so it was removed`.
-
 See which running runs are past a limit their finished runs set:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run.cast">
