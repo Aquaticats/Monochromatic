@@ -8,8 +8,11 @@
  */
 
 import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
+import {
+  PLAYWRIGHT_TEST_KINDS,
+  type PlaywrightTestKind,
+} from './ci-push-checks-browser-tests-kinds.ts';
 import { buildTargetNamesOf, } from './ci-push-checks-browser-tests-suite-needs.ts';
-import { BROWSER_TEST_TASK, } from './ci-push-checks-browser-tests-task.ts';
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
@@ -102,7 +105,9 @@ export function jobFilesReadersOf({
       readerOf({
         job: BROWSER_TESTS_CHECK_ID,
         runTasks: [
-          BROWSER_TEST_TASK,
+          ...PLAYWRIGHT_TEST_KINDS.map(function taskOf(kind: PlaywrightTestKind,): string {
+            return kind.task;
+          },),
           ...[...suiteFolders,].flatMap(function buildsOf(folder: string,): readonly string[] {
             /**
              What the folder's BUILD file declares.
