@@ -1020,11 +1020,19 @@ run the real Git unchanged.
   through the same protocol a removal uses,
   and cleans that folder and claim after it;
   the handler unmounts the clone at its slot;
-  its marker records a digest of the mounted clone's worktree,
-  preserving staged data in `.git/index` across a refresh of Git's file statistics,
-  so a later resume keeps the tree,
-  the clone and its snapshot when a person wrote into the half-filled worktree,
-  and names them.
+  nobody waits while the refused clone is read.
+  When the written space and the pool cannot say at once that nobody wrote into it,
+  the add sets the clone aside,
+  takes a new snapshot and a new clone under another dataset name (`<slot>-<12 hexadecimal digits>`),
+  and goes on.
+  The commit service looks through a set-aside clone once the worktree stands,
+  one at a time at low priority:
+  it destroys a clone that holds only what the add made it with,
+  and keeps a clone that holds anything else.
+  A kept clone is named in one short line by a `git worktree` command,
+  or a command in that worktree,
+  and `git monochromatic-git-policy-cli doctor` says why it is kept,
+  how to read it and how to remove it.
   Each settle enters its timing step before it scans for a holder or digests the tree,
   so a long digest is named rather than standing between two steps.
   When the clone is mounted and answers the record's GUID,
@@ -1139,7 +1147,8 @@ run the real Git unchanged.
   where the clones are,
   which no step of the add requires and `doctor` does not ask for:
   `zfs allow -d -u <account> diff <clone container dataset>`.
-  Without it the add walks the mounted clone on several threads,
+  Without it a refused add sets the clone aside,
+  and the rollback of a killed add walks the mounted clone on several threads,
   which takes tens of seconds for a checkout of two million entries.
   The walk puts a write watch on each folder before it reads that folder.
   The clone is destroyed with no second clone when nothing is that new,
@@ -1158,8 +1167,8 @@ run the real Git unchanged.
   as sanoid does every hour) are destroyed with it,
   once it is proven the add's own,
   because the pool answers busy to the destroy of a clone that has one.
-  When a comparison found nothing and only the second clone will not go,
-  Git's own checkout finishes the worktree,
+  When a second clone that a comparison left of the add will not go,
+  Git's own checkout finishes a refused add,
   and the commit service removes that clone and the origin snapshot later.
   Before the add's origin snapshot is destroyed,
   a second clone that a killed comparison left of it is removed,
