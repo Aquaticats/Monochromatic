@@ -555,9 +555,9 @@ Folder names and filenames are the visible library data.
 ### Browsing folders
 
 A top-level directory is one folder in the folder list.
-Tracks directly in the root are listed under virtual folders named `A` through `Z` and `#`,
+Tracks directly in the root are listed under letter pages named `A` through `Z` and `#`,
 chosen by the first letter of the filename.
-Folders sort before the letter folders,
+Folders sort before the letter pages,
 ignoring case,
 and `#` comes last.
 Directories below a folder appear as subfolder headers with their track counts in that folder's track list.

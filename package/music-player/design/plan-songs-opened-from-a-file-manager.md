@@ -1,0 +1,712 @@
+# Plan: songs opened from a file manager
+
+How D171 in [`decisions.md`](decisions.md) is built.
+Not approved and not final.
+**Written by Claude** wherever it chooses;
+the owner has seen none of it.
+No product code exists for it yet.
+
+## What it rests on
+
+- Linux and the Flatpak were tried on 2026-12-24 (local time) on a rented Ubuntu 26.04 guest without a desktop session:
+  Flatpak 1.16.6,
+  GLib 2.88.0,
+  `xdg-desktop-portal` 1.21.1,
+  runtime 26.08,
+  a private session bus from `dbus-run-session`,
+  small stand-in programs and `gio launch`.
+  Nautilus,
+  Dolphin and a KDE launcher were not run.
+- macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
+  Nothing was run there.
+- Android rests on its documents and on the source of Android's own Files app.
+  No phone or emulator was run.
+- What the player does today was read from the code and not run.
+
+## What happens today
+
+### Desktop
+
+- [`cli.rs`](../desktop-app/src/cli.rs) takes one optional path.
+  A second song ends the program with "unexpected argument".
+- [`main.rs`](../desktop-app/src/main.rs) sends `Command::OpenPath` with `play: cli.start_playing`.
+  "Auto-play on select" is not asked,
+  which D171 says to change.
+- `Controller::open_path` in
+  [`controller_waiting_for_the_folder.rs`](../desktop-app/src/controller_waiting_for_the_folder.rs)
+  asks the drive on a thread of its own.
+  `open_target` turns a file into its parent folder and the selected file.
+- A drive that does not answer:
+  the window says after two seconds that the folder is away,
+  under the name of the named file,
+  and the look repeats every three seconds.
+  A path that does not exist is waited for the same way.
+- A folder that answers goes to `start_open_root_with_cache`,
+  which leaves the open folder,
+  starts a new library worker and walks again.
+  Nothing compares the new root with the open one,
+  so **a song of the folder that is open already stops playback and reads everything again**.
+- `OpenPath` does not call `keep_a_chosen_folder`,
+  as `Command::OpenRoot` does.
+  The folder reaches the session file only at a later write.
+- The selected file is played from its start;
+  `--start-playing` alone decides whether it plays.
+  A file that is not in the walked list leaves nothing selected.
+- No second copy is looked for:
+  each launch is a player of its own.
+- The desktop entries
+  ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
+  [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
+  The Flatpak build installs its entry;
+  the native one is copied by the person.
+  [`Info.plist`](../desktop-app/macos/Info.plist) declares no document types,
+  and nothing registers the player on Windows as an opener.
+
+### Android
+
+- [`AndroidManifest.xml`](../android-app/app/src/main/AndroidManifest.xml) has only the launcher filter
+  on `MainActivity`,
+  with no launch mode.
+- A folder becomes the opened one through the folder picker:
+  `onFolderChosen` keeps the persistable grant,
+  `LibraryRoot.save` stores the tree address,
+  `PlaybackService.reloadFromRoot` lists it.
+- A list without a folder needs little of its own:
+  a track is `Track(uri, displayPath)`,
+  and the engine opens any content address with `openFileDescriptor`.
+  What is new is a third source beside the chosen folder and the media library in
+  [`LibrarySource.kt`](../android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/LibrarySource.kt),
+  and a session that is not overwritten while it shows.
+
+## How songs arrive on each system
+
+### Linux without a sandbox
+
+Tried:
+
+- With `%F` all songs come in one process;
+  with `%U` too;
+  with `%f` GLib starts one process for each.
+  Spaces,
+  quotes and `ü` arrive whole.
+- The command line ends between 14,000 and 20,000 songs with paths of 116 bytes
+  (`ARG_MAX` 2,097,152).
+  GLib then starts nothing and answers "Argument list too long".
+- With [`DBusActivatable=true`](https://specifications.freedesktop.org/desktop-entry/latest/dbus.html)
+  GLib ignores `Exec` and sends one `org.freedesktop.Application.Open`.
+  100,000 addresses arrived in one call,
+  at a program that already ran.
+- A second process started by hand found the name taken,
+  sent `Open` to the first and left.
+- A launcher that exits at once can lose the call:
+  five cold starts by `gio launch` started the program five times and delivered nothing;
+  five by a launcher that lived five seconds more delivered all five.
+  A file manager stays alive.
+  Trials of the player use such a launcher,
+  never `gio launch`.
+- The native entry's `MimeType` catches what this guest called FLAC,
+  MP3,
+  Ogg Vorbis,
+  Opus,
+  WAV,
+  M4A and AAC files.
+  The list needs no change.
+
+Built as (**Written by Claude**):
+
+- The player takes any number of paths.
+- Before it opens a window it asks for its application id on the session bus.
+  Taken:
+  it sends `Open` to the holder and ends;
+  without songs it sends `Activate` or starts,
+  as the owner answers.
+  Free:
+  it serves `org.freedesktop.Application` and goes on.
+  No session bus:
+  it goes on as today.
+- Both entries get `DBusActivatable=true` and a service file,
+  which lifts the length limit for file managers.
+  The native entry is named `monochromatic.music-player`,
+  so its object path is `/monochromatic/music_player`,
+  as the specification says for a hyphen.
+  For a native install the person copies two files instead of one,
+  and the service file names the program by its full path,
+  so the release's install lines change.
+- The name can be set for a test,
+  so no test takes it on a person's bus.
+- A player that is ending still holds the name until it has gone,
+  and a quit can take a while on a slow drive (D158).
+  It gives the name up as the first thing of the quit,
+  so a new start does not hand its songs to a player that will not play them.
+  `a_second_start_while_the_first_still_ends_works_and_undoes_nothing` stays true and gets a companion for this.
+- Removing the two files takes a native registration away;
+  uninstalling the Flatpak removes its export.
+- Whether a start **without** songs also goes to the running player is under "Open for the owner".
+  Today two players can run at once,
+  on purpose.
+- The window coming to the front is not promised.
+  Wayland wants the caller's activation token,
+  and `winit` 0.30 offers a token when a window is made,
+  not for one that stands.
+  A trial in GNOME and Plasma decides what is possible.
+
+### Flatpak
+
+Tried,
+with the finish arguments that matter here (`xdg-music` and `~/Music`):
+
+- The exported entry runs `flatpak run --file-forwarding … @@ %F @@`.
+- A song under `~/Music` arrives as its own path,
+  and the program sees the whole folder.
+- A song outside arrives as `/run/user/<uid>/doc/<id>/<name>`,
+  a folder that holds that one file.
+  Each song gets its own `<id>`,
+  also songs of one folder.
+  The program **has only the songs,
+  not their folder**.
+- Size and modification time are those of the file,
+  so the private cache knows it again.
+  The attribute `user.document-portal.host-path` names the real path.
+- These lent paths **do not survive a restart of the document portal**:
+  after it,
+  a forwarded song was gone and one exported by hand (the control) was still there.
+  So a virtual folder of lent songs ends at logout at the latest.
+- A lent song could be appended to,
+  renamed and moved away,
+  which removed the original.
+  A file made beside it stays on the host as a hidden `.xdp-…` file in the song's folder:
+  nothing may be written beside a lent song.
+  Plain deletion was not tried.
+- A symlink in `~/Music` to a song outside arrived as a lent path that could not be read.
+- A plain path outside,
+  given to `flatpak run` without forwarding,
+  is not there.
+- With `DBusActivatable=true` GLib lends an outside song itself before `Open`.
+  It sent `file:/run/user/1000/doc/<id>/it's ü.flac`,
+  with one slash and nothing escaped,
+  beside a proper `file:///` address for the song under `~/Music`.
+  The reader of `Open` must take both,
+  and a test keeps these two strings.
+- That guest's bus did not look for services among Flatpak's exports,
+  so a cold activation of a Flatpak was not seen.
+  GNOME and Plasma must show it.
+
+Built as (**Written by Claude**):
+
+- The same code as Linux without a sandbox,
+  so no more permissions.
+  Flatpak lets an app own its own id.
+- A path under `$XDG_RUNTIME_DIR/doc/` is a lent song.
+  Any lent song makes the whole opening a virtual folder:
+  the deepest common folder of lent paths would be the portal's own mount.
+- A song the sandbox cannot read is left out and told as unplayable,
+  as today.
+
+### macOS
+
+From the documents and the sources:
+
+- The bundle declares what it opens with
+  [`CFBundleDocumentTypes`](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledocumenttypes)
+  in `Info.plist`.
+  Launch Services reads it from the bundle,
+  so the player writes nothing and removing the app removes it (to be confirmed on the Mac).
+  [`LSHandlerRank`](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledocumenttypes/lshandlerrank)
+  `Alternate` offers the player under "Open With" without taking songs from another app.
+- Songs do not come as arguments.
+  AppKit calls
+  [`application(_:open:)`](https://developer.apple.com/documentation/appkit/nsapplicationdelegate/application(_:open:))
+  on the app's delegate,
+  one call with the selected files,
+  and a running app gets the same call.
+- The delegate is `winit`'s own,
+  set in `platform_impl/macos/event_loop.rs`,
+  and 0.30.13 has no such method.
+  Its documentation says `winit` sets no delegate;
+  the code does,
+  and panics when another delegate is put there
+  (`app_state.rs`,
+  `ApplicationDelegate::get`).
+  Slint offers no way in:
+  [slint issue 12976](https://github.com/slint-ui/slint/issues/12976) is open.
+
+Built as (**Written by Claude**):
+add `application:openURLs:` to the class `WinitApplicationDelegate` with `class_addMethod`
+after Slint has made its event loop and before it runs,
+and set the delegate again.
+Another project describes the same way and says it has
+[not run it on a Mac](https://github.com/jessolmstead/greycard/blob/main/docs/notes/148-the-finders-open.md).
+The method stores the paths and wakes the engine,
+so it works before the window stands and after.
+The way not taken first is a handler for the Apple event `odoc`,
+registered when `NSApplicationWillFinishLaunchingNotification` comes;
+it replaces AppKit's own handler,
+and stays as the second way if the added method is not called.
+
+To be tried on the Mac,
+with the signed bundle:
+
+- a double click and "Open With" while the player is not running:
+  the call comes,
+  and whether it comes before or after the window stands;
+- the same while it runs,
+  with one song and several:
+  one process,
+  one call;
+- a drop on the Dock icon;
+- which of `.ogg` and `.opus` need their type declared by the bundle;
+- a song in Downloads,
+  Desktop or Documents:
+  macOS may ask before the player lists the folder,
+  and what a refusal leaves readable.
+
+### Windows
+
+From the documents:
+
+- A program registers under
+  [`HKCU\Software\Classes`](https://learn.microsoft.com/en-us/windows/win32/shell/fa-file-types):
+  a ProgID of its own,
+  listed under each extension's `OpenWithProgids`.
+  That offers it under "Open with" and leaves the default with the person.
+- A command verb (`"…\music-player.exe" "%1"`) starts **one process for each selected file**.
+  Explorer also drops the verb above [15 items,
+  or 100 with `MultiSelectModel=Player`](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-employ-the-verb-selection-model).
+- A `DropTarget` verb served by the program gets all selected files in one object,
+  without a limit,
+  and
+  [can be answered by a process that already runs](https://learn.microsoft.com/en-us/windows/win32/shell/shortcut-choose-method).
+- `winit` and Slint play no part:
+  nothing of this comes through the window's events.
+- `windows` is a dependency already,
+  with `Win32_System_Com` and `Win32_UI_Shell`.
+
+Built as (**Written by Claude**):
+a `DropTarget` local server on a thread of its own,
+for Explorer;
+for starts from a command line,
+the paths as arguments,
+and a named pipe that hands them to a running player.
+
+Ways for Explorer:
+
+1. **`DropTarget`.**
+   All files at once,
+   no limit,
+   one process.
+   Costs COM code and a class id in the registry.
+2. **Command verb with `Player` and a gathering pause.**
+   Little code.
+   At most 100 songs,
+   one process for each,
+   no order,
+   and a wait that is either too short on a busy laptop or felt by the person.
+
+Ranking:
+1 > 2,
+because only the first opens any number of songs without guessing when the last one has come.
+
+To be tried on Windows before step 7 is built on it:
+the verb shows for one and several files of each extension,
+Explorer starts the server when the player is closed and calls the running one when it is open,
+and the drag and drop setup of `winit` on the main thread does not disturb the server.
+
+### Android
+
+From the documents and the source of Android's own Files app (AOSP DocumentsUI):
+
+- A click on one song sends
+  [`ACTION_VIEW`](https://android.googlesource.com/platform/packages/apps/DocumentsUI/+/refs/heads/main/src/com/android/documentsui/AbstractActionHandler.java)
+  (`buildViewIntent`) with the provider's document address,
+  a read grant,
+  a write grant where the document takes writes,
+  and `FLAG_ACTIVITY_SINGLE_TOP`.
+- Several selected songs have no "open":
+  they arrive only through **Share**,
+  as
+  [`ACTION_SEND_MULTIPLE`](https://android.googlesource.com/platform/packages/apps/DocumentsUI/+/refs/heads/main/src/com/android/documentsui/files/ActionHandler.java)
+  with `EXTRA_STREAM` and a read grant only;
+  one shared song as `ACTION_SEND`.
+  So the player registers all three for `audio/*`,
+  or D171's "multiple files" cannot happen there.
+  The price:
+  the player then stands in the share sheet of every app that shares audio,
+  not only of file managers.
+- The grant lasts
+  [while the stack of the receiving activity is active](https://developer.android.com/reference/androidx/core/content/FileProvider).
+  Neither intent asks for a persistable one,
+  so **the next start cannot show the virtual folder**,
+  and shows the last real folder,
+  as D171 says.
+- A cloud provider sends addresses of its own authority,
+  with no path in them.
+  Its grants and names must be read from a real one.
+
+Built as (**Written by Claude**):
+
+- `MainActivity` gets `launchMode="singleTask"` and reads the intent in `onCreate` and `onNewIntent`,
+  so the running player takes the songs and no copy of it starts inside the Files app's task.
+- The activity passes the addresses to `PlaybackService` with a start intent that holds them as clip data
+  and asks for the read grant again,
+  so playing goes on after the activity's stack is gone
+  (to be tried:
+  swipe the app away while the second song is still to come).
+- **Is the song in a folder the player was given?**
+  For each kept tree of the same authority,
+  build the document address under that tree and query it.
+  The provider refuses a document outside the tree.
+  Inside:
+  it is a real folder,
+  and the tracks take their addresses under the tree.
+  An address of the media library (`content://media/…`) is first turned into a document address with
+  [`MediaStore.getDocumentUri`](https://developer.android.com/reference/android/provider/MediaStore#getDocumentUri(android.content.Context,%20android.net.Uri)),
+  where that answers.
+- Opening a folder below the granted tree is new:
+  today the saved folder is a tree address,
+  and code finds a folder's tracks by the prefix `<tree>/document/`
+  (`MusicFolderMeasuring.folderOf` and `stillToWrite`).
+
+To be tried on an emulator,
+and on the phone with its cloud app,
+before steps 9 and 10:
+the action,
+address,
+type and grant that the phone's Files app and a cloud app send for one and several songs;
+whether "Files by Google" sends media-library or file-provider addresses;
+whether `takePersistableUriPermission` is refused;
+the service's grant after the activity is gone;
+providers that call a song `application/octet-stream`.
+
+## The virtual folder
+
+**What it is.**
+A list of the opened songs as the source,
+in place of a folder.
+Desktop:
+where the source is `Option<PathBuf>` today (`source_root`,
+113 mentions in 35 files),
+it becomes one of a folder or a list of songs.
+Android:
+the third source in `LibrarySource`.
+No walk,
+no watcher,
+no library file,
+no facts file,
+no place written into any music folder.
+
+**Least code (Written by Claude):**
+feed the list the walk would have given into the same preparation,
+with the file name as the shown path.
+Everything that works on the queue needs no change.
+
+- **Name:**
+  "Opened songs",
+  in the header,
+  and as the folder line of the media controls (D160).
+- **One page.**
+  Loose files sit on letter pages,
+  and "In order" and "Shuffle the folder" stay on the current page.
+  Opened songs on letter pages would play only those with the same first letter,
+  so all of them make one page.
+- **Order:**
+  the list's own,
+  by file name.
+  The first of the opened songs is the first the system named;
+  where the order of names means nothing,
+  the first in the list.
+- **Two songs with one name** are told apart by the supporting line,
+  which names the song's folder where the system tells it
+  (desktop paths,
+  the portal's host path).
+- **Search and shuffle** work on the queue as they are.
+- **Trash:**
+  see "Open for the owner".
+- **Refresh:**
+  ask each song again whether it is there,
+  drop those that are not.
+  Nothing new can appear.
+- **Levels:**
+  into the private cache,
+  nowhere else.
+  It knows a file by size,
+  modification time,
+  name and content
+  (`stat_input` in `truepeak-core`),
+  so it needs **no key for the folder**.
+  On Android `TrackFingerprint.metaOf` takes the name from the last part of the address,
+  which for a media or cloud address is a number or an opaque id;
+  opened songs must give it the provider's display name,
+  or one file gets as many records as it has addresses.
+- **Next start:**
+  the last real folder.
+  The session keeps it untouched while a virtual folder shows,
+  and no place inside the virtual folder is saved.
+- **Do not apply:**
+  folder pages and letter pages,
+  the notice that a folder can only be read,
+  the folder chooser's remembered folder,
+  drive recognition and following a moved folder,
+  the watcher,
+  the walk's notices,
+  the folder's write warnings,
+  the Android media index and background scan of the folder.
+
+## The opened folder
+
+- One song:
+  its own folder.
+  Several:
+  the deepest folder that holds them all.
+  The first one is selected,
+  and "Auto-play on select" decides whether it plays,
+  read from the running player's setting.
+  `--start-playing` still plays.
+  A song that is current already is not paused.
+- **The folder is open already:**
+  select,
+  without reading anything again.
+- A song in a subfolder of the open folder makes that subfolder the opened one,
+  because the song's own folder is the most common parent.
+  Where the library's hidden folder lies at the music root,
+  it is found upward and used.
+- **Different drives:**
+  a virtual folder,
+  as D171's reading (Written by Claude there) has it.
+  "Drive" is the mount point from [`mounted-volumes`](../../mounted-volumes/core-rust/README.md),
+  on Windows the drive letter or share;
+  not the device number,
+  which differs between subvolumes of one disk.
+  These songs are ordinary files,
+  nothing is lent.
+- **The home folder or a whole drive** (songs in `Downloads` and `Music` give the home folder):
+  it is opened,
+  as D171 says,
+  and replaces the remembered folder like any chosen one.
+  What that does,
+  read from the code and not measured:
+  the walk lists hidden folders too,
+  so the whole home folder is walked,
+  its songs are measured,
+  a watcher stands on it,
+  and the hidden `.monochromatic-music-player` folder is written into it.
+  The same hidden folder appears in any folder a song is opened from.
+- On Android the opened folder is the deepest folder below the granted tree that holds them,
+  found from the document ids.
+  Songs under two trees,
+  or some outside every tree,
+  make a virtual folder.
+- A mix of folders and songs on the command line:
+  a folder counts as itself in the common folder;
+  one folder alone is opened as today.
+
+## What stands on its own
+
+D154 asks for it.
+
+- **The rule for the common folder** needs nothing of the player:
+  paths and mount points in,
+  "this folder" or "no folder" out.
+  A new crate,
+  `package/common-folder/core-rust`.
+  Android needs the same rule over document ids;
+  it is a few lines of Kotlin there,
+  and both sides run the same table of cases from one file,
+  which costs less than a second native binding.
+- **Receiving what a file manager hands over** needs nothing of the player either:
+  the D-Bus service and hand-over,
+  the Mac's method,
+  the Windows server and registration,
+  answering with a list of paths and a waker.
+  A new crate,
+  `package/opened-files/core-rust`,
+  beside `media-controls`.
+- The Android side has no part that another program here needs today.
+
+## Steps
+
+Each is one run.
+
+1. The `common-folder` crate with its table of cases:
+   one song,
+   nested folders,
+   a shared first part of a name that is not a folder,
+   two mount points,
+   the home folder,
+   the root.
+2. Desktop:
+   several paths,
+   the common folder,
+   "Auto-play on select" for `OpenPath`,
+   no second read of the open folder,
+   the chosen folder saved at once,
+   a dead drive among several.
+   Tests in `cli_tests` and the controller's,
+   each branch;
+   different drives still open the first song's folder until step 3.
+3. Desktop:
+   the virtual folder.
+   Tests:
+   one page,
+   nothing written under the songs' folders,
+   levels in the private cache and found again,
+   the next start shows the last real folder,
+   refresh drops a removed song.
+   A test times the opening of 10,000 songs.
+4. `opened-files` for Linux,
+   the hand-over before the window,
+   `DBusActivatable`,
+   the service file and the install lines.
+   Tests on a private bus:
+   cold start,
+   running player,
+   100,000 songs,
+   both address forms,
+   no bus.
+   Time from launch to hand-over's end is measured.
+   **A person:**
+   in GNOME and Plasma,
+   one and several songs from Nautilus and Dolphin,
+   player closed and open,
+   and whether the window comes forward.
+5. Flatpak:
+   the service file in the manifest,
+   lent paths.
+   Check:
+   the built Flatpak in a guest with a portal,
+   songs inside and outside Music,
+   cold activation.
+   **A person:**
+   the same in a real GNOME and Plasma session.
+6. macOS:
+   document types in `Info.plist`,
+   the added method.
+   Check:
+   build and tests on CI.
+   **The Mac:**
+   the list under "macOS".
+7. Windows:
+   first the trial under "Windows" in a guest,
+   then the server,
+   the pipe and the registration,
+   with tests that write a registry key of their own.
+   **The laptop:**
+   "Open with" for one,
+   20 and 200 songs.
+8. The Android trial listed under "Android",
+   on an emulator,
+   headful;
+   its captured intents become the test fixtures.
+9. Android:
+   the three intent filters,
+   `singleTask`,
+   the service's grant,
+   real folder or not,
+   the folder below a tree,
+   auto-play.
+10. Android:
+    the virtual folder as a source,
+    the name for the cache,
+    the saved session left alone.
+    **The phone:**
+    Files and a cloud app,
+    one and several songs,
+    with the app swiped away.
+
+A later tidy step renames "virtual folder" to "letter page" where it means a letter,
+in comments and test names of `desktop-app`,
+`search-core`,
+`android-app` and `desktop-e2e`,
+as the two READMEs now say.
+
+## Open for the owner
+
+### A start without songs while the player runs
+
+D171 says the running player takes the songs.
+It says nothing of a start without any.
+
+1. **One player for each person.**
+   Every start goes to the running one.
+   Two folders can no longer sound side by side.
+2. **Only songs go to the running one;
+   a start without them makes a second player,
+   as today.**
+   On Linux this rules out `DBusActivatable`,
+   which starts no process from the menu,
+   so more than about 14,000 songs opened at once start nothing.
+
+Ranking:
+1 > 2,
+because 2 keeps second players at the price of large selections.
+1 has one catch:
+where the window cannot be brought to the front,
+a click in the menu shows nothing,
+so the trial in step 4 comes before this is asked.
+
+### Trash in a virtual folder
+
+1. **Only where the songs are ordinary files** (desktop,
+   different drives).
+   "Move to trash" works as anywhere.
+   Flatpak's lent songs and Android do not offer it.
+2. **Nowhere in a virtual folder.**
+   One rule,
+   and a person cannot clear a song they just heard.
+3. **Wherever the system allows.**
+   Flatpak could move a lent song away,
+   but the trash would hold the lent path,
+   which is gone after logout,
+   so putting it back would fail;
+   Android grants writing only on a single `VIEW`,
+   and has no trash for a lent document,
+   only deletion.
+
+Ranking:
+1 > 2 > 3,
+because 1 keeps trash wherever putting back works,
+which 2 gives up without gaining safety,
+and 3 can lose a song for good.
+
+### The next start after songs from different drives
+
+Here the system takes nothing back,
+so D171's sentence about that does not decide it.
+
+1. **The last real folder.**
+   As on Android and the Flatpak,
+   and nothing new is stored.
+2. **The same songs again.**
+   The session file keeps their paths,
+   sealed like the selected song.
+
+Ranking:
+1 > 2,
+because one rule holds on every system and a list from drives that may be unplugged mostly opens half empty.
+
+### Who registers the player on Windows
+
+macOS reads the bundle and the Flatpak its export.
+On Windows somebody writes the registry,
+and there is no installer to undo it.
+
+1. **The player,
+   at each start,
+   for the current person,
+   with a switch in Settings that removes it.**
+   Works without doing anything,
+   and follows the program when it is moved.
+   It writes what nobody asked for,
+   and a deleted folder leaves dead entries.
+2. **The player,
+   only after that switch is turned on.**
+   Nothing unasked;
+   "Open with" lacks the player until the person finds the switch.
+3. **A script or installer in the release.**
+   The program writes nothing;
+   one more step,
+   and a moved folder breaks it.
+
+Ranking:
+1 > 2 > 3,
+because D171 wants opening from a file manager to work,
+which 2 gives only to who finds the switch and 3 only to who runs a second thing and never moves the program.
