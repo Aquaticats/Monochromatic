@@ -141,6 +141,11 @@ impl<'a> Scan<'a> {
         };
     }
 
+    /// The object database the scan reads.
+    pub(crate) fn object_database(&self) -> &'a ObjectDatabase {
+        return self.database;
+    }
+
     /// The parsed commit `name`;
     /// `None` when it is missing,
     /// not a commit,

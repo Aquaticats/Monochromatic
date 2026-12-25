@@ -21,7 +21,7 @@
 /// What to upload and the bounded run of it.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// Narrows the plan to the objects the push introduces.
-use crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::narrow_plan;
+use crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::narrow_plan_with_commits;
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::plan_failed_message;
 /// The check that the program can start.
 use crate::uploading_large_files::running_the_large_file_upload_before_a_push::lfs_push_precheck::lfs_refusal;
@@ -225,7 +225,10 @@ pub fn run_push(
         };
         match planned {
             Ok(Some(plan)) => {
-                if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
+                let commits = crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::new_commits_named_by_git(&plan, &mut query);
+                if let Some(narrowed) =
+                    narrow_plan_with_commits(plan, layout.as_ref(), commits.as_deref())
+                {
                     let fixed = pin_upload(git, outside_tree.as_ref(), layout.as_ref());
                     let transfer = match &fixed {
                         Some(checkout) => &checkout.git,
@@ -361,7 +364,10 @@ async fn upload_and_push_awaiting(
                 // The reading of the worktree's layout asks the filesystem, so it is a job of the blocking pool and never
                 //  the task that other work of the round shares.
                 enter(PushStep::PointerScan);
-                if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
+                let commits = crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::new_commits_named_by_git_awaiting(&plan, &mut query).await;
+                if let Some(narrowed) =
+                    narrow_plan_with_commits(plan, layout.as_ref(), commits.as_deref())
+                {
                     enter(PushStep::LargeFileUpload);
                     let fixed =
                         pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;

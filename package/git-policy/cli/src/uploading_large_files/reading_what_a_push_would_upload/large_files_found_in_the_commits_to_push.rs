@@ -261,7 +261,40 @@ fn objects_from_scan(
     include: &[Vec<u8>],
     stop: &[Vec<u8>],
 ) -> Option<Vec<String>> {
-    for name in new_commits(&mut scan, include, stop)? {
+    let names: Vec<Vec<u8>> = new_commits(scan, include, stop)?;
+    return objects_from_names(scan, names.as_slice());
+}
+
+/// What:
+///  The scan over commit names Git already listed,
+///  such as `rev-list <tips> --not <tracking refs>`.
+/// Why:
+///   Git's commit-graph finds the stops in one pass;
+///  the in-process walk expands every tracking tip newer than an old branch commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// newPointerObjectsOfCommits(database, format, commitNames, budget, elapsed);
+/// ```
+pub(crate) fn new_pointer_objects_of_commits(
+    database: &ObjectDatabase,
+    format: ObjectFormat,
+    commits: &[Vec<u8>],
+    budget: Duration,
+    elapsed: &mut dyn FnMut() -> Duration,
+) -> (Option<Vec<String>>, bool) {
+    let mut scan: Scan<'_> =
+        Scan::of_measured(database, format, budget, Box::new(move || elapsed()));
+    let found: Option<Vec<String>> = objects_from_names(&mut scan, commits);
+    return (found, scan.ran_past_budget());
+}
+
+/// Compare each commit with its parents and decode the candidate pointers.
+fn objects_from_names(
+    scan: &mut Scan<'_>,
+    commits: &[Vec<u8>],
+) -> Option<Vec<String>> {
+    for name in commits {
         let commit: CommitFields = scan.commit(name.as_slice())?;
         let mut parent_trees: Vec<Vec<u8>> = Vec::with_capacity(commit.parents.len());
         for parent in &commit.parents {
@@ -274,7 +307,10 @@ fn objects_from_scan(
     let _over: bool = scan.over_budget(candidate_count);
     for candidate in scan.candidates() {
         // A blob is read only as far as a pointer can be long; a longer one is no pointer, whatever it holds.
-        let blob = match database.read_no_longer_than(candidate.as_slice(), BLOB_SIZE_CUTOFF - 1)? {
+        let blob = match scan
+            .object_database()
+            .read_no_longer_than(candidate.as_slice(), BLOB_SIZE_CUTOFF - 1)?
+        {
             ShortObject::Whole(read) => read,
             ShortObject::Longer(ObjectKind::Blob) => continue,
             // A file's entry that names a long commit, tree or tag is damage.
