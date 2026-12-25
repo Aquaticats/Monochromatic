@@ -6233,6 +6233,13 @@ is found by the run that builds it (**Written by Claude**).
 the owner's words name the measuring,
 not one of its two jobs,
 so the foreground service and the charging job both measure with several threads while D173 allows them and one otherwise.
+**Written by Claude** (2026-12-25T14:50:09-05:00):
+the threads of both jobs read behind the playing song,
+and their priority follows their number:
+nice 9 while several may measure,
+the lowest while one does.
+At Android's thermal status `THERMAL_STATUS_MODERATE` or above one thread measures.
+`DECISION.peak-sweep-parallelism.md` has the Pixel 6 figures and the Android source lines.
 
 ### D174. On Windows a setup file tells the system about the player (2026-12-25T15:25:20-05:00)
 

@@ -76,9 +76,14 @@ created by setup for each run,
 instead of `/dev/null`,
 so `git config --global` writes that file and leaves
 `/dev/null` a character device.
-The kept disk's zone is tried first;
-a capacity refusal tries the standard provisioning model in that zone,
-then another zone that prepares from the start.
+The kept disk's zone is tried first,
+for every machine type there that meets the ask,
+cheapest first and spot before standard,
+then another zone that prepares from the start only when none of them can be made;
+one line says why the run left the kept disk behind.
+No price limit holds back a kept-zone type that fits the ask:
+at the rates of 2026-12-25 a 1003 s preparation on e2-medium spot cost 0.0024 USD,
+while the 0.000444 USD per hour difference from c2d-highcpu-2 needs 5.4 hours of command to match it.
 On a later run the older zone's template disk is removed once the new one is saved,
 so one kept disk remains.
 A failed command saves the template disk;

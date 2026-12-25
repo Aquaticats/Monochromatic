@@ -57,6 +57,66 @@ mod server_private_pages;
 /// ```
 #[path = "../../src/client_file_kept_in_memory_on_linux.rs"]
 mod client_file_kept_in_memory;
+/// Adding and subtracting byte intervals.
+/// What:
+///     `byte_intervals` holds the arithmetic on byte ranges the keeper uses.
+/// Why:
+///     The held-pages module calls it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as byteIntervals from '../../src/byte_intervals.ts';
+/// ```
+#[path = "../../src/byte_intervals.rs"]
+mod byte_intervals;
+/// Which files are offered to helpers first.
+/// What:
+///     `file_page_priority` gives a file's pages their offering order.
+/// Why:
+///     The present-pages scan calls it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as filePagePriority from '../../src/file_page_priority_on_linux.ts';
+/// ```
+#[path = "../../src/file_page_priority_on_linux.rs"]
+mod file_page_priority;
+/// One helper program and its conversation.
+/// What:
+///     `file_pages_helper` starts and asks a helper and reads the lock limit.
+/// Why:
+///     The held-pages module uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as filePagesHelper from '../../src/file_pages_helper_on_linux.ts';
+/// ```
+#[path = "../../src/file_pages_helper_on_linux.rs"]
+mod file_pages_helper;
+/// Finding the server's present file pages.
+/// What:
+///     `present_file_pages` scans the present file pages and their failures.
+/// Why:
+///     The held-pages module uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as presentFilePages from '../../src/present_file_pages_on_linux.ts';
+/// ```
+#[path = "../../src/present_file_pages_on_linux.rs"]
+mod present_file_pages;
+/// The keeper's record and its pass outcome.
+/// What:
+///     `held_file_pages_record` holds the keeper record's fields.
+/// Why:
+///     The held-pages module uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as heldFilePagesRecord from '../../src/held_file_pages_record_on_linux.ts';
+/// ```
+#[path = "../../src/held_file_pages_record_on_linux.rs"]
+mod held_file_pages_record;
 /// Holding the server's file pages through helper programs.
 /// What:
 ///     `held_file_pages` holds `HeldFilePages`,

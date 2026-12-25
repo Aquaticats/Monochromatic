@@ -262,7 +262,9 @@ fn folder_of(arguments: &str) -> Option<&str> {
     // ```ts
     // return /^[^,<]*<([^>]*)>/.exec(args)?.[1];
     // ```
-    let first = arguments.split_once(", ").map_or(arguments, |(first, _)| return first);
+    let first = arguments
+        .split_once(", ")
+        .map_or(arguments, |(first, _)| return first);
     let (_, after) = first.split_once('<')?;
     let (inside, _) = after.split_once('>')?;
     return Some(inside);
@@ -304,7 +306,10 @@ fn call_of(line: &str) -> Option<Call> {
     // ```
     let path = if CALLS_BY_DESCRIPTOR.contains(&name) {
         let decoded = folder_of(arguments)?.to_owned();
-        if decoded.starts_with("socket:[") || decoded.starts_with("pipe:[") || decoded.starts_with("anon_inode:[") {
+        if decoded.starts_with("socket:[")
+            || decoded.starts_with("pipe:[")
+            || decoded.starts_with("anon_inode:[")
+        {
             return None;
         }
         decoded
@@ -325,7 +330,8 @@ fn call_of(line: &str) -> Option<Call> {
     // const [seconds, micros] = stamp.split('.').map(Number);
     // ```
     let (seconds, micros) = stamp.split_once('.')?;
-    let moment = Duration::from_secs(seconds.parse().ok()?) + Duration::from_micros(micros.parse().ok()?);
+    let moment =
+        Duration::from_secs(seconds.parse().ok()?) + Duration::from_micros(micros.parse().ok()?);
     return Some(Call {
         called: name.to_owned(),
         process: process.parse().ok()?,

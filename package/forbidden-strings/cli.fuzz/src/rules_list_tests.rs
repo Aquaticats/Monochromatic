@@ -3,7 +3,8 @@
 
 use super::*;
 
-// Hand-written adversarial values: delimiters, doubled markers, empty entries, whitespace, lookalikes.
+// Hand-written adversarial values: delimiters, doubled markers, empty entries, whitespace, lookalikes, and one path in
+// two spellings. The value with `/,//` is the one GitHub run 51841068519 found.
 const EDGE_VALUES: &[&str] = &[
     "",
     ",",
@@ -33,6 +34,14 @@ const EDGE_VALUES: &[&str] = &[
     "a%2Cb",
     "a\\,b",
     "C:/x,D:/y?",
+    "]o`lht]o`lht,/,//",
+    "foo,./foo",
+    "a//b,a/b?",
+    "a/../b,b",
+    "a/..,.",
+    "..,../..",
+    "/..,/",
+    "a,/a",
 ];
 
 #[test]
@@ -62,7 +71,44 @@ fn the_reference_parse_pins_known_answers() {
             position: 2
         })
     );
+    assert_eq!(
+        reference_parse("a//b,x,./a/b"),
+        Err(RulesListError::DuplicatePath {
+            first: 1,
+            position: 3
+        })
+    );
     assert_eq!(reference_parse(""), Err(RulesListError::Empty));
+}
+
+#[test]
+fn the_reference_folds_a_path_to_its_names() {
+    assert_eq!(names_of_path("/a/./b/../c/"), (true, vec!["a", "c"]));
+    assert_eq!(names_of_path("../../a"), (false, vec!["..", "..", "a"]));
+    assert_eq!(names_of_path("/.."), (true, vec![".."]));
+}
+
+// The fuzz byte that makes the generator write one token.
+fn byte_of(token: &str) -> u8 {
+    let index = TOKENS
+        .iter()
+        .position(|known| return *known == token)
+        .expect("a known token");
+    return u8::try_from(index).expect("fewer tokens than byte values");
+}
+
+#[test]
+fn the_generator_can_spell_one_path_in_two_ways() {
+    let value = generated_rules_list(&[byte_of("a"), byte_of(","), byte_of("./"), byte_of("a")]);
+    assert_eq!(value, "a,./a");
+    check_rules_list_value(&value);
+    assert_eq!(
+        parse_rules_list(&value),
+        Err(RulesListError::DuplicatePath {
+            first: 1,
+            position: 2
+        })
+    );
 }
 
 #[test]
