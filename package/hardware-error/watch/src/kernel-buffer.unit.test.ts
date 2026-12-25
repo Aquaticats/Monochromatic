@@ -28,7 +28,7 @@ import {
 } from './found.ts';
 import type { JournalReader, } from './journal-reader.ts';
 import { kernelBufferPass, } from './kernel-buffer.ts';
-import type { Notification, } from './notify.ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   counterPass,
   type PassContext,
@@ -532,7 +532,7 @@ await describe({
             /**
              The notifications the first run sent.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             const controller = new AbortController();
             /**
              The deadline, so a run that never records the line still ends and the test fails on its own
@@ -553,7 +553,7 @@ await describe({
               tree: recordedHost(HOST,).tree,
               signal: controller.signal,
               journal: oneShotJournal([],),
-              notify: async function keep(notification: Notification,) {
+              post: async function keep(notification: DesktopNotification,) {
                 notifications.push(notification,);
               },
               counterIntervalMs: 40,
@@ -624,7 +624,7 @@ await describe({
               tree: recordedHost(HOST,).tree,
               signal: secondController.signal,
               journal: oneShotJournal([],),
-              notify: async function keep(notification: Notification,) {
+              post: async function keep(notification: DesktopNotification,) {
                 notifications.push(notification,);
               },
               counterIntervalMs: 40,
@@ -668,7 +668,7 @@ await describe({
              The notifications the run sent, which stay empty because the journal's lookback symptom is not
              shown and the buffer's copy is not news.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             const controller = new AbortController();
             /**
              The deadline, so the run ends even if it never observes the later pass.
@@ -688,7 +688,7 @@ await describe({
               tree: recordedHost(HOST,).tree,
               signal: controller.signal,
               journal: oneShotJournal([CLOCKSOURCE_TIMEOUT_LINE],),
-              notify: async function keep(notification: Notification,) {
+              post: async function keep(notification: DesktopNotification,) {
                 notifications.push(notification,);
               },
               counterIntervalMs: 40,

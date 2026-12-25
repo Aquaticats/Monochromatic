@@ -3345,6 +3345,7 @@ version = "0.1.21"
 dependencies = [
  "anyhow",
  "arboard",
+ "block2 0.6.2",
  "clap",
  "cpal",
  "directories",
@@ -3365,6 +3366,8 @@ dependencies = [
  "monochromatic-mounted-volumes",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "opus",
  "paired-text",
  "pipewire",

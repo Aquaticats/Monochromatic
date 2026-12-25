@@ -223,6 +223,10 @@ type StandInWorld = {
    Zones that have no room for a new disk.
    */
   readonly diskCapacityZones?: readonly string[];
+  /**
+   Regions whose disk quota is full.
+   */
+  readonly diskQuotaRegions?: readonly string[];
   readonly diskUpdateFails?: string;
   /**
    Text of a command line, as `compute disks create`, whose answer is held back after its
@@ -1864,6 +1868,14 @@ async function createDisk({
   },);
   if (world.diskCreateFails !== undefined) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
+    return;
+  }
+  if ((world.diskQuotaRegions ?? []).some(function holds(region,) {
+    return zone.startsWith(`${region}-`,);
+  },)) {
+    // The words Google Cloud printed for asia-south2 on 2026-12-25.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${zone.replace(/-[a-z]$/u, '',)}.`,);
     return;
   }
   if ((world.diskCapacityZones ?? []).includes(zone,)) {

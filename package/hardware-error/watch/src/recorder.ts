@@ -15,10 +15,8 @@ import { SCREEN_COUNTED, } from './constants.ts';
 import {
   findingKeys,
 } from './pass.ts';
-import {
-  notificationFor,
-  type Notification,
-} from './notify.ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
+import { notificationFor, } from './notify.ts';
 import {
   screenFor,
   shownAt,
@@ -64,7 +62,7 @@ export type Recorder = {
  
  @param seen - keys of findings the log already holds, which this run must not append again
  
- @param notify - how a finding reaches the screen
+ @param notify - takes a finding's notification and returns at once, so posting never holds up a record
  
  @param l - the watcher's logger
  
@@ -83,7 +81,7 @@ export function recorderFor({
 }: Readonly<{
   paths: Paths;
   seen: Set<string>;
-  notify?: (notification: Notification) => Promise<void>;
+  notify?: (notification: DesktopNotification) => void;
   l: Logger;
 }>): Recorder {
   /**
@@ -175,7 +173,7 @@ export function recorderFor({
         && (options.notify !== false)
         && urgency.found
         && (notify !== undefined)) {
-        await notify(notificationFor({
+        notify(notificationFor({
           finding,
           screen: urgency.value,
         },),);

@@ -1,5 +1,7 @@
 //! Break a short headline into lines of about equal length (D150).
-//! Slint breaks greedily and can leave one word alone under a full line.
+//! A greedy line breaker,
+//! Slint's for one,
+//! can leave one word alone under a full line.
 //! The widths come from the caller,
 //! so nothing here touches a font or a window.
 
@@ -7,20 +9,22 @@
 const SHORT_WORD_LETTERS: usize = 2;
 
 /// What:
-///      `pub trait TextWidth` is anything that can measure a piece of text;
+///      `pub trait LineMeasure` is anything that can measure a piece of text as one line;
 ///      `&mut self` lets it keep a shaping cache.
 /// Why:
 ///      The break rule needs widths only,
-///      so the app measures with its font and the tests count characters.
+///      so a player measures with its font and the tests count characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface TextWidth { width(text: string): number }
+/// interface LineMeasure { widthWithTrailingSpaces(text: string): number }
 /// ```
-pub trait TextWidth {
+pub trait LineMeasure {
     /// Width of `text` drawn on one line,
-    /// trailing space included.
-    fn width(&mut self, text: &str) -> f32;
+    /// trailing spaces included,
+    /// so a lone space has a width of its own.
+    /// Same unit as the `room` given to the break.
+    fn width_with_trailing_spaces(&mut self, text: &str) -> f32;
 }
 
 /// What:
@@ -75,16 +79,19 @@ fn greedy_lines(
 }
 
 /// What:
-///      `pub fn even_break` returns `paragraph` with newlines between lines that are about equally long.
-///      `&mut impl TextWidth` borrows any measurer for the length of the call.
+///      `pub fn break_evenly_or_leave_unchanged` returns `paragraph`,
+///      one written line without newlines,
+///      with newlines between lines that are about equally long.
+///      `&mut impl LineMeasure` borrows any measurer for the length of the call.
 /// Why:
 ///      Among the breaks into the fewest lines that fit,
 ///      it takes the one with the fewest short words at a line's end,
 ///      then the one whose longest line is shortest.
 ///      A paragraph that fits one line,
-///      or holds a word wider than the room
-///      (Slint then breaks inside it),
-///      comes back unchanged.
+///      or holds a word wider than the room,
+///      comes back unchanged,
+///      so the drawing side's own wrapping decides
+///      (Slint then breaks inside the word).
 ///      Headlines are a sentence around one folder name,
 ///      so the work,
 ///      which grows with the square of the word count,
@@ -92,24 +99,24 @@ fn greedy_lines(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function evenBreak(paragraph: string, room: number, measure: TextWidth): string;
+/// function breakEvenlyOrLeaveUnchanged(paragraph: string, room: number, measure: LineMeasure): string;
 /// ```
-pub fn even_break(
+pub fn break_evenly_or_leave_unchanged(
     paragraph: &str,
     room: f32,
-    measure: &mut impl TextWidth,
+    measure: &mut impl LineMeasure,
 ) -> String {
     // `.collect()` gathers the words into a list; `split(' ')` keeps runs of spaces as empty words, so none is lost.
     let words: Vec<&str> = paragraph.split(' ').collect();
     let mut widths: Vec<f32> = Vec::with_capacity(words.len());
     for word in &words {
-        let width = measure.width(word);
+        let width = measure.width_with_trailing_spaces(word);
         if width > room {
             return paragraph.to_owned();
         }
         widths.push(width);
     }
-    let space = measure.width(" ");
+    let space = measure.width_with_trailing_spaces(" ");
     let lines = greedy_lines(&widths, space, room);
     if lines == 1 {
         return paragraph.to_owned();
