@@ -177,7 +177,13 @@ export async function createGcloudRunCommitMachine({
     attempt?: { readonly error: unknown; };
     readiness?: { readonly error: unknown; };
   } = {};
+  /**
+   Kept template disk, or its sentinel when this run has none.
+   */
   const { keptDisk, } = setup;
+  /**
+   Disk this run's machine boots from: the kept disk itself when one stands.
+   */
   const bootDisk = keptDisk;
   try {
     /**

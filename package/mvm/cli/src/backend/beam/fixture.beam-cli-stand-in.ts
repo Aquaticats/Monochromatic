@@ -1194,11 +1194,14 @@ async function vmExec({
       return;
     }
   }
-  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',))
-    && (world.execContainsReplies
-      ?.some(function matchesSetup(entry,) {
-        return (command[2] ?? '').includes(entry.contains,);
-      },) !== true)) {
+  /**
+   Whether a scenario scripted this setup phase's answer.
+   */
+  const setupHasReplies = (world.execContainsReplies !== undefined)
+    && (world.execContainsReplies.some(function matchesSetup(entry,) {
+      return (command[2] ?? '').includes(entry.contains,);
+    },));
+  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (!setupHasReplies)) {
     if (asJson)
       answerJson({
         status: 0,

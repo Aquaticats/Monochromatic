@@ -22,8 +22,10 @@ import {
   markGcloudRunCommitTemplateDisk,
   removeOtherGcloudRunCommitTemplateDisks,
 } from './run-commit-templates.ts';
-import { runGcloud, } from './runner.ts';
-import type { GcloudProject, } from './runner.ts';
+import {
+  runGcloud,
+  type GcloudProject,
+} from './runner.ts';
 
 //region Constants
 
