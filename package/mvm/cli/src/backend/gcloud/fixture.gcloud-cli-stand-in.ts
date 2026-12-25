@@ -38,7 +38,7 @@ import {
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import {
   LAST_RESORT_MS,
-} from '../../fixture.test-limits.ts';
+} from '../../fixture.test-limits-values.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
 //region State
@@ -90,6 +90,25 @@ type StandInInstance = {
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
+  readonly accelerators?: readonly StandInAccelerator[];
+};
+
+/**
+ One graphics card attached to an instance, as the listing record carries it.
+ */
+type StandInAccelerator = {
+  readonly acceleratorType: string;
+  readonly acceleratorCount?: number;
+};
+
+/**
+ One graphics-card quota as the stand-in holds it: the accelerator type whose
+ cards the project holds at most `limit` at a time, in one region.
+ */
+type StandInGraphicsCardQuota = {
+  readonly acceleratorType: string;
+  readonly limit: number;
+  readonly region: string;
 };
 
 /**
@@ -231,6 +250,7 @@ type StandInWorld = {
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
+  readonly acceleratorTypes?: readonly string[];
   readonly diskCreateFails?: string;
   /**
    Zones that have no room for a new disk.
@@ -256,6 +276,7 @@ type StandInWorld = {
    */
   readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
+  readonly graphicsCardQuotas?: readonly StandInGraphicsCardQuota[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
@@ -275,6 +296,22 @@ type StandInWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  /**
+   Replies keyed by text contained in the guest command, each with its own exit
+   status and streams; a stand-in for a guest phase that fails or loses its
+   connection while another phase succeeds.
+   */
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
+   Number of disk listings the stand-in answers with its disks before it drops
+   them, modelling a template listed while its disk is gone.
+   */
+  readonly diskListsBeforeGone?: number;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   /**
@@ -652,6 +689,15 @@ function listInstances({
           ...((instance.terminationTimestamp === undefined) ? {} : {
             resourceStatus: { scheduling: { terminationTimestamp: instance.terminationTimestamp, }, },
           }),
+          ...((instance.accelerators === undefined) ? {} : {
+            guestAccelerators: instance.accelerators
+              .map(function oneAccelerator(accelerator,) {
+                return {
+                  acceleratorCount: accelerator.acceleratorCount ?? 1,
+                  acceleratorType: `${API_BASE}/${project}/zones/${instance.zone}/acceleratorTypes/${accelerator.acceleratorType}`,
+                };
+              },),
+          }),
           selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
           status: instance.status ?? 'RUNNING',
           zone: `${API_BASE}/${project}/zones/${instance.zone}`,
@@ -674,7 +720,7 @@ function listInstances({
 
  @param zones - zones requested, empty for every zone
  */
-function listDisks({
+async function listDisks({
   project,
   world,
   zones,
@@ -682,10 +728,23 @@ function listDisks({
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.disksFails !== undefined) {
     fail(world.disksFails,);
     return;
+  }
+  if (world.diskListsBeforeGone !== undefined) {
+    /**
+     Listings left before the disks drop.
+     */
+    const before = world.diskListsBeforeGone;
+    if (before > 0) {
+      await writeWorld({
+        ...world,
+        diskListsBeforeGone: before - 1,
+        ...((before === 1) ? { disks: [], } : {}),
+      },);
+    }
   }
   answerJson((world.disks ?? [])
     .filter(function inZones(disk,) {
@@ -1792,6 +1851,7 @@ async function createInstance({
     zone: string;
     labels?: Record<string, string>;
     terminationTimestamp?: string;
+    accelerators?: readonly StandInAccelerator[];
   } = {
     ...endOf(argv,),
     disks: [],
@@ -1906,6 +1966,120 @@ async function createInstance({
     fail('(gcloud.compute.instances.create) Could not fetch resource: - code: ZONE_RESOURCE_POOL_EXHAUSTED',);
     return;
   }
+  /**
+   Graphics card the create asks to attach, when any.
+   */
+  const acceleratorWord = flagValue({
+    argv,
+    name: 'accelerator',
+  },);
+  /**
+   Card type that option names, or empty text when it names none.
+   */
+  const askedCardType = acceleratorWord
+    .split(',',)
+    .find(function isType(part,) {
+      return part.startsWith('type=',);
+    },)
+    ?.slice('type='.length,)
+    ?? '';
+  if ((acceleratorWord !== '') && (world.acceleratorTypes !== undefined)
+    && (!world.acceleratorTypes
+      .includes(askedCardType,))) {
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Accelerator type is not found in the zone`,);
+    return;
+  }
+  /**
+   Accelerator records this instance carries, from its `--accelerator=` word.
+   */
+  const accelerators: StandInAccelerator[] = (function readAccelerator(): StandInAccelerator[] {
+    if (acceleratorWord === '')
+      return [];
+    /**
+     Accelerator type name the word asks for.
+     */
+    const type = acceleratorWord.split(',',)
+      .find(function isType(part,) {
+        return part.startsWith('type=',);
+      },)
+      ?.slice('type='.length,)
+      ?? '';
+    /**
+     Number of cards the word asks for.
+     */
+    const count = Number(acceleratorWord.split(',',)
+      .find(function isCount(part,) {
+        return part.startsWith('count=',);
+      },)
+      ?.slice('count='.length,)
+      ?? '1',);
+    return (type === '') ? [] : [{
+      acceleratorCount: count,
+      acceleratorType: type,
+    },];
+  })();
+  /**
+   Cards of this accelerator type already attached to running instances in the
+   same region.
+   */
+  const cardsInRegion = (world.instances ?? [])
+    .filter(function sameRegion(instance,) {
+      return (regionOfZone(instance.zone,) === regionOfZone(zone,))
+        && (instance.status !== 'TERMINATED');
+    },)
+    .flatMap(function cardsOf(instance,) {
+      return instance.accelerators ?? [];
+    },)
+    .filter(function sameType(accelerator,) {
+      return accelerator.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType;
+    },)
+    .reduce(
+    function total(
+      sum,
+      accelerator,
+    ) {
+      return sum + (accelerator.acceleratorCount ?? 1);
+    },
+    0,
+    );
+  /**
+   Graphics-card quota for this card type and region, when the world holds one.
+   */
+  const cardQuota = (world.graphicsCardQuotas ?? [])
+    .find(function sameCard(quota,) {
+      return (quota.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType)
+        && (quota.region === regionOfZone(zone,));
+    },);
+  if ((cardQuota !== undefined) && ((cardsInRegion + (accelerators[0]
+    ?.acceleratorCount
+    ?? 0)) > cardQuota.limit)) {
+    // A refusal shaped after the family quota refusal captured on 2026-12-23; this
+    // graphics-card quota refusal is a stand-in and no claim about real Google
+    // Cloud words rests on it.
+    /**
+     Upper-case card token the quota metric carries.
+     */
+    const token = (accelerators[0]
+      ?.acceleratorType
+      ?? '')
+      .replace(
+      'nvidia-',
+      '',
+      )
+      .replaceAll(
+      '-',
+      '_',
+      )
+      .toUpperCase();
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Quota '${token}_GPUS' exceeded. Limit: ${String(cardQuota.limit,)}.0 in region ${regionOfZone(zone,)}`,);
+    return;
+  }
+  if (accelerators.length > 0)
+    newInstance.accelerators = accelerators;
   newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
   if ((attachedDiskName !== '')
     && ((world.attachedDiskNames ?? []).includes(attachedDiskName,))) {
@@ -2560,6 +2734,23 @@ async function computeSsh({
   if ((world.sshCommandHeldContains !== undefined)
     && command.includes(world.sshCommandHeldContains,))
     await heldUntilReleased(stateDirectory,);
+  if (world.sshContainsReplies !== undefined) {
+    /**
+     Reply matching this command, when one is scripted.
+     */
+    const reply = world.sshContainsReplies
+      .find(function matches(entry,) {
+        return command.includes(entry.contains,);
+      },);
+    if (reply !== undefined) {
+      process.stdout
+        .write(reply.stdout,);
+      process.stderr
+        .write(reply.stderr,);
+      process.exitCode = reply.exit_code;
+      return;
+    }
+  }
   if ((world.sshCommandFails !== undefined)
     && command.includes(world.sshCommandFails,)) {
     process.stderr
@@ -2588,7 +2779,8 @@ async function computeSsh({
   if (world.sshFails !== undefined) {
     process.stderr
       .write(`${world.sshFails}\n`,);
-    process.exitCode = 1;
+    // gcloud ends with the status `ssh` gave: `CommandError` in its `command_lib/util/ssh/ssh.py` hands the return code on.
+    process.exitCode = 255;
     return;
   }
   /**
@@ -2599,6 +2791,35 @@ async function computeSsh({
   },);
   if (readinessProbe)
     return;
+  // The detached runner frames the guest command's output on its standard
+  // output; a guest folder runs it for real, any other world answers the
+  // frame with its configured streams and status.
+  if (command.includes('mvm-detached-runner',)) {
+    if (world.guestFolder !== undefined) {
+      await answerStandInGuestCommand({
+        command,
+        folder: world.guestFolder,
+      },);
+      return;
+    }
+    /**
+     Base64 of the configured standard output.
+     */
+    const out = Buffer.from(
+      world.sshStdout ?? '',
+      'utf8',
+    )
+      .toString('base64',);
+    if (out !== '')
+      process.stdout
+        .write(`MVM1 OUT ${out}\n`,);
+    if (world.sshStderr !== undefined)
+      process.stderr
+        .write(world.sshStderr,);
+    process.stdout
+      .write(`MVM1 END ${String(world.sshExitCode ?? 0,)}\n`,);
+    return;
+  }
   if (world.guestFolder !== undefined) {
     if (!command.includes('systemd-run',)) {
       /**
@@ -2639,6 +2860,8 @@ async function computeSsh({
     process.exitCode = world.haltSshExitCode ?? 0;
     return;
   }
+  if (command.includes('mvm-run-commit-setup-phase',))
+    return;
   if (world.sshStdout !== undefined)
     process.stdout
       .write(world.sshStdout,);
@@ -2785,7 +3008,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'disks')
   && (argv[2] === 'list')) {
-  listDisks({
+  await listDisks({
     project,
     world,
     zones: requestedZones(argv,),

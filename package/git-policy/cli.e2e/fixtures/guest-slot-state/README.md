@@ -37,7 +37,7 @@ Transitive inputs whose own behavior is outside this corpus are listed as `depen
   libvirt,
   beam,
   gcloud,
-  ovh and local-beam-gcloud backends,
+  ovh and auto backends,
   missing and unknown backends,
   missing markers,
   missing shared folder,

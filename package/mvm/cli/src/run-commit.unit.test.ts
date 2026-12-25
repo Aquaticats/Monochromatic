@@ -19,6 +19,7 @@ import {
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -39,6 +40,9 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   acquireRunCommitLock,
   anonymousRemoteUrlOf,
+  GUEST_METRICS_VERSION,
+  RUN_COMMIT_METRICS_PATH,
+  RUN_RECORDS_DIR_ENV,
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
   gcloudGuestCommandWords,
   isFullCommitHashOf,
@@ -51,7 +55,7 @@ import {
   runCommitScriptOf,
   worktreeMachineNameOf,
   LXO_THRESHOLD_PERCENT,
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   type RunCommitCreateRequest,
   type RunCommitPort,
@@ -1414,7 +1418,7 @@ await describe({
     },),
     describe({
       name: 'run-commit through the built command',
-      concurrency: 1,
+      concurrency: 8,
       children: [
         it({
           name: 'refuses a worktree with uncommitted changes before making a machine',
@@ -2081,6 +2085,104 @@ await describe({
           },
         },),
         it({
+          name: 'asks what the run used while its machine still stands, and prints and keeps the answer',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             Folder this case's run records go to.
+             */
+            const recordsFolder = join(
+              sandbox.state,
+              'run-records',
+            );
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: 'ok\n',
+                },
+                // Made up for this case: thirty seconds of a command on two of four processors.
+                fileContents: {
+                  [RUN_COMMIT_METRICS_PATH]: [
+                    `version=${String(GUEST_METRICS_VERSION,)}`,
+                    'start_uptime=100.00',
+                    'mark_uptime=105.00',
+                    'end_uptime=135.00',
+                    'cpu_usage_usec_start=1000000',
+                    'cpu_usage_usec_end=61000000',
+                    'proc_busy_start=1000',
+                    'proc_busy_end=7000',
+                    'proc_total_start=2000',
+                    'proc_total_end=14000',
+                    'proc_cpus=4',
+                    'highest_processors_centi=350',
+                    'peak_memory_bytes=536870912',
+                  ].join('\n',),
+                },
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: {
+                ...cliEnv({ sandbox, state, },),
+                [RUN_RECORDS_DIR_ENV]: recordsFolder,
+              },
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('mvm: ran on beam: ',);
+            expect((await readdir(recordsFolder,)).length,).toBeGreaterThan(0,);
+            const calls = await beamCalls({ state, },);
+            /**
+             Last call that asked for the metrics, and first one that removed a machine.
+             */
+            const asked = calls.findLastIndex(function namesTheMetrics(call,) {
+              return call.includes(RUN_COMMIT_METRICS_PATH,);
+            },);
+            const removed = calls.findIndex(function removesAMachine(call,) {
+              return subcommandOf(call,)[0] === 'rm';
+            },);
+            expect(asked,).toBeGreaterThan(-1,);
+            expect(removed,).toBeGreaterThan(asked,);
+          },
+        },),
+        it({
+          name: 'asks nothing about its use under --no-run-report',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: 'ok\n',
+                },
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--no-run-report', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).not.toContain('mvm: ran on beam: ',);
+            expect((await beamCalls({ state, },)).some(function namesTheMetrics(call,) {
+              return call.includes(RUN_COMMIT_METRICS_PATH,);
+            },),).toBe(false,);
+          },
+        },),
+        it({
           name: 'keeps the command status and reports a destroy that could not confirm the machine gone',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -2387,14 +2489,14 @@ await describe({
               },
             },);
             expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and local-beam-gcloud backends',);
+            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and auto backends',);
           },
         },),
       ],
     },),
     describe({
       name: 'gcloud run-commit through the built command',
-      concurrency: 1,
+      concurrency: 8,
       children: [
         it({
           name: 'wraps the guest command in the root-started disk-weight scope when io.weight is offered and omits it with one note when not',
@@ -2895,7 +2997,10 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(result.stderr,).toContain(`${fullZone} has no room for the boot disk; trying the next zone`,);
-            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            const disks = (await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },))
+              .filter(function initial(call,) {
+                return !call.join(' ',).includes('--source-snapshot=',);
+              },);
             expect(disks.map(function zoneOf(words,) {
               return words.find(function isZone(word,) {
                 return word.startsWith('--zone=',);
@@ -2934,7 +3039,10 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            const disks = (await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },))
+              .filter(function initial(call,) {
+                return !call.join(' ',).includes('--source-snapshot=',);
+              },);
             // The full region is the cheaper of the two in the fixture's price list, so it is asked first, and its second zone never.
             expect(disks.map(function zoneOf(words,) {
               return words.find(function isZone(word,) {
@@ -3123,17 +3231,26 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
+            expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
             expect(result.exitCode,).toBe(0,);
             expect(await readFile(join(fixture.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
+            /**
+             What comes back while the machine stands: the named result, and what the guest measured.
+             */
+            const broughtBack = [`${RUN_COMMIT_REPOSITORY_DIR}/report.txt`, RUN_COMMIT_METRICS_PATH,];
             const scpCalls = await gcloudCallsOf({ first: 'compute', second: 'scp', state, },);
-            expect(scpCalls).toHaveLength(1,);
-            expect(scpCalls[0]?.join(' ',),).toContain('ubuntu@mvm-',);
-            expect(scpCalls[0]?.at(-2,)?.endsWith('/pulled',),).toBe(true,);
+            expect(scpCalls).toHaveLength(broughtBack.length,);
+            for (const call of scpCalls) {
+              expect(call.join(' ',),).toContain('ubuntu@mvm-',);
+              expect(call.at(-2,)?.endsWith('/pulled',),).toBe(true,);
+            }
             const staged = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
-            expect(staged.some(function copiesTheReportByRoot(call,) {
-              return call.join(' ',)
-                .includes(`'${RUN_COMMIT_REPOSITORY_DIR}/report.txt'`,);
-            },),).toBe(true,);
+            for (const guestPath of broughtBack) {
+              expect(staged.some(function copiesItByRoot(call,) {
+                return call.join(' ',)
+                  .includes(`'${guestPath}'`,);
+              },),).toBe(true,);
+            }
             const failedFixture = await gitFixture({ label: 'gcloud-failed', sandbox, },);
             const failedState = await prepareGcloudWorld({
               sandbox,
@@ -3150,6 +3267,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: failedFixture.work,
             },);
+            expect(failed.exitCode === 7 ? '' : failed.stderr,).toBe('',);
             expect(failed.exitCode,).toBe(7,);
             const failedWorld = await readGcloudWorld({ state: failedState, },);
             expect(failedWorld.instances ?? [],).toEqual([],);
@@ -3425,7 +3543,7 @@ await describe({
                 isRecoverableCreateFailure: () => false,
               }
             );
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               logReadings: () => {},
               probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
@@ -3491,7 +3609,7 @@ await describe({
                 isRecoverableCreateFailure: () => false,
               }
             );
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3532,7 +3650,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3579,7 +3697,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3634,7 +3752,7 @@ await describe({
               const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
               const calls: string[] = [];
               const recordedProviders: string[] = [];
-              const backend = createLocalBeamGcloudBackend({
+              const backend = createAsksEachPlaceInTurnBackend({
                 containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
                 listGcloudOffers: () => Promise.resolve([],),
                 logReadings: () => {},
@@ -3676,7 +3794,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3722,7 +3840,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               logReadings: () => {},
               probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),

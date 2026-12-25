@@ -14,7 +14,7 @@
         "stderrNotice": "",
         "error": {
           "name": "Error",
-          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         },
         "calls": [],
         "files": {},
@@ -37,7 +37,7 @@
         "stderrNotice": "",
         "error": {
           "name": "Error",
-          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         },
         "calls": [],
         "files": {},
@@ -1833,7 +1833,7 @@
         "<case>/log"
       ],
       "env": {
-        "MVM_BACKEND": "local-beam-gcloud",
+        "MVM_BACKEND": "auto",
         "MVM_PROVIDER_RECORDS_DIR": "<case>/records"
       },
       "preFiles": {
@@ -1855,7 +1855,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "forced-act",
               "--",
@@ -1866,7 +1866,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "forced-act",
               "<case>/log/guest-forced-act-shell.log.step.sh",
@@ -1877,7 +1877,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "forced-act",
               "<case>/log/guest-forced-act-shell.log.launch.sh",
@@ -1888,7 +1888,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "forced-act",
               "--",
@@ -1903,7 +1903,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "forced-act",
               "--",
@@ -1916,7 +1916,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "forced-act",
               "/mnt/shared/guest-forced-act-shell.log",
@@ -1927,7 +1927,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "forced-act",
               "/mnt/shared//forced-act-arm.log",

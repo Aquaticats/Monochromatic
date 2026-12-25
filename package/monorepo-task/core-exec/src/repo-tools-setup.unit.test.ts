@@ -341,6 +341,26 @@ process.exit(1);
 `;
 
 /**
+ Archive file name the Zig lock row names in the mirror tests.
+ */
+const ZIG_ARCHIVE_NAME = `zig-x86_64-linux-${ZIG_VERSION}.tar.xz`;
+
+/**
+ The makers' own download address for that archive.
+ */
+const ZIG_DOWNLOAD_URL = `https://ziglang.org/download/${ZIG_VERSION}/${ZIG_ARCHIVE_NAME}`;
+
+/**
+ The makers' community mirror list address.
+ */
+const ZIG_MIRROR_LIST_URL = 'https://ziglang.org/download/community-mirrors.txt';
+
+/**
+ One community mirror address.
+ */
+const ZIG_MIRROR = 'https://mirror.invalid/zig';
+
+/**
  The lines the stand-in installer recorded, one parsed record each.
 
  @param fixture - Runner that holds them
@@ -1469,6 +1489,101 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stdout,).toContain('zig.tar.xz: FAILED\n',);
         expect(run.githubPath,).toBe('',);
+      },
+    },),
+    it({
+      name: 'downloads a zig archive from a community mirror when the lock sha256 matches, before asking ziglang.org',
+      fn: async function zigFromMirror() {
+        await using fixture = await createStepFixture();
+        const archive = await fixture.makeArchive({
+          name: ZIG_ARCHIVE_NAME,
+          top: `zig-x86_64-linux-${ZIG_VERSION}`,
+          members: { 'zig': ZIG_STAND_IN_SOURCE, },
+          compression: 'xz',
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              zig: {
+                version: ZIG_VERSION,
+                bins: ['zig',],
+                artifacts: {
+                  'linux-x64': { url: ZIG_DOWNLOAD_URL, sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: ZIG_DOWNLOAD_URL, status: 404, },
+          { urlIncludes: ZIG_MIRROR_LIST_URL, status: 200, body: `${ZIG_MIRROR}\n`, },
+          { urlIncludes: `${ZIG_MIRROR}/${ZIG_ARCHIVE_NAME}`, status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'zig', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain(`${ZIG_VERSION}\n`,);
+        /**
+         Every argument list curl was called with.
+         */
+        const calls = await programCalls({ fixture, program: 'curl', },);
+        const addresses = calls.map(function address(args,) {
+          return args.at(-1,) ?? '';
+        },);
+        expect(addresses,).toContain(ZIG_MIRROR_LIST_URL,);
+        expect(addresses.some(function fromMirror(address,) {
+          return address.startsWith(`${ZIG_MIRROR}/`,);
+        },),).toBe(true,);
+        expect(addresses,).not.toContain(ZIG_DOWNLOAD_URL,);
+        for (const call of calls) {
+          // A silent server is left: the list's and every mirror's.
+          expect(call,).toContain('--connect-timeout',);
+          expect(call,).toContain('--speed-time',);
+        }
+      },
+    },),
+    it({
+      name: 'falls back to ziglang.org as the last resort when no mirror serves the lock sha256',
+      fn: async function zigFromZiglang() {
+        await using fixture = await createStepFixture();
+        const archive = await fixture.makeArchive({
+          name: ZIG_ARCHIVE_NAME,
+          top: `zig-x86_64-linux-${ZIG_VERSION}`,
+          members: { 'zig': ZIG_STAND_IN_SOURCE, },
+          compression: 'xz',
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              zig: {
+                version: ZIG_VERSION,
+                bins: ['zig',],
+                artifacts: {
+                  'linux-x64': { url: ZIG_DOWNLOAD_URL, sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: ZIG_MIRROR_LIST_URL, status: 200, body: `${ZIG_MIRROR}\n`, },
+          { urlIncludes: `${ZIG_MIRROR}/${ZIG_ARCHIVE_NAME}`, status: 404, },
+          { urlIncludes: ZIG_DOWNLOAD_URL, status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'zig', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        /**
+         Every argument list curl was called with.
+         */
+        const calls = await programCalls({ fixture, program: 'curl', },);
+        const addresses = calls.map(function address(args,) {
+          return args.at(-1,) ?? '';
+        },);
+        expect(addresses.at(-1,),).toBe(ZIG_DOWNLOAD_URL,);
+        expect(addresses.some(function fromMirror(address,) {
+          return address.startsWith(`${ZIG_MIRROR}/`,);
+        },),).toBe(true,);
       },
     },),
 

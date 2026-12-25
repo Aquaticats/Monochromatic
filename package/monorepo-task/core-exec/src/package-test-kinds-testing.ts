@@ -43,12 +43,18 @@ export {
   excuseListOf,
   ownTestsExcuseOf,
 } from './package-test-kinds-excuses.ts';
+export { kotlinFactsOf, } from './package-test-kinds-kotlin.ts';
 export { messageOf, } from './package-test-kinds-messages.ts';
 export { rustTokensOf, } from './package-test-kinds-rust-tokens.ts';
 export {
   compiledRustFiles,
   rustFactsOf,
 } from './package-test-kinds-rust.ts';
+export {
+  SPEED_TEST_ENTRIES,
+  SPEED_TEST_ENTRY_KINDS,
+  speedTestEntryListOf,
+} from './package-test-kinds-speed-entries.ts';
 export {
   checkoutTreeOf,
   plantedTreeOf,

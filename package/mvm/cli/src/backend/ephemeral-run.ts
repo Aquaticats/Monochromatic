@@ -17,7 +17,7 @@ import { randomBytes, } from 'node:crypto';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { isoWithOffset, } from './local-beam-gcloud/chain-records.ts';
+import { isoWithOffset, } from './asks-each-place-in-turn/chain-records.ts';
 import {
   createProviderRecordStore,
   isRecordProviderName,
@@ -439,7 +439,7 @@ export async function ephemeralRun(
      Backend kind this run makes its machine on.
      */
     const { kind, } = ops;
-    if ((kind !== 'local-beam-gcloud') && isRecordProviderName(kind,)) {
+    if ((kind !== 'auto') && isRecordProviderName(kind,)) {
       /**
        Record store this run's machine records into.
        */

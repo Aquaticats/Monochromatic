@@ -8,7 +8,7 @@ updated 2026-12-25 for the notification posted through
 `@monochromatic-dev/desktop-notification-core`,
 and its report cites no owner acceptance.
 What is done:
-the `local-beam-gcloud` virtual provider tries local libvirt under the `LXO`
+the `auto` virtual provider tries local libvirt under the `LXO`
 lines,
 then Beam with a zero quota wait,
 then Google Cloud with the caller's quota wait,
@@ -48,7 +48,7 @@ the all-full notification and record line,
 destroy sweeping all three providers,
 and ephemeral-run teardown,
 plus the `run-commit` container and Cloud Run refusal controls in
-`src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`,
+`src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts`,
 `lint.types`,
 `lint`,
 `test.unit` for `package/mvm/cli` and `package/mcp/mvm`.

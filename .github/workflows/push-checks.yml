@@ -946,9 +946,9 @@ jobs:
     if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
-# Shards are sized by the plan from the measured per-package times of the job logs of run 51378725186 on 2026-12-23: 282
-# seconds for package/git-policy/cli.mutation, 231 for cli.container-tests and cli.e2e, 201 for cli, 187 for
-# file-manager/variant-qt, 133 for before-enter/cli, and 26 to 60 seconds for most; a selection of one shard stays one shard.
+# The packages of one leg build into one Cargo target folder (ci-push-checks-closure-build-folder.ts), so the plan keeps
+# the packages of one folder below package/ in one leg and sizes the legs from each package's measured time
+# (ci-push-checks-closure-package-times.ts); a selection of one shard stays one shard.
     strategy:
       fail-fast: false
       matrix:

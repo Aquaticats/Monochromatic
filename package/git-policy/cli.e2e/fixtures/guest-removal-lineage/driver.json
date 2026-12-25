@@ -13,7 +13,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         },
         "stdout": "",
         "stderr": "",
@@ -43,7 +43,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         },
         "stdout": "",
         "stderr": "",
