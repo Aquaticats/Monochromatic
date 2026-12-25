@@ -130,24 +130,24 @@ export function isUsableRunRecord(record: unknown,): record is RunRecord {
     return false;
   const candidate = record as {
     readonly commandSeconds?: unknown;
-    readonly cost?: { readonly amount?: unknown; readonly currency?: unknown; };
+    readonly cost?: { readonly amount?: unknown; readonly currency?: unknown; } | null;
     readonly setupSeconds?: unknown;
-    readonly size?: { readonly memoryGiB?: unknown; readonly vcpus?: unknown; };
+    readonly size?: { readonly memoryGiB?: unknown; readonly vcpus?: unknown; } | null;
     readonly status?: unknown;
     readonly usage?: {
       readonly averageProcessors?: unknown;
       readonly highestProcessors?: unknown;
       readonly memoryKills?: unknown;
       readonly peakMemoryBytes?: unknown;
-    };
+    } | null;
   };
   return (candidate.status === 0)
-    && (candidate.cost !== undefined)
+    && (candidate.cost !== undefined) && (candidate.cost !== null)
     && isFiniteNumber(candidate.cost.amount,)
     && (candidate.cost.amount >= 0)
     && ((typeof candidate.cost.currency) === 'string')
     && (candidate.cost.currency !== '')
-    && (candidate.usage !== undefined)
+    && (candidate.usage !== undefined) && (candidate.usage !== null)
     && isFiniteNumber(candidate.usage.averageProcessors,)
     && isFiniteNumber(candidate.usage.highestProcessors,)
     && isFiniteNumber(candidate.usage.peakMemoryBytes,)
@@ -155,7 +155,7 @@ export function isUsableRunRecord(record: unknown,): record is RunRecord {
       || isFiniteNumber(candidate.usage.memoryKills,))
     && isFiniteNumber(candidate.setupSeconds,)
     && isFiniteNumber(candidate.commandSeconds,)
-    && (candidate.size !== undefined)
+    && (candidate.size !== undefined) && (candidate.size !== null)
     && isFiniteNumber(candidate.size.vcpus,)
     && Number.isInteger(candidate.size.vcpus,)
     && (candidate.size.vcpus >= 1)
