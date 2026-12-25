@@ -425,7 +425,8 @@ fn a_manager() -> ManagerWatch {
         bus: PathBuf::from("/nonexistent/bus"),
         unit: String::from("quiet-control.service"),
         socket_unit: String::from("quiet-control.socket"),
-        every: Duration::from_millis(40),
+        // Also how long a command's first greeting is waited for at each try, so it is not a sliver.
+        every: Duration::from_millis(200),
         state: |_bus, _unit| return ManagerAnswer::State(String::from("active")),
         start: |_bus, _unit| return true,
         reset: |_bus, _unit| return true,
