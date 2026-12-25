@@ -126,6 +126,8 @@ function isProcessThere({ processId, }: {
  Remove what builds of this output directory left staged when they were stopped before they could move it.
 
  A staging directory whose process is still there belongs to a build that may be running, and stays.
+ A process number is only known where it was given: a build in a container or virtual machine that shares the checkout
+ can be taken for ended, and then fails on its rename as two builds in one folder did, which running it again mends.
  A name with no process in it is from before each build staged in a directory of its own.
 
  @param finalDirectory - Output directory whose staging siblings are read
