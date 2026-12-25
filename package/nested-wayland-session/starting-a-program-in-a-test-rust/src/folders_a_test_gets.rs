@@ -15,6 +15,18 @@
 /// import { mkdir } from 'node:fs/promises'; // mkdir(path, { mode: 0o700 })
 /// ```
 use std::os::unix::fs::DirBuilderExt;
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns,
+///     the sibling of `PathBuf`.
+/// Why:
+///     The socket folder is handed out to be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
 /// An owned path.
 /// What:
 ///     `PathBuf` is a path this value owns and may extend,
@@ -171,6 +183,23 @@ impl TestFolder {
     /// ```
     pub fn home(&self) -> PathBuf {
         return self.path.join("home");
+    }
+
+    /// What:
+    ///     The folder for the sockets of the test's session,
+    ///     which is the programs' `XDG_RUNTIME_DIR`.
+    ///     `&Path` lends the path,
+    ///     the sibling of the owned `PathBuf`.
+    /// Why:
+    ///     A crate that runs a program in another compositor than the nested one
+    ///     (`package/hidden-kwin-session`) puts that compositor's sockets there too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runtime(): string
+    /// ```
+    pub fn runtime(&self) -> &Path {
+        return &self.runtime;
     }
 }
 
