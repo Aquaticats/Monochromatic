@@ -25,6 +25,10 @@ import {
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import {
+  RUST_LINT_PREREQUISITES,
+  type RustLintPrerequisite,
+} from './ci-push-checks-rust-lint-job-prerequisites.data.ts';
+import {
   runProgram,
   say,
   sayOnStandardError,
@@ -98,6 +102,7 @@ export type CrateFetcher = (request: {
 export type CrateTaskRunner = (request: {
   readonly task: string;
   readonly cwd: string;
+  readonly limitMilliseconds?: number;
 },) => Promise<PackageTestRun>;
 
 /**
@@ -226,6 +231,10 @@ type ShardTools = {
    Where the step's lines go.
    */
   readonly print: (line: string,) => void;
+  /**
+   What a crate needs before its targets, by folder.
+   */
+  readonly prerequisites: Readonly<Record<string, RustLintPrerequisite>>;
 };
 
 /**
@@ -290,9 +299,14 @@ async function outcomeOf({
     };
   }
   /**
-   The tasks to run, the quick format check first.
+   What the crate needs before its own targets.
+   */
+  const needed = tools.prerequisites[folder];
+  /**
+   The tasks to run: what the crate needs first, then the quick format check, then Clippy.
    */
   const tasks = [
+    ...(needed?.tasks ?? []),
     ...(targets.formatTask === '' ? [] : [targets.formatTask,]),
     ...targets.clippyTasks,
   ];
@@ -305,6 +319,7 @@ async function outcomeOf({
     const run = await tools.runTask({
       task,
       cwd: tools.cwd,
+      ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
     },);
     /**
      Why the task is red, or nothing.
@@ -344,14 +359,17 @@ async function outcomeOf({
 async function runPantsTask({
   task,
   cwd,
+  limitMilliseconds,
 }: {
   readonly task: string;
   readonly cwd: string;
+  readonly limitMilliseconds?: number;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task, },),
     cwd,
+    ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
   },);
 }
 
@@ -372,6 +390,8 @@ async function runPantsTask({
 
  @param runTask - runs one task through Pants
 
+ @param prerequisites - what a crate needs before its targets
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -391,6 +411,7 @@ export async function lintCrates({
   buildTextOf = crateBuildText,
   fetch = fetchCrate,
   runTask = runPantsTask,
+  prerequisites = RUST_LINT_PREREQUISITES,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -401,6 +422,7 @@ export async function lintCrates({
   readonly buildTextOf?: CrateBuildReader;
   readonly fetch?: CrateFetcher;
   readonly runTask?: CrateTaskRunner;
+  readonly prerequisites?: Readonly<Record<string, RustLintPrerequisite>>;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly CrateLintOutcome[]> {
@@ -412,6 +434,7 @@ export async function lintCrates({
     buildTextOf,
     fetch,
     runTask,
+    prerequisites,
     print,
   };
   /**

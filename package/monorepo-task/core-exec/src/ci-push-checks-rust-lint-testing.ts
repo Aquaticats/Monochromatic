@@ -33,6 +33,10 @@ export {
   problemOfRun,
 } from './ci-push-checks-rust-lint-job-findings.ts';
 export {
+  RUST_LINT_PREREQUISITES,
+  type RustLintPrerequisite,
+} from './ci-push-checks-rust-lint-job-prerequisites.data.ts';
+export {
   lintCrates,
   summaryLinesOfLint,
   type CrateLintOutcome,

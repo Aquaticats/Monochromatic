@@ -36,6 +36,7 @@ import {
   rustLintShardCountOf,
   rustLintShardFoldersOf,
   summaryLinesOfLint,
+  type RustLintPrerequisite,
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import { ANDROID_APP_TASKS, } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
@@ -281,6 +282,8 @@ const CAPTURED_CLIPPY_FAILURE = [
 
  @param deadline - the moment after which no crate starts
 
+ @param prerequisites - what crates need before their targets
+
  @returns the outcomes, the tasks run in order and the error lines
 
  @example
@@ -294,17 +297,23 @@ async function standInRun({
   answers = new Map(),
   fetchStatus = 0,
   deadline = Number.POSITIVE_INFINITY,
+  prerequisites = {},
 }: {
   readonly folders: readonly string[];
   readonly buildTexts: ReadonlyMap<string, string>;
   readonly answers?: ReadonlyMap<string, { readonly status: number; readonly output: string; }>;
   readonly fetchStatus?: number;
   readonly deadline?: number;
+  readonly prerequisites?: Readonly<Record<string, RustLintPrerequisite>>;
 },) {
   /**
    The tasks run, in order.
    */
   const tasks: string[] = [];
+  /**
+   The limit each task was given.
+   */
+  const limits: number[] = [];
   /**
    The error lines printed.
    */
@@ -325,8 +334,16 @@ async function standInRun({
     fetch: async function fetch(): Promise<number> {
       return fetchStatus;
     },
-    runTask: async function runTask({ task, }: { readonly task: string; },) {
+    prerequisites,
+    runTask: async function runTask({
+      task,
+      limitMilliseconds,
+    }: {
+      readonly task: string;
+      readonly limitMilliseconds?: number;
+    },) {
       tasks.push(task,);
+      if (limitMilliseconds !== undefined) limits.push(limitMilliseconds,);
       return answers.get(task,) ?? {
         status: 0,
         output: '',
@@ -340,6 +357,7 @@ async function standInRun({
   return {
     outcomes,
     tasks,
+    limits,
     errors,
   };
 }
@@ -641,6 +659,37 @@ await describe({
             ],);
             expect(outcomes[0]?.verdict,).toBe('passed',);
             expect(errors,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'runs what a crate needs before its targets, each task under the crate\'s own limit',
+          fn: async () => {
+            const {
+              tasks,
+              limits,
+            } = await standInRun({
+              folders: [LIBRARY,],
+              buildTexts: new Map([[
+                LIBRARY,
+                FORMATTED_CRATE,
+              ],],),
+              prerequisites: {
+                [LIBRARY]: {
+                  tasks: ['//package/a/image:image',],
+                  limitMilliseconds: 2,
+                },
+              },
+            },);
+            expect(tasks,).toStrictEqual([
+              '//package/a/image:image',
+              '//package/a/core:format:rust:check',
+              '//package/a/core:lint:clippy',
+            ],);
+            expect(limits,).toStrictEqual([
+              2,
+              2,
+              2,
+            ],);
           },
         },),
         it({
