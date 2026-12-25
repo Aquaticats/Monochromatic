@@ -207,13 +207,13 @@ export function runPluginRulesThroughOxlint({
     /**
      Tester whose run method is called through its own binding.
      
-     Calling `new RuleTester().run(...)` directly in a function body makes
-     Oxlint's type-aware pass spin; workaround and evidence are in
+     The lint of a function that calls `new RuleTester().run(...)` directly
+     never ends with this repository's configuration; what is known is in
      `doc/troubleshooting/linting-a-function-that-calls-rule-tester-run-never-ends.md`.
      */
     const tester = new RuleTester();
     /**
-     Run method extracted from the tester so the type-aware pass sees no direct call.
+     Run method extracted from the tester, so that the function holds no direct call.
      */
     const run = tester.run;
     run.call(
