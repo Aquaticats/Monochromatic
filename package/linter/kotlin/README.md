@@ -60,11 +60,13 @@ in its metrics,
 its built-in rules and its `@Suppress` filter:
 [what overflows and at what depth](../../../doc/troubleshooting/detekt-stack-overflow-on-deeply-nested-source.md).
 
-## Tests
+### Tests on large and deeply nested sources
 
-`pants --no-pantsd export-codegen //package/linter/kotlin:test` runs the rule on small sources,
+The package's `test` task runs the rule on small sources,
 on very long and very deeply nested ones,
-and through detekt's command line with the built jar as a plugin.
+and through detekt's command line with the built jar as a plugin,
+there also on sources that break off inside a comment,
+a string or a class.
 The timing tests compare one round's runs at half and full size,
 never a number of milliseconds.
 

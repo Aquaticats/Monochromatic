@@ -149,6 +149,45 @@ class RequireKDocThroughDetektCommandLineTest {
     }
 
     /**
+     * Sources that end inside a comment or a quoted string, or before a closing brace, still get a
+     * finding for every declaration the compiler could read, and the run ends as one with findings.
+     */
+    @Test
+    fun reportsTheDeclarationsOfSourcesThatBreakOff(@TempDir folder: File) {
+        writeSource(folder, "fun a() = 1\nfun b() = 2\n/* never closed\nfun c() = 3\n")
+        /** The folder `writeSource` made, which takes two more broken files. */
+        val sources = File(folder, "src")
+        // A class that never closes: the class and its function are read.
+        File(sources, "Brace.kt").writeText("class Brace {\n    fun f() = 1\n")
+        // A string that never closes: the line breaks it off, and the lines after it are read.
+        File(sources, "Quote.kt").writeText("fun a() = 1\nval s = \"never closed\nfun b() = 2\n")
+
+        // The arguments `detektCheck` uses.
+        val run: Run = detekt(folder, listOf("--config", required("detekt.config"), "--build-upon-default-config"))
+
+        assertEquals(ISSUES_FOUND, run.exitStatus, run.output)
+        // What:     Each string is the end of one expected finding: a list of them, and `filterNot`
+        //           keeps those the output does not contain.
+        // Why:      Which declarations were reported, by file, is the meaning; `c` is inside the comment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const missing = expected.filter((finding) => !run.output.includes(finding));
+        // ```
+        val expected: List<String> = listOf(
+            "Large.kt:1:5 Missing KDoc on function 'a'.",
+            "Large.kt:2:5 Missing KDoc on function 'b'.",
+            "Brace.kt:1:7 Missing KDoc on class 'Brace'.",
+            "Brace.kt:2:9 Missing KDoc on function 'f'.",
+            "Quote.kt:1:5 Missing KDoc on function 'a'.",
+            "Quote.kt:2:5 Missing KDoc on property 's'.",
+            "Quote.kt:3:5 Missing KDoc on function 'b'.",
+        )
+        assertEquals(emptyList<String>(), expected.filterNot { run.output.contains(it) }, run.output)
+        assertEquals(expected.size, findingsIn(run), run.output)
+    }
+
+    /**
      * Functions nested far deeper than a call stack allows are all reported.
      *
      * detekt's own metrics and built-in rules walk the tree by calling themselves and overflow on
