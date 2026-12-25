@@ -22,7 +22,13 @@ try {
     },);
 }
 catch (error: unknown) {
-  process.stdout.write(`\nfailure kind: ${kindOfAwsRunCommitFailure(error,)} recoverable: ${
-    String(isRecoverableAwsRunCommitFailure(error,),)
-  }\n`,);
+  /**
+   Kind of the refusal and whether another offer would be tried.
+   */
+  const kind = kindOfAwsRunCommitFailure(error,);
+  /**
+   Whether the refusal is recoverable.
+   */
+  const recoverable = String(isRecoverableAwsRunCommitFailure(error,),);
+  process.stdout.write(`\nfailure kind: ${kind} recoverable: ${recoverable}\n`,);
 }

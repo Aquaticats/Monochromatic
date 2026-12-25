@@ -51,14 +51,18 @@ export type StreamedConnection = {
 
  @example
  ```ts
- forwardMaskedLines(Buffer.from('a\\nb',), '', process.stdout); // 'b'
+ forwardMaskedLines({ chunk: Buffer.from('a\\nb',), rest: '', sink: process.stdout }); // 'b'
  ```
  */
-function forwardMaskedLines(
-  chunk: Buffer,
-  rest: string,
-  sink: { write: (text: string,) => unknown; },
-): string {
+function forwardMaskedLines({
+  chunk,
+  rest,
+  sink,
+}: {
+  readonly chunk: Buffer;
+  readonly rest: string;
+  readonly sink: { write: (text: string,) => unknown; };
+},): string {
   /**
    Lines and the partial tail of this chunk.
    */
@@ -157,22 +161,22 @@ export async function runConnectedStreaming({
     ?.on(
     'data',
     function streamedOut(chunk: Buffer,): void {
-      resting.stdout = forwardMaskedLines(
+      resting.stdout = forwardMaskedLines({
         chunk,
-        resting.stdout,
-        process.stdout,
-      );
+        rest: resting.stdout,
+        sink: process.stdout,
+      },);
     },
     );
   child.stderr
     ?.on(
     'data',
     function streamedErr(chunk: Buffer,): void {
-      resting.stderr = forwardMaskedLines(
+      resting.stderr = forwardMaskedLines({
         chunk,
-        resting.stderr,
-        process.stderr,
-      );
+        rest: resting.stderr,
+        sink: process.stderr,
+      },);
     },
     );
   /**

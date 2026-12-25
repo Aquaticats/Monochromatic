@@ -348,9 +348,13 @@ async function prepareWorktree(sandbox: Sandbox,): Promise<{
     ],
     { env: gitEnv, },
   );
+  /**
+   Text the rev-parse command printed.
+   */
+  const commitText = commitAnswer.stdout;
   return {
     bare,
-    commit: commitAnswer.stdout.trim(),
+    commit: commitText.trim(),
     work,
   };
 }

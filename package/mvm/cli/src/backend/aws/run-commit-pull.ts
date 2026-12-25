@@ -110,8 +110,14 @@ async function awsOutputOf({
  ```
  */
 type FirstPullWay =
-  | { readonly bytes: Buffer; readonly why?: undefined; }
-  | { readonly bytes?: undefined; readonly why: string; };
+  | {
+    readonly bytes: Buffer;
+    readonly why?: undefined;
+  }
+  | {
+    readonly bytes?: undefined;
+    readonly why: string;
+  };
 
 /**
  Copies the file as root into a folder the login account may read, fetches it
@@ -155,6 +161,9 @@ async function copyByRootThenFetch({
     },)).trim();
     if (!folder.startsWith('/',))
       return { why: `the machine named no folder holding the copy, it printed '${folder}'`, };
+    /**
+     Removes the copy when this pull ends.
+     */
     await using _copy = {
       async [Symbol.asyncDispose](): Promise<void> {
         try {
