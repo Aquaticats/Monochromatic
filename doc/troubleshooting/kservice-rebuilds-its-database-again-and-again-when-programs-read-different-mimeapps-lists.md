@@ -580,16 +580,57 @@ and `master` differed from it under `src/` in `vfolder_menu.cpp` only.
 ### The known fix against these runs
 
 The one source hunk of merge request 259,
-applied to `v6.33.0` in a throwaway clone,
-built,
-and loaded into the first script with `LD_LIBRARY_PATH`:
-every arm with two folders or two desktop names printed `rebuilt rebuilt reused reused`,
-also the arm without any list,
-which now keeps two databases.
-The arm with one settings folder printed `rebuilt reused reused reused`.
-The loop script was not run against it,
+applied to `v6.33.0` in a throwaway clone:
+
+```diff
+diff --git a/src/sycoca/ksycoca.cpp b/src/sycoca/ksycoca.cpp
+--- a/src/sycoca/ksycoca.cpp
++++ b/src/sycoca/ksycoca.cpp
+@@ -697,7 +697,15 @@ QString KSycoca::absoluteFilePath()
+ 
+     const QByteArray ksycoca_env = qgetenv("KDESYCOCA");
+     if (ksycoca_env.isEmpty()) {
+-        const QByteArray pathHash = QCryptographicHash::hash(paths.join(QLatin1Char(':')).toUtf8(), QCryptographicHash::Sha1);
++        // The database content also depends on XDG_CONFIG_DIRS and XDG_CURRENT_DESKTOP
++        // (which mimeapps.list files are read) and on XDG_MENU_PREFIX (which menu
++        // files are read). Clients that disagree on any of these must not share one
++        // database: each would keep rebuilding it for the other, or be served the
++        // other's defaults.
++        const QStringList configPaths = QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation);
++        const QString key = paths.join(QLatin1Char(':')) + QLatin1Char('\n') + configPaths.join(QLatin1Char(':')) + QLatin1Char('\n')
++            + QString::fromLocal8Bit(qgetenv("XDG_CURRENT_DESKTOP")) + QLatin1Char('\n') + QString::fromLocal8Bit(qgetenv("XDG_MENU_PREFIX"));
++        const QByteArray pathHash = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha1);
+         suffix += QLatin1Char('_') + QString::fromLatin1(pathHash.toBase64());
+         suffix.replace(QLatin1Char('/'), QLatin1Char('_'));
+ #ifdef Q_OS_WIN
+```
+
+Built with `extra-cmake-modules` 6.33.0 installed into a scratch prefix:
+
+```bash
+# build-the-patched-library.sh
+cmake -S kservice -B build -G Ninja -DCMAKE_PREFIX_PATH="$prefix_of_extra_cmake_modules" -DBUILD_TESTING=OFF
+ninja -C build KF6Service
+```
+
+The first script was then run with `LD_LIBRARY_PATH="$PWD/build/bin"` added to the words of its `env` line:
+
+```text
+# output of runs-that-share-a-cache-folder.sh with the patched library
+one settings folder:                       rebuilt reused reused reused
+a mimeapps.list in one of two folders:     rebuilt rebuilt reused reused
+equal mimeapps.list files in two folders:  rebuilt rebuilt reused reused
+two folders without any mimeapps.list:     rebuilt rebuilt reused reused
+one folder, two desktop names:             rebuilt rebuilt reused reused
+workaround, a cache folder each:           rebuilt rebuilt reused reused
+workaround, KDESYCOCA for one side:        rebuilt rebuilt reused reused
+```
+
+Each side now keeps a database of its own,
+also the two folders without any list.
+The second script was not run against it,
 since `kwin_wayland` carries a file capability and ignores `LD_LIBRARY_PATH`.
-Its autotests were not run here.
+The change's autotests were not run here.
 
 ### The filing constraints
 
