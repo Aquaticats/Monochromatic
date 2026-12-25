@@ -358,6 +358,10 @@ export const PANTS_FIXTURE_TARGETS: readonly {
     command: 'node steps/write-sandbox-deps.ts',
   },
   {
+    address: '//package/gradle/write-library-checksums:write.moved',
+    command: 'node -e 0',
+  },
+  {
     address: 'package/a/broken-crate:lint.clippy',
     command: 'node ../../../steps/clippy.ts E0433',
     workdir: 'package/a/broken-crate',

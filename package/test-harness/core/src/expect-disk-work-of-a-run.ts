@@ -19,8 +19,16 @@ import {
   type WorkAllowed,
 } from '@monochromatic-dev/test-harness-core-expect/ts/disk-work.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { stat, } from 'node:fs/promises';
-import { isAbsolute, } from 'node:path';
+import {
+  readFile,
+  realpath,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  isAbsolute,
+  join,
+} from 'node:path';
 
 import {
   type CountedRun,
@@ -97,6 +105,90 @@ export async function readingEachFileOnce(path: string,): Promise<WorkAllowed> {
     loggerForDiskWork.debug(`nothing is at ${path}, so nothing is allowed for it: ${error.message}`,);
     return {};
   }
+}
+
+/**
+ Permission bits of the script that does nothing: its owner alone runs it.
+ */
+const RUNNABLE_BY_ITS_OWNER = 0o700;
+
+/**
+ What starting a script by its first line may do to the script's own file, from a control:
+ a script that does nothing, started by the same first line, shows how often this system opens and reads a script
+ to start it, and how many bytes beside one whole read.
+ The `env` of uutils, which Ubuntu 26.04 has, opens a script and reads its first bytes before the program it names does.
+
+ @param script - script the counted run starts
+
+ @param folder - folder the script that does nothing is written in, which the counted run does not touch
+
+ @param env - environment both are started with
+
+ @returns the most the run may do to the script
+
+ @example
+ ```ts
+ const toStart = await allowedToStartAScript({ script: bundle, folder: work, env, });
+ ```
+ */
+export async function allowedToStartAScript(
+  {
+    script,
+    folder,
+    env,
+  }: {
+    readonly script: string;
+    readonly folder: string;
+    readonly env: Readonly<NodeJS.ProcessEnv>;
+  },
+): Promise<WorkAllowed> {
+  /**
+   The script that does nothing.
+   */
+  const doingNothing = join(
+    folder,
+    'doing-nothing.mjs',
+  );
+  /**
+   The line that says how the script is started.
+   */
+  const [firstLine = '',] = (await readFile(
+    script,
+    'utf8',
+  ))
+    .split(
+    '\n',
+    1,
+    );
+  await writeFile(
+    doingNothing,
+    `${firstLine}\n`,
+    { mode: RUNNABLE_BY_ITS_OWNER, },
+  );
+  /**
+   What starting it and nothing more did to it.
+   */
+  const taken = (await countDiskWork({
+    command: doingNothing,
+    env,
+    cwd: folder,
+    folders: [folder,],
+  },))
+    .paths
+    .get(await realpath(doingNothing,),);
+  /**
+   Bytes that starting took of it beside the one whole read.
+   */
+  const bytesToStart = (taken?.bytesRead ?? 0) - (await stat(doingNothing,))
+    .size;
+  return {
+    opens: taken?.opens ?? 0,
+    reads: taken?.reads ?? 0,
+    bytesRead: (await stat(script,))
+      .size
+      + bytesToStart,
+    stats: Number.POSITIVE_INFINITY,
+  };
 }
 
 /**

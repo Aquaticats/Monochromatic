@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The round button at the deck's usual place on Android, 2026-12-25
+
+- **Asked:**
+  to put the round button and the opened deck where the deck always stands,
+  and later the messages into the right half of a window with two halves.
+- **Time:**
+  five hours and five minutes in several parts,
+  much of it waiting for the emulator and for rented machines.
+- **Done:**
+  made the opened deck the one deck of the tall window,
+  proved it pixel by pixel,
+  followed the system's three motion scales,
+  and showed 25 rules failing without their line.
+- **Report against diff:**
+  held.
+  It said itself that the change did not make the code clearly smaller.
+- **Found by the session:**
+  two comments that no longer said what stood under them,
+  mended by the session.
+- **Rounds:**
+  several,
+  each after an answer of the owner.
+
 ### A part of the queue for other apps, and Next in shuffle, 2026-12-25
 
 - **Asked:**
@@ -7419,5 +7442,171 @@ which did the same for the container tests.
 - **Report against diff:**
   the diff bore it out,
   and no library crate of the repository has a tag at GitHub.
+- **Rounds:**
+  one.
+
+### A note before heavy work on a loaded computer, 2026-12-25
+
+- **Asked:**
+  a shell call that starts heavy work while the computer is loaded runs as asked,
+  and gets a note that says what is loaded and gives the command for a rented machine;
+  for Claude Code and for Pi.
+- **Time:**
+  104 minutes,
+  a restart of the harness included;
+  692,528 tokens.
+- **Done:**
+  everything that was asked,
+  each guard shown red once.
+- **Report against diff:**
+  the session read the core of it,
+  not each list of heavy commands,
+  and what it read bore the report out.
+- **What to watch:**
+  it raised a speed bound of the extension from 10 to 18,
+  with its measurements and as the first thing in its report.
+  It built on another branch that had not landed,
+  and said so.
+  It did not see the note inside Claude Code itself.
+- **Rounds:**
+  one.
+
+### What Amazon rents and at what price, 2026-12-25
+
+- **Asked:**
+  `mvm --backend aws sizes` lists what the account may rent in every region,
+  cheapest first;
+  in a second round,
+  in a fraction of the first one's eight minutes and with no region left out.
+- **Time:**
+  104 minutes for both rounds,
+  a restart of the harness included;
+  766,157 tokens.
+- **Done:**
+  everything that was asked:
+  46 seconds for all 17 regions on the real account.
+- **Report against diff:**
+  the session had run the first round itself on the real account;
+  of the second it read the report and has yet to read the source.
+- **What to watch:**
+  its own speed-up made Amazon refuse most calls,
+  which it found in a real run and repaired.
+  It had removed 20 guards one after another on this computer before word of the overload came,
+  and listed that itself.
+- **Rounds:**
+  two;
+  the second because the first run on the real account was slow and lost two regions.
+
+### Pi's settled-agent notice off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that a Pi agent is idle goes through the notification package.
+- **Time:**
+  108 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Disagreement with the brief:**
+  "a slow desktop never reaches Pi" cannot hold whole,
+  because the notice is posted from inside Pi:
+  a quit waits up to four seconds for one that is under way,
+  else it is lost.
+  The session agrees.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### `mvm` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that local,
+  Beam and Google Cloud are all full goes through the notification package.
+- **Time:**
+  109 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Found by the writer:**
+  the brief said that the record of a refused machine still says whether the owner was told,
+  and it had never said so;
+  now it does.
+- **What the session changed after it:**
+  the writer had made the library's build a step of the task that starts `mvm`,
+  and the session took that step out,
+  as with the subagent driver.
+  Three of the eight writers in TypeScript wired the build that way,
+  so the next brief of this kind should say where the library may not be built.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### One sweep of the lock records at a time, 2026-12-25
+
+- **Asked:**
+  show whether several services sweep the lock records at once,
+  and let one do it.
+- **Time:**
+  109 minutes,
+  a restart of the harness and a long wait for its worktree included;
+  473,576 tokens.
+- **Done:**
+  the repair,
+  with the two controls committed red first.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  its first sentence says what it did not show:
+  that the sweep made the reads the issue names.
+  It then named the threads that did read,
+  which is now looked into on its own.
+- **Rounds:**
+  one.
+
+### A late helper keeps a worktree add on the quick way, 2026-12-25
+
+- **Asked:**
+  a helper process that answers late is waited for,
+  instead of the add going over to Git's own slow checkout.
+- **Time:**
+  117 minutes,
+  a restart of the harness included;
+  695,658 tokens.
+- **Done:**
+  the deadline of 100 milliseconds is gone,
+  a line says every 15 seconds what is waited for,
+  and a second place that left the quick way was found and closed.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it listed every other deadline between the add and its helpers and what each does today,
+  which nobody had asked for and which is useful.
+  Nothing ran on a real ZFS add,
+  which it says twice.
+- **Rounds:**
+  one.
+
+### A file only root may read comes back from Google, 2026-12-25
+
+- **Asked:**
+  find why `run-commit --pull` said that a file which was there is not,
+  and bring it back.
+- **Time:**
+  120 minutes,
+  a restart of the harness included;
+  471,431 tokens.
+- **Done:**
+  everything that was asked,
+  shown on real machines with equal hashes for small and large files.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it corrected two statements of the issue it was given,
+  with what it had looked at.
+  Two of its attempts on a kept template ended at a disk limit,
+  and it says that this case is not shown.
 - **Rounds:**
   one.

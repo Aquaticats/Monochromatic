@@ -197,7 +197,7 @@ async fn the_real_value_arrives_in_both_versions() {
         )
         .await;
         assert_eq!(status, StatusCode::OK);
-        assert_eq!(text, format!("/x?key=real%2Dvalue HTTP/2.0 Bearer {REAL}"));
+        assert_eq!(text, format!("/x?key=real-value HTTP/2.0 Bearer {REAL}"));
     }
 }
 

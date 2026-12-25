@@ -10,7 +10,7 @@
  @module
  */
 
-import { execFileSync, spawn as startProcess, } from 'node:child_process';
+import { execFileSync, spawn as startProcess, spawnSync, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   existsSync,
@@ -1093,6 +1093,41 @@ await describe({
             }
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('needs a command line after --',);
+          },
+        },),
+        it({
+          name: 'goes on after a failing step of the command line and answers with the status of its last one',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Checkout and bare remote the script fetches from.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             Status the last step of the line ends with.
+             */
+            const lastStatus = 3;
+            /**
+             The script as a machine runs it, with its checkout inside the sandbox.
+             */
+            const script = runCommitScriptOf({
+              repositoryDir: join(sandbox.home, 'machine', 'repository',),
+              source: {
+                commit: fixture.commit,
+                remoteUrl: fixture.bare,
+              },
+              words: [`false; echo "went on with ${ '$' }{a_name_nobody_set}"; exit ${String(lastStatus,)}`,],
+            },);
+            const ran = spawnSync(
+              'sh',
+              ['-c', script,],
+              {
+                encoding: 'utf8',
+                env: gitEnvOf(sandbox,),
+              },
+            );
+            expect(ran.stdout,).toBe('went on with \n',);
+            expect(ran.status,).toBe(lastStatus,);
           },
         },),
         it({
