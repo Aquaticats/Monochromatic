@@ -13,19 +13,35 @@ the rule's settings give a severity and a library path per file pattern and no a
 (`package/linter/monochromatic-lint/src/rust_rule_settings.rs`),
 and lowering the severity would also let a replaceable closure in (`AGENTS.md` LN7).
 
-This crate carries four suppressions.
+This crate carries six `expect(avoidable_closure, ...)` attributes:
+one for each section below,
+except `service_keystore_jni.rs`,
+which has one on its answer call and one on its seal call.
 Every other closure that the rule found was replaced by a named function passed by path
 (`PlayerError::no_audio_track`,
 `OsStr::to_str`,
 `CodecParameters::audio`,
 `decode_failed`,
-`install_subscriber`),
-a loop (`track_by_id`),
+`install_subscriber`,
+`text_of_path`,
+`shared_turns`,
+`missing_folder_key`,
+`provider_thread_stopped`,
+`thread_start_failed`,
+`no_sign`,
+`list_on_provider`),
+a loop (`track_by_id`,
+the walks over lists in `music_folder_library_requests.rs` and `music_folder_library_worker_views.rs`),
 a `match`,
-or a value that implements `JniBody` (`ReadJavaString`,
+a value that implements `JniBody` (`ReadJavaString`,
 `ArrayLength`,
 `CopyArrayRegion`,
-`PeakReplyBody`).
+`PeakReplyBody`),
+a value that implements `StoreCall` for the JNI store calls,
+or another named value (`OpensFolders` for the two folders,
+`OpenedPathOf` for a track's opened path,
+`GiveUp` for a waiting claim,
+and `ProviderJob` for a job on the provider thread).
 
 ## `EnvUnowned::with_env` in `jni_call.rs`
 
@@ -54,6 +70,21 @@ A control run that removed the attribute made the rule report this closure
 (`jni_call.rs`,
 the `let outcome = env.with_env(...)` statement),
 so the suppression is needed and used.
+
+## `JavaVM::attach_current_thread` in `music_folder_cache_jni_store.rs`
+
+`JniKotlinStore::with_env` enters the JVM for every Kotlin store call on its provider thread.
+The callable it hands to `JavaVM::attach_current_thread` carries the `StoreCall` value that the method was given.
+The signature has the same unconstrained callable as the section below,
+so the lint's exemption for a closure the callee keeps does not apply.
+A named function cannot carry the value,
+and no loop or `match` produces the lent `Env`.
+The attribute is on the `let outcome = self.vm.attach_current_thread(...)` statement.
+The store calls themselves now pass `StoreCall` values (`TakeCaughtFailure`,
+`TextOf`,
+`ListCall`,
+and the call types in `music_folder_cache_jni_file_calls.rs` and `music_folder_cache_jni_note_calls.rs`),
+so this one closure stands for all of them.
 
 ## `JavaVM::attach_current_thread` in `service_view_jni.rs`
 
