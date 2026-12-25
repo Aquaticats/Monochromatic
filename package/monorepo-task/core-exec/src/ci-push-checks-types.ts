@@ -321,7 +321,7 @@ export type CheckDecision = {
    */
   readonly fail: boolean;
   /**
-   The state token the quick job's carry record step writes for this check on a push to main, or an empty string when
+   The state token the plan job's carry record step writes for this check on a push to main, or an empty string when
    it writes none.
 
    A pass observed at this head carries `passed=<head>`; a check that runs, or one another system defers, carries its

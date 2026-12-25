@@ -71,6 +71,10 @@ const OLDER = 'b'.repeat(40,);
  The base commit a pull request is compared against.
  */
 const BASE = 'c'.repeat(40,);
+/**
+ The epoch second a carried pass in the fixtures names, as `passedAt` writes it.
+ */
+const CARRIED_PASSED_AT = 1_797_463_945;
 
 //endregion Fixtures: one small graph and one commit identifier
 
@@ -632,7 +636,7 @@ await describe({
           },
         },),
         it({
-          name: 'reads a record from the record step of a check the run did not need, which the quick job writes',
+          name: 'reads a record from the record step of a check the run did not need, which the plan job writes',
           fn: async () => {
             expect([...recordsInJobsOf({
               jobs: [
@@ -643,6 +647,34 @@ await describe({
               ],
               checks: [checkOfCatalogue('pnpr-config-drift',), checkOfCatalogue('lint',),],
             },),],).toStrictEqual(['lint', 'pnpr-config-drift',],);
+          },
+        },),
+        it({
+          name: 'reads a record whichever job holds its step, the plan job, the quick job, or the old quick job of an older run',
+          fn: async () => {
+            const lintMarker = checkOfCatalogue('lint',).marker;
+            // The split workflow: the carry step stands in the plan job and the actual pass in the quick job.
+            expect([...recordsInJobsOf({
+              jobs: [
+                [{ name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },],
+                [{ name: `record lint ${lintMarker}`, succeeded: true, },],
+              ],
+              checks: [checkOfCatalogue('lint',),],
+            },),],).toStrictEqual(['lint',],);
+            // An older run: the carry and the actual pass both stand in the same old quick job.
+            expect(recordEntriesInJobsOf({
+              jobs: [[
+                { name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },
+                { name: `record lint ${lintMarker}`, succeeded: true, },
+              ],],
+              checks: [checkOfCatalogue('lint',),],
+            },).get('lint',),).toStrictEqual({},);
+            expect(recordEntriesInJobsOf({
+              jobs: [[
+                { name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },
+              ],],
+              checks: [checkOfCatalogue('lint',),],
+            },).get('lint',),).toStrictEqual({ passed: OLDER, passedAt: CARRIED_PASSED_AT, },);
           },
         },),
       ],

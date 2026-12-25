@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core",
   "description": "Test harness with Jest-style expect over chai, sinon sandbox with dispose, and concurrent describe/it runner.",
   "type": "module",
-  "version": "0.0.97",
+  "version": "0.0.98",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -27,6 +27,10 @@
     "./time-a-program-run": {
       "types": "./dist/final/node/time-a-program-run.d.mts",
       "default": "./dist/final/node/time-a-program-run.mjs"
+    },
+    "./time-against-control-of-a-built-page": {
+      "types": "./dist/final/node/time-against-control-of-a-built-page.d.mts",
+      "default": "./dist/final/node/time-against-control-of-a-built-page.mjs"
     },
     "./count-disk-work-of-a-run": {
       "types": "./dist/final/node/count-disk-work-of-a-run.d.mts",
@@ -111,6 +115,10 @@
       "./time-a-program-run": {
         "types": "./dist/final/node/time-a-program-run.d.mts",
         "default": "./dist/final/node/time-a-program-run.mjs"
+      },
+      "./time-against-control-of-a-built-page": {
+        "types": "./dist/final/node/time-against-control-of-a-built-page.d.mts",
+        "default": "./dist/final/node/time-against-control-of-a-built-page.mjs"
       },
       "./count-disk-work-of-a-run": {
         "types": "./dist/final/node/count-disk-work-of-a-run.d.mts",

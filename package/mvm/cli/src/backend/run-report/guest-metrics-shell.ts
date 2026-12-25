@@ -64,7 +64,9 @@ export function metricsShellPreamble({
     `mvm_metrics_file=${metricsPath}`,
     `mvm_metrics_mark_file=${markPath}`,
     `mvm_metrics_checkout_file=${checkoutMarkPath}`,
-    `mvm_metrics_peak_file="\${mvm_metrics_file}.peak"`,
+    `mvm_metrics_peak_file="\${mvm_metrics_mark_file}.peak"`,
+    `mvm_metrics_state_file="\${mvm_metrics_mark_file}.state"`,
+    `mvm_metrics_publish_file="\${mvm_metrics_mark_file}.publish"`,
     `mvm_metrics_proc="\${MVM_RUN_METRICS_PROC:-/proc}"`,
     `mvm_metrics_cgroup_root="\${MVM_RUN_METRICS_CGROUP:-/sys/fs/cgroup}"`,
     'mvm_metrics_cgroup_dir=""',
@@ -327,8 +329,9 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     String.raw`    printf 'memory_kill_count_start=%s\n' "$mvm_metrics_oom_at_start"`,
     String.raw`    printf 'memory_kill_count_end=%s\n' "$mvm_metrics_oom_at_end"`,
     '  fi',
-    '} 2>/dev/null > "$mvm_metrics_file" || true',
-    `rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" "\${mvm_metrics_file}.state" 2>/dev/null || true`,
+    '} 2>/dev/null > "$mvm_metrics_publish_file" || true',
+    'mv --force -- "$mvm_metrics_publish_file" "$mvm_metrics_file" 2>/dev/null || true',
+    `rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" "$mvm_metrics_state_file" "$mvm_metrics_publish_file" 2>/dev/null || true`,
   ];
 }
 

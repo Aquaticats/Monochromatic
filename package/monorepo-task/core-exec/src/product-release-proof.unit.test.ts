@@ -1615,12 +1615,12 @@ await describe({
           fn: async () => {
             await using scene = await sceneOf({
               ...RELEASED_FILES,
-              ...crate({ folder: 'package/music-player/desktop-app', paths: ['../../windows-firewall/rule-core-rust',], },),
-              ...crate({ folder: 'package/windows-firewall/rule-core-rust', paths: [], },),
+              ...crate({ folder: 'package/music-player/desktop-app', paths: ['../../windows-firewall/windows-access-rust',], },),
+              ...crate({ folder: 'package/windows-firewall/windows-access-rust', paths: [], },),
             },);
             const proof = await prove({ ...scene.request, looks: [{},], },);
             expect(proof.status,).toBe(1,);
-            expect(proof.said,).toContain('package/windows-firewall/rule-core-rust, whose tests the Rust tests check leaves to another check',);
+            expect(proof.said,).toContain('package/windows-firewall/windows-access-rust, whose tests the Rust tests check leaves to another check',);
           },
         },),
       ],

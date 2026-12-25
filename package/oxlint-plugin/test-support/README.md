@@ -35,6 +35,11 @@ It is private because the helpers support this monorepo's tests rather than a pu
   exported so its tests can hand it the failure values a real process never rejects with.
 - `OxlintProcessOutput`:
   what `outputFromSpawnError` returns.
+- `runPluginRulesThroughOxlint`:
+  runs every rule of a plugin over one source through Oxlint's own `RuleTester`,
+  counting reports without recording diagnostics.
+- `RuleOptionsByRule`:
+  the per-rule option shape that helper accepts.
 
 ## `runOxlintFixture`
 
@@ -139,6 +144,26 @@ When oxlint does not finish within `timeoutMs`,
 the run kills its process and throws an `Error` naming the target,
 the config and the limit,
 with the cancellation failure as `cause`.
+
+## Timing a rule through Oxlint
+
+Growth tests time Oxlint's own parser and token lookups with the shipped plugin
+artifact.
+`runPluginRulesThroughOxlint` runs each rule of the plugin inside its own
+`RuleTester` parse on this thread and returns the total diagnostics reported.
+Parsing grows in proportion to the source,
+so a shape exposes a superlinear rule
+only at sizes where that rule's work stands out.
+
+```ts
+// timing.unit.test.ts
+const reports = runPluginRulesThroughOxlint({
+  code: sourceText,
+  filename,
+  plugin,
+  optionsByRule: { 'rule-name': ['always',], },
+},);
+```
 
 ## Probe plugins
 

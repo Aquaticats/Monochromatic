@@ -333,6 +333,21 @@ export function processesUnder({
    */
   const taken = new Set([rootPid,],);
   /**
+   The processes of each parent, grouped once so every process is visited without searching the whole table.
+   */
+  const childrenOf = new Map<number, ProcessUnderARun[]>();
+  for (const entry of table) {
+    /**
+     The children already grouped under this parent.
+     */
+    const children = childrenOf.get(entry.parentPid,);
+    if (children === undefined) childrenOf.set(
+      entry.parentPid,
+      [entry,],
+    );
+    else children.push(entry,);
+  }
+  /**
    The processes whose children are still to be looked for. A work stack, so a deep tree costs no stack frames of its own.
    */
   const parents = [rootPid,];
@@ -341,9 +356,8 @@ export function processesUnder({
      The process whose children are looked for next.
      */
     const parent = parents.pop();
-    for (const candidate of table.filter(function isChildOf(entry,) {
-      return entry.parentPid === parent;
-    },)) {
+    if (parent === undefined) break;
+    for (const candidate of childrenOf.get(parent,) ?? []) {
       if (taken.has(candidate.pid,)) {
         continue;
       }

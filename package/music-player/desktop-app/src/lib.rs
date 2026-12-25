@@ -67,6 +67,33 @@ pub use monochromatic_desktop_notification::joining_no_longer_than;
 pub mod licenses;
 
 /// What:
+///      `mod app_name;` holds the name a person reads (`src/app_name.rs`),
+///      kept private and offered through `identity`.
+/// Why:
+///       `build.rs` reads the same file for the Windows version resource,
+///       so the name has one home beside the identity strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as appName from "./app_name";
+/// ```
+mod app_name;
+
+/// What:
+///      `#[cfg(windows)] pub mod windows_setup_mutex;` holds the named mutex setup and removal check
+///      (`src/windows_setup_mutex.rs`).
+/// Why:
+///       Inno Setup's `AppMutex` asks to close a running player only where such a mutex exists,
+///       and Windows is the only system with that call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (process.platform === "win32") await import("./windows_setup_mutex");
+/// ```
+#[cfg(windows)]
+pub mod windows_setup_mutex;
+
+/// What:
 ///      `pub mod identity;` the platform identity-string module
 ///           (`src/identity.rs`).
 /// Why:

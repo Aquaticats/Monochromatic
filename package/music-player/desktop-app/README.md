@@ -1508,6 +1508,57 @@ Why,
 and what was measured:
 `doc/decision/music-player-windows-linkers.md`.
 
+### Installing with the setup file
+
+Download `music-player-<version>-windows-x64-setup.exe`,
+or `music-player-<version>-windows-arm64-setup.exe` on an arm64 PC,
+from the release assets and run it once.
+It installs for the current account only and asks no rights question;
+Windows warns that it does not know the publisher,
+so choose **More info** and **Run anyway**.
+No program starts with Windows.
+Afterwards Music Player is in the Start menu,
+under **Open with** and in **Default apps**,
+and Windows' media panel names it.
+The setup file is built from `windows/music-player.iss` with Inno Setup;
+its name,
+version,
+audio file types and the mutex the running player holds are checked against the program by tests.
+The build uses the Inno Setup 6 that GitHub's Windows images carry (6.7.1 on `windows-2025` and `windows-11-arm`
+on 2026-12-25) and pins no Inno Setup version.
+Inno Setup's latest releases on 2026-12-25 were 6.7.4 and 7.1.1;
+its license permits use including commercial projects and requests a commercial license from commercial users.
+Its x64 compiler runs on arm64 Windows 11 through emulation and its scripts can build arm64 installers,
+but one setup file carries one architecture's program:
+the x64,
+x64 GNU and arm64 jobs each build their own setup from the same script.
+
+It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+an uninstaller beside it,
+a Start menu shortcut,
+and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
+`HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
+`HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
+Windows' own records of the person's chosen default are not removed by the uninstaller.
+The plain program in the release stays available and writes none of this.
+
+Removing Music Player under Windows' **Installed apps** removes the program,
+the shortcut and those registry entries.
+The person's settings and cache stay:
+`%APPDATA%\monochromatic\musicplayer\config` and `%LOCALAPPDATA%\monochromatic\musicplayer\cache`.
+The uninstaller says so when it finishes,
+and its confirmation names what stays.
+
+While the player runs,
+the setup and the uninstaller ask to close it first instead of leaving files behind;
+the running player holds the named mutex `Monochromatic.MusicPlayer.Running` and the script checks it with `AppMutex`.
+A newer setup installed over an older one keeps the settings and the person's chosen defaults.
+An older setup installed over a newer one replaces the program with the older version and also keeps the settings
+and chosen defaults.
+The setup is not signed with a developer identity,
+so SmartScreen warns about it as it does about the plain program;
+the signing decision is in [`doc/decision/desktop-app-code-signing.md`](../../../doc/decision/desktop-app-code-signing.md).
+
 ### MSVC build (`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`)
 
 This is the default build.
