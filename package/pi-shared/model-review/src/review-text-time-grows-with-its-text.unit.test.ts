@@ -113,6 +113,23 @@ function reviewerTextOf({ characters, }: { readonly characters: number; },): str
 }
 
 /**
+ Settles the default logger's sink probes before timing, so extracting text
+ measures its scan rather than the logger's startup buffer.
+
+ @returns Nothing once a zero-delay timer has passed after a warmup call
+ */
+async function settleDefaultLogger(): Promise<void> {
+  process.env.MONOCHROMATIC_LOG_FILE = 'off';
+  extractStructuredJson('logger warmup {"ok":true}',);
+  await new Promise<void>(function waitForProbes(resolve) {
+    setTimeout(
+      resolve,
+      0,
+    );
+  },);
+}
+
+/**
  Provider refusal text naming the unlisted size wording and many grouped
  figures.
 
@@ -136,6 +153,7 @@ await describe({
     it({
       name: 'extracts an object from long reviewer text in time that grows with its text',
       fn: async () => {
+        await settleDefaultLogger();
         /**
          Short reviewer text, to show the prose path reaches the balanced scan.
          */
@@ -184,6 +202,7 @@ await describe({
     it({
       name: 'reads a long refusal in time that grows with its text',
       fn: async () => {
+        await settleDefaultLogger();
         /**
          Short refusal, to show the wording is read and its figures collected.
          */
