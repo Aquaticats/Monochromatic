@@ -17,14 +17,16 @@ use flate2::Compression;
 /// Imports `GzEncoder` from `flate2::write`.
 use flate2::write::GzEncoder;
 
+/// Imports `COMPLETE_MARKER` from `super::archive_staging`.
+use super::archive_staging::COMPLETE_MARKER;
 /// Imports `unpack_deb` from `super::deb_archive`.
 use super::deb_archive::unpack_deb;
+/// Imports `ToolchainError` from `super::error`.
+use super::error::ToolchainError;
 /// Imports `Rig` from `super::fakes`.
 use super::fakes::Rig;
 /// Imports the digest of a fixture package.
 use super::hash::sha256_hex;
-/// Imports `COMPLETE_MARKER` from `super::archive_staging`.
-use super::archive_staging::COMPLETE_MARKER;
 /// Imports the route installer.
 use super::install_deb::install_deb;
 /// Imports `is_executable` and `tool_install_dir` from `super::layout`.
@@ -32,8 +34,6 @@ use super::layout::{
     is_executable,
     tool_install_dir,
 };
-/// Imports `ToolchainError` from `super::error`.
-use super::error::ToolchainError;
 /// Imports the model types a deb lock row is built from.
 use super::model::{
     Artifact,
@@ -56,8 +56,7 @@ const DEB_PROGRAM: &str = "usr/local/sessionmanagerplugin/bin/session-manager-pl
 /// The program's file name in the version directory.
 const DEB_BIN: &str = "session-manager-plugin";
 /// The URL the fake network serves the fixture package from.
-const DEB_URL: &str =
-    "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb";
+const DEB_URL: &str = "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb";
 
 /// One tar member a fixture tar holds.
 struct Member<'a> {
@@ -240,7 +239,11 @@ fn a_package(
         a_directory("usr/local/sessionmanagerplugin/"),
         a_directory("usr/local/sessionmanagerplugin/bin/"),
         a_file(program, 0o755, content),
-        a_file("usr/share/doc/sessionmanagerplugin/README.md", 0o644, b"docs\n"),
+        a_file(
+            "usr/share/doc/sessionmanagerplugin/README.md",
+            0o644,
+            b"docs\n",
+        ),
     ]);
     let data: Vec<u8> = gzip_of(&tar);
     return ar_archive(&[
@@ -263,8 +266,10 @@ fn a_deb_tool(
     url: &str,
     sha256: &str,
 ) -> LockedTool {
-    let mut options: Options = Options::default();
-    options.deb_program = Some(DEB_PROGRAM.to_string());
+    let options: Options = Options {
+        deb_program: Some(DEB_PROGRAM.to_string()),
+        ..Options::default()
+    };
     let declaration: Declaration = Declaration {
         id: DEB_ID.to_string(),
         request: Request::parse(&format!("session-manager-plugin@{DEB_VERSION}"))
@@ -328,7 +333,13 @@ fn the_named_program_is_the_only_file_unpacked() {
     let listed: Vec<String> = fs::read_dir(&into)
         .expect("list the unpack directory")
         .flatten()
-        .map(|entry| return entry.file_name().to_str().expect("a UTF-8 name").to_string())
+        .map(|entry| {
+            return entry
+                .file_name()
+                .to_str()
+                .expect("a UTF-8 name")
+                .to_string();
+        })
         .collect();
     assert_eq!(listed, vec![DEB_BIN.to_string()]);
     let program: PathBuf = into.join(DEB_BIN);
@@ -345,7 +356,11 @@ fn a_member_path_with_dotdot_is_refused() {
     let package: Vec<u8> = ar_archive(&[("data.tar.gz", &gzip_of(&tar))]);
     let (directory, result) = unpack_fixture(&package);
     let error: ToolchainError = result.expect_err("the hostile package is refused");
-    assert!(refusal_text(&error).contains("leaves the version directory"), "{}", refusal_text(&error));
+    assert!(
+        refusal_text(&error).contains("leaves the version directory"),
+        "{}",
+        refusal_text(&error)
+    );
     assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }
 
@@ -358,7 +373,11 @@ fn an_absolute_member_path_is_refused() {
     let package: Vec<u8> = ar_archive(&[("data.tar.gz", &gzip_of(&tar))]);
     let (directory, result) = unpack_fixture(&package);
     let error: ToolchainError = result.expect_err("the absolute path is refused");
-    assert!(refusal_text(&error).contains("absolute path"), "{}", refusal_text(&error));
+    assert!(
+        refusal_text(&error).contains("absolute path"),
+        "{}",
+        refusal_text(&error)
+    );
     assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }
 
@@ -375,7 +394,11 @@ fn a_link_that_points_outside_is_refused() {
     let package: Vec<u8> = ar_archive(&[("data.tar.gz", &gzip_of(&tar))]);
     let (directory, result) = unpack_fixture(&package);
     let error: ToolchainError = result.expect_err("the outside link is refused");
-    assert!(refusal_text(&error).contains("leaves the version directory"), "{}", refusal_text(&error));
+    assert!(
+        refusal_text(&error).contains("leaves the version directory"),
+        "{}",
+        refusal_text(&error)
+    );
     assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }
 
@@ -392,19 +415,25 @@ fn a_device_member_is_refused() {
     let package: Vec<u8> = ar_archive(&[("data.tar.gz", &gzip_of(&tar))]);
     let (directory, result) = unpack_fixture(&package);
     let error: ToolchainError = result.expect_err("the device is refused");
-    assert!(refusal_text(&error).contains("device or special file"), "{}", refusal_text(&error));
+    assert!(
+        refusal_text(&error).contains("device or special file"),
+        "{}",
+        refusal_text(&error)
+    );
     assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }
 
 #[test]
 fn a_setuid_member_is_refused() {
-    let tar: Vec<u8> = tar_of(&[
-        a_file(DEB_PROGRAM, 0o4755, b"program"),
-    ]);
+    let tar: Vec<u8> = tar_of(&[a_file(DEB_PROGRAM, 0o4755, b"program")]);
     let package: Vec<u8> = ar_archive(&[("data.tar.gz", &gzip_of(&tar))]);
     let (directory, result) = unpack_fixture(&package);
     let error: ToolchainError = result.expect_err("the setuid bit is refused");
-    assert!(refusal_text(&error).contains("setuid"), "{}", refusal_text(&error));
+    assert!(
+        refusal_text(&error).contains("setuid"),
+        "{}",
+        refusal_text(&error)
+    );
     assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }
 
@@ -436,7 +465,11 @@ fn a_second_data_tar_is_refused() {
     ]);
     let (directory, result) = unpack_fixture(&package);
     let error: ToolchainError = result.expect_err("the second data.tar is refused");
-    assert!(refusal_text(&error).contains("more than one data.tar"), "{}", refusal_text(&error));
+    assert!(
+        refusal_text(&error).contains("more than one data.tar"),
+        "{}",
+        refusal_text(&error)
+    );
     assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }
 
@@ -450,12 +483,18 @@ fn a_route_install_publishes_the_named_program_and_its_marker() {
     let tool: LockedTool = a_deb_tool(DEB_URL, &sha256);
     rig.lock.tools.push(tool.clone());
     install_deb(&rig.context(), &tool).expect("the package installs");
-    let directory: PathBuf =
-        tool_install_dir(&rig.scope.toolchain_root, DEB_ID, DEB_VERSION).expect("a version directory");
-    assert_eq!(fs::read(directory.join(DEB_BIN)).expect("read the program"), content);
+    let directory: PathBuf = tool_install_dir(&rig.scope.toolchain_root, DEB_ID, DEB_VERSION)
+        .expect("a version directory");
+    assert_eq!(
+        fs::read(directory.join(DEB_BIN)).expect("read the program"),
+        content
+    );
     assert!(is_executable(&directory.join(DEB_BIN)));
     assert!(directory.join(COMPLETE_MARKER).exists());
-    assert!(!directory.join("usr").exists(), "no other member is written");
+    assert!(
+        !directory.join("usr").exists(),
+        "no other member is written"
+    );
     let observed = observe_tool(&rig.context(), &tool).expect("the copy is observed");
     assert_eq!(observed, Some(DEB_VERSION.to_string()));
 }
@@ -470,8 +509,15 @@ fn a_download_whose_sum_changed_is_refused_and_installs_nothing() {
     rig.lock.tools.push(tool.clone());
     let error: ToolchainError =
         install_deb(&rig.context(), &tool).expect_err("the changed sum is refused");
-    assert!(refusal_text(&error).contains("SHA-256 mismatch"), "{}", refusal_text(&error));
-    let directory: PathBuf =
-        tool_install_dir(&rig.scope.toolchain_root, DEB_ID, DEB_VERSION).expect("a version directory");
-    assert!(!directory.exists(), "nothing was installed at the version's name");
+    assert!(
+        refusal_text(&error).contains("SHA-256 mismatch"),
+        "{}",
+        refusal_text(&error)
+    );
+    let directory: PathBuf = tool_install_dir(&rig.scope.toolchain_root, DEB_ID, DEB_VERSION)
+        .expect("a version directory");
+    assert!(
+        !directory.exists(),
+        "nothing was installed at the version's name"
+    );
 }

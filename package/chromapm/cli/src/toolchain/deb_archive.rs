@@ -807,7 +807,7 @@ fn parse_data_tar(
         let stored: u64 = header_octal(&header[148..156], "checksum")?;
         let mut sum: u64 = 0;
         for (index, byte) in header.iter().enumerate() {
-            if index >= 148 && index < 156 {
+            if (148..156).contains(&index) {
                 sum += b' ' as u64;
             } else {
                 sum += *byte as u64;
@@ -822,7 +822,8 @@ fn parse_data_tar(
         let mode: u64 = header_octal(&header[100..108], "mode")?;
         if mode & 0o6000 != 0 {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {} carries a setuid or setgid bit, which is refused", shown_in_a_sentence(Path::new(&path))
+                "data.tar member {} carries a setuid or setgid bit, which is refused",
+                shown_in_a_sentence(Path::new(&path))
             )));
         }
         let size: u64 = header_octal(&header[124..136], "size")?;
@@ -832,7 +833,8 @@ fn parse_data_tar(
         let link: bool = flag == b'1' || flag == b'2';
         if flag == b'3' || flag == b'4' || flag == b'6' {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {} is a device or special file, which is refused", shown_in_a_sentence(Path::new(&path))
+                "data.tar member {} is a device or special file, which is refused",
+                shown_in_a_sentence(Path::new(&path))
             )));
         }
         if !regular && !directory && !link {

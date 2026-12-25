@@ -1295,8 +1295,10 @@ fn an_update_of_the_session_manager_plugin_finds_nothing_newer() {
 }
 "#;
     fs::write(&scope.plan_file, plan_text).expect("write the plan");
-    let mut options: Options = Options::default();
-    options.deb_program = Some("usr/local/sessionmanagerplugin/bin/session-manager-plugin".to_string());
+    let options: Options = Options {
+        deb_program: Some("usr/local/sessionmanagerplugin/bin/session-manager-plugin".to_string()),
+        ..Options::default()
+    };
     let declaration: Declaration = Declaration {
         id: "session-manager-plugin".to_string(),
         request: Request::parse("session-manager-plugin@latest").expect("the request parses"),
@@ -1361,7 +1363,16 @@ fn an_update_of_the_session_manager_plugin_finds_nothing_newer() {
     );
     let runner = FakeRunner::new();
     let report = run_update(&scope, &env, &runner, &http, &linux(), false).expect("a report");
-    assert_eq!(outcome_of(&report, "session-manager-plugin"), &OutcomeKind::Unchanged);
-    assert!(!report.wrote, "nothing moved, so the lock is not written again");
-    assert_eq!(fs::read_to_string(&scope.lock_file).expect("read the lock"), before);
+    assert_eq!(
+        outcome_of(&report, "session-manager-plugin"),
+        &OutcomeKind::Unchanged
+    );
+    assert!(
+        !report.wrote,
+        "nothing moved, so the lock is not written again"
+    );
+    assert_eq!(
+        fs::read_to_string(&scope.lock_file).expect("read the lock"),
+        before
+    );
 }

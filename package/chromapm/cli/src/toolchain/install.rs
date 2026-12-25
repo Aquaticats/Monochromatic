@@ -19,13 +19,13 @@ use super::error::ToolchainError;
 use super::install_archive::install_archive;
 /// Imports `install_bin_sourced` from `super::install_bin`.
 use super::install_bin::install_bin_sourced;
-/// Imports `install_deb` from `super::install_deb`.
-use super::install_deb::install_deb;
 /// Imports what this module uses from `super::install_cargo`.
 use super::install_cargo::{
     install_cargo_binstall,
     install_cargo_git,
 };
+/// Imports `install_deb` from `super::install_deb`.
+use super::install_deb::install_deb;
 /// Imports what this module uses from `super::install_managers`.
 use super::install_managers::{
     install_go_install,

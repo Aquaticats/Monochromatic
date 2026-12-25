@@ -289,7 +289,9 @@ pub fn resolve_session_manager_plugin(
 ) -> Result<Resolution, ResolveError> {
     let version: String = match wanted {
         Some(exact) => exact.to_string(),
-        None => get_text(ctx, SESSION_MANAGER_VERSION_URL, &[])?.trim().to_string(),
+        None => get_text(ctx, SESSION_MANAGER_VERSION_URL, &[])?
+            .trim()
+            .to_string(),
     };
     if version.is_empty()
         || version.contains('/')
