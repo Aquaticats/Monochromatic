@@ -163,6 +163,9 @@ async function entryOfChange({
   readonly access: RepositoryAccess;
   readonly change: Change;
 }): Promise<TreeEntry> {
+  /**
+   What changed, and where.
+   */
   const {
     meta,
     path,

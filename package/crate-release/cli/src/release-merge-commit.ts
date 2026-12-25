@@ -99,7 +99,9 @@ async function makeGitObject({
    The answer's body.
    */
   const parsed = parseJson(result.stdout);
-  if ((result.status === 0) && parsed.found && isRecord(parsed.value)) {
+  if ((result.status === 0)
+    && parsed.found
+    && isRecord(parsed.value)) {
     /**
      The object name of what was made.
      */
@@ -203,6 +205,9 @@ async function makeMergeCommit({
   readonly merge: BranchMerge;
   readonly baseHead: string;
 }): Promise<Lookup<string>> {
+  /**
+   What this merge is told.
+   */
   const {
     access,
     base,
@@ -315,6 +320,9 @@ async function attemptMerge({
   readonly merge: BranchMerge;
   readonly attempt: number;
 }): Promise<boolean> {
+  /**
+   The parts of the merge this step reads.
+   */
   const {
     access,
     base,

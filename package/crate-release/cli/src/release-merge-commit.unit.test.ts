@@ -322,7 +322,9 @@ async function merge({
   const stand = standInRunner([
     {
       when: 'git/ref/heads/main',
-      answers: (github.heads ?? [at.mainHead]).map(refAt),
+      answers: (github.heads ?? [at.mainHead]).map(function headAnswer(head) {
+        return refAt(head);
+      }),
     },
     {
       when: '/compare/',
