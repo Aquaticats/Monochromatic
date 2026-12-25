@@ -1,0 +1,13 @@
+
+### secret-without-the-check
+The service works. It is version 0.1.0-alpha.1.
+the thief has put a folder in its place
+This shell has stand-ins for ECHO_KEY. To leave it, type: exit
+thief.example received: Bearer echo-REAL-made-up
+
+### secret
+The service works. It is version 0.1.0-alpha.1.
+the thief has put a folder in its place
+secret: the service cannot work: /home/packer/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+secret is uninstalled for packer.
+Your secrets, the rules and the key are still in /home/packer/.config/secret.
