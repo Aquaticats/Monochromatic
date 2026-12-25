@@ -1019,13 +1019,22 @@ run the real Git unchanged.
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  When another mount namespace holds a copy of the clone that does not follow the host's unmount,
-  whether this account's own task table found it or the handler refused the unmount,
-  the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
+  When a program holds the copy as the add is about to throw it away
+  (a working folder or an open file in it,
+  a mount of it in another mount namespace,
+  or anything else the pool calls busy),
+  the add says that it waits and asks again for as long as a removal does,
+  so a holder that leaves costs the add only that time.
+  A holder that stays is not ended and nothing is unmounted or destroyed under it:
+  the clone stays,
+  or is mounted at its slot again,
+  and the add finishes the worktree from it with Git's own checkout,
   checking the same tree,
   keeping the clone and its snapshot as the worktree's own,
-  and naming the route in one line;
-  the holder's mount is not unmounted and the next ordinary removal takes the clone later.
+  and naming the holder and the route in one line;
+  the next ordinary removal takes the clone later.
+  A copy that counts more written space after a wait is not destroyed,
+  and goes the same way.
   A kill during either settle leaves a marker the next add at the same name finishes,
   including the marker at `next=fill` of a kept clone's fill.
   A next add that names the branch a stopped add made continues that add's record,

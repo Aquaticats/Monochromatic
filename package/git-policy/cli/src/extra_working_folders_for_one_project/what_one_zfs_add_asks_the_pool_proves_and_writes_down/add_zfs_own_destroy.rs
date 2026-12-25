@@ -300,11 +300,11 @@ impl OpenedDevice {
                     // if (refusal.busy && waiting && before !== undefined && wait.anotherTry() && written() === before) continue;
                     // ```
                     if refusal.busy
-                        && let Some(waiting) = waiting
+                        && let Some(lent) = waiting
                         && let Some(before) = written_before
-                        && waiting
+                        && lent
                             .wait
-                            .another_try(waiting.slot, refusal.message.as_str())
+                            .another_try(lent.slot, refusal.message.as_str())
                         && self.written_of_the_clone(name, origin_snapshot) == Some(before)
                     {
                         continue;

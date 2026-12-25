@@ -349,10 +349,10 @@ fn unmount_asked_again(
             Err(stop) if the_unmount_was_busy(stop) => Some(stop.message()),
             _other => None,
         };
-        let (Some(why), Some(waiting)) = (why, waiting) else {
+        let (Some(reason), Some(lent)) = (why, waiting) else {
             return asked;
         };
-        if waiting.wait.another_try(waiting.slot, why.as_str()) {
+        if lent.wait.another_try(lent.slot, reason.as_str()) {
             continue;
         }
         return Ok(AddedCloneUnmount::Held);
