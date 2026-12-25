@@ -304,6 +304,7 @@ async function streamCase({
 
 await describe({
   name: '',
+  concurrency: 1,
   children: [
     it({
       name: 'reconnects once in the middle of a line and of a UTF-8 character and prints every byte once',
@@ -336,17 +337,17 @@ await describe({
         /**
          * Command that appends to its folder once, then prints three lines with pauses.
          */
-        const script = "echo x >> once.txt; printf 'one\\n'; sleep 1; printf 'two\\n'; sleep 1; printf 'three\\n'";
+        const script = "echo x >> once.txt; printf 'one\\n'; sleep 2; printf 'two\\n'; sleep 2; printf 'three\\n'";
         const running = box.run([
           'sh',
           '-c',
           script,
         ],);
         expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
-        await delay(400,);
+        await delay(600,);
         await box.breakNewestTunnel();
         expect(await box.until(async () => (await box.tunnels()).length === 2,),).toBe(true,);
-        await delay(400,);
+        await delay(600,);
         await box.breakNewestTunnel();
         const result = await running;
         expect(result.stdout,).toBe('one\ntwo\nthree\n',);

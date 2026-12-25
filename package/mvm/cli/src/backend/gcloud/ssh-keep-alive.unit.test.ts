@@ -11,6 +11,8 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { it, } from '../../fixture.test-limits.ts';
+
 import {
   gcloudOpenSshOptionTokens,
 } from '../../../dist/final/node/index.mjs';
@@ -18,7 +20,7 @@ import {
 await describe({
   name: '',
   children: [
-    {
+    it({
       name: 'passes ServerAliveInterval and ServerAliveCountMax beside ConnectTimeout',
       fn: async () => {
         const tokens = gcloudOpenSshOptionTokens({
@@ -29,6 +31,6 @@ await describe({
         expect(tokens,).toContain('ServerAliveInterval=15',);
         expect(tokens,).toContain('ServerAliveCountMax=3',);
       },
-    },
+    },),
   ],
 },);
