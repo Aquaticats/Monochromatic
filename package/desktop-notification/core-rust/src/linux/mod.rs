@@ -18,6 +18,7 @@
 //! `files_written_whole`,
 //! `switching_a_pop_up_off`,
 //! `creating_a_channel`,
+//! `notification_calls`,
 //! `poster`,
 //! `progress_messages`,
 //! `progress_calls`,
@@ -55,6 +56,8 @@ mod hints_of_a_notify_call;
 /// Tests of what the texts of a job view look like on the bus.
 #[cfg(test)]
 mod job_view_text_tests;
+/// The notification service's calls and its button signals.
+mod notification_calls;
 /// Post,
 /// replace and withdraw.
 mod poster;
