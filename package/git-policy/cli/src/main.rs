@@ -196,5 +196,14 @@ fn end_after_the_log(code: i32) -> ! {
     //       thread and waits for nothing.
     let _diagnosed: bool = write_every_diagnostic_line_that_waits(WAIT_BEFORE_AN_EXIT);
     let _written: bool = write_what_waits(WAIT_BEFORE_AN_EXIT);
+    // What: the last lines this service wrote through its capped log's pipe, waited for under the same bound.
+    // Why:  `std::process::exit` ends the log thread where it stands, so the last line of a refused or ended service would
+    //       otherwise be lost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitForTheCappedLog(WAIT_BEFORE_AN_EXIT);
+    // ```
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::wait_for_the_capped_log(WAIT_BEFORE_AN_EXIT);
     std::process::exit(code);
 }

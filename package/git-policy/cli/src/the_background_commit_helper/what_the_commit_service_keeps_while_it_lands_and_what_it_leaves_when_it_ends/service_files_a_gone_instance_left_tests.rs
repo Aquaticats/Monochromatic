@@ -90,6 +90,48 @@ fn a_gone_worktrees_instance_loses_its_claim_file_with_its_other_files() {
 }
 
 /// What:
+///  A gone instance's log and every generation the cap made go with it,
+///  while another instance's log in the same folder stays.
+/// Why:
+///  Nothing removed the log of an ended service,
+///  so a log that grew in the runtime folder stayed there;
+///  the log is the instance's own and a file of another instance must not go.
+#[test]
+fn a_gone_instances_log_and_its_generations_go_with_its_other_files() {
+    let machine: Machine = machine("log-gone");
+    machine.a_killed_services_socket_of(INSTANCE);
+    let folder: PathBuf = socket_path(machine.runtime.as_path(), INSTANCE)
+        .parent()
+        .expect("the socket folder")
+        .to_path_buf();
+    let log: PathBuf =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::path(
+            folder.as_path(),
+            INSTANCE,
+        );
+    let generation: PathBuf = PathBuf::from(format!("{}.1", log.display()));
+    let private: PathBuf = PathBuf::from(format!("{}.moving-1-1", log.display()));
+    let other_log: PathBuf =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::path(
+            folder.as_path(),
+            ANOTHER_INSTANCE,
+        );
+    std::fs::write(log.as_path(), b"the log of the ended service\n").expect("a log");
+    std::fs::write(generation.as_path(), b"an older generation\n").expect("a generation");
+    std::fs::write(private.as_path(), b"a left private name\n").expect("a private name");
+    std::fs::write(other_log.as_path(), b"another instance's log\n").expect("another log");
+    forget_stopped_instance(machine.runtime.as_path(), INSTANCE);
+    assert!(!log.exists(), "the log of the gone instance goes");
+    assert!(!generation.exists(), "and its generation");
+    assert!(!private.exists(), "and a private name a killed rotation left");
+    assert!(
+        other_log.exists(),
+        "another instance's log in the same folder stays"
+    );
+    remove(machine.root.as_path());
+}
+
+/// What:
 ///  A live address keeps its claim file,
 ///  because a takeover of it may still be in flight.
 /// Why:

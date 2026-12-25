@@ -426,20 +426,39 @@ impl std::fmt::Display for GitFailure {
     }
 }
 
-/// What:
-///  The arguments of a request as display text,
-///  `git <arguments>`.
-/// Why:
-///   Failure messages name the command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `git ${args.join(' ')}`
-/// ```
+/// Whether `word` is the subcommand whose `-m` carries the person's commit text.
 fn names_update_ref(word: &OsString) -> bool {
     return word == OsStr::new("update-ref");
 }
 
+/// What:
+///  How many words of a command a message names before it says how many more there were.
+/// Why:
+///   A waiting notice and a failure sentence name the command in a log line,
+///   and a command whose arguments are every reference of a repository named 7,318 words in one line of
+///   676,529 characters (issue 7320,
+///  measured 2026-12-25 on the main checkout's commit service).
+///  Twelve words keep the line to the command's beginning and one count,
+///  the same number `NAMED_WORDS_LIMIT` names of a Git step's arguments in its timing record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMAND_WORDS_SHOWN = 12;
+/// ```
+pub const COMMAND_WORDS_SHOWN: usize = 12;
+
+/// What:
+///  The arguments of a request as display text,
+///  `git <arguments>`,
+///  naming the first `COMMAND_WORDS_SHOWN` words and saying how many more there were.
+/// Why:
+///   Failure messages and waiting notices name the command,
+///   and listing every word of a long command wrote hundreds of kilobytes into the service's log at every notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `git ${args.slice(0, 12).join(' ')}${args.length > 12 ? ` and ${args.length - 12} more` : ''}`
+/// ```
 pub fn command_text(arguments: &[OsString]) -> String {
     // The reflog message a branch move carries (`update-ref -m <message>`) is the person's commit text: the record of a
     // step, the waiting notice a client is sent and every failure sentence name the transaction without it, so the shown
@@ -447,6 +466,8 @@ pub fn command_text(arguments: &[OsString]) -> String {
     let moves_references: bool = arguments.first().is_some_and(names_update_ref);
     let mut text: String = String::from("git");
     let mut skip_message: bool = false;
+    let mut shown: usize = 0;
+    let mut left_out: usize = 0;
     for argument in arguments {
         if skip_message {
             skip_message = false;
@@ -457,8 +478,18 @@ pub fn command_text(arguments: &[OsString]) -> String {
             skip_message = true;
             continue;
         }
+        if shown >= COMMAND_WORDS_SHOWN {
+            // A word past the bound is only counted, so one line of a message stays small whatever the command.
+            left_out = left_out.saturating_add(1);
+            continue;
+        }
         text.push(' ');
         text.push_str(argument.to_string_lossy().as_ref());
+        shown = shown.saturating_add(1);
+    }
+    if left_out > 0 {
+        // The count says how many words the shown command leaves out, so a reader knows the command was longer.
+        text.push_str(format!(" and {left_out} more words").as_str());
     }
     return text;
 }

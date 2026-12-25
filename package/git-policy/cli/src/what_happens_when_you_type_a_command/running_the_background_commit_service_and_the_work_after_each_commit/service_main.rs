@@ -279,6 +279,28 @@ fn git_is_wrapper(git: &std::path::Path) -> bool {
 /// process.exitCode = await runService(options)
 /// ```
 pub fn run(arguments: &[String]) -> i32 {
+    // What: The log file this service was started to write, when the wrapper passed one.
+    // Why:  the service's standard error is that file, and every write to it must go through the capped log's rotation
+    //       so the file never outgrows the bound every other log of the wrapper keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const log = option(arguments, '--log'); if (log) sendStandardStreamsThroughCappedLog(log);
+    // ```
+    let started_with_a_log: Option<PathBuf> = option(arguments, "--log").map(PathBuf::from);
+    if let Some(target) = started_with_a_log.as_deref()
+        && let Err(error) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::send_standard_streams_through_a_capped_log(
+            target,
+        )
+    {
+        service_error_line(
+            format!(
+                "the service's log {} could not be capped, so its lines go to the file without a rotation: {error}",
+                target.display()
+            )
+            .as_str(),
+        );
+    }
     // Every Git the service starts (landing, index, push, upkeep) runs with hooks off, as the wrapper's own starts do: a hook
     //  named by a repository's configuration is the person's, run by their own Git, never by the service.
     crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();

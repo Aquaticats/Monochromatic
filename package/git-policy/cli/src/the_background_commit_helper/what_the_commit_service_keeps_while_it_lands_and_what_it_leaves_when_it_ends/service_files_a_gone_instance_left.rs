@@ -1,8 +1,9 @@
 //! What:
 //!  The files a gone instance's service left,
-//!  and the removal of the three that name it:
+//!  and the removal of the files that name it:
 //! its note,
 //! its socket file,
+//! its log and every generation the cap made of it,
 //! and the claim file a takeover of its address left.
 //! Why:
 //!  A service killed at any instruction leaves its socket file where it was,
@@ -136,6 +137,26 @@ pub fn forget_stopped_instance(
                         .as_str(),
                     );
                 }
+            }
+            // What: the log the service wrote beside its socket, with every generation the cap made.
+            // Why:  nothing removed the log of an ended service, so it stayed in the runtime folder or the fallback
+            //       folder under the home directory for ever.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // removeLogAndGenerations(join(socket.parent(), `${instance}.log`));
+            // ```
+            let log_directory: &std::path::Path = socket.parent().unwrap_or(runtime_dir);
+            let log: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::path(log_directory, instance);
+            if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::remove_a_log_and_its_generations(log.as_path()) {
+                warn(
+                    TAG,
+                    format!(
+                        "the log {} of {instance} could not be removed after its service was ended ({error})",
+                        log.display()
+                    )
+                    .as_str(),
+                );
             }
             // The claim's own file goes with the address: the worktree it was made for is gone.
             drop(taken);
