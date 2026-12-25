@@ -200,6 +200,7 @@ type GcloudRun = {
   readonly deadlineMs?: number;
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
+  readonly input?: string;
   readonly signal?: AbortSignal;
 };
 
@@ -214,6 +215,8 @@ type GcloudRun = {
 
  @param forwardStdin - whether the command reads this process's standard input
 
+ @param input - text handed to the command's standard input, when any
+
  @param signal - abort signal that stops the command
 
  @returns the status and both streams
@@ -225,6 +228,7 @@ async function runGcloudOnce({
   deadlineMs,
   formatJson = true,
   forwardStdin = false,
+  input,
   signal,
 }: GcloudRun,): Promise<GcloudAnswer> {
   /**
@@ -252,7 +256,9 @@ async function runGcloudOnce({
         ...((formatJson) ? ['--format=json',] : []),
       ],
       {
-        stdin: forwardStdin ? 'inherit' : 'ignore',
+        ...((input === undefined)
+          ? { stdin: forwardStdin ? 'inherit' : 'ignore', }
+          : { input, }),
         detached: signalReach.getStore() === true,
         ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
         ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),

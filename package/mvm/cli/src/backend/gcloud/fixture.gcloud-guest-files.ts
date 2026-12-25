@@ -296,9 +296,11 @@ export async function prepareStandInGuest({
 export async function answerStandInGuestCommand({
   command,
   folder,
+  input,
 }: {
   readonly command: string;
   readonly folder: string;
+  readonly input?: string;
 },): Promise<void> {
   /**
    Where the guest's temporary files go.
@@ -329,12 +331,14 @@ export async function answerStandInGuestCommand({
         TMPDIR: temporary,
       },
       stdio: [
-        'ignore',
+        (input === undefined) ? 'ignore' : 'pipe',
         'inherit',
         'inherit',
       ],
     },
   );
+  if (input !== undefined)
+    child.stdin?.end(input,);
   /**
    What the close event carried.
    */
@@ -395,6 +399,52 @@ export async function answerStandInGuestCopy({
   catch (error: unknown) {
     process.stderr
       .write(`${refusal}stand-in: ${caughtValueText(error,)}\n`,);
+    process.exitCode = 1;
+  }
+}
+
+/**
+ Answers one copy into the guest, made as its login account.
+
+ @param source - host path the file is read from
+
+ @param destination - `account@machine:path` word of the copy
+
+ @param folder - folder holding the guest
+
+ @example
+ ```ts
+ await answerStandInGuestPush({ source: '/tmp/a', destination: 'ubuntu@mvm-dev:/root/a', folder });
+ ```
+ */
+export async function answerStandInGuestPush({
+  source,
+  destination,
+  folder,
+}: {
+  readonly source: string;
+  readonly destination: string;
+  readonly folder: string;
+},): Promise<void> {
+  /**
+   Path asked for, after the colon that ends the machine's name.
+   */
+  const guestPath = destination.slice(destination.indexOf(':',) + 1,);
+  if (guestPath.startsWith(GUEST_ROOT_PREFIX,)) {
+    process.stderr
+      .write(`scp: dest open "${guestPath}": Permission denied\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  try {
+    await copyFile(
+      source,
+      guestPath,
+    );
+  }
+  catch (error: unknown) {
+    process.stderr
+      .write(`scp: ${guestPath}: ${caughtValueText(error,)} (stand-in)\n`,);
     process.exitCode = 1;
   }
 }
