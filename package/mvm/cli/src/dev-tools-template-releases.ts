@@ -68,6 +68,8 @@ export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleas
   return {
     'cargo-nextest': pins.nextest
       .release,
+    'cargo-shadow': pins.cargoShadow
+      .release,
     'git': pins.git
       .release,
     'git-lfs': pins.gitLfs
