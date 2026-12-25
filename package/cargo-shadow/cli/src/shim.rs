@@ -461,8 +461,9 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     // Review finding (recursion guard kind): the guard kind must follow the way the program is really launched below, not the
     // notice classification. An `Other` request that has a catalog notice to print afterwards (`add`, `remove`) is started as a
     // child, so its guard is the spawn kind; only the exec branch below leaves an exec guard.
-    let will_exec: bool =
-        request == TopLevelRequest::Other && treatment != Treatment::CatalogWarning;
+    let will_exec: bool = request == TopLevelRequest::Other
+        && treatment != Treatment::CatalogWarning
+        && unchecked_run_lock.is_none();
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     // Typed binding: `guard_kind: GuardKind`.
     let guard_kind: GuardKind = if will_exec {
