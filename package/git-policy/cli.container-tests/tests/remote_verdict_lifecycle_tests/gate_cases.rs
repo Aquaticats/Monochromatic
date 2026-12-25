@@ -524,7 +524,7 @@ fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcl
         assert!(machine.calls.borrow().order.is_empty(), "argv {argv:?}");
         assert!(!log_dir.exists(), "argv {argv:?}");
     }
-    for backend_word in ["gcloud", "local-beam-gcloud"] {
+    for backend_word in ["gcloud", "auto"] {
         // `sizing_kind` maps the backend word to the sizing enum the verdict reads.
         let sizing_kind = SizingKind::from_name(backend_word).expect("known sizing kind");
         assert_eq!(
@@ -1047,9 +1047,9 @@ fn other_backends_keep_their_create_words_without_delete_after() {
             "no-delete-after-ovh",
         ),
         (
-            "local-beam-gcloud",
+            "auto",
             vec!["--vcpus", "8", "--memory", "32"],
-            "no-delete-after-local-beam-gcloud",
+            "no-delete-after-auto",
         ),
     ] {
         let words: Vec<String> = create_words_of_call(

@@ -68,7 +68,7 @@ import {
 import { defaultRunCommitPorts, } from './run-commit-ports.ts';
 import type {
   ChainProviders,
-  LocalBeamGcloudDeps,
+  AsksEachPlaceInTurnDeps,
   OwnerNotice,
   VirtualContext,
 } from './chain-types.ts';
@@ -448,7 +448,7 @@ function defaultListCloudRunOffers({
  const ctx = createContext({});
  ```
  */
-export function createContext(deps: LocalBeamGcloudDeps = {},): VirtualContext {
+export function createContext(deps: AsksEachPlaceInTurnDeps = {},): VirtualContext {
   /**
    Provider backends this context reaches.
    */

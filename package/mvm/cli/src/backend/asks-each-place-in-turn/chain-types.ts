@@ -46,7 +46,7 @@ export type OwnerNotice = {
 /**
  The dependencies the virtual provider's factory can replace in tests.
  */
-export type LocalBeamGcloudDeps = {
+export type AsksEachPlaceInTurnDeps = {
   readonly providers?: ChainProviders;
   readonly records?: ProviderRecordStore;
   readonly platform?: NodeJS.Platform;

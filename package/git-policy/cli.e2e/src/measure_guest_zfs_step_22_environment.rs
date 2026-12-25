@@ -96,9 +96,9 @@ pub fn backend_hostname_of(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (backend.kind !== 'local-beam-gcloud') return backend.hostnameOf(name);
+    // if (backend.kind !== 'auto') return backend.hostnameOf(name);
     // ```
-    if backend.kind != GuestBackendKind::LocalBeamGcloud {
+    if backend.kind != GuestBackendKind::AsksEachPlaceInTurn {
         return backend.hostname_of(name);
     }
     // Read the concrete provider word from the machine's record.

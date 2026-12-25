@@ -1,7 +1,7 @@
 /**
  The local, Beam, Google Cloud virtual provider.
 
- The backend named `local-beam-gcloud` tries this machine's libvirt first when
+ The backend named `auto` tries this machine's libvirt first when
  the `LXO` probe admits the work and the request is one a local guest can run,
  then Beam with a zero quota wait, then Google Cloud with the caller's quota
  wait. It records which provider made each machine and routes every follow-up
@@ -14,7 +14,7 @@ import type { Backend, } from '../types.ts';
 import { sayingEachZoneOnce, } from '../gcloud/zone-failures.ts';
 import {
   createContext,
-  type LocalBeamGcloudDeps,
+  type AsksEachPlaceInTurnDeps,
 } from './chain.ts';
 import { runCommitOverChain, } from './run-commit-chain.ts';
 import { createOverChain, } from './create.ts';
@@ -43,11 +43,11 @@ import {
 
  @example
  ```ts
- const backend = createLocalBeamGcloudBackend({ providers: standIns });
+ const backend = createAsksEachPlaceInTurnBackend({ providers: standIns });
  await backend.create({ name: 'dev-01' });
  ```
  */
-export function createLocalBeamGcloudBackend(deps: LocalBeamGcloudDeps = {},): Backend {
+export function createAsksEachPlaceInTurnBackend(deps: AsksEachPlaceInTurnDeps = {},): Backend {
   /**
    Resolved dependencies every operation reads.
    */
@@ -151,14 +151,14 @@ export function createLocalBeamGcloudBackend(deps: LocalBeamGcloudDeps = {},): B
 
  @example
  ```ts
- await localBeamGcloudBackend.list();
+ await asksEachPlaceInTurnBackend.list();
  ```
  */
-export const localBeamGcloudBackend: Backend = createLocalBeamGcloudBackend();
+export const asksEachPlaceInTurnBackend: Backend = createAsksEachPlaceInTurnBackend();
 
 export type {
   ChainProviders,
-  LocalBeamGcloudDeps,
+  AsksEachPlaceInTurnDeps,
   OwnerNotice,
   ProviderListing,
   VirtualContext,

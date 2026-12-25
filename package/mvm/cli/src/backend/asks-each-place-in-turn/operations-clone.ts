@@ -118,7 +118,7 @@ export async function cloneOverChain({
           return providerLabel(match.provider,);
         },)
           .join(', ',)
-      }; nothing was cloned. Run \`mvm --backend local-beam-gcloud destroy ${args.destination}\` to end it if it is yours`,
+      }; nothing was cloned. Run \`mvm --backend auto destroy ${args.destination}\` to end it if it is yours`,
     );
   }
   if (existing !== NO_PROVIDER_RECORD) {
@@ -153,7 +153,7 @@ export async function cloneOverChain({
   const { provider: sourceProvider, } = source.record;
   if (!isProviderName(sourceProvider,))
     throw new Error(
-      `the provider record of ${VM_PREFIX}${args.source} names ${sourceProvider}, which the local-beam-gcloud provider does not reach; use \`mvm --backend ${sourceProvider} clone\``,
+      `the provider record of ${VM_PREFIX}${args.source} names ${sourceProvider}, which the auto provider does not reach; use \`mvm --backend ${sourceProvider} clone\``,
     );
   /**
    Record written before the clone, so a crash during it is recoverable.
