@@ -67,6 +67,8 @@ The folder belongs to the administrator.
   readable by everyone,
   changed only after the person confirms.
   The owner decided that.
+- The key is of the kind that `age` makes by default today.
+  That kind is also meant to hold against quantum computers.
 - The key does not get into such a backup.
   Installing says so,
   and prints how to keep a copy of it elsewhere.
@@ -83,7 +85,11 @@ The folder belongs to the administrator.
 - Sites are regexes that match the whole name.
   The owner decided that everything is a regex.
   A dot that would match any character is refused,
-  and a pattern that covers a whole ending such as `.*[.]com` is refused too.
+  and so is a wildcard that a stranger could fill by registering a name.
+  That covers `[^.]+[.]com`,
+  and also `[^.]+[.]github[.]io`,
+  since anyone can have a site there.
+  The public list of such endings decides that.
 - A mistake anywhere in the rules means that nothing is given out,
   and the message says where the mistake is.
 
