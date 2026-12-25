@@ -633,58 +633,61 @@ pub(crate) fn take_reads() -> Vec<std::path::PathBuf> {
     });
 }
 
-/// How many bytes one read of a plain copy takes:
-/// the brief for the ZFS pool work of 2026-12-25 says an index is a few megabytes,
-/// so a copy reads it in large pieces and keeps memory bounded.
+/// How many bytes one read of a plain copy takes.
+///  The index of this repository held about four megabytes on 2026-12-25,
+///  so its copy takes a handful of reads,
+///  and a larger file takes no more memory than one piece.
 const COPY_CHUNK_BYTES: usize = 1 << 20;
 
 /// What:
-///  Copies every byte of `source` into `destination` by reading and writing them,
-///  never by asking the kernel to copy or clone the file,
-///  because on Linux those calls use `copy_file_range`,
-///  which ZFS answers with a block clone,
-///  and a clone of a source written in a write round that has not synced waits for that round;
+///  Copies the file `source` names to `destination` by reading and writing its bytes,
 ///  gives the copy the source's permission bits,
 ///  and answers the number of bytes written.
+///  A link at the source is followed,
+///  as `std::fs::copy` follows it,
+///  and a link at the destination is refused.
 /// Why:
-///  With `zfs_bclone_wait_dirty` set the live index is such a source whenever a commit just wrote it,
-///  and four commits waited for one 323.8 s write round on 2026-12-25.
-///  Reading and writing the bytes takes no block clone and waits for no write round.
+///  `std::fs::copy` asks Linux to copy from file to file,
+///  which ZFS answers with a block clone,
+///  and a clone of a file written a moment ago waits until the pool has written that round out.
+///  On 2026-12-25 one round took 323.8 s and held four commits,
+///  whose index was such a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const copied = copyFileBytesByReadingAndWriting(sourcePath, destinationPath); // throws on failure
+/// const copied = copyFileBytesByReadingAndWriting(source, destination); // throws on failure
 /// ```
 pub fn copy_file_bytes_by_reading_and_writing(
     source: &Path,
     destination: &Path,
 ) -> std::io::Result<u64> {
-    let mut input: std::fs::File = open_plain_file(source)?;
+    let mut input: std::fs::File = opened_plain(source, Links::Followed)?;
     let metadata: std::fs::Metadata = input.metadata()?;
     let mut output: std::fs::File = opened_for_writing(destination)?;
-    let copied: u64 = copy_reader_bytes(&mut input, &mut output)?;
+    let copied: u64 = copy_open_bytes_by_reading_and_writing(&mut input, &mut output)?;
     output.set_permissions(metadata.permissions())?;
     return Ok(copied);
 }
 
 /// What:
 ///  Reads `reader` in pieces until it answers end of file,
-///  writing every byte to `writer` and returning the count written.
+///  writes every piece to `writer`,
+///  and answers the number of bytes written.
 /// Why:
-///  The loop asks the reader for more bytes until the source itself ends,
-///  so a source that grows while it is copied has its new bytes copied too.
+///  A caller that opened its two files itself,
+///  because their times or their creation matter to it,
+///  copies between those two and not between whatever the names hold by then.
+///  `std::io::copy` between two files is the block clone `copy_file_bytes_by_reading_and_writing` is about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// let total = 0; for (;;) { const n = reader.read(buffer); if (n === 0) break; writer.write(buffer.subarray(0, n)); total += n; } return total;
 /// ```
-fn copy_reader_bytes(
+pub fn copy_open_bytes_by_reading_and_writing(
     reader: &mut dyn std::io::Read,
     writer: &mut dyn std::io::Write,
 ) -> std::io::Result<u64> {
-    use std::io::Read as _;
-    use std::io::Write as _;
-    let mut buffer = vec![0_u8; COPY_CHUNK_BYTES];
+    let mut buffer: Vec<u8> = vec![0_u8; COPY_CHUNK_BYTES];
     let mut copied: u64 = 0;
     loop {
         let read: usize = match reader.read(buffer.as_mut_slice()) {

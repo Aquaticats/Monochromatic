@@ -344,9 +344,37 @@ fn a_plain_copy_keeps_the_bytes_and_mode_and_refuses_a_missing_source() {
     let error = copy_file_bytes_by_reading_and_writing(missing.as_path(), refused.as_path())
         .expect_err("missing source");
     assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(!refused.exists(), "a missing source makes no destination");
+    remove(parent.as_path());
+}
+
+/// A link at the source is read through,
+///  as a person may keep a setting of the repository elsewhere,
+///  and a link at the destination is refused and its file left alone.
+#[test]
+fn a_plain_copy_reads_through_a_link_and_writes_through_none() {
+    let parent: PathBuf = fixture("plain-file-copy-link");
+    let kept: PathBuf = parent.join("kept-elsewhere");
+    let linked: PathBuf = parent.join("linked");
+    let copy: PathBuf = parent.join("copy");
+    std::fs::write(kept.as_path(), b"a setting\n").expect("the linked file");
+    std::os::unix::fs::symlink(kept.as_path(), linked.as_path()).expect("the link");
+    let _copied: u64 = copy_file_bytes_by_reading_and_writing(linked.as_path(), copy.as_path())
+        .expect("the copy through the link");
+    assert_eq!(
+        std::fs::read(copy.as_path()).expect("the copy"),
+        b"a setting\n"
+    );
+    let other: PathBuf = parent.join("other");
+    std::fs::write(other.as_path(), b"other bytes\n").expect("another file");
     assert!(
-        !refused.exists(),
-        "a missing source makes no destination"
+        copy_file_bytes_by_reading_and_writing(other.as_path(), linked.as_path()).is_err(),
+        "a link at the destination is refused"
+    );
+    assert_eq!(
+        std::fs::read(kept.as_path()).expect("the linked file"),
+        b"a setting\n",
+        "the file behind the link keeps its bytes"
     );
     remove(parent.as_path());
 }
@@ -385,7 +413,8 @@ fn a_source_that_grows_while_it_is_copied_has_its_new_bytes_copied() {
         grew: false,
     };
     let mut output: std::fs::File = std::fs::File::create(destination.as_path()).expect("copy");
-    let copied: u64 = copy_reader_bytes(&mut reader, &mut output).expect("copy");
+    let copied: u64 =
+        copy_open_bytes_by_reading_and_writing(&mut reader, &mut output).expect("copy");
     assert_eq!(
         copied,
         (b"first part\n".len() + b"grew after the first read\n".len()) as u64
