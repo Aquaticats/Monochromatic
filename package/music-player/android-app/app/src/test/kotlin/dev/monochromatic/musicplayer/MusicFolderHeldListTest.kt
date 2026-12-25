@@ -514,14 +514,14 @@ class MusicFolderHeldListTest {
         val turning: File = scratch.newFolder()
         /** The list class over [turning]. */
         val turningLists = files(turning)
-        assertTrue(turningLists.write(SECOND_FOLDER, HELD, sealed = false))
-        assertFalse(turningLists.isSealed(SECOND_FOLDER))
-        turningLists.keepSealed(SECOND_FOLDER)
-        assertTrue(turningLists.isSealed(SECOND_FOLDER))
+        assertTrue(turningLists.write(OTHER_FOLDER, HELD, sealed = false))
+        assertFalse(turningLists.isSealed(OTHER_FOLDER))
+        turningLists.keepSealed(OTHER_FOLDER)
+        assertTrue(turningLists.isSealed(OTHER_FOLDER))
         /** Bytes of the file after the folder turned read-only. */
         val sealedDisk: String = turning.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)
         assertFalse(sealedDisk.contains("a.flac"))
-        assertEquals(HELD, turningLists.read(SECOND_FOLDER))
+        assertEquals(HELD, turningLists.read(OTHER_FOLDER))
         /** Folder of a clear list whose sealing is refused. */
         val refusing: File = scratch.newFolder()
         /** The list class whose key store never answers. */
