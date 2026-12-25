@@ -1442,6 +1442,7 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
             .lines()
             .filter(|line| return line.contains(KEEPING_THE_PAGES))
             .count();
+        println!("pass={_pass} count={summary_count} added={added_text:?}");
         counts.push(summary_count);
     }
     // `drop(keeper)` drops the keeper and kills its stand-in helpers.
