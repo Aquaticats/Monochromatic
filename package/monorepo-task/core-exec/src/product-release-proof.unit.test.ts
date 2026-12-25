@@ -1755,6 +1755,22 @@ await describe({
             expect(workflow,).toContain(`      - name: ${ANDROID_FAILED}
         if: \${{ !cancelled() && steps.music-player-android-app.outcome == 'failure' }}
 `,);
+            /**
+             The Android job, up to the job after it.
+             */
+            const job = workflow.slice(
+              workflow.indexOf('\n  music-player-android-app:\n',),
+              workflow.indexOf('\n  windows-firewall-tests:\n',),
+            );
+            /**
+             The time limits it names: its own, then the check's.
+             */
+            const limits = [...job.matchAll(/timeout-minutes: (\d+)/gu,),].map(function minutesOf([, minutes,],): number {
+              return Number(minutes,);
+            },);
+            expect(limits,).toHaveLength(2,);
+            // A check that hangs has to end before its job does, or nothing states that it failed.
+            expect(limits[1],).toBeLessThan(limits[0] ?? 0,);
           },
         },),
         it({

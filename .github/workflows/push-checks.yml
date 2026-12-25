@@ -1840,6 +1840,9 @@ jobs:
         id: music-player-android-app
         if: ${{ needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
         continue-on-error: true
+        # It took 21 minutes on 2026-12-25 (run 51766965007). Under the job's own limit, so that a check that hangs ends as a
+        # failed one: a job that is cut off runs no further step, and the step that states the failure would be missing.
+        timeout-minutes: 35
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
         if: ${{ !cancelled() && (needs.quick.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
