@@ -286,9 +286,9 @@ fn a_quit_before_a_track_of_another_folder_leaves_nothing_of_the_folder_left() {
     );
 }
 
-/// Start an engine whose thread is held by its next volume change,
+/// Start an engine whose thread is held by its next playback mode change,
 /// as by a drive that does not answer,
-/// with a volume not yet saved;
+/// with a mode not yet saved;
 /// returns it with the sender that lets the thread go.
 fn held_engine(root: &std::path::Path) -> (Engine, mpsc::Sender<()>) {
     let (held_out, held) = mpsc::channel::<()>();
@@ -296,7 +296,7 @@ fn held_engine(root: &std::path::Path) -> (Engine, mpsc::Sender<()>) {
     let (opened_out, opened) = mpsc::channel::<()>();
     let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
-            if matches!(update, Update::Volume(volume) if volume < 0.5) {
+            if matches!(update, Update::PlaybackMode(PlaybackMode::Repeat)) {
                 let _ = held_out.send(());
                 let _ = released.recv_timeout(Duration::from_secs(30));
             }
@@ -313,7 +313,7 @@ fn held_engine(root: &std::path::Path) -> (Engine, mpsc::Sender<()>) {
         play: false,
     });
     opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
-    engine.send(Command::SetVolume(0.25));
+    engine.send(Command::SetPlaybackMode(PlaybackMode::Repeat));
     held.recv_timeout(Duration::from_secs(10)).expect("the engine thread is held");
     return (engine, release)
 }
