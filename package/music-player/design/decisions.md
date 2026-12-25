@@ -5912,7 +5912,27 @@ How that is read (**Written by Claude**):
   the deck scrolls inside.
   So a click or a finger always finds a place beside it.
 
-Turned down with it:
+The owner on less motion (2026-12-25T01:22:52-05:00):
+
+"Mac's reduce motion is different than everyone else's.
+Even with reduce motion,
+Mac only eliminates some animations."
+
+Apple says the same:
+[avoid large animations](https://developer.apple.com/documentation/appkit/nsworkspace/accessibilitydisplayshouldreducemotion),
+and [replace movement across the screen with fades](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+
+How that is read (**Written by Claude**):
+
+- On the Mac with less motion the deck fades in at its place while the button fades out,
+  and back the same way;
+  nothing travels and nothing grows.
+- The player's other animations are short fades,
+  changes of color and movements of a few pixels,
+  and they stay on the Mac.
+- On the other systems the deck appears and goes at once.
+
+Turned down with the floating card:
 a smallest window height,
 title lines that give way first,
 one button for the four modes,
