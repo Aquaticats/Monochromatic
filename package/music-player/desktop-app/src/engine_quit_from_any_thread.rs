@@ -159,6 +159,10 @@ pub struct EngineQuit {
     /// Whether the quit already ran;
     /// whoever holds the lock is running it.
     done: Arc<Mutex<bool>>,
+    /// What the program does as the very first step of its quit,
+    /// such as giving its single-instance bus name up,
+    /// or `None` when it holds nothing to give up.
+    gives_the_name_up: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 /// What an `EngineQuit` does.
@@ -167,7 +171,7 @@ impl EngineQuit {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// constructor(tx, worker, cache, stages, knownPlace)
+    /// constructor(tx, worker, cache, stages, knownPlace, givesTheNameUp)
     /// ```
     pub(in crate::engine) fn new(
         tx: Sender<Command>,
@@ -175,6 +179,7 @@ impl EngineQuit {
         cache: CacheHandle,
         stages: Receiver<QuitStage>,
         known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
+        gives_the_name_up: Option<Arc<dyn Fn() + Send + Sync>>,
     ) -> EngineQuit {
         // What:     `Arc::new(Mutex::new(x))` puts `x` behind a lock that several owners share.
         //           A field written by its name alone takes the variable of that name.
@@ -191,6 +196,7 @@ impl EngineQuit {
             stages: Arc::new(Mutex::new(stages)),
             known_place,
             done: Arc::new(Mutex::new(false)),
+            gives_the_name_up,
         };
     }
 
@@ -217,6 +223,17 @@ impl EngineQuit {
         // `*done` is the flag behind the handle.
         if *done {
             return;
+        }
+        // What:     `if let Some(give_up)` calls the first-step action once, before anything else of the quit.
+        // Why:      A new start that comes after this point must take the name and open its own window,
+        //           not hand its songs to a player that is already quitting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.givesTheNameUp) this.givesTheNameUp();
+        // ```
+        if let Some(give_up) = self.gives_the_name_up.as_ref() {
+            give_up();
         }
         // `let _ =` drops the answer: a worker that has ended needs no quit.
         let _ = self.tx.send(Command::Quit);
