@@ -24,6 +24,7 @@ import {
 import { unzipProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   checkSha256,
+  download,
   fetchReleaseArchive,
 } from './repo-tools-setup-release-archive.ts';
 import { downloadZigArchive, } from './zig-community-mirror-download.ts';
