@@ -528,6 +528,18 @@ await describe({
           },
         },),
         it({
+          name: 'selects the Electron packages on a change to the compositor their window tests start',
+          fn: async () => {
+            // Only `test.wayland` of these two runs the compositor's build, and no manifest of theirs names it.
+            /**
+             What a change of the compositor's program selects.
+             */
+            const { packages, } = await selectionOf({ paths: ['package/nested-wayland-session/cli/src/main.rs',], },);
+            expect(packages,).toContain('package/electron-infra/app-counter',);
+            expect(packages,).toContain('package/file-manager/variant-electron',);
+          },
+        },),
+        it({
           name: 'selects the changed package and the packages that depend on it, not the rest',
           fn: async () => {
             /**
@@ -709,6 +721,44 @@ await describe({
     describe({
       name: typeCheckTargetOf.name,
       children: [
+        it({
+          name: 'runs the window test of a package whose TypeScript tests declare one, and of no crate',
+          fn: async () => {
+            /**
+             The packages of this checkout with a window test this check runs.
+             */
+            const withWindowTest = [...BUILD_FILES,].filter(function hasOne([folder, text,],): boolean {
+              return packageTasksOf({
+                folder,
+                targets: targetsIn(text,),
+                leftOutAddresses: new Set(),
+              },)
+                .windowTestTask
+                !== '';
+            },)
+              .map(function folderOfEntry([folder,],): string {
+                return folder;
+              },);
+            expect(withWindowTest,).toStrictEqual([
+              'package/electron-infra/app-counter',
+              'package/file-manager/variant-electron',
+            ],);
+            /**
+             A package with both targets, the window test left out by an exemption.
+             */
+            const leftOut = packageTasksOf({
+              folder: 'package/a/app',
+              targets: targetsIn('adhoc_tool(\n    name="test.unit",\n)\nadhoc_tool(\n    name="test.wayland",\n)\n',),
+              leftOutAddresses: leftOutAddressesOf({
+                otherChecksTasks: ['//package/a/app:test:wayland',],
+                exemptions: [],
+              },),
+            },);
+            expect(leftOut.windowTestTask,).toBe('',);
+            expect(leftOut.unitTestTask,).toBe('//package/a/app:test:unit',);
+            expect(leftOut.leftOut,).toBe(true,);
+          },
+        },),
         it({
           name: 'gives a type check to each package whose lint.types names the compiler anywhere it reaches, however it runs it',
           fn: async () => {
@@ -1244,6 +1294,7 @@ await describe({
                 'dprint',
                 'sops',
               ],
+              rustToolchain: true,
               rustComponents: ['rustfmt',],
               aptPackages: ['ffmpeg',],
             },);
@@ -1256,8 +1307,23 @@ await describe({
               history: false,
               systemNode: false,
               tools: [],
+              rustToolchain: false,
               rustComponents: [],
               aptPackages: [],
+            },);
+            // The toolchain can be needed without a component of it.
+            expect(legNeedsOf({
+              folders: ['package/bare/core',],
+              needs: [
+                {
+                  folder: 'package/bare/core',
+                  needs: ['rust',],
+                  reason: 'its tests build a crate',
+                },
+              ],
+            },),).toMatchObject({
+              rustToolchain: true,
+              rustComponents: [],
             },);
             expect(stepsNeededBy({
               folder: 'package/one/core',

@@ -167,6 +167,8 @@ async fn timed(
         .header("authorization", format!("Bearer {key}"))
         .body(Empty::<Bytes>::new())
         .expect("is a request");
+    // The end of the last answer can still be on its way through this side of the connection.
+    sender.ready().await.expect("the connection becomes free");
     let begun: Instant = Instant::now();
     let answer = sender.send_request(request).await.expect("an answer comes");
     answer.into_body().collect().await.expect("is complete");

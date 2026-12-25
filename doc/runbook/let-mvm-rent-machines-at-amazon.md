@@ -3,7 +3,8 @@
 **Written by Claude**,
 2026-12-25,
 from Amazon's pages and the `aws` command's own help.
-Nobody has walked these steps yet.
+The owner walked them the same day;
+it took from the first sign-in to the last one about ten minutes.
 
 ## What this does
 
@@ -52,7 +53,7 @@ Two things change in the account and stay:
 ## Setup
 
 Status:
-TODO
+DONE
 
 1.  Have at hand:
     your AWS account address and password (or a user of that account with administrator rights),
@@ -64,7 +65,7 @@ TODO
 ## Steps
 
 Status:
-TODO
+DONE
 
 1.  At the Claude Code prompt type `! aws login --profile mvm-setup --region us-east-1`.
     Expected:
@@ -126,6 +127,10 @@ The two policies are in `package/mvm/cli/src/backend/aws/permissions/`.
 3.  Reads the account's limit for ordinary spot machines in the cheapest region for a machine with 8 processors.
     Below 64 it asks Amazon for 64,
     as the owner answered on 2026-12-25.
+    That day the limit was 5 processors in most regions and 32 in `us-east-1` and `us-west-2`;
+    `eu-west-3` was the cheapest over 14 days
+    (its third-cheapest type with 8 processors cost 0.044 USD an hour on average),
+    and the request for 64 there was sent at 02:51.
 4.  Writes the profile `mvm` to `~/.aws/config`.
 5.  Ends the sign-in of `mvm-setup` with `aws logout --profile mvm-setup`,
     because it has every right of the account.
@@ -133,7 +138,7 @@ The two policies are in `package/mvm/cli/src/backend/aws/permissions/`.
 ## What to check
 
 Status:
-TODO
+DONE
 
 - `aws sts get-caller-identity --profile mvm --query Arn --output text` names `AWSReservedSSO_mvm_`.
 - `MVM_AWS_PROFILE=mvm mvm --backend aws sizes` lists machines with their price.
