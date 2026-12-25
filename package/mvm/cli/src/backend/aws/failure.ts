@@ -197,7 +197,7 @@ export function awsFailureOf({
     '',
   ),);
   return new AwsCallError(
-    `aws ${what} ${(status === undefined) ? 'was ended by a signal' : `exited ${String(status,)}`}${(masked === '') ? '' : `: ${masked}`}`,
+    `aws ${what} ${(status === undefined) ? 'was ended by a signal' : `exited ${String(status,)}`}${(masked === '') ? '' : `: ${masked}`}; check the sign-in with \`aws sso login\`, check what the account may do at package/mvm/cli/src/backend/aws/permissions/README.md, and run the command again`,
   );
 }
 

@@ -176,7 +176,7 @@ fn sync_installs_what_is_missing_in_order_with_the_locked_versions_and_skips_wha
     let binstall_root = version_directory(&rig.scope.toolchain_root, "cargo-binstall", "1.2.3");
     assert!(
         lines.contains(&format!(
-            "cargo binstall --no-confirm --root {} --version 1.2.3 cargo-binstall",
+            "cargo binstall --no-confirm --root {} --version 1.2.3 --disable-strategies compile cargo-binstall",
             binstall_root.display()
         )),
         "{lines:?}"

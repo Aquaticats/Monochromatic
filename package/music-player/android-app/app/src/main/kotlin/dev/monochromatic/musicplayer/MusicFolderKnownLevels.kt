@@ -122,12 +122,18 @@ internal class KnownTrack(
     /** Agrees with [equals]. */
     override fun hashCode(): Int = listOf(gainHeld, kind, peakHeld, secondsHeld).hashCode()
 
+    /** Whether nothing at all is known about the track. */
+    val isEmpty: Boolean get() = gainHeld.isNaN() && kind.toInt() == 0 && peakHeld.isNaN() && secondsHeld.isNaN()
+
     /** Names every value, for a failed assertion to show. */
     override fun toString(): String = "KnownTrack(gain=$gain, kind=$kind, peak=$peak, seconds=$seconds)"
 }
 
 /** Kind byte of an estimate, which the measuring service replaces with a whole measurement. */
 internal const val ESTIMATE_KIND: Byte = 0
+
+/** One shared record that knows nothing, compared against so no record is made for a row without facts. */
+private val EMPTY_KNOWN_TRACK: KnownTrack = KnownTrack()
 
 /**
  * How many tracks of an answer are applied while the lock is held once. An answer can name every track of the
@@ -392,6 +398,9 @@ internal class MusicFolderKnownLevels(
                 // ```
                 for ((uri, track) in part) {
                     hold(uri, track)
+                    if (track.gain != null) {
+                        local.remove(uri)
+                    }
                 }
             }
         }
@@ -399,7 +408,13 @@ internal class MusicFolderKnownLevels(
             if (!wanted(opened, ticket)) {
                 return
             }
-            local.keys.removeAll { uri -> tracks[uri]?.gain != null }
+            if (inRows) {
+                for ((uri, track) in tracks) {
+                    if (track.gain != null) {
+                        local.remove(uri)
+                    }
+                }
+            }
             if (!last) {
                 // The addresses asked about early wait for the last run, which may be the one that holds them.
                 if (rows.isNotEmpty()) {
@@ -422,6 +437,7 @@ internal class MusicFolderKnownLevels(
      * @param failed whether a write failed
      * @param worked whether records were written
      * @param ticket what [switches] answered when the answer was read, or null when the caller cannot be late
+     * @param last whether no more runs of the same answer follow
      */
     fun answered(
         answered: String,
@@ -431,6 +447,8 @@ internal class MusicFolderKnownLevels(
         failed: Boolean,
         worked: Boolean,
         ticket: Int? = null,
+        /** Whether no more runs of the same answer follow. */
+        last: Boolean = true,
     ) {
         /** Rows whose facts differ from before. */
         val differing: MutableList<String> = ArrayList(gone)
@@ -452,7 +470,7 @@ internal class MusicFolderKnownLevels(
                 }
                 for ((uri, track) in part) {
                     /** What was known of the track, nothing being an empty record. */
-                    val before: KnownTrack = fromFile(uri) ?: KnownTrack()
+                    val before: KnownTrack = fromFile(uri) ?: EMPTY_KNOWN_TRACK
                     hold(uri, track)
                     if (track.gain != null) {
                         local.remove(uri)
@@ -467,22 +485,26 @@ internal class MusicFolderKnownLevels(
             if (!wanted(answered, ticket)) {
                 return
             }
-            read = true
-            if (looked) {
-                looksAnswered += 1
-            }
-            if (failed) {
-                if (place != MusicFolderPlace.PRIVATE) {
-                    place = MusicFolderPlace.PRIVATE
-                    later { becamePrivate(answered) }
+            if (last) {
+                read = true
+                if (looked) {
+                    looksAnswered += 1
                 }
-            } else if (worked && place == MusicFolderPlace.PRIVATE) {
-                place = MusicFolderPlace.FILE
-            } else if (looked && place == MusicFolderPlace.ASKING) {
-                place = MusicFolderPlace.FILE
+                if (failed) {
+                    if (place != MusicFolderPlace.PRIVATE) {
+                        place = MusicFolderPlace.PRIVATE
+                        later { becamePrivate(answered) }
+                    }
+                } else if (worked && place == MusicFolderPlace.PRIVATE) {
+                    place = MusicFolderPlace.FILE
+                } else if (looked && place == MusicFolderPlace.ASKING) {
+                    place = MusicFolderPlace.FILE
+                }
             }
             tellChanged(differing)
-            wake()
+            if (last) {
+                wake()
+            }
         }
     }
 
@@ -580,12 +602,11 @@ internal class MusicFolderKnownLevels(
         }
         // `!!` says "not null here": a position of 0 or more came from that list.
         if (position >= 0) {
-            levels!!.list.setKnown(position, track.takeUnless { it == KnownTrack() })
+            levels!!.list.setKnown(position, track.takeUnless { it.isEmpty })
             reported.remove(uri)
-        } else if (track == KnownTrack()) {
+        } else if (track.isEmpty) {
             reported.remove(uri)
         } else {
-            // A key already there stays.
             reported[uri] = track
         }
     }

@@ -83,7 +83,7 @@ import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
-import { probeWithOnlyTheDiskBusy, } from './backend/fixture.disks-of-a-machine.ts';
+import { probeWithOnlyTheDiskBusy, } from './backend/fixture.probe-with-only-the-disk-busy.ts';
 import {
   it,
   UNDECIDING_QUOTA_WAIT_SECONDS,
@@ -402,6 +402,15 @@ function toolchainLockTextOf(): string {
     tools: {
       'cargo:cargo-nextest': {
         version: '9.9.9',
+      },
+      'cargo:monochromatic-cargo-shadow': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9'.repeat(64,),
+            url: 'https://example.invalid/cargo-shadow.tar.gz',
+          },
+        },
+        version: '0.1.5-alpha.66',
       },
       'cargo:monochromatic-lint': {
         artifacts: {

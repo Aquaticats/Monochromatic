@@ -157,7 +157,19 @@ impl Controller {
             );
         }
         let play: bool = start_playing || (auto_play && select.is_some());
-        if !self.start_open_root_with_cache(&root, select.clone(), play) {
+        if self.start_open_root_with_cache(&root, select.clone(), play) {
+            if select.is_some()
+                && let Some(pending) = self.music_folder_start.pending_open.as_mut()
+                && let PendingOpenKind::OpenRoot {
+                    load_at_once,
+                    ..
+                } = &mut pending.kind
+            {
+                *load_at_once = true;
+            }
+        } else if select.is_some() {
+            self.open_root_plain_with_the_named_song_at_once(root, select, play);
+        } else {
             self.open_root_plain(root, select, play);
         }
     }
@@ -195,6 +207,8 @@ impl Controller {
             select: Some(song.clone()),
             play,
             place,
+            // The song was named from outside, so it sounds before the list is there.
+            load_at_once: true,
         };
         return true;
     }
@@ -250,7 +264,14 @@ impl Controller {
         }
         // `let ... else` takes the row out of the `Option`, or leaves.
         let Some(row) = at else {
-            tracing::info!(path = %song.display(), "the named song is not in the open folder's list");
+            // While the list is on its way the song sounds at once, as a press during the walk does.
+            let list_is_on_its_way: bool = self.folder_questions.is_opening()
+                || self.music_folder_start.look.is_some();
+            if list_is_on_its_way {
+                self.press_the_song_while_the_list_comes(&song, play);
+            } else {
+                tracing::info!(path = %song.display(), "the named song is not in the open folder's list");
+            }
             return;
         };
         let activation: RowActivation = if play {
