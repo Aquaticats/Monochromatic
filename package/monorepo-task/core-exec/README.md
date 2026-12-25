@@ -1347,7 +1347,8 @@ with the step's word:
 - `pants`:
   the Pants binary,
   on Linux and macOS,
-  with the workspace's `node_modules/.bin`.
+  with the workspace's `node_modules/.bin`
+  and the [`pants` command guard](#the-pants-command-guard) searched first.
 - `install` and `install-filtered`:
   `pnpm install --frozen-lockfile`,
   of the whole workspace or of the selected part.
@@ -1462,13 +1463,114 @@ A dry run still reads the real listing.
   only a real release shows that Sonatype accepts the request.
 
 Every program here imports only `node:` modules and sibling files that do.
-The tests of these programs run with the package's `test.unit`;
-no push check runs that task.
+The tests of these programs run with the package's `test.unit`,
+which the push checks run for a change of this package.
 
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-24,
 citing no owner acceptance and no review by another vendor.
+
+## The `pants` command guard
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+Why it exists:
+[a Pants command that would run nothing is refused](../../../doc/decision/a-pants-command-that-would-run-nothing-is-refused.md).
+
+`pants export-codegen` on a `run_shell_command` or `system_binary` target runs nothing and exits 0.
+`src/pants-command-goal-guard.ts` ends such a command with status 2 and the `pants run` command to use instead,
+and becomes Pants for every other command.
+It runs from source before any dependency is installed,
+on Node 22.18 or later.
+
+### How it is found
+
+`src/on-search-path-before-the-locked-pants/` holds one link,
+`pants`,
+to the program.
+`package/environment/launcher/repository-declaration.json`,
+the environment launcher's declaration,
+lists that folder before the locked tools,
+and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
+The folder holds nothing else,
+so it hides no other program.
+The package declares no `pants` bin:
+publishing it must not install a `pants` command.
+
+Which shells find it differs on a development computer.
+The environment launcher composes `PATH` with the folders in the declared order.
+The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
+`.cache/path.fish`)
+append a folder only when it is absent,
+so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
+It finds the guard once it starts from a `PATH` without the checkout's folders,
+as a new login does.
+
+### What it refuses
+
+A command is refused when all of these hold,
+read from the command line and the committed `BUILD` files:
+
+-   `export-codegen` is its only goal.
+-   No option asks for help or the version,
+    leaves targets out,
+    or reads targets from other build files.
+    Such options are `--filter-*`,
+    `--tag`,
+    `--changed-*` and an exclusion such as `-//a:b`.
+-   A target written as one address is declared by exactly one call of that folder's `BUILD` files,
+    and the call is `run_shell_command` or `system_binary`.
+    One address is `//a:b`,
+    `a:b`,
+    `:b` or `../a:b`,
+    read from the current folder as Pants reads it.
+
+A command naming several targets is refused when one of them is such a target,
+since Pants would leave it out without a word;
+the refusal also gives the command for the others.
+Everything else goes to Pants unchanged:
+a glob,
+a folder,
+a target a macro makes,
+a name two declarations carry,
+and a `BUILD` file that cannot be read,
+which the guard reports on standard error.
+
+### How it hands over
+
+-   It starts the next `pants` on `PATH` that is not a guard,
+    the one a shell would have run without the folder.
+    It takes its own folder off the `PATH` it gives Pants,
+    so Pants,
+    its `system_binary` search and its tasks see the `PATH` they saw before the guard existed.
+    A `pants` command that a task runs is therefore not checked.
+-   It replaces its own process (`process.execve`),
+    so signals,
+    the exit status,
+    the terminal and the streams are Pants'.
+    It puts back the signals Node had changed:
+    a `SIGUSR1` that Node left blocked is unblocked through GNU `env`,
+    and stays blocked on macOS and with the uutils `env` of Ubuntu 26.04.
+    [Node's process state after `execve`](../../../doc/troubleshooting/node-execve-hands-on-nodes-own-signal-state-and-non-blocking-streams.md).
+-   It never starts another guard.
+    A program on `PATH` that runs the guard again,
+    such as the script Pants writes for a `runnable_dependencies` entry,
+    is passed over the second time.
+    The note that does this is `MONOCHROMATIC_PANTS_GUARD_STARTED`;
+    a chain that passes eight guards is stopped.
+-   Node raises its own soft limit of open files to the hard limit when it starts,
+    and Pants inherits that.
+
+### What it costs
+
+One Node start that strips types,
+on every call.
+`src/pants-command-goal-guard.unit.test.ts` takes turns between a direct start of a stand-in and one through the guard,
+and fails above the ratio it names,
+with the measurement beside it.
 
 ## Why task-depends over mise native `depends`
 
