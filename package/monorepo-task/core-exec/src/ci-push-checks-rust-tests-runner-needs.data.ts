@@ -99,6 +99,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start fish',
   },
   {
+    folder: 'package/fs-id/cli',
+    needs: ['apt:strace',],
+    reason: 'its disk work test counts one plain question of the program under strace',
+  },
+  {
     folder: 'package/file-manager/app',
     needs: [...WINDOW_TEST_NEEDS,],
     reason: WINDOW_TEST_REASON,
