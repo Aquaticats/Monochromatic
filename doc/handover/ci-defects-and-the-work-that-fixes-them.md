@@ -47,11 +47,9 @@ as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
-- `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
-  a job for the `test.wayland` tasks.
 - `feat/electron-infra-core-window-tests-run-without-a-parent-session`:
-  the window tests of the two Electron programs,
-  after the branch for the other window programs has landed.
+  the window tests of the two Electron programs.
+  The Rust programs' run in the Rust tests job on `main` since 2026-12-25T00:40-05:00.
 - `fix/multi-no-task-lists-a-folder-while-it-is-built`:
   838 tasks in 215 packages listed a folder that a step of theirs can be rebuilding,
   and a test keeps new ones out.
@@ -95,8 +93,9 @@ With a writer:
 - `fix/ci-every-workflow-follows-the-repository-rules`:
   the prompt's speed test checks who built the release it starts.
 - `test/multi-hooks-and-programs-count-their-disk-work`:
-  the speed tests' next piece,
-  counts of file work and started programs.
+  counts of file work and started programs for five hooks and programs.
+  Written,
+  landing.
 
 
 This computer is what the work waits for most
@@ -199,12 +198,12 @@ so each gap is confirmed before a test is written.
   The plugins' shipped bundles,
   three Rust commands,
   five Node commands and the structured-clone shim are tested on `main`.
-  The terminal and the file manager are in work.
+  The terminal,
+  the file managers and the browser selector are started in the nested compositor.
   `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
   The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap":
   eleven commands and three web packages are briefed,
-  and nobody has `monochromatic-file-manager-qt`
-  and the two commands of `package/pi-shared/subagent-driver` yet.
+  and nobody has the two commands of `package/pi-shared/subagent-driver` yet.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
   [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
   28 have nothing to time,
