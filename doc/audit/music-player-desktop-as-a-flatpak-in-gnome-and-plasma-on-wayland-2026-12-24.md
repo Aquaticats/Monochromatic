@@ -269,8 +269,15 @@ and Flatpak lets the app own it without one.
   Play/pause,
   next and previous keys work,
   also on the lock screen.
-  In the runs that were watched on the bus,
-  Plasma sent nothing for the fast forward and rewind keys.
+  The separate play and pause keys of the virtual keyboard did not behave reliably:
+  they worked in one run,
+  and in two others pause left the track playing or play paused it.
+  Watched on the bus,
+  one `Play` call was all Plasma sent for pause,
+  play,
+  fast forward and rewind pressed one after another.
+  Why was not looked into;
+  the player did what arrived.
   With two copies the applet's tabs carry a note sign rather than the player's icon,
   and "Music Player" as their tooltip;
   the player reports its desktop entry and the entry names the icon.
