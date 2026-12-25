@@ -452,9 +452,6 @@
       "reason": "its cost is the caller's: the speed test of package/css/cli runs through it."
     }
   },
-  "package/nested-wayland-session/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": {
     "covered-by": {
       "package": "package/terminal/app",

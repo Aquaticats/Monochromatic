@@ -3678,6 +3678,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_nested-wayland-session_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_null-record_core",
     sources=[
         "package/async-time/core/**",
