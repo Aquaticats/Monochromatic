@@ -224,6 +224,18 @@ const ROUNDS_TIMED = 5;
 const MOST_COUNTING_MAY_COST = 2;
 
 /**
+ Times each way of starting a file is timed, taking turns.
+ */
+const STARTS_TIMED = 5;
+
+/**
+ Most a start with the preload may take beside a start without it, each way's fastest. Thirty starts of each way on
+ 2026-12-24, at a load average near 75 on 32 processors, read medians of 980 ms without and 930 ms with, so the preload
+ is below what that computer can tell apart.
+ */
+const MOST_THE_PRELOAD_MAY_COST = 2;
+
+/**
  A file that ends with its line and status 0.
  */
 type PassingCase = {
@@ -490,6 +502,38 @@ await describe({
         },);
         expect(run.lastLine,).toBe(`[PASS] ${FIXTURE}: ${TWO_TESTS.length} tests`,);
         expect(run.code,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'starts a file with the preload at little cost beside starting it without',
+      fn: async function preloadCostsLittle(): Promise<void> {
+        /**
+         The same file for both ways.
+         */
+        const program = `${IMPORTS}await describe({ name: '', children: [${emptyTests(TWO_TESTS,)}] });`;
+        /**
+         Milliseconds of each start, with the preload and without it.
+         */
+        const times: { readonly with: number[]; readonly without: number[]; } = {
+          with: [],
+          without: [],
+        };
+        for (let turn = 0; turn < STARTS_TIMED; turn += 1) {
+          for (const preloaded of [true, false,]) {
+            /**
+             When this start began.
+             */
+            const began = performance.now();
+            // oxlint-disable-next-line no-await-in-loop -- the two ways take turns, one process at a time.
+            const run = await runFixture({
+              program,
+              preloaded,
+            },);
+            times[preloaded ? 'with' : 'without'].push(performance.now() - began,);
+            expect(run.code,).toBe(0,);
+          }
+        }
+        expect(Math.min(...times.with,) / Math.min(...times.without,),).toBeLessThan(MOST_THE_PRELOAD_MAY_COST,);
       },
     },),
     it({

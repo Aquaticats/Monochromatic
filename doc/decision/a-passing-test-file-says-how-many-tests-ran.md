@@ -1,8 +1,7 @@
 # A passing test file says how many tests ran
 
 **Written by Claude**,
-from the owner's answer of 2026-12-24
-and the build of it on the branch `feat/test-harness-core-every-passing-file-names-its-test-count`.
+from the owner's answer of 2026-12-24.
 
 ## What was decided
 
@@ -54,6 +53,10 @@ Each is open to the owner's veto.
   a file that removed every listener of its process's exit,
   or replaced its own process image,
   would not be checked.
+- **A file in which no test ran or was skipped fails**,
+  as one whose suites have no children,
+  while a file in which everything is skipped passes.
+  The prototype the question showed did this.
 - **A skipped suite is counted as a suite**,
   because the tests in it are never looked at.
 - **A failure the file caught is named in the line**,
