@@ -43,25 +43,35 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T18:10-05:00.
+as of 2026-12-25T18:52-05:00.
 
 Being worked on:
 
-- `perf/push-checks-the-plan-is-a-job-of-its-own`:
-  the plan of the push checks as a job of its own,
-  so that the heavy jobs do not wait for the quick checks.
-  Its last run is 51860822145,
-  and it lands by itself when that is green.
 - `perf/push-checks-the-android-checks-run-on-two-machines`:
   the longest job of a whole run,
   28.5 minutes,
   divided in two of 14 and 17 (run 51858691181).
-  It holds the plan job's branch and lands after it.
-  That run was red for `PeakSweepServiceListTest` alone,
-  a test of the music player that is red on `main` too.
-  Run 51861953127 is the first with the Kotlin linter in it:
-  the final check read the linter's outcome from a file nobody wrote,
-  and a new test names every answer a workflow job reads from a job it does not wait for.
+  Both halves,
+  the Kotlin linter and the tests are green in run 51864598199;
+  one finding of style is left,
+  and it lands by itself when Oxlint passes.
+  A new test names every answer a workflow job reads from a job it does not wait for.
+- **Three checks choose every package for files they do not read**,
+  measured in three whole runs of `main` on 2026-12-25.
+  In run 51848198654 a README,
+  a `package.json` and a list for another check,
+  together with `pnpm-lock.yaml`,
+  `sandbox-deps.json` and `speed_test_entries.json`,
+  chose every package for the closure rule (54 machine-minutes),
+  Oxlint (31) and the TypeScript tests (102),
+  of 335 in all.
+  Clippy has a narrow list of its own and took 12.
+  One writer for each gives them such a list:
+  `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
+  `perf/push-checks-oxlint-looks-at-the-packages-a-change-reaches`
+  and `perf/push-checks-the-typescript-tests-look-at-the-packages-a-change-reaches`.
+  At 18:47 that day all 20 machines worked and six jobs waited,
+  so fewer machine-minutes help every session's runs.
 - speed tests,
   one writer for each group:
   - `ssg/aquati.cat`,
