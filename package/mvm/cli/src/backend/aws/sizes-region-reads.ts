@@ -91,7 +91,7 @@ async function readRegion({
   /**
    What the account may run here.
    */
-  const limits = await readLimits(region,);
+  const limits = await readLimits(region, now,);
   /**
    Types a request may get.
    */
@@ -111,7 +111,7 @@ async function readRegion({
    What they cost here.
    */
   const [
-    spotPrices,
+    spot,
     onDemandPrices,
   ] = await Promise.all([
     (spotAskable.length > 0)
@@ -120,7 +120,7 @@ async function readRegion({
         now,
         region,
       },)
-      : new Map<string, never>(),
+      : undefined,
     (limits.onDemand > 0)
       ? readOnDemandPrices({
         now,
@@ -128,6 +128,10 @@ async function readRegion({
       },)
       : undefined,
   ],);
+  /**
+   The spot prices asked here, empty where spot may use nothing.
+   */
+  const spotPrices = spot?.prices ?? new Map<string, never>();
   /**
    Names of the types this region is known to offer: those it names a price for.
    */
@@ -142,6 +146,10 @@ async function readRegion({
     ...((onDemandPrices === undefined) ? {} : { onDemandPrices, }),
     region,
     spotPrices,
+    ...((spot === undefined) ? {} : {
+      spotPricesReadAt: spot.readAt,
+      ...((spot.reason === undefined) ? {} : { spotPricesReason: spot.reason, }),
+    },),
     types: types.filter(function isOffered(type,) {
       return offered.has(type.name,);
     },),

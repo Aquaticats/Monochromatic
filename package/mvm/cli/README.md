@@ -1425,34 +1425,45 @@ separated by commas.
 
 Asked at every listing:
 
-- the enabled regions;
-- in each region,
-  the account's vCPU limit for the Standard families,
+- the enabled regions,
+  which also tells whether a sign-in still stands.
+
+Kept in one file per profile under `~/.local/share/mvm/aws`,
+readable and writable by its owner alone (mode `0600`),
+named by the digest of `MVM_AWS_PROFILE` so no account number,
+ARN,
+sign-in address or profile name reaches its name or content,
+and read anew after its age or after a refusal contradicts it
+(a copy that cannot be read anew stays in use unless the sign-in ended):
+
+- every instance type there is,
+  for a day,
+  from one question to `us-east-1` with `--include-unsupported-in-region`;
+- the on-demand price of Linux on shared hardware in each region,
+  for a day,
+  from the Price List Query API;
+- the spot price history of each region,
+  for five minutes,
+  since Amazon's Spot pricing page says its prices are updated every five
+  minutes;
+- the account's vCPU limit for the Standard families in each region,
   spot and on-demand,
+  for a quarter hour,
   each by its quota code from Service Quotas
   (the default of a quota when the applied value is not available);
   `mvm` holds no number of its own and asks for no raise,
-  and where both are zero it asks nothing more there;
-- in each region,
-  the spot price history from this moment on,
-  for the types the spot limit there allows,
-  where each type takes its latest price in its cheapest zone.
+  and where both are zero it asks nothing more there.
 
-Kept for a day beside the other price lists,
-and read anew after it
-(a copy that cannot be read anew stays in use):
-
-- every instance type there is,
-  as `aws-ec2-instance-types.json`,
-  from one question to `us-east-1` with `--include-unsupported-in-region`;
-- the on-demand price of Linux on shared hardware in each region,
-  as `aws-ec2-on-demand-<region>.json`,
-  from the Price List Query API.
+A refusal of Amazon's drops the kept answer it contradicts:
+a type gone drops the instance types,
+a limit of the account drops that region's quotas,
+and a spot price above what was asked drops that region's spot prices.
 
 A region offers a type when it names a price for it.
 Where a region's price list cannot be read,
 only the types with a spot price are listed there on demand,
 and a line says so.
+Every price line says the day it was read and how old it is.
 
 ### How long a listing takes
 
@@ -1462,8 +1473,9 @@ the first listing of a day starts `aws` 70 times
 (the regions,
 the instance types,
 and in each region two quotas,
-the spot prices and the price list)
-and a later one 52 times,
+the spot prices and the price list),
+and a later listing while the kept answers stand starts it once,
+for the regions,
 plus one for each quota whose default has to be asked.
 No more run at once than the computer has processors.
 
@@ -1471,7 +1483,8 @@ Measured against Amazon on 2026-12-25,
 one run each,
 from one computer with a load average between 65 and 95:
 41 s for a first listing of a day
-and 57 s for a later one.
+and 57 s for a later one
+before the answers were kept.
 The time there is mostly `aws` starting,
 three starts one after another,
 so it follows how busy the computer is;

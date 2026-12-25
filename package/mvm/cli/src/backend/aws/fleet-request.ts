@@ -7,6 +7,8 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import { AwsCallError, } from './failure.ts';
+import { noteAwsFleetRefusals, } from './kept-offers.ts';
 import {
   fleetOutcomeOf,
   requiredText,
@@ -21,6 +23,7 @@ import {
   AWS_MARK_VALUE,
   AWS_REQUEST_TAG,
 } from './machine-settings.ts';
+import { amazonCodeOf, } from './refusal-kinds.ts';
 import {
   runAws,
   tellAws,
@@ -300,37 +303,65 @@ export async function createFleetOfOne({
   readonly region: string;
   readonly templateId: string;
 },): Promise<AwsFleetOutcome> {
-  return fleetOutcomeOf(await runAws({
-    args: [
-      'ec2',
-      'create-fleet',
-      '--type',
-      'instant',
-      '--target-capacity-specification',
-      JSON.stringify({
-        DefaultTargetCapacityType: market,
-        TotalTargetCapacity: 1,
-      },),
-      ...((market === 'spot')
-        ? [
-          '--spot-options',
-          JSON.stringify({ AllocationStrategy: 'price-capacity-optimized', },),
-        ]
-        : [
-          '--on-demand-options',
-          JSON.stringify({ AllocationStrategy: 'lowest-price', },),
-        ]),
-      '--launch-template-configs',
-      JSON.stringify([{
-        LaunchTemplateSpecification: {
-          LaunchTemplateId: templateId,
-          Version: '1',
-        },
-        Overrides: instanceTypes.map(function override(type,) {
-          return { InstanceType: type, };
+  /**
+   What Amazon answered.
+   */
+  let outcome: AwsFleetOutcome;
+  try {
+    outcome = fleetOutcomeOf(await runAws({
+      args: [
+        'ec2',
+        'create-fleet',
+        '--type',
+        'instant',
+        '--target-capacity-specification',
+        JSON.stringify({
+          DefaultTargetCapacityType: market,
+          TotalTargetCapacity: 1,
         },),
-      },],),
-    ],
+        ...((market === 'spot')
+          ? [
+            '--spot-options',
+            JSON.stringify({ AllocationStrategy: 'price-capacity-optimized', },),
+          ]
+          : [
+            '--on-demand-options',
+            JSON.stringify({ AllocationStrategy: 'lowest-price', },),
+          ]),
+        '--launch-template-configs',
+        JSON.stringify([{
+          LaunchTemplateSpecification: {
+            LaunchTemplateId: templateId,
+            Version: '1',
+          },
+          Overrides: instanceTypes.map(function override(type,) {
+            return { InstanceType: type, };
+          },),
+        },],),
+      ],
+      region,
+    },),);
+  }
+  catch (error: unknown) {
+    if (error instanceof AwsCallError) {
+      /**
+       Amazon's code, when it refused the whole call.
+       */
+      const code = amazonCodeOf(error.message,);
+      if (code !== '')
+        await noteAwsFleetRefusals({
+          refusals: [{
+            code,
+            message: error.message,
+          },],
+          region,
+        },);
+    }
+    throw error;
+  }
+  await noteAwsFleetRefusals({
+    refusals: outcome.refusals,
     region,
-  },),);
+  },);
+  return outcome;
 }
