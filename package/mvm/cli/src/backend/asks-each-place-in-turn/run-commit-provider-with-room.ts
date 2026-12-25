@@ -75,9 +75,11 @@ type OfferPass = {
 /**
  What says which quota one attempt draws on.
 
- @param attempt - offer of the queue
+ @param create - create arguments of the attempt
 
- @returns its provider and create arguments
+ @param provider - provider it asks
+
+ @returns both, as a quota's reach is read from them
 
  @example
  ```ts
@@ -210,16 +212,11 @@ async function askOffers({
         kind,
         provider: attempt.provider,
       },);
-      // Whoever interrupted the run wants it nowhere else, this workstation included.
-      if (kind === 'interrupted') {
-        return {
-          ended: true,
-          kinds,
-          lastError: error,
-          quotaRefused,
-          refusals,
-        };
-      }
+      /**
+       Whether a signal ended the create. Whoever sent it wants the job nowhere
+       else, this workstation included.
+       */
+      const interrupted = kind === 'interrupted';
       /**
        How far the refusing quota reaches.
        */
@@ -227,13 +224,13 @@ async function askOffers({
         error,
         provider: attempt.provider,
       },);
-      if ((reach === 'none') && (!attempt.port
-        .isRecoverableCreateFailure(error,))) {
+      if (interrupted || ((reach === 'none') && (!attempt.port
+        .isRecoverableCreateFailure(error,)))) {
         /**
          This workstation, when it stands last for its load: it has not been asked
          yet, and takes what no other place takes.
          */
-        const here = WORKSTATION_PROVIDERS.has(attempt.provider,)
+        const here = (interrupted || WORKSTATION_PROVIDERS.has(attempt.provider,))
           ? []
           : rest.filter(function onThisWorkstation(other,) {
             return WORKSTATION_PROVIDERS.has(other.provider,);

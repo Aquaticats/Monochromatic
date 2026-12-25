@@ -110,9 +110,11 @@ function kindOfRefusal({
 /**
  What says which quota one cloud offer draws on.
 
- @param offer - cloud offer
+ @param args - create arguments of the offer
 
- @returns its provider and create arguments
+ @param provider - provider it asks
+
+ @returns both, as a quota's reach is read from them
 
  @example
  ```ts

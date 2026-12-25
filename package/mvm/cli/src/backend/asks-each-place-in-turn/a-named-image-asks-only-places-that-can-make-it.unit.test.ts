@@ -537,8 +537,9 @@ await describe({
       name: 'passes the named image to the machine a run makes, leaving out the same places',
       fn: async () => {
         await using world = await buildWorld({},);
+        world.failures.set('gcloud', FULL,);
         await world.backend.run({ image: 'cachyos-plain', words: ['true',], },);
-        expect(world.asked,).toEqual(['beam-container cachyos-plain',],);
+        expect(world.asked,).toEqual(['gcloud cachyos-plain', 'beam-container cachyos-plain',],);
       },
     },),
     it({

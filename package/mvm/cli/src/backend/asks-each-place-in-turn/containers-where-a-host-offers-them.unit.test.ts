@@ -620,27 +620,16 @@ await describe({
       },
     },),
     it({
-      name: 'gives a container job to the next cheapest machine when the container has no room, and never asks for a dearer Beam container',
+      name: 'gives a container job to the next cheapest machine when Beam has no spot room, and never asks for a dearer Beam container',
       fn: async () => {
-        await using world = await buildWorld({
-          gcloudOffers: async function cheapVm() {
-            return [{
-              custom: false,
-              machineType: 'n4-highcpu-4',
-              memoryGiB: 8,
-              model: 'SPOT',
-              priceReadOn: FIXTURE_PRICE_READ_ON,
-              priceStatus: 'current',
-              priceUsdPerHour: 0.02,
-              region: 'northamerica-northeast1',
-              vcpus: 4,
-              zone: 'northamerica-northeast1-a',
-            },];
-          },
-        },);
+        await using world = await buildWorld();
         world.providers['beam-container'].createError = new ContainerRouteFailureError({
           kind: 'capacity',
           message: 'Beam had no capacity for the sandbox',
+        },);
+        world.providers.beam.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam had no capacity for the machine',
         },);
         /**
          What the create answered.
