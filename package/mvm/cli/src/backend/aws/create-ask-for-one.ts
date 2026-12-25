@@ -251,6 +251,7 @@ export async function askForOne({
           userData: awsUserData({
             afterSeconds,
             endsAt,
+            openKvm: kvm,
             publicKey,
           },),
         },),

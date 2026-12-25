@@ -837,8 +837,10 @@ await describe({
         const calls = await made.calls();
         const data = JSON.parse(wordOf({ calls, operation: 'ec2 create-launch-template', option: '--launch-template-data', },),) as {
           readonly CpuOptions?: { readonly NestedVirtualization?: string; };
+          readonly UserData: string;
         };
         expect(data.CpuOptions,).toEqual({ NestedVirtualization: 'enabled', },);
+        expect(Buffer.from(data.UserData, 'base64',).toString('utf8',),).toContain('KERNEL=="kvm", MODE="0666"',);
         expect(calls.filter(function isFleet(call,) {
           return call[1] === 'create-fleet';
         },).join(' ',),).not.toContain('m7i.xlarge',);
