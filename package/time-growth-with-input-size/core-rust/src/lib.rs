@@ -764,8 +764,7 @@ fn assert_over_series(
         // console.error(report);
         // ```
         eprintln!("{report}");
-        // Planted fault for the red test: the check passes whatever it measured.
-        if true {
+        if growth.ratio <= HIGHEST_PASSING_GROWTH {
             // What:     `return` ends the function with no value, so the calling test passes.
             // Why:      One series within the bound answers the question green.
             //
