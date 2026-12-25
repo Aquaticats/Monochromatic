@@ -10,6 +10,7 @@ use ringbuf::traits::{
 };
 use sound_output_recovery::RingHome;
 use std::sync::Mutex;
+use std::time::Duration;
 
 /// The rate of every stream the tests open,
 /// the null sink's own.
