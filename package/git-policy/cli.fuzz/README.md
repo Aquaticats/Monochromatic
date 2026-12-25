@@ -632,11 +632,13 @@ Clippy runs with `--no-deps` so it lints the fuzz crate alone,
 and dependency crates build with `debug = false` through `[profile.release.package."*"]` in this package's `Cargo.toml`.
 One job left each rustc one codegen thread and used one of the runner's four processors;
 an 82-minute run ended on a full 20 GB disk with no green verdict.
-On 2026-12-25 a 4-processor 16 GiB run passed the 52 generator controls and Clippy in the build image
-(the Clippy step took 4m19s),
-with `/` peaking at 14.01 GB used from 9.70 GB before and whole-machine memory at 7.23 GiB in an earlier attempt.
-The instrumented build was still compiling when that run's time ended,
-so the finished smoke time and a green verdict remain to be measured.
+On 2026-12-25 the whole smoke check ended green in 39 minutes on a rented machine of GitHub's size
+(4 processors,
+16 GiB):
+the instrumented build took 17 of them.
+The machine used at most 6.3 GiB,
+and the check added 7 GB to its disk.
+GitHub's job for it may take 180 minutes (`timeout-minutes` of `fuzz` in `.github/workflows/push-checks.yml`).
 The containers that run a target keep the shared bound,
 which the manifest's `memory` records beside `buildMemory`.
 A target must exit 0 and report at least one executed unit.
