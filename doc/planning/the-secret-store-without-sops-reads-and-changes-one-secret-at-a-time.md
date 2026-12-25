@@ -249,10 +249,10 @@ Windows has nothing like it.
   a program without extra rights saw the path of the program that connected to it.
   [launchd](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
   starts such services.
-  An installed service was not tried,
-  since it needs the administrator.
+  An installed service works;
+  see "The service on a real Mac and a real Windows computer".
 - **Windows**,
-  from documentation only:
+  read first in documentation and then tried:
   a service can ask [which process is at the other end](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeclientprocessid)
   of a named pipe,
   and [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_windows.md)
@@ -468,11 +468,71 @@ since a program of the owner's may not read the key.
 Alpine has no systemd,
 but its `inetd` did all of the same there,
 from the package `busybox-extras`.
-macOS and Windows have such starters too,
-by their documentation;
-they were not tried.
+On macOS and Windows it was tried on real computers,
+under "The service on a real Mac and a real Windows computer".
 
-**What stand-ins cannot cover.**
+#### The service on a real Mac and a real Windows computer
+
+Tried by Claude on 2026-12-24 with made-up keys and removed again:
+macOS 27.2.1 on arm64,
+and Windows 11 IoT Enterprise LTSC.
+
+- **macOS does all of it.**
+  `launchd` started the go-between at the first connection.
+  It stopped when idle,
+  came back as the new version and after being killed,
+  and served five requests at once from a stop.
+  A first use took about 170 ms and later ones about 16 ms,
+  with the go-between written in Node.js.
+- **Windows does it for apps that ask,
+  not for the go-between.**
+  A service starts when a program opens its named pipe:
+  about 60 ms from a stop,
+  1 ms while running.
+  It ran under an account of its own.
+  Windows' list of things that start a service has no "first connection to a port",
+  which is what a go-between needs.
+  So there the go-between has to keep running;
+  the one in Node.js used 47 MiB.
+- **The key stayed closed to ordinary programs on both.**
+  On Windows a program without administrator rights could not read the store,
+  stop the service or replace its files.
+- **Windows names the asking program**,
+  but only when the service looks as the person who asks,
+  the same as on Linux.
+  An unlisted copy of the same program was blocked.
+- **The service's files must be on the Mac's own disk.**
+  macOS did not let a system service read files on an external drive,
+  and that drive ignored who owns a file.
+- **A service that fails at its start is restarted without end on macOS**
+  while a program waits for it.
+  The first try did that more than 4,600 times in under five minutes
+  before it was stopped,
+  and the waiting program never got an answer.
+  So the service has to stay up and answer with its error instead of ending.
+
+The go-between needs programs to accept its certificate.
+What was enough:
+
+- Node.js:
+  a setting,
+  on all three.
+- `gh`:
+  a setting on macOS and Windows;
+  on Linux only the system's trusted list.
+- `hcloud` on Linux:
+  a setting.
+- `curl`:
+  a setting on Linux and macOS.
+  The one that comes with Windows wants the certificate in Windows' own list,
+  and then still refuses,
+  because it cannot ask whether the certificate was withdrawn.
+  It worked with `--ssl-no-revoke`.
+- Adding the certificate to a Mac's own list was refused without a person at the screen,
+  so that would be a step at installation.
+
+#### What stand-ins cannot cover
+
 Of the secrets that active code uses,
 read in that code on 2026-12-24,
 nearly all are sent in a header,

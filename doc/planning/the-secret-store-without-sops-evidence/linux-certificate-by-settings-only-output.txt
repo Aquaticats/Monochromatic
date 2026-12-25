@@ -1,0 +1,12 @@
+# told nothing
+node:   cannot connect: UNABLE_TO_VERIFY_LEAF_SIGNATURE
+gh:     Get "https://github.secret-trial.test/api/v3/user": tls: failed to verify certificate: x509: certificate signed by unknown authority
+hcloud: hcloud: Get "https://api.secret-trial.test/servers?page=1&per_page=50&sort=id%3Aasc": tls: failed to verify certificate: x509: certificate s
+curl:   curl: (60) SSL certificate problem: unable to get local issuer certificate
+python: urllib.error.URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1085)>
+# told by variables only
+node:   works   [405 ms]
+gh:     Get "https://github.secret-trial.test/api/v3/user": tls: failed to verify certificate: x509: certificate signed by unknown authority
+hcloud: ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE
+curl:   {"login":"you","works":true}
+python: urllib.error.URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1085)>
