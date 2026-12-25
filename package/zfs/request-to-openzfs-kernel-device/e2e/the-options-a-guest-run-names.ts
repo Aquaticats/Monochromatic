@@ -82,7 +82,7 @@ export type Options = {
 
  @example
  ```ts
- node e2e/run-fixture.ts create --backend libvirt
+ node e2e/run-fixture.ts create
  ```
  */
 export function parseFixtureOptions(): Options {

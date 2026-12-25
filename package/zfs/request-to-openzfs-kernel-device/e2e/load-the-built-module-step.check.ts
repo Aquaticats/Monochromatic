@@ -29,7 +29,7 @@ import {
   theEnvironmentTheSubjectIsGiven,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
-import { theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
+import { textHoldsCode, theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
 
 //region The stand-ins
 
@@ -610,7 +610,7 @@ const recipe = await theRecipesOwnText({
 },);
 hold(
   'the recipe imports the step rather than repeating its shell',
-  recipe.includes(`from './load-the-built-module-step.ts'`,),
+  textHoldsCode({ text: recipe, fragment: `from './load-the-built-module-step.ts'`, },),
 );
 hold(
   'no line of the recipe asks modprobe to remove a module itself',
@@ -622,7 +622,9 @@ hold(
 );
 hold(
   'the recipe calls the step at each of the four places that load a module',
-  recipe.split('loadTheBuiltModuleStep(',).length - 1 >= 4,
+  textHoldsCode({ text: recipe, fragment: 'loadTheBuiltModuleStep(', },)
+    && (recipe.split('loadTheBuiltModuleStep(',).length - 1 >= 4),
+
 );
 
 rmSync(WORK, { recursive: true, force: true, },);

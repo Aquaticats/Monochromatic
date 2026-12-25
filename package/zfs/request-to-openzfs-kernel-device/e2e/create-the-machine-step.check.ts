@@ -35,7 +35,7 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
-import { theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
+import { theRecipesOwnText, textHoldsCode, } from './the-recipe-files-a-check-reads.ts';
 import {
   NOTHING_IS_LEFT_WORDS,
   REMOVED_WORDS,
@@ -452,8 +452,8 @@ const recipeText = await theRecipesOwnText({
 
 hold({
   claim: 'the recipe\'s create step is the one this check drove',
-  holds: (recipeText.includes('createTheMachine({',))
-    && (recipeText.split('\n',).map(function trimmed(line: string,): string { return line.trim(); },).join(' ',).includes('const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;')),
+  holds: textHoldsCode({ text: recipeText, fragment: 'createTheMachine({', },)
+    && textHoldsCode({ text: recipeText, fragment: 'const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;', },),
 },);
 hold({
   claim: 'no sentence of the recipe names a backend of its own, so a run on the cloud backend is told the cloud words',

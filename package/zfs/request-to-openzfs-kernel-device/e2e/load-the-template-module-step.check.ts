@@ -33,7 +33,7 @@ import {
   theEnvironmentTheSubjectIsGiven,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
-import { theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
+import { textHoldsCode, theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
 
 //region The stand-ins
 
@@ -515,25 +515,25 @@ const templatePrepare = recipe.split('function prepareFromTemplate(',)[1]?.split
   ?? '';
 hold(
   'the recipe imports the template step rather than repeating its shell',
-  recipe.includes(`from './load-the-template-module-step.ts'`,),
+  textHoldsCode({ text: recipe, fragment: `from './load-the-template-module-step.ts'`, },),
 );
 hold(
   'the template`s prepare calls the step',
-  templatePrepare.includes('loadTheTemplateModuleStep(',),
+  textHoldsCode({ text: templatePrepare, fragment: 'loadTheTemplateModuleStep(', },),
 );
 const worktreeLoader = recipe.split('function worktreeAddModuleStep(',)[1]?.split('\n}',)[0] ?? '';
 hold(
   'worktree adds use the same module source as prepare for both templates and guest builds',
-  worktreeLoader.includes('options.image !== undefined',)
-    && worktreeLoader.includes('loadTheTemplateModuleStep(',)
-    && worktreeLoader.includes('loadTheBuiltModuleStep(',),
+  textHoldsCode({ text: worktreeLoader, fragment: 'options.image !== undefined', },)
+    && textHoldsCode({ text: worktreeLoader, fragment: 'loadTheTemplateModuleStep(', },)
+    && textHoldsCode({ text: worktreeLoader, fragment: 'loadTheBuiltModuleStep(', },),
 );
 for (const step of ['step10Pool', 'step10Arms',]) {
   const body = recipe.split(`function ${step}(`,)[1]?.split('\n}',)[0] ?? '';
   hold(
     `${step} checks the worktree guest module before using the pool`,
-    body.includes('worktreeAddModuleStep({ options',)
-      || body.includes('worktreeAddModuleStep(options',),
+    textHoldsCode({ text: body, fragment: 'worktreeAddModuleStep({ options', })
+      || textHoldsCode({ text: body, fragment: 'worktreeAddModuleStep(options', }),
   );
 }
 hold(

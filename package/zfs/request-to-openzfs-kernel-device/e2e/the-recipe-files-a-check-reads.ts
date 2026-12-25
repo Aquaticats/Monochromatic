@@ -178,3 +178,56 @@ export async function theRecipesOwnText({
 }
 
 //endregion The recipe's own source
+
+//region Comparing a claim against a source text
+
+/**
+ A text with every whitespace character taken out, so a claim about code holds however the formatter wraps its lines.
+
+ @param text - the text to take whitespace out of
+
+ @returns the same text with no spaces, tabs or line breaks
+
+ @example
+ ```ts
+ withoutWhitespace('options.backend\n  .mvmArgumentWords'); // 'options.backend.mvmArgumentWords'
+ ```
+ */
+export function withoutWhitespace(text: string,): string {
+  return text
+    .split(' ',)
+    .join('',)
+    .split('\t',)
+    .join('',)
+    .split('\r',)
+    .join('',)
+    .split('\n',)
+    .join('',);
+}
+
+/**
+ Whether a source text holds a piece of code with the whitespace taken out of both sides.
+
+ @param text - the source text a claim reads, such as the recipe's own text
+
+ @param fragment - the code the claim says the text holds
+
+ @returns true when the whitespace-free text holds the whitespace-free fragment
+
+ @example
+ ```ts
+textHoldsCode({ text: 'options.backend\n  .mvmArgumentWords', fragment: 'options.backend.mvmArgumentWords' }); // true
+```
+ */
+export function textHoldsCode({
+  text,
+  fragment,
+}: {
+  readonly text: string;
+  readonly fragment: string;
+},): boolean {
+  return withoutWhitespace(text,)
+    .includes(withoutWhitespace(fragment,),);
+}
+
+//endregion Comparing a claim against a source text

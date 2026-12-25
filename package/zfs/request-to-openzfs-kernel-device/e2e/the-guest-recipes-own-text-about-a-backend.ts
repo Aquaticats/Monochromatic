@@ -8,6 +8,7 @@
 //        module answers.
 
 import { hold, } from './the-claims-the-guest-backend-check-holds.ts';
+import { textHoldsCode, } from './the-recipe-files-a-check-reads.ts';
 
 //region The recipe's own text
 
@@ -43,15 +44,24 @@ export function holdWhatTheGuestRecipesOwnTextSaysAboutABackend({
   },);
   hold({
     claim: 'the recipe starts every mvm command with the resolved backend\'s own words',
-    holds: recipeText.split('\n',).map(function trimmed(line: string,): string { return line.trim(); },).join(' ',).includes('options.backend .mvmArgumentWords',) || recipeText.includes('options.backend.mvmArgumentWords',),
+    holds: textHoldsCode({
+      text: recipeText,
+      fragment: 'options.backend.mvmArgumentWords',
+    },),
   },);
   hold({
     claim: 'the recipe refuses a power-cycle step through the module rather than itself',
-    holds: recipeText.includes('refuseAStepThatNeedsAPowerCycle(',),
+    holds: textHoldsCode({
+      text: recipeText,
+      fragment: 'refuseAStepThatNeedsAPowerCycle(',
+    },),
   },);
   hold({
     claim: 'the recipe makes the folder its pushes land in, through the module, before any step pushes',
-    holds: recipeText.includes('createTheMachine(',)
+    holds: textHoldsCode({
+      text: recipeText,
+      fragment: 'createTheMachine(',
+    },)
       && createStepText.includes('makesThePushedFolder',)
       && createStepText.includes('mvm-shared-folder.log',),
   },);
@@ -62,7 +72,10 @@ export function holdWhatTheGuestRecipesOwnTextSaysAboutABackend({
   },);
   hold({
     claim: 'the recipe hands the arms that hostname through the backend',
-    holds: recipeText.includes(`_GUEST=\${options.backend.hostnameOf(options.name)}`,),
+    holds: textHoldsCode({
+      text: recipeText,
+      fragment: `_GUEST=\${options.backend.hostnameOf(options.name)}`,
+    },),
   },);
 }
 
