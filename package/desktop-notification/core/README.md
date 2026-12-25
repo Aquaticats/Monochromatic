@@ -181,6 +181,7 @@ The shape is that of [`package/fs-id/core`](../../fs-id/core/README.md) with the
 - The tests run Rust programs and a library that panics on purpose,
   which `bin/build-test-programs.ts` builds before the first test.
   With `--recording-service` it builds only the recording service,
+  in the debug profile without debug info,
   for a test that needs no other program.
 
 ## Checks
