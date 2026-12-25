@@ -37,7 +37,7 @@ async function gcloudOfferedSizes(): Promise<readonly ProviderSize[]> {
    Zones whose offered machine types are read.
    */
   const zones = await resolveGcloudZones({ project, },);
-  return (await gcloudMachineTypes({ project, zones, },))
+  return (await gcloudMachineTypes({ project, wanted: [], zones, },))
     .map(function sizeOf(type,) {
       return {
         memoryGiB: type.memoryGiB,
