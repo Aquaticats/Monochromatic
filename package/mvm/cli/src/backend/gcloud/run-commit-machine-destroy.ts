@@ -116,7 +116,7 @@ async function destroyMachineAndDisk({
    */
   const unclaimed = (state !== undefined)
     && state.diskWasCreatedThisRun
-    && (!templateSaved)
+    && ((state.templateDropped === true) || (!templateSaved))
     && (!(await listRunCommitTemplateDisks({
       project,
       zones,
@@ -172,7 +172,7 @@ async function destroyMachineAndDisk({
     },);
   }
   if ((state !== undefined) && state.diskWasCreatedThisRun
-    && (!templateSaved)) {
+    && ((state.templateDropped === true) || (!templateSaved))) {
     await removeThisRunsCandidateDisks({
       hostMark: state.hostMark,
       project,

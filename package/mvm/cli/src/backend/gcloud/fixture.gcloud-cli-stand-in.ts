@@ -107,6 +107,8 @@ type StandInDisk = {
   readonly status?: string;
   readonly type?: string;
   readonly labels?: Readonly<Record<string, string>>;
+  readonly creationTimestamp?: string;
+  readonly lastDetachTimestamp?: string;
 };
 
 /**
@@ -227,6 +229,8 @@ type StandInWorld = {
    Regions whose disk quota is full.
    */
   readonly diskQuotaRegions?: readonly string[];
+  readonly diskQuotaRefusalsLeft?: Readonly<Record<string, number>>;
+  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, { readonly usage: number; readonly limit: number; }>>>>;
   readonly diskUpdateFails?: string;
   /**
    Text of a command line, as `compute disks create`, whose answer is held back after its
@@ -684,7 +688,9 @@ function listDisks({
         return (instance.zone === disk.zone) && (instance.disks ?? []).includes(disk.name,);
       },);
       return {
+        ...((disk.creationTimestamp === undefined) ? {} : { creationTimestamp: disk.creationTimestamp, }),
         labels: disk.labels ?? { mvm: 'true', },
+        ...((disk.lastDetachTimestamp === undefined) ? {} : { lastDetachTimestamp: disk.lastDetachTimestamp, }),
         ...((users.length === 0) ? {} : {
           users: users.map(function selfLinkOf(instance,) {
             return `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`;
@@ -1847,9 +1853,11 @@ function listImages({
 async function createDisk({
   argv,
   world,
+  writeWorld: writeWorldForCase,
 }: {
   readonly argv: readonly string[];
   readonly world: StandInWorld;
+  readonly writeWorld: (world: StandInWorld,) => Promise<void>;
 },): Promise<void> {
   /**
    Where `create` stands among the words.
@@ -1868,6 +1876,26 @@ async function createDisk({
   },);
   if (world.diskCreateFails !== undefined) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
+    return;
+  }
+  /**
+   Region named after `--zone=`.
+   */
+  const region = regionOfZone(zone,);
+  /**
+   Disk quota refusals this region still answers.
+   */
+  const refusalsLeft = world.diskQuotaRefusalsLeft?.[region];
+  if ((refusalsLeft !== undefined) && (refusalsLeft > 0)) {
+    await writeWorldForCase({
+      ...world,
+      diskQuotaRefusalsLeft: {
+        ...world.diskQuotaRefusalsLeft,
+        [region]: refusalsLeft - 1,
+      },
+    },);
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${region}.`,);
     return;
   }
   if ((world.diskQuotaRegions ?? []).some(function holds(region,) {
@@ -1906,6 +1934,7 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
     disks: [
       ...(world.disks ?? []),
       {
+        creationTimestamp: new Date().toISOString(),
         labels: labelsFromArgs(argv,),
         name,
         type: flagValue({
@@ -2114,6 +2143,45 @@ async function snapshotCommand({
     return;
   }
   fail(`the stand-in does not answer snapshots ${action}`,);
+}
+
+/**
+ Answers `gcloud compute regions describe`.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+function describeRegion({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): void {
+  /**
+   Region name after `describe`.
+   */
+  const at = argv.indexOf('describe',);
+  /**
+   Region record's name.
+   */
+  const region = argv[at + 1] ?? '';
+  /**
+   Quota entries this region's world records, when any.
+   */
+  const quotas = world.regionDiskQuotas?.[region];
+  answerJson({
+    name: region,
+    quotas: Object.entries(quotas ?? {})
+      .map(function oneQuota([metric, values,],) {
+        return {
+          limit: values.limit,
+          metric,
+          usage: values.usage,
+        };
+      },),
+  },);
 }
 
 /**
@@ -2605,6 +2673,7 @@ else if ((argv[0] === 'compute')
   await createDisk({
     argv,
     world,
+    writeWorld,
   },);
 }
 else if ((argv[0] === 'compute')
@@ -2635,6 +2704,14 @@ else if ((argv[0] === 'compute')
   await routerCommand({
     argv,
     project,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'regions')
+  && (argv[2] === 'describe')) {
+  describeRegion({
+    argv,
     world,
   },);
 }

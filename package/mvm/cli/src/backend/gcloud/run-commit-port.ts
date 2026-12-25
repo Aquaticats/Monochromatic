@@ -16,7 +16,10 @@ import type {
   RunCommitPort,
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
-import { validateGcloudName, } from './config.ts';
+import {
+  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+  validateGcloudName,
+} from './config.ts';
 import { gcloudPull, } from './scp.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
@@ -40,8 +43,13 @@ import {
   listGcloudRunCommitTemplates,
   markGcloudRunCommitTemplateDisk,
   removeOtherGcloudRunCommitTemplateDisks,
-  RUN_COMMIT_TEMPLATE_LABEL,
 } from './run-commit-templates.ts';
+import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
+import { endExpiredKeptDisksInBackground, } from './run-commit-kept-disk-expiry.ts';
+import {
+  isGcloudRegionDiskQuotaNear,
+  readGcloudRegionDiskQuota,
+} from './run-commit-disk-quota.ts';
 import {
   streamGcloudCommand,
 } from './run-commit-stream.ts';
@@ -115,6 +123,23 @@ export function createGcloudRunCommitPort({
       }
       state.saving = (async function saveTheDiskAsTemplate(): Promise<void> {
         if ((!templatePresent) || state.diskWasCreatedThisRun) {
+          /**
+           This region's disk quota numbers, when they could be read.
+           */
+          const quota = await readGcloudRegionDiskQuota({
+            diskType: state.bootDiskType,
+            project: state.project,
+            region: state.region,
+            rl,
+          },);
+          if ((quota !== undefined)
+            && isGcloudRegionDiskQuotaNear({ quota, },)) {
+            state.templateDropped = true;
+            rl.info(
+              `not keeping the new run-commit disk ${state.diskName} in ${state.zone}: region ${state.region} has ${String(quota.limit - quota.usage,)} GB of its ${String(quota.limit,)} GB disk limit left, less than one ${String(GCLOUD_RUN_COMMIT_DISK_SIZE_GB,)} GB disk's room, so this run goes on without keeping one and its disk is removed with its machine`,
+            );
+            return;
+          }
           await markGcloudRunCommitTemplateDisk({
             disk: {
               name: state.diskName,
@@ -196,16 +221,32 @@ export function createGcloudRunCommitPort({
        */
       const zones = await resolveGcloudZones({ project, },);
       /**
-       Template disks of this name.
+       Every disk the listing holds now.
        */
-      const disks = (await listGcloudDisks({
+      const listed = await listGcloudDisks({
         project,
         zones,
-      },)).filter(function sameTemplate(disk,) {
+      },);
+      /**
+       Template disks of this name.
+       */
+      const disks = listed.filter(function sameTemplate(disk,) {
         return (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName)
           && (disk.labels
             .mvm
             === 'true');
+      },);
+      endExpiredKeptDisksInBackground({
+        disks: listed,
+        exceptTemplateNames: [templateName,],
+        project,
+        rl,
+      },);
+      endExpiredKeptDisksInBackground({
+        disks,
+        exceptTemplateNames: [templateName,],
+        project,
+        rl,
       },);
       for (const disk of disks) {
         // oxlint-disable-next-line no-await-in-loop -- one template disk at a time

@@ -26,6 +26,12 @@ import {
   dirname,
   join,
 } from 'node:path';
+
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import {
+  MS_PER_HOUR,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
@@ -40,6 +46,8 @@ import {
   acquireRunCommitLock,
   anonymousRemoteUrlOf,
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
+  GCLOUD_HYPERDISK_QUOTA_METRIC,
+  RUN_COMMIT_KEPT_DISK_LIFETIME_MS,
   gcloudGuestCommandWords,
   isFullCommitHashOf,
   readToolchainPins,
@@ -875,6 +883,79 @@ async function waitForGcloudSshCall({
     state,
     what: 'the stand-in never recorded a compute ssh call before the child ended',
   },);
+}
+
+/**
+ How long a case waits for a detached background disk removal to be recorded.
+ */
+const BACKGROUND_DISK_WAIT_MS = 10_000;
+
+/**
+ Poll interval of the background disk removal waits, in milliseconds.
+ */
+const BACKGROUND_DISK_POLL_MS = 10;
+
+/**
+ Waits until the Google Cloud stand-in world no longer holds one named disk.
+
+ @param state - stand-in state directory
+
+ @param name - disk name that should go
+
+ @throws Error when the disk still stands at the wait's bound
+ */
+async function waitForWorldDiskGone({
+  name,
+  state,
+}: {
+  readonly name: string;
+  readonly state: string;
+},): Promise<void> {
+  /**
+   Time this wait gives up.
+   */
+  const deadline = Date.now() + BACKGROUND_DISK_WAIT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the stand-in world per interval
+    const world = await readGcloudWorld({ state, },);
+    if (!(world.disks ?? []).some(function same(disk,) { return disk.name === name; },))
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
+    await wait(BACKGROUND_DISK_POLL_MS,);
+  }
+  throw new Error(`the disk ${name} still stood after ${String(BACKGROUND_DISK_WAIT_MS,)}ms`,);
+}
+
+/**
+ Waits until the Google Cloud stand-in records a `compute disks delete` call
+ naming one disk.
+
+ @param state - stand-in state directory
+
+ @param name - disk name the call should name
+
+ @throws Error when no such call was recorded at the wait's bound
+ */
+async function waitForGcloudDiskDeleteCall({
+  name,
+  state,
+}: {
+  readonly name: string;
+  readonly state: string;
+},): Promise<void> {
+  /**
+   Time this wait gives up.
+   */
+  const deadline = Date.now() + BACKGROUND_DISK_WAIT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the stand-in calls per interval
+    const calls = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },);
+    if (calls.some(function namesDisk(call,) { return call.includes(name,); },))
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
+    await wait(BACKGROUND_DISK_POLL_MS,);
+  }
+  throw new Error(`no compute disks delete call named ${name} was recorded within ${String(BACKGROUND_DISK_WAIT_MS,)}ms`,);
 }
 
 /**
@@ -2918,6 +2999,299 @@ await describe({
               },);
             },),).toEqual([`--zone=${fullRegion}-a`, `--zone=${roomyRegion}-a`,],);
             expect(result.stderr,).toContain(`${fullRegion} has no room for the boot disk; trying the next region`,);
+          },
+        },),
+        it({
+          name: 'ends an expired kept disk of another name in the background and goes on when its removal is refused',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             A time more than one day before this test.
+             */
+            const oldTime = new Date(Date.now() - RUN_COMMIT_KEPT_DISK_LIFETIME_MS - MS_PER_MINUTE,).toISOString();
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [{
+                  creationTimestamp: oldTime,
+                  labels: { 'mvm-template': 'another-worktree', mvm: 'true', },
+                  lastDetachTimestamp: oldTime,
+                  name: 'mvm-another-worktree',
+                  zone: 'northamerica-northeast1-a',
+                },],
+                disksDeleteFails: 'permission denied',
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('ending the expired kept run-commit disk mvm-another-worktree in northamerica-northeast1-a (template another-worktree) in the background',);
+            await waitForGcloudDiskDeleteCall({ name: 'mvm-another-worktree', state, },);
+          },
+        },),
+        it({
+          name: 'ends only expired unused kept disks with mvm labels, leaving fresh, used and unlabelled disks',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             A time more than one day before this test.
+             */
+            const oldTime = new Date(Date.now() - RUN_COMMIT_KEPT_DISK_LIFETIME_MS - MS_PER_MINUTE,).toISOString();
+            /**
+             A time just before this test.
+             */
+            const freshTime = new Date(Date.now(),).toISOString();
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    creationTimestamp: oldTime,
+                    labels: { 'mvm-template': 'expired-template', mvm: 'true', },
+                    lastDetachTimestamp: oldTime,
+                    name: 'mvm-expired-template',
+                    zone: 'northamerica-northeast1-a',
+                  },
+                  {
+                    creationTimestamp: oldTime,
+                    labels: { 'mvm-template': 'fresh-template', mvm: 'true', },
+                    lastDetachTimestamp: freshTime,
+                    name: 'mvm-fresh-template',
+                    zone: 'northamerica-northeast1-a',
+                  },
+                  {
+                    creationTimestamp: oldTime,
+                    labels: { 'mvm-template': 'used-template', mvm: 'true', },
+                    lastDetachTimestamp: oldTime,
+                    name: 'mvm-used-template',
+                    zone: 'northamerica-northeast1-a',
+                  },
+                  {
+                    creationTimestamp: oldTime,
+                    labels: { mvm: 'true', },
+                    lastDetachTimestamp: oldTime,
+                    name: 'mvm-candidate-only',
+                    zone: 'northamerica-northeast1-a',
+                  },
+                  {
+                    creationTimestamp: oldTime,
+                    labels: { 'mvm-template': 'unlabelled-template', },
+                    lastDetachTimestamp: oldTime,
+                    name: 'mvm-unlabelled-template',
+                    zone: 'northamerica-northeast1-a',
+                  },
+                ],
+                holdBefore: 'disks delete',
+                instances: [{
+                  disks: ['mvm-used-template',],
+                  labels: { mvm: 'true', },
+                  name: 'mvm-holder',
+                  status: 'RUNNING',
+                  zone: 'northamerica-northeast1-a',
+                },],
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            // The command returned while the background removal was still held.
+            await releaseStandIns(state,);
+            await waitForWorldDiskGone({ name: 'mvm-expired-template', state, },);
+            const world = await readGcloudWorld({ state, },);
+            const names = (world.disks ?? []).map(function nameOf(disk,) {
+              return disk.name;
+            },);
+            expect(names,).not.toContain('mvm-expired-template',);
+            expect(names,).toContain('mvm-fresh-template',);
+            expect(names,).toContain('mvm-used-template',);
+            expect(names,).toContain('mvm-candidate-only',);
+            expect(names,).toContain('mvm-unlabelled-template',);
+            const deletes = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },);
+            expect(deletes.flatMap(function deletedNames(call,) {
+              return call.filter(function isExpiredName(word,) {
+                return (word === 'mvm-expired-template') || (word === 'mvm-fresh-template')
+                  || (word === 'mvm-used-template') || (word === 'mvm-candidate-only')
+                  || (word === 'mvm-unlabelled-template');
+              },);
+            },),).toEqual(['mvm-expired-template',],);
+          },
+        },),
+        it({
+          name: 'removes an expired kept disk of the run's own template before creating a fresh one',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            /**
+             A time more than one day before this test.
+             */
+            const oldTime = new Date(Date.now() - RUN_COMMIT_KEPT_DISK_LIFETIME_MS - MS_PER_MINUTE,).toISOString();
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [{
+                  creationTimestamp: oldTime,
+                  labels: { 'mvm-template': templateName, mvm: 'true', },
+                  lastDetachTimestamp: oldTime,
+                  name: `mvm-${templateName}`,
+                  zone: 'northamerica-northeast1-a',
+                },],
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain(`removing the expired kept run-commit template disk mvm-${templateName} in northamerica-northeast1-a`);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            expect(world.disks?.[0]?.creationTimestamp,).not.toBe(oldTime,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
+              .toEqual([['compute', 'disks', 'delete', `mvm-${templateName}`, '--zone=northamerica-northeast1-a', '--quiet', '--format=json',],],);
+          },
+        },),
+        it({
+          name: 'leftovers names each kept disk with its age and removes nothing',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             A time more than one day before this test.
+             */
+            const oldTime = new Date(Date.now() - RUN_COMMIT_KEPT_DISK_LIFETIME_MS - MS_PER_MINUTE,).toISOString();
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [{
+                  creationTimestamp: oldTime,
+                  labels: { 'mvm-template': 'old-template', mvm: 'true', },
+                  lastDetachTimestamp: oldTime,
+                  name: 'mvm-old-template',
+                  zone: 'northamerica-northeast1-a',
+                },],
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['leftovers',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stdout,).toContain('run-commit template disk mvm-old-template in northamerica-northeast1-a (mvm-template=old-template, 1 day old)',);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),).toEqual([],);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.disks ?? [],).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'goes on without keeping a new template disk when the region disk limit is near',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             A disk limit leaving only ten gibibytes, less than one run-commit disk.
+             */
+            const NEAR_LIMIT_GB = 500;
+            const NEAR_USAGE_GB = 490;
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                regionDiskQuotas: {
+                  northamerica-northeast1: {
+                    [GCLOUD_HYPERDISK_QUOTA_METRIC]: { limit: NEAR_LIMIT_GB, usage: NEAR_USAGE_GB, },
+                  },
+                },
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('not keeping the new run-commit disk mvm-wt-');
+            expect(result.stderr,).toContain('so this run goes on without keeping one and its disk is removed with its machine',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+          },
+        },),
+        it({
+          name: 'removes the oldest unused kept disk in a region whose disk quota refused and keeps the new one there',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const region = 'us-central1';
+            const zone = `${region}-a`;
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                diskQuotaRefusalsLeft: { [region]: 1, },
+                disks: [
+                  {
+                    creationTimestamp: new Date(Date.now() - (2 * MS_PER_HOUR,),).toISOString(),
+                    labels: { 'mvm-template': 'old-store', mvm: 'true', },
+                    lastDetachTimestamp: new Date(Date.now() - (2 * MS_PER_HOUR,),).toISOString(),
+                    name: 'mvm-old-store',
+                    zone,
+                  },
+                  {
+                    creationTimestamp: new Date(Date.now() - MS_PER_HOUR,).toISOString(),
+                    labels: { 'mvm-template': 'new-store', mvm: 'true', },
+                    lastDetachTimestamp: new Date(Date.now() - MS_PER_HOUR,).toISOString(),
+                    name: 'mvm-new-store',
+                    zone,
+                  },
+                ],
+                machineTypes: [{ guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone, },],
+                zones: [{ name: zone, region, status: 'UP', },],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain(`removing the oldest unused kept run-commit disk mvm-old-store in ${zone} (template old-store) to keep the new one within the disk quota of ${region}`,);
+            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            expect(disks,).toHaveLength(2,);
+            const world = await readGcloudWorld({ state, },);
+            const names = (world.disks ?? []).map(function nameOf(disk,) {
+              return disk.name;
+            },);
+            expect(names,).not.toContain('mvm-old-store',);
+            expect(names,).toContain('mvm-new-store',);
+            expect(names,).toHaveLength(2,);
           },
         },),
         it({

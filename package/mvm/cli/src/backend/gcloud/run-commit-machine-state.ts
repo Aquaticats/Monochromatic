@@ -34,6 +34,8 @@ export type GcloudRunCommitMachineState = {
   readonly project: GcloudProject;
   readonly zones: readonly string[];
   readonly zone: string;
+  readonly region: string;
+  readonly bootDiskType: string;
   readonly diskName: string;
   readonly diskWasCreatedThisRun: boolean;
   readonly templateName: string;
@@ -42,6 +44,11 @@ export type GcloudRunCommitMachineState = {
    */
   readonly hostMark: string;
   templateSaved: boolean;
+  /**
+   Whether this run chose not to keep its new disk as the template because the
+   region's disk limit was near, so the destroy removes the candidate.
+   */
+  templateDropped?: boolean;
   /**
    The save of the template while it runs, which a removal waits for.
    */

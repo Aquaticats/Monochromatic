@@ -47,6 +47,8 @@ import {
   runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
 import { createCandidateDisk, } from './run-commit-machine-disk.ts';
+import { freeKeptDiskPlaceInRegion, } from './run-commit-disk-quota.ts';
+import type { GcloudDisk, } from './types.ts';
 import {
   classifyCreateFailure,
   removeFailedAttempt,
@@ -81,6 +83,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @param familyQuota - pass state whose refusals decide the next option asked
 
+ @param listedDisks - every disk the zones held when this run started
+
  @param option - priced option this call tries
 
  @param quotaWait - quota wait state
@@ -99,7 +103,7 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @example
  ```ts
- const answer = await tryGcloudRunCommitOption({ abort, candidate, dropCandidate, familyQuota, option, quotaWait, request, rl, setup, state });
+ const answer = await tryGcloudRunCommitOption({ abort, candidate, dropCandidate, familyQuota, listedDisks, option, quotaWait, request, rl, setup, state });
  ```
  */
 export async function tryGcloudRunCommitOption({
@@ -107,6 +111,7 @@ export async function tryGcloudRunCommitOption({
   candidate,
   dropCandidate,
   familyQuota,
+  listedDisks,
   option,
   quotaWait,
   request,
@@ -118,6 +123,7 @@ export async function tryGcloudRunCommitOption({
   readonly candidate: GcloudRunCommitCandidate;
   readonly dropCandidate: () => Promise<void>;
   readonly familyQuota: GcloudFamilyQuotaPass;
+  readonly listedDisks: readonly GcloudDisk[];
   readonly option: GcloudCreateOption;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
@@ -147,9 +153,9 @@ export async function tryGcloudRunCommitOption({
     if (!candidate.created) {
       candidate.asked = true;
       /**
-       What had no room for the disk, or that it was made.
+       What asking for the disk came to.
        */
-      const disk = await createCandidateDisk({
+      let disk = await createCandidateDisk({
         attempt: option.attempt,
         labels: runCommitDiskLabels({
           hostMark: setup.hostMark,
@@ -158,6 +164,32 @@ export async function tryGcloudRunCommitOption({
         project: setup.project,
         templateDiskName: setup.templateDiskName,
       },);
+      if (disk === 'no-room-in-region') {
+        /**
+         Whether the oldest unused kept disk there was removed to keep the new one.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one bounded eviction before retrying the disk create once
+        const freed = await freeKeptDiskPlaceInRegion({
+          disks: listedDisks,
+          exceptTemplateName: request.templateName,
+          project: setup.project,
+          region: option.attempt
+            .region,
+          rl,
+        },);
+        if (freed) {
+          // oxlint-disable-next-line no-await-in-loop -- one retry after the oldest kept disk made room
+          disk = await createCandidateDisk({
+            attempt: option.attempt,
+            labels: runCommitDiskLabels({
+              hostMark: setup.hostMark,
+              runName: request.templateName,
+            },),
+            project: setup.project,
+            templateDiskName: setup.templateDiskName,
+          },);
+        }
+      }
       if (disk !== 'made') {
         /**
          Zone or region the disk found no room in.

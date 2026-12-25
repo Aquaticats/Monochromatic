@@ -34,6 +34,7 @@ import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type { GcloudAnswer, } from './runner.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
+import type { GcloudDisk, } from './types.ts';
 
 //region Attempts
 
@@ -46,6 +47,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
  @param candidate - candidate disk state this run mutates
 
  @param dropCandidate - deletes the candidate disk and confirms it gone
+
+ @param listedDisks - every disk the zones held when this run started
 
  @param quotaWait - quota wait state
 
@@ -61,7 +64,7 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @example
  ```ts
- await runGcloudRunCommitAttempts({ abort, candidate, dropCandidate, quotaWait, request, rl, setup, state });
+ await runGcloudRunCommitAttempts({ abort, candidate, dropCandidate, listedDisks, quotaWait, request, rl, setup, state });
  ```
  */
 export async function runGcloudRunCommitAttempts({
@@ -69,6 +72,7 @@ export async function runGcloudRunCommitAttempts({
   candidate,
   dropCandidate,
   iapNatGate,
+  listedDisks,
   quotaWait,
   request,
   rl,
@@ -79,6 +83,7 @@ export async function runGcloudRunCommitAttempts({
   readonly candidate: GcloudRunCommitCandidate;
   readonly dropCandidate: () => Promise<void>;
   readonly iapNatGate?: GcloudIapNatGate;
+  readonly listedDisks: readonly GcloudDisk[];
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
   readonly rl: GcloudLog;
@@ -162,6 +167,7 @@ export async function runGcloudRunCommitAttempts({
         candidate,
         dropCandidate,
         familyQuota: pass.familyQuota,
+        listedDisks,
         option,
         quotaWait,
         request,
