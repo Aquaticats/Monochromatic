@@ -99,12 +99,19 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/file-manager/app',
-    needs: [...WINDOW_TEST_NEEDS,],
-    reason: WINDOW_TEST_REASON,
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:strace',
+      'apt:wev',
+    ],
+    reason: 'its window test starts the built program in the nested compositor, counts its disk work under strace until its first window, and measures that window against wev',
   },
   {
     folder: 'package/file-manager/variant-gtk-sticky',
-    needs: [...WINDOW_TEST_NEEDS,],
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:wev',
+    ],
     reason: WINDOW_TEST_REASON,
   },
   {
@@ -118,6 +125,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:qml6-module-qtquick-templates',
       'apt:qml6-module-qtquick-window',
       'apt:qt6-wayland',
+      'apt:wev',
     ],
     reason: 'its tests load its QML scenes with the Qt QML runtime, and its window test starts the built program on Qt\'s Wayland platform in the nested compositor',
   },
@@ -187,9 +195,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/terminal/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
+      'apt:wev',
+      'tool:slint-viewer',
       'tool:zig',
     ],
-    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone',
+    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone, timing its first window against one of slint-viewer',
   },
   {
     folder: 'package/wg/cli-quicker-exempt',

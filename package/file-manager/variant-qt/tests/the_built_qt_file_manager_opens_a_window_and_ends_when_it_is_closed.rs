@@ -176,3 +176,48 @@ fn the_qt_file_manager_opens_a_window_and_ends_with_status_0_when_it_is_closed()
         "lines reporting a failure in:\n{log}"
     );
 }
+
+/// The Qt file manager's first window,
+/// in turns with the smallest Qt Quick window in the same compositor.
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+fn the_qt_file_manager_shows_its_first_window_about_as_soon_as_the_smallest_qt_window() {
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "qt-first-window");
+    let mut compositor: headless::CompositorForTimedStarts =
+        headless::CompositorForTimedStarts::open(&folder);
+    let program: headless::TimedProgram = headless::TimedProgram {
+        path: env!("CARGO_BIN_EXE_monochromatic-file-manager-qt").into(),
+        arguments: Vec::new(),
+        environment: vec![("QT_QPA_PLATFORM".to_owned(), "wayland".into())],
+    };
+    let mut control: headless::TimedProgram = headless::smallest_qt_window(&folder);
+    control
+        .environment
+        .push(("QT_QPA_PLATFORM".to_owned(), "wayland".into()));
+
+    // MEASUREMENT ONLY: replaced by the bound once the spread is known.
+    let wev: headless::TimedProgram = headless::TimedProgram {
+        path: std::path::PathBuf::from("wev"),
+        arguments: Vec::new(),
+        environment: Vec::new(),
+    };
+    for (what, first, second) in [
+        ("against the control", &program, &control),
+        ("against itself", &program, &program),
+        ("control against itself", &control, &control),
+        ("wev against itself", &wev, &wev),
+    ] {
+        let comparison: headless::Comparison = headless::compare_in_turns(
+            |side| match side {
+                headless::Side::Subject => return compositor.time_to_first_window(first),
+                headless::Side::Control => return compositor.time_to_first_window(second),
+            },
+            0.0,
+        );
+        println!(
+            "{}",
+            headless::report_line(&format!("Qt file manager: {what}"), &comparison)
+        );
+    }
+}
