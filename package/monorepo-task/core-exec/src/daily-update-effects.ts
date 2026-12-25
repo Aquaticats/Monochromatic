@@ -4,6 +4,10 @@
  @module
  */
 
+import {
+  type NotificationChannel,
+  postNotification,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   readFile,
@@ -88,87 +92,37 @@ export function splitNul(output: string,): readonly string[] {
     },);
 }
 
-/**
- The environment the desktop notifier runs with: the caller's, with the session bus address exactly as the caller has
- it. An address the caller does not have is never invented, so a process that was given no bus (a test, a fixture) can
- never reach the owner's desktop by a guessed path; the timer's unit sets the address itself.
-
- @param environment - the caller's environment
-
- @returns a copy to give the notifier
-
- @example
- ```ts
- notifierEnvironment({ environment: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1000/bus', }, },);
- ```
- */
-export function notifierEnvironment({
-  environment,
-}: {
-  readonly environment: Readonly<Record<string, string>>;
-},): Readonly<Record<string, string>> {
-  return { ...environment, };
-}
+//region Telling the owner
 
 /**
- Name of the environment variable that replaces the notification program: `notify-send` when unset or empty.
+ The kind of notification the daily update posts: one entry in System Settings, where the person's switches for it are
+ kept under its name. The posting library creates it at the first notification.
  */
-export const NOTIFIER_VARIABLE = 'MONOCHROMATIC_DAILY_UPDATE_NOTIFIER';
+export const DAILY_UPDATE_CHANNEL: NotificationChannel = {
+  name: 'monochromatic-daily-update',
+  title: 'Daily update needs a look',
+  description: 'The daily toolchain update stopped or found something',
+  icon: 'dialog-warning',
+  startsWithoutPopUp: false,
+};
 
 /**
- The program the desktop notification step runs: `notify-send`, or the program the environment names.
- The variable belongs to the machine, never to repository configuration; tests point it at a stand-in that records
- what would have been shown.
-
- @param environment - the environment the notification step sees
-
- @returns the program to run
-
- @example
- ```ts
- notifierProgram({ environment: { MONOCHROMATIC_DAILY_UPDATE_NOTIFIER: '/tmp/stand-in', }, },);
- ```
+ Characters of a notification body that are sent to the desktop.
  */
-export function notifierProgram({
-  environment,
-}: {
-  readonly environment: Readonly<Record<string, string>>;
-},): string {
-  /**
-   The configured override, empty when the environment sets none.
-   */
-  const configured = environment[NOTIFIER_VARIABLE] ?? '';
-  return configured === '' ? 'notify-send' : configured;
-}
-
-/**
- This process's environment without the variables that are unset.
-
- @returns the variables that have a value
-
- @example
- ```ts
- const environment = definedEnvironment();
- ```
- */
-export function definedEnvironment(): Readonly<Record<string, string>> {
-  /**
-   Variables with a value.
-   */
-  const defined: Record<string, string> = {};
-  for (const [name, value,] of Object.entries(process.env,)) {
-    if (value !== undefined)
-      defined[name] = value;
-  }
-  return defined;
-}
+export const NOTIFICATION_BODY_CHARACTERS = 1_000;
 
 /**
  Sends a desktop notification and writes the same text to the journal.
 
+ The notification has normal urgency and goes away by itself. One that cannot be shown is logged with its reason and
+ does not fail the caller, also when the notification library is missing or refuses the request, as one older than its
+ sources can. The posting library ends its own wait for a server that does not answer.
+
  @param title - notification title
 
  @param body - notification text
+
+ @param post - what posts the notification; a test of a missing library gives its own
 
  @example
  ```ts
@@ -178,62 +132,35 @@ export function definedEnvironment(): Readonly<Record<string, string>> {
 export async function notifyOwner({
   title,
   body,
+  post = postNotification,
 }: {
   readonly title: string;
   readonly body: string;
+  readonly post?: typeof postNotification;
 },): Promise<void> {
   process.stderr
     .write(`${title}\n${body}\n`,);
-  /**
-   Maximum characters of the body shown on the desktop; the journal has all of it.
-   */
-  const shown = body.slice(
-    0,
-    NOTIFICATION_BODY_CHARACTERS,
-  );
-  /**
-   The caller's environment, read once for the notification program and its own environment.
-   */
-  const environment = definedEnvironment();
   try {
-    await spawn(
-      notifierProgram({ environment, },),
-      [
-        '--app-name',
-        'toolchain-daily-update',
-        '--icon',
-        'dialog-warning',
-        title,
-        shown,
-      ],
-      {
-        env: notifierEnvironment({ environment, },),
-        timeout: NOTIFY_TIMEOUT_MS,
-      },
-    );
+    await post({
+      appName: 'toolchain-daily-update',
+      appIcon: 'dialog-warning',
+      title,
+      // The desktop gets the opening; the journal has all of it.
+      body: body.slice(
+        0,
+        NOTIFICATION_BODY_CHARACTERS,
+      ),
+      channel: DAILY_UPDATE_CHANNEL,
+    },);
   }
   catch (error) {
     // A missing desktop must not turn a reported problem into a crash; the journal already has the text.
     process.stderr
-      .write(
-      `daily-update: no desktop notification was shown: ${String(error,)} ${
-          (Error.isError(error,)) && ('stderr' in error) ? String(error.stderr,) : ''
-        }\n`,
-      );
+      .write(`daily-update: no desktop notification was shown: ${String(error,)}\n`,);
   }
 }
 
-/**
- Longest `notify-send` may take, in milliseconds.
- GLib's D-Bus calls wait 25 seconds for an answer at most, which is the longest `notify-send` can wait on a bus whose
- service does not answer; measured 2026-11-07: 0.6 seconds against a private bus with no notification service.
- */
-export const NOTIFY_TIMEOUT_MS = 30_000;
-
-/**
- Characters of a notification body that are sent to the desktop.
- */
-export const NOTIFICATION_BODY_CHARACTERS = 1_000;
+//endregion Telling the owner
 
 /**
  Whether an error is the operating system saying a path is not there.

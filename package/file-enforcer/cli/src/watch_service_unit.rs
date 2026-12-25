@@ -71,8 +71,8 @@ pub fn render_service(
          [Service]\n\
          Type=simple\n\
          WorkingDirectory={repository}\n\
-         # notify-send and the watch executable are found from this path; the user manager supplies the session bus.\n\
-         Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\n\
+         # Nothing here confines the process: the user manager supplies the session bus and the home folder,\n\
+         # where the watch posts the notice of a hand edit and writes that notice's channel file.\n\
          ExecStart={binary} watch\n\
          # Size of the installed service's whole cgroup on 2026-12-19: memory.peak 56,868,864 bytes\n\
          # after hand-edit rounds at a 256M runtime cap, so MemoryMax is about 2.4 times that peak.\n\

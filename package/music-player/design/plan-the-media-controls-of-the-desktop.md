@@ -392,11 +392,10 @@ Each is one run of under an hour.
 ## Only the real machines show
 
 Linux desktop:
-panel name and icon,
-in and outside Flatpak;
-headphone buttons;
-lock screen;
-dragging the bar.
+headphone buttons.
+Panel name and icon,
+the lock screen and the seek bar were seen in guests on 2026-12-25
+([the trial](../../../doc/audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md#media-keys-and-drives-tried-on-2026-12-25)).
 
 Windows 11 computer:
 

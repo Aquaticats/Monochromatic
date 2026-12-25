@@ -21,7 +21,6 @@ import {
   FOLLOWER_RESTART_MS,
   HEARTBEAT_INTERVAL_MS,
   MILLISECONDS_PER_SECOND,
-  REMEMBERED_FINDINGS,
 } from './constants.ts';
 import { keptLine, } from './classify.ts';
 import {
@@ -29,7 +28,10 @@ import {
   readJournal,
   type JournalReader,
 } from './journal-reader.ts';
-import type { Notification, } from './notify.ts';
+import {
+  notificationQueueFor,
+  type Post,
+} from './notification-queue.ts';
 import {
   counterPass,
   findingKeys,
@@ -81,9 +83,10 @@ export type WatchOptions = {
    */
   readonly journal?: JournalReader;
   /**
-   Shows a notification; defaults to notify-send.
+   Posts one notification. The unit's entry point passes the notification package's `postNotification`; there
+   is no default, so no test can reach a desktop by leaving it out.
    */
-  readonly notify?: (notification: Notification) => Promise<void>;
+  readonly post: Post;
   /**
    How often the counters are read; defaults to the constant.
    */
@@ -164,13 +167,41 @@ function reportUnreadable(error: unknown,): void {
 }
 
 /**
+ Keys every finding the log already holds, so a start records and shows none of them again. A start reads back
+ the last two days of the journal and the whole of the kernel's ring buffer, which can reach further back in the
+ log than any fixed number of its last lines.
+ 
+ @param path - the matches log
+ 
+ @returns the keys
+ 
+ @example
+ ```ts
+ const seen = await keysInLog(paths.matchesLog,);
+ ```
+ */
+async function keysInLog(path: string,): Promise<Set<string>> {
+  /**
+   The findings the last runs left, which are dropped once their keys are taken.
+   */
+  const recordings = await readJsonLines<Finding>({
+    path,
+    onUnreadable: reportUnreadable,
+    onTornLine: reportUnreadable,
+  },);
+  return new Set(recordings.flatMap(function toKeys(finding,) {
+    return findingKeys(finding,);
+  },),);
+}
+
+/**
  Runs the watcher until the signal aborts.
  
  @param options - what the run may stand in for
  
  @example
  ```ts
- await watch({ env: process.env, },);
+ await watch({ env: process.env, post: postNotification, },);
  ```
  */
 export async function watch(options: WatchOptions,): Promise<void> {
@@ -210,29 +241,22 @@ export async function watch(options: WatchOptions,): Promise<void> {
   /**
    The findings this run must not record twice, taken from the log the last runs left.
    */
+  const seen = await keysInLog(paths.matchesLog,);
   /**
-   The findings the log holds, so a restart does not record one of them twice.
+   Posts what the recorder finds, beside the recording; leaving this function waits for the post that is
+   running.
    */
-  const recordings = await readJsonLines<Finding>({
-    path: paths.matchesLog,
-    onUnreadable: reportUnreadable,
-    onTornLine: reportUnreadable,
+  await using notifications = notificationQueueFor({
+    post: options.post,
+    l,
   },);
-  /**
-   The findings this run must not record twice, keyed by time and text.
-   */
-  const seen = new Set(recordings
-    .slice(-REMEMBERED_FINDINGS,)
-    .flatMap(function toKeys(finding,) {
-      return findingKeys(finding,);
-    },),);
   /**
    The recorder both readers share.
    */
   const recorder = recorderFor({
     paths,
     seen,
-    ...(options.notify === undefined ? {} : { notify: options.notify, }),
+    notify: notifications.add,
     l,
   },);
   /**

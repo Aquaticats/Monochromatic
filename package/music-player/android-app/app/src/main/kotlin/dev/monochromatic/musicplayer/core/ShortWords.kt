@@ -16,7 +16,7 @@ private const val SHORT_WORD_LETTERS: Int = 2
 // What:     `fun tieShortWords(text: String): String` returns [text] with some spaces swapped for spaces that do not
 //           break. `StringBuilder` collects the result piece by piece, unlike `String`, which cannot change.
 // Why:      No line of the message then ends in a lone "a" or "is", the rule the desktop's headline keeps
-//           (`desktop-app/src/even_line_break.rs`). Android's own line breaker honours the unbreaking space.
+//           (`paired-text/src/even_line_break.rs`). Android's own line breaker honours the unbreaking space.
 //
 // In TS you'd write (pseudocode):
 // ```ts

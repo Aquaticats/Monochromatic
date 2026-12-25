@@ -115,6 +115,9 @@ pub(crate) fn wire_front(
     let deck = app.as_weak();
     let mut cursor: (f32, f32) = (0.0, 0.0);
     app.window().on_winit_window_event(move |window, event| {
+        // This runs before Slint handles the event. Slint's Windows backend asks for less motion while it handles a
+        // gain of focus, so it is put back before the next event, a press among them, starts an animation (D172).
+        crate::system_motion::let_small_animations_run();
         if let Some((x, y)) = pointer_seen(event, &mut cursor, window.scale_factor())
             && let Some(front) = deck.upgrade()
         {
