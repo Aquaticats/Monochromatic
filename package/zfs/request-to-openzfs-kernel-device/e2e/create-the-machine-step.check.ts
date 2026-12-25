@@ -453,7 +453,7 @@ const recipeText = await theRecipesOwnText({
 hold({
   claim: 'the recipe\'s create step is the one this check drove',
   holds: (recipeText.includes('createTheMachine({',))
-    && (recipeText.includes('const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;')),
+    && (recipeText.split('\n',).map(function trimmed(line: string,): string { return line.trim(); },).join(' ',).includes('const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;')),
 },);
 hold({
   claim: 'no sentence of the recipe names a backend of its own, so a run on the cloud backend is told the cloud words',

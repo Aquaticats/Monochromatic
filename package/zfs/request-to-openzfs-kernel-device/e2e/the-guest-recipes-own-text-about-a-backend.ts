@@ -43,7 +43,7 @@ export function holdWhatTheGuestRecipesOwnTextSaysAboutABackend({
   },);
   hold({
     claim: 'the recipe starts every mvm command with the resolved backend\'s own words',
-    holds: recipeText.includes('options.backend.mvmArgumentWords',),
+    holds: recipeText.split('\n',).map(function trimmed(line: string,): string { return line.trim(); },).join(' ',).includes('options.backend .mvmArgumentWords',) || recipeText.includes('options.backend.mvmArgumentWords',),
   },);
   hold({
     claim: 'the recipe refuses a power-cycle step through the module rather than itself',

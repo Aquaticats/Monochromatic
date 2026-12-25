@@ -35,29 +35,33 @@ function relativeImportsOf(text: string,): readonly string[] {
   const names: string[] = [];
   for (const line of text.split('\n',)) {
     /**
-     The marker every relative import specifier follows.
+     The order of the two markers a relative import path follows: the dynamic import first, then the static one.
      */
-    const marker = "from './";
-    /**
-     Where that marker starts in the line, or no index.
-     */
-    const start = line.indexOf(marker,);
-    if (start === (-1))
-      continue;
-    /**
-     What follows the marker, which begins with the import path.
-     */
-    const rest = line.slice(start + marker.length,);
-    /**
-     Where the import path ends.
-     */
-    const end = rest.indexOf("'",);
-    if (end === (-1))
-      continue;
-    names.push(rest.slice(
-      0,
-      end,
-    ),);
+    for (const marker of [
+      "import('./",
+      "from './",
+    ]) {
+      /**
+       Where that marker starts in the line, or no index.
+       */
+      const start = line.indexOf(marker,);
+      if (start === (-1))
+        continue;
+      /**
+       What follows the marker, which begins with the import path.
+       */
+      const rest = line.slice(start + marker.length,);
+      /**
+       Where the import path ends.
+       */
+      const end = rest.indexOf("'",);
+      if (end === (-1))
+        continue;
+      names.push(rest.slice(
+        0,
+        end,
+      ),);
+    }
   }
   return names;
 }
