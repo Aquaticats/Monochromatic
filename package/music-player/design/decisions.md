@@ -5942,3 +5942,48 @@ the lock screen,
 the car,
 watches and headphones show no list,
 so nothing changes there.
+
+### D170. The question about notifications says what they are for (2026-12-24T20:04:27-05:00)
+
+The owner first asked whether the system's own dialog can show the reason,
+and then decided:
+"On systems where we can suggest what we're using the permission for,
+just show it unprompted.
+On systems where we can't,
+display a snackbar saying what the permission is for while the allow/deny system dialog is pending."
+
+So the app asks by itself,
+and nobody has to find a row in the settings first:
+
+- Where the system's dialog takes a text from the app,
+  the reason stands in the dialog and nothing else is shown.
+- Where it takes none,
+  a snackbar says what the permission is for while the dialog waits for an answer,
+  and goes with the answer.
+
+What each system can do,
+looked up on this day:
+
+- macOS takes no text.
+  Apple's list of [reason texts](https://developer.apple.com/documentation/bundleresources/protected-resources) has none for notifications,
+  and the [request](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/requestauthorization%28options:completionhandler:%29)
+  takes only the kinds of notification.
+- Android 17 has `android:purposeString` for a permission,
+  which "may appear in the runtime permission grant dialog"
+  (`attrs_manifest.xml` of its SDK).
+  Whether the dialog for notifications shows it is being tried.
+- Linux and Windows do not ask.
+
+How the rest is read (**Written by Claude**):
+
+- The moment stays that of D151:
+  once in the life of the app,
+  at the first measuring.
+  On the Mac this is new;
+  until now it asked only on a press in Settings.
+- A refusal is final,
+  as D151 has it.
+  The page of D152 is where a person changes their mind.
+- The permission for the music of the device is still asked for only on a press (D151).
+  Where the dialog takes a text,
+  it gets one too.
