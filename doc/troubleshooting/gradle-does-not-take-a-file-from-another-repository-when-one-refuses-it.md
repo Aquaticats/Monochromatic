@@ -73,9 +73,12 @@ Gradle 9.9.3 (the Android app) and 9.8.1 (the Kotlin linter),
 JDK Temurin 21.0.13.1,
 against two repositories on `127.0.0.1` with no other network.
 
-The harness is the test of
-[`package/gradle/switch-library-sites`](../../package/gradle/switch-library-sites/README.md),
-which drives both Gradle versions against stand-in repositories:
+The observations of Gradle's own setting come from a one-off probe against stand-ins under Gradle 9.9.3,
+whose scratch build is not kept;
+for 9.8.1 they rest on the same line in its source.
+The test of [`package/gradle/switch-library-sites`](../../package/gradle/switch-library-sites/README.md)
+drives both versions against stand-ins with the script,
+and shows that without it a refusing first site fails the build:
 
 ```bash
 # From the repository root
@@ -92,8 +95,7 @@ Gradle 9.9.3:
   for everything:
   plugin marker,
   `buildscript` classpath,
-  plugin of a settings file and plain dependency.
-  The same holds for a settings file's own `plugins {}` block.
+  the plugin of a settings file's own `plugins {}` block and a plain dependency.
 - The first never answers:
   continues,
   after 378 s for four libraries at Gradle's default 30 s read timeout.
