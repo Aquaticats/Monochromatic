@@ -829,6 +829,32 @@ object SessionStore {
     // }
     // ```
     /**
+     * What:     Stores the volume and the playback mode and nothing else. `copy(...)` makes a record with some fields changed; `?.` acts only on a value that is not null.
+     * Why:      While a song opened from outside is showing, the saved track and position must stay those of the person's own folder (decision D171). A save still waiting for its writer is given the new settings, so it does not bring back old ones.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * saveSettings(context, session: Session): void
+     * ```
+     */
+    internal fun saveSettings(context: Context, session: Session) {
+        saveLock.lock()
+        try {
+            pendingSave = pendingSave?.let { waiting ->
+                waiting.copy(
+                    session = waiting.session.copy(volume = session.volume, playbackMode = session.playbackMode),
+                )
+            }
+            prefs(context.applicationContext).edit {
+                putFloat(KEY_VOLUME, session.volume)
+                putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
+            }
+        } finally {
+            saveLock.unlock()
+        }
+    }
+
+    /**
      * Records the plaintext payload carried by [sealed] bytes so an unchanged selection needs no new seal.
      *
      * @param sealed sealed selection bytes opened by the cache

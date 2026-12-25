@@ -929,6 +929,15 @@ class PlaybackService : MediaSessionService() {
          */
         fun ensureLibraryLoaded() = this@PlaybackService.ensureLibraryLoaded()
 
+        // What:     `fun openFromOutside(addresses: List<Uri>)` opens songs another app handed over.
+        // Why:      The activity holds the intent and its grant; the player and the saved place are here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // openFromOutside(addresses: Uri[]): void
+        // ```
+        fun openFromOutside(addresses: List<Uri>) = this@PlaybackService.openFromOutside(addresses)
+
         // What:     `fun reloadFromRoot(treeUri: Uri) = this@PlaybackService.reloadFromRoot(treeUri)`
         //           declares an expression-body method forwarding to the outer service's
         //           `reloadFromRoot(treeUri)`.
@@ -1367,6 +1376,17 @@ class PlaybackService : MediaSessionService() {
         // ```
         /** Media3's answer to Android about restarting the service. */
         val answer: Int = super.onStartCommand(intent, flags, startId)
+        // What:     Takes the songs the activity left for this start, and empties the slot.
+        // Why:      This service is exported, so an intent alone must not be able to name songs: only what this
+        //           process's own activity put down is opened. The intent itself only carries the read grant.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (intent?.action === ACTION_OPEN_OUTSIDE) { const songs = OutsideHandOff.take(); if (songs) open(songs); }
+        // ```
+        if (intent?.action == ACTION_OPEN_OUTSIDE) {
+            OutsideHandOff.take()?.let { addresses -> openFromOutside(addresses) }
+        }
         if (loadedPlay) {
             updateNotificationAfterPlayKey()
         }
@@ -1421,6 +1441,18 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // if (this.libraryLoaded) return;
         // ```
+        // What:     While an opening is still being looked at, only note that a load was asked for.
+        // Why:      A song from outside must sound without waiting for the person's own library, and the load
+        //           would run beside it. When the opening turns out to hold no song, the load runs then.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (opening) { loadAskedFor = true; return; }
+        // ```
+        if (outsideOpening?.isActive == true) {
+            loadAskedWhileOpening = true
+            return
+        }
         if (libraryLoaded) {
             // What:     `return` exits the method early (bare `return`, returning `Unit`).
             // Why:      Nothing more to do; the library is already (being) loaded.
@@ -1921,6 +1953,71 @@ class PlaybackService : MediaSessionService() {
     // reloadFromRoot(treeUri: Uri): void { ... }
     // ```
     /**
+     * What:     The opening of handed songs that is under way, and whether a library load was asked for meanwhile. `Job?` is a handle to a running coroutine, or null.
+     * Why:      A newer opening or a chosen folder ends the older one.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * let outsideOpening: Job | null = null; let loadAskedWhileOpening = false;
+     * ```
+     */
+    private var outsideOpening: Job? = null
+
+    /** Whether [ensureLibraryLoaded] was asked while [outsideOpening] ran; see there. */
+    private var loadAskedWhileOpening: Boolean = false
+
+    /**
+     * What:     Opens songs another app handed over. When none of them is a song, nothing changes, and a library load that waited runs now.
+     * Why:      The activity calls this through its binder or through a start of the service.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function openFromOutside(addresses: Uri[]): void
+     * ```
+     */
+    fun openFromOutside(addresses: List<Uri>) {
+        outsideOpening?.cancel()
+        outsideOpening = scope.launch {
+            // A player that never loaded its library has not read the stored volume and mode either.
+            if (!libraryLoaded) {
+                controller.applySettings(SessionStore.read(this@PlaybackService).session)
+            }
+            val opening: OutsideOpening = OutsideOpening(
+                context = this@PlaybackService,
+                controller = controller,
+                leaveOwnFolder = ::leaveOwnFolder,
+                listed = { analyzeNewTracks() },
+            )
+            val opened: Boolean = opening.open(addresses)
+            outsideOpening = null
+            if (!opened && loadAskedWhileOpening) {
+                ensureLibraryLoaded()
+            }
+            loadAskedWhileOpening = false
+        }
+    }
+
+    /**
+     * What:     Saves the place in the person's own folder once, and stops whatever is still loading it.
+     * Why:      Everything saved after this moment belongs to the visit, and a load that finished later would replace the songs.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function leaveOwnFolder(): void
+     * ```
+     */
+    private fun leaveOwnFolder() {
+        if (controller.visit == null) {
+            saveSession(leavingFront = true)
+        }
+        loadJob?.cancel()
+        backgroundWalkJob?.cancel()
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
+        libraryLoaded = true
+    }
+
+    /**
      * Defines reload from root behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
@@ -1945,6 +2042,15 @@ class PlaybackService : MediaSessionService() {
         // ```
         // Leaving a folder stops its playback: its place is written while its library may still be open.
         saveSession(leavingFront = true)
+        // What:     A chosen folder ends a visit and an opening that is still under way.
+        // Why:      From here on the list is the person's own again, and its place is saved.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // opening?.cancel(); controller.visit = null;
+        // ```
+        outsideOpening?.cancel()
+        controller.visit = null
         /** The app's own storage before the other folder's load can change it. */
         val read: StoredSessionRead = SessionStore.read(this)
         lastPlaces.awaiting = true
@@ -2580,6 +2686,17 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // if (!this.sessionRestored) return;
         // ```
+        // What:     During a visit only the settings are stored.
+        // Why:      The track, the position and the folder's own place stay as the person left them (D171).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (controller.visit) { SessionStore.saveSettings(controller.currentSession()); return; }
+        // ```
+        if (controller.visit != null) {
+            SessionStore.saveSettings(this, controller.currentSession())
+            return
+        }
         if (!sessionRestored) return
         // What:     `val keepStoredSelection: Boolean =
         //           controller.keepStoredSelectionWhenSaving(selectionStayedLocked)` asks whether a stored
@@ -2763,5 +2880,16 @@ class PlaybackService : MediaSessionService() {
          * explain its source and use.
          */
         const val ACTION_LOCAL_BIND: String = "dev.monochromatic.musicplayer.LOCAL_BIND"
+
+        // What:     The action of the start by which the activity hands the service a read grant.
+        // Why:      Android keeps the grant of a song for as long as the service it was started with runs, also
+        //           after the activity is swiped away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ACTION_OPEN_OUTSIDE = "dev.monochromatic.musicplayer.OPEN_OUTSIDE";
+        // ```
+        /** Names the start that carries the grant of songs opened from outside. */
+        const val ACTION_OPEN_OUTSIDE: String = "dev.monochromatic.musicplayer.OPEN_OUTSIDE"
     }
 }

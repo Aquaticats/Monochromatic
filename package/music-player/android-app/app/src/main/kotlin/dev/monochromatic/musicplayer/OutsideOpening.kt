@@ -1,0 +1,261 @@
+// What the player does with songs another app handed over (decision D171): it sounds the first one at once,
+// then shows the deepest given folder that holds them all. It is a visit: the folder the person chose and their
+// place in it stay saved as they were.
+// What:     `package` names the folder of code this file belongs to.
+// Why:      The app's other files see these names without an import.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // A module's identity is its file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `Context` is the app's handle to the system.
+// Why:      The providers, the kept folders and the settings are reached from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no TS equivalent: a bag of platform services
+// ```
+import android.content.Context
+
+// What:     `Uri` is a parsed address.
+// Why:      Songs arrive as addresses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // URL
+// ```
+import android.net.Uri
+
+// What:     `DocumentsContract` reads addresses of document providers.
+// Why:      Two addresses of one document are told to be the same song by their document id.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a URL parser for one protocol
+// ```
+import android.provider.DocumentsContract
+
+// What:     `Log` writes to the device log.
+// Why:      What became of an opening must be traceable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // console.log
+// ```
+import android.util.Log
+
+// What:     `Dispatchers.IO` names the threads for waiting work.
+// Why:      No provider is asked on the main thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a worker thread pool
+// ```
+import kotlinx.coroutines.Dispatchers
+
+// What:     `withContext` runs a block on other threads and waits for it, like awaiting a worker.
+// Why:      Provider work runs off the main thread and its answer comes back to it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const x = await inWorker(() => work());
+// ```
+import kotlinx.coroutines.withContext
+
+/**
+ * What:     A tag for log lines.
+ * Why:      Log lines of this file are found by it.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const TAG = "OutsideOpening";
+ * ```
+ */
+private const val TAG: String = "OutsideOpening"
+
+/**
+ * What:     The name of songs that lie in no one given folder.
+ * Why:      The header needs a name while such songs are listed; the plan calls them by it.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const OPENED_SONGS_NAME = "Opened songs";
+ * ```
+ */
+internal const val OPENED_SONGS_NAME: String = "Opened songs"
+
+/**
+ * What:     What the screen knows about a visit. `data class` is a plain record.
+ * Why:      The header shows the name, and songs that are only lent get no trash.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type OutsideVisit = { name: string; lent: boolean };
+ * ```
+ */
+data class OutsideVisit(val name: String, val lent: Boolean)
+
+/**
+ * What:     One opening of handed songs. The two functions it takes are `() -> Unit`, a callback without arguments, and `(Int) -> Unit`. `private val` keeps a constructor argument as a private field.
+ * Why:      The service owns the saved place and the running loads; this class owns the order of the steps, so that order is tested without a service.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * class OutsideOpening { constructor(context, controller, leaveOwnFolder: () => void, listed: (tracks) => void) }
+ * ```
+ */
+internal class OutsideOpening(
+    private val context: Context,
+    private val controller: PlayerController,
+    private val leaveOwnFolder: () -> Unit,
+    private val listed: (List<Track>) -> Unit,
+) {
+    /**
+     * What:     Opens the handed addresses; false when none of them is a song, and then nothing changed. `suspend` marks an async function.
+     * Why:      The order matters: the song sounds before its folder is listed, so a large folder does not delay it.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async function open(addresses: Uri[]): Promise<boolean>
+     * ```
+     */
+    suspend fun open(addresses: List<Uri>): Boolean {
+        val placed: List<OutsideSong> = withContext(Dispatchers.IO) {
+            val own: Set<String> = OutsideSongs.ownAuthorities(context)
+            val songs: List<OutsideSong> = addresses.mapNotNull { address -> OutsideSongs.accept(context, address, own) }
+            val trees: List<Uri> = if (songs.isEmpty()) emptyList() else OutsideSongs.keptTrees(context)
+            songs.map { song -> OutsideSongs.place(context, song, trees) }
+        }
+        if (placed.isEmpty()) {
+            return false
+        }
+        val loaded: String? = controller.loadedUriSnapshot()
+        val tracks: List<Track> = placed.map { song ->
+            Track(uri = loadedAs(loaded, song) ?: song.playAddress.toString(), displayPath = song.name)
+        }
+        val first: String = tracks.first().uri
+        // What:     `all` is `every`.
+        // Why:      Songs the list holds already are selected in it, and the list is not replaced before their folder is known.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const allListed = !loading && tracks.every(t => indexOf(t.uri) >= 0);
+        // ```
+        val allListed: Boolean = !controller.uiState.loading &&
+            tracks.all { track -> controller.indexOfUri(track.uri) >= 0 }
+        leaveOwnFolder()
+        val lent: Boolean = placed.any { song -> song.trees.isEmpty() }
+        controller.visit = OutsideVisit(name = controller.visit?.name ?: OPENED_SONGS_NAME, lent = lent)
+        val autoPlay: Boolean = SessionStore.loadAutoPlayOnSelect(context)
+        if (!allListed) {
+            showAlone(tracks)
+        }
+        controller.selectOpened(first, autoPlay)
+        val folder: OutsideFolder? = withContext(Dispatchers.IO) { OutsideSongs.folderOf(context, placed) }
+        if (folder == null) {
+            if (allListed) {
+                showAlone(tracks)
+            }
+            withoutARealFolder(tracks, lent)
+            return true
+        }
+        controller.visit = OutsideVisit(name = folder.name, lent = false)
+        if (allListed && folder.key == controller.listedFolder()) {
+            Log.i(TAG, "the folder of the opened songs is open already: ${folder.key}")
+            return true
+        }
+        showFolder(folder, tracks)
+        return true
+    }
+
+    /**
+     * What:     Makes the handed songs the whole list.
+     * Why:      They sound and can be chosen while their folder is listed, and stay so when they have none.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function showAlone(tracks: Track[]): void
+     * ```
+     */
+    private fun showAlone(tracks: List<Track>) {
+        controller.listsFolder(null)
+        controller.openLibrary(tracks)
+    }
+
+    /**
+     * What:     What happens to songs that cannot be placed in one real folder: songs of two granted folders, or of none. Today they stay a plain list in the order they came.
+     * Why:      Step 10 of the plan makes them a virtual folder here.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function withoutARealFolder(tracks: Track[], lent: boolean): void
+     * ```
+     */
+    private fun withoutARealFolder(tracks: List<Track>, lent: Boolean) {
+        controller.visit = OutsideVisit(name = OPENED_SONGS_NAME, lent = lent)
+        Log.i(TAG, "${tracks.size} opened songs lie in no one given folder; they are listed alone")
+    }
+
+    /**
+     * What:     Lists the folder and puts it in the place of the songs alone. The playing song is in the listing, so it goes on.
+     * Why:      The person gets the folder of the song, as with a chosen folder.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async function showFolder(folder: OutsideFolder, opened: Track[]): Promise<void>
+     * ```
+     */
+    private suspend fun showFolder(folder: OutsideFolder, opened: List<Track>) {
+        val listing: List<Track> = withContext(Dispatchers.IO) { listingOf(folder) }
+        if (listing.isEmpty()) {
+            Log.w(TAG, "the folder did not list; the opened songs stay alone: ${folder.key}")
+            return
+        }
+        val present: Set<String> = listing.mapTo(HashSet()) { track -> track.uri }
+        val missing: List<Track> = opened.filter { track -> track.uri !in present }
+        val whole: List<Track> = if (missing.isEmpty()) listing else listing + missing
+        controller.listsFolder(folder.key)
+        controller.openLibrary(whole)
+        listed(whole)
+        Log.i(TAG, "the folder of the opened songs holds ${whole.size} tracks: ${folder.key}")
+    }
+
+    /**
+     * What:     The tracks of a folder. For the chosen folder itself the list it keeps is read, which is far quicker than listing it; any other folder is listed. `await()` waits for a value being read.
+     * Why:      A chosen folder can hold very many songs.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async function listingOf(folder: OutsideFolder): Promise<Track[]>
+     * ```
+     */
+    private suspend fun listingOf(folder: OutsideFolder): List<Track> {
+        val isRoot: Boolean = folder.documentId == DocumentsContract.getTreeDocumentId(folder.tree)
+        if (isRoot && folder.tree == LibraryRoot.rememberedRoot(context)) {
+            val kept: List<Pair<String, String>> = MusicFolderProcessOwner.fileListOf(context, folder.tree).await()
+            if (kept.isNotEmpty()) {
+                return rowsOfFileList(kept, facts = emptyMap(), unit = "")
+            }
+        }
+        return SafTreeSource.query(context.contentResolver, folder.tree, startDocumentId = folder.documentId).tracks
+    }
+
+    /**
+     * What:     The address the loaded track already has, when it names the same document as this song; else null. `takeIf` keeps a value only when the test holds.
+     * Why:      The current song opened again must go on, under whatever address the list knows it.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function loadedAs(loaded: string | null, song: OutsideSong): string | null
+     * ```
+     */
+    private fun loadedAs(loaded: String?, song: OutsideSong): String? = loaded?.takeIf { held ->
+        val address: Uri = Uri.parse(held)
+        song.documentId != null &&
+            address.authority == song.playAddress.authority &&
+            DocumentsContract.isDocumentUri(context, address) &&
+            DocumentsContract.getDocumentId(address) == song.documentId
+    }
+}

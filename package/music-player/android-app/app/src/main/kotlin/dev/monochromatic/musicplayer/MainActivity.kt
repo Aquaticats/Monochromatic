@@ -1136,6 +1136,18 @@ class MainActivity : ComponentActivity() {
         //   Context.BIND_AUTO_CREATE,
         // );
         // ```
+        // What:     Hands songs of the starting intent on, before the service is bound.
+        // Why:      The service then hears of them before anything asks it to load the library, so a song
+        //           sounds without waiting for it. A recreated activity (`savedInstanceState` set) has the same
+        //           intent again and must not open it twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (savedInstanceState === null) takeSongsFrom(intent);
+        // ```
+        if (savedInstanceState == null) {
+            takeSongsFrom(intent)
+        }
         serviceBound = bindService(
             Intent(this, PlaybackService::class.java).setAction(PlaybackService.ACTION_LOCAL_BIND),
             connection,
@@ -1265,7 +1277,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 folderAccessTaken = folderAccessTaken != null,
                                 feedback = feedback,
-                                folderName = heldFolderName,
+                                // A visit names its own folder; the person's chosen one is not on screen.
+                                folderName = controller.visit?.name ?: heldFolderName,
                                 folderKnown = heldFolderRead,
                             )
                         }
@@ -1289,6 +1302,35 @@ class MainActivity : ComponentActivity() {
      * Defines on start behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
+    // What:     `onNewIntent` runs when a running activity is asked again, as `singleTask` in the manifest
+    //           arranges.
+    // Why:      The running player takes the songs, and no second one starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onNewIntent(intent) { takeSongsFrom(intent) }
+    // ```
+    /** Takes songs handed to the running activity. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeSongsFrom(intent)
+    }
+
+    // What:     Passes the songs of an intent to the playback service, when it has any.
+    // Why:      An ordinary start names none and does nothing here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const songs = outsideAddresses(intent); if (songs.length) handToPlaybackService(songs);
+    // ```
+    /** Hands on what another app asked to open. */
+    private fun takeSongsFrom(intent: Intent) {
+        val addresses: List<Uri> = outsideAddresses(intent)
+        if (addresses.isNotEmpty()) {
+            handToPlaybackService(this, addresses)
+        }
+    }
+
     override fun onStart() {
         // What:     `super.onStart()` calls the base class first.
         // Why:      Let the framework run its own start logic.
