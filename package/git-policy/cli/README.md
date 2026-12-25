@@ -2816,7 +2816,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
 
 - Linux with glibc 2.39 or newer.
   Release archives exist for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` only:
-  the release workflow builds those two targets (`gpc-build-binary` in `.github/workflows/cargo-publish.yml`,
+  the release workflow builds those two targets (`build-binary` in `.github/workflows/cargo-publish.yml`,
   on the `ubuntu-24.04` and `ubuntu-24.04-arm` runners),
   and each archive links the glibc of the runner that built it:
   they link `pidfd_spawnp` and `pidfd_getpid`,
@@ -12698,7 +12698,7 @@ and a lock that moves the date builds a new base
 (issue 6435).
 Every workflow that builds this crate's release installs that same name,
 through `.github/actions/rust-toolchain-setup`:
-`cargo-publish.yml`'s `gpc-publish-crate` and `gpc-build-binary`,
+`cargo-publish.yml`'s `publish-crate` and `build-binary`,
 `crate-release.yml` and `npm-release.yml`.
 The compiler a release is built with is therefore the one the gate ran,
 and each job's log carries the compiler's own version line.
