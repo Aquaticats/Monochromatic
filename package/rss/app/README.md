@@ -140,6 +140,22 @@ freezing the fetch cache salt.
     `pants --no-pantsd export-codegen //package/rss/app:dev`
 4. Visit `http://localhost:4112` to view your feeds
 
+## Browser test
+
+`src/reader.browser.test.ts` runs the server from a disposable copy of this package
+(it keeps the dismissed stories beside its own source),
+feeds it from a stand-in server on the same machine,
+and reads,
+clicks and scrolls the page in a browser.
+Build first,
+then run it in the Playwright container:
+
+```sh
+# from the repository root
+pants --no-pantsd export-codegen //package/rss/app:build
+pants --no-pantsd run //:test.browser -- package/rss/app/src/reader.browser.test.ts
+```
+
 ## Technical details
 
 - Built with h3's `H3` router and `serve()` helper for the HTTP server

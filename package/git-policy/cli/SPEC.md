@@ -2220,6 +2220,27 @@ Single copies and foreground deletion keep the sequential sweep.
 The timing record reports the copy count as `notes.copiedWorktrees` and the maximum group size as `notes.copyScanWorkers`.
 Both values are zero when the snapshot has no eligible copies.
 
+The leave-out of a snapshot finds what to set aside before it moves any of it.
+It lists the snapshot's folders one depth after another,
+up to eight at once within the host's CPU and memory budget,
+and each folder once.
+It does not list the snapshot's own Git directory,
+the trash parent,
+a folder it sets aside by name,
+or anything below another checkout.
+A folder that cannot be listed,
+or a reader that panics,
+fails the add before anything this walk found is moved.
+The moves then run one at a time in the order of the paths.
+What is set aside before the walk,
+an earlier add's trash and the copies of registered worktrees,
+has already moved by then.
+The timing record holds `notes.leaveOutFoldersListed`,
+`notes.leaveOutEntriesListed`,
+`notes.leaveOutEntryLookups` and `notes.leaveOutWalkMs` for the walk,
+and `notes.leaveOutMoveMs` for the moves of what it found.
+`notes.leaveOutMoves` counts every directory the whole leave-out set aside.
+
 Everything else the leave-out sets aside,
 the caches,
 the other checkouts and the run records,

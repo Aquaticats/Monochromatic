@@ -57,7 +57,7 @@ fn the_summary_reports_the_median_p95_and_maximum_of_the_deltas() {
     let fixture = load_fixture(STATISTICS_FIXTURE);
     let case = case_by_id(&fixture, "paired-delta-summary-median-p95-maximum");
     let deltas: Vec<f64> = input_as(case);
-    let actual: PairedDeltaSummary = paired_delta_summary(deltas.as_slice())
-        .expect("the captured delta list is nonempty");
+    let actual: PairedDeltaSummary =
+        paired_delta_summary(deltas.as_slice()).expect("the captured delta list is nonempty");
     assert_eq!(actual, expected_value::<PairedDeltaSummary>(case));
 }

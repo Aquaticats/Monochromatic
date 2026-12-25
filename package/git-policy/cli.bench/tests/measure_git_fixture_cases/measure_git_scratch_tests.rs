@@ -84,10 +84,12 @@ async fn wait_until_writer_holds(
     // ```
     let deadline: Instant = Instant::now() + Duration::from_secs(10);
     loop {
-        let holders: Vec<Holder> = find_holders(std::path::Path::new(canonical_text))
-            .expect("holder scan succeeds");
+        let holders: Vec<Holder> =
+            find_holders(std::path::Path::new(canonical_text)).expect("holder scan succeeds");
         let wrote: bool = std::fs::read_dir(root.join("pack"))
-            .map(|mut entries| { return entries.next().is_some(); })
+            .map(|mut entries| {
+                return entries.next().is_some();
+            })
             .unwrap_or(false);
         if !holders.is_empty() && wrote {
             return;
@@ -136,7 +138,12 @@ async fn scratch_fixture_cases_match() {
             JsonValue::Number(value) => *value as u64,
             _ => panic!("default deadline is a number"),
         };
-        assert_eq!(DEFAULT_HOLDER_DEADLINE_MILLISECONDS, expected, "{}", case_id(case));
+        assert_eq!(
+            DEFAULT_HOLDER_DEADLINE_MILLISECONDS,
+            expected,
+            "{}",
+            case_id(case)
+        );
     }
     for case in cases_with_operation(&fixture, "findHolders") {
         // What: Make a quiet tree or a tree held by an inert sleeper.
@@ -231,7 +238,10 @@ async fn scratch_fixture_cases_match() {
         std::fs::create_dir_all(root.join("pack")).expect("pack dir exists");
         let canonical = std::fs::canonicalize(root.as_path()).expect("root resolves");
         let expected_object: &JsonValue = field(case, "expected");
-        let has_error = matches!(maybe_field(expected_object, "error"), Some(JsonValue::Object(_)));
+        let has_error = matches!(
+            maybe_field(expected_object, "error"),
+            Some(JsonValue::Object(_))
+        );
         if !has_error {
             remove_scratch_root(root.as_path(), Some(250))
                 .await

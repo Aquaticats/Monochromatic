@@ -73,7 +73,9 @@ fn scenario(
         // ```
         arguments: arguments
             .iter()
-            .map(|value| { return String::from(*value); })
+            .map(|value| {
+                return String::from(*value);
+            })
             .collect::<Vec<String>>(),
     };
 }
