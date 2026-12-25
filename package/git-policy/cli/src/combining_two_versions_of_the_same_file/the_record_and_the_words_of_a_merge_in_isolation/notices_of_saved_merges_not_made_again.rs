@@ -301,14 +301,14 @@ pub(crate) fn waiting_saved_merge_line(
 ) -> String {
     let source: &str = intent.typed_ref.as_deref().unwrap_or_default();
     let target: &str = intent.target_ref.as_deref().unwrap_or_default();
+    let typed: &str = source.strip_prefix("refs/heads/").unwrap_or(source);
+    let branch: &str = target.strip_prefix("refs/heads/").unwrap_or(target);
     let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
     let saved: &str = intent.new_oid.as_str();
     return format!(
         "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command on {side_ref}, still waits: \
          {why}. It is not in {branch}, its record stays, and the next git command in this worktree tries it again. To land the saved \
-         commit by hand, run `git merge {saved}` in this worktree.\n",
-        typed = short_ref_name(source),
-        branch = short_ref_name(target)
+         commit by hand, run `git merge {saved}` in this worktree.\n"
     );
 }
 
