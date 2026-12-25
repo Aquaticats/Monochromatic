@@ -45,6 +45,36 @@ export {
   smokeTestPackedTarballs,
 } from './smoke-packed-tarball.ts';
 export {
+  publishFailureMessage,
+  publishInDependencyOrder,
+  waitingAmong,
+} from './publish-in-dependency-order.ts';
+export {
+  type PackSteps,
+  packPlannedVersions,
+  tarballNameOf,
+} from './packing-of-planned-versions.ts';
+export {
+  HeldBackError,
+  NotYetPassedError,
+  type PlannedPublish,
+  publishPackedVersion,
+  readPackedDirectory,
+  refuseForItself,
+  tarballRelease,
+  type UploadSteps,
+} from './publish-packed-version.ts';
+export {
+  type PackResult,
+  type PlannedVersion,
+  type PublishHold,
+  PublishHandoverShapeError,
+  type PushResult,
+  readPackResults,
+  readPublishPlan,
+  readPushResults,
+} from './publish-plan-file.ts';
+export {
   isTypeScriptSourcePath,
   orderForPublishing,
   PnprConfigShapeError,
@@ -73,11 +103,13 @@ export { requestPublishToken, } from './publish-steps.ts';
 export {
   readWorkspaceEntries,
   type WorkspaceEntry,
+  workspaceDependencyNames,
 } from './registry-read.ts';
 export {
   chooseDistTag,
   compareVersions,
 } from './version-order.ts';
+export { WITHOUT_ACTIONS_ID_TOKEN, } from './without-actions-id-token.ts';
 export {
   fieldOf,
   firstItem,
