@@ -150,13 +150,17 @@ export function isExpiredKeptTemplateDisk({
 },): boolean {
   if (!isKeptRunCommitTemplateDisk(disk,))
     return false;
+  if (disk.usedBy
+    .length
+    > 0)
+    return false;
   /**
    Time the disk was made in milliseconds, when known.
    */
   const { usedAtMs } = lastUsedAtMsOf({ disk });
   if (usedAtMs === undefined)
     return false;
-  return false;
+  return (nowMs - usedAtMs) >= keptDiskLifetimeMs();
 }
 
 /**
