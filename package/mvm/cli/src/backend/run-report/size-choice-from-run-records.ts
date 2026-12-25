@@ -17,6 +17,7 @@ import {
 } from './run-summary-lines.ts';
 import type { RunRecord } from './run-record-store.ts';
 import {
+  BYTES_PER_GIBIBYTE,
   MINIMUM_CHOSEN_VCPUS,
   cheapestObservation,
   isUsableRunRecord,
