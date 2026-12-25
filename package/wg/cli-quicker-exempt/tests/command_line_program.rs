@@ -336,6 +336,15 @@ fn a_call_without_a_known_command_prints_every_command_and_exits_2() {
     assert_ended(&answer_to(&sample, &[]), 2, "", USAGE);
     // A word that is no command gets the same lines.
     assert_ended(&answer_to(&sample, &["frobnicate"]), 2, "", USAGE);
+    // What:     `fs::remove_dir_all(&sample)` deletes the folder and all it holds; `&sample` lends the path,
+    //           and `.expect("...")` ends the test with this message when it fails.
+    // Why:      A passed test leaves no sample trees behind; a failed one leaves them to be looked at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(sample, { recursive: true });
+    // ```
+    fs::remove_dir_all(&sample).expect("remove the sample trees");
 }
 
 /// What:
@@ -381,6 +390,8 @@ fn a_mark_or_user_id_that_cannot_be_read_is_named() {
         "",
         "error: mark must be positive\n",
     );
+    // Nothing of the sample is left behind.
+    fs::remove_dir_all(&sample).expect("remove the sample trees");
 }
 
 /// What:
@@ -433,6 +444,8 @@ fn every_command_that_changes_the_machine_is_refused_without_rights() {
             "error: Permission denied (os error 13)\n",
         );
     }
+    // Nothing of the sample is left behind.
+    fs::remove_dir_all(&sample).expect("remove the sample trees");
 }
 
 /// What:
@@ -520,6 +533,8 @@ fn list_targets_prints_the_cgroups_it_would_mark_and_names_the_one_it_does_not_b
     // assertEnded(answerTo(sample, ['list-targets', '1000']), 0, list, '');
     // ```
     assert_ended(&answer_to(&sample, &["list-targets", "1000"]), 0, &list, "");
+    // Nothing of the sample is left behind.
+    fs::remove_dir_all(&sample).expect("remove the sample trees");
 }
 
 /// What:
@@ -543,4 +558,6 @@ fn a_user_id_without_an_app_slice_fails() {
         "",
         "error: No such file or directory (os error 2)\n",
     );
+    // Nothing of the sample is left behind.
+    fs::remove_dir_all(&sample).expect("remove the sample trees");
 }
