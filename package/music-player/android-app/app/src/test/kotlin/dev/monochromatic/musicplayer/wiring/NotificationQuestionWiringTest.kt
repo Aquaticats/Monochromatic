@@ -5,13 +5,17 @@ package dev.monochromatic.musicplayer.wiring
 import android.Manifest
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -28,7 +32,9 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.AnalysisControl
 import dev.monochromatic.musicplayer.AnalysisNotificationPermission
 import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
+import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.MusicPlayerApplication
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
@@ -69,6 +75,9 @@ private val DIALOG_REACHES_ASIDE: Dp = 307.dp
 
 /** What a folded phone's camera takes from one side of the window when it lies on its side: 152 px at 390 dpi. */
 private val CAMERA_INSET: Dp = 62.dp
+
+/** The width in dp Android told the player in split screen, about half of the 883 dp its window had. */
+private const val TOLD_WIDTH_DP: Int = 426
 
 /** Slack of a measured edge, for the rounding to whole pixels. */
 private const val ONE_DP: Float = 1f
@@ -301,6 +310,36 @@ class NotificationReasonWiringTest {
         show()
         NotificationQuestion.asked()
         val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        assertTrue(message().getUnclippedBoundsInRoot().left >= window.right / 2)
+    }
+
+    /**
+     * In split screen Android told the player half of its window's width. The window's own width decides where the
+     * sentence and every other message stand.
+     */
+    @Test
+    @Config(qualifiers = "w883dp-h421dp-land-xxhdpi")
+    fun theWindowsOwnWidthDecidesWhereMessagesStand() {
+        val feedback = FeedbackHostState()
+        composeTestRule.setContent {
+            val told = Configuration(LocalConfiguration.current)
+            told.screenWidthDp = TOLD_WIDTH_DP
+            CompositionLocalProvider(LocalConfiguration provides told) {
+                playerTheme {
+                    playerHost(
+                        controller = PlayerController(ReportingAudioEngine()),
+                        feedback = feedback,
+                        onChooseFolder = { },
+                    )
+                }
+            }
+        }
+        composeTestRule.runOnIdle { feedback.showFeedback(feedbackFolderOpenFailed()) }
+        composeTestRule.waitForIdle()
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val other = composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+        assertTrue(other.getUnclippedBoundsInRoot().left >= window.right / 2)
+        NotificationQuestion.asked()
         assertTrue(message().getUnclippedBoundsInRoot().left >= window.right / 2)
     }
 
