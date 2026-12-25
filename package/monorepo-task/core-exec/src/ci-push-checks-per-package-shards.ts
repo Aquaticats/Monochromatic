@@ -189,7 +189,10 @@ export function listedFoldersOf({ packages, }: { readonly packages: string; },):
 
  @param setupMilliseconds - the time one shard spends before its first package
 
- @returns at least one shard, because GitHub refuses an empty matrix before a job's condition can skip it
+ @param packageCount - how many packages there are, so no shard is left without one, which its step would refuse
+
+ @returns at least one shard, because GitHub refuses an empty matrix before a job's condition can skip it, and no more than
+   there are packages
 
  @example
  ```ts
@@ -200,10 +203,12 @@ export function shardCountOfWork({
   estimatedMilliseconds,
   targetMilliseconds,
   setupMilliseconds,
+  packageCount = Number.POSITIVE_INFINITY,
 }: {
   readonly estimatedMilliseconds: number;
   readonly targetMilliseconds: number;
   readonly setupMilliseconds: number;
+  readonly packageCount?: number;
 },): number {
   /**
    The package work one shard may take beside its setup time.
@@ -214,7 +219,10 @@ export function shardCountOfWork({
   );
   return Math.max(
     1,
-    Math.ceil(estimatedMilliseconds / budget,),
+    Math.min(
+      Math.ceil(estimatedMilliseconds / budget,),
+      packageCount,
+    ),
   );
 }
 

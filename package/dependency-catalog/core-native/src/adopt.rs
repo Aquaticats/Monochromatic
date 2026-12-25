@@ -116,7 +116,9 @@ fn plan_git_group(
         issues.push(SyncIssue {
             file: first.manifest_path.clone(),
             location: name.to_string(),
-            problem: format!("crates pin {name} to different git sources: they disagree on {fields}"),
+            problem: format!(
+                "crates pin {name} to different git sources: they disagree on {fields}"
+            ),
             remedy,
         });
         return None;

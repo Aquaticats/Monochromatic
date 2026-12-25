@@ -137,15 +137,17 @@ RUN printf '%s\n' \
       '  done' \
       '}' \
       '' \
-      '# scenario NAME EXPECTED_LOG_PATTERN [APP_ARG...]' \
+      '# scenario NAME EXPECTED_LOG_PATTERN OPENED [APP_ARG...]' \
+      '# OPENED is what the app is started with: the fixtures folder, or one file of it, which selects that file.' \
       'scenario() {' \
       '  name="$1"' \
       '  expected="$2"' \
-      '  shift 2' \
+      '  opened="$3"' \
+      '  shift 3' \
       '  log="$out/$name.log"' \
       '  rm -f "$socket"' \
       '  echo "== scenario $name"' \
-      '  "$nws" --headless --gpu software --size 1280x720 --socket "$socket" -- "$app" "$@" "$fixtures" > "$log" 2>&1 &' \
+      '  "$nws" --headless --gpu software --size 1280x720 --socket "$socket" -- "$app" "$@" "$opened" > "$log" 2>&1 &' \
       '  nws_pid=$!' \
       '  wait_for "queue projected" "$log" 90 || { cat "$log"; fail "$name: the app never drew its first screen"; }' \
       '  wait_for "$expected" "$log" 30 || { cat "$log"; fail "$name: expected the log line: $expected"; }' \
@@ -168,12 +170,12 @@ RUN printf '%s\n' \
       '}' \
       '' \
       'rm -f /etc/asound.conf' \
-      'scenario no-audio "no audio output is available"' \
+      'scenario no-audio "no audio output is available" "$fixtures"' \
       'finish' \
       '' \
       '# An ALSA PCM that discards audio: a plug in front of the null device.' \
       'printf "pcm.!default {\n  type plug\n  slave.pcm \"discard\"\n}\npcm.discard {\n  type null\n}\n" > /etc/asound.conf' \
-      'scenario alsa "audio output: the default ALSA device"' \
+      'scenario alsa "audio output: the default ALSA device" "$fixtures"' \
       'finish' \
       'rm -f /etc/asound.conf' \
       '' \
@@ -189,7 +191,10 @@ RUN printf '%s\n' \
       '# When that report holds an underrun, the sizes come in the underrun warning instead,' \
       '# and the line "audio output buffer sizes" never follows (src/controller_audio_playback.rs, report_audio_meters).' \
       '# One short callback at the start of playback did that in release run 47446746918, so either line passes.' \
-      'scenario pipewire "audio output (buffer sizes|underran in the last second)" --start-playing' \
+      '# The pipewire scenario names a playable file. Started with the folder, Play begins at the first row and stays in' \
+      '# that page of the list, and the first fixture by name, nosound.opus, is a file with no sound at all, alone on' \
+      '# its page: the app tells the person that it cannot play it and opens no sound output.' \
+      'scenario pipewire "audio output (buffer sizes|underran in the last second)" "$fixtures/seek.flac" --start-playing' \
       'sleep 2' \
       'pw-link --links > "$out/pw-links.txt"' \
       'grep -q "music-player" "$out/pw-links.txt" || { cat "$out/pw-links.txt"; fail "pipewire: the app has no PipeWire stream"; }' \

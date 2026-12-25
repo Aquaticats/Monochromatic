@@ -30,7 +30,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, {
@@ -44,6 +43,10 @@ import {
   type EphemeralOps,
   type ExecResult,
 } from '../../dist/final/node/index.mjs';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../fixture.test-limits.ts';
 
 //region Stand-in operations
 
@@ -180,22 +183,6 @@ const CHILD_PATH = join(
 const DESTROY_WAITS_ARGUMENT = 'destroy-waits';
 
 /**
- How long a case lets the child reach a state before it reads the child as
- unable to start. Starting Node and importing the built entry takes a moment of
- its own, and a loaded host is normal here.
- */
-const CHILD_READY_DEADLINE_MS = 30_000;
-
-/**
- How long a case lets the child end after the signal it sent.
-
- The cleanup the child runs is a stand-in that answers at once, so this is
- margin for a loaded host and not work the child has to do. A child still there
- at this deadline is killed by the case, which reports the deadline.
- */
-const CHILD_EXIT_DEADLINE_MS = 5_000;
-
-/**
  How often a case re-reads the record while it waits for the child to reach a state.
  */
 const RECORD_POLL_MS = 50;
@@ -205,13 +192,6 @@ const RECORD_POLL_MS = 50;
  case tells it apart from every ending the child produced.
  */
 const STILL_RUNNING = Symbol('the child was still running when its deadline passed',);
-
-/**
- How long a whole case may take: the deadlines it waits on, twice over, plus the
- folder it removes and the child it ends. A case that reaches this has a child
- that ended at neither deadline, and the harness reports it.
- */
-const CASE_TIMEOUT_MS = (2 * (CHILD_READY_DEADLINE_MS + CHILD_EXIT_DEADLINE_MS)) + 10_000;
 
 /**
  How many lines of a child's output a report quotes: enough for a person to see
@@ -485,9 +465,23 @@ async function startChild({
  @returns how the child ended, or the sentinel when it was still running at the deadline
  */
 async function awaitEnding(child: StartedChild,): Promise<ChildEnding | typeof STILL_RUNNING> {
+  /**
+   Takes the last resort's timer away once the child ended, so it does not keep
+   this process alive.
+   */
+  const over = new AbortController();
+  using _timer = {
+    [Symbol.dispose](): void {
+      over.abort();
+    },
+  };
   return await Promise.race([
     child.ended,
-    delay(CHILD_EXIT_DEADLINE_MS,)
+    delay(
+      LAST_RESORT_MS,
+      undefined,
+      { signal: over.signal, },
+    )
       .then(function passed(): typeof STILL_RUNNING {
         return STILL_RUNNING;
       },),
@@ -547,7 +541,7 @@ async function stillRunningReport({
    */
   const destroyed = await destroyedCount(recordPath,);
   return new Error(
-    `the child (pid ${String(child.pid)}) was still running ${String(CHILD_EXIT_DEADLINE_MS)} ms after ${signal}, so this case killed it: an interruption the process still listens for re-enters its own handler and never ends it. By then it had destroyed ${String(destroyed)} machine(s). Its output was:\n${await outputOf(child,)}`,
+    `the child (pid ${String(child.pid)}) was still running ${String(LAST_RESORT_MS)} ms after ${signal}, so this case killed it: an interruption the process still listens for re-enters its own handler and never ends it. By then it had destroyed ${String(destroyed)} machine(s). Its output was:\n${await outputOf(child,)}`,
   );
 }
 
@@ -667,7 +661,7 @@ async function interruptTheRun(signal: NodeJS.Signals,): Promise<void> {
   // nothing the run made.
   await readRecordUntil({
     path: recordPath,
-    deadlineMs: CHILD_READY_DEADLINE_MS,
+    deadlineMs: LAST_RESORT_MS,
     reached: function waiting(record,) {
       return record.waiting;
     },
@@ -761,7 +755,7 @@ async function interruptTwiceDuringTheCleanup(): Promise<void> {
   },);
   await readRecordUntil({
     path: recordPath,
-    deadlineMs: CHILD_READY_DEADLINE_MS,
+    deadlineMs: LAST_RESORT_MS,
     reached: function waiting(record,) {
       return record.waiting;
     },
@@ -775,7 +769,7 @@ async function interruptTwiceDuringTheCleanup(): Promise<void> {
   // the second signal: a destroy that has been asked for and not answered.
   await readRecordUntil({
     path: recordPath,
-    deadlineMs: CHILD_READY_DEADLINE_MS,
+    deadlineMs: LAST_RESORT_MS,
     reached: function destroying(record,) {
       return record.destroys.length > 0;
     },
@@ -983,13 +977,11 @@ await describe({
             fn: async () => {
               await interruptTheRun(signal,);
             },
-            timeout: CASE_TIMEOUT_MS,
           },);
         },),
         it({
           name: 'ends at the second signal while the first cleanup is still pending',
           fn: interruptTwiceDuringTheCleanup,
-          timeout: CASE_TIMEOUT_MS,
         },),
       ],
     },),

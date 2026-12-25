@@ -67,6 +67,15 @@ const ROOT_BUILD = buildFileOf([{
 },],);
 
 /**
+ The target that checks a crate's format.
+ */
+const FORMAT_CHECK = {
+  name: 'format.rust.check',
+  runnable: 'cargo',
+  args: ['fmt', '--check',],
+};
+
+/**
  The planted package's folder.
  */
 const FOLDER = 'package/demo/thing';
@@ -118,6 +127,7 @@ function lineOf(finding: Finding,): string {
   if (finding.problem === 'stale')
     return `stale ${finding.folder} ${finding.excuse.kind}${finding.excuse.name === '' ? '' : ` ${finding.excuse.name}`}`;
   if (finding.problem === 'unclear') return `unclear ${finding.folder}`;
+  if (finding.problem === 'no-format-check') return `no-format-check ${finding.folder}`;
   return `unreadable ${finding.detail}`;
 }
 
@@ -301,7 +311,7 @@ await describe({
             expect(
               await refusedIn(inPackage({
                 'Cargo.toml': '[package]\nname = "tool"\n',
-                BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },],),
+                BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run',], }, FORMAT_CHECK,],),
                 'src/main.rs': 'fn main() {}\n',
                 'tests/cli.rs': test,
               },),),
@@ -571,7 +581,7 @@ await describe({
           fn: async () => {
             const crate = {
               'Cargo.toml': '[package]\nname = "a"\n',
-              BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },],),
+              BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run',], }, FORMAT_CHECK,],),
               'src/lib.rs': 'mod parts;\n// mod lost_tests;\n',
               'src/parts.rs': '#[cfg(test)]\n#[path = "parts_tests.rs"]\nmod tests;\n',
               'src/parts_tests.rs': '#[test]\nfn a() {}\n',
@@ -588,7 +598,7 @@ await describe({
             expect(
               await refusedIn(inPackage({
                 'Cargo.toml': '[package]\nname = "a"\n',
-                BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run', '--lib',], },],),
+                BUILD: buildFileOf([{ name: 'test', runnable: 'cargo', args: ['nextest', 'run', '--lib',], }, FORMAT_CHECK,],),
                 'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
                 'tests/other.rs': '#[test]\nfn b() {}\n',
               },),),
@@ -613,6 +623,94 @@ await describe({
     },),
 
     //endregion Test files no task runs
+
+    //region Format checks of crates
+
+    describe({
+      name: 'a crate',
+      children: [
+        ...[
+          {
+            name: 'is refused without a format check',
+            targets: [],
+            refused: true,
+          },
+          {
+            name: 'passes with one',
+            targets: [FORMAT_CHECK,],
+            refused: false,
+          },
+          {
+            name: 'is refused when the target of that name rewrites the files',
+            targets: [{ name: 'format.rust.check', runnable: 'cargo', args: ['fmt',], },],
+            refused: true,
+          },
+        ].map(function formatCase({ name, targets, refused, },) {
+          return it({
+            name,
+            fn: async () => {
+              const files = {
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: buildFileOf(targets,),
+              };
+              const planted = inPackage(files,);
+              expect(await refusedIn(planted,),).toEqual(refused ? [`no-format-check ${FOLDER}`,] : [],);
+            },
+          },);
+        },),
+        it({
+          name: 'is asked when it is a sidecar, and not when it is a fixture, a test crate or a workspace manifest',
+          fn: async () => {
+            const crate = { 'Cargo.toml': '[package]\nname = "a"\n', };
+            expect(await refusedIn({
+              ...inPackage(crate, `${FOLDER}.bench`,),
+              ...inPackage(crate, `${FOLDER}/tests/helper`,),
+              ...inPackage(crate, 'package/test-fixture/shape',),
+              ...inPackage({ 'Cargo.toml': '[workspace]\nmembers = []\n', }, 'package/demo/space',),
+            },),).toEqual([`no-format-check ${FOLDER}.bench`,],);
+          },
+        },),
+        it({
+          name: 'is excused while somebody has it, and its entry is refused once it has the check',
+          fn: async () => {
+            const list = excusing({ [FOLDER]: { 'rust-format-check': 'held on a branch', }, },);
+            const crate = { 'Cargo.toml': '[package]\nname = "a"\n', };
+            expect(await refusedIn({ ...inPackage(crate,), ...list, },),).toEqual([],);
+            expect(await refusedIn({
+              ...inPackage({ ...crate, BUILD: buildFileOf([FORMAT_CHECK,],), },),
+              ...list,
+            },),).toEqual([`stale ${FOLDER} rust-format-check`,],);
+          },
+        },),
+        it({
+          name: 'is told which task file to copy and what to write in the list',
+          fn: async () => {
+            const { findings, } = await checkPackageTestKinds({
+              tree: plantedTreeOf({
+                files: {
+                  ...inPackage({ 'Cargo.toml': '[package]\nname = "a"\n', },),
+                  ...inPackage(
+                    { 'Cargo.toml': '[package]\nname = "b"\n', BUILD: buildFileOf([FORMAT_CHECK,],), },
+                    'package/demo/other',
+                  ),
+                },
+              },),
+            },);
+            const message = findings.map(function wordsOf(finding,): string {
+              return messageOf(finding,);
+            },)
+              .join('\n',);
+            for (const part of [
+              'no format.rust.check target',
+              'One to copy from: package/demo/other/BUILD',
+              `"${FOLDER}": { "rust-format-check": "<who has it>" }`,
+            ]) expect(message,).toContain(part,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Format checks of crates
 
     //region Excuses
 

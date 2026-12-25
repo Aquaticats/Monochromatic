@@ -967,6 +967,70 @@ await describe({
           },
         },),
         it({
+          name: 'ends red and records nothing when the plan\'s list names no package, so a lost list cannot clear the red packages',
+          fn: async () => {
+            const { run: runGit } = recordingGit({ listing: '', },);
+            /**
+             The packages that ended red, as the record step receives them.
+             */
+            const recorded: (readonly string[])[] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              packages: '',
+              runTask: async function unexpected() {
+                throw new Error('no task should run for an empty list',);
+              },
+              hasTask: async function everyTask() {
+                return true;
+              },
+              print: function ignore() {
+                // The lines go to the step's log in the job.
+              },
+              printError: function ignoreError() {
+                // The lines go to the step's log in the job.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },),).toBe(1,);
+            expect(recorded,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'keeps a listed package that declares no Oxlint task red',
+          fn: async () => {
+            const { run: runGit } = recordingGit({ listing: '', },);
+            /**
+             The packages that ended red, as the record step receives them.
+             */
+            const recorded: (readonly string[])[] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              packages: 'package/a/core',
+              runTask: async function unexpected() {
+                throw new Error('a package without the task runs none',);
+              },
+              hasTask: async function noTask() {
+                return false;
+              },
+              print: function ignore() {
+                // The lines go to the step's log in the job.
+              },
+              printError: function ignoreError() {
+                // The lines go to the step's log in the job.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },),).toBe(1,);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
+          },
+        },),
+        it({
           name: 'says no changed package has the task and prepares nothing when the range changes no TypeScript package',
           fn: async () => {
             const { run: runGit } = recordingGit({ listing: '', },);
