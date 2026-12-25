@@ -29,16 +29,6 @@
     },
   },
   {
-    "name": "shell-ratchet-kotlin-linter-publish-yml",
-    "files": ["kotlin-linter-publish.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 20 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 3 },
-      "shell/no-pipe": { "severity": "error", "max": 2 },
-      "shell/no-semicolon": { "severity": "error", "max": 6 },
-    },
-  },
-  {
     "name": "shell-ratchet-npm-release-yml",
     "files": ["npm-release.yml/*"],
     "rules": {

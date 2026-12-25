@@ -4,6 +4,8 @@
  @module
  */
 
+import { Buffer, } from 'node:buffer';
+
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   NOTHING_FOUND,
@@ -129,6 +131,14 @@ export async function fileTextsOf({
       .trim()}`,);
   }
   /**
+   The answer as the bytes Git wrote, because the sizes its headers state count bytes and a text with a character of
+   more than one byte is shorter than its size.
+   */
+  const bytes = Buffer.from(
+    answer.stdout,
+    'utf8',
+  );
+  /**
    How far into the answer the reader has got.
    */
   const walk = { at: 0, };
@@ -136,20 +146,19 @@ export async function fileTextsOf({
     /**
      Where the header line of this name ends.
      */
-    const headerEnd = answer.stdout
-      .indexOf(
+    const headerEnd = bytes.indexOf(
       '\n',
       walk.at,
-      );
+    );
     if (headerEnd === (-1)) break;
     /**
      The header's own words, which are the object, its type and its size.
      */
-    const header = answer.stdout
-      .slice(
+    const header = bytes.subarray(
       walk.at,
       headerEnd,
-      )
+    )
+      .toString('utf8',)
       .split(' ',);
     walk.at = headerEnd + 1;
     if (header.length < HEADER_WORDS) continue;
@@ -160,11 +169,11 @@ export async function fileTextsOf({
     if (!Number.isSafeInteger(size,)) continue;
     texts.set(
       path,
-      answer.stdout
-        .slice(
+      bytes.subarray(
         walk.at,
         walk.at + size,
-        ),
+      )
+        .toString('utf8',),
     );
     walk.at += size + 1;
   }

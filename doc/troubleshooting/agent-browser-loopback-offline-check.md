@@ -181,7 +181,7 @@ which reports a finding rather than a browser error for each of
 the four failing cases in section `Verification`:
 
 ```bash
-mise run //package/music-player/design:test:offline-pages:render
+pants --no-pantsd export-codegen //package/music-player/design:test.offline-pages.render
 ```
 
 Its output on the design tree:
