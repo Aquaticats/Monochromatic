@@ -34,6 +34,7 @@ use zbus::connection::Builder;
 use zbus::fdo::RequestNameFlags;
 
 use super::*;
+use crate::STEP_BOUND;
 
 /// How long a test waits for an answer that should come.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -443,16 +444,19 @@ fn of_two_simultaneous_starts_exactly_one_becomes_the_player_and_the_other_hands
     });
     let (started_a, song_a) = handle_a.join().expect("the first start thread ends");
     let (started_b, song_b) = handle_b.join().expect("the second start thread ends");
-    let (holding, handed, handed_songs) = match (started_a, started_b) {
-        (Started::Holding(holder), Started::HandedOver) => (holder, true, song_b),
-        (Started::HandedOver, Started::Holding(holder)) => (holder, true, song_a),
-        _ => (
-            panic!("exactly one start must hold the name and the other must hand over"),
-            false,
-            Vec::new(),
-        ),
+    let (holding, handed_songs) = match (started_a, started_b) {
+        (Started::Holding(holder), Started::HandedOver) => (holder, song_b),
+        (Started::HandedOver, Started::Holding(holder)) => (holder, song_a),
+        (Started::Alone, _) | (_, Started::Alone) => {
+            panic!("a simultaneous start was left alone instead of holding or handing over")
+        }
+        (Started::Holding(_), Started::Holding(_)) => {
+            panic!("both simultaneous starts held the name")
+        }
+        (Started::HandedOver, Started::HandedOver) => {
+            panic!("both simultaneous starts handed their songs over to nobody")
+        }
     };
-    assert!(handed);
     let (sender, receiver) = mpsc::channel::<Opened>();
     holding.deliver_to(move |opened| {
         sender

@@ -251,7 +251,7 @@ impl DeliveryState {
         let registered: Option<Callback> = {
             let waiting: MutexGuard<'_, Waiting> = lock_recovering(&self.state);
             match waiting.callback.as_ref() {
-                Some(found) => Arc::clone(found),
+                Some(found) => Some(Arc::clone(found)),
                 None => None,
             }
         };
