@@ -834,6 +834,7 @@ await describe({
          The default port map built over them.
          */
         const ports = defaultRunCommitPorts({
+          aws: providers.aws.backend,
           beam: providers.beam.backend,
           'beam-container': providers['beam-container'].backend,
           gcloud: providers.gcloud.backend,
