@@ -171,9 +171,7 @@ fn listed_name(
     asked_name: Option<&OsString>,
 ) -> Option<OsString> {
     let key: String = matching_key(wanted)?;
-    let Some(candidates) = entries.get(&key) else {
-        return None;
-    };
+    let candidates = entries.get(&key)?;
     for entry in candidates {
         if entry.as_os_str() == wanted {
             return Some(entry.clone());
@@ -268,6 +266,7 @@ impl StoredNames {
         folder: &Path,
     ) -> Option<&HashMap<String, Vec<OsString>>> {
         if self.last_listed_parent.as_deref() != Some(folder) {
+            #[cfg(test)]
             LISTINGS.fetch_add(1, Ordering::Relaxed);
             let mut entries: HashMap<String, Vec<OsString>> = HashMap::new();
             if let Ok(listing) = std::fs::read_dir(folder) {
