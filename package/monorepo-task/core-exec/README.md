@@ -2850,6 +2850,13 @@ The package is then built by its own `build` target when it declares one,
 as its `buildAndTest` target does,
 because a test that runs the built program imports nothing a scan of imports can see;
 its `build.js` runs first when its `build` target does not run it.
+Where the package's `test.unit` target runs that build itself,
+as most do since 2026-12-25,
+the check leaves the build to it and runs the type check after the tests,
+which may read what was built.
+Building such a package twice took 2.9 s of each,
+19% of the time the check spent on 82 packages (run 51833298502).
+A build that fails is then named by the test task's lines.
 A package that is only type checked here is built only as far as its own imports need.
 `ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
 each with its reason.
