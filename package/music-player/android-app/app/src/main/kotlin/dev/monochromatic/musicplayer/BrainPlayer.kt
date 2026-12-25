@@ -610,6 +610,12 @@ class BrainPlayer(
     /** Position of the current track when [rows] were built, or null. */
     private var rowsCurrent: Int? = null
 
+    /**
+     * Queue position of the first of [rows]. A place a controller names is a place in these rows (decision D169), so it
+     * is read with the value the rows were published with and not with a later one.
+     */
+    private var rowsPartStart: Int = 0
+
     /** Duration of the current track in milliseconds when [rows] were built. */
     private var rowsDurationMs: Long = 0L
 
@@ -663,6 +669,7 @@ class BrainPlayer(
         rows = next
         rowItems = snapshot.items
         rowsCurrent = snapshot.currentIndex
+        rowsPartStart = snapshot.partStart
         rowsDurationMs = snapshot.durationMs
         return next
     }
@@ -939,6 +946,37 @@ class BrainPlayer(
          * its source and use.
          */
         val targetSec: Double = if (hasPosition) positionMs / MILLIS_PER_SEC else 0.0
+        // What:     `val wrapped: Boolean = ...` is true when a Next button asked for row 0 while the last row was
+        //           current. `&&` is TS's "and", `||` its "or".
+        // Why:      media3 knows the rows only, so after their last one it asks for their first. The last row is
+        //           current only at the end of the queue (the part moves before), where Next goes to the start of the
+        //           queue, not of the part.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wrapped = isNext && mediaItemIndex === 0 && rowsCurrent === rows.length - 1;
+        // ```
+        /** Whether a Next button or key went past the end of the queue. */
+        val wrapped: Boolean = mediaItemIndex == 0 && rowsCurrent == rows.lastIndex &&
+            (seekCommand == Player.COMMAND_SEEK_TO_NEXT || seekCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+        // What:     `val queuePlace: Int = if (...) ... else ...` uses `if` as a value (TS's `cond ? a : b`).
+        //           `C.INDEX_UNSET` is media3's "no row named".
+        // Why:      Rows are a part of a long queue (decision D169): the row's queue position is its place in the rows
+        //           plus where the part begins.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const queuePlace = mediaItemIndex === INDEX_UNSET ? INDEX_UNSET
+        //   : wrapped ? 0 : rowsPartStart + mediaItemIndex;
+        // ```
+        /** Queue position asked for, or media3's mark for "the current one". */
+        val queuePlace: Int = if (mediaItemIndex == C.INDEX_UNSET) {
+            C.INDEX_UNSET
+        } else if (wrapped) {
+            0
+        } else {
+            rowsPartStart + mediaItemIndex
+        }
         // What:     `val staysOnCurrent: Boolean = mediaItemIndex == C.INDEX_UNSET || mediaItemIndex ==
         //           controller.currentScopeIndex()`
         //           declares a read-only `Boolean`. The `||` is logical OR:
@@ -963,8 +1001,8 @@ class BrainPlayer(
          * Defines stays on current value for this music-player component; the TypeScript-oriented notes above
          * explain its source and use.
          */
-        val staysOnCurrent: Boolean = mediaItemIndex == C.INDEX_UNSET ||
-            mediaItemIndex == controller.currentScopeIndex()
+        val staysOnCurrent: Boolean = queuePlace == C.INDEX_UNSET ||
+            queuePlace == controller.currentScopeIndex()
         // What:     `if (staysOnCurrent) { ... } else { ... }` is a plain `if/else`
         //           STATEMENT (used for control flow, not as a value) that
         //           branches between the in-place-seek path and the jump path.
@@ -999,18 +1037,18 @@ class BrainPlayer(
                 controller.seek(targetSec)
             }
         } else {
-            // What:     `controller.seekToScopeIndex(mediaItemIndex, targetSec)`
+            // What:     `controller.seekToScopeIndex(queuePlace, targetSec)`
             //           tells the brain to switch to a DIFFERENT track at scope
-            //           position `mediaItemIndex` and start it at `targetSec`
+            //           position `queuePlace` and start it at `targetSec`
             //           seconds (0.0 meaning from the beginning).
             // Why:      Handle Next/Previous and explicit item jumps, honoring any
             //           requested start position instead of always restarting at 0.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // controller.seekToScopeIndex(mediaItemIndex, targetSec);
+            // controller.seekToScopeIndex(queuePlace, targetSec);
             // ```
-            controller.seekToScopeIndex(mediaItemIndex, targetSec)
+            controller.seekToScopeIndex(queuePlace, targetSec)
         }
         // What:     `return Futures.immediateVoidFuture()` returns an instantly
         //           resolved, value-less future after the seek has been applied.
