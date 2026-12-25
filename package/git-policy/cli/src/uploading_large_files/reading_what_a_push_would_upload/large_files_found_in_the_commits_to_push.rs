@@ -61,6 +61,7 @@ pub const MAX_COMMITS: usize = 100_000;
 pub const SCAN_BUDGET: Duration = Duration::from_secs(3);
 
 /// The test-only switch that makes one scan take the given milliseconds.
+#[cfg(test)]
 pub(crate) const LFS_SCAN_MILLISECONDS_SWITCH: &str = "CLI_GIT_TEST_ONLY_LFS_SCAN_MILLISECONDS";
 
 /// Whether the test-only slow window of the scan is open.

@@ -907,6 +907,11 @@ fn scanning_world(fixture: &Fixture) -> World {
         repo.as_path(),
         &["config", "lfs.url", "http://127.0.0.1:9/never-contacted"],
     );
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        b"{ \"policies\": { \"final-newline\": \"off\" } }\n",
+    )
+    .expect("fixture config");
     keep_maintenance_in_the_foreground(fixture, repo.as_path());
     let record: PathBuf = fixture.root.join("lfs-record.txt");
     executable(
