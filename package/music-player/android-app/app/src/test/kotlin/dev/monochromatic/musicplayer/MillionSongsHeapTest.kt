@@ -10,6 +10,7 @@ package dev.monochromatic.musicplayer
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.PlaybackMode
@@ -36,6 +37,12 @@ private const val SETTLED_CEILING: Long = 125L
 
 /** Bytes a song while a list of wholly different songs is taken in as the first still plays. */
 private const val SECOND_LIST_CEILING: Long = 215L
+
+/**
+ * Bytes a song of a queue of a million that publishing the media session's rows may add: the queue's own cursor, not a
+ * row a song.
+ */
+private const val PUBLISHED_CEILING: Long = 10L
 
 /** How many levels apart the ones looked up are. */
 private const val LOOKED_UP_EVERY: Int = 99_991
@@ -134,5 +141,40 @@ class MillionSongsHeapTest {
             owner.follow { null }
         }
         scanned.search.close()
+    }
+
+    /**
+     * A queue of a million songs (one page of a million, in order), at rest and with the media session's part of it
+     * published: decision D169. The list is built here rather than listed, so that one page holds it all.
+     */
+    @Test
+    fun aQueueOfAMillionIsPublishedAsItsPart() {
+        /** Loads nothing: only the queue matters here. */
+        val controller = PlayerController(FakeAudioEngine())
+        /** The list being packed, a row at a time, so that no list of `Track` objects exists. */
+        val packing = PackedTracksBuilder()
+        for (song in 0 until SONGS) {
+            packing.add(
+                uri = "content://invented/$song",
+                displayPath = "Big/song %07d.flac".format(song),
+                sizeBytes = 1L,
+                modifiedMs = 1L,
+                unit = "unit",
+            )
+        }
+        controller.openLibrary(LibraryRows(packing.snapshot()))
+        controller.selectIndex(SONGS / 2)
+        assertEquals("the queue is the whole page", SONGS / 2, controller.currentScopeIndex())
+        /** Heap counted from here, with the list and the queue already there. */
+        val states = States("a queue of a million", SONGS)
+        /** The player the media session would read. */
+        val player = BrainPlayer(controller, Looper.getMainLooper())
+        /** Rows it publishes; reading the count makes it build them. */
+        val published: Int = player.mediaItemCount
+        /** What publishing added, in bytes a song of the queue. */
+        val added: Long = states.settled("the part published")
+        println("a queue of a million: $published rows, $added bytes a song added")
+        assertEquals(1_000, published)
+        assertTrue("publishing added $added bytes a song", added <= PUBLISHED_CEILING)
     }
 }

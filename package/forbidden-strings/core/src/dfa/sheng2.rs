@@ -498,7 +498,7 @@ unsafe fn sheng2_line_neon(
             state = vqtbl4q_u8(vld1q_u8_x4(tables.trans1[class].as_ptr()), state);
         }
         acc = vorrq_u8(acc, vqtbl4q_u8(accept, state));
-        vmaxvq_u8(acc) != 0
+        return vmaxvq_u8(acc) != 0;
     }
 }
 

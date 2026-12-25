@@ -60,6 +60,7 @@ fn keep_the_place(
     session.position_secs = last_place.position_secs;
     session.position_written_at_nanos = Some(last_place.written_at_nanos);
     session.last_place = Some(last_place);
+    session.visited_since_the_place = false;
 }
 
 /// Methods of `Controller` that keep the app-folder and music-folder listening state.
@@ -218,6 +219,10 @@ impl Controller {
         let Some(root) = self.source_root.clone() else {
             return;
         };
+        // During a visit (D171) the session keeps the chosen folder and the place in it.
+        if self.music_folder_start.away_from_the_chosen_folder {
+            return;
+        }
         let relative = crate::music_folder_library_service::path_from_below_root(
             std::path::Path::new(""),
             &state.path,

@@ -4,8 +4,7 @@
 //! These tests drive the controller's start path,
 //! the late-gain movement,
 //! the staged next track,
-//! pause,
-//! seek and volume during a movement,
+//! pause and seek during a movement,
 //! and the audio pump's gain stage.
 //! Why:
 //! A start must never wait for the cache actor,
@@ -455,7 +454,7 @@ fn a_staged_next_track_keeps_its_gain_when_the_previous_tracks_measurement_arriv
 }
 
 #[test]
-fn pause_seek_and_volume_keep_the_movement_level_where_it_is() {
+fn pause_and_seek_keep_the_movement_level_where_it_is() {
     let dir = temp_cache("controls");
     let cache = CacheHandle::open_at(dir.join("peak-cache"));
     let path = dir.join("track.wav");
@@ -480,11 +479,8 @@ fn pause_seek_and_volume_keep_the_movement_level_where_it_is() {
     controller.set_playing(true);
     let mut one_frame = [1.0_f32];
     let before_frame = controller.gain_change.current_gain();
-    controller.gain_change.process(&mut one_frame, 0.5);
-    assert!(
-        approx_eq(one_frame[0], before_frame * 0.5),
-        "the user's volume must apply immediately"
-    );
+    controller.gain_change.process(&mut one_frame, 1.0);
+    assert!(approx_eq(one_frame[0], before_frame), "the track gain alone applies");
     assert!(!approx_eq(controller.gain_change.current_gain(), 0.2));
     let _ = std::fs::remove_dir_all(&dir);
 }

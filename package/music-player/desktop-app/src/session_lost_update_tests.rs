@@ -98,9 +98,9 @@ fn a_place_kept_while_a_setting_is_saved_is_kept() {
 #[test]
 fn the_session_saved_at_a_quit_while_a_setting_is_saved_is_kept() {
     let mut controller: Controller = controller();
-    controller.volume = 0.25;
+    controller.queue.set_playback_mode(crate::command::PlaybackMode::Repeat);
     while_the_sizes_are_being_saved(|| controller.save_session());
-    assert!((Session::load().volume - 0.25).abs() < f32::EPSILON, "what the player saved is kept");
+    assert_eq!(Session::load().playback_mode, crate::command::PlaybackMode::Repeat, "what the player saved is kept");
 }
 
 /// A session file that holds text and no session is kept beside the new one.
@@ -109,7 +109,7 @@ fn settings_in_a_file_that_cannot_be_parsed_are_kept_beside_the_new_file() {
     let path: PathBuf = disposable_session_path();
     std::fs::create_dir_all(path.parent().expect("the profile folder")).expect("the profile folder is made");
     // Somebody's settings with one comma too many.
-    let theirs: &str = r#"{"playing_template":"$mi(title)$","volume":0.5,}"#;
+    let theirs: &str = r#"{"playing_template":"$mi(title)$","playback_mode":"repeat",}"#;
     std::fs::write(&path, theirs).expect("the file is written");
     Session::save_text_sizes(chosen_sizes()).expect("the sizes are handed over");
     assert!(Session::finish_saves(HANG_LIMIT), "the saving thread is done");

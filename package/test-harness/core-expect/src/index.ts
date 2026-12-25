@@ -12,18 +12,18 @@ export type {
 
 export { expectTypeOf, } from 'expect-type';
 
+export { TwoSizeRatioInputError, } from './measurement-clock.ts';
 export {
   expectLinearTimeGrowth,
   measureTwoSizeRatio,
   TwoSizeRatioError,
-  TwoSizeRatioInputError,
 } from './two-size-ratio.ts';
 export {
   expectLinearTimeGrowthAsync,
   measureTwoSizeRatioAsync,
 } from './two-size-ratio-of-async-work.ts';
+export type { MeasurementClock, } from './measurement-clock.ts';
 export type {
-  MeasurementClock,
   SizeTiming,
   TwoSizeMeasurement,
 } from './two-size-ratio.ts';

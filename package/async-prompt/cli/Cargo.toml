@@ -113,6 +113,9 @@ rustix = { workspace = true, features = ["fs", "process", "system", "pty", "term
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
+# Takes turns of the speed test's shells and judges the ratios (tests/how_fast_a_prompt_is.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+
 # Disposable directories for configuration fixtures.
 tempfile = { workspace = true }
 

@@ -24,6 +24,9 @@
 //!   and what stands.
 //! - `abandoned_locks.rs`:
 //!   the pass a command makes over its repository's lock files.
+//! - `the_note_that_lets_one_sweep_run_at_a_time.rs`:
+//!   who sweeps the whole record folder now,
+//!   and whether a sweep is due.
 //! - `sweeping_every_holder_record_a_slice_at_a_time.rs`:
 //!   the sweep of the whole record folder,
 //!   which the commit service runs.
@@ -67,6 +70,10 @@ mod abandoned_lock_proving_tests;
 
 /// The pass a command makes over its repository's lock files.
 pub mod abandoned_locks;
+
+/// Who sweeps the whole record folder now,
+/// and whether a sweep is due.
+mod the_note_that_lets_one_sweep_run_at_a_time;
 
 /// The sweep of the whole record folder,
 /// a slice at a time.

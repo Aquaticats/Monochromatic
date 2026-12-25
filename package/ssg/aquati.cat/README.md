@@ -27,6 +27,19 @@ The build pipeline runs as a sequence of Pants targets (`pants --no-pantsd expor
 4. **Compression** (`build:compress`):
     compresses `dist/` with zstd
 
+`build` runs these steps,
+with the library bundle after the client bundle,
+in a folder of its own beside `dist/`
+(`src/build/build-the-site.ts`),
+then renames each file into `dist/`,
+pages last,
+and removes what it did not make.
+`dist/` is never emptied:
+a file both the last build and this one make is there at every instant,
+a build that fails leaves the last site as it was,
+and two builds of one checkout can run at once.
+A step run by itself writes into `dist/`.
+
 ## Commands
 
 The committed [`BUILD`](BUILD) file defines this package's tasks.

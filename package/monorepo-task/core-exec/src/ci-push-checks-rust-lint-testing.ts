@@ -33,6 +33,25 @@ export {
   problemOfRun,
 } from './ci-push-checks-rust-lint-job-findings.ts';
 export {
+  clippyCommandsFor,
+  cratePlacesOf,
+  DEFAULT_CLIPPY_COMMAND,
+  otherSystemLintsOf,
+  otherSystemLintsOfCrate,
+  type CratePlace,
+  type OtherSystemLint,
+} from './ci-push-checks-rust-lint-job-other-systems.ts';
+export {
+  crateSourcePathsOf,
+  LINUX_FACTS,
+  LINUX_TRIPLE,
+  OTHER_SYSTEMS,
+  otherSystemPlacesOf,
+  type CfgFacts,
+  type OtherSystem,
+  type OtherSystemPlace,
+} from './rust-code-for-other-systems.ts';
+export {
   RUST_JOB_PREREQUISITES,
   type RustJobPrerequisite,
 } from './ci-push-checks-rust-job-prerequisites.data.ts';

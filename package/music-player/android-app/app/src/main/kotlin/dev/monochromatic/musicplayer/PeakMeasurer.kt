@@ -253,6 +253,8 @@ internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprin
         ?: throw FileNotReached("could not open $uri for true-peak warm")
     /** Gain resolved by the native warm call for this track. */
     val gain = descriptor.use {
+        // On a thread of the charging job the native reads take turns behind the playing song.
+        letChargingReadsGiveWay()
         PrivateCacheCalls.warm(context, it.fd, meta)
     }
     TruePeakGain.noteCacheAccess(context)

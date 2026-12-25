@@ -39,6 +39,14 @@ open class MusicPlayerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         SystemNotices.of(this).withdrawLeftovers()
+        // What:     `rememberMeasuring` writes down that a measuring began.
+        // Why:      D170 asks about notifications at the first measuring, also when no window saw it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // notificationQuestion.rememberMeasuring(app);
+        // ```
+        NotificationQuestion.rememberMeasuring(this)
         KeystoreNotices.onDecisionChanged = { previous, next ->
             SystemNotices.of(this).followKeystoreDecision(previous, next)
         }

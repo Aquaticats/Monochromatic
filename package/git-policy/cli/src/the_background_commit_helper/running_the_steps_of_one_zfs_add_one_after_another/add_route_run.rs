@@ -156,7 +156,7 @@ pub fn run_a_zfs_add(
     // Its runtime folder is read here, once, and handed to the check as an input: a variable that names no folder,
     // or a folder that is not a directory, refuses the managed attach in the same words a person already reads.
     let runtime = crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_accounts_runtime_folder()?;
-    if !crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_managed_attach_may_go_ahead(&runtime) {
+    if !crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_managed_attach_may_go_ahead(&runtime, facts.quiet) {
         return None;
     }
     let context: GitContext = GitContext {

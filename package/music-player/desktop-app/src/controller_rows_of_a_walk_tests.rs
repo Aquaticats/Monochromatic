@@ -129,7 +129,7 @@ impl Rig {
     fn restart(&mut self) {
         crate::folder_listing::reset_listing_counts();
         let root: PathBuf = self.root();
-        self.controller.begin_restore_now(root, None, 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+        self.controller.begin_restore_now(root, None, 0.0, crate::command::PlaybackMode::InOrder);
     }
 
     fn poll(&mut self) {
@@ -255,7 +255,7 @@ fn a_restart_with_a_folder_saved_in_other_letter_case_lists_each_song_once() {
     let mut rig = Rig::new("first-songs-other-case");
     let saved: PathBuf = rig.root().join(LATER_FOLDERS[HELD].to_uppercase()).join("b.flac");
     let root: PathBuf = rig.root();
-    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, crate::command::PlaybackMode::InOrder);
     rig.whole_list_arrives();
     rig.poll_until("the restore did not end", |seen| {
         return seen.controller.folder_questions.is_idle();

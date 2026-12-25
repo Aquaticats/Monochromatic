@@ -1,9 +1,8 @@
 //! What:
-//!  The one test-only switch the companion reads,
-//!  and the test deadline beside it.
+//!  The one test-only switch the companion reads.
 //! Why:
 //!  M11's controls need a run that does nothing,
-//!  a run held past its deadline,
+//!  a run that answers late,
 //!  a child that answers a chosen errno at one step,
 //!  and a child that ends before its first record,
 //!  and none of them may exist in a shipped run
@@ -30,7 +29,7 @@ pub const TEST_SWITCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ACCOUNT_COMPANION";
 ///  What one run's switch asks for.
 /// Why:
 ///  The timing control needs a run that does nothing,
-///  the deadline arms need a run that sleeps after a step,
+///  the waiting controls need a run that sleeps after a step,
 ///  the refusal arms need a chosen errno at one step,
 ///  and a shipped run needs no switch at all.
 ///
@@ -47,7 +46,7 @@ pub enum Switch {
     /// the control arm that runs nothing and lets the add go ahead.
     Disabled,
     /// The child sleeps after this step,
-    /// so the parent's deadline fires.
+    /// so the parent waits for a late answer.
     Hold {
         /// The step whose passing record the child wrote last.
         step: CompanionStep,
@@ -68,12 +67,6 @@ pub enum Switch {
 }
 
 impl Switch {
-    /// Whether any switch at all was set,
-    /// which is what lets a control name a test deadline.
-    pub fn is_set(self) -> bool {
-        return self != Switch::None;
-    }
-
     /// The fixture this switch asks for,
     /// where it asks for one.
     pub fn fixture(self) -> Option<Fixture> {

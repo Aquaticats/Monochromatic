@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 categories = ["command-line-utilities"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"
@@ -72,6 +72,9 @@ unicode-width = { workspace = true }
 # A private bus with a notification service that records each call, for the tests of a rule's notification
 # (tests/desktop_notification.rs).
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+
+# Takes turns of a check and `true` and judges the ratio (tests/how_fast_a_check_is.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 # Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
