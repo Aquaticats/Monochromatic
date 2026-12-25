@@ -2569,6 +2569,16 @@ A failed build fails the check without linting stale output,
 and the package is recorded red.
 The lint itself needs no task entry,
 because only the wrapper body the root `lint:oxlint` template runs is invoked.
+The linter may work on one package for 300 s,
+where the slowest of 225 took 56 s;
+then it is ended with everything it started,
+the package is red as stopped,
+and the next one is linted
+(`limit-of-a-started-program.ts`,
+which holds the tasks of the package,
+Rust,
+container and browser tests to their limits as well).
+
 Each run's exit status and its last `Found <warnings> warnings and <errors> errors.` summary line decide the verdict:
 a run not exiting zero or with no summary fails the check,
 and its full output is printed.
@@ -3682,7 +3692,9 @@ the Git wrapper's instrumented build was ended for memory,
 and a planted control of the repository's linter looked for a line that had moved.
 A fourth had no end:
 the campaign over `deepmerge-ts` runs until someone stops it,
-so the night leaves it out until it has a task that ends.
+so the night runs `smoke` of that package,
+which ends after ten rounds,
+and leaves `fuzz` to a person.
 
 ### The closure rule check
 

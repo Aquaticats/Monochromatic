@@ -2,40 +2,28 @@
 //! as the program that opens a link does for the program it starts
 //! (protocol `xdg-activation-v1`).
 
-/// What the registry says it holds.
+/// Connect to a socket by its path.
 /// What:
-///     `GlobalListContents` is the list of the compositor's services that `wayland-client` keeps;
-///     `wayland-client` is the usual Rust library for the client side of Wayland.
+///     `UnixStream` is a connection to a socket that is a file.
 /// Why:
-///     The library asks for a handler of the registry's events that names this type.
+///     The compositor's display is such a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No 1:1 equivalent: a web page is handed its services, it does not list them.
+/// import { createConnection } from 'node:net';
 /// ```
-use wayland_client::globals::GlobalListContents;
-/// Connect and list the compositor's services in one step.
+use std::os::unix::net::UnixStream;
+/// A borrowed path.
 /// What:
-///     `registry_queue_init` answers that list and a queue of events.
+///     `Path` is a path someone else owns.
 /// Why:
-///     The service that grants permissions has to be found in it.
+///     The socket's path is only read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No 1:1 equivalent.
+/// // Built in, so there is nothing to import: a `string`.
 /// ```
-use wayland_client::globals::registry_queue_init;
-/// The registry's object.
-/// What:
-///     `wl_registry` is the protocol's list of services.
-/// Why:
-///     Its handler is declared for this type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No 1:1 equivalent.
-/// ```
-use wayland_client::protocol::wl_registry::WlRegistry;
+use std::path::Path;
 /// A connection to a compositor.
 /// What:
 ///     `Connection` wraps a Unix socket to the compositor.
@@ -83,18 +71,40 @@ use wayland_client::QueueHandle;
 /// // Built in: an event without a listener is ignored.
 /// ```
 use wayland_client::delegate_noop;
-/// The object of one asking.
+/// What the registry says it holds.
 /// What:
-///     `XdgActivationTokenV1` is one request for a permission;
-///     it answers with a `done` event.
+///     `GlobalListContents` is the list of the compositor's services that `wayland-client` keeps;
+///     `wayland-client` is the usual Rust library for the client side of Wayland.
 /// Why:
-///     Its event carries the permission.
+///     The library asks for a handler of the registry's events that names this type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No 1:1 equivalent: a request object that resolves once.
+/// // No 1:1 equivalent: a web page is handed its services, it does not list them.
 /// ```
-use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::XdgActivationTokenV1;
+use wayland_client::globals::GlobalListContents;
+/// Connect and list the compositor's services in one step.
+/// What:
+///     `registry_queue_init` answers that list and a queue of events.
+/// Why:
+///     The service that grants permissions has to be found in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent.
+/// ```
+use wayland_client::globals::registry_queue_init;
+/// The registry's object.
+/// What:
+///     `wl_registry` is the protocol's list of services.
+/// Why:
+///     Its handler is declared for this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent.
+/// ```
+use wayland_client::protocol::wl_registry::WlRegistry;
 /// The events of one asking.
 /// What:
 ///     `Event` of that object,
@@ -107,6 +117,18 @@ use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::Xdg
 /// type TokenEvent = { kind: 'done'; token: string };
 /// ```
 use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::Event as TokenEvent;
+/// The object of one asking.
+/// What:
+///     `XdgActivationTokenV1` is one request for a permission;
+///     it answers with a `done` event.
+/// Why:
+///     Its event carries the permission.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: a request object that resolves once.
+/// ```
+use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::XdgActivationTokenV1;
 /// The service that grants permissions.
 /// What:
 ///     `XdgActivationV1` is the compositor's side of `xdg-activation-v1`.
@@ -118,28 +140,6 @@ use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::Eve
 /// // No 1:1 equivalent.
 /// ```
 use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
-/// Connect to a socket by its path.
-/// What:
-///     `UnixStream` is a connection to a socket that is a file.
-/// Why:
-///     The compositor's display is such a file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createConnection } from 'node:net';
-/// ```
-use std::os::unix::net::UnixStream;
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns.
-/// Why:
-///     The socket's path is only read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::Path;
 
 /// What:
 ///     The reason for a connection that could not be made.
@@ -259,7 +259,10 @@ impl Dispatch<XdgActivationTokenV1, ()> for Asking {
         // ```ts
         // if (event.kind === 'done') state.token = event.token;
         // ```
-        if let TokenEvent::Done { token } = event {
+        if let TokenEvent::Done {
+            token,
+        } = event
+        {
             state.token = Some(token);
         }
     }
@@ -297,7 +300,8 @@ pub fn ask_for_a_token(socket: &Path) -> Result<String, String> {
     // ```ts
     // const { globals, queue } = await listServices(connection);
     // ```
-    let (globals, mut queue) = registry_queue_init::<Asking>(&connection).map_err(no_list_of_services)?;
+    let (globals, mut queue) =
+        registry_queue_init::<Asking>(&connection).map_err(no_list_of_services)?;
     let handle = queue.handle();
     // What:     `globals.bind::<XdgActivationV1, _, _>(&handle, 1..=1, ())` asks for version 1 of that service;
     //           `1..=1` is the range from one to one, `_` leaves a type for the compiler to fill in.
@@ -321,7 +325,9 @@ pub fn ask_for_a_token(socket: &Path) -> Result<String, String> {
     // ```ts
     // await queue.roundtrip(asking);
     // ```
-    let mut asking = Asking { token: None };
+    let mut asking = Asking {
+        token: None,
+    };
     queue.roundtrip(&mut asking).map_err(no_answer)?;
     request.destroy();
     activation.destroy();

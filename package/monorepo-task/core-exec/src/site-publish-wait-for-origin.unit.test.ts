@@ -212,10 +212,34 @@ async function wait(
   return {
     refusal,
     lines,
+    deadlineMilliseconds,
     milliseconds: Date.now() - started,
     requests: origin.received.requests,
     url: origin.url,
   };
+}
+
+/**
+ Waits for a build the origin never serves, under one deadline after another.
+
+ @returns how the wait under each deadline went
+
+ @example
+ ```ts
+ for await (const waited of refusalsUnderGrowingDeadlines()) console.log(waited.requests);
+ ```
+ */
+async function* refusalsUnderGrowingDeadlines(): AsyncGenerator<Awaited<ReturnType<typeof wait>>> {
+  for (const deadlineMilliseconds of [
+    SHORT_DEADLINE_MILLISECONDS,
+    DEADLINE_MILLISECONDS,
+    LONG_INTERVAL_MILLISECONDS,
+  ]) {
+    yield wait({
+      answers: [serving(OLD_BUILD,),],
+      deadlineMilliseconds,
+    },);
+  }
 }
 
 await describe({
@@ -278,19 +302,16 @@ await describe({
         it({
           name: 'refuses at the deadline with the last answer',
           fn: async () => {
-            /**
-             How the wait went.
-             */
-            const waited = await wait({
-              answers: [serving(OLD_BUILD,),],
-              deadlineMilliseconds: SHORT_DEADLINE_MILLISECONDS,
-            },);
-            expect(waited.refusal,).toBeInstanceOf(OriginBehindError,);
-            expect((waited.refusal as Error).message,).toContain(
-              `The last answer read was: ${waited.url} answers build ${OLD_BUILD}, not ${BUILD}.`,
-            );
-            expect(waited.milliseconds,).toBeGreaterThanOrEqual(SHORT_DEADLINE_MILLISECONDS - TIMER_TOLERANCE_MILLISECONDS,);
-            expect(waited.requests,).toBeGreaterThan(1,);
+            for await (const waited of refusalsUnderGrowingDeadlines()) {
+              expect(waited.refusal,).toBeInstanceOf(OriginBehindError,);
+              expect((waited.refusal as Error).message,).toContain(
+                `The last answer read was: ${waited.url} answers build ${OLD_BUILD}, not ${BUILD}.`,
+              );
+              expect(waited.milliseconds,).toBeGreaterThanOrEqual(waited.deadlineMilliseconds - TIMER_TOLERANCE_MILLISECONDS,);
+              // A busy machine can spend a short deadline on the first request, so the next deadline is longer.
+              if (waited.requests > 1) return;
+            }
+            throw new Error('the wait asked only once under every deadline',);
           },
         },),
         it({

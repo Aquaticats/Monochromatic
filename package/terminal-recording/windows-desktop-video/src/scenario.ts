@@ -2,7 +2,7 @@
  Types and loading for a Windows desktop video scenario.
  */
 
-import { ScenarioError, } from '@monochromatic-dev/terminal-recording-recorder/ts';
+import { ScenarioError, } from '@monochromatic-dev/terminal-recording-recorder/ts/errors.ts';
 
 /**
  Step the recorder performs on the guest.

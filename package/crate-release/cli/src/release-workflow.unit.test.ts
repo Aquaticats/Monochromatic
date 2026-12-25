@@ -1,8 +1,5 @@
 import { existsSync } from 'node:fs';
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 
 import {
@@ -10,6 +7,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { listFilesWithGit } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 import {
   defaultReleaseHost,
@@ -69,18 +67,20 @@ async function readRepositoryFile(path: string): Promise<string> {
 }
 
 /**
- Repository-relative paths of every file a pattern matches, outside dependency, build and fixture directories.
+ Repository-relative paths of every tracked file a pattern matches, outside fixture directories.
 
  Fixtures hold manifests of invented packages, and one is a folder with a manifest's name.
+ Asked of Git, because a walk of the folders lists every build output, and fails when a build removes one meanwhile.
 
  @param pattern - glob relative to the repository root
  @returns the matching paths in sorted order, so a comparison does not depend on directory order
  */
 async function repositoryFiles(pattern: string): Promise<string[]> {
-  const found = await Array.fromAsync(glob(pattern, {
-    cwd: root,
-    exclude: ['**/node_modules/**', '**/target/**', '**/fixtures/**'],
-  }));
+  const found = await listFilesWithGit({
+    repositoryRoot: root,
+    filesAskedFor: 'tracked',
+    pathspecs: [`:(glob)${pattern}`, ':(exclude,glob)**/fixtures/**'],
+  });
   return found.toSorted();
 }
 
