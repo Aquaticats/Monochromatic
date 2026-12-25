@@ -108,7 +108,7 @@ async function isReleased({
  A release publishes from its own branch and merges the bump afterwards, so a push that carries a released version
  publishes nothing: a release here cannot be made twice. A version that a release branch still holds unreleased was
  merged before its release ended, and a push that published it would build the default branch's tree, which is not the
- commit that was named; the crate fails instead. The crate whose chain stays idle for a version crates.io lists does so
+ commit that was named; the crate fails instead. A version with nothing to publish anywhere is not held to that. The crate whose chain stays idle for a version crates.io lists does so
  as before. Every other crate publishes, which is how a first version is finished after the hand publish the runbook
  records.
 
@@ -150,6 +150,10 @@ export async function publishesOnPush({
       publish: false,
       note: `${crate} ${after} ${releasedAlreadyNotice}`,
     };
+  // A version that neither goes to crates.io nor gets a GitHub release is published nowhere: the planner gives it no
+  // job, and its release is the bump on the default branch, however that bump got there.
+  if ((!hasGithubRelease) && (!goesToCratesIo(after)))
+    return { publish: true };
   /**
    The branch a release of this version publishes from.
    */

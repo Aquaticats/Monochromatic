@@ -501,6 +501,34 @@ await describe({
         },
       });
     }),
+    ...[...registry.entries()]
+      .filter(function hasNoGithubRelease([, entry]) {
+        return entry.publishSettings
+          .githubRelease
+          === undefined;
+      })
+      .flatMap(function libraryCases([name]) {
+        return [
+          alphaVersion,
+          '9.9.9-beta.1',
+        ].map(function mergedByHand(version) {
+          return it({
+            name: `plans nothing and fails nothing for a push that merged ${name} ${version} by hand while its release branch stands: nothing of it is published anywhere`,
+            fn: async () => {
+              const { detection, jobs } = await planned({
+                inputs: pushInputs(),
+                effects: bumpedByPush({
+                  name,
+                  version,
+                  releaseBranches: [`release/${name}-${version}`],
+                }),
+              });
+              expect(jobs).toEqual([]);
+              expect(detection.failedCrates).toEqual([]);
+            },
+          });
+        });
+      }),
     it({
       name: 'publishes a pushed version the index lists that has no tag and no release branch, as after a hand publish',
       fn: async () => {

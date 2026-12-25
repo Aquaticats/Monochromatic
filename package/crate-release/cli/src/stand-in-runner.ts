@@ -217,3 +217,81 @@ export function standInRunner(rules: readonly StandInRule[]): StandInRunner {
     },
   };
 }
+
+/**
+ Git and GitHub answer a merge of a commit into a branch that goes through: the branch lacks the commit, Git merges the
+ two without a conflict, no manifest of the merged tree pins another version, and GitHub makes the tree and a commit it
+ signs and moves the branch.
+
+ @param base - branch merged into
+
+ @param baseHead - commit the branch is at
+
+ @returns the rules of one merge
+
+ @example
+ ```ts
+ mergingRules({ base: 'main', baseHead: 'c'.repeat(40) });
+ ```
+ */
+export function mergingRules({
+  base,
+  baseHead,
+}: {
+  readonly base: string;
+  readonly baseHead: string;
+}): readonly StandInRule[] {
+  /**
+   Made-up object name of the merged tree.
+   */
+  const mergedTree = 'e'.repeat(40);
+  return [
+    {
+      when: `git/ref/heads/${base}`,
+      answers: [refAt(baseHead)],
+    },
+    {
+      when: '/compare/',
+      answers: [compared({
+        status: 'diverged',
+        files: [],
+      })],
+    },
+    {
+      when: 'git fetch',
+      answers: [succeeded()],
+    },
+    {
+      when: 'git merge-tree',
+      answers: [succeeded(`${mergedTree}\n`)],
+    },
+    {
+      when: 'git grep',
+      answers: [{
+        status: 1,
+        stdout: '',
+        stderr: '',
+      }],
+    },
+    {
+      when: 'git rev-parse',
+      answers: [succeeded(`${'f'.repeat(40)}\n`)],
+    },
+    {
+      when: 'git diff-tree',
+      answers: [succeeded()],
+    },
+    {
+      when: '/git/trees ',
+      answers: [answered({ sha: mergedTree })],
+    },
+    {
+      when: '/git/commits ',
+      answers: [answered(captured.commitByJobToken)],
+    },
+    {
+      when: '--method=PATCH',
+      answers: [succeeded(JSON.stringify(captured.refUpdated))],
+    },
+  ];
+}

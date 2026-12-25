@@ -353,7 +353,12 @@ export async function mergeRelease({
       ?.result
       === 'success';
   });
-  if ((unpassed.length === 0) && (!published)) {
+  /**
+   Whether this version leaves the repository at all: to crates.io, or as a GitHub release. A version that does not,
+   such as an alpha of a library, gets no publish job, and its release is the bump on the default branch.
+   */
+  const publishesSomething = goesToCratesIo(merge.version) || merge.hasGithubRelease;
+  if ((unpassed.length === 0) && publishesSomething && (!published)) {
     print(`::error::No publish job ran, so ${merge.crate} ${merge.version} is not published and nothing is merged.`);
     return failureExitCode;
   }
