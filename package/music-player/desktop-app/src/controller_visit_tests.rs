@@ -144,6 +144,10 @@ fn a_visit_leaves_the_chosen_folder_and_its_place_and_saves_the_settings() {
     rig.controller.handle_command(Command::SetPlaybackMode(PlaybackMode::Repeat));
     // A place kept while playing, as at each change of track and each loss of the window's front.
     rig.controller.handle_command(Command::WindowLostFront);
+    // The place as the player writes it when the music folder cannot take it or has taken it.
+    let state = rig.controller.listening_state_at(3.0).expect("a track is current");
+    rig.controller.store_listening_state_in_session(&state);
+    assert_the_place_is_kept(&stored);
     quit(rig.controller);
     assert_the_place_is_kept(&stored);
     assert_eq!(Session::load().playback_mode, PlaybackMode::Repeat);
@@ -178,8 +182,13 @@ fn a_folder_chosen_during_a_visit_is_the_chosen_one_from_then_on() {
     chose(rig.tree.path("music"));
     rig.visit("other/p.flac", false, true);
     rig.choose("music/sub");
+    // Its place is saved again from here on.
+    rig.controller.handle_command(Command::Play);
     quit(rig.controller);
-    assert_eq!(Session::load().source_root, Some(rig.tree.path("music/sub")));
+    let saved = Session::load();
+    assert_eq!(saved.source_root, Some(rig.tree.path("music/sub")));
+    let place = saved.last_place.expect("the chosen folder's place is saved");
+    assert_eq!(place.track, crate::session::hash_of_a_track(b"s.flac"));
 }
 
 #[test]
