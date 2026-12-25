@@ -292,7 +292,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those",
         "calls": [],
         "logDirectory": {
           "path": "<case>/logs",
@@ -328,7 +328,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those",
         "calls": [],
         "logDirectory": {
           "path": "<case>/logs",

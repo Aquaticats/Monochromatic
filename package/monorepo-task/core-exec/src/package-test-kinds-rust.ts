@@ -51,6 +51,10 @@ export type RustFacts = {
    */
   readonly strings: readonly string[];
   /**
+   Every identifier the code names, attributes included.
+   */
+  readonly identifiers: ReadonlySet<string>;
+  /**
    Whether it declares a test.
    */
   readonly holdsTests: boolean;
@@ -205,6 +209,7 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
     modules: [] as RustModule[],
     includes: [] as string[],
     strings: [] as string[],
+    identifiers: new Set<string>(),
     braces: [] as string[],
     path: '',
     holdsTests: false,
@@ -230,6 +235,8 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
      The one after those.
      */
     const after = tokens[state.at + 2];
+    if (token.kind === 'identifier') state.identifiers
+      .add(token.text,);
     if (token.text === '#') {
       /**
        The attribute here.
@@ -246,6 +253,8 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
       )) {
         if (inside.kind === 'string') state.strings
           .push(inside.text,);
+        if (inside.kind === 'identifier') state.identifiers
+          .add(inside.text,);
       }
       state.at = attribute.end;
       continue;
@@ -309,6 +318,7 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
     modules: state.modules,
     includes: state.includes,
     strings: state.strings,
+    identifiers: state.identifiers,
     holdsTests: state.holdsTests,
     generatesInputs: state.generatesInputs,
     cargoBinaries: state.cargoBinaries,

@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(runner.calls).toEqual([['mvm', '--backend', 'local-beam-gcloud', 'run', ...]]);
+//! expect(runner.calls).toEqual([['mvm', '--backend', 'auto', 'run', ...]]);
 //! ```
 
 /// The route under test.
@@ -116,7 +116,7 @@ fn root() -> String {
 /// Only the two compiling actions on the backend that offers containers rent one.
 #[test]
 fn only_a_compiling_action_on_the_combined_backend_rents_a_container() {
-    let combined: GuestBackend = backend("local-beam-gcloud");
+    let combined: GuestBackend = backend("auto");
     assert!(runs_in_a_container(RentedAction::Check, &combined));
     assert!(runs_in_a_container(RentedAction::Clippy, &combined));
     assert!(!runs_in_a_container(RentedAction::Test, &combined));
@@ -174,7 +174,7 @@ fn one_mvm_run_answers_the_actions_own_status_and_output() {
     let status: i32 = run_the_action_in_a_container(
         &mut runner,
         RentedAction::Clippy,
-        &backend("local-beam-gcloud"),
+        &backend("auto"),
         &fetched(),
         root().as_str(),
         &[],
@@ -191,7 +191,7 @@ fn one_mvm_run_answers_the_actions_own_status_and_output() {
         [vec![
             String::from("mvm"),
             String::from("--backend"),
-            String::from("local-beam-gcloud"),
+            String::from("auto"),
             String::from("run"),
             String::from("--image"),
             String::from(CONTAINER_IMAGE),
@@ -221,7 +221,7 @@ fn a_call_that_never_ended_is_refused_and_names_the_listing() {
     let refused: Result<i32, RemoteMachineFailure> = run_the_action_in_a_container(
         &mut runner,
         RentedAction::Check,
-        &backend("local-beam-gcloud"),
+        &backend("auto"),
         &fetched(),
         root().as_str(),
         &[],
@@ -230,9 +230,7 @@ fn a_call_that_never_ended_is_refused_and_names_the_listing() {
     );
     let failure: RemoteMachineFailure = refused.expect_err("no answer is a refusal");
     assert!(
-        failure
-            .message()
-            .contains("mvm --backend local-beam-gcloud list"),
+        failure.message().contains("mvm --backend auto list"),
         "{}",
         failure.message()
     );
@@ -260,7 +258,7 @@ fn whole_call(name: &str) -> (Result<i32, RemoteMachineFailure>, Vec<Vec<String>
         status: 0,
         timed_out: false,
     };
-    let argv: Vec<String> = ["clippy", name, "--backend", "local-beam-gcloud"]
+    let argv: Vec<String> = ["clippy", name, "--backend", "auto"]
         .iter()
         .map(|word| return String::from(*word))
         .collect();

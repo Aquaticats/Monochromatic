@@ -50,7 +50,7 @@ const server = createMcpServer({
       'Manages throwaway virtual machines for running commands that could crash or exhaust the host. '
         + `Every call must name its \`backend\` argument, one of ${BACKEND_KIND_LIST}: there is no default, `
         + 'and a call that names none is refused rather than resolved to a backend the caller never chose. '
-        + 'Under local-beam-gcloud the provider record routes each follow-up to the machine create landed on, and callers still name local-beam-gcloud on every call; a concrete backend keeps no record, so every follow-up call must repeat the same `backend` argument used at create time, and `list_vms` shows only the named backend. '
+        + 'Under auto the provider record routes each follow-up to the machine create landed on, and callers still name auto on every call; a concrete backend keeps no record, so every follow-up call must repeat the same `backend` argument used at create time, and `list_vms` shows only the named backend. '
         + 'Prefer `run_in_vm` for one-shot commands: it creates, runs, and destroys in a single call, '
         + 'leaving no VM to track. Creating or updating Windows images on the libvirt backend takes '
         + '15 to 30 minutes. The reactos image on libvirt is the newest 64-bit nightly build of ReactOS master, '
