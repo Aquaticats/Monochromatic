@@ -993,6 +993,8 @@ jobs:
     timeout-minutes: 180
     strategy:
       fail-fast: false
+# The night is not in a hurry, and the other workflows of the account wait for the same runners.
+      max-parallel: 4
       matrix:
         include: ${{ fromJSON(needs.quick.outputs.check-container-tests-matrix) }}
     outputs:

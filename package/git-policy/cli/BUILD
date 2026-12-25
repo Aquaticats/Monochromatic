@@ -804,6 +804,7 @@ adhoc_tool(
     args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "base_image_command_download_control", "--"],
     execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -850,6 +851,7 @@ run_shell_command(
     command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin build_test_image -- \"$@\"",
     execution_dependencies=[":sources", "//:gitignore", ":_test.git-image_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
+    runnable_dependencies=["//:podman"],
 )
 
 # task //package/git-policy/cli:lint:clippy
