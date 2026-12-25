@@ -4,10 +4,7 @@
  and configuring serial console autologin on Linux guests.
  */
 
-import { GUEST_BAKE_READY_MARKER_PATH, } from './guest-bake-ready-marker-path.ts';
 import type { InitSystem, } from './registry.ts';
-
-export { GUEST_BAKE_READY_MARKER_PATH, } from './guest-bake-ready-marker-path.ts';
 
 //region Guest agent under a confining SELinux policy
 
@@ -116,6 +113,14 @@ const LOGOUT_NOTICE = 'Session ended. Press Ctrl+] to disconnect.';
  */
 export const GUEST_AGENT_BAKE_GATE_DROP_IN_PATH =
   '/etc/systemd/system/qemu-guest-agent.service.d/mvm-bake-gate.conf';
+
+/**
+ Guest path of the marker file a template bake writes once every bake step has
+ finished. The host waits for this file before shutting a bake down, so an
+ image that already starts the guest agent at boot, as CachyOS Server Edition
+ does, still finishes its recipe and cleanup first.
+ */
+export const GUEST_BAKE_READY_MARKER_PATH = '/run/mvm-bake-ready';
 
 /**
  Generates the `bootcmd` block that gates the guest agent's package-install
