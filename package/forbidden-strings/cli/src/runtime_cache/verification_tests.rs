@@ -11,18 +11,8 @@
 //! // Compare a stored digest with matching, changed and removed source files; execute both codec verdicts.
 //! ```
 
-/// Import the two entry points that may answer from a cached artifact,
-/// the question a host asks about one,
-/// and what a load may write.
-use super::{
-    CacheAccess,
-    artifact_exists,
-    compile_rules_to_cache,
-    load_or_compile,
-};
-/// Import the encoder and the publisher a fixture plants its artifact with.
+/// Import the encoder a fixture plants its artifact with.
 use super::envelope::encode;
-use super::publish::publish_artifact;
 /// Import the real content digest and cache location,
 ///  so the planted file sits where a load looks for it.
 use super::path::{
@@ -31,6 +21,17 @@ use super::path::{
     current_platform,
     resolve_cache_root,
     source_digest,
+};
+/// Import the publisher a fixture plants its artifact with.
+use super::publish::publish_artifact;
+/// Import the two entry points that may answer from a cached artifact,
+/// the question a host asks about one,
+/// and what a load may write.
+use super::{
+    CacheAccess,
+    artifact_exists,
+    compile_rules_to_cache,
+    load_or_compile,
 };
 /// Import the real source revalidation gate,
 ///  not a test substitute.
