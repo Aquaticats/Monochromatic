@@ -87,7 +87,8 @@ export async function gcloudCachyosDevToolsImageForCreate({
         system: 'cachyos',
       },),
       system: 'cachyos',
-    },).digest;
+    },)
+      .digest;
   /**
    Time the stored images are aged at.
    */

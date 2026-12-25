@@ -80,7 +80,8 @@ export function refuseANeedTheProviderLacks({
   /**
    Why this provider cannot run the job, or undefined.
    */
-  const reason = providersWithoutTheNeed(needs,).get(provider,);
+  const reason = providersWithoutTheNeed(needs,)
+    .get(provider,);
   if (reason !== undefined) {
     throw new Error(
       `nothing was rented: ${reason}; --backend gcloud, --backend libvirt and --backend local-beam-gcloud have machines that meet it`,

@@ -92,12 +92,15 @@ export function imageExclusions({
    Sentences collected by place.
    */
   const exclusions = new Map<ProviderName, string>();
+  /**
+   Whether a container's job names an image no virtual machine boots.
+   */
+  const onlyContainersBootIt = (kind === 'container') && (!IMAGES_OF_BOTH_KINDS.has(image,));
   for (const place of PLACES) {
     /**
      Why this place cannot make the image, or empty text.
      */
-    const reason = ((kind === 'container') && (KIND_OF_PLACE[place] === 'virtual-machine')
-        && (!IMAGES_OF_BOTH_KINDS.has(image,)))
+    const reason = (onlyContainersBootIt && (KIND_OF_PLACE[place] === 'virtual-machine'))
       ? 'it is a container image, which a virtual machine cannot boot'
       : providers[place]
         .imageRefusal?.({ image, },)

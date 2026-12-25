@@ -90,12 +90,70 @@ export type OffersInOrder<TOffer extends OfferWithAPrice,> = {
 
 //endregion Types
 
+//region Comparing prices
+
+/**
+ Compares two offers by price, a priced one before an unpriced one and a
+ container before a machine of the same price. A sort with it keeps the order of
+ offers that tie.
+
+ @param left - one offer
+
+ @param right - other offer
+
+ @returns negative when `left` is tried first, positive when `right` is, zero on a tie
+
+ @example
+ ```ts
+ compareByPriceThenContainer({ left, right });
+ ```
+ */
+function compareByPriceThenContainer({
+  left,
+  right,
+}: {
+  readonly left: OfferWithAPrice;
+  readonly right: OfferWithAPrice;
+},): number {
+  if ((left.priceUsdPerHour === undefined) || (right.priceUsdPerHour === undefined))
+    return Number(left.priceUsdPerHour === undefined,) - Number(right.priceUsdPerHour === undefined,);
+  if (left.priceUsdPerHour !== right.priceUsdPerHour)
+    return left.priceUsdPerHour - right.priceUsdPerHour;
+  return Number(left.kind === 'virtual-machine',) - Number(right.kind === 'virtual-machine',);
+}
+
+/**
+ Orders offers with {@link compareByPriceThenContainer}.
+
+ @param offers - offers in the order that breaks a tie
+
+ @returns the same offers, the first to try first
+
+ @example
+ ```ts
+ const inOrder = cheapestFirst(offers);
+ ```
+ */
+function cheapestFirst<const TOffer extends OfferWithAPrice,>(offers: readonly TOffer[],): readonly TOffer[] {
+  return offers.toSorted(function byPrice(
+    left,
+    right,
+  ) {
+    return compareByPriceThenContainer({
+      left,
+      right,
+    },);
+  },);
+}
+
+//endregion Comparing prices
+
 //region The machine a container is measured against
 
 /**
  Returned when no priced machine is offered that could take a container's place.
  */
-const NO_MACHINE_TO_COMPARE: unique symbol = Symbol('no priced machine could take the place of this container',);
+const NO_MACHINE_TO_COMPARE: unique symbol = Symbol('NO_MACHINE_TO_COMPARE: no priced virtual machine is as large as this container',);
 
 /**
  Builds the lookup of the cheapest machine that could take a container's place:
@@ -119,16 +177,9 @@ function cheapestMachineInstead<const TOffer extends OfferWithAPrice,>(
   /**
    Priced machines, cheapest first.
    */
-  const machines = offers
-    .filter(function isPricedMachine(offer,) {
-      return (offer.kind === 'virtual-machine') && (offer.priceUsdPerHour !== undefined);
-    },)
-    .toSorted(function cheapestFirst(
-      left,
-      right,
-    ) {
-      return (left.priceUsdPerHour ?? 0) - (right.priceUsdPerHour ?? 0);
-    },);
+  const machines = cheapestFirst(offers.filter(function isPricedMachine(offer,) {
+    return (offer.kind === 'virtual-machine') && (offer.priceUsdPerHour !== undefined);
+  },),);
   /**
    Answers already found, by company and size.
    */
@@ -151,11 +202,17 @@ function cheapestMachineInstead<const TOffer extends OfferWithAPrice,>(
       return (machine.vcpus >= container.vcpus) && (machine.memoryGiB >= container.memoryGiB);
     },);
     /**
-     Cheapest of them, the same company's before another's.
+     Cheapest of them that the same company makes, when it makes one.
      */
-    const found = largeEnough.find(function sameCompany(machine,) {
+    const ofTheCompany = largeEnough.find(function sameCompany(machine,) {
       return machine.company === container.company;
-    },) ?? largeEnough[0] ?? NO_MACHINE_TO_COMPARE;
+    },);
+    /**
+     The company's own machine, else the cheapest of any, else none.
+     */
+    const found = ofTheCompany
+      ?? largeEnough[0]
+      ?? NO_MACHINE_TO_COMPARE;
     known.set(
       key,
       found,
@@ -249,42 +306,15 @@ export function offersWorthTheirPrice<const TOffer extends OfferWithAPrice,>({
   /**
    Preferred containers, cheapest first.
    */
-  const preferredContainers = preferred.toSorted(compareByPriceThenContainer,);
+  const preferredContainers = cheapestFirst(preferred,);
   return {
     leftOut,
     offers: [
       ...preferredContainers,
-      ...others.toSorted(compareByPriceThenContainer,),
+      ...cheapestFirst(others,),
     ],
     preferredContainers,
   };
-}
-
-/**
- Compares two offers by price, a priced one before an unpriced one and a
- container before a machine of the same price. A sort with it keeps the order of
- offers that tie.
-
- @param left - one offer
-
- @param right - other offer
-
- @returns negative when `left` is tried first, positive when `right` is, zero on a tie
-
- @example
- ```ts
- offers.toSorted(compareByPriceThenContainer);
- ```
- */
-function compareByPriceThenContainer(
-  left: OfferWithAPrice,
-  right: OfferWithAPrice,
-): number {
-  if ((left.priceUsdPerHour === undefined) || (right.priceUsdPerHour === undefined))
-    return Number(left.priceUsdPerHour === undefined,) - Number(right.priceUsdPerHour === undefined,);
-  if (left.priceUsdPerHour !== right.priceUsdPerHour)
-    return left.priceUsdPerHour - right.priceUsdPerHour;
-  return Number(left.kind === 'virtual-machine',) - Number(right.kind === 'virtual-machine',);
 }
 
 //endregion Order

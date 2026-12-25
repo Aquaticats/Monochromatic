@@ -38,6 +38,7 @@ import {
   GCLOUD_CACHYOS_BAKE_UNIT,
   MACHINE_CLEARING_SCRIPT,
   STORED_IMAGE_LIFETIME_MS,
+  withVirtualizationTools,
 } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,

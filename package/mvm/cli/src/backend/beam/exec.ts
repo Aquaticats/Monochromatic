@@ -15,6 +15,7 @@ import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { refuseNetworkNoneOnRentedMachine, } from '../../network-mode.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
+import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
 import type {
   Backend,
   RunOutcome,
@@ -176,6 +177,10 @@ export function beamShell({ name, }: { readonly name: string; },): Promise<void>
  ```
  */
 export function beamRun(args: Parameters<Backend['run']>[0],): Promise<RunOutcome> {
+  refuseANeedTheProviderLacks({
+    ...((args.needs === undefined) ? {} : { needs: args.needs, }),
+    provider: 'beam',
+  },);
   refuseNetworkNoneOnRentedMachine({
     backend: 'beam',
     ...(args.network === undefined ? {} : { network: args.network, }),

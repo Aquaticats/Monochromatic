@@ -186,6 +186,8 @@ export async function gatherCloudOffers({
 
  @param note - takes each fallback note of the price lists, once
 
+ @returns the offers, read as the caller asks for them
+
  @yields each offer, the next only when the caller asks on
 
  @example

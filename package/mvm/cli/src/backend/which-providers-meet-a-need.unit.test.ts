@@ -11,9 +11,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  createGcloudRunCommitPort,
   keepingNoNewTemplate,
   providersWithoutTheNeed,
-  type RunCommitPort,
 } from '../../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -51,13 +51,14 @@ async function throughThePort({ templatePresent, }: { readonly templatePresent: 
     saves: 0,
   };
   const port = keepingNoNewTemplate({
+    ...createGcloudRunCommitPort(),
     createTemplate: async function save(): Promise<void> {
       seen.saves += 1;
     },
     destroyMachine: async function end({ templateSaved, },): Promise<void> {
       seen.savedAtTheEnd = templateSaved;
     },
-  } as RunCommitPort,);
+  },);
   await port.createTemplate({
     machineName: 'wt-1',
     templateName: 'wt',

@@ -365,11 +365,13 @@ async function buildWorld({
       return [{
         custom: false,
         machineType: 'n4-highcpu-4',
+        memoryGiB: 8,
         model: 'SPOT',
         priceReadOn: FIXTURE_PRICE_READ_ON,
         priceStatus: 'current',
         priceUsdPerHour: 0.001,
         region: 'northamerica-northeast1',
+        vcpus: 4,
         zone: 'northamerica-northeast1-a',
       },];
     },
@@ -965,7 +967,7 @@ await describe({
       },
     },),
     it({
-      name: 'names the Cloud Run reason, the local pass-over and the command refusal when no container offer can run',
+      name: 'gives a container job to a Beam machine when Beam has no room for the container, and keeps no template of it',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture({ sandbox, },);
@@ -982,16 +984,21 @@ await describe({
           work: fixture.work,
         },);
         const ending = await ended;
-        expect(ending.code,).toBe(1,);
-        expect(ending.stderr,).toContain('beam-container',);
+        expect(ending.code,).toBe(0,);
         expect(ending.stderr,).toContain('no spare capacity for the sandbox',);
         expect(ending.stderr,).toContain('this workstation',);
-        expect(ending.stderr,).toContain('gcloud-run',);
-        expect(ending.stderr,).toContain('no standing filesystem between executions',);
-        expect(ending.stderr,).toContain('--needs-vm',);
-        expect(ending.stderr,).not.toContain('reached the beam provider',);
-        expect(ending.stderr,).not.toContain('reached the gcloud provider',);
-        expect(ending.stderr,).not.toContain('reached the libvirt provider',);
+        /**
+         What the stand-in was asked, each call as one line.
+         */
+        const asked = (await beamCalls({ state, },)).map(function lineOf(call,) {
+          return call.join(' ',);
+        },);
+        expect(asked.some(function makesAMachine(line,) {
+          return line.includes('vm new',);
+        },),).toBe(true,);
+        expect(asked.some(function savesATemplate(line,) {
+          return line.includes('template create',);
+        },),).toBe(false,);
       },
     },),
     it({

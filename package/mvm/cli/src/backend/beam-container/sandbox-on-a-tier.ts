@@ -248,89 +248,94 @@ export async function sandboxOnATier({
     ASKS_FOLDER,
     'ask-',
   ),);
-  try {
-    await Promise.all([
-      writeFile(
-        join(
-          folder,
-          HANDLER_NAME,
-        ),
-        HANDLER,
+  /**
+   Removes the folder when this ask ends, however it ends.
+   */
+  await using _folder = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  await Promise.all([
+    writeFile(
+      join(
+        folder,
+        HANDLER_NAME,
       ),
-      writeFile(
-        join(
-          folder,
-          ASK_NAME,
-        ),
-        JSON.stringify({
-          cpu: vcpus,
-          image_id: imageId,
-          memory_mib: memoryMiB,
-          name,
-          start_seconds: START_SECONDS,
-          tier,
-          ttl_seconds: ttlSeconds,
-        },),
+      HANDLER,
+    ),
+    writeFile(
+      join(
+        folder,
+        ASK_NAME,
       ),
-    ],);
-    /**
-     What the `beam` command that ran the handler answered.
-     */
-    const answer = await runBeam({
-      args: [
-        'image',
-        'build',
-        `${HANDLER_NAME}:image`,
-        '--format',
-        'json',
-      ],
-      cwd: folder,
-      deadlineMs: ASK_TIMEOUT_MS,
-    },);
-    /**
-     What the handler wrote.
-     */
-    const {
-      containerId,
-      error,
-    } = await handlerAnswer(join(
-      folder,
-      ANSWER_NAME,
-    ),);
-    if ((containerId !== '') && (error === '') && (!answer.timedOut)) {
-      return {
-        containerId,
-        kind: 'made',
-      };
-    }
-    if (containerId !== '') {
-      // The handler ends a sandbox that did not start; this ends one whose handler was cut off, and finds none otherwise.
-      await runBeam({
-        args: [
-          'container',
-          'stop',
-          containerId,
-        ],
-        deadlineMs: ASK_TIMEOUT_MS,
-      },);
-    }
+      JSON.stringify({
+        cpu: vcpus,
+        image_id: imageId,
+        memory_mib: memoryMiB,
+        name,
+        start_seconds: START_SECONDS,
+        tier,
+        ttl_seconds: ttlSeconds,
+      },),
+    ),
+  ],);
+  /**
+   What the `beam` command that ran the handler answered.
+   */
+  const answer = await runBeam({
+    args: [
+      'image',
+      'build',
+      `${HANDLER_NAME}:image`,
+      '--format',
+      'json',
+    ],
+    cwd: folder,
+    deadlineMs: ASK_TIMEOUT_MS,
+  },);
+  /**
+   What the handler wrote.
+   */
+  const {
+    containerId,
+    error,
+  } = await handlerAnswer(join(
+    folder,
+    ANSWER_NAME,
+  ),);
+  if ((containerId !== '')
+    && (error === '')
+    && (!answer.timedOut)) {
     return {
-      kind: 'refused',
-      said: (error === '')
-        ? `${answer.stderr}${answer.stdout}`.trim()
-        : error,
-      timedOut: answer.timedOut,
+      containerId,
+      kind: 'made',
     };
   }
-  finally {
-    await rm(
-      folder,
-      {
-        force: true,
-        recursive: true,
-      },
-    );
+  if (containerId !== '') {
+    // The handler ends a sandbox that did not start; this ends one whose handler was cut off, and finds none otherwise.
+    await runBeam({
+      args: [
+        'container',
+        'stop',
+        containerId,
+      ],
+      deadlineMs: ASK_TIMEOUT_MS,
+    },);
   }
+  return {
+    kind: 'refused',
+    said: (error === '')
+      ? `${answer.stderr}${answer.stdout}`.trim()
+      : error,
+    timedOut: answer.timedOut,
+  };
 }
 
 //endregion Ask

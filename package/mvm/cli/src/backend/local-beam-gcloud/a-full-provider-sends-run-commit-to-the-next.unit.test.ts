@@ -89,6 +89,7 @@ function offerIn(zone: string,): GcloudPricedOffer {
   return {
     custom: false,
     machineType: 'n4-highcpu-4',
+    memoryGiB: 8,
     model: 'SPOT',
     priceStatus: 'current',
     priceUsdPerHour: Number.MIN_VALUE,
@@ -96,6 +97,7 @@ function offerIn(zone: string,): GcloudPricedOffer {
       0,
       zone.lastIndexOf('-',),
     ),
+    vcpus: 4,
     zone,
   };
 }

@@ -36,7 +36,11 @@ type NamedOffer = OfferWithAPrice & { readonly name: string; };
  offerOf({ kind: 'container', name: 'box', priceUsdPerHour: 1 });
  ```
  */
-function offerOf(offer: Partial<NamedOffer> & Pick<NamedOffer, 'kind' | 'name'>,): NamedOffer {
+function offerOf(offer: Pick<NamedOffer, 'kind' | 'name' | 'priceUsdPerHour'> & {
+  readonly company?: string;
+  readonly memoryGiB?: number;
+  readonly oneLimitForContainersAndMachines?: boolean;
+},): NamedOffer {
   return {
     company: 'One Limit',
     memoryGiB: 8,

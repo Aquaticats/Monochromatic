@@ -110,6 +110,7 @@ const {
   TEMPLATE_BAKE_RECORD_VERSION,
   update,
   writeTemplateBakeRecord,
+  withVirtualizationTools,
 } = mvm;
 
 /**

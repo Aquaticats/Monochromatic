@@ -310,7 +310,6 @@ export async function createOverChain({
     /**
      The listing check after the failed offer.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one bounded cleanup before trying the next price or reporting
     const cleanup = await discardFailedAttempt({
       ctx,
       name,

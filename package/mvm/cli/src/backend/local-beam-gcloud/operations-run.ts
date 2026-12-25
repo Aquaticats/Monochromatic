@@ -85,6 +85,12 @@ async function cloudSizes({
       failures.push(`the offers of ${provider} could not be listed: ${reason}`,);
     },
   },);
+  /**
+   How many offers stay unprinted.
+   */
+  const unprinted = plan.offers
+    .length
+    - LISTED_SIZES;
   return {
     lines: [
       what,
@@ -92,19 +98,13 @@ async function cloudSizes({
       ...failures,
       ...plan.offers
         .slice(
-          0,
-          LISTED_SIZES,
+        0,
+        LISTED_SIZES,
         )
         .map(function oneOffer(offer,) {
           return offerPriceLine(offer,);
         },),
-      ...((plan.offers
-        .length
-        > LISTED_SIZES)
-        ? [`and ${String(plan.offers
-          .length
-          - LISTED_SIZES,)} more, none of them asked before these`,]
-        : []),
+      ...((unprinted > 0) ? [`and ${String(unprinted,)} more, none of them asked before these`,] : []),
       ...plan.leftOut
         .map(function whyLeftOut({
           cheaperMachine,

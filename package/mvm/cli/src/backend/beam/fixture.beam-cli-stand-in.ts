@@ -1691,6 +1691,27 @@ async function imageBuildSource(args: readonly string[],): Promise<{
 const CONTAINER_HANDLER = 'mvm_beam_container.py';
 
 /**
+ Whether a parsed ask file holds the fields mvm's handler reads.
+
+ @param value - parsed JSON
+
+ @returns whether it is an ask for a container sandbox
+
+ @example
+ ```ts
+ isContainerAsk(JSON.parse(text));
+ ```
+ */
+function isContainerAsk(value: unknown,): value is StandInContainerAsk {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('name' in value)
+    && ('tier' in value)
+    && ('image_id' in value)
+    && ('ttl_seconds' in value);
+}
+
+/**
  Stands in for the handler that makes a container sandbox when `image build`
  imports it. The stand-in runs no Python: it reads the ask file the handler reads
  and writes the answer file the handler writes, as real asks of 2026-12-25 did.
@@ -1699,10 +1720,12 @@ async function containerThroughTheHandler(): Promise<void> {
   /**
    What the handler was asked to make.
    */
-  const ask = JSON.parse(await readFile(
+  const ask: unknown = JSON.parse(await readFile(
     resolve('ask.json',),
     'utf8',
-  ),) as StandInContainerAsk;
+  ),);
+  if (!isContainerAsk(ask,))
+    throw new Error('the ask file holds no ask for a container sandbox',);
   /**
    The world as it stood.
    */

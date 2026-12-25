@@ -222,6 +222,7 @@ const {
   WINDOWS_PLAIN_IMAGES,
   windowsEvaluationTemplateIsDue,
   writeTemplateBakeRecord,
+  withVirtualizationTools,
 } = mvm;
 
 /**
@@ -1275,4 +1276,3 @@ await rm(
     recursive: true,
   },
 );
-  withVirtualizationTools,

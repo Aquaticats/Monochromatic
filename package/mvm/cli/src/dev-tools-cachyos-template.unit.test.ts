@@ -90,6 +90,7 @@ const {
   removeOldFixedImageTemplates,
   resolveRegistryImage,
   startDevToolsTemplateBake,
+  withVirtualizationTools,
 } = mvm;
 
 /**
@@ -590,4 +591,3 @@ await describe({
 //endregion
 
 await rm(home, { force: true, recursive: true, },);
-  withVirtualizationTools,

@@ -60,9 +60,9 @@ export function withVirtualizationTools({
       .update(script,)
       .digest('hex',)
       .slice(
-        0,
-        recipe.digest
-          .length,
+      0,
+      recipe.digest
+        .length,
       ),
     script,
   };
