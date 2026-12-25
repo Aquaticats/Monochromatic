@@ -67,7 +67,7 @@ const CHILD_COMMAND = ['child-program', 'two words',] as const;
  */
 const STAND_IN_SOURCE = [
   '#!/bin/sh',
-  'printf \'%s\\n\' "$@"',
+  String.raw`printf '%s\n' "$@"`,
   '',
 ].join('\n',);
 
@@ -266,7 +266,7 @@ await describe({
                 toStartTheStandIn.bytesRead
                   ?? 0,
                 standInSize
-                + standInSize,
+                  + standInSize,
               ),
             };
           }
