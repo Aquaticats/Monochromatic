@@ -7863,3 +7863,29 @@ which did the same for the container tests.
   no test asked.
 - **Rounds:**
   sent back once so far.
+
+### The picker's first window without a wait for the system fonts, 2026-12-25
+
+- **Asked:**
+  show the first window of a picker program that just started without loading every font,
+  or leave the code alone and record the measurements if that is not clearly faster.
+- **Time:**
+  207 minutes,
+  ended by itself.
+- **Done:**
+  the change,
+  its tests and timings,
+  then the change taken out again,
+  because the server's first window was not faster.
+- **Report against diff:**
+  the branch differs from its base by one page,
+  as the report says;
+  the page holds the numbers of the report.
+- **What to watch:**
+  it kept to the brief's rule against forcing a change,
+  and said which result rests on a single session.
+  It ran for more than three hours and read 822,000 tokens.
+  The subject of its commit 3b02136f475 claims more than the timings showed,
+  which it said itself.
+- **Rounds:**
+  one.
