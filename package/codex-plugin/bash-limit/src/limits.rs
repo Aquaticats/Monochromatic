@@ -83,17 +83,11 @@ fn recovery_command(parent: &Path) -> io::Result<String> {
     // Resolve the executable only while reporting a mismatch.
     let executable = std::env::current_exe()?;
     let Some(path) = executable.to_str() else {
-        return Err(io::Error::other(
-            "The hook executable path must be UTF-8 for a recovery command.",
-        ));
+        return Err(io::Error::other("The hook executable path must be UTF-8 for a recovery command."));
     };
     // Encode both words independently so that directory and unit names remain literal arguments.
     let name = slice_name(parent)?;
-    return Ok(format!(
-        "{} --apply {}",
-        shell_quote(path),
-        shell_quote(name)
-    ));
+    return Ok(format!("{} --apply {}", shell_quote(path), shell_quote(name)));
 }
 
 /// What:
@@ -251,9 +245,7 @@ pub fn apply(name: &str) -> io::Result<()> {
     // Accept exactly one unit name. A path or a glob could select a different file or several units.
     if !name.ends_with(".slice") || name.contains(['/', '*', '?', '[', ']']) {
         // Refuse before constructing any path or calling systemctl.
-        return Err(io::Error::other(
-            "Pass one .slice name to --apply without a path or pattern.",
-        ));
+        return Err(io::Error::other("Pass one .slice name to --apply without a path or pattern."));
     }
     // Parse every assignment before asking systemd to make any change.
     let desired = budget::read(name)?;
@@ -261,14 +253,7 @@ pub fn apply(name: &str) -> io::Result<()> {
     check_page_sizes(&desired)?;
     // Ask the manager for its live cgroup instead of reconstructing the UID and slice hierarchy.
     let query = Command::new("/usr/bin/systemctl")
-        .args([
-            "--user",
-            "show",
-            "--property=ControlGroup",
-            "--value",
-            "--",
-            name,
-        ])
+        .args(["--user", "show", "--property=ControlGroup", "--value", "--", name])
         .output()?;
     if !query.status.success() {
         // Retain the systemd client's explanation of an inaccessible user session.
@@ -284,17 +269,13 @@ pub fn apply(name: &str) -> io::Result<()> {
     // The returned path is absolute within the kernel's cgroup hierarchy.
     let Some(relative) = path.trim().strip_prefix('/') else {
         // A stopped slice has no cgroup.
-        return Err(io::Error::other(format!(
-            "{name} is inactive. Start a Codex session first."
-        )));
+        return Err(io::Error::other(format!("{name} is inactive. Start a Codex session first.")));
     };
     let parent = Path::new("/sys/fs/cgroup").join(relative);
     // An unrelated slice must never become a target just because its file contains limits.
     if slice_name(&parent)? != name || !parent.join("codex/cgroup.procs").is_file() {
         // Require the membership destination created by this package.
-        return Err(io::Error::other(format!(
-            "{name} has no initialized Codex worker group."
-        )));
+        return Err(io::Error::other(format!("{name} has no initialized Codex worker group.")));
     }
     // Pass normalized integer properties as distinct arguments. Never forward raw unit text.
     let update = Command::new("/usr/bin/systemctl")

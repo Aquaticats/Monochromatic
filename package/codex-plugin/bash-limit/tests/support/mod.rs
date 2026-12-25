@@ -130,13 +130,7 @@ pub fn fixture_in(home: &Path) -> io::Result<PathBuf> {
     fs::create_dir(parent.join("codex"))?;
     fs::write(parent.join("codex/cgroup.procs"), "")?;
     // Keep the October deployment as a compatibility case even when the shipped defaults change.
-    write_budget(
-        &parent,
-        LEGACY_MEMORY_GIB,
-        LEGACY_SWAP_MIB,
-        LEGACY_CPUS,
-        LEGACY_TASKS,
-    )?;
+    write_budget(&parent, LEGACY_MEMORY_GIB, LEGACY_SWAP_MIB, LEGACY_CPUS, LEGACY_TASKS)?;
     // Return the successfully constructed independent directory.
     return Ok(parent);
 }
@@ -194,15 +188,9 @@ pub fn write_budget(
     // Write the input and each corresponding newline-terminated kernel file.
     fs::write(unit_path(parent)?, unit)?;
     fs::write(parent.join("memory.max"), format!("{}\n", memory_gib * GIB))?;
-    fs::write(
-        parent.join("memory.swap.max"),
-        format!("{}\n", swap_mib * MIB),
-    )?;
+    fs::write(parent.join("memory.swap.max"), format!("{}\n", swap_mib * MIB))?;
     fs::write(parent.join("pids.max"), format!("{tasks}\n"))?;
-    fs::write(
-        parent.join("cpu.max"),
-        format!("{} {PERIOD_US}\n", cpus * PERIOD_US),
-    )?;
+    fs::write(parent.join("cpu.max"), format!("{} {PERIOD_US}\n", cpus * PERIOD_US))?;
     // The caller owns cleanup.
     return Ok(());
 }
@@ -227,10 +215,7 @@ pub fn invoke(
     // What: `get` returns an optional item and `unwrap_or` supplies a fallback for incomplete invocations.
     // Why: A malformed argument list must never select the user's real home.
     // TypeScript equivalent: `const home = args[1] ?? testDirectory;`
-    let home = arguments
-        .get(1)
-        .copied()
-        .unwrap_or(env!("CARGO_TARGET_TMPDIR"));
+    let home = arguments.get(1).copied().unwrap_or(env!("CARGO_TARGET_TMPDIR"));
     // The disposable cgroup directory also serves as the child's home.
     return invoke_os(&os_arguments, input, Path::new(home));
 }

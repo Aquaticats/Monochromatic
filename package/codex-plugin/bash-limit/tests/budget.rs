@@ -60,10 +60,7 @@ fn denied(
     assert!(output.stdout.is_empty(), "{output:?}");
     // Borrow the captured diagnostic and tolerate invalid bytes only when displaying the test failure.
     let diagnostic = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        diagnostic.contains(cause),
-        "{cause} missing from {diagnostic}"
-    );
+    assert!(diagnostic.contains(cause), "{cause} missing from {diagnostic}");
 }
 
 /// What:
@@ -125,13 +122,8 @@ fn checks_cpu_share_independently_of_period() -> io::Result<()> {
     for output in drifted {
         // The installed helper's directory is outside PATH. The remedy must name the executable.
         let diagnostic = String::from_utf8_lossy(&output.stderr);
-        let binary = monochromatic_codex_plugin_bash_limit::shell_quote(env!(
-            "CARGO_BIN_EXE_codex-bash-limit"
-        ));
-        assert!(
-            diagnostic.contains(&format!("{binary} --apply ")),
-            "{diagnostic}"
-        );
+        let binary = monochromatic_codex_plugin_bash_limit::shell_quote(env!("CARGO_BIN_EXE_codex-bash-limit"));
+        assert!(diagnostic.contains(&format!("{binary} --apply ")), "{diagnostic}");
         denied(output, "cpu.max");
     }
     // Both the positive and negative controls ran.
@@ -226,10 +218,7 @@ fn apply_checks_the_named_user_unit_before_contacting_systemd() -> io::Result<()
     // A valid budget must reach the disconnected systemd client.
     let unavailable = support::invoke_os(&[mode, name], "", &parent)?;
     // An invalid budget must stop before the call to systemd.
-    fs::write(
-        support::unit_path(&parent)?,
-        "[Slice]\nMemoryMax=infinity\n",
-    )?;
+    fs::write(support::unit_path(&parent)?, "[Slice]\nMemoryMax=infinity\n")?;
     let invalid = support::invoke_os(&[mode, name], "", &parent)?;
     // Capture the traversal case separately so that a missing file is not mistaken for a name refusal.
     let relative = std::ffi::OsStr::new("../other.slice");

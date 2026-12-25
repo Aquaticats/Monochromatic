@@ -126,11 +126,7 @@ fn refuses_arguments_that_are_not_utf8() -> io::Result<()> {
     ];
     for arguments in cases {
         // Lend the raw argument list and a JSON event body to the native binary.
-        let output = support::invoke_os(
-            arguments,
-            "{}",
-            std::path::Path::new(env!("CARGO_TARGET_TMPDIR")),
-        )?;
+        let output = support::invoke_os(arguments, "{}", std::path::Path::new(env!("CARGO_TARGET_TMPDIR")))?;
         // The shared denial check proves the blocking exit and the empty success stream.
         denied(&output);
         // Decode the diagnostic, replacing invalid bytes only in the test's own reading.
@@ -182,7 +178,11 @@ fn refuses_an_unreachable_slice_start() -> io::Result<()> {
         return io::Error::other("fixture path encoding");
     })?;
     // Launch without the user-bus variables, so the start fails the way an unattended host fails.
-    let output = support::invoke_os(&[OsStr::new("--initialize"), OsStr::new(path)], "", &parent)?;
+    let output = support::invoke_os(
+        &[OsStr::new("--initialize"), OsStr::new(path)],
+        "",
+        &parent,
+    )?;
     // The shared denial check proves the blocking exit and the empty success stream.
     denied(&output);
     // Assert the arm's own diagnostic, which the control-verification failure cannot produce.
@@ -267,7 +267,10 @@ fn initialization_preserves_controls() -> io::Result<()> {
         assert_eq!(output.stdout, b"{}");
         assert!(output.stderr.is_empty());
         assert!(parent.join("codex").is_dir());
-        assert_eq!(fs::read_to_string(parent.join("cpu.max"))?, cpu);
+        assert_eq!(
+            fs::read_to_string(parent.join("cpu.max"))?,
+            cpu
+        );
     }
     fs::remove_dir_all(parent)?;
     return Ok(());
