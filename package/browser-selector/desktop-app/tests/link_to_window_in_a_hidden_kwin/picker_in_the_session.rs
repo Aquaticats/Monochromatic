@@ -311,6 +311,17 @@ impl PickerSession {
         fixtures::make(&home);
         add_firefox(&home);
         let no_system_data = kwin.test_folder().join("no-system-data");
+        // What:     `create_dir_all` makes a folder and the folders above it.
+        //           `.expect("...")` ends the test with these words when that fails.
+        // Why:      GLib watches the folder above a missing one instead.
+        //           That folder holds this test's own files,
+        //           and each of them would make GLib look at the disk while a link is traced.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // mkdirSync(join(noSystemData, 'applications'), { recursive: true });
+        // ```
+        std::fs::create_dir_all(no_system_data.join("applications")).expect("make the empty applications folder");
         // `Self { ... }` builds the record; `None` is "no holding window yet".
         // `name.to_owned()` copies the lent text into text the record owns.
         return Self {

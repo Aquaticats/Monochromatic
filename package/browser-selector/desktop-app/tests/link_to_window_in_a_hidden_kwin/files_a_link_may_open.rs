@@ -120,15 +120,22 @@ pub fn allowed_for_the_client() -> Vec<Allowed> {
 
 /// What:
 ///     What the server may open or look at for a link with a waiting server:
-///     nothing.
+///     no file on a disk.
+///     The one entry is the window's picture,
+///     which is memory with a name.
+///     The server's calls are given as the call's name,
+///     a space and the path.
 /// Why:
-///     The server keeps the browser list in memory,
-///     so the traced links open no browser file and touch no file at all.
+///     The server keeps the browser list in memory.
 ///
-/// In TS you would write (pseudocode):
+/// In TS you'd write (pseudocode):
 /// ```ts
 /// function allowedForTheServer(home: string): Allowed[];
 /// ```
 pub fn allowed_for_the_server(_home: &Path) -> Vec<Allowed> {
-    return Vec::new();
+    return vec![Allowed {
+        at: "statx /memfd:softbuffer".to_owned(),
+        ending: "/",
+        why: "the window's picture, which is memory and no file",
+    }];
 }
