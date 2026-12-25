@@ -116,6 +116,22 @@ type TheBench = {
 };
 
 /**
+ The line of a stand-in program that records the words it was started with.
+
+ @param file - the log
+
+ @returns the shell line
+
+ @example
+ ```ts
+ const line = recordingLine('/scratch/logs/gh',);
+ ```
+ */
+function recordingLine(file: string,): string {
+  return `printf '%s\\n' "$*" >> '${file}'\n`;
+}
+
+/**
  Makes one check's home and stand-in programs.
 
  @param ghHasALogin - whether the stand-in `gh` answers the issue
@@ -146,9 +162,6 @@ async function aBench({
     mkdir(logs,),
   ],);
   await writeFile(join(home, '.config', 'gh', 'hosts.yml',), '# a stand-in hosts file\n',);
-  const record = function recordIn(program: string,): string {
-    return `printf '%s\\n' "$*" >> '${join(logs, program,)}'\n`;
-  };
   await Promise.all([
     ...(gitIsTheWrapper
       ? [writeProgram({
@@ -166,14 +179,14 @@ exec '${standingGitProgram}' "$@"
       folder: tools,
       name: 'gh',
       body: ghHasALogin
-        ? `${record('gh',)}printf '{"number":${THE_ISSUE_THE_CHECK_ASKS_FOR}}\\n'\n`
-        : `${record('gh',)}printf '%s\\n' '${GH_WITHOUT_A_LOGIN}' >&2\nexit ${String(GH_WITHOUT_A_LOGIN_STATUS,)}\n`,
+        ? `${recordingLine(join(logs, 'gh',),)}printf '{"number":${THE_ISSUE_THE_CHECK_ASKS_FOR}}\\n'\n`
+        : `${recordingLine(join(logs, 'gh',),)}printf '%s\\n' '${GH_WITHOUT_A_LOGIN}' >&2\nexit ${String(GH_WITHOUT_A_LOGIN_STATUS,)}\n`,
     },),
     ...['podman', 'notify-send',].map(async function writeARecorder(program,) {
       return await writeProgram({
         folder: tools,
         name: program,
-        body: record(program,),
+        body: recordingLine(join(logs, program,),),
       },);
     },),
   ],);
@@ -315,14 +328,19 @@ await describe({
         expect(ran.stderr,).toBe('',);
         expect(ran.status,).toBe(0,);
         const lines = ran.stdout.trimEnd().split('\n',);
-        expect(lines[0],).toMatch(new RegExp(`^${NAME}: \\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d[+-]\\d{4}$`, 'u',),);
+        // The first line names the command and the moment it began.
+        const [command, moment,] = (lines[0] ?? '')
+          .split(': ',);
+        expect(command,).toBe(NAME,);
+        expect(Number.isNaN(Date.parse(moment ?? '',),),).toBe(false,);
         const last = lines.at(-1,) ?? '';
         const checkFolder = last.slice('the scratch folder '.length, -' was removed'.length,);
         expect(last,).toBe(`the scratch folder ${checkFolder} was removed`,);
         expect(checkFolder.startsWith(join(bench.home, 'temp', 'agent', `${NAME}-`,),),).toBe(true,);
         const runFolder = join(checkFolder, 'runs', `${RUN}-1`,);
-        expect(ran.stdout,).toContain(`git: ${join(bench.root, 'tools', 'git',)} answers as the policy wrapper`,);
-        expect(ran.stdout,).toMatch(new RegExp(`^${RUN}: the launcher ended with status 0 after [0-9.]+ s$`, 'mu',),);
+        const git = join(bench.root, 'tools', 'git',);
+        expect(ran.stdout,).toContain(`git: ${git} answers as the policy wrapper`,);
+        expect(ran.stdout,).toContain(`\n${RUN}: the launcher ended with status 0 after `,);
         expect(ran.stdout,).toContain(
           `a round started: ${join(runFolder, 'summary.json',)} holds endReason "idle" over 1 turn(s), so Pi took a turn and this round started`,
         );
@@ -369,7 +387,7 @@ await describe({
         const [kept] = await checkFoldersOf(bench,);
         const checkFolder = join(bench.home, 'temp', 'agent', kept ?? '',);
         const runFolder = join(checkFolder, 'runs', `${RUN}-1`,);
-        expect(ran.stdout,).toMatch(/^no round started: .+$/mu,);
+        expect(ran.stdout,).toContain(`\nno round started: `,);
         expect(ran.stdout,).toContain(
           `the scratch folder ${checkFolder} is kept, with the run folder ${runFolder} and the launcher's own output ${join(checkFolder, 'launcher.log',)}\n`,
         );

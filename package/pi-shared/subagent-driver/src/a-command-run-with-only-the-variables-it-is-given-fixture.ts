@@ -8,15 +8,21 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import { readdir, } from 'node:fs/promises';
+
+/**
+ The status of a program a signal ended, which has none of its own.
+ */
+const NO_STATUS = -1;
 
 /**
  How one program ended and what it printed.
  */
 export type EndedProgram = {
   /**
-   The exit status, or -1 when a signal ended the program or it never started.
+   The exit status, or -1 when a signal ended the program.
    */
   readonly status: number;
 
@@ -30,11 +36,6 @@ export type EndedProgram = {
    */
   readonly stderr: string;
 };
-
-/**
- The most bytes of one stream a run keeps, which is far above what any command here prints.
- */
-const MOST_BYTES_OF_A_STREAM = 4 * 1024 * 1024;
 
 /**
  Milliseconds in one second.
@@ -74,39 +75,62 @@ export async function runWithOnlyTheseVariables({
   readonly env: Readonly<Record<string, string>>;
   readonly seconds: number;
 },): Promise<EndedProgram> {
-  /* oxlint-disable promise/avoid-new -- execFile answers through a callback, the one bridge PP1 allows, and its error argument
-     is the status of a program that ended with a failure, which is an answer here and not a rejection. */
-  return await new Promise<EndedProgram>(function runIt(resolve,) {
-    execFile(
-      file,
-      [...args,],
-      {
-        cwd,
-        env,
-        timeout: seconds * MILLISECONDS_PER_SECOND,
-        killSignal: 'SIGKILL',
-        maxBuffer: MOST_BYTES_OF_A_STREAM,
-      },
-      function answer(
-        error,
-        stdout,
-        stderr,
-      ) {
-        /**
-         The status the program ended with, which a signal or a start that failed has none of.
-         */
-        const status = error === null
-          ? 0
-          : (((typeof error.code) === 'number') ? error.code : -1);
-        resolve({
-          status,
-          stdout: String(stdout,),
-          stderr: String(stderr,),
-        },);
+  /**
+   The program as it runs, with nothing on its input.
+   */
+  const child = spawn(
+    file,
+    [...args,],
+    {
+      cwd,
+      env,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+      timeout: seconds * MILLISECONDS_PER_SECOND,
+      killSignal: 'SIGKILL',
+    },
+  );
+  /**
+   What standard output held, piece by piece.
+   */
+  const stdout: string[] = [];
+  /**
+   What standard error held, piece by piece.
+   */
+  const stderr: string[] = [];
+  child.stdout
+    .setEncoding('utf8',);
+  child.stderr
+    .setEncoding('utf8',);
+  child.stdout
+    .on(
+      'data',
+      function keepOutput(piece: string,) {
+        stdout.push(piece,);
       },
     );
-  },);
-  /* oxlint-enable promise/avoid-new */
+  child.stderr
+    .on(
+      'data',
+      function keepError(piece: string,) {
+        stderr.push(piece,);
+      },
+    );
+  /**
+   The status the program ended with, which a signal has none of.
+   */
+  const [status,] = (await once(
+    child,
+    'close',
+  )) as [number | null,];
+  return {
+    status: status ?? NO_STATUS,
+    stdout: stdout.join('',),
+    stderr: stderr.join('',),
+  };
 }
 
 /**

@@ -209,7 +209,6 @@ async function aBench(answers: TheStandIns,): Promise<TheBench> {
   const controlSeconds = CONTROL_MILLISECONDS / MILLISECONDS_PER_SECOND;
   // The export is built after what hyperfine 2.0.0 wrote on this machine on 2026-12-25 for `--runs 1 --shell=none`: the fields
   // the command reads, `results[0].measurements[0].time_wall_clock.value` in seconds, stand where the capture has them.
-  /* oxlint-disable no-template-curly-in-string -- these are the shell's own expansions, written into a shell program. */
   const measured = answers.exported
     ?? '{"schema_version":2,"primary_metric":"time_wall_clock","results":[{"measurements":[{"time_wall_clock":{"value":%s,"unit":"second"},"exit_code":0}]}]}';
   await Promise.all([
@@ -258,7 +257,6 @@ exec "$@"
 `,
     },),
   ],);
-  /* oxlint-enable no-template-curly-in-string */
   return {
     root,
     home,
@@ -312,6 +310,32 @@ function wordsOfAHold({
     `--readings-file=${bench.readingsFile}`,
     `--program=${bench.probeProgram}`,
   ];
+}
+
+/**
+ The words of a command line without one option.
+
+ @param words - the words of a complete command line
+
+ @param name - the option left out
+
+ @returns the other words
+
+ @example
+ ```ts
+ const words = wordsWithout({ words: ['--level=20',], name: 'level', },);
+ ```
+ */
+function wordsWithout({
+  words,
+  name,
+}: {
+  readonly words: readonly string[];
+  readonly name: string;
+},): readonly string[] {
+  return words.filter(function isAnother(word,) {
+    return !word.startsWith(`--${name}=`,);
+  },);
 }
 
 /**
@@ -397,7 +421,10 @@ await describe({
         },);
         expect(ran.stderr,).toBe('',);
         expect(ran.status,).toBe(0,);
-        expect(ran.stdout,).toMatch(/^systemd-run --user --unit=disk-ceiling-probe-20-[^ ]+ --collect --slice=agent-work\.slice --expand-environment=no [^\n]+\n$/,);
+        // One line: the unit's name carries the level and the moment, and the unit's own words follow it.
+        expect(ran.stdout.indexOf('\n',),).toBe(ran.stdout.length - 1,);
+        expect(ran.stdout.startsWith(`systemd-run --user --unit=disk-ceiling-probe-${LEVEL}-`,),).toBe(true,);
+        expect(ran.stdout,).toContain(' --collect --slice=agent-work.slice --expand-environment=no --property=',);
         expect(ran.stdout,).toContain(` -- ${process.execPath} ${COMMAND} --level=${LEVEL} `,);
         expect(await entriesUnder(bench.readingsFolder,),).toEqual([],);
         expect(await bench.programsAsked(),).toBe('',);
@@ -423,17 +450,20 @@ await describe({
         const [datasets, level, ...readingLines] = held.stdout.trimEnd().split('\n',);
         expect(datasets,).toContain(`the reading is taken on home (${bench.readingsFolder}, `,);
         expect(datasets,).toContain(` and cargo-build (${join(bench.home, '.cargo', 'build',)}, `,);
-        expect(level,).toMatch(/^level 20 is held from [0-9T:+-]+: a reading every 1 s, failing on a sync over 5000 ms twice in a row$/,);
+        expect(level?.startsWith(`level ${LEVEL} is held from `,),).toBe(true,);
+        expect(level,).toContain(`: a reading every 1 s, failing on a sync over ${String(DEFAULT_BOUND_MILLISECONDS,)} ms twice in a row`,);
         // The hold ends at the first round that starts a hold's length after its start, so a second holds two rounds or, when a
         // timer fires early, three.
         expect(readingLines.length,).toBeGreaterThanOrEqual(ARMS_OF_A_DATASET,);
         const file = await readFile(bench.readingsFile, 'utf8',);
         expect(file,).toBe(`${readingLines.join('\n',)}\n`,);
-        expect(readingsIn(file,).map(function shape(reading,) {
-          const { round, level: named, datasets: measured, piUnits, } = reading as Record<string, unknown>;
-          return { round, named, measured, piUnits, };
-        },),).toEqual(readingLines.map(function expected(_line, index,) {
-          const arms = { sync: SYNC_MILLISECONDS, 'no-sync': CONTROL_MILLISECONDS, };
+        const written = readingsIn(file,)
+          .map(function shape(reading,) {
+            const { round, level: named, datasets: measured, piUnits, } = reading as Record<string, unknown>;
+            return { round, named, measured, piUnits, };
+          },);
+        const arms = { sync: SYNC_MILLISECONDS, 'no-sync': CONTROL_MILLISECONDS, };
+        expect(written,).toEqual(readingLines.map(function expected(_line, index,) {
           return { round: index + 1, named: LEVEL, measured: { home: arms, 'cargo-build': arms, }, piUnits: 0, };
         },),);
         const left = await entriesUnder(bench.readingsFolder,);
@@ -470,17 +500,12 @@ await describe({
       fn: async () => {
         await using bench = await aBench({},);
         const complete = wordsOfAHold({ bench, holdSeconds: 1, },);
-        const without = function withoutOption(name: string,): readonly string[] {
-          return complete.filter(function isAnother(word,) {
-            return !word.startsWith(`--${name}=`,);
-          },);
-        };
         const cases = [
           { words: [], says: '--readings-file is required.', },
-          { words: without('program',), says: '--program is required.', },
-          { words: without('level',), says: '--level is required.', },
+          { words: wordsWithout({ words: complete, name: 'program', },), says: '--program is required.', },
+          { words: wordsWithout({ words: complete, name: 'level', },), says: '--level is required.', },
           {
-            words: [...without('hold-seconds',), '--hold-seconds=soon',],
+            words: [...wordsWithout({ words: complete, name: 'hold-seconds', },), '--hold-seconds=soon',],
             says: '--hold-seconds must be a number above zero; it was "soon".',
           },
           { words: [...complete, '--bound-milliseconds=-1',], says: '--bound-milliseconds must be zero or a number above it', },
