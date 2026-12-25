@@ -2,8 +2,7 @@
 //! Reading one named program out of a Debian package (`.deb`):
 //! the outer `ar` archive and its one `data.tar` member,
 //! compressed as gzip,
-//! xz,
-//! zstd or not at all.
+//! xz or not at all (a zstd member is refused by name).
 //! Why:
 //! A Debian package is an `ar` archive whose `data.tar` is a tar of the files to install.
 //! The project decided nothing is installed into the system,
@@ -46,7 +45,7 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Imports the process types used to start `xz` or `zstd` for a compressed data archive.
+/// Imports the process types used to start `xz` for a compressed data archive.
 use std::process::{
     Child,
     ChildStderr,
@@ -314,9 +313,15 @@ fn the_data_member(deb: &Path) -> Result<ArMember, ToolchainError> {
             shown_in_a_sentence(deb)
         )));
     };
+    if member.name == "data.tar.zst" {
+        return Err(ToolchainError::failure(format!(
+            "{} holds data.tar.zst, which this tool refuses by name: zstd is not unpacked",
+            shown_in_a_sentence(deb)
+        )));
+    }
     let supported: bool = matches!(
         member.name.as_str(),
-        "data.tar" | "data.tar.gz" | "data.tar.xz" | "data.tar.zst"
+        "data.tar" | "data.tar.gz" | "data.tar.xz"
     );
     if !supported {
         return Err(ToolchainError::failure(format!(
@@ -330,11 +335,11 @@ fn the_data_member(deb: &Path) -> Result<ArMember, ToolchainError> {
 
 /// What:
 /// The decompressed bytes of a package's `data.tar`,
-/// either a decoder reading the package file directly or the standard output of `xz` or `zstd`.
+/// either a decoder reading the package file directly or the standard output of `xz`.
 /// Why:
 /// The tar reader needs one stream of bytes;
 /// the gzip decoder comes from `flate2`,
-/// while xz and zstd are started as processes because no decoder crate for them is approved.
+/// while xz is started as a process because no decoder crate for it is approved.
 enum DataStream {
     /// A gzip stream decoded by `flate2`,
     /// bounded to the member's declared size.
@@ -342,7 +347,7 @@ enum DataStream {
     /// An uncompressed `data.tar`,
     /// bounded to the member's declared size.
     Plain(io::Take<File>),
-    /// The standard output of `xz` or `zstd` reading a temporary copy of the member.
+    /// The standard output of `xz` reading a temporary copy of the member.
     Command {
         /// The started decompressor process.
         child: Child,
@@ -480,7 +485,7 @@ fn copy_member(
 /// Opens the compressed bytes of a package's data archive as a readable stream.
 /// Why:
 /// gzip decodes in process through `flate2`,
-/// and xz and zstd run as system programs whose standard output is the tar stream.
+/// and xz runs as a system program whose standard output is the tar stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -513,11 +518,7 @@ fn open_data_stream(
         let bounded: io::Take<File> = file.take(member.size);
         return Ok(DataStream::Gz(GzDecoder::new(bounded)));
     }
-    let program: &'static str = if member.name == "data.tar.xz" {
-        "xz"
-    } else {
-        "zstd"
-    };
+    let program: &'static str = "xz";
     let temporary: PathBuf = into.join(".deb-data-member");
     copy_member(deb, member, &temporary)?;
     let started = Command::new(program)

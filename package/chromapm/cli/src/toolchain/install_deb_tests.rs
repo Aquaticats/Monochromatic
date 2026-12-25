@@ -8,7 +8,7 @@
 use std::fs;
 /// Imports `Write` from `std::io` for the gzip encoder.
 use std::io::Write;
-/// Imports `Command` from `std::process` to make an xz or zstd data.tar through the same system programs the reader uses.
+/// Imports `Command` from `std::process` to make an xz data.tar through the same system program the reader uses.
 use std::process::Command;
 /// Imports `Path` and `PathBuf` from `std::path`.
 use std::path::PathBuf;
@@ -257,37 +257,32 @@ fn a_package(
 
 
 /// What:
-/// A package whose data archive is compressed by the system `xz` or `zstd` program.
+/// A package whose data archive is compressed by the system `xz` program.
 /// Why:
-/// The xz and zstd streams are decompressed by those programs,
-/// so their fixtures are made by the same programs.
+/// The xz stream is decompressed by that program,
+/// so its fixture is made by the same program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function a_program_compressed_package(suffix: string, compressor: string, content: Uint8Array): Uint8Array
+/// function an_xz_package(content: Uint8Array): Uint8Array
 /// ```
-fn a_program_compressed_package(
-    suffix: &str,
-    compressor: &str,
-    content: &[u8],
-) -> Vec<u8> {
+fn an_xz_package(content: &[u8]) -> Vec<u8> {
     let tar: Vec<u8> = tar_of(&[a_file(DEB_PROGRAM, 0o755, content)]);
     let directory = crate::test_scratch::scratch();
     let input: PathBuf = directory.path().join("data.tar");
     fs::write(&input, &tar).expect("write the fixture tar");
-    let output = Command::new(compressor)
+    let output = Command::new("xz")
         .arg("--compress")
         .arg("--stdout")
         .arg(&input)
         .output()
-        .expect("run the fixture compressor");
+        .expect("run xz");
     assert!(
         output.status.success(),
-        "{compressor} failed: {}",
+        "xz failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let name: String = format!("data.tar.{suffix}");
-    return ar_archive(&[(name.as_str(), output.stdout.as_slice())]);
+    return ar_archive(&[("data.tar.xz", output.stdout.as_slice())]);
 }
 
 /// What:
@@ -564,7 +559,7 @@ fn an_xz_data_tar_is_read() {
     let content: &[u8] = b"#!/bin/sh
 echo xz
 ";
-    let package: Vec<u8> = a_program_compressed_package("xz", "xz", content);
+    let package: Vec<u8> = an_xz_package(content);
     let (directory, result) = unpack_fixture(&package);
     result.expect("the xz package unpacks");
     let program: PathBuf = directory.path().join("into").join(DEB_BIN);
@@ -572,13 +567,10 @@ echo xz
 }
 
 #[test]
-fn a_zstd_data_tar_is_read() {
-    let content: &[u8] = b"#!/bin/sh
-echo zstd
-";
-    let package: Vec<u8> = a_program_compressed_package("zst", "zstd", content);
+fn a_zstd_data_tar_is_refused_by_name() {
+    let package: Vec<u8> = ar_archive(&[("data.tar.zst", b"not unpacked")]);
     let (directory, result) = unpack_fixture(&package);
-    result.expect("the zstd package unpacks");
-    let program: PathBuf = directory.path().join("into").join(DEB_BIN);
-    assert_eq!(fs::read(program).expect("read the program"), content);
+    let error: ToolchainError = result.expect_err("the zstd package is refused");
+    assert!(refusal_text(&error).contains("data.tar.zst"), "{}", refusal_text(&error));
+    assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }

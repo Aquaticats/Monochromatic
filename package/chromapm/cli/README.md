@@ -436,8 +436,9 @@ or a Java major line such as `21`).
   and `bins` must name that file's last segment.
   The installer downloads the locked package,
   checks its SHA-256,
-  reads the package's `ar` headers and its one `data.tar` (gzip,
-  xz or zstd) itself,
+  reads the package's `ar` headers and its one `data.tar` (gzip
+  or xz;
+  a zstd member is refused by name) itself,
   and writes only that program into the tool's version directory.
   Nothing is installed into the system,
   no `dpkg` is run and no package script is run.
