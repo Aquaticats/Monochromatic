@@ -92,12 +92,10 @@ use sound_output_recovery::LentRing;
 /// ```
 use crate::audio_meter::AudioMeter;
 
-/// The rest of a paused stream,
-/// the sample size and how much one call fills.
+/// The sample size and how much one call fills.
 use super::{
     F32_BYTES,
     fill_frames_for,
-    paused_rest,
 };
 
 /// What:
@@ -211,9 +209,6 @@ pub(super) struct ProcessData {
     /// draining: { value: boolean };
     /// ```
     pub(super) draining: Arc<AtomicBool>,
-    /// The callback's count of silent frames,
-    /// which lets a paused stream rest.
-    pub(super) silence: paused_rest::Silence,
 }
 
 /// What:
@@ -403,11 +398,6 @@ pub(super) fn process_stream_buffer(
                     // const playing = Atomics.load(playingFlag, 0) !== 0;
                     // ```
                     let playing = pd.playing.load(Ordering::Relaxed);
-
-                // Enough silence since the pause: wake the engine thread, which sets the stream inactive.
-                if pd.silence.note(playing, fill_frames as u64) {
-                    pd.worker.unpark();
-                }
 
                     // What:     `let got = if playing { pd.consumer.pop_slice(&mut pd.scratch[..want]) } else { 0 };`.
                     //           When playing, pop up to `want` samples from the

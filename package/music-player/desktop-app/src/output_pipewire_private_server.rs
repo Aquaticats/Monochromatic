@@ -13,12 +13,10 @@
 //! `pipewire-pulse`,
 //! `pw-cli`,
 //! `pw-dump`,
-//! `pw-record` and `pactl`.
+//! `pw-link` and `pactl`.
 //! The sockets live under `TMPDIR`,
 //! whose path has to be short enough for a socket's name.
 
-/// Reads of the recording's bytes.
-use std::io::Read;
 /// Numbers the folders.
 use std::sync::atomic::{
     AtomicUsize,
@@ -35,11 +33,6 @@ use std::process::{
     Command,
     Stdio,
 };
-/// What the recorder's reading thread and the test share.
-use std::sync::{
-    Arc,
-    Mutex,
-};
 /// Waits and timestamps.
 use std::time::{
     Duration,
@@ -53,8 +46,8 @@ use serde_json::Value;
 const INSIDE: &str = "MUSIC_PLAYER_PRIVATE_SOUND_SERVER";
 /// The name of the null sink.
 pub(super) const SINK: &str = "testsink";
-/// The longest a server,
-/// a node or a sample is waited for.
+/// The longest a server
+/// or a node is waited for.
 pub(super) const PATIENCE: Duration = Duration::from_secs(10);
 
 /// The environment of everything that talks to the private server.
@@ -171,7 +164,8 @@ pub(super) fn in_a_private_server(module: &str, name: &str, body: impl FnOnce())
         body();
         return;
     }
-    // One folder per test, also when several tests run one after another in one process.
+    /// One folder per test,
+    /// also when several tests run one after another in one process.
     static NUMBER: AtomicUsize = AtomicUsize::new(0);
     let number = NUMBER.fetch_add(1, Ordering::Relaxed);
     let root = std::env::temp_dir().join(format!("mp-sound-{}-{number}", std::process::id()));
@@ -191,89 +185,4 @@ pub(super) fn in_a_private_server(module: &str, name: &str, body: impl FnOnce())
     eprintln!("{printed}{}", String::from_utf8_lossy(&answer.stderr));
     assert!(answer.status.success(), "the test against the private server failed");
     assert!(printed.contains("1 passed"), "the second run ran no test");
-}
-
-/// What the sink was given,
-/// recorded from its monitor,
-/// with the time each piece arrived.
-pub(super) struct Recorder {
-    /// The `pw-record` program.
-    child: Child,
-    /// The pieces:
-    /// when each arrived and its left channel samples.
-    pieces: Arc<Mutex<Vec<(Instant, Vec<f32>)>>>,
-}
-
-/// Recording and reading what was recorded.
-impl Recorder {
-    /// Starts recording and waits for the first piece.
-    pub(super) fn start() -> Recorder {
-        let mut child = Command::new("pw-record")
-            .args([
-                "--target", SINK,
-                "--properties", "{ stream.capture.sink=true node.name=recorder }",
-                "--raw", "--format", "f32", "--rate", "48000", "--channels", "2", "--latency", "128", "-",
-            ])
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("pw-record starts");
-        let mut from_it = child.stdout.take().expect("its output is piped");
-        let pieces: Arc<Mutex<Vec<(Instant, Vec<f32>)>>> = Arc::default();
-        let kept = Arc::clone(&pieces);
-        std::thread::spawn(move || {
-            let mut bytes = vec![0_u8; 65536];
-            let mut rest: Vec<u8> = Vec::new();
-            while let Ok(read) = from_it.read(&mut bytes) {
-                if read == 0 {
-                    break;
-                }
-                let at = Instant::now();
-                rest.extend_from_slice(&bytes[..read]);
-                let whole = rest.len() - rest.len() % 8;
-                let left: Vec<f32> = rest[..whole]
-                    .chunks_exact(8)
-                    .map(|frame| return f32::from_le_bytes([frame[0], frame[1], frame[2], frame[3]]))
-                    .collect();
-                rest.drain(..whole);
-                kept.lock().expect("the pieces").push((at, left));
-            }
-        });
-        let recorder = Recorder { child, pieces };
-        wait_until("the recording", || return !recorder.pieces.lock().expect("the pieces").is_empty());
-        return recorder;
-    }
-
-    /// Every sample that is not silence,
-    /// in the order the sink got them.
-    pub(super) fn sound(&self) -> Vec<f32> {
-        return self
-            .pieces
-            .lock()
-            .expect("the pieces")
-            .iter()
-            .flat_map(|(_, samples)| return samples.iter().copied())
-            .filter(|sample| return *sample != 0.0)
-            .collect();
-    }
-
-    /// When the first sample that is not silence arrived among the pieces after `since`.
-    pub(super) fn first_sound_after(&self, since: Instant) -> Option<Instant> {
-        return self
-            .pieces
-            .lock()
-            .expect("the pieces")
-            .iter()
-            .find(|(at, samples)| return *at > since && samples.iter().any(|sample| return *sample != 0.0))
-            .map(|(at, _)| return *at);
-    }
-}
-
-/// Stops the recording with the test.
-impl Drop for Recorder {
-    /// Ends the programs and waits for them,
-    /// so none outlives the test.
-    fn drop(&mut self) {
-        drop(self.child.kill());
-        drop(self.child.wait());
-    }
 }
