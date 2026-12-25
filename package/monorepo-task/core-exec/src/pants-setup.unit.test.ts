@@ -944,6 +944,15 @@ await describe({
             },
           },);
         },),
+        it({
+          name: 'keeps a native-binaries value with a line break inside its own error line',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const run = await runInstall({ fixture, word: 'install', env: { NATIVE_BINARIES: 'x\n::warning::from the input', }, },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toBe('::error::pants-setup: native-binaries is all or runner, not x%0A::warning::from the input\n',);
+          },
+        },),
         ...(['install', 'install-filtered',] as const).map(function failing(word,) {
           return it({
             name: `ends with pnpm's status when ${word} fails`,

@@ -383,7 +383,13 @@
             "args": [
               "run",
               "--rm",
+              "--init",
               "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
               "fixture-test-image-id",
               "git",
               "--version"
@@ -834,7 +840,15 @@
             "args": [
               "run",
               "--rm",
+              "--init",
               "--network=none",
+              "--security-opt",
+              "seccomp=<EVIDENCE>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
               "fixture-test-image-id",
               "git",
               "--version"
@@ -1566,7 +1580,13 @@
             "args": [
               "run",
               "--rm",
+              "--init",
               "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
               "fixture-test-image-id",
               "git",
               "--version"
@@ -1955,7 +1975,13 @@
             "args": [
               "run",
               "--rm",
+              "--init",
               "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
               "fixture-test-image-id",
               "git",
               "--version"
@@ -2432,7 +2458,13 @@
             "args": [
               "run",
               "--rm",
+              "--init",
               "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
               "fixture-test-image-id",
               "git",
               "--version"

@@ -13,6 +13,7 @@ import {
 import { join, } from 'node:path';
 
 import {
+  annotationDataOf,
   failWith,
   requiredEnvironment,
   runProgram,
@@ -306,7 +307,7 @@ function nativeFlags(): readonly string[] {
   const runner = requiredEnvironment('RUNNER_PLATFORM',);
   if ((choice !== 'all') && (choice !== 'runner'))
     failWith({
-      message: `::error::pants-setup: native-binaries is all or runner, not ${choice}`,
+      message: `::error::pants-setup: native-binaries is all or runner, not ${annotationDataOf({ text: choice, },)}`,
       status: 1,
     },);
   /**
