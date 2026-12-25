@@ -407,7 +407,7 @@ The dependency group's own last step,
 hard like the tail before it,
 runs the repository's own lockfile command twice and lands the night only when the second passes:
 
-- `mise exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=<the plan's instant plus one second>`
+- `mise exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=<the start of this step>`
   writes both namespaces the offline read uses.
   `optimisticRepeatInstall=false` takes it past the repeat-install shortcut,
   which returns before the verifier runs
@@ -416,7 +416,7 @@ runs the repository's own lockfile command twice and lands the night only when t
   since no record written before it holds one,
   so the gate fetches instead of answering from a verdict the tail's two installs recorded
   (`pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier.rs:438-497`).
-- `mise exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=<the plan's instant> --reporter=ndjson`
+- `mise exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --reporter=ndjson --config.referenceTime=<one second before it>`
   is the proof:
   the command a merge owner runs in a tree whose lock is current and which has no `node_modules`.
   Its instant is one second before the writer's,
@@ -453,15 +453,16 @@ Its cost and its limits:
 - the proof's verdict is trusted by a merge owner's later run,
   so their regeneration answers from it,
   which is the pass they want;
-- the two mirror commands evaluate pnpm's release age as of the instant the plan was built,
-  `planInstant` in `package/monorepo-task/core-exec/src/daily-update-plan.ts`,
-  which on the night of 2026-12-07 was 65 minutes 57 seconds before the writer ran,
-  so a version that became old enough inside the run and that the night locked would be refused as too young,
-  by the writer or by the proof,
-  and that night would land nothing from the dependency group and name the entry
-  (reasoned from the policy `minimumReleaseAge` in `pnpm-workspace.yaml`;
-  no night has met it,
-  and a night that does loses only that night's landing of the group).
+- the two mirror commands evaluate pnpm's release age as of the start of their own step
+  (`atStepStart` in `package/monorepo-task/core-exec/src/daily-update-plan-shapes.ts`),
+  which is after every command that resolves a version.
+  Until 2026-12-25 it was the instant the plan was built,
+  and the night of that day lost its dependency group to it:
+  the plan was built at 06:36:50Z,
+  the update resolved at about 07:05Z and took `fast-xml-builder@1.3.4`,
+  published at 2026-12-24T06:51:17Z and so a day old by then,
+  and the writer refused it as of 06:36:51Z with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`
+  ([issue 7308](https://github.com/Aquaticats/Monochromatic/issues/7308)).
 
 ## Verification
 

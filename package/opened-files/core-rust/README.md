@@ -1,8 +1,8 @@
 # monochromatic-opened-files
 
-Hands the files named by a second start of a desktop program to the program that already runs,
+Sends every later start of a desktop program to the program that already runs,
 over the session bus on Linux,
-and carries later opens into the running program.
+and carries later opens and requests to come forward into the running program.
 On macOS it adds the delegate method that receives Finder's open URLs in the running program.
 On a system without that bus or AppKit the crate compiles and answers that there is no bus.
 
@@ -16,23 +16,26 @@ use monochromatic_opened_files::{Started, hand_over_or_serve};
 let started = hand_over_or_serve(
     "dev.monochromatic.musicplayer",
     &[PathBuf::from("/home/x/Music/a.flac")],
+    false,
     Duration::from_secs(3),
 );
 match started {
     Started::HandedOver => {
-        // The running program took the files; this start ends without opening a window.
+        // The running program took the files or the request to come forward;
+        // this start ends without opening a window.
     }
     Started::Holding(holder) => {
         // This start took the name and goes on as the program.
         holder.deliver_to(|opened| {
             let _paths = opened.paths;
             let _token = opened.activation_token;
+            let _play_at_once = opened.start_playing;
         });
         // As the first step of quitting:
         holder.release_name();
     }
     Started::Alone => {
-        // No bus, no running owner, no files to send, or the owner refused or did not answer.
+        // No bus, or the owner refused or did not answer in time.
         // This start goes on as its own program and serves nobody.
     }
 }
@@ -53,13 +56,16 @@ The talk is the freedesktop `org.freedesktop.Application` interface on the sessi
   and asks for the name without queueing.
 - The start that gets the name is the holder.
   It returns `Started::Holding` and goes on as the program.
-- A start that finds the name taken and named files sends `Open` with the files as `file:` addresses,
+- A start that finds the name taken and named files or a folder sends `Open` with the files as `file:` addresses,
   in the order named,
   and returns `Started::HandedOver`.
   It does not become a program.
-- A start that finds the name taken and named no files returns `Started::Alone`
-  and goes on as its own program.
-- A start whose `Open` is refused,
+- A start that finds the name taken and named no files sends `Activate` with its platform data,
+  and returns `Started::HandedOver`.
+  It does not become a program;
+  the running program receives an `Opened` with an empty `paths` list and brings its window forward with the token,
+  or asks for attention when there is none.
+- A start whose `Open` or `Activate` is refused,
   or is not answered within the bound,
   returns `Started::Alone` and goes on as its own program.
 - A start that finds no session bus returns `Started::Alone` at once.
@@ -76,7 +82,7 @@ so it answers also while the program's thread does other work.
 
 ## What the program receives
 
-`Opened` has two fields:
+`Opened` has three fields:
 
 - `paths`:
   the paths the `file:` addresses named,
@@ -85,11 +91,17 @@ so it answers also while the program's thread does other work.
   Both `file:///…` and `file:/…` are accepted,
   as are literal spaces and quotes in an address.
   An address of another scheme is logged and left out.
+  An `Activate` call gives an empty list.
 - `activation_token`:
   the value of `activation-token` in the call's `platform_data`,
   or of `desktop-startup-id` when that key is absent.
   The start fills these from `XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID` in its environment.
   The crate hands the token over and does nothing with it.
+- `start_playing`:
+  whether the start named `--start-playing`.
+  The start sends it as the boolean `start-playing` key of `platform_data`,
+  and the running program receives it on an `Open` call;
+  an `Activate` call always carries false.
 
 ## Time bound
 

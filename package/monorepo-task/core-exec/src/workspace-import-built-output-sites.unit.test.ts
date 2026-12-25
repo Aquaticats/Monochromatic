@@ -11,8 +11,8 @@
  `package/toml-edit/core.fuzz`, are the documented exception: their headers say
  they deliberately exercise the subject's built artifact. So do the adapters of
  `package/toml-edit/core.conformance`, through which an outside runner tests what
- the package ships. The `kv-store/memoize`
- sync and async suites also import the built `kv-store-core` entry on purpose,
+ the package ships. The suites of `kv-store/memoize` also import the built
+ `kv-store-core` entry on purpose,
  so the test store returns the exact `ABSENT` symbol the built memoize artifact
  compares against; a `/ts` store carries a different symbol. Lint fixture packages
  and files under a `fixture` folder are incomplete samples and are left out.
@@ -61,6 +61,7 @@ const builtArtifactSidecarDirectories = new Set([
  Test files whose sibling built-output import is required for one runtime symbol.
  */
 const builtArtifactSiblingTestFiles = new Set([
+  'package/kv-store/memoize/src/cache-eviction-time-grows-with-its-entries.unit.test.ts',
   'package/kv-store/memoize/src/memoize-async.unit.test.ts',
   'package/kv-store/memoize/src/memoize.unit.test.ts',
 ],);

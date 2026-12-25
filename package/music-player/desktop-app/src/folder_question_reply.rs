@@ -83,8 +83,10 @@ impl Reply {
         }
     }
 
-    /// Whether the folder was closed meanwhile.
+    /// Whether the folder was closed meanwhile or the player is quitting:
+    /// either cuts a walk short,
+    /// and the cache must not take what it found for the whole folder.
     pub(super) fn is_abandoned(&self) -> bool {
-        return self.abandoned.load(Ordering::Acquire);
+        return self.abandoned.load(Ordering::Acquire) || crate::sweep_gate::SweepGate::shared().is_quitting();
     }
 }

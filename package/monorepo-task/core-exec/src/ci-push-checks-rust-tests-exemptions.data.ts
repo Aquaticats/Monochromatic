@@ -11,13 +11,8 @@
 import type { CrateTestExemption, } from './ci-push-checks-rust-tests-targets.ts';
 
 /**
- Why some of the Windows firewall's crates are not tested on Linux. The other crates of the firewall are: they hold tests
- or expectations compiled only for systems other than Windows, which no run on Windows can reach.
- */
-const WINDOWS_FIREWALL_REASON = 'every test of it also runs on Windows, in the Windows firewall tests check';
-
-/**
- The left-out tasks.
+ The left-out tasks. Of the Windows firewall's crates only one is here: the others hold tests or expectations compiled
+ only for systems other than Windows, their speed tests among them, which no run on Windows can reach.
  */
 export const CRATE_TEST_EXEMPTIONS: readonly CrateTestExemption[] = [
   {
@@ -25,14 +20,8 @@ export const CRATE_TEST_EXEMPTIONS: readonly CrateTestExemption[] = [
     reason: 'its test.push-check task runs the same suite',
     coveredBy: 'cargo-shadow-suite',
   },
-  ...[
-    'rule-core-rust',
-    'service-messages-rust',
-    'windows-access-rust',
-  ].map(function windowsFirewallCrate(name: string,): CrateTestExemption {
-    return {
-      task: `//package/windows-firewall/${name}:test`,
-      reason: WINDOWS_FIREWALL_REASON,
-    };
-  },),
+  {
+    task: '//package/windows-firewall/windows-access-rust:test',
+    reason: 'every test of it also runs on Windows, in the Windows firewall tests check',
+  },
 ];

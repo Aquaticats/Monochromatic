@@ -125,7 +125,7 @@ impl Controller {
             return;
         }
         // `let ... else` leaves when there is no next track.
-        let Some(index) = self.queue.peek_next_natural() else {
+        let Some(index) = self.queue.peek_worth_reading_ahead() else {
             return;
         };
         // `.get(index)` answers `None` past the end.
@@ -322,7 +322,7 @@ impl Controller {
         let Some(previous_spec) = self.spec else {
             return false;
         };
-        let Some(index) = self.queue.peek_next_natural() else {
+        let Some(index) = self.queue.peek_next(true) else {
             return false;
         };
         let Some(path) = self.queue.tracks().get(index).cloned() else {

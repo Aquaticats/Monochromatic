@@ -499,14 +499,19 @@ await describe({
               'package/linter/monochromatic-lint',
               'package/fy/cli-rust',
               'package/cargo-shadow/cli',
-              'package/windows-firewall/rule-core-rust',
-              'package/windows-firewall/service-messages-rust',
               'package/windows-firewall/windows-access-rust',
             ]) {
               expect(TESTABLE.leftOut,).toContain(folder,);
               expect(TESTABLE.tested
                 .has(folder,),).toBe(false,);
             }
+            // Their speed tests are compiled only for systems other than Windows, so no other check reaches them.
+            for (const folder of [
+              'package/windows-firewall/rule-core-rust',
+              'package/windows-firewall/service-messages-rust',
+            ])
+              expect(TESTABLE.tested
+                .has(folder,),).toBe(true,);
           },
         },),
         it({

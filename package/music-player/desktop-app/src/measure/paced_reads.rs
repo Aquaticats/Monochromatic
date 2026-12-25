@@ -114,15 +114,45 @@ struct PacedFile<File> {
 /// Every read waits first and is counted after.
 impl<File: Read> Read for PacedFile<File> {
     /// Waits,
-    /// reads one piece and counts it.
+    /// reads one piece and counts it,
+    /// and refuses once a quit was asked for.
     fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        // What: return the same refusal a quit gives every measuring read.
+        // Why: no piece of the file may start after the quit was asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (SweepGate.shared().isQuitting()) throw new Error("the player is quitting");
+        // ```
+        if crate::sweep_gate::SweepGate::shared().is_quitting() {
+            return Err(std::io::Error::other("the player is quitting"));
+        }
         match &self.pace {
             Pace::StepAside(turns) => {
                 turns.heard.wait_until_lowered();
+                // What: check the quit after the wait a quit can end.
+                // Why: the header read must not start after the quit was asked for.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (SweepGate.shared().isQuitting()) throw new Error("the player is quitting");
+                // ```
+                if crate::sweep_gate::SweepGate::shared().is_quitting() {
+                    return Err(std::io::Error::other("the player is quitting"));
+                }
                 return self.file.read(buffer);
             }
             Pace::Reader(turn) => {
-                turn.wait_to_read();
+                // What: `wait_to_read` answers false once a quit was asked for.
+                // Why: a false answer returns the read error before the file's next piece starts.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!turn.waitToRead()) throw new Error("the player is quitting");
+                // ```
+                if !turn.wait_to_read() {
+                    return Err(std::io::Error::other("the player is quitting"));
+                }
                 // What:     `?` returns the error early.
                 // Why:      A failed read counts no bytes.
                 let read: usize = self.file.read(buffer)?;

@@ -16,16 +16,12 @@
 //! [`install_macos_open_handler`] logs one line and returns `None` instead of panicking,
 //! so the player still starts.
 
-/// Imports the raw C string and the byte view of an operating-system string.
+/// Imports the raw C string type.
 /// What:
-///     `CStr` reads a NUL-terminated C string of bytes;
-///     `OsStrExt` gives those bytes to `OsStr::from_bytes`.
+///     `CStr` reads a NUL-terminated C string of bytes.
 /// Why:
 ///     `NSURL::fileSystemRepresentation` gives a C string of path bytes,
-///     which may hold bytes that are not UTF-8;
-///     reading them as bytes keeps spaces,
-/// non-ASCII letters and non-UTF-8 names;
-///     class names,
+///     and class names,
 /// selectors and type encodings are C strings too.
 ///
 /// In TS you'd write (pseudocode):
@@ -33,6 +29,18 @@
 /// // Built in: Buffer.from(ptr).toString('latin1') preserves the raw bytes.
 /// ```
 use std::ffi::CStr;
+/// Imports the byte view of an operating-system string.
+/// What:
+///     `OsStrExt` gives an `OsStr`'s bytes to `OsStr::from_bytes`.
+/// Why:
+///     the C string may hold bytes that are not UTF-8;
+///     reading them as bytes keeps spaces,
+/// non-ASCII letters and non-UTF-8 names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Buffer.from(bytes) holds arbitrary byte sequences.
+/// ```
 use std::os::unix::ffi::OsStrExt as PathBytesExt;
 /// Imports the borrowed path type.
 /// What:
@@ -427,16 +435,17 @@ pub(crate) fn open_urls_received(urls: &NSArray<NSURL>) {
         }
     }
     // What:     `Opened { paths, activation_token: None }` builds the value the callback receives;
-    //           macOS sends no activation token with this method.
+    //           macOS sends no activation token with this method and no play-at-once request.
     // Why:      The program gets the received paths in the same shape as on Linux.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const opened = { paths, activationToken: undefined };
+    // const opened = { paths, activationToken: undefined, startPlaying: false };
     // ```
     let opened: Opened = Opened {
         paths,
         activation_token: None,
+        start_playing: false,
     };
     // What:     `tracing::debug!(paths = ?opened.paths, ...)` records the exact paths AppKit sent.
     // Why:      The trial and a bug report can see which names crossed the Objective-C boundary.
@@ -838,20 +847,22 @@ impl Holder {
 /// What:
 ///     `hand_over_or_serve` creates and returns this process's receiver as `Started::Holding`.
 ///     `_app_id`,
-///     `_paths` and `_bound` are the unused inputs of the shared signature.
+///     `_paths`,
+///     `_start_playing` and `_bound` are the unused inputs of the shared signature.
 /// Why:
 ///     On macOS each launch is a player of its own;
 ///     the player installs the delegate method later and receives Finder's files through this holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverOrServe(appId: string, paths: string[], bound: number): Started {
+/// function handOverOrServe(appId: string, paths: string[], startPlaying: boolean, bound: number): Started {
 ///   return { kind: 'holding', holder: new Holder(deliveryState()) };
 /// }
 /// ```
 pub(crate) fn hand_over_or_serve(
     _app_id: &str,
     _paths: &[PathBuf],
+    _start_playing: bool,
     _bound: Duration,
 ) -> Started {
     // What:     `Started::Holding(...)` wraps the holder that will receive Finder's opens.

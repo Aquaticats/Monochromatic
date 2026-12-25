@@ -2018,6 +2018,7 @@ jobs:
             chromapm.lock.json
             package/download-retry/core/
             package/monorepo-task/core-exec/src/
+            package/time-growth-with-input-size/core-rust/
             package/windows-firewall/
           sparse-checkout-cone-mode: false
       - name: Set up node

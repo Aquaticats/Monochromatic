@@ -61,6 +61,8 @@ export function gcloudFailureText({
     return (ended === '') ? said : `${ended} before it finished; it wrote: ${said}`;
   if (ended !== '')
     return `${ended} and wrote nothing`;
+  if (answer.apiUnanswered === true)
+    return 'the request got no answer';
   if (answer.status === undefined)
     return 'the command ended by a signal and wrote nothing';
   return `the command exited ${String(answer.status,)} and wrote nothing`;

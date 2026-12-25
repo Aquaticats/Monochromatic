@@ -17,12 +17,10 @@
  @module
  */
 
-import { writeFile, } from 'node:fs/promises';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
+import { writeKeptAnswerFile, } from '../kept-answer-file.ts';
 import {
   isFresh,
   keptMachineTypesDir,
@@ -220,17 +218,11 @@ export async function keptGcloudMachineTypes({
     }
   }
   try {
-    await writeCacheFileIntoPlace({
+    await writeKeptAnswerFile({
+      content: JSON.stringify({
+        zones: Object.fromEntries(keeping,),
+      },),
       destPath: path,
-      write: async function writeKept(temporaryPath: string,): Promise<void> {
-        await writeFile(
-          temporaryPath,
-          JSON.stringify({
-            zones: Object.fromEntries(keeping,),
-          },),
-          'utf8',
-        );
-      },
     },);
   }
   catch (error: unknown) {
