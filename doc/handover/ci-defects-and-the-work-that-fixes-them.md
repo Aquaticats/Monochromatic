@@ -74,7 +74,7 @@ With a writer:
   That run also brought libFuzzer's first crash,
   in the check and not in the scanner:
   its own reference did not know that `foo` and `./foo` are one path.
-  It does since 2026-12-25T16:06-05:00.
+  It does since 2026-12-25T16:05-05:00.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
