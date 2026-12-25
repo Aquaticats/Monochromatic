@@ -355,6 +355,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     '.github/workflows/site-publish.yml',
     'package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs',
+    // The guardrail's list of programs whose start is heavy work holds both names, and its built file holds the same list;
+    // neither runs a command.
+    'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
+    'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
     'package/container-limit/core/src/container-starts-in-source-text.ts',
@@ -376,6 +380,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     'package/mvm/cli/src/backend/run-commit/run-commit-work-needs.ts',
     'package/mvm/cli/src/backend/run-commit/toolchain-pins.ts',
+    // The report of a run compares providers by key; `podman` is the key of the local containers.
+    'package/mvm/cli/src/backend/run-report/run-report.ts',
+    'package/mvm/cli/src/backend/run-report/run-summary-lines.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
