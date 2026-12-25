@@ -286,7 +286,8 @@ export async function checkTask({
   /**
    Whether the task passed: a green exit, the work shown, and the switch between the two library sites on.
    */
-  const passed = (status === 0) && evidence.found && (switchedOff === '');
+  const passed = (status === 0) && evidence.found
+    && (switchedOff === '');
   /**
    The downloads a repository did not serve, which only a task that did not pass is judged by.
    */

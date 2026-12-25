@@ -319,7 +319,8 @@ export function linterKotlinReportOf({
   /**
    Whether the whole suite ran and passed, with the switch between the two library sites on.
    */
-  const passed = (status === 0) && (switchedOff === '') && (failed.length === 0)
+  const passed = (status === 0) && (switchedOff === '')
+    && (failed.length === 0)
     && (ran.length > 0)
     && (testFiles.length > 0)
     && (silent.length === 0);

@@ -96,10 +96,14 @@ function scriptLinesOf(lines: readonly string[],): readonly string[] {
  ```
  */
 export function switchedOffLineOf(lines: readonly string[],): string {
-  return scriptLinesOf(lines,)
+  /**
+   The first such line, when there is one.
+   */
+  const off = scriptLinesOf(lines,)
     .find(function saysItIsOff(line: string,): boolean {
       return line.startsWith(SWITCHED_OFF_LEAD,);
-    },) ?? '';
+    },);
+  return off ?? '';
 }
 
 /**
@@ -129,7 +133,7 @@ export function librarySiteNoticesOf({
    */
   const unserved = scriptLinesOf(lines,)
     .filter(function tellsOfARefusal(line: string,): boolean {
-      return !line.startsWith(SWITCHED_OFF_LEAD,) && !line.startsWith(NEITHER_HAS_LEAD,);
+      return (!line.startsWith(SWITCHED_OFF_LEAD,)) && (!line.startsWith(NEITHER_HAS_LEAD,));
     },);
   /**
    The first of them, which names a site, a file and what the site answered.
