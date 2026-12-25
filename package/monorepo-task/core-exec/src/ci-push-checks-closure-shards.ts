@@ -2,9 +2,10 @@
  Sharding for the closure rule check: how many matrix jobs a run starts from the measured package times, and the
  matrix the workflow expands.
 
- The packages of one shard build into one Cargo target folder, so a dependency is compiled once in the shard however many
- of its packages hold it. The packages of one folder below `package/`, such as the crates of `package/git-policy`,
- depend on much the same, so they stay together: split over shards, each shard compiles those dependencies again.
+ The packages of one shard build into one Cargo target folder, so a dependency that two of them build with the same
+ version and features is compiled once in the shard. The packages of one folder below `package/`, such as the crates of
+ `package/git-policy`, depend on much the same, so they stay together: split over shards, each shard compiles those
+ dependencies again.
  Each such family has the sum of its measured package times {@link closurePackageMillisecondsOf} reads, and the families
  are filled longest first onto the lightest shard.
 

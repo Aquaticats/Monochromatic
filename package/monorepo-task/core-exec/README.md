@@ -3621,7 +3621,7 @@ The packages of one folder below `package/`,
 such as the crates of `package/git-policy`,
 go to one shard:
 they depend on much the same,
-and a shard compiles a dependency once.
+and a shard compiles a dependency they build alike once.
 Each such family goes,
 longest first,
 onto the lightest shard,
