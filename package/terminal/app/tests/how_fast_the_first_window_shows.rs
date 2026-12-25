@@ -37,27 +37,22 @@ fn the_terminal_shows_its_first_window_about_as_soon_as_the_smallest_slint_windo
     let control: headless::TimedProgram = headless::smallest_slint_window(&folder);
 
     // MEASUREMENT ONLY: replaced by the bound once the spread is known.
-    let wev: headless::TimedProgram = headless::TimedProgram {
-        path: std::path::PathBuf::from("wev"),
-        arguments: Vec::new(),
-        environment: Vec::new(),
-    };
     for (what, first, second) in [
         ("against the control", &program, &control),
         ("against itself", &program, &program),
         ("control against itself", &control, &control),
-        ("wev against itself", &wev, &wev),
     ] {
-        let comparison: headless::Comparison = headless::compare_in_turns(
-            |side| match side {
-                headless::Side::Subject => return compositor.time_to_first_window(first),
-                headless::Side::Control => return compositor.time_to_first_window(second),
-            },
-            0.0,
-        );
+        let mut turns: headless::TurnsSoFar = headless::TurnsSoFar::new(0.0);
+        while let Some(side) = turns.next_side() {
+            let timed: &headless::TimedProgram = match side {
+                headless::Side::Subject => first,
+                headless::Side::Control => second,
+            };
+            turns.record(side, compositor.time_to_first_window(timed));
+        }
         println!(
             "{}",
-            headless::report_line(&format!("terminal: {what}"), &comparison)
+            headless::report_line(&format!("terminal: {what}"), &turns.comparison())
         );
     }
 }

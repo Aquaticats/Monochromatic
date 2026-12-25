@@ -19,6 +19,22 @@
 /// ```
 use monochromatic_nested_wayland_session_starting_a_program_in_a_test as headless;
 
+/// What:
+///     The most the fastest first window may take,
+///     as a multiple of the fastest window of the control.
+///     `f64` is a 64-bit fraction,
+///     as a TS `number` is.
+/// Why:
+///     On 2026-12-25 on GitHub's runner (run 51753276083) the file manager took 1.36 times the smallest GTK 4
+///     window (110.8 ms against 81.6 ms),
+///     the file manager against itself 1.00 and the control against itself 0.99.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_TIMES = 1.75;
+/// ```
+const MOST_TIMES: f64 = 1.75;
+
 #[test]
 #[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
 fn the_file_manager_shows_its_first_window_about_as_soon_as_the_smallest_gtk_window() {
@@ -42,30 +58,13 @@ fn the_file_manager_shows_its_first_window_about_as_soon_as_the_smallest_gtk_win
         .environment
         .push(("GDK_DISABLE".to_owned(), "vulkan".into()));
 
-    // MEASUREMENT ONLY: replaced by the bound once the spread is known.
-    let wev: headless::TimedProgram = headless::TimedProgram {
-        path: std::path::PathBuf::from("wev"),
-        arguments: Vec::new(),
-        environment: Vec::new(),
-    };
-    for (what, first, second) in [
-        ("against the control", &program, &control),
-        ("against itself", &program, &program),
-        ("control against itself", &control, &control),
-        ("wev against itself", &wev, &wev),
-    ] {
-        let comparison: headless::Comparison = headless::compare_in_turns(
-            |side| match side {
-                headless::Side::Subject => return compositor.time_to_first_window(first),
-                headless::Side::Control => return compositor.time_to_first_window(second),
-            },
-            0.0,
-        );
-        println!(
-            "{}",
-            headless::report_line(&format!("file manager: {what}"), &comparison)
-        );
-    }
+    headless::expect_first_window_within_times_of(
+        "the file manager",
+        &mut compositor,
+        &program,
+        &control,
+        MOST_TIMES,
+    );
 }
 
 /// What:

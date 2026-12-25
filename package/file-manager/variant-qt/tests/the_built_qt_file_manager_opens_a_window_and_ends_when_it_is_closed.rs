@@ -196,28 +196,26 @@ fn the_qt_file_manager_shows_its_first_window_about_as_soon_as_the_smallest_qt_w
         .environment
         .push(("QT_QPA_PLATFORM".to_owned(), "wayland".into()));
 
-    // MEASUREMENT ONLY: replaced by the bound once the spread is known.
-    let wev: headless::TimedProgram = headless::TimedProgram {
-        path: std::path::PathBuf::from("wev"),
-        arguments: Vec::new(),
-        environment: Vec::new(),
-    };
-    for (what, first, second) in [
-        ("against the control", &program, &control),
-        ("against itself", &program, &program),
-        ("control against itself", &control, &control),
-        ("wev against itself", &wev, &wev),
-    ] {
-        let comparison: headless::Comparison = headless::compare_in_turns(
-            |side| match side {
-                headless::Side::Subject => return compositor.time_to_first_window(first),
-                headless::Side::Control => return compositor.time_to_first_window(second),
-            },
-            0.0,
-        );
-        println!(
-            "{}",
-            headless::report_line(&format!("Qt file manager: {what}"), &comparison)
-        );
-    }
+    headless::expect_first_window_within_times_of(
+        "the Qt file manager",
+        &mut compositor,
+        &program,
+        &control,
+        MOST_TIMES,
+    );
 }
+/// What:
+///     The most the fastest first window may take,
+///     as a multiple of the fastest window of the control.
+///     `f64` is a 64-bit fraction,
+///     as a TS `number` is.
+/// Why:
+///     On 2026-12-25 on GitHub's runner (run 51753276083) the Qt file manager took 1.10 times the smallest Qt
+///     Quick window (127.6 ms against 116.4 ms),
+///     the program against itself 1.01 and the control against itself 0.97.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_TIMES = 1.45;
+/// ```
+const MOST_TIMES: f64 = 1.45;

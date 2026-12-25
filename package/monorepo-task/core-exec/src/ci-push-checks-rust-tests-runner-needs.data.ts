@@ -102,16 +102,12 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       ...WINDOW_TEST_NEEDS,
       'apt:strace',
-      'apt:wev',
     ],
-    reason: 'its window test starts the built program in the nested compositor, counts its disk work under strace until its first window, and measures that window against wev',
+    reason: 'its window tests start the built program in the nested compositor, count its disk work under strace until its first window, and time that window against a GTK window built with cc',
   },
   {
     folder: 'package/file-manager/variant-gtk-sticky',
-    needs: [
-      ...WINDOW_TEST_NEEDS,
-      'apt:wev',
-    ],
+    needs: [...WINDOW_TEST_NEEDS,],
     reason: WINDOW_TEST_REASON,
   },
   {
@@ -125,7 +121,6 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:qml6-module-qtquick-templates',
       'apt:qml6-module-qtquick-window',
       'apt:qt6-wayland',
-      'apt:wev',
     ],
     reason: 'its tests load its QML scenes with the Qt QML runtime, and its window test starts the built program on Qt\'s Wayland platform in the nested compositor',
   },
@@ -195,7 +190,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/terminal/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
-      'apt:wev',
+      // slint-viewer, the smallest Slint window the terminal's speed test compares with, links these two.
+      'apt:libgbm1',
+      'apt:libinput10',
       'tool:slint-viewer',
       'tool:zig',
     ],
