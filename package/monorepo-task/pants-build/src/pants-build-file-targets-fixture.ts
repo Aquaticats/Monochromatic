@@ -11,7 +11,10 @@
 
 import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  posix,
+} from 'node:path';
 
 //region Reading targets
 
