@@ -243,11 +243,31 @@ and about two thirds of a second lie between its announcement and that.
   A card is matched under `/storage` and under `/mnt`,
   since Android lists a file of the app under either.
 - **Less is open in the first place:**
-  the playing track is read ahead into memory and closed once it is there whole,
+  the playing track and,
+  once it is whole,
+  the track that follows are read ahead into memory and
+  each is closed once it is there whole,
   through [`package/file-read-ahead`](../../file-read-ahead/core-rust/README.md),
   and so is a track of a chosen folder being measured,
   where the memory limit for track levels leaves room
   ([`read_ahead.rs`](rust/src/read_ahead.rs)).
+  The playing track has the room first,
+  the next track's file is opened only once the playing one is whole in memory,
+  so a card holds no second open file while the first is read;
+  the next track takes the room the playing one leaves and is refused when memory is short,
+  and a track being measured shares what remains;
+  a track of a cloud app's folder is thereby downloaded one song early.
+  When a card leaves,
+  an unfinished next track is let go and its file closed,
+  a descriptor still being opened is closed when it comes,
+  and none is opened on that volume until it is back,
+  while a next track whole in memory holds no file and stays.
+  On the crate's imitated slow drive (3 ms a read),
+  the time from the end of one song to the first sound of the next was 7.6,
+  7.6 and 10.8 ms without reading the next track ahead
+  and 4.6,
+  4.6 and 5.6 ms with it,
+  three runs each (medians 7.6 ms to 4.6 ms).
 - **What is heard:**
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
