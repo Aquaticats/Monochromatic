@@ -4,7 +4,7 @@
  @module
  */
 
-import { fetchDownloadWithRetries, } from './download-retry.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 
 //region What the install runs through
 
@@ -86,6 +86,7 @@ export type Downloader = (url: string,) => Promise<Download>;
  ```
  */
 export async function fetchOf(url: string,): Promise<Download> {
+  const { fetchDownloadWithRetries, } = await loadDownloadRetry();
   /**
    What the server answered.
    */

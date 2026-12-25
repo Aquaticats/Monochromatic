@@ -230,6 +230,9 @@
   "package/doodle-widget/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
+  "package/download-retry/core": {
+    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+  },
   "package/drive-answer/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",

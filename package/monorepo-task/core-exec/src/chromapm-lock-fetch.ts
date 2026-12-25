@@ -16,7 +16,7 @@ import {
   ChromapmLockError,
   parseVersionOutput,
 } from './chromapm-lock-read.ts';
-import { fetchDownloadWithRetries, } from './download-retry.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 
 //region Running a candidate: which version is it
 
@@ -172,6 +172,7 @@ const DOWNLOAD_TIMEOUT_MS = 300_000;
  */
 export async function downloadBytes(url: string,): Promise<Uint8Array> {
   try {
+    const { fetchDownloadWithRetries, } = await loadDownloadRetry();
     /**
      The response; redirects are followed because release assets are served from another host.
      */

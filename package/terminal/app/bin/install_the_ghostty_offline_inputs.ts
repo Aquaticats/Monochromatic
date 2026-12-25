@@ -12,6 +12,7 @@ import {
   join,
 } from 'node:path';
 
+import { fetchDownloadWithRetries, } from '../../../download-retry/core/src/index.ts';
 import {
   sha256Of,
   verifyArchive,
@@ -154,7 +155,7 @@ export async function prepareSource({
 
  @throws when the archive address fails or the bytes do not match the pin
  */
-async function fetchArchive({
+export async function fetchArchive({
   pinned,
   archiveFile,
 }: {
@@ -164,7 +165,7 @@ async function fetchArchive({
   /**
    Network response of the archive address.
    */
-  const response = await fetch(pinned.archive,);
+  const response = await fetchDownloadWithRetries({ url: pinned.archive, },);
   if (!response.ok) {
     throw new Error(`${pinned.name}: ${pinned.archive} answered ${response.status}.`,);
   }

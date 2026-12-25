@@ -11,11 +11,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  mkdir,
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
+import { execFile, } from 'node:child_process';
+import { readFile, } from 'node:fs/promises';
 import {
   createServer,
   type Server,
@@ -33,11 +30,7 @@ import {
   curlDownloadRetryFlags,
   curlExistenceRetryFlags,
   fetchDownloadWithRetries,
-} from '../dist/final/node/testing-step-support.mjs';
-import {
-  collect,
-  writeScript,
-} from './github-actions-step-fixture-process.ts';
+} from './index.ts';
 
 //region Fixtures
 
@@ -264,10 +257,35 @@ async function runCurl(
   readonly stdout: string;
   readonly stderr: string;
 }> {
-  return await collect({
-    command: [CURL_PROGRAM, ...args,],
-    env: { PATH: '/usr/bin:/bin', HOME: home, },
-    cwd: home,
+  return await new Promise<{
+    readonly status: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }>(function resolveWithOutput(resolve,) {
+    execFile(
+      CURL_PROGRAM,
+      [...args,],
+      {
+        cwd: home,
+        env: { PATH: '/usr/bin:/bin', HOME: home, },
+        encoding: 'utf8',
+      },
+      function done(
+        error: Error | null,
+        stdout: string,
+        stderr: string,
+      ) {
+        resolve({
+          status: error === null
+            ? 0
+            : ((typeof Reflect.get(error, 'code',)) === 'number'
+              ? Reflect.get(error, 'code',) as number
+              : (-1)),
+          stdout,
+          stderr,
+        },);
+      },
+    );
   },);
 }
 
@@ -518,67 +536,6 @@ await describe({
         },);
         expect(response.status,).toBe(HTTP_NOT_FOUND,);
         expect(server.requests,).toHaveLength(1,);
-      },
-    },),
-    it({
-      name: 'the release archive download passes the shared retry flags to curl',
-      fn: async function downloadUsesSharedFlags() {
-        await using directory = await usingTempDirectory({ prefix: 'curl-retry-caller-', },);
-        /**
-         Folder of the stand-in curl program.
-         */
-        const bin = join(directory.path, 'bin',);
-        await mkdir(bin, { recursive: true, },);
-        /**
-         File the stand-in records its arguments into.
-         */
-        const record = join(directory.path, 'curl-args.json',);
-        await writeScript({
-          path: join(bin, 'curl',),
-          source: `
-const fs = require('node:fs');
-const args = process.argv.slice(2);
-fs.writeFileSync(${JSON.stringify(record,)}, JSON.stringify(args));
-const output = args[args.indexOf('--output') + 1];
-fs.writeFileSync(output, ${JSON.stringify(BODY_TEXT)});
-`,
-        },);
-        /**
-         Where the download writes.
-         */
-        const output = join(directory.path, 'out.bin',);
-        /**
-         A script that runs the real download function against the stand-in curl.
-         */
-        const runner = join(directory.path, 'run-download.mts',);
-        await writeFile(
-          runner,
-          `import { download, } from ${JSON.stringify(new URL('repo-tools-setup-release-archive.ts', import.meta.url,).href)};\nawait download({ url: 'https://example.invalid/archive.tgz', output: ${JSON.stringify(output,)} },);\n`,
-        );
-        const result = await collect({
-          command: [process.execPath, runner,],
-          env: {
-            PATH: `${bin}:/usr/bin:/bin`,
-            HOME: directory.path,
-          },
-          cwd: directory.path,
-        },);
-        expect(result.stderr,).toBe('',);
-        expect(result.status,).toBe(0,);
-        /**
-         Arguments the stand-in curl recorded.
-         */
-        const recorded = JSON.parse(await readFile(record, 'utf8',),) as readonly string[];
-        expect(recorded,).toEqual([
-          '--fail',
-          '--silent',
-          '--show-error',
-          '--location',
-          ...curlDownloadRetryFlags(),
-          '--output',
-          output,
-          'https://example.invalid/archive.tgz',
-        ],);
       },
     },),
   ],

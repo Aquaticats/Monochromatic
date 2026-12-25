@@ -10,7 +10,7 @@
 
 import { setTimeout, } from 'node:timers/promises';
 
-import { curlExistenceRetryFlags, } from './download-retry.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   failWith,
   runProgram,
@@ -214,6 +214,7 @@ export async function indexLists(
     readonly version: string;
   },
 ): Promise<boolean> {
+  const { curlExistenceRetryFlags, } = await loadDownloadRetry();
   /**
    What the index answered.
    */
@@ -260,6 +261,7 @@ export async function apiHoldsVersion(
     readonly version: string;
   },
 ): Promise<boolean> {
+  const { curlExistenceRetryFlags, } = await loadDownloadRetry();
   /**
    How the request ended; its body and its error text are not wanted.
    */

@@ -14,10 +14,20 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  mkdir,
   readdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import { curlDownloadRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  collect,
+  writeScript,
+} from './github-actions-step-fixture-process.ts';
 
 /**
  The source text that starts a curl invocation.
@@ -41,7 +51,7 @@ const RETRY_FLAG_SPREADS = [
 
  @example
  ```ts
- isTestFile('download-retry.unit.test.ts'); // true
+ isTestFile('download-retry-calls.unit.test.ts'); // true
  ```
  */
 function isTestFile(name: string,): boolean {
@@ -116,6 +126,67 @@ await describe({
          */
         const offenders = found.flat();
         expect(offenders,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'the release archive download passes the shared retry flags to curl',
+      fn: async function downloadUsesSharedFlags() {
+        await using directory = await usingTempDirectory({ prefix: 'curl-retry-caller-', },);
+        /**
+         Folder of the stand-in curl program.
+         */
+        const bin = join(directory.path, 'bin',);
+        await mkdir(bin, { recursive: true, },);
+        /**
+         File the stand-in records its arguments into.
+         */
+        const record = join(directory.path, 'curl-args.json',);
+        await writeScript({
+          path: join(bin, 'curl',),
+          source: `
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.writeFileSync(${JSON.stringify(record,)}, JSON.stringify(args));
+const output = args[args.indexOf('--output') + 1];
+fs.writeFileSync(output, ${JSON.stringify('the downloaded bytes\n',)});
+`,
+        },);
+        /**
+         Where the download writes.
+         */
+        const output = join(directory.path, 'out.bin',);
+        /**
+         A script that runs the real download function against the stand-in curl.
+         */
+        const runner = join(directory.path, 'run-download.mts',);
+        await writeFile(
+          runner,
+          `import { download, } from ${JSON.stringify(new URL('./repo-tools-setup-release-archive.ts', import.meta.url,).href)};\nawait download({ url: 'https://example.invalid/archive.tgz', output: ${JSON.stringify(output,)} },);\n`,
+        );
+        const result = await collect({
+          command: [process.execPath, runner,],
+          env: {
+            PATH: `${bin}:/usr/bin:/bin`,
+            HOME: directory.path,
+          },
+          cwd: directory.path,
+        },);
+        expect(result.stderr,).toBe('',);
+        expect(result.status,).toBe(0,);
+        /**
+         Arguments the stand-in curl recorded.
+         */
+        const recorded = JSON.parse(await readFile(record, 'utf8',),) as readonly string[];
+        expect(recorded,).toEqual([
+          '--fail',
+          '--silent',
+          '--show-error',
+          '--location',
+          ...curlDownloadRetryFlags(),
+          '--output',
+          output,
+          'https://example.invalid/archive.tgz',
+        ],);
       },
     },),
   ],

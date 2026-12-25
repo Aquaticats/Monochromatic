@@ -104,6 +104,7 @@
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/desktop-notification-core": "workspace:*",
+    "@monochromatic-dev/download-retry-core": "workspace:*",
     "string-dedent": "catalog:",
     "@monochromatic-dev/const-core": "workspace:*",
     "@optique/core": "catalog:",
