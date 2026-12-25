@@ -2,6 +2,9 @@ import {
   defineConfig,
   type RolldownOptions,
 } from 'rolldown';
+import { join, } from 'node:path';
+
+import { ELECTRON_BUILD_FOLDER, } from '@monochromatic-dev/electron-infra-core/ts/build-folder.ts';
 
 /**
  Main-process bundle config for Electron's Node-flavoured ESM runtime.
@@ -22,7 +25,10 @@ const mainProcessConfig: RolldownOptions = defineConfig({
     /^electron(?:\/|$)/u,
   ],
   output: {
-    dir: 'dist/app',
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'app',
+    ),
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',

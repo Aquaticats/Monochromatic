@@ -74,6 +74,14 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
 };
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::doctor_origin_report;
+/// The box a short report's counted lines are written into while the viewpoint is only read.
+use std::cell::RefCell;
+/// What a short report counts instead of printing.
+use super::what_a_short_report_counts::{
+    count_the_saved_copies,
+    the_fsmonitor_line_to_print,
+    the_shims_to_explain,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -96,7 +104,6 @@ monochromatic-git-policy-cli, which supports no external hook program and runs n
 or express what it checked as a policy under policies in monochromatic-git-policy-cli.config.jsonc.\n";
 
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::is_lfs_shim;
-use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::render_lfs_shims;
 
 /// What:
 ///  Decide what `git monochromatic-git-policy-cli doctor` prints and exits with,
@@ -128,7 +135,7 @@ pub fn doctor_action(
         worktree_place: &no_worktree_place_section,
     };
     return match run_on_runtime(read_for_doctor(context, cwd)) {
-        Ok(Ok(read)) => read.report(None, sections),
+        Ok(Ok(read)) => read.report(None, sections, None),
         Ok(Err(failure)) => failure,
         Err(refusal) => {
             doctor_failure(format!("the runtime could not be entered: {refusal}").as_str())
@@ -172,6 +179,9 @@ pub struct CheckoutViewpoint<'a> {
     /// The repository's worktree place,
     ///  when its settings list `worktree-place` and do not turn it off.
     pub(crate) worktree_place: Option<&'a str>,
+    /// Where a short report counts what needs nobody;
+    /// nothing when every line is asked for.
+    pub(crate) counted: Option<&'a RefCell<Vec<String>>>,
 }
 
 /// What:
@@ -307,119 +317,6 @@ pub(crate) fn no_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> S
 }
 
 /// What:
-///  The doctor's ZFS route section read from the running system:
-///  one gather of this machine's route facts,
-///  one line per check,
-///  the words a check this machine refused to prove answered with,
-///  and the report of the two known staging forms the store's decision leaves to `doctor` to remove.
-/// Why:
-///  The checks and their gather were built ahead of the report that prints them,
-///  so this is the one call that makes `doctor` their caller,
-///  and the only change it makes to the machine is the store's two staging forms.
-///  It lives beside the report rather than in the invocation that passes it,
-///  because the route's folder and that one are already inside one loop a tolerated allow-list entry records,
-///  and a tolerated loop may only lose uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostRouteSection(viewpoint: CheckoutViewpoint): string; // one gather, one line per check
-/// ```
-#[cfg(target_os = "linux")]
-pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    // What: whether this checkout is where the ZFS clone route can serve an add.
-    // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
-    let the_route_applies: bool =
-        crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
-    // What:     the section reads the repository's common directory this run already holds.
-    // Why:      The claims live in the repository rather than under the cache, so the gather is handed the one directory Git reported.
-    let section = RouteSectionFor {
-        common_dir: viewpoint.common_dir,
-    };
-    return host_route_section_with(&section, the_route_applies);
-}
-
-/// What:
-///  The same section with the gather and that route verdict given.
-/// Why:
-///  The executable passes the gather this machine answers and the verdict this checkout answers,
-///  and a control passes its own text and verdict,
-///  so the control that the section is left out where the route cannot apply reads no device on the host it runs on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostRouteSectionWith(section: () => string, theRouteApplies: boolean): string;
-/// ```
-#[cfg(target_os = "linux")]
-pub(crate) fn host_route_section_with(
-    section: &dyn TheRouteSection,
-    the_route_applies: bool,
-) -> String {
-    // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
-    // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
-    return match the_route_applies {
-        true => section.section(),
-        false => String::new(),
-    };
-}
-
-/// What:
-///  The route section text one gather answers.
-/// Why:
-///  `host_route_section_with` asks a named callable so a closure carrying the common directory is not needed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface TheRouteSection { section(): string }
-/// ```
-pub(crate) trait TheRouteSection {
-    /// Return the gathered route section text.
-    fn section(&self) -> String;
-}
-
-impl<Section> TheRouteSection for Section
-where
-    Section: Fn() -> String,
-{
-    fn section(&self) -> String {
-        return self();
-    }
-}
-
-/// What:
-///  The route section gathered for one common directory.
-/// Why:
-///  The executable holds the directory in a named type rather than a capturing closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class RouteSectionFor { constructor(commonDir) {} section() { return theMachinesRouteSection(this.commonDir); } }
-/// ```
-struct RouteSectionFor<'common> {
-    common_dir: &'common Path,
-}
-
-impl TheRouteSection for RouteSectionFor<'_> {
-    fn section(&self) -> String {
-        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(self.common_dir);
-    }
-}
-
-/// What:
-///  A host with no ZFS route prints no section for it.
-/// Why:
-///  Every path and check of the route is that machine's own,
-///  and the modules that read them are compiled only there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostRouteSection(_viewpoint: CheckoutViewpoint): string { return ''; }
-/// ```
-#[cfg(not(target_os = "linux"))]
-pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return String::new();
-}
-
-/// What:
 ///  The same decision with a filesystem section appended to standard error.
 ///  `&dyn Fn(&Path, Option<&Path>) -> String` is a borrowed function from the repository's common Git directory and
 /// the home the invocation names to the section text.
@@ -453,7 +350,7 @@ pub async fn doctor_action_with_section(
         worktree_place: &no_worktree_place_section,
     };
     return match read_for_doctor(context, cwd).await {
-        Ok(read) => read.report(home, sections),
+        Ok(read) => read.report(home, sections, None),
         Err(failure) => failure,
     };
 }
@@ -475,11 +372,12 @@ pub(crate) fn doctor_action_with_sections(
     cwd: &Path,
     home: Option<&Path>,
     sections: TheDoctorsSections<'_>,
+    counted: Option<&RefCell<Vec<String>>>,
 ) -> Finished {
     // Leave the runtime before requesting the route. On an encrypted checkout
     // that section must make a separate bounded call to the system manager.
     return match run_on_runtime(read_for_doctor(context, cwd)) {
-        Ok(Ok(read)) => read.report(home, sections),
+        Ok(Ok(read)) => read.report(home, sections, counted),
         Ok(Err(failure)) => failure,
         Err(refusal) => doctor_failure(format!("the doctor could not ask Git: {refusal}").as_str()),
     };
@@ -569,6 +467,7 @@ impl DoctorRead {
         self,
         home: Option<&Path>,
         sections: TheDoctorsSections<'_>,
+        counted: Option<&RefCell<Vec<String>>>,
     ) -> Finished {
         let Self {
             location,
@@ -580,11 +479,7 @@ impl DoctorRead {
             fsmonitor,
         } = self;
         // The shims are named by the bytes of their pathnames, as the list of other hooks is, so the explanation is bytes too.
-        let shim_report: Vec<u8> = if shims.is_empty() {
-            Vec::new()
-        } else {
-            render_lfs_shims(shims.as_slice())
-        };
+        let shim_report: Vec<u8> = the_shims_to_explain(shims.as_slice(), counted);
         let viewpoint: CheckoutViewpoint<'_> = CheckoutViewpoint {
             checkout: checkout.as_deref(),
             layout,
@@ -592,20 +487,24 @@ impl DoctorRead {
             git_dir: location.git_directory.as_path(),
             common_dir: location.common_directory.as_path(),
             worktree_place: findings.worktree_place.as_deref(),
+            counted,
         };
+        let fsmonitor_said: String = the_fsmonitor_line_to_print(fsmonitor, counted);
         // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
         // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
         //           worktree's is named here and settled by no command, so this report is where a person learns it stands.
         let notes: String = format!(
             "{}{}{}",
             render_notes(&findings),
-            fsmonitor,
+            fsmonitor_said,
             (sections.owed_index_records)(&viewpoint)
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
         // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
-        let discarded: String =
-            doctor_section(location.common_directory.as_path(), findings.discarded);
+        let discarded: String = count_the_saved_copies(
+            doctor_section(location.common_directory.as_path(), findings.discarded),
+            counted,
+        );
         // What:     the filesystem section, then the route's section, in the order a person reads them.
         // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
         let section: String = format!(

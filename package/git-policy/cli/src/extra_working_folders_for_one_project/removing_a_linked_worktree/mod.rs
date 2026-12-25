@@ -24,6 +24,9 @@
 //!   whether another worktree this repository registers stands inside the one a removal names,
 //!   the reading that finds those registrations,
 //!   and the two sentences a person reads when one does.
+//! - `worktree_removal_an_untold_registration_a_pointer_below_names.rs`:
+//!   the same question for a worktree whose registration names no folder,
+//!   asked of the `.git` files below the one that is to go.
 //! - `worktree_removal_around_begun.rs`:
 //!   the record a removal writes before its pass empties a worktree around a volume,
 //!   so a command killed in that pass leaves a state the same command finishes.
@@ -544,6 +547,10 @@ pub(crate) mod worktree_removal_the_second_a_clones_origin_snapshot_was_taken;
 /// Whether another worktree this repository registers stands inside the one a removal names,
 /// and the sentence a person reads when one does.
 pub mod worktree_removal_a_worktree_inside_keeps_the_outer_one;
+
+/// Whether a worktree whose registration names no folder stands inside the one a removal names,
+/// asked of the `.git` files the removal's own walk met.
+pub(crate) mod worktree_removal_an_untold_registration_a_pointer_below_names;
 
 /// The three reports a removal can end with.
 /// The words of a removal refused because a process is working in the worktree.

@@ -208,6 +208,11 @@ so a fresh machine repeats the step.
 Put a rustup proxy first in `PATH` for the test run.
 The proxy reads the throwaway package's `rust-toolchain.toml` and restores `RUSTUP_TOOLCHAIN` for the driver build.
 
+Run on 2026-12-25 with Dylint 6.7.0 on a rented machine,
+where it works;
+the commands are in
+[the runbook of the rented suites](../runbook/run-the-music-players-suites-on-rented-machines.md#the-linters-closure-rule).
+
 Not run here:
 this host installs no rustup proxies at all,
 so the arm could not be exercised.
