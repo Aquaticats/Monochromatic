@@ -470,9 +470,6 @@
       "reason": "its cost is the caller's: cargo-shadow/cli's disk-work speed test runs the shadow that removes leftovers through it."
     }
   },
-  "package/opened-files/core-rust": {
-    "test-still-to-be-written": "a second start of the music player waits while it hands its files to the first one; its speed test is still to be written."
-  },
   "package/or-throw/core": {
     "covered-by": {
       "package": "package/advisor/claude-code-mcp",
