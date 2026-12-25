@@ -32,7 +32,10 @@
 
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::ignored_entries_alone_here;
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::{
+    TheAddsSnapshot,
+    ignored_entries_alone_here,
+};
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,
@@ -303,31 +306,21 @@ pub(crate) fn why_the_worktree_stays(
             }
         },
     };
-    // What: `OnceCell::new()` is the empty cell; `Option<i64>` is a second or nothing.
+    // What: a struct value holding what the question needs, with `OnceCell::new()` as its still empty answer.
     // Why:  nothing is asked until a file differs.
-    let asked: OnceCell<Option<i64>> = OnceCell::new();
-    // What: `|| -> .. { .. }` is an arrow function with no argument; `get_or_init` runs the inner one only the first time,
-    //       and `*` copies the kept value out.
-    // Why:  only a ZFS clone has a snapshot its files can be dated against.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const snapshotSecond = () => (asked ??= creation.kind === 'clone' ? tryAsk(creation.binding, admin) : undefined);
+    // const snapshot = new SnapshotOfTheAdd(creation, admin);
     // ```
-    let snapshot_second = || -> Option<i64> {
-        return *asked.get_or_init(|| {
-            return the_snapshot_second_of(creation, admin);
-        });
-    };
-    // What: `as_deref` lends the folder inside the optional value, and `&` lends the function.
-    // Why:  with no folder, every ignored file and link is listed as one the removal would lose.
-    match ignored_entries_alone_here(
-        look.context,
-        worktree,
+    let snapshot: SnapshotOfTheAdd<'_> = SnapshotOfTheAdd {
+        creation,
         admin,
-        source.as_deref(),
-        &snapshot_second,
-    ) {
+        asked: OnceCell::new(),
+    };
+    // What: `as_deref` lends the folder inside the optional value, and `&snapshot` lends the value above.
+    // Why:  with no folder, every ignored file and link is listed as one the removal would lose.
+    match ignored_entries_alone_here(look.context, worktree, admin, source.as_deref(), &snapshot) {
         Ok(alone) if alone.is_empty() => {}
         // What: `if source.is_none()` asks whether there was a folder to compare with.
         // Why:  the sentence must not say that a folder lacks the files when no folder was read.
@@ -361,6 +354,42 @@ pub(crate) fn why_the_worktree_stays(
         ));
     }
     return None;
+}
+
+/// What:
+///  What one look needs to date the add of a worktree,
+///  and the answer once asked.
+///  `'a` says the two borrowed values live as long as the struct.
+/// Why:
+///  Several differing files of one worktree ask the pool once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SnapshotOfTheAdd { asked?: number | undefined; constructor(creation, admin) {} }
+/// ```
+struct SnapshotOfTheAdd<'a> {
+    /// How the worktree was made.
+    creation: &'a Creation,
+    /// The worktree's registration folder.
+    admin: &'a Path,
+    /// The answer,
+    /// empty until the first question.
+    asked: OnceCell<Option<i64>>,
+}
+
+impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
+    fn second(&self) -> Option<i64> {
+        // What: `if let Some(..)` runs when an answer is already kept; `*` copies it out.
+        // Why:  the pool is asked once.
+        if let Some(kept) = self.asked.get() {
+            return *kept;
+        }
+        let answered: Option<i64> = the_snapshot_second_of(self.creation, self.admin);
+        // What: `set` fills the cell, and `let _` drops the answer that says it was already full.
+        // Why:  the next file reads the kept value.
+        let _already_full = self.asked.set(answered);
+        return answered;
+    }
 }
 
 /// What:

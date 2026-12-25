@@ -91,7 +91,10 @@ impl RemovalPoolReads for Pool {
                 properties: NvList::new(),
             });
         }
-        assert_eq!(name, self.binding.origin_snapshot, "no other object is asked");
+        assert_eq!(
+            name, self.binding.origin_snapshot,
+            "no other object is asked"
+        );
         let mut properties: NvList = NvList::new();
         if let Some(creation) = self.creation {
             let mut property: NvList = NvList::new();

@@ -68,6 +68,30 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// import type { DatasetIdentity } from 'zfs-request-to-openzfs-kernel-device';
 /// ```
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
+/// Import the pool's list of named values.
+/// What:
+///  `NvList` maps names to values,
+///  as a JSON object does.
+/// Why:
+///  A property arrives as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { NvList } from 'zfs-request-to-openzfs-kernel-device';
+/// ```
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
+/// Import the pool's GUID type.
+/// What:
+///  `DatasetGuid` is the number of one object of the pool,
+///  and `file_name` writes it in decimal.
+/// Why:
+///  The record's GUIDs are compared with the pool's numbers as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DatasetGuid } from './dataset_guid';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// Import the reading of a file's numbers.
 /// What:
 ///  `MetadataExt` adds `mtime()`,
@@ -108,6 +132,23 @@ use std::time::{
 };
 
 /// What:
+///  The number one property of the pool's answer holds under `value`,
+///  or nothing when it holds none;
+///  `u64` is an unsigned 64-bit whole number,
+///  the pool's own type.
+/// Why:
+///  Each property is a list of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const valueOf = (property: NvList): bigint | undefined => property.value;
+/// ```
+fn value_of(property: &NvList) -> Option<u64> {
+    // `get_u64` answers the named number, or nothing.
+    return property.get_u64("value");
+}
+
+/// What:
 ///  The second the pool says the add's origin snapshot was created,
 ///  provided the clone is the one the add made,
 ///  its origin is that snapshot,
@@ -140,15 +181,14 @@ pub(crate) fn second_the_origin_snapshot_was_taken(
     // const clone = reads.identity(binding.cloneDataset); // throws
     // ```
     let clone: DatasetIdentity = reads.identity(&binding.clone_dataset)?;
-    // What: `map` turns a present GUID into its decimal text (`|guid| ..` is an arrow function), and `Some(..)` is "present".
+    // What: `map` turns a present GUID into its decimal text with the named function, and `Some(..)` is "present".
     // Why:  a record with no GUID, or another object under the name, is not the add's clone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (binding.cloneGuid?.toString() !== String(clone.guid)) throw
     // ```
-    if binding.clone_guid.map(|guid| return guid.file_name()) != Some(clone.stats.dds_guid.to_string())
-    {
+    if binding.clone_guid.map(DatasetGuid::file_name) != Some(clone.stats.dds_guid.to_string()) {
         return Err(format!(
             "the dataset {} is not the clone the add made",
             binding.clone_dataset
@@ -165,7 +205,7 @@ pub(crate) fn second_the_origin_snapshot_was_taken(
     // The same question for the snapshot.
     let origin: DatasetIdentity = reads.identity(&binding.origin_snapshot)?;
     // The same comparison of the GUID.
-    if binding.origin_snapshot_guid.map(|guid| return guid.file_name())
+    if binding.origin_snapshot_guid.map(DatasetGuid::file_name)
         != Some(origin.stats.dds_guid.to_string())
     {
         return Err(format!(
@@ -181,11 +221,7 @@ pub(crate) fn second_the_origin_snapshot_was_taken(
     // ```ts
     // const creation = origin.properties.creation?.value; if (creation === undefined) throw
     // ```
-    let Some(creation) = origin
-        .properties
-        .get_list("creation")
-        .and_then(|property| return property.get_u64("value"))
-    else {
+    let Some(creation) = origin.properties.get_list("creation").and_then(value_of) else {
         return Err(format!(
             "the pool does not say when {} was taken",
             binding.origin_snapshot

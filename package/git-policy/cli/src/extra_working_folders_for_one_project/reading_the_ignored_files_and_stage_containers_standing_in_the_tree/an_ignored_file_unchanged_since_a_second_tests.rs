@@ -16,6 +16,7 @@
 
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::{
     AloneHere,
+    TheAddsSnapshot,
     ignored_entries_alone_here,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -88,7 +89,10 @@ fn scene(
             worktree.to_str().expect("a UTF-8 fixture path"),
         ],
     );
-    write(main.join(DRAFT).as_path(), "the main checkout's newer text\n");
+    write(
+        main.join(DRAFT).as_path(),
+        "the main checkout's newer text\n",
+    );
     write(worktree.join(DRAFT).as_path(), "the text the add brought\n");
     before_the_snapshot(worktree.as_path());
     let written: i64 = std::fs::symlink_metadata(worktree.join(DRAFT))
@@ -103,6 +107,15 @@ fn scene(
     };
 }
 
+/// A snapshot that answers what the control says.
+struct ASecond(Option<i64>);
+
+impl TheAddsSnapshot for ASecond {
+    fn second(&self) -> Option<i64> {
+        return self.0;
+    }
+}
+
 fn alone_with(
     scene: &Scene,
     second: Option<i64>,
@@ -112,7 +125,7 @@ fn alone_with(
         scene.worktree.as_path(),
         scene.admin.as_path(),
         Some(scene.main.as_path()),
-        &|| return second,
+        &ASecond(second),
     )
     .expect("Git lists the ignored files");
 }
@@ -186,7 +199,10 @@ fn an_unchanged_file_is_named_where_the_compared_checkout_has_another_kind() {
 fn a_file_the_add_did_not_bring_is_named() {
     let scene: Scene = scene("unchanged-added-later", keep_the_folder_listed);
     write(scene.main.join("later.secret").as_path(), "main's\n");
-    write(scene.worktree.join("later.secret").as_path(), "the worktree's\n");
+    write(
+        scene.worktree.join("later.secret").as_path(),
+        "the worktree's\n",
+    );
     let found: AloneHere = alone(&scene);
     assert_eq!(found.shown, vec![String::from("later.secret")], "{found:?}");
 }
@@ -199,7 +215,10 @@ fn named_after(
 ) {
     let scene: Scene = scene(label, |worktree: &Path| {
         keep_the_folder_listed(worktree);
-        write(worktree.join("other/draft.secret").as_path(), "another file\n");
+        write(
+            worktree.join("other/draft.secret").as_path(),
+            "another file\n",
+        );
         write(worktree.join("other/tracked.txt").as_path(), "tracked\n");
     });
     change(scene.worktree.as_path());

@@ -14,6 +14,7 @@
 
 use super::{
     AloneHere,
+    TheAddsSnapshot,
     ignored_entries_alone_here,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -30,8 +31,12 @@ use std::path::{
 
 /// A worktree that is no ZFS clone:
 /// there is no snapshot to date its files against.
-fn no_snapshot() -> Option<i64> {
-    return None;
+struct NoSnapshot;
+
+impl TheAddsSnapshot for NoSnapshot {
+    fn second(&self) -> Option<i64> {
+        return None;
+    }
 }
 
 /// What:
@@ -117,7 +122,7 @@ fn an_ignored_file_the_repository_does_not_hold_is_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
-        &no_snapshot,
+        &NoSnapshot,
     )
     .expect("Git lists the ignored files");
     assert!(!alone.is_empty(), "the file is alone here: {alone:?}");
@@ -138,7 +143,7 @@ fn an_ignored_file_the_repository_holds_with_the_same_bytes_is_not_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
-        &no_snapshot,
+        &NoSnapshot,
     )
     .expect("Git lists the ignored files");
     assert!(
@@ -160,7 +165,7 @@ fn an_ignored_file_the_repository_holds_with_other_bytes_is_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
-        &no_snapshot,
+        &NoSnapshot,
     )
     .expect("Git lists the ignored files");
     assert_eq!(alone.count, 1, "the edited file is alone here: {alone:?}");
@@ -182,7 +187,7 @@ fn an_ignored_directory_is_never_read() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
-        &no_snapshot,
+        &NoSnapshot,
     )
     .expect("Git lists the ignored files");
     assert!(
@@ -234,7 +239,7 @@ fn with_no_folder_to_compare_every_ignored_file_is_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         None,
-        &no_snapshot,
+        &NoSnapshot,
     )
     .expect("Git lists the ignored files");
     assert_eq!(alone.shown, vec![String::from(".env")], "{alone:?}");
@@ -256,7 +261,7 @@ fn ignored_files_that_cannot_be_listed_are_no_empty_list() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         None,
-        &no_snapshot,
+        &NoSnapshot,
     );
     // What: `matches!` is true only for a failure whose words hold the phrase.
     // Why:  the person reads why nothing was removed.

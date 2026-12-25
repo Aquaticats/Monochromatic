@@ -102,6 +102,23 @@ const IGNORED_WORDS: &[&str] = &[
 /// How many names the sentence of a kept worktree shows before it counts the rest.
 const SHOWN_NAMES: usize = 3;
 
+/// What:
+///  An interface (a `trait`) whose one method answers the second the add of a worktree took its snapshot,
+///  or nothing.
+/// Why:
+///  The pool is asked only when a file differs,
+///  and a worktree that is no clone has no such second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheAddsSnapshot { second(): number | undefined }
+/// ```
+pub(crate) trait TheAddsSnapshot {
+    /// The second,
+    /// in whole seconds since 1970.
+    fn second(&self) -> Option<i64>;
+}
+
 /// The ignored entries of one worktree that the source does not hold,
 /// or holds with other bytes.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -154,7 +171,7 @@ impl AloneHere {
 ///  The ignored entries of `worktree` that `source` does not hold with the same kind,
 ///  mode and bytes,
 /// named as far as a sentence needs them.
-///  A file that differs is left out when `source` has a file at its path and `snapshot_second`
+///  A file that differs is left out when `source` has a file at its path and `snapshot`
 ///  answers a second before which nothing changed it.
 /// Why:
 ///   A file the source holds identically came from the add or from the repository,
@@ -166,14 +183,14 @@ impl AloneHere {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// ignoredEntriesAloneHere(git, worktree, admin, source, snapshotSecond) // throws the reason
+/// ignoredEntriesAloneHere(git, worktree, admin, source, snapshot) // throws the reason
 /// ```
 ///
 /// With no `source`,
 /// every ignored file and link is alone here.
 ///
 /// ```ts
-/// ignoredEntriesAloneHere(git, worktree, admin, undefined, () => undefined)
+/// ignoredEntriesAloneHere(git, worktree, admin, undefined, noSnapshot)
 /// ```
 ///
 /// # Errors
@@ -185,14 +202,14 @@ pub(crate) fn ignored_entries_alone_here(
     worktree: &Path,
     admin: &Path,
     source: Option<&Path>,
-    // What: `&dyn Fn() -> Option<i64>` is a borrowed function that takes nothing and answers a whole number or nothing.
-    // Why:  the pool is asked for the second only when a file differs, and a worktree that is no clone has none.
+    // What: `&dyn TheAddsSnapshot` borrows any value that implements the interface.
+    // Why:  the look hands a clone's snapshot and a control hands a fixed second.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // snapshotSecond: () => number | undefined
+    // snapshot: TheAddsSnapshot
     // ```
-    snapshot_second: &dyn Fn() -> Option<i64>,
+    snapshot: &dyn TheAddsSnapshot,
 ) -> Result<AloneHere, String> {
     let request: GitRequest = GitRequest {
         cwd: worktree.to_path_buf(),
@@ -227,7 +244,7 @@ pub(crate) fn ignored_entries_alone_here(
         if name.is_empty() {
             continue;
         }
-        match alone_in_the_worktree(worktree, source, snapshot_second, name) {
+        match alone_in_the_worktree(worktree, source, snapshot, name) {
             Ok(true) => {
                 alone.count += 1;
                 if alone.shown.len() < SHOWN_NAMES {
@@ -253,12 +270,12 @@ pub(crate) fn ignored_entries_alone_here(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// aloneInTheWorktree(worktree, source, snapshotSecond, name) // boolean, or the reason
+/// aloneInTheWorktree(worktree, source, snapshot, name) // boolean, or the reason
 /// ```
 fn alone_in_the_worktree(
     worktree: &Path,
     source: Option<&Path>,
-    snapshot_second: &dyn Fn() -> Option<i64>,
+    snapshot: &dyn TheAddsSnapshot,
     name: &[u8],
 ) -> Result<bool, String> {
     // The listing names a whole ignored directory with the separator that ends it, which names no entry of its own.
@@ -323,7 +340,7 @@ fn alone_in_the_worktree(
     }
     // What: `let Some(second) = .. else` takes the second out, or answers at once when there is none.
     // Why:  with no snapshot to date the file against, a difference keeps the worktree.
-    let Some(second) = snapshot_second() else {
+    let Some(second) = snapshot.second() else {
         return Ok(true);
     };
     if !unchanged_since(worktree, inside.as_path(), second) {
