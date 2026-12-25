@@ -151,6 +151,8 @@ function assertOwnCopy(fixture: ReturnType<typeof makeFixture>): void {
   assert.ok(absolute.startsWith(`${resolve(fixture.home)}${sep}`));
   assert.deepEqual(record.before[input], ['seed-existing']);
   assert.equal(existsSync(absolute), false);
+  assert.ok(!existsSync(join(fixture.workspace, 'corpus')));
+  assert.ok(!existsSync(join(fixture.workspace, 'artifacts')));
 }
 
 void test('smoke writes its fuzzer output into its own work copy and leaves the package tree unchanged', () => {

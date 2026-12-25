@@ -1515,6 +1515,38 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/forbidden-strings/cli.fuzz:test:scripts
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="test.scripts",
+    runnable="//:node",
+    args=[
+        "--test",
+        "bin/fuzz-run.test.ts",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=[
+        "Cargo.lock",
+        "Cargo.toml",
+        "LICENSES/**",
+        "README.md",
+        "bin/**",
+        "dictionary/**",
+        "fuzz_targets/**",
+        "package.json",
+        "seed/**",
+        "src/**",
+        "tsconfig.json",
+    ],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/forbidden-strings/cli.fuzz:format:clippy
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(

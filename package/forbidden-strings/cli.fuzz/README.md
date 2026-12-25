@@ -46,10 +46,16 @@ never raw bytes).
 The targets share a single tuned dictionary at `dictionary/forbidden-strings.dict` (one dictionary,
 not per-target).
 Each target has its own per-target seed corpus under `seed/<target>/`
-(tracked),
-separate from the gitignored scratch corpus under `corpus/<target>/`;
-fuzz invocations pass both as libFuzzer corpus dirs with scratch first,
-so new discoveries land only in scratch.
+(tracked).
+The smoke and run tasks copy a target's seeds into a disposable corpus directory
+under the account's cache
+(`~/.cache/monochromatic-dev/forbidden-strings-fuzz-<mode>-*`)
+and pass only that one directory to libFuzzer.
+A successful run removes the work folder;
+a failed run keeps it and prints its path,
+so a crash reproducer survives without writing into the checkout
+and the tracked seeds are never written.
+`corpus/<target>/` remains an ignored scratch directory for a person's direct use.
 
 ### `fuzz_literal_roundtrip`: syntax-boundary transformer
 
@@ -179,13 +185,17 @@ for exact campaign results and limitations.
   `Arbitrary` decoder expands into a starting corpus.
    Seed contents must never contain a raw secret-shaped string (the tracked files are scanned by the repo commit gate);
    use the crate's byte-escape convention if a fixture ever needs one.
-- `corpus/<target>/` -- libFuzzer's corpus growth (scratch).
+- `corpus/<target>/` -- libFuzzer's corpus growth for a person's direct use (scratch).
    Wholly ignored.
-   The smoke and run tasks pass `corpus/<target> seed/<target>` as explicit corpus dirs;
-   libFuzzer reads both and writes new discoveries only to the first.
-- `artifacts/` -- libFuzzer's crash reproducers.
+   The smoke and run tasks never use it:
+   they copy `seed/<target>/` into their own work folder under the cache and pass only that directory to libFuzzer.
+- `artifacts/` -- libFuzzer's crash reproducers from a direct invocation.
    Always ignored.
-   Open one with `cat artifacts/<target>/crash-*` ONLY in a private session;
+   Each target directory holds a tracked `.gitkeep` so cargo-fuzz creates no new directory inside the checkout during a Pants workspace run;
+   crash artifacts written there stay untracked.
+   The smoke and run tasks instead keep crash artifacts in their work folder,
+   whose path a failed run prints.
+   Open one with `cat <path>/crash-*` ONLY in a private session;
    the artifact bytes are the exact fuzzer-mutated input that triggered the crash and may contain secret-shaped bytes.
 - `coverage/` -- coverage data.
    Ignored.
@@ -202,14 +212,15 @@ hand-curated corpus / dictionary / reproducer edits are entirely the contributor
 
 When a target reports a crash:
 
-1. The reproducer lives at `artifacts/<target>/crash-<sha>`.
-    Note its path.
+1. A failed `run` prints `fuzz work folder kept for diagnosis: <work>`.
+    Its reproducer is `<work>/artifacts/<target>/crash-<sha>`.
+    Note that absolute path.
 2. Re-run the exact input to confirm:
    ```bash
    pants --no-pantsd run //package/forbidden-strings/cli.fuzz:run \
-     <target> -- artifacts/<target>/crash-<sha>
+     <target> -- <work>/artifacts/<target>/crash-<sha>
    ```
-3. Minimize it via `cargo +nightly fuzz tmin <target> artifacts/<target>/crash-<sha>`
+3. Minimize it via `cargo +nightly fuzz tmin <target> <work>/artifacts/<target>/crash-<sha>`
    -- libFuzzer finds the smallest input that still reproduces the panic.
 4. Format the minimised input for readability via
    `cargo +nightly fuzz fmt <target> <path>` (decodes the bytes through the
