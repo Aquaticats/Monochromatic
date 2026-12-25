@@ -49,7 +49,7 @@ import {
   REAL_L4_SPOT_USD,
   REAL_T4_ON_DEMAND_USD,
   REAL_T4_SPOT_USD,
-} from '../price-lists/a-graphics-card-price-list.fixture.ts';
+} from '../price-lists/fixture.a-graphics-card-price-list.ts';
 import { FIXTURE_PRICE_READ_ON, } from '../price-lists/fixture.price-lists.ts';
 import {
   gcloudCalls,
@@ -589,10 +589,7 @@ await describe({
         /**
          The same attempt without a card.
          */
-        const noCard = {
-          ...first.attempt,
-          graphicsCard: undefined,
-        };
+        const { graphicsCard: _omittedCard, ...noCard } = first.attempt;
         expect(gcloudCreateArgs({
           ...base,
           attempt: noCard,

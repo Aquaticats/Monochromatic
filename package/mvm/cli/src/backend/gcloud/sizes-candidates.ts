@@ -143,11 +143,16 @@ export function candidateOf({
       usage: 'Preemptible',
     },);
   /**
+   Spot rate of the machine alone, or the no-rate sentinel when unpriced.
+   */
+  const machineSpot = (priceRow === NO_PRICE_ROW) ? NO_PRICE_RATE : priceRow.spotUsdPerHour ?? NO_PRICE_RATE;
+  /**
    Spot rate of the machine and card together, absent when either part is
    unpriced.
    */
-  const machineSpot = (priceRow === NO_PRICE_ROW) ? NO_PRICE_RATE : priceRow.spotUsdPerHour ?? NO_PRICE_RATE;
-  const totalSpot = ((machineSpot === NO_PRICE_RATE) || (cardType !== '') && (cardSpot === NO_PRICE_RATE))
+  const machineUnpriced = (machineSpot === NO_PRICE_RATE);
+  const cardUnpriced = (cardType !== '') && (cardSpot === NO_PRICE_RATE);
+  const totalSpot = (machineUnpriced || cardUnpriced)
     ? undefined
     : machineSpot + ((cardSpot === NO_PRICE_RATE) ? 0 : cardSpot * GRAPHICS_CARDS_PER_MACHINE);
   return {
