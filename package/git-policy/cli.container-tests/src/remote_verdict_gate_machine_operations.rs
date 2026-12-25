@@ -201,9 +201,9 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         chosen: &GuestFacts,
         backend: &GuestBackend,
         create_words: &[String],
-        gate_machine: &str,
+        _gate_machine: &str,
     ) -> Result<bool, RemoteVerdictError> {
-        return self.make_beside(chosen, backend, create_words, Some(gate_machine));
+        return self.make_beside_after_a_listing(chosen, backend, create_words);
     }
 
     /// Start the script detached in the machine and follow its log.
