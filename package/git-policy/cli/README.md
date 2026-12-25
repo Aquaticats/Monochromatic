@@ -10070,6 +10070,8 @@ standard error and exit code Git itself would give:
   top level and prefix options),
   and the Git paths and object format the commit path asks for;
 - `ls-files --stage -z` and `ls-files --unmerged -z`;
+- `ls-files -z --full-name -- *Cargo.toml`,
+  the tracked manifests a new worktree's package repair is given;
 - `diff-index --cached` (name-only and raw,
   with `--diff-filter` and literal pathspecs),
   `diff --cached --name-only -z`,
