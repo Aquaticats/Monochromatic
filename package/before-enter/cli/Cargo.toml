@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 categories = ["command-line-utilities"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"

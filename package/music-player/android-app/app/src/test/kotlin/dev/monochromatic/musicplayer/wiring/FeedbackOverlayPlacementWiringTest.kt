@@ -206,6 +206,7 @@ import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.leftPaneClearance
+import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
@@ -531,28 +532,20 @@ class FeedbackOverlayPlacementWiringTest {
         assertBoundsEqual("folder browser after the message left", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
     }
 
-    // What:     `@Test fun theMessageEndsBeforeTheCrease()` checks that the overlay's container keeps the crease rule.
-    // Why:      The rule that sizes the overlay to the left pane moved from `feedbackOverlayWidth` into the placement,
-    //           and a message that crossed the band would be split by the fold (E2, D110). The two-line folder error
-    //           is the message that fills the container's width, so the case can tell the rule from its absence.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("ends before the crease", () => {
-    //   render(<Box><OverlayPlacement unfolded crease><ErrorForAFolder/></OverlayPlacement></Box>);
-    //   expect(messageBounds().right).toBeAtMost(windowWidth / 2 - clearance);
-    // });
-    // ```
-    /** On a creased unfolded window the message ends before the left pane's crease clearance. */
-    @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "w891dp-h891dp-xxhdpi")
-    fun theMessageEndsBeforeTheCrease() {
-        /** Crease width the Fold reports for its inner display, in physical pixels. */
-        val creasePx: Float = 1_038f
+    /** Crease width the Fold reports for its inner display, in physical pixels. */
+    private val creasePx: Float = 1_038f
+
+    /** Draws one message placed as on two creased panes, in the track list's pane or the folders'. */
+    private fun showBesideACrease(inFoldersPane: Boolean) {
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    feedbackOverlayPlacement(deckHeightDp = 0.dp, unfolded = true, creaseWidthPx = creasePx) {
+                    feedbackOverlayPlacement(
+                        deckHeightDp = 200.dp,
+                        unfolded = true,
+                        creaseWidthPx = creasePx,
+                        inFoldersPane = inFoldersPane,
+                    ) {
                         feedbackOverlay(
                             messages = listOf(feedbackFolderOpenFailed()),
                             onDismiss = { },
@@ -563,23 +556,37 @@ class FeedbackOverlayPlacementWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Physical pixels per dp of the test display. */
-        val density: Float = composeTestRule.density.density
-        /** Distance the left pane keeps clear at its end edge. */
-        val clearance: PaneClearance = leftPaneClearance(creaseWidthPx = creasePx, density = density)
-        /** Bounds of the window the case drew, in dp. */
-        val windowBounds: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
-        /** Width of that window in dp, from its two horizontal edges. */
-        val windowWidth: Dp = windowBounds.right - windowBounds.left
-        /** Right edge of the container the overlay floats its messages in. */
-        val containerRight: Dp = boundsOf(FEEDBACK_OVERLAY_TAG).right
-        /** Right edge the crease leaves for the overlay: half the window, less the clearance. */
-        val paneRight: Float = (windowWidth.value / 2f) - clearance.endDp
+    }
+
+    /** The message starts clear of the crease in the right half and no deck height lifts it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w891dp-h891dp-xxhdpi")
+    fun theMessageStandsAtTheBottomStartOfTheRightHalfClearOfTheCrease() {
+        showBesideACrease(inFoldersPane = false)
+        val window: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val clear: Float = rightPaneClearance(creaseWidthPx = creasePx, density = composeTestRule.density.density)
+            .startDp
+        assertTrue("control: the crease asks for more than the ordinary inset", clear > FEEDBACK_EDGE_INSET.value)
+        val message: DpRect = boundsOf(FEEDBACK_MESSAGE_TAG)
+        assertEquals("start", window.right.value / 2f + clear, message.left.value, COVER_BOUND_SLACK_DP)
         assertEquals(
-            "the container's right edge, half the ${windowWidth.value} dp window less the crease clearance",
-            paneRight,
-            containerRight.value,
+            "bottom",
+            (window.bottom - FEEDBACK_EDGE_INSET).value,
+            message.bottom.value,
             COVER_BOUND_SLACK_DP,
         )
+    }
+
+    /** A sentence that asks for the folders' pane ends before that pane's clearance of the crease. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w891dp-h891dp-xxhdpi")
+    fun theFoldersPaneStaysAvailableAndEndsBeforeTheCrease() {
+        showBesideACrease(inFoldersPane = true)
+        val window: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val clear: Float = leftPaneClearance(creaseWidthPx = creasePx, density = composeTestRule.density.density)
+            .endDp
+        val message: DpRect = boundsOf(FEEDBACK_MESSAGE_TAG)
+        assertEquals("start", FEEDBACK_EDGE_INSET.value, message.left.value, COVER_BOUND_SLACK_DP)
+        assertTrue("ends at ${message.right}", message.right.value <= window.right.value / 2f - clear + 1f)
     }
 }

@@ -2246,6 +2246,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-matrix':
+        specifier: workspace:*
+        version: link:../../test-harness/core-matrix
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3133,6 +3136,24 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
+  package/gradle/write-library-checksums:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/gradle-switch-library-sites':
+        specifier: workspace:*
+        version: link:../switch-library-sites
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

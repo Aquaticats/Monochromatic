@@ -37,7 +37,7 @@ delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 ```sh
 # the worktree's root
 ./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
-  --name mp-android-1 --vcpus 7 --memory 16 -- \
+  --name mp-android-1 --vcpus 4 --memory 16 -- \
   "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
 
@@ -52,7 +52,7 @@ because Maven Central refuses some downloads to Beam's machines
 ```sh
 # the worktree's root
 ./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
-  --name mp-desktop-1 --vcpus 7 --memory 16 -- \
+  --name mp-desktop-1 --vcpus 4 --memory 16 -- \
   "sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq \
    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
       build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev \
@@ -104,6 +104,38 @@ cargo nextest run --locked --no-fail-fast --release \
 ```
 
 The end-to-end scenarios need the nested compositor and a graphics card and stay on this computer.
+
+### The linter's closure rule
+
+`rust/avoidable-closure` compiles the crate with Dylint,
+and Dylint needs rustup's own `cargo`:
+it takes `RUSTUP_TOOLCHAIN` away and counts on that `cargo` to put it back.
+On a rented machine `cargo` on the search path is a link to one compiler's `cargo`,
+so the rule ends with `environment variable not found: RUSTUP_TOOLCHAIN`
+([the cause](../troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md)).
+Rustup's own one comes first here:
+
+```sh
+# the repository's root on the rented machine
+export RUSTUP_HOME=/opt/mvm-dev-tools/rustup
+export PATH="/opt/mvm-dev-tools/rustup-cargo/bin:$PATH:$HOME/.cargo/bin"
+unset RUSTUP_TOOLCHAIN CARGO CARGO_NET_OFFLINE
+command -v cargo-binstall || cargo install --locked cargo-binstall
+# the releases that chromapm.lock.json names for cargo-dylint and dylint-link
+cargo binstall -y cargo-dylint@6.7.0 dylint-link@6.7.0
+(cd package/linter/monochromatic-lint-closure && rustup component add rustc-dev llvm-tools-preview)
+SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo dylint \
+  --path package/linter/monochromatic-lint-closure \
+  --manifest-path package/music-player/desktop-app/Cargo.toml -- --locked
+```
+
+The same lines before `monochromatic-lint` let it run the rule by itself.
+Without `--all-targets` it checks what the linter checks,
+which leaves test files out.
+Seen on 2026-12-25 on Beam with 4 processors:
+the driver and a small crate took five minutes the first time,
+the desktop app three more,
+and a closure put in on purpose was reported.
 
 ## When a machine does not come
 
@@ -184,6 +216,20 @@ on machines with 16 processors:
   A run on 7 processors with a slow disk failed 34 tests that write to the music folder
   and wait ten seconds for the answer;
   the next one on the same size passed.
+- Both suites on Beam on 2026-12-25,
+  with 16 GB,
+  on 4 and on 7 processors,
+  one run each:
+  Android 478 and 461 seconds,
+  Desktop with Clippy 393 and 323 seconds the first time,
+  224 and 231 with the prepared state.
+  At 0.0468 and 0.0657 USD per hour,
+  4 processors cost 13 to 31 % less for each run.
+- The Android tests alone the same day,
+  by how many test processes ran at once:
+  304 seconds with 1,
+  195 with 2 and 165 with 4 on 8 processors,
+  185 with 2 and 191 with 4 on 4 processors.
 - Of a run of six minutes,
   two and a half were waiting for room on Beam.
 - The price `mvm` named was 0.144 USD per hour on Beam and 0.077 USD per hour on Google Cloud.

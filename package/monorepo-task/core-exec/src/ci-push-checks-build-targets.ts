@@ -33,6 +33,10 @@ export type BuildTarget = {
    */
   readonly runnable: string;
   /**
+   The addresses of the programs the target declares it needs on the PATH, as `//:podman`.
+   */
+  readonly programs: readonly string[];
+  /**
    The words the runnable is given.
    */
   readonly args: readonly string[];
@@ -258,6 +262,10 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
           return !glob.startsWith('!',);
         },),
         runnable,
+        programs: listOf({
+          block,
+          argument: 'runnable_dependencies',
+        },),
         runsCompilerWrapper: block.includes(COMPILER_WRAPPER_WORD,),
         invokes: invokedBy({
           block,

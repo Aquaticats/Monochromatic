@@ -2145,6 +2145,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-matrix": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-matrix"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -3234,6 +3238,28 @@
         "version": "26.6.12"
       }
     },
+    "package/gradle/write-library-checksums": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/gradle-switch-library-sites": {
+        "kind": "workspace",
+        "path": "package/gradle/switch-library-sites"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/hardware-error/watch": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -4212,6 +4238,10 @@
       "@monochromatic-dev/fs-path-core": {
         "kind": "workspace",
         "path": "package/fs-path/core"
+      },
+      "@monochromatic-dev/gradle-switch-library-sites": {
+        "kind": "workspace",
+        "path": "package/gradle/switch-library-sites"
       },
       "@monochromatic-dev/hyperscript-core": {
         "kind": "workspace",

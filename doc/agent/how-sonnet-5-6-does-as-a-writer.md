@@ -1749,6 +1749,125 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop opens songs named from outside, 2026-12-25
+
+- **Asked:**
+  to let the desktop player take any number of songs and folders from a file manager,
+  open the folder that holds them all,
+  and leave the person's own folder and place alone.
+- **Time:**
+  five hours and 50 minutes in two parts,
+  much of it waiting for rented machines.
+- **Done:**
+  split the rule for the common folder into a crate of its own with a table of cases for Android,
+  asked each drive on its own thread,
+  showed 16 rules failing without their line,
+  and measured what opening a whole home folder costs.
+- **Report against diff:**
+  held.
+  It named what it had decided itself,
+  each open to a veto.
+- **Found by the session:**
+  two comments that described older code,
+  and two conflicts with `main`.
+- **Rounds:**
+  two.
+
+### How Windows gets to know the player, 2026-12-25
+
+- **Asked:**
+  to try every way by which Windows learns the player's name and file types,
+  to compare them,
+  and to draft the question to the owner;
+  later also to look at less motion with the real setting.
+- **Time:**
+  two hours and 36 minutes,
+  ended by itself.
+- **Done:**
+  installed Windows 11 on a rented host,
+  tried an installer,
+  the registry,
+  two kinds of packages,
+  winget and scoop,
+  each put in and taken out again,
+  and found that a plain shortcut is enough for the name in the media panel.
+  Less motion passed all five points in Windows' own Settings.
+- **Report against diff:**
+  held.
+  It lists what it did not try.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  with the look at less motion added on the way.
+
+### The round button at the deck's usual place on Android, 2026-12-25
+
+- **Asked:**
+  to put the round button and the opened deck where the deck always stands,
+  and later the messages into the right half of a window with two halves.
+- **Time:**
+  five hours and five minutes in several parts,
+  much of it waiting for the emulator and for rented machines.
+- **Done:**
+  made the opened deck the one deck of the tall window,
+  proved it pixel by pixel,
+  followed the system's three motion scales,
+  and showed 25 rules failing without their line.
+- **Report against diff:**
+  held.
+  It said itself that the change did not make the code clearly smaller.
+- **Found by the session:**
+  two comments that no longer said what stood under them,
+  mended by the session.
+- **Rounds:**
+  several,
+  each after an answer of the owner.
+
+### A part of the queue for other apps, and Next in shuffle, 2026-12-25
+
+- **Asked:**
+  to show other Android apps a part of a very long queue instead of all of it,
+  and then to find out whether Next from outside the app works at the end of a shuffle history.
+- **Time:**
+  about two hours in two parts,
+  ended by itself.
+- **Done:**
+  published a thousand rows for a queue of a million,
+  then proved with a real media controller that Next in shuffle was broken on `main`,
+  and mended it by letting it call the player's own Next.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  one orphaned comment and the question about shuffle,
+  which the session asked after reading the first part.
+- **Rounds:**
+  two.
+
+### Less motion on every desktop system, 2026-12-25
+
+- **Asked:**
+  to make the player follow the system's wish for less motion on Linux,
+  macOS and Windows,
+  where only the big movement goes and the small animations stay.
+- **Time:**
+  an hour and 33 minutes,
+  ended by itself.
+- **Done:**
+  wrote one module for each system,
+  found in Slint's source why Windows would lose the small animations too,
+  ran the suites on all three systems,
+  and showed each guard failing without its line.
+- **Report against diff:**
+  held.
+  It named that no real setting was switched with a running player,
+  and that one linter rule could not run.
+- **Found by the session:**
+  one comment in `Cargo.toml` that had slipped above the wrong table,
+  moved by the session.
+- **Rounds:**
+  one.
+
 ### The Flatpak with media keys and drives in real desktops, 2026-12-25
 
 - **Asked:**
@@ -7309,3 +7428,286 @@ which did the same for the container tests.
   which it said as well.
 - **Rounds:**
   one.
+
+### A machine list that arrives cut off is asked for again, 2026-12-25
+
+- **Asked:**
+  find why a long answer from Google arrived cut off,
+  ask for it once more,
+  and name it in a short message.
+- **Time:**
+  93 minutes,
+  a restart of the harness included;
+  535,137 tokens.
+- **Done:**
+  everything that was asked.
+  The cause was in the shared runner:
+  a command ended at its time limit read as one nothing had ended.
+- **Report against diff:**
+  the session read the whole source and it bore the report out.
+- **What to watch:**
+  its change reaches every command to Google,
+  and it listed each place where behavior changes.
+  It found the same defect in two other providers and left it,
+  as the brief had bounded it.
+- **Rounds:**
+  one.
+
+### `chromapm` starts no compiler unless told, 2026-12-25
+
+- **Asked:**
+  no install or update compiles on this computer without an option,
+  and a tool that would need it stays at its installed version.
+- **Time:**
+  95 minutes,
+  a restart of the harness included;
+  560,938 tokens.
+- **Done:**
+  everything that was asked,
+  each guard shown red once.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it named a workflow step that a release of this will break,
+  and a Python tool that would stay behind for ever.
+  Its three ways out left out a fourth,
+  building plain Python packages with every compiler refused,
+  which went to a run of its own.
+- **Rounds:**
+  one.
+
+### The notification crate in the release pipeline, 2026-12-25
+
+- **Asked:**
+  the crate can have alphas on GitHub,
+  and nothing is published while setting that up.
+- **Time:**
+  94 minutes,
+  ended by itself.
+- **Done:**
+  the crate is in the release registry,
+  with the pins and lock files of every crate that names it.
+- **Found by the writer:**
+  the pipeline makes no GitHub release for a crate that ships no program,
+  so an alpha of this one is its version on `main` and nothing else.
+  It said that first in its report and did not build a new kind of release for it.
+- **Report against diff:**
+  the diff bore it out,
+  and no library crate of the repository has a tag at GitHub.
+- **Rounds:**
+  one.
+
+### A note before heavy work on a loaded computer, 2026-12-25
+
+- **Asked:**
+  a shell call that starts heavy work while the computer is loaded runs as asked,
+  and gets a note that says what is loaded and gives the command for a rented machine;
+  for Claude Code and for Pi.
+- **Time:**
+  104 minutes,
+  a restart of the harness included;
+  692,528 tokens.
+- **Done:**
+  everything that was asked,
+  each guard shown red once.
+- **Report against diff:**
+  the session read the core of it,
+  not each list of heavy commands,
+  and what it read bore the report out.
+- **What to watch:**
+  it raised a speed bound of the extension from 10 to 18,
+  with its measurements and as the first thing in its report.
+  It built on another branch that had not landed,
+  and said so.
+  It did not see the note inside Claude Code itself.
+- **Rounds:**
+  one.
+
+### What Amazon rents and at what price, 2026-12-25
+
+- **Asked:**
+  `mvm --backend aws sizes` lists what the account may rent in every region,
+  cheapest first;
+  in a second round,
+  in a fraction of the first one's eight minutes and with no region left out.
+- **Time:**
+  104 minutes for both rounds,
+  a restart of the harness included;
+  766,157 tokens.
+- **Done:**
+  everything that was asked:
+  46 seconds for all 17 regions on the real account.
+- **Report against diff:**
+  the session had run the first round itself on the real account;
+  of the second it read the report and has yet to read the source.
+- **What to watch:**
+  its own speed-up made Amazon refuse most calls,
+  which it found in a real run and repaired.
+  It had removed 20 guards one after another on this computer before word of the overload came,
+  and listed that itself.
+- **Rounds:**
+  two;
+  the second because the first run on the real account was slow and lost two regions.
+
+### Pi's settled-agent notice off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that a Pi agent is idle goes through the notification package.
+- **Time:**
+  108 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Disagreement with the brief:**
+  "a slow desktop never reaches Pi" cannot hold whole,
+  because the notice is posted from inside Pi:
+  a quit waits up to four seconds for one that is under way,
+  else it is lost.
+  The session agrees.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### `mvm` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that local,
+  Beam and Google Cloud are all full goes through the notification package.
+- **Time:**
+  109 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Found by the writer:**
+  the brief said that the record of a refused machine still says whether the owner was told,
+  and it had never said so;
+  now it does.
+- **What the session changed after it:**
+  the writer had made the library's build a step of the task that starts `mvm`,
+  and the session took that step out,
+  as with the subagent driver.
+  Three of the eight writers in TypeScript wired the build that way,
+  so the next brief of this kind should say where the library may not be built.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### One sweep of the lock records at a time, 2026-12-25
+
+- **Asked:**
+  show whether several services sweep the lock records at once,
+  and let one do it.
+- **Time:**
+  109 minutes,
+  a restart of the harness and a long wait for its worktree included;
+  473,576 tokens.
+- **Done:**
+  the repair,
+  with the two controls committed red first.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  its first sentence says what it did not show:
+  that the sweep made the reads the issue names.
+  It then named the threads that did read,
+  which is now looked into on its own.
+- **Rounds:**
+  one.
+
+### A late helper keeps a worktree add on the quick way, 2026-12-25
+
+- **Asked:**
+  a helper process that answers late is waited for,
+  instead of the add going over to Git's own slow checkout.
+- **Time:**
+  117 minutes,
+  a restart of the harness included;
+  695,658 tokens.
+- **Done:**
+  the deadline of 100 milliseconds is gone,
+  a line says every 15 seconds what is waited for,
+  and a second place that left the quick way was found and closed.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it listed every other deadline between the add and its helpers and what each does today,
+  which nobody had asked for and which is useful.
+  Nothing ran on a real ZFS add,
+  which it says twice.
+- **Rounds:**
+  one.
+
+### A file only root may read comes back from Google, 2026-12-25
+
+- **Asked:**
+  find why `run-commit --pull` said that a file which was there is not,
+  and bring it back.
+- **Time:**
+  120 minutes,
+  a restart of the harness included;
+  471,431 tokens.
+- **Done:**
+  everything that was asked,
+  shown on real machines with equal hashes for small and large files.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it corrected two statements of the issue it was given,
+  with what it had looked at.
+  Two of its attempts on a kept template ended at a disk limit,
+  and it says that this case is not shown.
+- **Rounds:**
+  one.
+
+### A worktree add goes on when a tracked link is missing, 2026-12-25
+
+- **Asked:**
+  let `git worktree add` finish when a link that Git tracks is missing in the main checkout.
+- **Time:**
+  132 minutes,
+  a restart of the harness included;
+  578,481 tokens.
+- **Done:**
+  that,
+  a link that became a file and the other way round,
+  and a tracked folder that is gone,
+  which nobody had asked for and which refused every add as well.
+  Shown with real ZFS clones,
+  88 of 88 tests.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it named six files without a row in the layout list;
+  its base was older,
+  and the release has all six rows.
+  It says of one guard that it did not take it out to see its tests fail.
+- **Rounds:**
+  one.
+
+### An add asks Git once for the untracked files, 2026-12-25
+
+- **Asked:**
+  answer several questions of a worktree add from one listing of Git instead of a listing for each.
+- **Time:**
+  79 minutes;
+  696,046 tokens.
+- **Done:**
+  three questions start no Git any more,
+  shown with counts;
+  the count for a real ZFS add is expected from the code and not measured,
+  which it says.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it built what the brief said although its own measurement showed that this saves only half,
+  and put that first in its report with the other way beside it.
+  It worked on another writer's rented machine by mistake for a while,
+  replaced the source there,
+  and then counted none of those runs.
+- **Rounds:**
+  one,
+  and a second by a Pi writer for the other way.

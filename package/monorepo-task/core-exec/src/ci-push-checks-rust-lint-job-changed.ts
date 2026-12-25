@@ -2,7 +2,7 @@
 
 /**
  The Rust lint check of `.github/workflows/push-checks.yml`: this leg's crates of the plan's selection, each with its
- rustfmt check and its Clippy targets.
+ rustfmt check and its Clippy targets, and Clippy again for each other system it has its own code for.
 
  It reads the plan's `PACKAGES` list, the matrix's `SHARD` value and `START_LIMIT_MINUTES`, writes the state token the
  record step carries even when a crate is red, and ends red when one is.
@@ -90,10 +90,13 @@ await runStep(async function runRustLintStep(): Promise<void> {
     await appendToRunnerFile({
       variable: 'GITHUB_OUTPUT',
       text: `repeat=${JSON.stringify(outcomes.flatMap(function commandsOf(outcome: CrateLintOutcome,): readonly string[] {
-        return outcome.failedTasks
-          .map(function commandOfTask(task: string,): string {
-            return pantsCommandLineOf({ task, },);
-          },);
+        return [
+          ...outcome.failedTasks
+            .map(function commandOfTask(task: string,): string {
+              return pantsCommandLineOf({ task, },);
+            },),
+          ...outcome.failedCommands,
+        ];
       },),)}\n`,
     },);
   }

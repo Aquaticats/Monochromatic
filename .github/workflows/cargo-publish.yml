@@ -36,6 +36,7 @@ on:
         - monochromatic-zfs-request-to-openzfs-kernel-device
         - monochromatic-before-enter
         - monochromatic-async-prompt
+        - monochromatic-desktop-notification
         default: forbidden-strings
       dry-run:
         description: 'Dry run (package, build and verify; no crates.io upload, no GH release, no attestation)'
@@ -70,6 +71,7 @@ on:
     - 'package/zfs/request-to-openzfs-kernel-device/Cargo.toml'
     - 'package/before-enter/cli/Cargo.toml'
     - 'package/async-prompt/cli/Cargo.toml'
+    - 'package/desktop-notification/core-rust/Cargo.toml'
 
 permissions:
   contents: read

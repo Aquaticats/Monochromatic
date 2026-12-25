@@ -21,6 +21,18 @@ import {
 export const MIRROR_WRITE_REFERENCE_OFFSET_MS: number = MILLISECONDS_PER_SECOND;
 
 /**
+ The files of library checksums the Gradle builds verify their downloads against, one per build
+ (`package/gradle/write-library-checksums`).
+ */
+export const GRADLE_CHECKSUM_FILES: PathSelector = {
+  exact: [
+    'package/linter/kotlin/gradle/verification-metadata.xml',
+    'package/music-player/android-app/gradle/verification-metadata.xml',
+  ],
+  suffixes: [],
+};
+
+/**
  Repo-relative path of the Playwright image file both the toolchain group's bun pin and the dependency group's Playwright
  image pin write.
  */

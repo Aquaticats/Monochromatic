@@ -103,4 +103,12 @@ class PlaybackEntryIdsTest {
         assertEquals(ids.size, ids.toSet().size)
         assertEquals(1, queue.cursorPosition())
     }
+
+    /** A part of the order keeps the ids its positions have in the whole order, so a moved part keeps them too. */
+    @Test
+    fun aPartHasTheIdsOfTheWholeOrder() {
+        /** An order that repeats tracks before, inside and after the part. */
+        val order: List<Int> = listOf(3, 1, 3, 2, 3, 1, 3)
+        assertEquals(playbackEntryIds(order).subList(2, 5), playbackEntryIds(order = order, part = 2..4))
+    }
 }

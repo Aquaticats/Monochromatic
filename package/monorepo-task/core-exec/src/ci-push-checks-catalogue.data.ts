@@ -403,13 +403,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-static-changed-v4`,
+    marker: `${MARKER_MASTHEAD}-static-changed-v5`,
     reads: [
       '**/*.md',
       '**/*.mdx',
       '**/*.rs',
       '**/*.yml',
       '**/*.yaml',
+      '**/monochromatic-lint.config.jsonc',
+      '**/layout-allow-list/*.txt',
+      'chromapm.lock.json',
     ],
     wholeTree: false,
     alwaysRun: true,
@@ -581,6 +584,8 @@ const RUST_LINT_CHECKS: readonly PushCheck[] = [
     reads: [
       'package/',
       'chromapm.lock.json',
+      // An entry that leaves a crate's code for another system unlinted, so removing it lints that crate again.
+      'unit_test_exempt_packages.json',
     ],
     wholeTree: false,
     alwaysRun: false,
@@ -618,6 +623,31 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
 ];
 
 //endregion The Rust tests check
+
+//region The container tests check
+
+/**
+ The test tasks that need nothing but Podman, found from the packages' own `BUILD` files and run at night.
+
+ Its tasks are selected one by one (`ci-push-checks-container-tests-check.ts`), so its `reads` names every package folder;
+ it runs in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ */
+const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'container-tests',
+    title: 'run the container tests that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'container-tests',
+    marker: `${MARKER_MASTHEAD}-container-tests-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The container tests check
 
 //region The heavy checks on Linux
 
@@ -661,6 +691,17 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/search-shadow/cli/src/shadow_identity.rs',
       'package/search-shadow/cli/src/shadow_identity_tests.rs',
       'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+      // The counter the suite's disk work test runs from its source. Its log lines come from logger-core, which is not
+      // listed: a change there must not start this suite.
+      'package/test-harness/core-expect/src/disk-work.ts',
+      'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
+      'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
+      'package/test-harness/core/src/count-disk-work-in-a-trace.ts',
+      'package/test-harness/core/src/count-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/disk-work-of-system-calls.data.ts',
+      'package/test-harness/core/src/expect-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/read-one-line-of-strace.ts',
+      'package/test-harness/core/src/scratch-root.ts',
       'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
       'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
       'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
@@ -1058,6 +1099,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...PACKAGE_TEST_CHECKS,
   ...BROWSER_TEST_CHECKS,
   ...RUST_TEST_CHECKS,
+  ...CONTAINER_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

@@ -620,6 +620,14 @@ idle;
 `TimeoutStartSec`,
 `IOWeight` and `Nice` keep their measured values.
 
+One group writes the Gradle builds' files of library checksums
+([the program](../../gradle/write-library-checksums/README.md)).
+It does nothing on a night when each build's library declarations are those its file names a digest of;
+otherwise it builds that build again and commits only its file.
+It runs before the dependency locks,
+and a failure in it lands nothing and holds back no other group.
+A library whose content changed under the same version is such a failure.
+
 After the groups have committed,
 the update renews the mvm images and removes expired cloud images.
 For each image-keeping backend (`libvirt`,
@@ -650,7 +658,7 @@ and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.t
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,
 the machine-global group runs no step and writes one journal line naming the missing plan,
-and the run goes on to the dependency group.
+and the run goes on to the groups after it.
 A throw anywhere in a group is that group's failure and nothing else:
 nothing from the group lands,
 its files go back to the state read before it began (a file that was not there is removed again),
@@ -2192,8 +2200,9 @@ What it does not cover:
   and the next one starts from its head,
   so that day's changes are not checked again.
 - A check that failed is not started again until something it reads changes.
-  The daily run writes no record,
-  because only a push to `main` writes one.
+  The daily run writes a record only for the checks that run at night
+  (see "The container tests check"),
+  because only a push to `main` writes one for the others.
 
 ### A request's comparison base
 
@@ -2371,7 +2380,7 @@ with no record the plan hands this check the whole tree,
 which on 2026-12-06 was 11,914 paths and 814,151 bytes,
 and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
 (`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
-So the step has three arms,
+So the step has these arms,
 and the log says which one ran:
 
 - `whole-tree` passes the linter **no path at all**,
@@ -2392,6 +2401,8 @@ and the log says which one ran:
   Every `.github` workflow and composite action is selected,
   which the walk answered itself.
 - a commit range passes each changed file as an argument of its own.
+- a commit range that changes what the linter reports on unchanged files lints the whole tree instead,
+  and the log names what changed (see "A range that changes what the linter reports").
 - a range whose whole argument list the kernel refuses (`E2BIG`) lints the whole tree instead,
   which covers every file the range names,
   and the log says the kernel refused the list and how long it was.
@@ -2441,6 +2452,53 @@ the whole-tree arm walks the checkout,
 so a page CI names can lint clean here while its edits are in flight.
 To see what CI read,
 read the file at the CI commit with `git show <commit>:<path>`.
+
+### A range that changes what the linter reports
+
+Status:
+unapproved and non-final,
+written by the round that added it on 2026-12-25,
+no review by another vendor has read it.
+
+A push run lints the static files its range changed,
+so a rule that starts to apply to an unchanged file would show up in the daily run alone.
+`ci-push-checks-lint-rule-changes.ts` has the step lint the whole tree when the range added,
+changed or removed one of these:
+
+- a `monochromatic-lint.config.jsonc`,
+  in any folder;
+- a file a configuration gives an option,
+  such as a layout rule's allow list
+  (a file a configuration only lists under `files` or `ignores` is linted as any changed file is);
+- a program of the check itself,
+  `ci-push-checks-lint-*.ts`,
+  because the exemptions decide which findings fail and the selection which files are read;
+- the `cargo:monochromatic-lint` row of `chromapm.lock.json`,
+  which is the release the quick job installs.
+  The rest of the lock changes far more often and starts nothing.
+
+The linter's sources are not in this list:
+the step runs the release the lock names,
+so a change under `package/linter/monochromatic-lint` reaches this check with the lock's row.
+The linter cannot say which rules a new release or configuration changes,
+so no narrower set of files can be chosen than all of them.
+
+Two things stay as they were.
+The runner has no `cargo-dylint`,
+so `rust/avoidable-closure` is skipped here with a warning per package,
+and `closure-rust` is the check that runs it.
+A new release of zizmor does not start it over unchanged workflows.
+
+The quick job's clone holds no file of an older commit,
+so Git fetches the lock of the range's start on demand,
+as it does for the plan,
+and a lock that cannot be read counts as a changed release.
+
+Measured 2026-12-25:
+the whole-tree lint step took 15 to 23 s in the daily runs of 19 to 24 December,
+and the selection,
+replayed over the first-parent commits of `main` since 2026-11-25,
+would have read the whole tree for 119 of 9,442 of them.
 
 ### The Oxlint package check
 
@@ -3029,7 +3087,9 @@ Each matrix leg is one shard;
 (`ci-push-checks-rust-lint-times.data.ts`) and gives each shard its crates longest first.
 `ci-push-checks-rust-lint-job-run.ts` runs one crate after another:
 `cargo fetch --locked`,
-then each target through Pants.
+then each target through Pants,
+then Clippy again for each other system the crate has code for
+(see "Code Linux does not compile").
 
 #### Why it is a job of its own
 
@@ -3097,10 +3157,47 @@ A crate's targets are read from its own `BUILD` file:
 
 A crate is red,
 named in an error annotation and in the run's last lines,
-when a target ends with a status,
+when a target or a run for another system ends with a status,
 when Pants says it ran nothing,
 when its dependencies cannot be fetched with `--locked`,
 and when it declares no target that runs Clippy.
+
+#### Code Linux does not compile
+
+No list names these crates either.
+`rust-code-for-other-systems.ts` reads the `cfg` and `cfg_attr` predicates of a crate's own `.rs` files,
+and a crate has code for Windows or macOS
+when a predicate is false for the job's machine and is not false for that system.
+Its build script is left out,
+because it is compiled for the machine that builds.
+
+The job then runs the cargo arguments of the crate's own Clippy targets again,
+in the crate's folder,
+with `--target x86_64-pc-windows-msvc` or `--target aarch64-apple-darwin`,
+which are targets releases build.
+A crate whose Clippy target starts cargo through a script gets
+`cargo clippy --locked --all-targets -- --deny warnings`.
+Clippy links nothing,
+so no Windows or macOS machine is needed,
+unless a dependency's build script compiles C for that system.
+
+A crate gets no such run for a system when one of these holds:
+
+- its own Clippy targets name a compiler target of that system,
+  as `lint.clippy.windows` does;
+- `unit_test_exempt_packages.json` holds `rust-windows-clippy` or `rust-macos-clippy` for it,
+  with why.
+  The run prints the reason each time it passes the crate over.
+
+`package-test-kinds.ts` refuses an entry that no longer leaves anything out,
+and a changed entry lints its crate again.
+
+Read from the sources,
+so not covered:
+
+- code for another CPU on Linux alone,
+  such as `all(target_os = "linux", target_arch = "aarch64")`;
+- what a macro other than `cfg_select!` chooses without writing a `cfg` predicate in the crate.
 
 #### What a push selects
 
@@ -3116,6 +3213,7 @@ and when it declares no target that runs Clippy.
 - Every crate the record names red.
   A red crate the tree no longer holds is let go,
   because its step could only fail on it for ever.
+- A crate whose `rust-windows-clippy` or `rust-macos-clippy` entry changed.
 - Every crate when a change reaches them all:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
@@ -3150,7 +3248,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - The locked toolchain as rustup's default,
   because Pants runs a task without `RUSTUP_TOOLCHAIN`,
   and the compiler targets the crate's Clippy commands name after `--target`,
-  such as `x86_64-pc-windows-gnu`.
+  such as `x86_64-pc-windows-gnu`,
+  and those of the runs for code Linux does not compile.
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
   which `package/terminal/app` builds its terminal library with,
@@ -3389,6 +3488,158 @@ which that job alone uses.
 
 What the release side does with the record:
 [the release package](../../crate-release/cli/README.md#a-crates-tests-come-before-its-upload-and-release).
+
+### The container tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-25,
+no review by another vendor has read it.
+
+`container-tests` runs the test tasks that need nothing but Podman,
+in its own job,
+`container-tests`,
+which needs only `quick`.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+It is a job of `push-checks.yml` rather than a workflow of its own,
+because GitHub accepts a manual run only of a workflow that is already on `main`,
+and the plan,
+the record store,
+the status job and the suites that pin them exist for the jobs of that file.
+
+#### Which tasks it runs
+
+No list names them.
+The plan reads every package's `BUILD` file from the commit,
+and a task is one of them when all of these hold:
+
+- its name has a word that says it tests or checks,
+  such as `test` or `verify`,
+  and it starts no other family,
+  such as `lint`;
+- its target,
+  or a step of its own,
+  declares `//:podman` in `runnable_dependencies`,
+  or its name has the word `container`;
+- its name has none of `mutation`,
+  `fuzz` and `smoke`,
+  and is not `test`,
+  `test.unit` or `test.wayland`,
+  which other jobs run or will run;
+- no other check names it,
+  and no exemption in `ci-push-checks-container-tests.data.ts` does.
+  An exemption says what the task needs beyond Podman:
+  a graphics card,
+  arguments,
+  `sudo`,
+  or a sound server.
+
+A new task that starts containers declares `//:podman`,
+and is run from the next night on.
+
+#### What a night selects
+
+The night reads what the last night recorded,
+and selects each task that reads something changed since its last pass,
+and each task that was red.
+A task reads:
+
+- the folder of its package,
+  and of every package its package,
+  its `BUILD` dependencies or its needs depend on;
+- what it declares in `workspace_invalidation_sources` outside the folder,
+  beyond the files every task is given;
+- the resolved dependencies the pnpm lock gives its package;
+- the tool lock rows every container task runs with
+  (Node,
+  pnpm,
+  Pants,
+  the Rust nightly,
+  cargo-nextest and cargo-shadow),
+  and the rows its package's images build with;
+- the shared inputs in `ci-push-checks-container-tests-selection.ts`:
+  the programs its script loads to build and bound images,
+  and Cargo's,
+  Pants' and the formatter's root settings.
+
+A newer upstream CachyOS image changes none of these,
+so a build it breaks is seen at the next night some other change selects the task.
+
+The repository changes fast enough that most nights select every task:
+the Rust nightly moves almost daily,
+and a tool lock that moves it selects everything.
+
+#### What a night costs
+
+Measured on 2026-12-24 and 2026-12-25 in the manual runs that brought the tasks up,
+and added up,
+since no one run has run all of them.
+The tasks take about 190 minutes of hosted runner,
+planned as five legs of 32 to 58 minutes,
+four at a time.
+Each leg adds about two minutes of setup,
+and the quick job about two,
+so a night that selects every task costs about 205 runner minutes and a little over an hour of waiting.
+The IDE's language runtime,
+which its tasks now prepare first,
+was not measured apart and comes on top.
+A task that is red today may take longer once it passes,
+as the Git wrapper's gate did,
+from 12 minutes to 32.
+A night that selects nothing costs the quick job alone.
+Replaying the fifteen nights to 2026-12-25 over the tasks and dependencies of that day selected every task on thirteen,
+and 21 and 5 tasks on the other two,
+so at that pace a usual night costs what a whole one does.
+
+#### How a leg runs
+
+The tasks of one package run in one leg,
+one after another,
+so they share its images and caches,
+and at most four legs run at once.
+Before a task,
+the leg fetches its crate's locked dependencies and meets its needs
+(`ci-push-checks-container-tests.data.ts`):
+a repository tool,
+an Ubuntu package,
+a Pants task such as an image another image starts from,
+another crate's locked dependencies,
+or the pull of the CachyOS image the runner's processor supports.
+`CONTAINER_LIMIT_DISK_WEIGHT` is `off`,
+because a hosted runner gives the job no `io` controller.
+
+A task passes when its command ends with status 0,
+Pants ran it,
+and no nextest summary it printed ran no test.
+A task with no nextest of its own,
+such as an image build,
+is judged by its status.
+
+A leg stops starting tasks after `START_LIMIT_MINUTES` and records the ones it did not start as red.
+Each red task is an `::error::` annotation of the run that names its address.
+
+#### The record
+
+The daily runs write and read it,
+not the pushes:
+each leg's record step carries the red tasks by address,
+and the daily run joins the legs' states.
+A night that selects nothing carries the pass forward in the quick job.
+A record store that cannot be read fails the check without running it.
+The marker of the check is bumped with any change to how the job runs its tasks,
+which selects every task.
+
+A manual run that names the check runs every task,
+or the packages and tasks its `packages` input names,
+as `package/a/b` or `//package/a/b:test.container`,
+and records nothing:
+
+```sh
+# repository root
+gh workflow run push-checks.yml --ref <branch> --field checks=container-tests \
+  --field packages='package/search-shadow/cli //package/ide/app:test.cli'
+```
 
 ### The closure rule check
 
@@ -3751,8 +4002,8 @@ an unresolved alias and malformed YAML,
 one job of several offending,
 the step's printed lines and status,
 and the lint step's range and whole-tree calls.
-The lint check's marker is `ci-push-checks-static-changed-v4`,
-so a record written before the permission check ran whole-tree first.
+The permission check took the lint check's marker to `ci-push-checks-static-changed-v4`,
+so a record written before it ran whole-tree first.
 
 The repository default is not read by the check:
 the push-checks job holds no permission for the settings API,
@@ -4572,11 +4823,13 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v4`:
+- `ci-push-checks-static-changed-v5`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
-  or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
+  or the whole tree when the plan's range is the whole tree,
+  when the range changes what the linter reports on unchanged files,
+  or when the range's argument list is refused.
   `v2` is the bump that route and that whole-tree coverage took:
   a `v1` record was written by a step that handed a task runner the paths.
   `v3` is the bump the exemptions took,
@@ -4584,6 +4837,9 @@ and the id in the step's name is what tells their records apart:
   they change what a pass means.
   `v4` is the bump the workflow permission check took:
   the step now fails a workflow that asks for or inherits pull-request write access.
+  `v5` is the bump the whole-tree run on a rule change took:
+  a `v4` record could be written by a push that changed a configuration or the linter's release
+  and read none of the unchanged files they judge.
 - `ci-push-checks-oxlint-packages-v5`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
@@ -4765,6 +5021,24 @@ until the daily run,
 which checks everything.
 `src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts` holds each job's programs to be among its files.
 
+The check catalogue,
+`src/ci-push-checks-catalogue.data.ts`,
+is read by its content,
+because it changes many times a day and every job imports it,
+for the report at its end if for nothing else.
+One thing in it changes what a job runs:
+the tasks its checks name,
+which the package tests job leaves to them.
+So a change of the file tests the packages whose named tasks were added or removed,
+and selects nothing for the closure rule,
+Oxlint package and browser tests checks
+(`src/ci-push-checks-what-a-catalogue-change-reaches.ts`).
+A commit that does not hold the file keeps it a program the jobs run,
+which selects everything.
+`src/ci-push-checks-what-a-catalogue-change-reaches.unit.test.ts` holds every task of a check to be found in the
+file's own source,
+so a task built by a program instead of written would fail the test.
+
 ### What selects a check
 
 A check runs when anything it reads changed in its range.
@@ -4849,8 +5123,10 @@ because the ledger it tests reads every tracked file.
   separated by spaces,
   for the named checks that look at packages one by one:
   `package-tests`,
+  `browser-tests`,
   `oxlint-packages`,
-  `closure-rust` and `rust-tests`.
+  `closure-rust`,
+  `rust-tests` and `rust-lint`.
   Each looks only at the named folders it can check,
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.
