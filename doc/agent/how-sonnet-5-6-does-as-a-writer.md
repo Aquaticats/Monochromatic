@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### What notifications are for, said while the system asks, 2026-12-25
+
+- **Asked:**
+  to say what notifications are for while the system's question waits,
+  and to put every message into the right half where a window has two.
+- **Time:**
+  an hour and 19 minutes for this last part,
+  ended by itself.
+- **Done:**
+  moved the sentence into the right half,
+  and beside the dialog in a short window,
+  took 15 pictures on a rented emulator,
+  and found that Android tells a wrong width in split screen,
+  which put messages into the left half.
+- **Report against diff:**
+  held.
+  It named the one state in which the sentence covers a part of the deck,
+  and the contrast that stays too low for small text.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  more than one,
+  because the owner moved the messages after the first pictures.
+
 ### The folder walk on a busy Mac, 2026-12-25
 
 - **Asked:**
