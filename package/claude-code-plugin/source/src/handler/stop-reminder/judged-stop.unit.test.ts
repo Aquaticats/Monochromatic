@@ -20,6 +20,7 @@ import {
   TAIL_BYTES,
 } from './continuation-depth.ts';
 import { evidenceAnswers, type Selections, } from './evidence.test-fixture.ts';
+import { ANSWER_COUNT, } from './situation-questions.ts';
 import {
   STEP_DEPENDENCY_QUESTION,
   type StepDependencyChoice,
@@ -288,7 +289,7 @@ async function harness(
         .text();
       try {
         const parsed = JSON.parse(text,) as { answers?: unknown[]; };
-        if (asksDependency && Array.isArray(parsed.answers,) && (parsed.answers.length === 6)) {
+        if (asksDependency && Array.isArray(parsed.answers,) && (parsed.answers.length === ANSWER_COUNT)) {
           parsed.answers.push({ type: 'refusal', name: STEP_DEPENDENCY_QUESTION.name, },);
           return Response.json(parsed, {
             status: reply.status,

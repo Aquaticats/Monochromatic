@@ -539,6 +539,17 @@ fn run_worker(shared: Arc<SweepShared>) {
             tracing::debug!(generation = shared.generation, "a newer sweep took over");
             break;
         }
+        // What: leave before claiming another track once a quit was asked for.
+        // Why: the next song's fingerprint and first read must not start after the quit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (shared.gate.isQuitting()) break;
+        // ```
+        if shared.gate.is_quitting() {
+            tracing::info!(generation = shared.generation, "warming worker stops: the player is quitting");
+            break;
+        }
         if shared.gate.admit() == Admission::Stop {
             tracing::info!(
                 generation = shared.generation,
@@ -561,6 +572,17 @@ fn run_worker(shared: Arc<SweepShared>) {
         let mut turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
         // Waiting can take long enough for a newer sweep to start.
         if shared.sweeps.taken.taken_over(shared.generation) {
+            paced_reads::leave();
+            break;
+        }
+        // What: check the quit again after taking the turn, before claiming an index.
+        // Why: the wait for a turn can pass while the quit is asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (shared.gate.isQuitting()) { leave(); break; }
+        // ```
+        if shared.gate.is_quitting() {
             paced_reads::leave();
             break;
         }
@@ -693,6 +715,16 @@ fn report_unreadable(shared: &SweepShared) {
         generation = shared.generation,
         "the sweep could not decode some files"
     );
+    // What: stop before fingerprinting the files once a quit was asked for.
+    // Why: each fingerprint is a metadata read of the drive, which must not start after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting()) return;
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        return;
+    }
     // Read here, on the sweep's thread: the controller's thread must not wait for the drive.
     let mut versions: Vec<Option<u64>> = Vec::with_capacity(files.len());
     for file in &files {

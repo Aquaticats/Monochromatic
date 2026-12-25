@@ -68,9 +68,9 @@ A trailing question takes precedence so the agent gets one instruction to ask th
 
 ## Jev situation check
 
-The hook sends six questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
+The hook sends seven questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
 When Claude Code reports a running background job,
-the same request also asks a seventh `step_dependency` question.
+the same request also asks a `step_dependency` question.
 The response must identify `typesafe/jev-1.14.0`,
 the version that won the [comparison with Luna](doc/jev-comparison.md).
 The hook key must allow that model.
@@ -159,6 +159,16 @@ The active label need not reach 0.60 in this case.
 A question already asked,
 a running background task or a live peer keeps the original release.
 The [uncertain completion replay](doc/uncertain-completion.md) records the missed investigation and controls.
+
+The `user_need` question asks what the reply needs from the user.
+A reply can hand over steps that only the user can carry out,
+such as plugging in a device or changing a setting in their own account.
+There is nothing to ask then,
+so an `own_steps` answer at 0.60 or higher releases a confident `waits_on_user` stop.
+An `answer` or `nothing` choice,
+a refusal and a split verdict keep the block,
+and no other situation reads this answer.
+The [hand-steps measurement](doc/steps-the-user-carries-out.md) records the cases.
 
 When Claude Code reports a running background job,
 the `step_dependency` question asks whether the reply's next action waits on that job.
@@ -440,6 +450,10 @@ and the other hedges get no such exemption.
    might be,
    could be,
    should be
+  ("should be" with a participle that states a rule,
+  such as "should be refused",
+  is left alone;
+  a reported outcome such as "should be fixed" is still raised)
 - **Uncertainty markers**:
    not sure,
    not certain,
@@ -477,6 +491,13 @@ and the other hedges get no such exemption.
    if you'd rather,
    if you would rather
    (the reminder uses the host's question tool and stands down for open or unanswered questions)
+
+The reader's own doubt is left alone:
+"you're not sure",
+"you're not certain",
+"you may be" and "you might be".
+"You're probably" and "you could be" are still raised,
+because there the agent guesses at something it can check.
 
 ## Setup
 

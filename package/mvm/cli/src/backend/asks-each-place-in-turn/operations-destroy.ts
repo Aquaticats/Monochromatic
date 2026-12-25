@@ -30,6 +30,7 @@ import type {
 import {
   attemptMayStandSentence,
   discardFailedAttempt,
+  everyPlaceAutoAsks,
   listAllProviders,
   listingFailuresSentence,
   localOnlyReason,
@@ -160,7 +161,7 @@ export async function destroyOverChain({
     && (failures.length === 0)
     && (unread.length === 0)) {
     throw new Error(
-      `no mvm-managed machine named ${name} stands on local, Beam or Google Cloud, and no provider record names it`,
+      `no mvm-managed machine named ${name} stands on any place auto asks (${everyPlaceAutoAsks()}), and no provider record names it`,
     );
   }
   /**

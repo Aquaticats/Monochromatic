@@ -19,23 +19,23 @@ import { errorWithWhatGitPrinted, } from '../dist/final/node/testing.mjs';
 const REFUSAL = 'the hook refuses: a forbidden string stands in chromapm.lock.json';
 
 /**
- The error a program that prints {@link REFUSAL} and ends with status 1 leaves.
+ Runs a program that prints {@link REFUSAL} and ends with status 1, and asks what the update says about it.
 
- @returns the error the spawning library throws
+ @returns what the spawning library threw, and the error the update's report reads
 
  @throws Error when the program ends well
 
  @example
  ```ts
- const error = await refusedRun();
+ const { thrown, told, } = await refusedRun();
  ```
  */
-async function refusedRun(): Promise<SubprocessError> {
+async function refusedRun(): Promise<{ readonly thrown: unknown; readonly told: Error; }> {
   try {
     await spawn(process.execPath, ['--eval', `console.error(${JSON.stringify(REFUSAL,)}); process.exitCode = 1;`,],);
   }
   catch (error) {
-    if (error instanceof SubprocessError) return error;
+    if (error instanceof SubprocessError) return { thrown: error, told: errorWithWhatGitPrinted(error,), };
     throw error;
   }
   throw new Error('the stand-in ended well',);
@@ -48,16 +48,12 @@ await describe({
       name: 'names the exit status and the printed words, and keeps the first error as its cause',
       fn: async () => {
         /**
-         What the spawning library threw.
+         What the spawning library threw, and what the update's report reads.
          */
-        const error = await refusedRun();
-        /**
-         What the update's report reads.
-         */
-        const told = errorWithWhatGitPrinted(error,);
+        const { thrown, told, } = await refusedRun();
         expect(told.message,).toContain('exit code 1',);
         expect(told.message.split('\n',),).toContain(REFUSAL,);
-        expect(told.cause,).toBe(error,);
+        expect(told.cause,).toBe(thrown,);
       },
     },),
   ],
