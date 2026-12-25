@@ -65,6 +65,54 @@ export type WorldRegion = {
 };
 
 /**
+ What goes on with machines and what stands for them.
+ */
+export type MachineWorld = {
+  /**
+   Code Amazon refuses a fleet request with, by `<region> <market>`.
+   */
+  readonly fleet?: Readonly<Record<string, string>>;
+  /**
+   How many first fleet requests refuse the instance profile as unknown.
+   */
+  readonly profileUnknownTimes?: number;
+  /**
+   Failure of an operation, such as `scheduler create-schedule`, at every call
+   or at the first `times`.
+   */
+  readonly fails?: Readonly<Record<string, {
+    readonly message: string;
+    readonly status?: number;
+    readonly times?: number;
+  }>>;
+  /**
+   Operation whose answer is cut off after it acted.
+   */
+  readonly loses?: string;
+  /**
+   Operation whose answer is kept back, after it acted, until the case releases it.
+   */
+  readonly held?: string;
+  /**
+   Whether a region has no default network until one is made.
+   */
+  readonly noDefaultNetwork?: boolean;
+  /**
+   Whether the account lacks the boundary policy.
+   */
+  readonly noBoundary?: boolean;
+  /**
+   Whether Amazon never says a terminated machine is terminated.
+   */
+  readonly neverTerminates?: boolean;
+  /**
+   What goes wrong inside a machine: it never answers, or its end timer does
+   not run.
+   */
+  readonly guest?: 'never-answers' | 'no-end-timer';
+};
+
+/**
  The scenario a case writes.
  */
 export type AwsWorld = {
@@ -77,6 +125,7 @@ export type AwsWorld = {
     readonly status: number;
   };
   readonly pricingRefuses?: string;
+  readonly machines?: MachineWorld;
 };
 
 /**

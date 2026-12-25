@@ -23,6 +23,11 @@ import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import {
+  answerMachineCall,
+  standInMachines,
+  type StandInAnswer,
+} from './fixture.aws-machines-stand-in.ts';
 import type {
   AwsWorld,
   WorldRegion,
@@ -194,8 +199,50 @@ async function answerRegion({
     },);
     return;
   }
+  print(await answerMachineCall({
+    argv,
+    operation,
+    region,
+    stateDirectory,
+    world: world.machines ?? {},
+  },),);
+}
+
+/**
+ Prints what the machine part of the stand-in answered.
+
+ @param answered - its answer
+ */
+function print(answered: StandInAnswer,): void {
+  if (answered.failure !== undefined) {
+    fail(answered.failure,);
+    return;
+  }
+  if (answered.text !== undefined) {
+    process.stdout
+      .write(answered.text,);
+    return;
+  }
+  if (answered.json !== undefined)
+    answer(answered.json,);
+}
+
+/**
+ Answers `ssm start-session`, which `ssh` starts as its proxy command: it ends
+ well for a running machine and as Amazon refuses a machine it cannot reach.
+ */
+async function startSession(): Promise<void> {
+  /**
+   The machine named.
+   */
+  const target = wordAfter('--target',);
+  if ((await standInMachines(stateDirectory,)).some(function running(machine,) {
+    return (machine.id === target) && (machine.state === 'running')
+      && (machine.region === wordAfter('--region',));
+  },))
+    return;
   fail({
-    message: `the stand-in does not answer ${operation}`,
+    message: `An error occurred (TargetNotConnected) when calling the StartSession operation: ${target} is not connected.`,
     status: REFUSED_STATUS,
   },);
 }
@@ -298,7 +345,16 @@ const operation = argv.slice(
   2,
 )
   .join(' ',);
-if ((wordAfter('--output',) !== 'json')
+/**
+ Operations about the account as a whole, whose region says nothing.
+ */
+const ACCOUNT_WIDE: readonly string[] = [
+  'iam',
+  'sts',
+];
+if (operation === 'ssm start-session')
+  await startSession();
+else if ((wordAfter('--output',) !== 'json')
   || (wordAfter('--region',) === '')
   || (!argv.includes('--no-cli-pager',))) {
   fail({
@@ -322,6 +378,15 @@ else if (operation === 'ec2 describe-regions') {
 }
 else if (operation === 'pricing get-products')
   getProducts(world,);
+else if (ACCOUNT_WIDE.includes(argv[0] ?? '',)) {
+  print(await answerMachineCall({
+    argv,
+    operation,
+    region: wordAfter('--region',),
+    stateDirectory,
+    world: world.machines ?? {},
+  },),);
+}
 else {
   await answerRegion({
     operation,
