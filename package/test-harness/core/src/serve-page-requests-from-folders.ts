@@ -125,7 +125,10 @@ function servedFilePathOf({
   /**
    URL path after the matched prefix, before any query or fragment.
    */
-  const relativeUrl = url.slice(servedFolder.urlPrefix.length,)
+  const relativeUrl = url
+    .slice(
+      servedFolder.urlPrefix.length,
+    )
     .split(
       '?',
       1,
