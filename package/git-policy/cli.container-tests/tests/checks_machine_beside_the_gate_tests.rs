@@ -585,6 +585,7 @@ fn a_full_page_of_the_log_is_followed_by_the_next_at_once() {
     let mut pages = vec![full, String::from("short\n"), format!("{ENDED_MARK}0\n")].into_iter();
     let mut waits: usize = 0;
     let status = follow_guest_log_with(
+        "mvm-zh-r1",
         "log",
         1_000_000,
         &mut |_text| {},
