@@ -62,6 +62,7 @@ export {
   ensureDevToolsCompiledPrograms,
   pruneOlderKeysOf,
   remoteBuildScriptOf,
+  type CompiledProgramBuildProvider,
   type CompiledProgramBuilder,
   type CompiledProgramName,
   type DevToolsCompiledProgram,
