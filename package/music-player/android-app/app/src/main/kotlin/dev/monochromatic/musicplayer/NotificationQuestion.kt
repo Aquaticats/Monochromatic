@@ -11,7 +11,7 @@
 package dev.monochromatic.musicplayer
 
 import android.content.Context
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -33,12 +33,14 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import dev.monochromatic.musicplayer.core.NOTIFICATIONS_REASON_SENTENCE
@@ -51,10 +53,18 @@ import kotlinx.coroutines.launch
 private val SHORT_WINDOW_HEIGHT = 480.dp
 
 /**
- * Share of a short window's width free beside the system's dialog: on a phone on its side at twice the text size
- * the camera's inset took 152 px and the dialog began at 540 px of 2424 (Android 17 emulator, 2026-12-24).
+ * Share of a short window's width, without the camera's inset, free on either side of the system's dialog: on a
+ * phone on its side the dialog was 1496 px of 2272 px wide, leaving 388 px on each side (Android 17 emulator,
+ * 2026-12-25).
  */
-private const val REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW: Float = 0.16f
+private const val REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW: Float = 0.17f
+
+/**
+ * How far the system's dialog reaches below the middle of the area between the system bars in a taller window, which
+ * the app cannot ask for: the tallest measured, 877 px high at 390 dpi, on a narrow screen at twice the text size;
+ * 761 px on the unfolded screen (Android 17 emulator, 2026-12-25).
+ */
+private val DIALOG_REACH_BELOW_THE_MIDDLE = 180.dp
 
 /** Preferences file of the one remembered fact below. */
 private const val QUESTION_PREFS: String = "notification-question"
@@ -119,33 +129,58 @@ object NotificationQuestion {
         context.getSharedPreferences(QUESTION_PREFS, Context.MODE_PRIVATE).getInt(KEY_MEASURED_TOTAL, 0)
 }
 
-// What:     `fun notificationReasonStyle(room)` measures each word of the sentence with a `TextMeasurer`, which lays
-//           text out without drawing it.
-// Why:      The message is set in the catalog's large title, bold (D161, D150): the size that still counts as large
-//           text for contrast. A strip too narrow for its longest word would break that word, so the strip then
-//           takes the catalog's medium title. Line heights come with the styles.
+// What:     `fun TextLayoutResult.keepsEveryWordWhole` looks at where each line of a laid-out text ends.
+// Why:      A line that does not end after a space broke a word apart.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const style = words.every(w => measure(w, titleLarge) <= room) ? titleLarge : titleMedium;
+// const keepsEveryWordWhole = lines.slice(0, -1).every(line => line.endsWith(" "));
 // ```
-/** The reason's text style where its line may be [room] wide, or unbounded when [room] is null. */
+/** Whether every line but the last ends between two words of [sentence]. */
+internal fun TextLayoutResult.keepsEveryWordWhole(sentence: String): Boolean =
+    (0 until lineCount - 1).all { line -> sentence[getLineEnd(line) - 1].isWhitespace() }
+
+// What:     `fun notificationReasonStyle(width, height)` lays the sentence out with a `TextMeasurer`, which draws
+//           nothing, once for each of the catalog's titles from the largest down.
+// Why:      The sentence is always whole: every word on one line and the last line visible. The large title, bold,
+//           also counts as large text for contrast (D161, D150). Where no title fits at the person's text size, the
+//           medium title is set without their enlargement, because a whole small sentence says more than a broken
+//           large one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const style = titles.find(title => fitsWhole(measure(sentence, title, width), height)) ?? unscaled(titleMedium);
+// ```
+/** The reason's text style where its text may be [width] wide and [height] high. */
 @Composable
-private fun notificationReasonStyle(room: Dp?): TextStyle {
-    /** The catalog's large title, bold. */
-    val large: TextStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-    /** Lays words out to learn their width at the current text size. */
+private fun notificationReasonStyle(width: Dp, height: Dp): TextStyle {
+    /** The catalog's titles, the largest first. */
+    val titles: List<TextStyle> = with(MaterialTheme.typography) { listOf(titleLarge, titleMedium, titleSmall) }
+        .map { title -> title.copy(fontWeight = FontWeight.Bold) }
+    /** Lays the sentence out at the current text size. */
     val measurer: TextMeasurer = rememberTextMeasurer()
-    if (room == null) {
-        return large
+    /** Turns dp into pixels, and into the text units the person's text size does not enlarge. */
+    val density: Density = LocalDensity.current
+    /** The first title with which the whole sentence fits. */
+    val fitting: TextStyle? = with(density) {
+        titles.firstOrNull { title ->
+            /** The sentence as it would stand in this title. */
+            val laidOut: TextLayoutResult = measurer.measure(
+                text = NOTIFICATIONS_REASON_SENTENCE,
+                style = title,
+                constraints = Constraints(maxWidth = width.roundToPx().coerceAtLeast(0)),
+            )
+            laidOut.size.height <= height.roundToPx() && laidOut.keepsEveryWordWhole(NOTIFICATIONS_REASON_SENTENCE)
+        }
     }
-    /** The room in pixels. */
-    val roomPx: Int = with(LocalDensity.current) { room.roundToPx() }
-    /** Whether every word fits on a line of its own. */
-    val whole: Boolean = NOTIFICATIONS_REASON_SENTENCE.split(' ').all { word ->
-        measurer.measure(text = word, style = large).size.width <= roomPx
+    if (fitting != null) {
+        return fitting
     }
-    return if (whole) large else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    /** The medium title, bold. */
+    val medium: TextStyle = titles[1]
+    return with(density) {
+        medium.copy(fontSize = medium.fontSize.value.dp.toSp(), lineHeight = medium.lineHeight.value.dp.toSp())
+    }
 }
 
 // What:     `fun BoxScope.notificationReasonOverlay(...)` draws inside a `Box`, at its bottom start.
@@ -165,34 +200,44 @@ internal fun BoxScope.notificationReasonOverlay(unfolded: Boolean, creaseWidthPx
     if (!NotificationQuestion.waiting) {
         return
     }
-    /** The window's size, which says where the dialog leaves room. */
-    val window: DpSize = LocalWindowInfo.current.containerDpSize
-    /** Widest the message may be beside the dialog of a short window, or null in a taller one. */
-    val strip: Dp? = if (window.height < SHORT_WINDOW_HEIGHT) {
-        window.width * REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW - FEEDBACK_EDGE_INSET
-    } else {
-        null
-    }
+    /** Whether only the strip beside the dialog is free. */
+    val short: Boolean = LocalWindowInfo.current.containerDpSize.height < SHORT_WINDOW_HEIGHT
     /** Whether the app is drawn dark, and the message therefore light. */
     val dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < HALF_LUMINANCE
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .matchParentSize()
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
+        /** Widest the message may be beside the dialog of a short window, or null in a taller one. */
+        val strip: Dp? = if (short) {
+            maxWidth * REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW - FEEDBACK_EDGE_INSET
+        } else {
+            null
+        }
+        /** Height the message may take: beside the dialog all of it, else what is left below the dialog. */
+        val roomHeight: Dp = if (short) {
+            maxHeight
+        } else {
+            maxHeight / 2 - DIALOG_REACH_BELOW_THE_MIDDLE - FEEDBACK_DECK_GAP
+        }
         // No deck is kept clear: the dialog takes every touch, and the message must stand below it.
         feedbackOverlayPlacement(deckHeightDp = 0.dp, unfolded = unfolded, creaseWidthPx = creaseWidthPx) {
-            Text(
-                text = NOTIFICATIONS_REASON_SENTENCE,
-                color = if (dark) Color.Black else Color.White,
-                style = notificationReasonStyle(strip?.let { width -> width - FEEDBACK_START_INSET * 2 }),
-                modifier = Modifier
-                    .then(if (strip == null) Modifier else Modifier.widthIn(max = strip))
-                    .semantics { liveRegion = LiveRegionMode.Polite }
-                    .feedbackMessageContainer(if (dark) Color.White else Color.Black)
-                    .defaultMinSize(minHeight = FEEDBACK_TOUCH_TARGET)
-                    .padding(horizontal = FEEDBACK_START_INSET, vertical = FEEDBACK_TEXT_VERTICAL_INSET),
-            )
+            BoxWithConstraints(modifier = if (strip == null) Modifier else Modifier.widthIn(max = strip)) {
+                Text(
+                    text = NOTIFICATIONS_REASON_SENTENCE,
+                    color = if (dark) Color.Black else Color.White,
+                    style = notificationReasonStyle(
+                        width = maxWidth - FEEDBACK_START_INSET * 2,
+                        height = roomHeight - FEEDBACK_TEXT_VERTICAL_INSET * 2,
+                    ),
+                    modifier = Modifier
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .feedbackMessageContainer(if (dark) Color.White else Color.Black)
+                        .defaultMinSize(minHeight = FEEDBACK_TOUCH_TARGET)
+                        .padding(horizontal = FEEDBACK_START_INSET, vertical = FEEDBACK_TEXT_VERTICAL_INSET),
+                )
+            }
         }
     }
 }

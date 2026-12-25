@@ -17,7 +17,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.AnalysisControl
@@ -31,6 +33,7 @@ import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.core.NOTIFICATIONS_REASON_SENTENCE
 import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
 import dev.monochromatic.musicplayer.core.PermissionKind
+import dev.monochromatic.musicplayer.keepsEveryWordWhole
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import org.junit.After
@@ -45,6 +48,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
@@ -58,6 +62,12 @@ private const val LOWEST_QUARTER_FROM: Float = 0.75f
 
 /** Share of a short window's width left of the system's dialog. */
 private const val BESIDE_THE_DIALOG_UNTIL: Float = 0.25f
+
+/** The largest text size Android's settings offer. */
+private const val LARGEST_TEXT_SCALE: Float = 2.0f
+
+/** How far Android's dialog was measured to reach below the middle of a tall window. */
+private val DIALOG_REACHES: Dp = 180.dp
 
 /** Size of Material's large title. */
 private val TITLE_LARGE: TextUnit = 22.sp
@@ -284,11 +294,59 @@ class NotificationReasonWiringTest {
         assertTrue(message().getUnclippedBoundsInRoot().right < window.right * BESIDE_THE_DIALOG_UNTIL)
     }
 
-    /** The type size the sentence was laid out in. */
-    private fun typeSize(): TextUnit {
+    /** How the sentence was laid out. */
+    private fun laidOut(): TextLayoutResult {
         val layouts: MutableList<TextLayoutResult> = mutableListOf()
         message().fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        return layouts.single().layoutInput.style.fontSize
+        return layouts.single()
+    }
+
+    /** The type size the sentence was laid out in. */
+    private fun typeSize(): TextUnit = laidOut().layoutInput.style.fontSize
+
+    /** Shows the question at the largest text size Android offers. */
+    private fun showAtTheLargestText() {
+        RuntimeEnvironment.setFontScale(LARGEST_TEXT_SCALE)
+        show()
+        NotificationQuestion.asked()
+    }
+
+    /** No word broken apart, no line cut off, and the whole message inside the window. */
+    private fun assertTheWholeSentence() {
+        val text: TextLayoutResult = laidOut()
+        assertTrue("a word is broken", text.keepsEveryWordWhole(NOTIFICATIONS_REASON_SENTENCE))
+        assertFalse("the text is cut off", text.hasVisualOverflow)
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val shown = message().getUnclippedBoundsInRoot()
+        assertTrue("above the window", shown.top >= window.top)
+        assertTrue("below the window", shown.bottom <= window.bottom)
+        assertTrue("past the window's end", shown.right <= window.right)
+    }
+
+    /** A folded phone on its side, the camera's inset not taken off. */
+    @Test
+    @Config(qualifiers = "w994dp-h443dp-land-xxhdpi")
+    fun theSentenceIsWholeBesideTheDialogAtTheLargestText() {
+        showAtTheLargestText()
+        assertTheWholeSentence()
+    }
+
+    /** The same phone, as wide as the camera's inset leaves it, on whichever side the inset is. */
+    @Test
+    @Config(qualifiers = "w932dp-h443dp-land-xxhdpi")
+    fun theSentenceIsWholeBesideTheDialogWithoutTheCameraInset() {
+        showAtTheLargestText()
+        assertTheWholeSentence()
+    }
+
+    /** Below the dialog of a narrow upright screen the large title leaves too little room. */
+    @Test
+    @Config(qualifiers = "w426dp-h800dp-xxhdpi")
+    fun theSentenceStaysWholeAndClearOfATallDialogAtTheLargestText() {
+        showAtTheLargestText()
+        assertTheWholeSentence()
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        assertTrue(message().getUnclippedBoundsInRoot().top >= window.bottom / 2 + DIALOG_REACHES)
     }
 
     @Test
@@ -300,7 +358,7 @@ class NotificationReasonWiringTest {
 
     /** The strip beside the dialog of a short window holds the longest word of the medium title only. */
     @Test
-    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    @Config(qualifiers = "w994dp-h443dp-land-xxhdpi")
     fun aNarrowStripTakesTheMediumTitle() {
         show()
         NotificationQuestion.asked()
