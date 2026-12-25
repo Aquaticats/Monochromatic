@@ -18,7 +18,10 @@ import {
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
 import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
-import type { PackageTasks, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  packageUnitTestTaskOf,
+  type PackageTasks,
+} from './ci-push-checks-package-tests-targets.ts';
 import {
   failingLinesOf,
   redReasonOf,
@@ -57,6 +60,10 @@ export type PackageTestOutcome = {
    */
   readonly failingLines: readonly string[];
   /**
+   The task references that run again what failed, none for a pass or a package never started.
+   */
+  readonly redTasks: readonly string[];
+  /**
    How long its builds, type check and tests took, in milliseconds.
    */
   readonly milliseconds: number;
@@ -82,6 +89,10 @@ type BuildRefusal = {
    What the build printed.
    */
   readonly output: string;
+  /**
+   The task reference that does the step again.
+   */
+  readonly task: string;
 };
 
 /**
@@ -91,25 +102,30 @@ type BuildRefusal = {
 
  @param named - what was built or run, as the package under test would call it
 
+ @param task - the task reference that does the step again
+
  @returns why the tests cannot run, or nothing
 
  @example
  ```ts
- buildRefusalOf({ built: { status: 1, stdout: '' }, named: 'it' });
+ buildRefusalOf({ built: { status: 1, stdout: '' }, named: 'it', task: '//package/a/core:build' });
  ```
  */
 function buildRefusalOf({
   built,
   named,
+  task,
 }: {
   readonly built: OxlintProgramAnswer;
   readonly named: string;
+  readonly task: string;
 },): Absence<BuildRefusal> {
   if (built.unavailable !== undefined) {
     return present({
       verdict: 'not-looked-at',
       reason: `${named} cannot be built here: ${built.unavailable}`,
       output: built.stdout,
+      task,
     },);
   }
   if (built.status === 0) return NOTHING_FOUND;
@@ -117,6 +133,7 @@ function buildRefusalOf({
     verdict: 'failed',
     reason: `${named} failed with exit status ${String(built.status,)}`,
     output: built.stdout,
+    task,
   },);
 }
 
@@ -224,6 +241,10 @@ type JudgedRun = {
    The lines of its output that say what failed.
    */
   readonly failingLines: readonly string[];
+  /**
+   The task reference that was run.
+   */
+  readonly task: string;
 };
 
 /**
@@ -233,23 +254,28 @@ type JudgedRun = {
 
  @param reason - why the run is red, or an empty string
 
- @returns the reason and the failing lines, none for a green run
+ @param task - the task reference that was run
+
+ @returns the reason and the failing lines, none for a green run, and the task
 
  @example
  ```ts
- judgedRunOf({ run: { status: 0, output: '' }, reason: '' }); // { reason: '', failingLines: [] }
+ judgedRunOf({ run: { status: 0, output: '' }, reason: '', task: '//package/a/core:test:unit' });
  ```
  */
 function judgedRunOf({
   run,
   reason,
+  task,
 }: {
   readonly run: PackageTestRun;
   readonly reason: string;
+  readonly task: string;
 },): JudgedRun {
   return {
     reason,
     failingLines: reason === '' ? [] : failingLinesOf({ output: run.output, },),
+    task,
   };
 }
 
@@ -302,6 +328,7 @@ async function judgedRunsOf({
         run,
         prints: typeCheckPrints,
       },),
+      task: typeCheckTask,
     },),);
   }
   if (runsTests) {
@@ -315,6 +342,7 @@ async function judgedRunsOf({
     runs.push(judgedRunOf({
       run,
       reason: redReasonOf({ run, },),
+      task: packageUnitTestTaskOf({ folder, },),
     },),);
   }
   return runs;
@@ -397,6 +425,8 @@ export async function outcomeOf({
             named: need.kind === 'task'
               ? `${need.target}, which its tests need,`
               : `pulling ${need.target}, which its tests need,`,
+            // A pulled image is no task; the package's tests are what to run again once the registry answers.
+            task: need.kind === 'task' ? need.target : packageUnitTestTaskOf({ folder, },),
           },);
         };
       },),
@@ -408,6 +438,7 @@ export async function outcomeOf({
           return buildRefusalOf({
             built: await tools.build(buildFolder,),
             named: `the build of its imported dependency ${buildFolder}`,
+            task: `//${buildFolder}:build`,
           },);
         };
       },),
@@ -417,6 +448,7 @@ export async function outcomeOf({
           return buildRefusalOf({
             built: await build(),
             named: 'its build',
+            task: `//${folder}:build`,
           },);
         };
       },),
@@ -435,6 +467,7 @@ export async function outcomeOf({
       verdict,
       reason,
       output,
+      task,
     } = refusal.value;
     if (output !== '') tools.print(output.trimEnd(),);
     return {
@@ -442,6 +475,7 @@ export async function outcomeOf({
       verdict,
       reason,
       failingLines: failingLinesOf({ output, },),
+      redTasks: [task,],
     };
   }
   /* oxlint-enable eslint/no-await-in-loop */
@@ -472,6 +506,12 @@ export async function outcomeOf({
     failingLines: runs.flatMap(function linesOfRun(run: JudgedRun,): readonly string[] {
       return run.failingLines;
     },),
+    redTasks: runs.filter(function failed(run: JudgedRun,): boolean {
+      return run.reason !== '';
+    },)
+      .map(function taskOfRun(run: JudgedRun,): string {
+        return run.task;
+      },),
   };
 }
 

@@ -295,6 +295,7 @@ export async function testPackages({
         verdict: 'not-looked-at',
         reason,
         failingLines: [],
+        redTasks: [],
         milliseconds: 0,
       },);
       continue;

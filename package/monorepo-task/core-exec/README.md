@@ -2447,6 +2447,9 @@ A leg whose package list is empty fails and records nothing.
 
 The leg's last step is the one every job with a check ends with:
 it turns the job red and prints the command that runs each red package again.
+The commands are what the leg's step publishes:
+the type check or the tests that failed,
+or the build or needed task that kept them from running.
 
 #### What a package needs of the runner
 

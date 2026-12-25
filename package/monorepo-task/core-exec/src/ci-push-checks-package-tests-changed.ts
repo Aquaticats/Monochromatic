@@ -21,6 +21,7 @@ import {
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
 import { encodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
+import { commandLineOfTask, } from './ci-push-checks-task-list-logic.ts';
 import {
   parsePackageShard,
   shardTokenOf,
@@ -137,6 +138,19 @@ async function runPackageTestsStep(): Promise<void> {
     await appendToRunnerFile({
       variable: 'GITHUB_OUTPUT',
       text: `record-state=${encodePackageRecordState(red,)}${partToken === '' ? '' : ` ${partToken}`}\n`,
+    },);
+    /**
+     The commands that run again what failed, which the job's last step prints beside the check's name.
+     */
+    const again = outcomes.flatMap(function tasksOfOutcome(outcome: PackageTestOutcome,): readonly string[] {
+      return outcome.redTasks;
+    },)
+      .map(function commandOfTask(task: string,): string {
+        return commandLineOfTask({ words: [task,], },);
+      },);
+    if (again.length > 0) await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: `repeat=${JSON.stringify([...new Set(again,),],)}\n`,
     },);
     // The job's last step prints these beside the check's name, one command for each red package.
     await appendToRunnerFile({

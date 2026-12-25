@@ -469,6 +469,15 @@ await describe({
             expect(outcomes[0]?.failingLines,).toStrictEqual([
               'src/a.ts(1,14): error TS2322: Type \'string\' is not assignable to type \'number\'.',
             ],);
+            // What the job's last step prints runs the check that failed, not the tests that passed.
+            expect(outcomes.map(function redTasksOf(outcome,) {
+              return outcome.redTasks;
+            },),).toStrictEqual([
+              ['//package/broken-types/core:lint:types',],
+              ['//package/silent-types/core:lint:types',],
+              [],
+              [],
+            ],);
             // A check the leg stopped is named as stopped, whatever status the stopping left.
             expect(typeCheckRedReasonOf({
               run: {
