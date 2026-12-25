@@ -16,8 +16,7 @@ use std::time::Duration;
 /// Imports the events of the media controls library.
 /// What:
 ///     `playwire` is a small library that speaks the media controls of Linux,
-/// Windows and macOS
-///     behind one set of types.
+///     Windows and macOS behind one set of types.
 /// `Event` is its "the person pressed something".
 /// Why:
 ///     This file turns each event into a request of this crate,

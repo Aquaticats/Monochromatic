@@ -21,7 +21,7 @@ No desktop's panel was looked at.
 
 ## Use
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 // in the app
 use monochromatic_media_controls::{Identity, MediaControlsThread, NowPlaying, Request};
 

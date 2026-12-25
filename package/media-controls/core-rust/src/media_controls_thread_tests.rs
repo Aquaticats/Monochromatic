@@ -15,7 +15,7 @@ use playwire::PlayerConfig;
 
 use super::Controls;
 use super::MediaControlsThread;
-use super::OnPress;
+use super::Presses;
 use crate::what_the_app_says_and_hears::Identity;
 use crate::what_the_app_says_and_hears::NowPlaying;
 use crate::what_the_app_says_and_hears::Request;
@@ -25,7 +25,7 @@ const PATIENCE: Duration = Duration::from_secs(10);
 
 /// What the stand-in saw.
 enum Saw {
-    Opened(PlayerConfig, OnPress),
+    Opened(PlayerConfig, Presses),
     Told(PlaybackState),
     Dropped,
 }
@@ -97,7 +97,7 @@ fn stand(
         move |request| {
             return request_sender.send(request).expect("the test listens");
         },
-        move |config, on_press| {
+        move |config, presses| {
             attempt_sender.send(()).expect("the test listens");
             if failed_starts > 0 {
                 failed_starts -= 1;
@@ -106,7 +106,7 @@ fn stand(
                 ));
             }
             saw_sender
-                .send(Saw::Opened(config, on_press))
+                .send(Saw::Opened(config, presses))
                 .expect("the test listens");
             let controls: Box<dyn Controls> = Box::new(StandIn {
                 saw: saw_sender.clone(),
@@ -144,11 +144,11 @@ impl Stand {
             .expect("the thread does something");
     }
 
-    fn opened(&self) -> (PlayerConfig, OnPress) {
-        let Saw::Opened(config, on_press) = self.next() else {
+    fn opened(&self) -> (PlayerConfig, Presses) {
+        let Saw::Opened(config, presses) = self.next() else {
             panic!("the controls were not started here");
         };
-        return (config, on_press);
+        return (config, presses);
     }
 
     fn told_title(&self) -> String {
@@ -196,7 +196,7 @@ fn nothing_starts_before_the_first_publication_and_one_start_serves_the_rest() {
     stand.thread.publish(Some(track("one")));
     stand.thread.publish(Some(track("one")));
     stand.thread.publish(Some(track("two")));
-    let (config, _on_press) = stand.opened();
+    let (config, _presses) = stand.opened();
     assert!(
         config
             .bus_name
@@ -252,10 +252,10 @@ fn a_refused_publication_is_told_again() {
 fn a_press_reaches_the_app_and_none_does_after_a_take_down() {
     let stand = stand(0, 0, None);
     stand.thread.publish_at(Instant::now(), Some(track("one")));
-    let (_config, on_press) = stand.opened();
+    let (_config, presses) = stand.opened();
     let _ = stand.told_title();
-    on_press(Event::SetShuffle(true));
-    on_press(Event::SeekBy(1.0));
+    presses.press(Event::SetShuffle(true));
+    presses.press(Event::SeekBy(1.0));
     assert_eq!(
         stand.requests.recv_timeout(PATIENCE),
         Ok(Request::SeekTo(
@@ -264,11 +264,11 @@ fn a_press_reaches_the_app_and_none_does_after_a_take_down() {
     );
     stand.thread.publish(None);
     stand.dropped();
-    on_press(Event::Next);
+    presses.press(Event::Next);
     stand.thread.publish(Some(track("two")));
     let (_again, on_new_press) = stand.opened();
     let _ = stand.told_title();
-    on_new_press(Event::Play);
+    on_new_press.press(Event::Play);
     assert_eq!(stand.requests.recv_timeout(PATIENCE), Ok(Request::Play));
 }
 

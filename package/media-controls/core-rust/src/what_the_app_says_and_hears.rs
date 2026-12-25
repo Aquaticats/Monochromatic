@@ -118,7 +118,11 @@ pub enum Request {
     /// The previous track.
     Previous,
     /// Move to this position in the track.
-    SeekTo(Duration),
+    SeekTo(
+        /// The position,
+        /// from the start of the track.
+        Duration,
+    ),
     /// Bring the app's window to the front.
     Raise,
     /// End the app.

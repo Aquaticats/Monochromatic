@@ -274,29 +274,50 @@ impl Controls for MediaControls {
 }
 
 /// What:
-///     `Box<dyn Fn(Event) + Send + Sync>` is an owned function taking an event,
-///     of a type not known here.
-///     `Box` puts it on the heap (its siblings `Rc` and `Arc` share one value between owners,
-///     which is not wanted);
-///     `Send + Sync` says other threads may hold and call it.
+///     A record holding one sending end of the thread's queue.
 /// Why:
-///     The system calls it from a thread of its own.
+///     The system calls it from a thread of its own for each press,
+///     and the press travels to the crate's thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OnPress = (event: Event) => void;
+/// class Presses { constructor(private queue: MessagePort) {} press(event: Event) { this.queue.postMessage(event); } }
 /// ```
-pub(crate) type OnPress = Box<dyn Fn(Event) + Send + Sync>;
+pub(crate) struct Presses {
+    /// The queue into the thread.
+    queue: Sender<Message>,
+}
+
+/// Methods of `Presses`.
+impl Presses {
+    /// Sends one press to the thread.
+    pub(crate) fn press(
+        &self,
+        event: Event,
+    ) {
+        // The send fails only after the thread ended, when nobody is left to tell.
+        if self.queue.send(Message::Pressed(event)).is_err() {
+            tracing::debug!("a press arrived after the media controls thread ended");
+        }
+    }
+}
 
 /// What travels down the queue.
 enum Message {
     /// The app published what it plays.
-    Publish(Publication),
+    Publish(
+        /// The publication,
+        /// with its moment.
+        Publication,
+    ),
     /// The app plays nothing:
     /// take the controls down.
     TakeDown,
     /// The person pressed something.
-    Pressed(Event),
+    Pressed(
+        /// What was pressed.
+        Event,
+    ),
     /// The handle was dropped:
     /// end.
     Stop,
@@ -350,8 +371,7 @@ impl MediaControlsThread {
 
     /// What:
     ///     `spawn` with the maker of the controls and the refresh pace given.
-    ///     `FnMut` is a function that may
-    ///     change what it holds;
+    ///     `FnMut` is a function that may change what it holds;
     ///     `move || ..` is a function that takes what it uses with it to the new thread.
     ///     `std::thread::Builder` names the thread;
     ///     `match` takes the `Result` of the start apart.
@@ -367,7 +387,7 @@ impl MediaControlsThread {
     pub(crate) fn spawn_with(
         identity: Identity,
         on_request: impl Fn(Request) + Send + 'static,
-        open: impl FnMut(PlayerConfig, OnPress) -> playwire::Result<Box<dyn Controls>> + Send + 'static,
+        open: impl FnMut(PlayerConfig, Presses) -> playwire::Result<Box<dyn Controls>> + Send + 'static,
         refresh: Option<Duration>,
     ) -> MediaControlsThread {
         // `::<Message>` names what the queue carries.
@@ -480,13 +500,16 @@ impl Drop for MediaControlsThread {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openPlaywire(config: PlayerConfig, onPress: OnPress): Controls
+/// function openPlaywire(config: PlayerConfig, presses: Presses): Controls
 /// ```
 fn open_playwire(
     config: PlayerConfig,
-    on_press: OnPress,
+    presses: Presses,
 ) -> playwire::Result<Box<dyn Controls>> {
-    let controls = MediaControls::new(config, on_press)?;
+    // `move |event| ..` is a function that takes `presses` with it.
+    let controls = MediaControls::new(config, move |event| {
+        return presses.press(event);
+    })?;
     return Ok(Box::new(controls));
 }
 
@@ -539,7 +562,7 @@ struct Worker<Open> {
 /// ```
 impl<Open> Worker<Open>
 where
-    Open: FnMut(PlayerConfig, OnPress) -> playwire::Result<Box<dyn Controls>>,
+    Open: FnMut(PlayerConfig, Presses) -> playwire::Result<Box<dyn Controls>>,
 {
     /// What:
     ///     `for message in receiver` takes one message after another and sleeps while there is none.
@@ -634,16 +657,12 @@ where
         if self.could_not_start {
             return;
         }
-        let presses = self.presses.clone();
-        let on_press: OnPress = Box::new(move |event| {
-            // The send fails only after the thread ended, when nobody is left to tell.
-            if presses.send(Message::Pressed(event)).is_err() {
-                tracing::debug!("a press arrived after the media controls thread ended");
-            }
-        });
         let config = player_config(&self.identity, self.name_on_the_bus.clone());
+        let presses = Presses {
+            queue: self.presses.clone(),
+        };
         // `(self.open)(..)` calls the function held in the field.
-        match (self.open)(config, on_press) {
+        match (self.open)(config, presses) {
             Ok(controls) => {
                 tracing::debug!(name = %self.name_on_the_bus, "the media controls are up");
                 self.controls = Some(controls);

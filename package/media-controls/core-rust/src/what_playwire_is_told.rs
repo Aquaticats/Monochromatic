@@ -94,8 +94,7 @@ pub(crate) const TRACK_ID_PREFIX: &str = "/dev/monochromatic/media_controls/trac
 /// Why:
 ///     The part of the bus name after `org.mpris.MediaPlayer2.`,
 ///     one per run,
-///     so a second copy of the app
-///     takes no name from the first.
+///     so a second copy of the app takes no name from the first.
 ///     The start time is in it because sandboxes give the same process ids.
 ///
 /// In TS you'd write (pseudocode):

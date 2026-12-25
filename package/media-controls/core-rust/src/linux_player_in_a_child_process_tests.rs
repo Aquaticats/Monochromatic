@@ -1,8 +1,7 @@
 //! The player side of the private-bus tests,
 //! and the handle the tests hold on it.
 //! `playwire` takes the session bus from `DBUS_SESSION_BUS_ADDRESS`,
-//! so the player runs in a child process
-//! of the test program,
+//! so the player runs in a child process of the test program,
 //! with that variable set to the private bus.
 //! It never sees this person's session bus.
 //!
