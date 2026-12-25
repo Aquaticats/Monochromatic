@@ -169,8 +169,13 @@
 //!   clear and remove records.
 //! - `unfinished_add_recovery_slots.rs`:
 //!   finding the slots whose records a command meets and naming one by two spellings.
+//! - `unfinished_add_notices.rs`:
+//!   what a command elsewhere says about an unfinished add instead of trying to settle it,
+//!   and the one request of the commit service.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
+//! - `unfinished_add_attempts.rs`:
+//!   the commit service's one try to settle each unfinished add.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -379,6 +384,12 @@ mod unfinished_add_recovery_slots;
 
 /// The scan a wrapper command runs before Git when it meets an unfinished add.
 pub(crate) mod unfinished_add_recovery;
+
+/// What a command elsewhere says about an unfinished add instead of trying to settle it.
+mod unfinished_add_notices;
+
+/// The commit service's one try to settle each unfinished add.
+pub(crate) mod unfinished_add_attempts;
 
 /// The end of one add,
 /// after the fill.

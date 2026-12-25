@@ -60,7 +60,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     RemovalClaim,
     hand_the_claim_to_the_child,
     release_at_the_last_step,
-    take_the_removals_claim,
+    take_the_claim_over_a_try_to_settle,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_start_inputs::{
     TheStart,
@@ -145,7 +145,7 @@ pub(crate) fn complete_after_check(
     // Step 1: the claim before any read, so an add or a second removal of this slot meets it here rather than
     // interleaving with this run's records.
     let mut claim: RemovalClaim =
-        take_the_removals_claim(input.entry.common_dir, input.entry.slot)?;
+        take_the_claim_over_a_try_to_settle(input.entry.common_dir, input.entry.slot)?;
     check().map_err(a_kept_worktree)?;
     let mounted = if input.force.is_given() {
         None

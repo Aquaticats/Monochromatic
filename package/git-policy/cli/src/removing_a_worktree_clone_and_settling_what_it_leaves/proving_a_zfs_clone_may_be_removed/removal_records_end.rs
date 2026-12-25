@@ -28,6 +28,8 @@
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     clone_written_name,
+    attempt_name,
+    clean_removes_name,
     kept_path_name,
     left_out_changes_name,
     restore_changes_name,
@@ -154,7 +156,7 @@ pub fn remove_the_removal_records(
         plan_removed: false,
         folder_removed: false,
     };
-    let names: [String; 9] = [
+    let names: [String; 11] = [
         origin_inventory_name(slot),
         clone_inventory_name(slot),
         kept_path_name(slot),
@@ -163,6 +165,8 @@ pub fn remove_the_removal_records(
         restore_changes_name(slot),
         unanswered_proof_name(slot),
         clone_written_name(slot),
+        clean_removes_name(slot),
+        attempt_name(slot),
         binding_name(slot),
     ];
     for name in names.clone() {
@@ -333,7 +337,7 @@ pub(crate) fn remove_the_binding_and_inventories_keeping_the_plan(
         plan_removed: false,
         folder_removed: false,
     };
-    let names: [String; 9] = [
+    let names: [String; 11] = [
         origin_inventory_name(slot),
         clone_inventory_name(slot),
         kept_path_name(slot),
@@ -342,6 +346,8 @@ pub(crate) fn remove_the_binding_and_inventories_keeping_the_plan(
         restore_changes_name(slot),
         unanswered_proof_name(slot),
         clone_written_name(slot),
+        clean_removes_name(slot),
+        attempt_name(slot),
         binding_name(slot),
     ];
     for name in names.clone() {

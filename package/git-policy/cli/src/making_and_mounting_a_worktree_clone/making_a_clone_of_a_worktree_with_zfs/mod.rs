@@ -22,6 +22,10 @@
 //! - `add_capture_store.rs`:
 //!   where the capture and the proof marker live,
 //!   and how they are published.
+//! - `unfinished_add_attempt_record.rs`:
+//!   who tries to settle an unfinished add,
+//!   what came of it,
+//!   and the word a removal leaves to make a try let go.
 //! - `add_exchange_trash.rs`:
 //!   the trash the exchange keeps the copied administration in,
 //!   and its own manifest.
@@ -95,6 +99,9 @@ pub mod add_capture_store;
 
 /// One descriptor-relative walk of many tracked paths.
 pub mod add_capture_tree;
+/// The record of who tries to settle an unfinished add and what came of it,
+/// and the word that makes a try let go.
+pub(crate) mod unfinished_add_attempt_record;
 
 /// The pointer's exchange.
 pub mod add_exchange;

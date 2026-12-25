@@ -17,6 +17,17 @@ use super::add_proof_origin_records::{
     CHANGES_RECORD_LIMIT,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::restore_changes_name;
+/// Import the name of the record of what the clean removes.
+/// What:
+///  `clean_removes_name` is the file name of one slot's record.
+/// Why:
+///  The fill writes it and the comparison reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { cleanRemovesName } from './add_capture_store';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::clean_removes_name;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::PENDING_INDEX_NAME;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
@@ -66,6 +77,101 @@ pub(crate) struct RestoreChanges {
 /// # Errors
 /// An index cannot be read or parsed,
 /// or the record cannot be written.
+/// What:
+///  Write down what the fill's clean is about to take from the clone,
+///  beside what an earlier run of the same add wrote down.
+/// Why:
+///  The comparison of an add cut off after its clean must know that the wrapper removed those paths.
+///  An empty folder stands in no other record.
+///  A resumed fill cleans again and finds them gone,
+///  so the earlier list is kept.
+///
+/// # Errors
+/// The record cannot be read or written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function publishCleanRemoves(home: string, slot: string, nonce: string, paths: Buffer[]): void;
+/// ```
+pub(crate) fn publish_clean_removes(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    paths: &[Vec<u8>],
+) -> Result<(), String> {
+    // What: a `BTreeSet` holds each value once, in order; `.collect()` pours the list into it.
+    // Why:  The two lists share most of their paths.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const all = new Set([...readCleanRemoves(home, slot, nonce), ...paths]);
+    // ```
+    let mut all: BTreeSet<Vec<u8>> = read_clean_removes(home, slot, nonce)?.into_iter().collect();
+    for removed in paths {
+        all.insert(removed.clone());
+    }
+    let mut text: String = format!("nonce={}\n", nonce.as_str());
+    for removed in all {
+        text.push_str(format!("absent={}\n", bytes_as_hexadecimal(removed.as_slice())).as_str());
+    }
+    let path: PathBuf = home.join(clean_removes_name(slot));
+    return match replace_private_file(path.as_path(), text.as_bytes()) {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!(
+            "the record of what the clean removes {} cannot be written ({error})",
+            path.display()
+        )),
+    };
+}
+
+/// What:
+///  The paths the fill's clean was about to take,
+///  none where no record of this add stands.
+/// Why:
+///  The comparison lets exactly these be absent.
+///
+/// # Errors
+/// The record stands and cannot be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readCleanRemoves(home: string, slot: string, nonce: string): Buffer[];
+/// ```
+pub(crate) fn read_clean_removes(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+) -> Result<Vec<Vec<u8>>, String> {
+    let path: PathBuf = home.join(clean_removes_name(slot));
+    let bytes: Vec<u8> = match read_regular_file(path.as_path(), CHANGES_RECORD_LIMIT) {
+        Ok(found) => found,
+        Err(ReadRefusal::Missing) => return Ok(Vec::new()),
+        Err(refusal) => {
+            return Err(format!(
+                "the record of what the clean removes {} cannot be read ({refusal:?})",
+                path.display()
+            ));
+        }
+    };
+    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
+    let mut lines: std::str::Lines<'_> = text.lines();
+    // The first line names the add; a record of another add lets nothing be absent.
+    if lines.next() != Some(format!("nonce={}", nonce.as_str()).as_str()) {
+        return Ok(Vec::new());
+    }
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for line in lines {
+        let Some(removed) = line.strip_prefix("absent=").and_then(hexadecimal_as_bytes) else {
+            return Err(format!(
+                "the record of what the clean removes {} holds a line that names no path",
+                path.display()
+            ));
+        };
+        paths.push(removed);
+    }
+    return Ok(paths);
+}
+
 pub(crate) fn publish_restore_changes(
     home: &Path,
     slot: &str,
@@ -73,7 +179,6 @@ pub(crate) fn publish_restore_changes(
     clone_root: &Path,
     admin_path: &Path,
     hash_length: usize,
-    clean_absent: &[Vec<u8>],
 ) -> Result<(), String> {
     let seed_path: PathBuf = clone_root.join(".git").join("index");
     let seed: Vec<u8> = match read_worktree_index(seed_path.as_path()) {
@@ -116,7 +221,7 @@ pub(crate) fn publish_restore_changes(
         before_by_path.insert(entry.path, (entry.mode, entry.stored));
     }
     let mut after_paths: BTreeSet<Vec<u8>> = BTreeSet::new();
-    let mut absent: Vec<Vec<u8>> = clean_absent.to_vec();
+    let mut absent: Vec<Vec<u8>> = Vec::new();
     let mut present: Vec<RestoredPath> = Vec::new();
     for entry in after {
         after_paths.insert(entry.path.clone());

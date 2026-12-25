@@ -384,6 +384,64 @@ pub(super) fn snapshot_ahead_awaiting<'a>(
     });
 }
 
+/// What:
+///  Make the service's one try for each unfinished ZFS add of a repository,
+///  on a thread of its own,
+///  and write what each came to in the service's log.
+/// Why:
+///  Finishing an exchange starts Git,
+///  which a thread of the blocking pool cannot do,
+///  and a try reads every file of a clone,
+///  which no worker of the runtime may do.
+///  A try that outlasts the ceiling goes on,
+///  and its record keeps a second one from starting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function settleUnfinishedAddsAwaiting(common: string, realGit: string): Promise<void>;
+/// ```
+async fn settle_unfinished_adds_awaiting(
+    common: std::path::PathBuf,
+    real_git: std::path::PathBuf,
+) {
+    let (sender, receiver): (
+        tokio::sync::oneshot::Sender<Vec<String>>,
+        tokio::sync::oneshot::Receiver<Vec<String>>,
+    ) = tokio::sync::oneshot::channel::<Vec<String>>();
+    let started = std::thread::Builder::new()
+        .name(String::from(UNFINISHED_ADD_THREAD_NAME))
+        .spawn(move || {
+            let _sent = sender.send(
+                crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for(
+                    common.as_path(),
+                    real_git.as_path(),
+                ),
+            );
+        });
+    let lines: Vec<String> = if started.is_err() {
+        vec![String::from("the system refused a thread for it")]
+    } else {
+        match tokio::time::timeout(
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
+            receiver,
+        )
+        .await
+        {
+            Ok(Ok(found)) => found,
+            Ok(Err(_dropped)) => vec![String::from("the try gave no answer")],
+            Err(_expired) => vec![String::from("the try still runs")],
+        }
+    };
+    for line in lines {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
+            format!("the unfinished add settle: {line}").as_str(),
+        );
+    }
+}
+
+/// The name of that thread.
+const UNFINISHED_ADD_THREAD_NAME: &str = "unfinished-add";
+
 /// The common Git directory of a worktree's own Git directory.
 fn common_directory_of(git_dir: &std::path::Path) -> std::path::PathBuf {
     let Some(parent) = git_dir.parent() else {
@@ -452,6 +510,7 @@ pub(crate) fn maintenance_awaiting<'a>(
                 format!("the proof-refused clone settle: {line}").as_str(),
             );
         }
+        settle_unfinished_adds_awaiting(common, handlers.context.real_git.clone()).await;
         return answer;
     });
 }

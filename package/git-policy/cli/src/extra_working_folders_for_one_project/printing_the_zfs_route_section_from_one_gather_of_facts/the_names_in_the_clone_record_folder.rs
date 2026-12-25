@@ -8,7 +8,10 @@
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     CAPTURE_STAGING_SUFFIX,
+    ATTEMPT_SUFFIX,
     CAPTURE_SUFFIX,
+    CLEAN_REMOVES_SUFFIX,
+    GIVE_WAY_SUFFIX,
     KEPT_PATH_SUFFIX,
     MARKER_SUFFIX,
     SETTLE_SUFFIX,
@@ -132,6 +135,9 @@ fn add_record_slot(name: &str) -> Option<&str> {
         SETTLE_SUFFIX,
         FILL_TREE_SUFFIX,
         KEPT_PATH_SUFFIX,
+        CLEAN_REMOVES_SUFFIX,
+        ATTEMPT_SUFFIX,
+        GIVE_WAY_SUFFIX,
     ] {
         if let Some(slot) = name.strip_suffix(suffix) {
             return Some(slot);
