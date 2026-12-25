@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The player that stood still and did not quit, 2026-12-25
+
+- **Asked:**
+  to find why the player once stood still in a slow trial and could not be quit,
+  and to mend what is the player's own.
+- **Time:**
+  three hours and 47 minutes,
+  ended by itself.
+- **Done:**
+  could not make it happen by slowness alone in 126 runs,
+  stopped the programs around the player instead,
+  and got both signs back:
+  winit waits without end for a compositor that has stopped,
+  and the position stands while the sound server does.
+  It let a quit from outside end the player after two seconds.
+- **Report against diff:**
+  held.
+  It said that the old standstill itself never came back,
+  and which part was its guess.
+- **Found by the session:**
+  one comment in front of the wrong line,
+  and a conflict in the tests with another job.
+- **Rounds:**
+  one.
+
 ### Measuring with every core while the phone charges, 2026-12-25
 
 - **Asked:**
@@ -7962,3 +7987,32 @@ which did the same for the container tests.
   and said so.
 - **Rounds:**
   one.
+
+### A machine at Amazon is made, reached and ended, 2026-12-25
+
+- **Asked:**
+  let `mvm` make a machine at Amazon,
+  run commands on it,
+  move files,
+  list and destroy it,
+  with no port open to the network.
+- **Time:**
+  120 minutes;
+  808,531 tokens.
+- **Done:**
+  that,
+  on the real account.
+  It is not ready to land:
+  three files are too long for the linter.
+- **Report against diff:**
+  the session read the report and the printed lines of the real run;
+  the source is read when it lands.
+- **What to watch:**
+  a guard it removed last did not turn its test red,
+  so it repaired the test and found the same gap for a second thing.
+  It asked for the two permissions it needed on this computer (AppArmor,
+  the firewall) with the exact log lines instead of going around them.
+  It says which ends of a machine nobody has seen fire.
+- **Rounds:**
+  one,
+  and one more for the linter.
