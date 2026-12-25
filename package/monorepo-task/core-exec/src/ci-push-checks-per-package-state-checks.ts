@@ -50,6 +50,8 @@ export const STATE_MERGE_OF_CHECK: ReadonlyMap<string, StateMerge> = new Map<str
         isFolder: isRustLintCrateFolder,
       },);
     },
+  ],
+  [
     WINDOWS_FIREWALL_CHECK_ID,
     mergePackageRecordStates,
   ],
