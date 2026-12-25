@@ -91,7 +91,7 @@ const FAKE_CARGO: &str = "#!/bin/sh\n\
 echo \"$@\" >> \"$FAKE_CARGO_LOG\"\n\
 if [ \"$1\" = update ]; then\n\
   case \" $* \" in\n\
-    *\" --locked \"*) head -n 1 Cargo.lock | grep -q satisfied; exit $? ;;\n\
+    *\" --locked \"*) IFS= read -r first < Cargo.lock; [ \"$first\" = \"# satisfied\" ]; exit $? ;;\n\
   esac\n\
   printf '# satisfied\\nversion = 4\\n' > Cargo.lock\n\
   exit 0\n\
@@ -101,7 +101,7 @@ if [ \"$1\" = metadata ]; then\n\
   exit 0\n\
 fi\n\
 case \" $* \" in\n\
-  *\" --locked \"*|*\" --frozen \"*) if ! head -n 1 Cargo.lock | grep -q satisfied; then echo 'error: the lock file needs to be updated but --locked was passed' >&2; exit 101; fi ;;\n\
+  *\" --locked \"*|*\" --frozen \"*) if ! (IFS= read -r first < Cargo.lock; [ \"$first\" = \"# satisfied\" ]); then echo 'error: the lock file needs to be updated but --locked was passed' >&2; exit 101; fi ;;\n\
 esac\n\
 if [ -n \"$FAKE_PRINT_BUILD_DIR\" ]; then echo \"build-dir=${CARGO_BUILD_BUILD_DIR-unset}\"; fi\n\
 echo \"fake-cargo-ran $@\"\n\
