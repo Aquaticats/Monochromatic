@@ -135,6 +135,7 @@ fn the_request_carries_the_zone_the_route_and_the_popup_state() {
         zone: FocusZone::TextField,
         picker_overlay: true,
         popup_open: true,
+        undo_offered: false,
     };
     let request = request_for(
         &KeyInput {

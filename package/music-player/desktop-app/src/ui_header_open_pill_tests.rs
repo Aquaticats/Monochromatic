@@ -24,6 +24,7 @@ use i_slint_backend_testing::{
     AccessibleRole,
     ElementHandle,
 };
+use slint::ComponentHandle;
 
 use crate::AppWindow;
 use crate::ui_test_support::{
