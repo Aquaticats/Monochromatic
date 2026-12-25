@@ -57,17 +57,6 @@ use std::io;
 /// import { readSync } from 'node:fs';
 /// ```
 use std::os::unix::fs::FileExt;
-/// File metadata on Unix.
-/// What:
-///     `MetadataExt` gives a file's `dev` and `ino`.
-/// Why:
-///     The keeper identifies the server program and the client file by device and inode.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { statSync } from 'node:fs';
-/// ```
-use std::os::unix::fs::MetadataExt;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -212,7 +201,7 @@ const MAX_FILE_MAPPING_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_ANONYMOUS_MAPPING_BYTES: u64 = 4 * 1024 * 1024;
 
 /// What:
-///     The device and inode of the server program and the client file beside it.
+///     The paths of the server program and the client file beside it.
 ///     `&Path` is the server's path lent to read.
 /// Why:
 ///     The server's own pages are kept first,
@@ -223,45 +212,27 @@ const MAX_ANONYMOUS_MAPPING_BYTES: u64 = 4 * 1024 * 1024;
 /// function programFiles(serverPath: string): ProgramFiles;
 /// ```
 pub(crate) fn program_files(server_path: &Path) -> io::Result<super::reading_and_choosing_pages::ProgramFiles> {
-    // What:     `std::fs::metadata(server_path)?` reads the server file's metadata or returns its failure;
-    //           `.dev()` and `.ino()` are its device and inode.
-    // Why:      The server was started as this file and its mappings carry these numbers.
+    // What:     `std::fs::canonicalize(server_path)?` resolves the server's path or returns its failure;
+    //           `let client_path = server_path.with_file_name(CLIENT_PROGRAM_NAME);` names the client beside it.
+    // Why:      The kernel lists mappings under the resolved path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const metadata = statSync(serverPath);
+    // const serverPathText = realpathSync(serverPath); const clientPath = join(dirname(serverPath), CLIENT_PROGRAM_NAME);
     // ```
-    let metadata = std::fs::metadata(server_path)?;
-    let server_device = metadata.dev();
-    let server_inode = metadata.ino();
-    // What:     `.with_file_name(CLIENT_PROGRAM_NAME)` puts the client's name in the server's folder;
-    //           `let Ok(client_metadata) = ... else { ... }` reads its metadata when it exists.
-    // Why:      A server without a client file still runs; the client file is absent in some tests.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const clientPath = join(dirname(serverPath), CLIENT_PROGRAM_NAME);
-    // let clientMetadata; try { clientMetadata = statSync(clientPath); } catch { clientMetadata = undefined; }
-    // ```
+    let server_path = std::fs::canonicalize(server_path)?;
     let client_path = server_path.with_file_name(CLIENT_PROGRAM_NAME);
-    let client_metadata = std::fs::metadata(&client_path).ok();
-    // What:     `match client_metadata` takes the device and inode or zeroes when it is absent.
-    // Why:      A mapping with zero device and inode is never the client file.
+    // What:     `.to_string_lossy().into_owned()` turns each path into owned text; `Ok(ProgramFiles { ... })` returns
+    //           both paths.
+    // Why:      A mapping's path is text in `/proc/self/maps`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const clientDevice = clientMetadata ? clientMetadata.dev : 0; const clientInode = clientMetadata ? clientMetadata.ino : 0;
+    // return { programPath: serverPathText, clientPath: clientPath.toString() };
     // ```
-    let (client_device, client_inode) = match client_metadata {
-        Some(client) => (client.dev(), client.ino()),
-        None => (0, 0),
-    };
-    // `Ok(ProgramFiles { ... })` returns the four numbers.
     return Ok(super::reading_and_choosing_pages::ProgramFiles {
-        program_device: server_device,
-        program_inode: server_inode,
-        client_device,
-        client_inode,
+        program_path: server_path.to_string_lossy().into_owned(),
+        client_path: client_path.to_string_lossy().into_owned(),
     });
 }
 
@@ -282,7 +253,7 @@ pub(crate) fn program_files(server_path: &Path) -> io::Result<super::reading_and
 ///     if (isHeldByOtherPrograms(mapping.path)) return undefined;
 ///     if (mapping.end - mapping.start > MAX_FILE_MAPPING_BYTES) return undefined;
 ///     if (isClientFile(mapping, files)) return undefined;
-///     if (mapping.inode !== 0 && mapping.inode === files.programInode && mapping.device === files.programDevice) return 0;
+///     if (mappingPath(mapping) === files.programPath) return 0;
 ///     return 2;
 ///   }
 ///   if (!mapping.permissions.endsWith('p')) return undefined;
@@ -346,20 +317,23 @@ pub(crate) fn candidate_priority(
         if super::reading_and_choosing_pages::is_client_file(mapping, files) {
             return None;
         }
-        // What:     `if mapping.inode != 0 && ... { return Some(0); }` marks the server's own file first;
-        //           `Some(1)` marks an anonymous page second; `Some(2)` marks other file pages last.
+        // What:     `let mapping_path = mapping.path.strip_suffix(" (deleted)").unwrap_or(&mapping.path);` drops the
+        //           kernel's suffix; `if mapping_path == files.program_path { return Some(0); }` marks the server's
+        //           own file first; `Some(2)` marks other file pages last.
         // Why:      The server's own file is largest,
         //           and one swapped anonymous page costs more major faults than a file page.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (mapping.inode !== 0 && mapping.inode === files.programInode && mapping.device === files.programDevice) return 0;
+        // const mappingPath = mapping.path.endsWith(' (deleted)') ? mapping.path.slice(0, -' (deleted)'.length) : mapping.path;
+        // if (mappingPath === files.programPath) return 0;
         // return 2;
         // ```
-        if mapping.inode != 0
-            && mapping.inode == files.program_inode
-            && mapping.device == files.program_device
-        {
+        let mapping_path = mapping
+            .path
+            .strip_suffix(" (deleted)")
+            .unwrap_or(&mapping.path);
+        if mapping_path == files.program_path {
             return Some(0);
         }
         return Some(2);

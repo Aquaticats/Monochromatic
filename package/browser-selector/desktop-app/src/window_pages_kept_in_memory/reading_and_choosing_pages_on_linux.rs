@@ -85,25 +85,22 @@ pub(crate) struct Mapping {
 }
 
 /// What:
-///     The identity of the server program and of the client program beside it.
+///     The paths of the server program and of the client program beside it.
 /// Why:
 ///     Program file pages are needed by this server and nothing else,
 ///     while the client file is held by its own mapping and must not be touched by this module.
+///     The paths are compared because a mapping's device number is encoded differently from `stat`'s.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProgramFiles = { programDevice: number; programInode: number; clientDevice: number; clientInode: number };
+/// type ProgramFiles = { programPath: string; clientPath: string };
 /// ```
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct ProgramFiles {
-    /// Device of the server's own file.
-    pub(crate) program_device: u64,
-    /// Inode of the server's own file.
-    pub(crate) program_inode: u64,
-    /// Device of the client file beside the server.
-    pub(crate) client_device: u64,
-    /// Inode of the client file beside the server.
-    pub(crate) client_inode: u64,
+    /// Path of the server's own file.
+    pub(crate) program_path: String,
+    /// Path of the client file beside the server.
+    pub(crate) client_path: String,
 }
 
 /// What:
@@ -547,24 +544,27 @@ pub(crate) fn is_held_by_other_programs(path: &str) -> bool {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isClientFile(mapping: Mapping, files: ProgramFiles): boolean {
-///   return (mapping.inode !== 0 && mapping.inode === files.clientInode && mapping.device === files.clientDevice);
+///   return mapping.path === files.clientPath || mapping.path === files.clientPath + ' (deleted)';
 /// }
 /// ```
 pub(crate) fn is_client_file(
     mapping: &Mapping,
     files: &ProgramFiles,
 ) -> bool {
-    // What:     `mapping.inode != 0 && mapping.inode == files.client_inode && mapping.device == files.client_device`
-    //           compares the file identity, ignoring anonymous mappings whose inode is zero.
-    // Why:      The file's name can stay the same while an install replaces its inode.
+    // What:     `let path = mapping.path.strip_suffix(" (deleted)").unwrap_or(&mapping.path);` removes the
+    //           kernel's suffix from an unlinked mapped file; `path == files.client_path` compares the paths.
+    // Why:      A replaced file still mapped by this server has ` (deleted)` after its path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return mapping.inode !== 0 && mapping.inode === files.clientInode && mapping.device === files.clientDevice;
+    // const path = mapping.path.endsWith(' (deleted)') ? mapping.path.slice(0, -' (deleted)'.length) : mapping.path;
+    // return path === files.clientPath;
     // ```
-    return mapping.inode != 0
-        && mapping.inode == files.client_inode
-        && mapping.device == files.client_device;
+    let path = mapping
+        .path
+        .strip_suffix(" (deleted)")
+        .unwrap_or(&mapping.path);
+    return path == files.client_path;
 }
 
 /// What:
