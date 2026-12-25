@@ -59,50 +59,15 @@ const QUOTES: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Functions that walk the folders their pattern names.
+ What stands before the parenthesis of a call that walks the folders its pattern
+ names.
  */
-const GLOB_FUNCTIONS: ReadonlySet<string> = new Set([
+const GLOB_CALLS: readonly string[] = [
   'glob',
   'globSync',
-],);
-
-/**
- What stands before `Glob` where one is made.
- */
-const WHERE_A_GLOB_IS_MADE: readonly string[] = [
-  'new ',
-  'new Bun.',
+  'new Glob',
+  'new Bun.Glob',
 ];
-
-/**
- Index of the last character before another that is not white space.
-
- @param text - Text looked in
-
- @param end - Index searched back from, itself left out
-
- @returns That index, or -1 when only white space is before
-
- @example
- ```ts
- lastMarkBefore({ text: 'a  b', end: 3, },); // 0
- ```
- */
-function lastMarkBefore({
-  text,
-  end,
-}: {
-  readonly text: string;
-  readonly end: number;
-},): number {
-  /**
-   Index being looked at.
-   */
-  let index = end - 1;
-  while ((index >= 0) && (text.charAt(index,).trim() === ''))
-    index -= 1;
-  return index;
-}
 
 /**
  Whether a character can be part of the name of a function.
@@ -121,6 +86,50 @@ function isNameCharacter(character: string,): boolean {
     || ((character >= '0') && (character <= '9'))
     || (character === '_')
     || (character === '$');
+}
+
+/**
+ A program's text before a pattern, back to the mark that takes the pattern: the
+ white space before it left out, and the patterns listed before it, and the
+ opening bracket of that list.
+
+ @param before - Text up to the pattern's quote
+
+ @returns The text up to that mark, or the empty text where the patterns before are no list of texts
+
+ @example
+ ```ts
+ textBeforeTheList("glob(['a', ",); // 'glob('
+ ```
+ */
+function textBeforeTheList(before: string,): string {
+  /**
+   The text with the earlier patterns of a list taken off its end.
+   */
+  const earlier = (function withoutEarlierPatterns(): string {
+    let rest = before.trimEnd();
+    while (rest.endsWith(',',)) {
+      rest = rest.slice(0, -1,).trimEnd();
+      /**
+       Quote the pattern before ends with.
+       */
+      const quote = rest.slice(-1,);
+      if (!QUOTES.has(quote,))
+        return '';
+      rest = rest.slice(
+        0,
+        rest.lastIndexOf(
+          quote,
+          rest.length - 2,
+        ),
+      )
+        .trimEnd();
+    }
+    return rest;
+  })();
+  return earlier.endsWith('[',)
+    ? earlier.slice(0, -1,).trimEnd()
+    : earlier;
 }
 
 /**
@@ -148,66 +157,21 @@ function isGivenToAGlob({
   if (!QUOTES.has(text.charAt(at - 1,),))
     return false;
   /**
-   Index of the mark before the pattern's quote, moved back over the patterns
-   before it in a list.
+   Text before the pattern, ending where its call opens.
    */
-  let mark = lastMarkBefore({
-    text,
-    end: at - 1,
-  },);
-  while (text.charAt(mark,) === ',') {
-    /**
-     Index of the closing quote of the pattern before.
-     */
-    const closing = lastMarkBefore({
-      text,
-      end: mark,
-    },);
-    if (!QUOTES.has(text.charAt(closing,),))
-      return false;
-    mark = lastMarkBefore({
-      text,
-      end: text.lastIndexOf(
-        text.charAt(closing,),
-        closing - 1,
-      ),
-    },);
-  }
-  if (text.charAt(mark,) === '[') {
-    mark = lastMarkBefore({
-      text,
-      end: mark,
-    },);
-  }
-  if (text.charAt(mark,) !== '(')
+  const opened = textBeforeTheList(text.slice(
+    0,
+    at - 1,
+  ),);
+  if (!opened.endsWith('(',))
     return false;
   /**
-   Index after the last character of the called name.
+   Text before the parenthesis.
    */
-  const end = lastMarkBefore({
-    text,
-    end: mark,
-  },) + 1;
-  /**
-   Index of the first character of the called name.
-   */
-  let start = end;
-  while ((start > 0) && isNameCharacter(text.charAt(start - 1,),))
-    start -= 1;
-  /**
-   Called name.
-   */
-  const name = text.slice(
-    start,
-    end,
-  );
-  return GLOB_FUNCTIONS.has(name,) || ((name === 'Glob') && WHERE_A_GLOB_IS_MADE.some(function precedes(making,) {
-    return text.slice(
-      0,
-      start,
-    )
-      .endsWith(making,);
-  },));
+  const called = opened.slice(0, -1,).trimEnd();
+  return GLOB_CALLS.some(function isCalled(call,): boolean {
+    return called.endsWith(call,) && (!isNameCharacter(called.charAt(called.length - call.length - 1,),));
+  },);
 }
 
 /**
@@ -223,20 +187,15 @@ function isGivenToAGlob({
  ```
  */
 function walksEveryFolder(text: string,): boolean {
-  /**
-   Index of the next place the text holds the beginning of such a pattern.
-   */
-  let at = text.indexOf(EVERY_FOLDER,);
-  while (at !== (-1)) {
+  for (let at = text.indexOf(EVERY_FOLDER,); at !== (-1); at = text.indexOf(
+    EVERY_FOLDER,
+    at + 1,
+  )) {
     if (isGivenToAGlob({
       text,
       at,
     },))
       return true;
-    at = text.indexOf(
-      EVERY_FOLDER,
-      at + 1,
-    );
   }
   return false;
 }

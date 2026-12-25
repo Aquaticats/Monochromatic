@@ -26,6 +26,7 @@ import {
 
 import { countDiskWork, } from '../dist/final/node/count-disk-work-of-a-run.mjs';
 import { listFilesWithGit, } from '../dist/final/node/list-files-with-git.mjs';
+import { withEnvironmentVariable, } from '../dist/final/node/process-state.mjs';
 import { scratchRoot, } from '../dist/final/node/scratch-root.mjs';
 import { fixtureGitEnvironment, } from './git-fixture-environment-for-tests.ts';
 
@@ -293,26 +294,17 @@ await describe({
       name: 'lists the folder it is given when the environment names another repository',
       fn: async () => {
         await using fixture = await fixtureRepository();
-        /**
-         Value to put back, absent when the variable was.
-         */
-        const before = process.env.GIT_DIR;
-        process.env.GIT_DIR = join(
-          fixture.path,
-          'no-such-repository',
-        );
-        try {
-          expect(await listFilesWithGit({
-            repositoryRoot: fixture.path,
-            filesAskedFor: 'tracked',
-          },),).toEqual(PRESENT,);
-        }
-        finally {
-          if (before === undefined)
-            delete process.env.GIT_DIR;
-          else
-            process.env.GIT_DIR = before;
-        }
+        using _elsewhere = withEnvironmentVariable({
+          name: 'GIT_DIR',
+          value: join(
+            fixture.path,
+            'no-such-repository',
+          ),
+        },);
+        expect(await listFilesWithGit({
+          repositoryRoot: fixture.path,
+          filesAskedFor: 'tracked',
+        },),).toEqual(PRESENT,);
       },
     },),
 

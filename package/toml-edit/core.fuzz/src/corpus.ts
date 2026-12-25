@@ -210,10 +210,7 @@ export async function discoverRepoToml(
     .filter(function isAdmissible(path,): boolean {
       return isAdmissiblePath({ path, },);
     },)
-    .slice(
-      0,
-      limit,
-    );
+    .slice(0, limit,);
   return Promise.all(
     paths.map(async function read(absolute,) {
       return {

@@ -26,11 +26,11 @@
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { execFile, } from 'node:child_process';
-import { lstatSync, } from 'node:fs';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { lstat, } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { promisify, } from 'node:util';
+import { text, } from 'node:stream/consumers';
 
 //region Listing
 
@@ -40,32 +40,25 @@ import { promisify, } from 'node:util';
 export type FilesAskedFor = 'tracked' | 'tracked-and-new';
 
 /**
- Most characters of one listing: far more than the paths of a repository of a
- million files take.
- */
-const LONGEST_LISTING = 1 << 28;
-
-/**
  Variables that would turn Git from the folder it is given to another
  repository or index, as they are set for the programs a Git hook starts.
  */
-const VARIABLES_THAT_REDIRECT_GIT: readonly string[] = [
+const VARIABLES_THAT_REDIRECT_GIT: ReadonlySet<string> = new Set([
   'GIT_COMMON_DIR',
   'GIT_DIR',
   'GIT_INDEX_FILE',
   'GIT_OBJECT_DIRECTORY',
   'GIT_WORK_TREE',
-];
+],);
 
 /**
- Logger of the listings.
+ Codes of a lookup that finds nothing at a path: no such entry, or a folder on
+ the way to it that is a file now.
  */
-const loggerForListing = tagged({ tag: 'files Git lists', },);
-
-/**
- Runs Git and waits for what it prints.
- */
-const run = promisify(execFile,);
+const CODES_OF_NOTHING_THERE: ReadonlySet<string> = new Set([
+  'ENOENT',
+  'ENOTDIR',
+],);
 
 /**
  This process's environment without the variables that redirect Git.
@@ -80,57 +73,133 @@ const run = promisify(execFile,);
 function environmentOfTheListing(): NodeJS.ProcessEnv {
   return Object.fromEntries(
     Object.entries(process.env,)
-      .filter(function keepsGitWhereAsked([name,],): boolean {
-        return !VARIABLES_THAT_REDIRECT_GIT.includes(name,);
+      .filter(function keepsGitWhereAsked([name,]: readonly [string, string | undefined,],): boolean {
+        return !VARIABLES_THAT_REDIRECT_GIT.has(name,);
       },),
   );
 }
 
 /**
- Whether a caught value is a file system error with a code.
+ What `git ls-files -z` prints in a working tree.
 
- @param error - Caught value
+ @param repositoryRoot - Absolute path of the top folder of the working tree
 
- @returns Whether it has one
+ @param args - Arguments after `ls-files -z`
+
+ @returns Each path followed by a null character
+
+ @throws Error when Git cannot start or ends with another status than 0
 
  @example
  ```ts
- isNodeError(error,);
+ await listingGitPrints({ repositoryRoot: '/repo', args: ['--cached',], },);
  ```
  */
-function isNodeError(error: unknown,): error is NodeJS.ErrnoException {
-  return Error.isError(error,) && ('code' in error);
+async function listingGitPrints({
+  repositoryRoot,
+  args,
+}: {
+  readonly repositoryRoot: string;
+  readonly args: readonly string[];
+},): Promise<string> {
+  /**
+   Git listing.
+   */
+  const child = spawn(
+    'git',
+    [
+      '-C',
+      repositoryRoot,
+      'ls-files',
+      '-z',
+      ...args,
+    ],
+    {
+      env: environmentOfTheListing(),
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Both streams and the end of the run, which rejects when Git cannot start.
+   */
+  const [listing, complaint, [status,],] = await Promise.all([
+    text(child.stdout,),
+    text(child.stderr,),
+    once(
+      child,
+      'close',
+    ),
+  ],);
+  if (status !== 0)
+    throw new Error(`git ls-files in ${repositoryRoot} ended with ${String(status,)}: ${complaint}`,);
+  return listing;
 }
 
 /**
- Whether the working folder holds something at a path Git listed. A link counts
- as itself, so a tracked link that leads nowhere is held.
+ Whether a lookup failed because nothing is at the path.
 
- @param path - Absolute path
+ @param reason - What the lookup was rejected with
 
- @returns Whether something is there
-
- @throws Error when the path cannot be looked up for another reason
+ @returns Whether nothing is there
 
  @example
  ```ts
- isInWorkingFolder('/repo/package/a/b/BUILD',);
+ isNothingThere(reason,);
  ```
  */
-function isInWorkingFolder(path: string,): boolean {
-  try {
-    return lstatSync(
+function isNothingThere(reason: unknown,): boolean {
+  return Error.isError(reason,) && ('code' in reason) && ((typeof reason.code) === 'string')
+    && CODES_OF_NOTHING_THERE.has(reason.code,);
+}
+
+/**
+ The listed paths the working folder holds. A link counts as itself, so a
+ tracked link that leads nowhere is held.
+
+ @param repositoryRoot - Absolute path of the top folder of the working tree
+
+ @param paths - Paths relative to it
+
+ @returns Those with something at them, in the order given
+
+ @throws Error when a path cannot be looked up for another reason
+
+ @example
+ ```ts
+ await pathsHeld({ repositoryRoot: '/repo', paths: ['package/a/b/BUILD',], },);
+ ```
+ */
+async function pathsHeld({
+  repositoryRoot,
+  paths,
+}: {
+  readonly repositoryRoot: string;
+  readonly paths: readonly string[];
+},): Promise<readonly string[]> {
+  /**
+   One lookup for each path.
+   */
+  const lookups = await Promise.allSettled(paths.map(async function lookUp(path: string,): Promise<string> {
+    await lstat(join(
+      repositoryRoot,
       path,
-      { throwIfNoEntry: false, },
-    ) !== undefined;
-  }
-  catch (error) {
-    // A folder on the way to the path is a file now.
-    if (!(isNodeError(error,) && (error.code === 'ENOTDIR')))
-      throw error;
-    loggerForListing.debug(`Git lists ${path}, and nothing is there: ${error.message}`,);
-    return false;
-  }
+    ),);
+    return path;
+  },),);
+  return lookups.flatMap(function held(lookup,): readonly string[] {
+    if (lookup.status === 'fulfilled')
+      return [lookup.value,];
+    if (isNothingThere(lookup.reason,))
+      return [];
+    throw new Error(
+      `cannot look up a path Git lists in ${repositoryRoot}`,
+      { cause: lookup.reason, },
+    );
+  },);
 }
 
 /**
@@ -166,15 +235,11 @@ export async function listFilesWithGit({
   readonly pathspecs?: readonly string[];
 },): Promise<readonly string[]> {
   /**
-   One path, and a null character after it.
+   Each path the index or the folders hold, a null character after it.
    */
-  const { stdout, } = await run(
-    'git',
-    [
-      '-C',
-      repositoryRoot,
-      'ls-files',
-      '-z',
+  const listing = await listingGitPrints({
+    repositoryRoot,
+    args: [
       '--cached',
       ...((filesAskedFor === 'tracked-and-new') ? [
         '--others',
@@ -183,20 +248,15 @@ export async function listFilesWithGit({
       '--',
       ...pathspecs,
     ],
-    {
-      encoding: 'utf8',
-      env: environmentOfTheListing(),
-      maxBuffer: LONGEST_LISTING,
-    },
-  );
+  },);
   // A path with several stages of a merge is named once for each.
-  return [...new Set(stdout.split('\0',),),]
-    .filter(function isHeld(path,): boolean {
-      return (path !== '') && isInWorkingFolder(join(
-        repositoryRoot,
-        path,
-      ),);
-    },)
+  return (await pathsHeld({
+    repositoryRoot,
+    paths: [...new Set(listing.split('\0',),),]
+      .filter(function isPath(path,): boolean {
+        return path !== '';
+      },),
+  },))
     .toSorted();
 }
 
