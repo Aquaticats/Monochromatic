@@ -528,6 +528,23 @@ await describe({
           },
         },),
         it({
+          name: 'starts the test of the library-site switch on a change to either build\'s Gradle version, to the script and to the test',
+          fn: async () => {
+            // A Gradle update is the day this test is for: the script reaches into Gradle's insides, and no generic case
+            // above notices a `BUILD` file that stops declaring another package's wrapper.
+            for (const path of [
+              'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties',
+              'package/linter/kotlin/gradle/wrapper/gradle-wrapper.properties',
+              'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
+              'package/gradle/switch-library-sites/src/switch-library-sites.unit.test.ts',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each selection is its own case, and one at a time keeps a failure readable
+              expect({ path, started: (await selectionOf({ paths: [path,], },)).packages
+                .includes('package/gradle/switch-library-sites',), },).toStrictEqual({ path, started: true, },);
+            }
+          },
+        },),
+        it({
           name: 'selects the changed package and the packages that depend on it, not the rest',
           fn: async () => {
             /**
