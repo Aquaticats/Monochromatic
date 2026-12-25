@@ -511,7 +511,10 @@ fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell(
         assert_eq!(&with_entries[..3], shadow_dirs, "{shell} with marker front");
         for shadow in &shadow_dirs {
             assert_eq!(
-                with_entries.iter().filter(|entry| *entry == shadow).count(),
+                with_entries
+                    .iter()
+                    .filter(|entry| return *entry == shadow)
+                    .count(),
                 1,
                 "{shell} with marker once: {shadow}"
             );
@@ -529,7 +532,7 @@ fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell(
             assert_eq!(
                 without_entries
                     .iter()
-                    .filter(|entry| *entry == shadow)
+                    .filter(|entry| return *entry == shadow)
                     .count(),
                 1,
                 "{shell} without marker once: {shadow}"
@@ -549,7 +552,7 @@ fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell(
             assert_eq!(
                 already_entries
                     .iter()
-                    .filter(|entry| *entry == shadow)
+                    .filter(|entry| return *entry == shadow)
                     .count(),
                 1,
                 "{shell} already at end once: {shadow}"
