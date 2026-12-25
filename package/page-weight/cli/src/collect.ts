@@ -4,6 +4,7 @@
  Given an HTML file inside a dist root, computes the total wire transfer
  size of the HTML itself plus every asset a browser would fetch to render it.
  */
+import { readFile, } from 'node:fs/promises';
 import { extname, } from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
@@ -398,6 +399,11 @@ async function weighPageWithCache(
     absolutePath: htmlPath,
     reads: cache.textReads,
   },);
+  // Planted extra read, to show the disk count fails.
+  await readFile(
+    htmlPath,
+    'utf8',
+  );
   /**
    Destructured pair so direct URLs and inline `<style>` blocks can be walked separately.
    */
