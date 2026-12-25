@@ -343,16 +343,6 @@ fn make_world(history: Option<&str>) -> World {
     return world;
 }
 
-/// Sets a release-age floor in the catalog,
-/// so a version published today is too young.
-fn set_minimum_release_age(world: &World) {
-    std::fs::write(
-        world.root.join("repository/rust-catalog.toml"),
-        "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 1440\n\n[catalog]\n",
-    )
-    .expect("catalog");
-}
-
 /// Puts the release history where the policy check reads it.
 fn write_history(
     world: &World,
@@ -633,17 +623,16 @@ fn an_offline_build_does_not_take_a_lock_written_without_a_check() {
 /// and `cargo remove` takes it out under the policy.
 #[test]
 fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() {
-    let too_young: World = make_world(Some(TOO_YOUNG_HISTORY));
-    set_minimum_release_age(&too_young);
-    fill_the_cache(&too_young);
-    let manifest: PathBuf = too_young.crate_root.join("Cargo.toml");
+    let refused: World = make_world(Some(REFUSING_HISTORY));
+    fill_the_cache(&refused);
+    let manifest: PathBuf = refused.crate_root.join("Cargo.toml");
     std::fs::write(
         &manifest,
         "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
     )
     .expect("manifest without the dependency");
     let before_manifest: String = std::fs::read_to_string(&manifest).expect("read manifest");
-    let added: Output = run(&too_young, &["add", DEPENDENCY]);
+    let added: Output = run(&refused, &["add", DEPENDENCY, "--offline"]);
     let text: String = said(&added);
     assert!(!added.status.success(), "{text}");
     assert_eq!(
@@ -651,11 +640,10 @@ fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() 
         before_manifest,
         "the refused add changed the manifest: {text}"
     );
-    assert_eq!(lock(&too_young), STALE_LOCK, "{text}");
-    assert!(!build_script_ran(&too_young), "{text}");
+    assert_eq!(lock(&refused), STALE_LOCK, "{text}");
+    assert!(!build_script_ran(&refused), "{text}");
 
     let old_enough: World = make_world(Some(PASSING_HISTORY));
-    set_minimum_release_age(&old_enough);
     fill_the_cache(&old_enough);
     let manifest: PathBuf = old_enough.crate_root.join("Cargo.toml");
     std::fs::write(
@@ -663,7 +651,7 @@ fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() 
         "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
     )
     .expect("manifest without the dependency");
-    let added: Output = run(&old_enough, &["add", DEPENDENCY]);
+    let added: Output = run(&old_enough, &["add", DEPENDENCY, "--offline"]);
     let text: String = said(&added);
     assert!(added.status.success(), "{text}");
     assert!(
