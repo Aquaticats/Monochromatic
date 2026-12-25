@@ -684,6 +684,12 @@ internal class MusicFolderOwner(
 
     /** Writes the list of a whole walk of [folder] when it differs from what is held. Runs on [heldWork]. */
     private fun hold(folder: String, walked: List<Track>) {
+        // MEASUREMENT BUILD ONLY, reverted in the next commit: writing the kept list of a million songs runs the
+        // app out of memory, which stops every later step from being measured.
+        if (walked.size > 500_000) {
+            android.util.Log.w("MillionMeasure", "kept list not written size=${walked.size}")
+            return
+        }
         /** The walk in path order, since a provider may list the same folder in another order; no pair is stored. */
         val sorted: List<Pair<String, String>> = walked.packedRows()?.let { rows -> PackedFileList(rows) }
             ?: pairsOf(walked).sortedBy { (_, path) -> path }
