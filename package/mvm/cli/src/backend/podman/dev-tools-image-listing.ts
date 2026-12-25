@@ -6,7 +6,7 @@
  */
 
 import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
+import { isRecord, } from '../plain-record.ts';
 import { podmanDevToolsImageNameOf, } from './dev-tools-image.ts';
 import {
   podmanOutputExcerpt,

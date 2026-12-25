@@ -457,6 +457,12 @@ class RustEngine(context: Context) : AudioEngine {
     /** Track the native engine holds, named when its sound output stays away. */
     private var engineUri: String? = null
 
+    /** The next track's address and the state of its file, kept from one poll to the next. */
+    private val nextAhead: NextTrackAhead = NextTrackAhead()
+
+    /** Count of tokens handed to the native engine. */
+    private var tokenSeed: Long = 0L
+
     /** The native count of outputs that stayed away, as last seen. */
     private var outputFailuresSeen: Long = 0L
 
@@ -502,6 +508,14 @@ class RustEngine(context: Context) : AudioEngine {
         timeoutMs = OPEN_TIMEOUT_MS,
         opener = { uri -> openStartableDescriptor(uri) },
         report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },
+    )
+
+    /** Opens the next track's descriptor off the main thread with a time limit, without a header probe. */
+    private val nextDescriptorOpener: TimedDescriptorOpen<ParcelFileDescriptor> = TimedDescriptorOpen(
+        dispatcher = Dispatchers.IO,
+        timeoutMs = OPEN_TIMEOUT_MS,
+        opener = { uri -> openDescriptor(uri) },
+        report = { uri, failure -> Log.w(LOG_TAG, "next descriptor open threw for $uri", failure) },
     )
 
     /** In-memory track metadata keyed by version token so NormalizationGainResolver stays unchanged. */
@@ -921,6 +935,24 @@ class RustEngine(context: Context) : AudioEngine {
         startOpening(uri = uri, play = play, savedSessionGain = savedSessionGain, keepsCurrent = false)
     }
 
+    /** Tells the engine which track follows the playing one; its file opens once the playing one is whole. */
+    override fun prepareNext(uri: String?) {
+        nextAhead.follow(uri)
+    }
+
+    /** Lets an unfinished next track of a leaving volume go and cancels an open on it. */
+    override fun volumeLeaving(folder: String) {
+        /** Whether the engine must be asked to let go a held next track on the leaving volume. */
+        val askLetGo: Boolean = nextAhead.leaving { uri -> LeavingVolumes.liesOn(uri, folder) }
+        if (!askLetGo) {
+            return
+        }
+        /** Whether a whole next track remains held in memory. */
+        val wholeRemains: Boolean =
+            if (handle == 0L) false else NativeBridge.nativeEngineLetGoOfNextIfUnfinished(handle)
+        nextAhead.afterLetGo(wholeRemains = wholeRemains)
+    }
+
     /** A track is kept only while one is loaded and no earlier open stands in for it. */
     override fun keepsCurrentWhileOpening(): Boolean =
         !unloaded && engineUri != null && pendingLoad?.keepsCurrent != false
@@ -1026,6 +1058,8 @@ class RustEngine(context: Context) : AudioEngine {
         // ```
         /** Gain that stands in memory for this track, or null on a miss. */
         val tableGain: Float? = MusicFolderMeasuring.gainInMemory(appContext, uri)
+        /** Token of this load, so bytes read ahead for its track become the playing ones. */
+        val loadToken: Long = if (nextAhead.holds(uri)) nextAhead.token else freshToken()
         pendingLoad = PendingLoad(
             generation = generation,
             uri = uri,
@@ -1034,14 +1068,31 @@ class RustEngine(context: Context) : AudioEngine {
             keepsCurrent = keepsCurrent,
             askedAtMs = SystemClock.elapsedRealtime(),
             tableGain = tableGain,
+            token = loadToken,
         )
         // A failure of an older queued load belongs to a replaced request from here on, queued or not.
         queuedLoads.requested()
         if (gainLookupNeeded(tableGain)) {
             launchGainLookup(generation = generation, uri = uri)
         }
+        /** What of this track the engine has in memory. */
+        val inMemory: TrackInMemory = nextAhead.inMemory(uri = uri, playingUri = engineUri) { token ->
+            NativeBridge.nativeEngineNextIsWhole(handle, token)
+        }
+        /** The start that needs no file, or null; [finishLoad] opens the file after all when the engine says no. */
+        val withoutFile: LoadStart? = when (inMemory) {
+            TrackInMemory.NEXT_WHOLE -> LoadStart.FromHeld(token = loadToken)
+            TrackInMemory.PLAYING -> LoadStart.Again
+            TrackInMemory.NO -> null
+        }
+        if (withoutFile != null) {
+            poller.post { finishLoad(generation = generation, uri = uri, start = withoutFile) }
+            return
+        }
         descriptorOpener.open(uri) { outcome ->
-            poller.post { finishLoad(generation = generation, outcome = outcome) }
+            poller.post {
+                finishLoad(generation = generation, uri = null, start = LoadStart.FromDescriptor(outcome = outcome))
+            }
         }
     }
 
@@ -1181,119 +1232,34 @@ class RustEngine(context: Context) : AudioEngine {
     //   /* apply the kept seek, then resolved.lateGain when it differs from a saved gain */
     // }
     // ```
-    /** Finishes the pending load on the main thread with the outcome of its descriptor open. */
-    private fun finishLoad(generation: Int, outcome: DescriptorOutcome<ParcelFileDescriptor>) {
-        if (generation != loadGeneration || handle == 0L) {
-            Log.i(LOG_TAG, "dropping the answer of a stale load generation=$generation")
-            if (outcome is DescriptorOutcome.Opened) {
-                outcome.descriptor.close()
-            }
-            return
-        }
-        /** The load this answer belongs to, with the calls that arrived while it was opening. */
-        val load: PendingLoad = pendingLoad ?: return
-        pendingLoad = null
-        if (outcome !is DescriptorOutcome.Opened) {
-            Log.w(LOG_TAG, "could not open a descriptor for ${load.uri}: $outcome")
-            failOpening(
-                load = load,
-                reason = if (outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
-            )
-            return
-        }
-        /** Whether to start playing: wanted by the caller (as last changed while loading) and granted focus. */
-        val startPlaying: Boolean = load.play && requestFocus()
-        // What:     `resolveStartGain(...)` reads the table once more when the load's first read found nothing, then
-        //           picks the start gain, its source, the known gain, and a differing late answer.
-        // Why:      The table can fill while the file opens, and a saved gain that is out of date must not hide the
-        //           cache's newer answer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const resolved = resolveStartGain(load.tableGain, () => TruePeakGain.tableGain(load.uri),
-        //   load.savedGain, load.gainWhileOpening);
-        // ```
-        /** One finished load's starting gain, source label, known gain, and any differing late answer. */
-        val resolved: StartGainResolution = resolveStartGain(
+    /** Resolves the gain a pending load begins at from the table, the saved session and the answer that arrived. */
+    private fun resolveLoadGain(load: PendingLoad): StartGainResolution {
+        return resolveStartGain(
             tableGainAtLoad = load.tableGain,
             readTableGain = { MusicFolderMeasuring.gainInMemory(appContext, load.uri) },
             savedGain = load.savedGain,
             gainFoundWhileOpening = load.gainWhileOpening,
         )
-        // What:     `val startGain: Float = resolved.gain` names the gain the native load begins at.
-        // Why:      The native load needs one value before the worker closes the old output.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const startGain = resolved.gain;
-        // ```
-        /** Gain the new track begins at. */
-        val startGain: Float = resolved.gain
-        // What:     `val gainSource: String = resolved.source` names where the starting gain came from for the log.
-        // Why:      The emulator check reads the source label from the start line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const gainSource = resolved.source;
-        // ```
-        /** Where the starting gain came from: table, saved-session, cache-while-opening, or none. */
-        val gainSource: String = resolved.source
-        // The borrowed fd is dup'd synchronously by the native loader; `use {}` closes the original afterward.
-        /** Where the track that goes on stood before the worker was handed the new one. */
-        val secondBefore: Double = if (load.keepsCurrent) NativeBridge.nativeEnginePositionSec(handle) else 0.0
-        /** Whether that track was wanted playing; the load below replaces the engine's wish. */
-        val playedBefore: Boolean = load.keepsCurrent && NativeBridge.nativeEnginePlayWhenReady(handle)
-        /** Native return code, 0 for success. */
-        val result: Int = outcome.descriptor.use {
-            NativeBridge.nativeEngineLoad(handle, it.fd, startPlaying, startGain)
-        }
-        if (result != 0) {
-            Log.w(LOG_TAG, "native load failed (code $result) for ${load.uri}")
-            failOpening(load = load, reason = LoadFailure.UNREADABLE)
-            return
-        }
-        // What:     Record the gain this track is known to have for the saved session.
-        // Why:      A save after the start stores the known gain, never an unmeasured ceiling start.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // knownGainGeneration = generation; knownGainUri = load.uri; knownGainValue = resolved.knownGain;
-        // ```
+    }
+
+    /** Finishes a load whose native call started it, from the descriptor or from the bytes held ahead. */
+    private fun loadStarted(
+        generation: Int,
+        load: PendingLoad,
+        resolved: StartGainResolution,
+        secondBefore: Double,
+        playedBefore: Boolean,
+    ) {
         knownGainGeneration = generation
         knownGainUri = load.uri
         knownGainValue = resolved.knownGain
-        // What:     Log one line per start naming where its gain came from and the gain itself, with no track name.
-        // Why:      The emulator check reads this line for the gain in force at each start.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.info(`track start gain source=${gainSource} gain=${startGain}`);
-        // ```
-        Log.i(LOG_TAG, "track start gain source=$gainSource gain=$startGain")
-        // The worker opens and decodes the file after this call returns; a failure there is read in `poll`.
+        Log.i(LOG_TAG, "track start gain source=${resolved.source} gain=${resolved.gain}")
         queuedLoads.queued(load.uri)
         engineUri = load.uri
-        // The opening track is the engine's now, so an interruption's end gives the engine that track's wish.
         transport.openingTookOver()
         loadedGeneration = generation
         load.seekSec?.let { seconds -> NativeBridge.nativeEngineSeek(handle, seconds) }
-        // What:     `resolved.lateGain?.let {...}` queues a cache answer that differs from the saved gain through the
-        //           engine's command queue, after the load.
-        // Why:      A replaced file's new measurement is applied as a late gain, and the queue order keeps it from
-        //           being overwritten by the load's starting gain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // resolved.lateGain?.let((late) => NativeBridge.nativeEngineSetNormalizationGain(handle, late));
-        // ```
         resolved.lateGain?.let { lateGain ->
-            // What:     `knownGainValue = lateGain` records the differing cache answer as the track's known gain.
-            // Why:      The newer measurement replaces the possibly stale saved gain for later saves.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // knownGainValue = lateGain;
-            // ```
             knownGainValue = lateGain
             NativeBridge.nativeEngineSetNormalizationGain(handle, lateGain)
         }
@@ -1318,6 +1284,225 @@ class RustEngine(context: Context) : AudioEngine {
             takenGain = knownGainValue
             onOpenedFromSilence?.invoke()
         }
+    }
+
+    /**
+     * How a load is started:
+     * from a descriptor just opened,
+     * from the whole bytes held ahead,
+     * or from the playing track's held bytes again.
+     */
+    private sealed interface LoadStart {
+        /** Word for where the track's bytes come from, for the log. */
+        val from: String
+
+        /** Starts from the descriptor an open answered with. */
+        class FromDescriptor(val outcome: DescriptorOutcome<ParcelFileDescriptor>) : LoadStart {
+            /** Where these bytes come from, as the log names it. */
+            override val from: String = "file"
+        }
+
+        /** Starts from the whole bytes held ahead under [token]. */
+        class FromHeld(val token: Long) : LoadStart {
+            /** Where these bytes come from, as the log names it. */
+            override val from: String = "memory, read ahead"
+        }
+
+        /** Starts again from the bytes held for the playing track. */
+        data object Again : LoadStart {
+            /** Where these bytes come from, as the log names it. */
+            override val from: String = "memory, played before"
+        }
+    }
+
+    /**
+     * Finishes a load on the main thread with [start], which says how the native engine is called.
+     * A stale answer only closes its descriptor; a refused descriptor open or a failed native start stops the old track
+     * and tells the controller. When the held bytes went after all, the file is opened and its descriptor starts it.
+     */
+    private fun finishLoad(
+        generation: Int,
+        uri: String?,
+        start: LoadStart,
+    ) {
+        /** Outcome of a descriptor open when this load came from one. */
+        val outcome: DescriptorOutcome<ParcelFileDescriptor>? =
+            if (start is LoadStart.FromDescriptor) start.outcome else null
+        if (generation != loadGeneration || handle == 0L) {
+            Log.i(LOG_TAG, "dropping the answer of a stale load generation=$generation")
+            if (outcome is DescriptorOutcome.Opened) {
+                outcome.descriptor.close()
+            }
+            return
+        }
+        /** The load this answer belongs to, with the calls that arrived while it was opening. */
+        val load: PendingLoad = pendingLoad ?: return
+        if (uri != null && load.uri != uri) {
+            return
+        }
+        pendingLoad = null
+        /** Whether a -1 answer opens the file and starts it after all. */
+        var mayOpenAgain: Boolean = false
+        /** Calls the native start with whether to play and the starting gain. */
+        var nativeStart: (Boolean, Float) -> Int = { _, _ -> -1 }
+        when (start) {
+            is LoadStart.FromDescriptor -> {
+                if (start.outcome !is DescriptorOutcome.Opened) {
+                    Log.w(
+                        LOG_TAG,
+                        "could not open a descriptor for ${load.uri}: ${start.outcome}",
+                    )
+                    failOpening(
+                        load = load,
+                        reason =
+                            if (start.outcome == DescriptorOutcome.TimedOut) {
+                                LoadFailure.TIMED_OUT
+                            } else {
+                                LoadFailure.UNREADABLE
+                            },
+                    )
+                    return
+                }
+                /** The open descriptor this load starts from. */
+                val opened: DescriptorOutcome.Opened<ParcelFileDescriptor> = start.outcome
+                nativeStart = { startPlaying, gain ->
+                    opened.descriptor.use {
+                        NativeBridge.nativeEngineLoad(handle, it.fd, load.token, startPlaying, gain)
+                    }
+                }
+            }
+            is LoadStart.FromHeld -> {
+                mayOpenAgain = true
+                /** Token the held next track is known by. */
+                val heldToken: Long = start.token
+                nativeStart = { startPlaying, gain ->
+                    NativeBridge.nativeEngineLoadNext(handle, heldToken, startPlaying, gain)
+                }
+            }
+            LoadStart.Again -> {
+                mayOpenAgain = true
+                nativeStart = { startPlaying, gain -> NativeBridge.nativeEngineLoadAgain(handle, startPlaying, gain) }
+            }
+        }
+        /** Whether to start playing: wanted by the caller (as last changed while loading) and granted focus. */
+        val startPlaying: Boolean = load.play && requestFocus()
+        /** One finished load's starting gain, source label, known gain, and any differing late answer. */
+        val resolved: StartGainResolution = resolveLoadGain(load)
+        /** Where the track that goes on stood before the worker was handed the new one. */
+        val secondBefore: Double = if (load.keepsCurrent) NativeBridge.nativeEnginePositionSec(handle) else 0.0
+        /** Whether that track was wanted playing; the load below replaces the engine's wish. */
+        val playedBefore: Boolean = load.keepsCurrent && NativeBridge.nativeEnginePlayWhenReady(handle)
+        /** Native return code, 0 for success. */
+        val result: Int = nativeStart(startPlaying, resolved.gain)
+        if (result == -1 && mayOpenAgain) {
+            pendingLoad = load
+            descriptorOpener.open(load.uri) { openOutcome ->
+                poller.post {
+                    finishLoad(
+                        generation = generation,
+                        uri = null,
+                        start = LoadStart.FromDescriptor(outcome = openOutcome),
+                    )
+                }
+            }
+            return
+        }
+        if (result != 0) {
+            Log.w(LOG_TAG, "native load failed (code $result) for ${load.uri}")
+            failOpening(load = load, reason = LoadFailure.UNREADABLE)
+            return
+        }
+        Log.i(LOG_TAG, "track start from=${start.from}")
+        if (start != LoadStart.Again) {
+            // The track ahead that was held either became this load or was let go by it; a repeat leaves it held.
+            nextAhead.reset()
+        }
+        loadStarted(
+            generation = generation,
+            load = load,
+            resolved = resolved,
+            secondBefore = secondBefore,
+            playedBefore = playedBefore,
+        )
+    }
+
+    /** Keeps the next track's open descriptor in the native engine, or forgets it. */
+    private fun finishOpeningNext(
+        generation: Int,
+        uri: String,
+        token: Long,
+        outcome: DescriptorOutcome<ParcelFileDescriptor>,
+    ) {
+        if (handle == 0L || unloaded || !nextAhead.acceptOpen(generation = generation, uri = uri, token = token)) {
+            if (outcome is DescriptorOutcome.Opened) {
+                outcome.descriptor.close()
+            }
+            return
+        }
+        if (outcome !is DescriptorOutcome.Opened) {
+            nextAhead.noteRefused()
+            return
+        }
+        /** Native return code, 0 held, 1 refused. */
+        val result: Int = outcome.descriptor.use { descriptor ->
+            NativeBridge.nativeEngineHoldNext(handle, token, descriptor.fd)
+        }
+        if (result == 0) {
+            nextAhead.noteHeld()
+        } else {
+            if (result == 1) {
+                Log.i(LOG_TAG, "the next track was refused for want of room")
+            } else {
+                Log.w(LOG_TAG, "could not hold the next track ahead (code $result)")
+            }
+            nextAhead.noteRefused()
+        }
+    }
+
+    /** Forgets the next track held ahead, in the engine too, and lets a late open close its descriptor. */
+    private fun clearNextAhead() {
+        nextAhead.reset()
+        if (handle != 0L) {
+            NativeBridge.nativeEngineHoldNext(handle, 0L, -1)
+        }
+    }
+
+    /**
+     * Opens the next track's descriptor once the playing file is whole;
+     * the native engine reads it at once or refuses it.
+     */
+    private fun tryOpenNext() {
+        if (handle == 0L || unloaded) {
+            return
+        }
+        /** Whether a load opens now; the track that follows is taken up once it has taken over. */
+        val loading: Boolean = pendingLoad != null
+        if (nextAhead.takeUp(loading = loading, playingUri = engineUri)) {
+            NativeBridge.nativeEngineHoldNext(handle, 0L, -1)
+        }
+        /** Address of the next track, or null when none waits. */
+        val desired: String = nextAhead.desiredUri ?: return
+        /** Whether the playing file is whole in memory. */
+        val playingWhole: Boolean = NativeBridge.nativeEnginePlayingIsWhole(handle)
+        /** Whether the next track's volume is leaving or gone. */
+        val away: Boolean = LeavingVolumes.isAway(desired)
+        if (!nextAhead.shouldOpen(playingWhole = playingWhole, loading = loading, away = away)) {
+            return
+        }
+        /** Token this open's file will be held under. */
+        val token: Long = freshToken()
+        /** Count of changes to the desired next track, so a late answer is told stale. */
+        val generation: Int = nextAhead.generation
+        nextAhead.startedOpening(token)
+        nextDescriptorOpener.open(desired) { outcome ->
+            poller.post { finishOpeningNext(generation = generation, uri = desired, token = token, outcome = outcome) }
+        }
+    }
+
+    /** A number no earlier track of this engine was known by. */
+    private fun freshToken(): Long {
+        tokenSeed += 1
+        return tokenSeed
     }
 
     /** Told when a failed read has stopped the sound and no announcement explains it. */
@@ -1805,6 +1990,7 @@ class RustEngine(context: Context) : AudioEngine {
         knownGainGeneration = -1
         knownGainUri = null
         knownGainValue = null
+        clearNextAhead()
         NativeBridge.nativeEnginePause(handle)
     }
 
@@ -1862,6 +2048,7 @@ class RustEngine(context: Context) : AudioEngine {
         resolveScope.cancel()
         // Stop an in-flight descriptor open and its watchdog, so neither outlives the engine.
         descriptorOpener.close()
+        nextDescriptorOpener.close()
         transport.personSpoke()
         // What:     `audioManager.abandonAudioFocusRequest(focusRequest)` gives up the audio focus the
         //           engine held.
@@ -2107,6 +2294,8 @@ class RustEngine(context: Context) : AudioEngine {
         if (handle == 0L) {
             return
         }
+        // The next track opens its file once the playing file is whole.
+        tryOpenNext()
         // What:     `val playing: Boolean = NativeBridge.nativeEngineIsPlaying(handle)` reads the native
         //           play state via JNI into a read-only `Boolean`.
         // Why:      Compare against the last reported state to detect a transition.

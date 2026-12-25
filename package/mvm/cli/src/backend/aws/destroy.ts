@@ -11,6 +11,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { removeCloudMachineFolder, } from '../cloud-machine-folder.ts';
+import { createProviderRecordStore, } from '../provider-records.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
   awsLaunchTemplates,
@@ -304,6 +305,8 @@ export async function awsDestroy({
     );
   }
   await removeAwsRecord(word,);
+  await createProviderRecordStore()
+    .remove(word,);
   /**
    Whether this computer kept a folder under the name.
    */
@@ -365,6 +368,16 @@ export async function awsDestroyAll(): Promise<void> {
   await Promise.all((await awsRecordNames()).map(function forget(name,) {
     return removeAwsRecord(name,);
   },),);
+  /**
+   Provider records of AWS machines this computer kept.
+   */
+  const store = createProviderRecordStore();
+  await Promise.all((await store.list()).filter(function isAws(record,) {
+    return record.provider === 'aws';
+  },)
+    .map(function forgetProviderRecord(record,) {
+      return store.remove(record.name,);
+    },),);
 }
 
 //endregion Destroy

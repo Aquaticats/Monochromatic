@@ -66,6 +66,8 @@ tempfile = { workspace = true }
 [dev-dependencies]
 # The switch with which a control makes a deadline pass when it says so.
 monochromatic-old-leftover-removal = { path = "../../old-leftover-removal/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The turn-taking comparison that holds one pass of the built program to a bound against `true` (`tests/how_fast_a_cleanup_pass_is.rs`).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 [profile.release]
 lto = true

@@ -128,7 +128,10 @@ pub(crate) fn pointer_seen(
 /// ```
 pub(crate) enum Way {
     /// A usable token asks the compositor to activate the surface.
-    WithToken(String),
+    WithToken(
+        /// The non-empty activation token text the compositor accepts.
+        String,
+    ),
     /// No usable token asks for user attention instead.
     Attention,
 }

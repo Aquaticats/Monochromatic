@@ -18,6 +18,22 @@ use std::sync::{
     Condvar,
     PoisonError,
 };
+/// Import the atomic cell the test clock moves and its ordering.
+/// What:
+///     `AtomicU64` is a whole number threads change without a lock,
+///     the sibling of `AtomicUsize` and `AtomicBool`;
+///     `Ordering` says how reads and writes are ordered.
+/// Why:
+///     the test moves its clock from its thread while sweep workers read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: SharedArrayBuffer with Atomics, or Date.now() mocked by the test.
+/// ```
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
 
 /// Pieces each file is read in.
 const PIECES: usize = 20;
@@ -166,6 +182,14 @@ struct Rig {
 
 impl Rig {
     fn new(most_readers: usize, stalled_after: Duration) -> Rig {
+        return Rig::whose_clock_is(most_readers, stalled_after, Arc::new(Instant::now));
+    }
+
+    fn whose_clock_is(
+        most_readers: usize,
+        stalled_after: Duration,
+        now: Arc<dyn Fn() -> Instant + Send + Sync>,
+    ) -> Rig {
         let memory: Arc<Memory> = Arc::default();
         let heard: Arc<HeardFirst> = Arc::default();
         let sweeps = Arc::new(SharedBySweeps::new(
@@ -173,6 +197,7 @@ impl Rig {
             Arc::clone(&heard),
             most_readers,
             stalled_after,
+            now,
         ));
         return Rig { memory, sweeps, heard, reports: Arc::default() };
     }
@@ -249,11 +274,79 @@ fn started_twice_each_file_is_read_once_and_the_newer_sweep_takes_over() {
     assert_eq!(order, [0, 5, 4, 3, 2, 1], "what was in hand is finished, then the newer order holds");
 }
 
+/// What:
+///     `TestClock` is a clock the test moves,
+///     starting at the current monotone instant with zero added nanoseconds.
+/// Why:
+///     the test decides when a reader counts as stalled,
+///     so a healthy reader is never counted stalled while the host is busy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TestClock { origin = performance.now(); movedNanos = 0; }
+/// ```
+struct TestClock {
+    /// The monotone instant this clock starts from.
+    origin: Instant,
+    /// Nanoseconds added to `origin` by the test so far.
+    moved_nanos: AtomicU64,
+}
+
+impl TestClock {
+    /// A clock at zero that the test can advance.
+    fn held_by_test() -> Arc<TestClock> {
+        return Arc::new(TestClock { origin: Instant::now(), moved_nanos: AtomicU64::new(0) });
+    }
+
+    /// Moves the clock forward by `by`.
+    fn advance(&self, by: Duration) {
+        self.moved_nanos.fetch_add(by.as_nanos() as u64, Ordering::SeqCst);
+    }
+
+    /// The clock as the sweep reads it.
+    fn clock(self: &Arc<TestClock>) -> Arc<dyn Fn() -> Instant + Send + Sync> {
+        // What:     `Arc::clone(self)` shares this test clock with the closure the sweep calls.
+        // Why:      the test keeps its handle to advance the same clock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const clock = this;
+        // ```
+        let clock = Arc::clone(self);
+        return Arc::new(move || return clock.origin + Duration::from_nanos(clock.moved_nanos.load(Ordering::SeqCst)));
+    }
+}
+
 #[test]
 fn a_file_that_does_not_answer_holds_up_only_its_own_reader() {
-    let rig = Rig::new(1, STALL_IN_THIS_TEST);
+    // What:     `TestClock::held_by_test()` starts the clock this case moves itself.
+    // Why:      the host's load must not decide which reader counts as stalled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const clock = new TestClock();
+    // ```
+    let clock: Arc<TestClock> = TestClock::held_by_test();
+    // What:     `Rig::whose_clock_is(...)` builds the drive's shared state over `clock`.
+    // Why:      the turn timings come from the clock this case advances.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rig = new Rig(1, STALL_IN_THIS_TEST, clock);
+    // ```
+    let rig = Rig::whose_clock_is(1, STALL_IN_THIS_TEST, clock.clock());
     rig.memory.hang(0);
     rig.sweep(1, &[0, 1, 2, 3]);
+    until("the first file is in hand", || return !rig.memory.asked().is_empty());
+    // What:     `clock.advance(STALL_IN_THIS_TEST + 1 ms)` moves the clock past the stall bound once.
+    // Why:      only the reader of the hung file is then counted stalled;
+    //           every healthy reader's move stays at the frozen clock time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // clock.advance(STALL_IN_THIS_TEST + 1);
+    // ```
+    clock.advance(STALL_IN_THIS_TEST + Duration::from_millis(1));
     until("the sweep ends without the hung file", || return rig.ended(1, 4));
     assert_eq!(rig.peaks(1), [1, 2, 3]);
     let told_unreadable = rig.reports.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|report| {
@@ -352,4 +445,51 @@ fn nothing_more_is_asked_for_while_something_is_to_be_heard_and_the_sweep_goes_o
     drop(click);
     until("the sweep goes on", || return rig.peaks(1) == files);
     assert_eq!(rig.memory.asked().len(), files.len() * PIECES);
+}
+
+/// What:
+///     A quit in the middle of a long song asks for no further piece of it,
+///     nor starts the next song.
+/// Why:
+///     a read already in the kernel finishes,
+///     while every read after the quit must never start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// memory.hang(0);
+/// rig.sweep(1, [0, 1]);
+/// await firstRead();
+/// const asked = memory.asked();
+/// SweepGate.shared().close();
+/// memory.release(0);
+/// await sweepEnded();
+/// expect(memory.asked()).toEqual(asked);
+/// ```
+#[test]
+fn a_quit_in_the_middle_of_a_long_song_starts_no_more_reads() {
+    let rig = Rig::new(1, PATIENCE);
+    rig.memory.hang(0);
+    rig.sweep(1, &[0, 1]);
+    until("the long song's first piece is in the kernel", || return !rig.memory.asked().is_empty());
+    // What: copy the file numbers asked for so far before raising the quit sign.
+    // Why: any number added afterwards is a read that started after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const askedBeforeQuit = memory.asked();
+    // ```
+    let asked_before_quit: Vec<usize> = rig.memory.asked();
+    // What: `close` raises the shared quit sign, the one a production quit raises.
+    // Why: every measuring read checks it before starting the next piece or track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // SweepGate.shared().close();
+    // ```
+    crate::sweep_gate::SweepGate::shared().close();
+    rig.memory.release(0);
+    until("the sweep ends after the quit", || return rig.ended(1, 2));
+    assert_eq!(rig.memory.asked(), asked_before_quit, "a read started after the quit");
+    thread::sleep(PAST_A_PROGRESS_INTERVAL);
+    assert_eq!(rig.memory.asked(), asked_before_quit, "a late worker started a read after the quit");
 }

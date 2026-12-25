@@ -3265,12 +3265,10 @@ Two kinds are left out:
 - a task an entry of `ci-push-checks-rust-tests-exemptions.data.ts` names:
   `package/cargo-shadow/cli`,
   whose suite `cargo-shadow-suite` runs as `test.push-check`,
-  and `rule-core-rust`,
-  `service-messages-rust` and `windows-access-rust` of `package/windows-firewall`,
+  and `windows-access-rust` of `package/windows-firewall`,
   whose every test also runs on Windows in the Windows firewall tests check.
 
-The firewall's `command-app`,
-`pop-up-app` and `service-app` are tested on both systems:
+The firewall's other crates are tested on both systems:
 they hold tests or expectations compiled only for systems other than Windows,
 which a run on Windows cannot reach.
 Their other tests therefore run twice,
@@ -4800,7 +4798,9 @@ A comment never counts.
     the crate `package/time-growth-with-input-size/core-rust` in Rust,
     or `countDiskWork` where disk work is the cost;
   - a window's or page's first picture (`D`):
-    `expectWithinTimesOfControl` in TypeScript or `package/speed-comparison-in-turns/core-rust` in Rust;
+    `expectWithinTimesOfControl` in TypeScript,
+    `expectBuiltPageWithinTimesOfAnEmptyOne` from `@monochromatic-dev/test-harness-core` for a built web page against an empty page,
+    or `package/speed-comparison-in-turns/core-rust` in Rust;
   - the Android app's cost tests:
     `liveHeapBytes`,
     `liveHeapClasses` or `allocatedBytes`.

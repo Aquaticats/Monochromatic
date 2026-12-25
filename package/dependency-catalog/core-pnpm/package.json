@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/dependency-catalog-core-pnpm",
   "description": "Safe parsing and discovery of pnpm-workspace.yaml catalog blocks.",
   "type": "module",
-  "version": "0.0.96",
+  "version": "0.0.98",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -31,6 +31,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "repository": {

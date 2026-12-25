@@ -20,10 +20,11 @@ import type { LocalContainerToolchainCheck, } from '../local-container-toolchain
 import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
 import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
-import type {
-  ProviderName,
-  ProviderRecord,
-  ProviderRecordStore,
+import {
+  PROVIDER_NAMES,
+  type ProviderName,
+  type ProviderRecord,
+  type ProviderRecordStore,
 } from '../provider-records.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
 import type { Backend, } from '../types.ts';
@@ -202,6 +203,27 @@ export function providerLabel(provider: ProviderName,): string {
   if (provider === 'beam-container')
     return 'Beam (beam-container)';
   return 'Google Cloud (gcloud-run)';
+}
+
+/**
+ Names every place `auto` asks for a machine, in the words a person reads.
+
+ A refusal says with it where a machine was looked for, so a place added later is
+ named there without anyone writing it in.
+
+ @returns the labels of every provider in chain order, as a list in one line
+
+ @example
+ ```ts
+ everyPlaceAutoAsks(); // 'local (libvirt), Beam (beam), ...'
+ ```
+ */
+export function everyPlaceAutoAsks(): string {
+  return PROVIDER_NAMES
+    .map(function labelOf(provider,) {
+      return providerLabel(provider,);
+    },)
+    .join(', ',);
 }
 
 //endregion Names and labels

@@ -8,6 +8,9 @@
 
 /// The file the app opened.
 use std::fs::File;
+/// A file already whole in memory,
+/// read through a reader of its own.
+use monochromatic_file_read_ahead::HeldFile;
 /// Reads and sets the position the load shares.
 use std::io::Seek;
 /// Names the place to go back to.
@@ -51,6 +54,20 @@ pub(crate) fn can_start(mut file: File) -> bool {
         .unwrap_or(false);
     // Without the rewind the load would begin in the middle of the file, so report it as one that cannot start.
     return file.seek(SeekFrom::Start(position)).is_ok() && starts;
+}
+
+/// Reports whether a whole held file reads as audio with a rate and channels,
+/// asking memory and no drive.
+/// The next track is checked this way before the playing track gives way to it,
+/// so the drive is not read again as it begins.
+pub(crate) fn can_start_held(held: &HeldFile) -> bool {
+    let length = held.stamp().map(|stamp| return stamp.size);
+    let source = crate::read_ahead::reader_source(held, length);
+    let starts = decode::open_media_source(Box::new(source), Hint::new())
+        .as_deref()
+        .map(has_sound)
+        .unwrap_or(false);
+    return starts;
 }
 
 /// The look on the host,
