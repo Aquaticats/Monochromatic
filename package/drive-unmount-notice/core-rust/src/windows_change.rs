@@ -23,6 +23,7 @@ pub(crate) const DEVICE_TYPE_VOLUME: u32 = 2;
 /// `DBT_DEVTYP_DEVICEINTERFACE` of `dbt.h` (windows-sys 0.101 `Win32/UI/WindowsAndMessaging/mod.rs`).
 pub(crate) const DEVICE_TYPE_DEVICEINTERFACE: u32 = 5;
 /// `DBT_DEVTYP_HANDLE` of `dbt.h` (windows-sys 0.101 `Win32/UI/WindowsAndMessaging/mod.rs`).
+#[cfg(test)]
 pub(crate) const DEVICE_TYPE_HANDLE: u32 = 6;
 
 /// What:

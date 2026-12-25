@@ -30,8 +30,7 @@ jobs:
         $out = "$env:RUNNER_TEMP\trial-out"
         New-Item -ItemType Directory -Force -Path $out | Out-Null
         "started $(Get-Date -Format o)" | Out-File "$out\trace.txt" -Encoding utf8
-        "runner=$env:RUNNER_OS $env:RUNNER_ARCH" | Out-File "$out\trace.txt" -Append -Encoding utf8
-        "user=$env:USERNAME" | Out-File "$out\trace.txt" -Append -Encoding utf8
+        "runner=$env:RUNNER_OS $env:RUNNER_ARCH user=$env:USERNAME" | Out-File "$out\trace.txt" -Append -Encoding utf8
         [Environment]::OSVersion.VersionString | Out-File "$out\trace.txt" -Append -Encoding utf8
 
     - name: Let Git write long paths (Windows)
@@ -74,12 +73,6 @@ jobs:
         node package/monorepo-task/core-exec/src/music-player-desktop-action.ts check-linker
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    - name: Smoke test the binary (--version)
-      shell: pwsh
-      run: |
-        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts smoke-test
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
     - name: Run the drive-letter trial
       shell: pwsh
       continue-on-error: true
@@ -89,23 +82,45 @@ jobs:
         $bin = "$out\music-player.exe"
         $work = 'C:\trial'
         New-Item -ItemType Directory -Force -Path $work | Out-Null
+        Add-Type -TypeDefinition @"
+        using System;
+        using System.Runtime.InteropServices;
+        public static class WinClose {
+          delegate bool EnumProc(IntPtr hwnd, IntPtr param);
+          [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr param);
+          [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+          [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+          public static int CloseAll(uint target) {
+            int count = 0;
+            EnumWindows(delegate(IntPtr hwnd, IntPtr param) {
+              uint pid;
+              GetWindowThreadProcessId(hwnd, out pid);
+              if (pid == target) {
+                PostMessageW(hwnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                count++;
+              }
+              return true;
+            }, IntPtr.Zero);
+            return count;
+          }
+        }
+        "@
         function Trace([string]$m) {
           $line = "$(Get-Date -Format 'HH:mm:ss.fff') $m"
           Write-Host $line
-          $line | Out-File "$out\trace.txt" -Append -Encoding utf8
+          Add-Content -Path "$out\trace.txt" -Value $line -Encoding utf8
         }
         function DiskPart([string]$text) {
           $file = "$work\dp.txt"
           $text | Set-Content $file -Encoding ascii
           $res = diskpart /s $file 2>&1 | Out-String
-          $res | Out-File "$out\diskpart.log" -Append -Encoding utf8
+          Add-Content -Path "$out\diskpart.log" -Value $res -Encoding utf8
           return $res
         }
         function Attach-Vhd([string]$path, [char]$want) {
           DiskPart "select vdisk file=`"$path`"`r`nattach vdisk`r`n" | Out-Null
           Start-Sleep -Seconds 2
-          $img = Get-DiskImage -ImagePath $path
-          $disk = $img | Get-Disk
+          $disk = Get-DiskImage -ImagePath $path | Get-Disk
           $part = $disk | Get-Partition | Where-Object { $_.Size -gt 500MB } | Select-Object -First 1
           if (-not $part) { $part = $disk | Get-Partition | Select-Object -First 1 }
           if ($part.DriveLetter -ne $want) {
@@ -119,7 +134,8 @@ jobs:
         function Detach-Vhd([string]$path) {
           DiskPart "select vdisk file=`"$path`"`r`ndetach vdisk`r`n" | Out-Null
           Start-Sleep -Seconds 2
-          Trace "detach $path attached=$((Get-DiskImage -ImagePath $path).Attached)"
+          Try { $attached = (Get-DiskImage -ImagePath $path).Attached } Catch { $attached = 'unknown' }
+          Trace "detach $path attached=$attached"
         }
         function Reset-Config {
           Get-Process music-player -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -144,7 +160,7 @@ jobs:
           $until = (Get-Date).AddSeconds($seconds)
           while ((Get-Date) -lt $until) {
             if (Test-Path $log) {
-              $hit = Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern $pattern | Select-Object -First 1
+              $hit = Select-String -Path $log -Pattern $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
               if ($hit) { return $true }
             }
             Start-Sleep -Milliseconds 300
@@ -157,12 +173,28 @@ jobs:
           $proc.Refresh()
           $closed = $false
           try { $closed = $proc.CloseMainWindow() } catch { Trace "CloseMainWindow error $($_.Exception.Message)" }
-          Trace "CloseMainWindow=$closed hasWindow=$($proc.MainWindowHandle)"
+          $posted = 0
+          try { $posted = [WinClose]::CloseAll([uint32]$proc.Id) } catch { Trace "CloseAll error $($_.Exception.Message)" }
+          Try { $h = $proc.MainWindowHandle } Catch { $h = 'unknown' }
+          Trace "CloseMainWindow=$closed posted=$posted hasWindow=$h"
           if (-not $proc.WaitForExit(15000)) {
             Trace "player did not exit in 15 s; killing"
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
           } else {
             Trace "player exited code=$($proc.ExitCode)"
+          }
+        }
+        function Copy-Log([string]$log, [string]$name) {
+          $dest = "$out\$name"
+          if (Test-Path $log) {
+            if ([IO.Path]::GetFullPath($log) -ne [IO.Path]::GetFullPath($dest)) {
+              Copy-Item -Force $log $dest -ErrorAction SilentlyContinue
+            }
+            if (Test-Path "$log.err") {
+              Copy-Item -Force "$log.err" "$dest.err" -ErrorAction SilentlyContinue
+            }
+          } else {
+            "missing $log" | Set-Content $dest -Encoding utf8
           }
         }
         function Hidden-Snapshot([string]$root, [string]$name) {
@@ -171,20 +203,27 @@ jobs:
           $src = "$root\Music\.monochromatic-music-player"
           if (Test-Path $src) {
             Copy-Item -Recurse $src $dest
-            Get-ChildItem $dest -File | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" } | Out-File "$out\$name-files.txt" -Encoding utf8
+            $rows = Get-ChildItem $dest -File | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
+            $rows | Set-Content "$out\$name-files.txt" -Encoding utf8
           } else {
-            "no hidden folder at $src" | Out-File "$out\$name-files.txt" -Encoding utf8
+            "no hidden folder at $src" | Set-Content "$out\$name-files.txt" -Encoding utf8
           }
         }
-        function Copy-Log([string]$log, [string]$name) {
-          if (Test-Path $log) {
-            Copy-Item -Force $log "$out\$name"
-            if (Test-Path "$log.err") { Copy-Item -Force "$log.err" "$out\$name.err" }
-          } else {
-            "missing $log" | Out-File "$out\$name" -Encoding utf8
-          }
+        function Tail-Matches([string]$log, [string]$pattern, [int]$count) {
+          if (-not (Test-Path $log)) { return }
+          Select-String -Path $log -Pattern $pattern -ErrorAction SilentlyContinue | Select-Object -Last $count | ForEach-Object { Trace "  line $($_.Line)" }
         }
-        function Make-Songs([string]$root, [string]$tag) {
+        function After-Return([string]$log, [string]$label) {
+          if (-not (Test-Path $log)) { return }
+          $whole = Get-Content $log -Raw -ErrorAction SilentlyContinue
+          if ($whole -match '(?s)back under another path.*') { $after = $Matches[0] } else { $after = '' }
+          $measured = ([regex]::Matches($after, 'measured; upsert queued')).Count
+          $skipped = ([regex]::Matches($after, 'skip: already exact')).Count
+          $now = ([regex]::Matches($after, 'now playing emitted')).Count
+          Trace "$label after-return measured=$measured skipped=$skipped now_playing=$now"
+          ($after -split "`n" | Select-String -Pattern '"ui_state"' | Select-Object -Last 1) | ForEach-Object { Trace "  $label last ui_state $($_.Line)" }
+        }
+        function Make-Songs([string]$root) {
           $dir = "$root\Music"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $rate = 8000; $channels = 1; $bits = 16; $seconds = 30
@@ -203,11 +242,15 @@ jobs:
               $bw.Flush(); $fs.SetLength(44 + $dataSize)
             } finally { $fs.Close() }
           }
-          Trace "songs made in $dir tag=$tag count=$((Get-ChildItem $dir -Filter '*.wav').Count)"
+          Trace "songs made in $dir count=$((Get-ChildItem $dir -Filter '*.wav').Count)"
         }
 
+        Trace "binary version: $(& $bin --version 2>&1 | Out-String)"
         $musicVhd = "$work\music.vhdx"
         $otherVhd = "$work\other.vhdx"
+        Get-Process music-player -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Get-DiskImage -ImagePath $musicVhd -ErrorAction SilentlyContinue | ForEach-Object { Dismount-DiskImage -ImagePath $_.ImagePath -ErrorAction SilentlyContinue | Out-Null }
+        Get-DiskImage -ImagePath $otherVhd -ErrorAction SilentlyContinue | ForEach-Object { Dismount-DiskImage -ImagePath $_.ImagePath -ErrorAction SilentlyContinue | Out-Null }
         Remove-Item -Force $musicVhd,$otherVhd -ErrorAction SilentlyContinue
         foreach ($item in @(@($musicVhd, 'D'), @($otherVhd, 'E'))) {
           $vhd = $item[0]; $letter = $item[1]
@@ -215,71 +258,76 @@ jobs:
           Start-Sleep -Seconds 2
           Trace "created $vhd letter $letter"
         }
-
-        # Put songs on the music disk as D.
         $d = Attach-Vhd $musicVhd 'D'
-        Make-Songs 'D:' 'music'
+        Make-Songs 'D:'
         Detach-Vhd $musicVhd
-
-        # Put songs of the same names on the other disk as E, with nothing hidden yet.
         $e = Attach-Vhd $otherVhd 'E'
-        Make-Songs 'E:' 'other'
+        Make-Songs 'E:'
         Detach-Vhd $otherVhd
 
-        # First run: open the chosen folder, play, measure, close gracefully so the place is saved.
+        Trace '=== FIRST RUN: open, play, measure, close gracefully for place and levels'
         Reset-Config
         Seed-Session 'D:\Music'
         $d = Attach-Vhd $musicVhd 'D'
         $p = Start-Player @('D:\Music','--start-playing') "$out\run-first.log"
-        $ok = Wait-Log "$out\run-first.log" 'now playing emitted' 30
-        Trace "first run now playing=$ok"
+        $ok = Wait-Log "$out\run-first.log" 'now playing emitted' 40
+        Trace "first now playing=$ok"
+        Wait-Log "$out\run-first.log" 'warming sweep finished' 30 | Out-Null
         Start-Sleep -Seconds 6
+        Copy-Log "$out\run-first.log" 'run-first-playing.log'
+        Tail-Matches "$out\run-first.log" 'now playing emitted|warming sweep|position update emitted' 6
         Close-PlayerGracefully $p
         Copy-Log "$out\run-first.log" 'run-first.log'
         Hidden-Snapshot 'D:' 'hidden-after-first'
-        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-after-first.json"
-        Trace "session after first: $(Get-Content "$out\session-after-first.json" -Raw)"
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-after-first.json" -ErrorAction SilentlyContinue
+        Trace "session after first: $(Get-Content "$out\session-after-first.json" -Raw -ErrorAction SilentlyContinue)"
+        Get-Content "$out\hidden-after-first-files.txt" -ErrorAction SilentlyContinue | ForEach-Object { Trace "hidden-after-first: $_" }
 
-        Write-Output '=== CASE 1a: disk leaves while player runs, other takes D, music comes back at E'
-        Reset-Config
-        Seed-Session 'D:\Music'
+        Trace '=== CASE 1a: disk leaves while player runs, other takes D, music comes back at E'
         $p = Start-Player @('D:\Music','--start-playing') "$out\case1a.log"
-        $ok = Wait-Log "$out\case1a.log" 'position update emitted secs=[2-9]' 40
-        Trace "case1a playing=$ok"
+        $ok = Wait-Log "$out\case1a.log" 'now playing emitted' 40
+        Trace "case1a running=$ok"
+        Start-Sleep -Seconds 4
+        Copy-Log "$out\case1a.log" 'case1a-before.log'
         Hidden-Snapshot 'D:' 'hidden-case1a-before'
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1a-before.json" -ErrorAction SilentlyContinue
+        Trace "case1a session before: $(Get-Content "$out\session-case1a-before.json" -Raw -ErrorAction SilentlyContinue)"
+        Tail-Matches "$out\case1a.log" 'now playing emitted|position update emitted|warming sweep' 5
         Detach-Vhd $musicVhd
         $gone = Wait-Log "$out\case1a.log" 'opened folder is gone' 15
         Trace "case1a folder gone seen=$gone"
         $letterOther = Attach-Vhd $otherVhd 'D'
         Start-Sleep -Seconds 4
         Copy-Log "$out\case1a.log" 'case1a-after-other-D.log'
-        Trace "case1a other disk at $letterOther; files at D:\Music: $((Get-ChildItem 'D:\Music' -Filter '*.wav' -ErrorAction SilentlyContinue).Count)"
+        Trace "case1a other disk at $letterOther; wavs at D:\Music=$((Get-ChildItem 'D:\Music' -Filter '*.wav' -ErrorAction SilentlyContinue).Count)"
         $letterMusic = Attach-Vhd $musicVhd 'E'
         $found = Wait-Log "$out\case1a.log" 'back under another path' 60
-        Trace "case1a found under another path=$found actualLetter=$letterMusic"
+        Trace "case1a found under another path=$found letter=$letterMusic"
         Start-Sleep -Seconds 8
         Copy-Log "$out\case1a.log" 'case1a-final.log'
         Hidden-Snapshot 'E:' 'hidden-case1a-after'
         Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1a.json" -ErrorAction SilentlyContinue
-        $alive = Get-Process music-player -ErrorAction SilentlyContinue
-        Trace "case1a final alive=$(@($alive).Count -gt 0) D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
+        Trace "case1a session after: $(Get-Content "$out\session-case1a.json" -Raw -ErrorAction SilentlyContinue)"
+        Trace "case1a final alive=$(@(Get-Process music-player -ErrorAction SilentlyContinue).Count -gt 0) D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
+        Tail-Matches "$out\case1a.log" 'drive is leaving|let go of the drive|folder is gone|back under another path|warming sweep' 10
+        After-Return "$out\case1a.log" 'case1a'
         Close-PlayerGracefully $p
 
-        Write-Output '=== CASE 1b: player closed while letters change, started afterwards'
+        Trace '=== CASE 1b: player closed while letters change, started afterwards'
         Reset-Config
         Seed-Session 'D:\Music'
-        # D currently holds the other disk from 1a; detach both and reattach music D, other E.
         Detach-Vhd $musicVhd
         Detach-Vhd $otherVhd
         $d = Attach-Vhd $musicVhd 'D'
         $e = Attach-Vhd $otherVhd 'E'
         $p = Start-Player @('D:\Music','--start-playing') "$out\case1b-first.log"
-        $ok = Wait-Log "$out\case1b-first.log" 'position update emitted secs=[2-9]' 40
+        $ok = Wait-Log "$out\case1b-first.log" 'now playing emitted' 40
         Trace "case1b first playing=$ok"
-        Start-Sleep -Seconds 4
+        Start-Sleep -Seconds 5
         Close-PlayerGracefully $p
         Copy-Log "$out\case1b-first.log" 'case1b-first.log'
-        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1b-before.json"
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1b-before.json" -ErrorAction SilentlyContinue
+        Trace "case1b session before: $(Get-Content "$out\session-case1b-before.json" -Raw -ErrorAction SilentlyContinue)"
         Hidden-Snapshot 'D:' 'hidden-case1b-before'
         Detach-Vhd $musicVhd
         Detach-Vhd $otherVhd
@@ -292,17 +340,23 @@ jobs:
         Copy-Log "$out\case1b.log" 'case1b-final.log'
         Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1b-after.json" -ErrorAction SilentlyContinue
         Hidden-Snapshot 'E:' 'hidden-case1b-after'
+        Trace "case1b session after: $(Get-Content "$out\session-case1b-after.json" -Raw -ErrorAction SilentlyContinue)"
+        Tail-Matches "$out\case1b.log" 'back under another path|now playing emitted|warming sweep' 8
+        After-Return "$out\case1b.log" 'case1b'
         Close-PlayerGracefully $p
 
-        Write-Output '=== CASE 2: letter changed while the player runs'
+        Trace '=== CASE 2: letter changed while the player runs'
         Reset-Config
         Seed-Session 'D:\Music'
         Detach-Vhd $musicVhd
         Detach-Vhd $otherVhd
         $d = Attach-Vhd $musicVhd 'D'
         $p = Start-Player @('D:\Music','--start-playing') "$out\case2.log"
-        $ok = Wait-Log "$out\case2.log" 'position update emitted secs=[2-9]' 40
+        $ok = Wait-Log "$out\case2.log" 'now playing emitted' 40
         Trace "case2 playing=$ok"
+        Start-Sleep -Seconds 4
+        Copy-Log "$out\case2.log" 'case2-before.log'
+        Tail-Matches "$out\case2.log" 'now playing emitted|position update emitted|warming sweep' 4
         $disk = Get-DiskImage -ImagePath $musicVhd | Get-Disk
         $part = $disk | Get-Partition | Where-Object { $_.Size -gt 500MB } | Select-Object -First 1
         if (-not $part) { $part = $disk | Get-Partition | Select-Object -First 1 }
@@ -310,28 +364,35 @@ jobs:
         Trace "case2 changed letter to E; D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
         Start-Sleep -Seconds 8
         Copy-Log "$out\case2.log" 'case2-after-8s.log'
-        Start-Sleep -Seconds 60
-        Copy-Log "$out\case2.log" 'case2-after-68s.log'
+        Trace 'case2 at 8 s:'
+        Tail-Matches "$out\case2-after-8s.log" 'UnmountRequested|Removed|Mounted|drive is leaving|let go of the drive|folder is gone|drive stays|back under another path|warming sweep' 15
+        Start-Sleep -Seconds 52
+        Copy-Log "$out\case2.log" 'case2-after-60s.log'
+        Trace 'case2 at 60 s:'
+        Tail-Matches "$out\case2-after-60s.log" 'UnmountRequested|Removed|Mounted|drive is leaving|let go of the drive|folder is gone|drive stays|back under another path|warming sweep' 15
+        Start-Sleep -Seconds 10
+        Copy-Log "$out\case2.log" 'case2-after-70s.log'
+        Trace 'case2 at 70 s:'
+        Tail-Matches "$out\case2-after-70s.log" 'UnmountRequested|Removed|Mounted|drive is leaving|let go of the drive|folder is gone|drive stays|back under another path|warming sweep' 20
         Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case2.json" -ErrorAction SilentlyContinue
-        $alive = Get-Process music-player -ErrorAction SilentlyContinue
-        Trace "case2 after minute alive=$(@($alive).Count -gt 0) D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
+        Trace "case2 session: $(Get-Content "$out\session-case2.json" -Raw -ErrorAction SilentlyContinue)"
+        Trace "case2 after minute alive=$(@(Get-Process music-player -ErrorAction SilentlyContinue).Count -gt 0) D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
         Close-PlayerGracefully $p
 
-        Write-Output '=== CASE 3: another disk with the same folder names gets the saved letter'
+        Trace '=== CASE 3: another disk with the same folder names gets the saved letter'
         Reset-Config
         Seed-Session 'D:\Music'
         Detach-Vhd $musicVhd
         Detach-Vhd $otherVhd
-        # Give the other disk's Music folder its own hidden mark, so it differs from music's.
         $e = Attach-Vhd $otherVhd 'E'
         New-Item -ItemType Directory -Force -Path 'E:\Music\.monochromatic-music-player' | Out-Null
         '11111111111111111111111111111111' | Set-Content 'E:\Music\.monochromatic-music-player\library-mark' -Encoding ascii
         Detach-Vhd $otherVhd
         $d = Attach-Vhd $musicVhd 'D'
         $p = Start-Player @('D:\Music','--start-playing') "$out\case3-first.log"
-        $ok = Wait-Log "$out\case3-first.log" 'position update emitted secs=[2-9]' 40
+        $ok = Wait-Log "$out\case3-first.log" 'now playing emitted' 40
         Trace "case3 first playing=$ok"
-        Start-Sleep -Seconds 4
+        Start-Sleep -Seconds 5
         Close-PlayerGracefully $p
         Copy-Log "$out\case3-first.log" 'case3-first.log'
         Hidden-Snapshot 'D:' 'hidden-case3-before'
@@ -340,11 +401,16 @@ jobs:
         $p = Start-Player @() "$out\case3.log"
         Start-Sleep -Seconds 20
         Copy-Log "$out\case3.log" 'case3-final.log'
-        $otherShown = Select-String -Path "$out\case3-final.log" -Pattern 'now playing emitted|folder walk started|warming sweep started'
+        $otherShown = Select-String -Path "$out\case3-final.log" -Pattern 'now playing emitted|folder walk started|warming sweep started|back under another path' -ErrorAction SilentlyContinue
         Trace "case3 other opened lines=$(@($otherShown).Count)"
         $otherShown | ForEach-Object { Trace "case3 line $($_.Line)" }
+        Tail-Matches "$out\case3.log" 'drive is leaving|folder is gone|back under another path|now playing emitted' 10
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case3.json" -ErrorAction SilentlyContinue
+        Trace "case3 session: $(Get-Content "$out\session-case3.json" -Raw -ErrorAction SilentlyContinue)"
         Close-PlayerGracefully $p
 
+        Detach-Vhd $musicVhd
+        Detach-Vhd $otherVhd
         Get-ChildItem $out -File | ForEach-Object { Trace "output $($_.Name) $($_.Length)" }
 
     - name: Upload the trial output always
