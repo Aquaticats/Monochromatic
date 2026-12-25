@@ -9,12 +9,11 @@ import type {
   VisitorWithHooks,
 } from '@oxlint/plugins';
 
-import { at, } from '../utility/range.ts';
 import {
   type BodyBraces,
   type SyntaxUnit,
   bodyBaseIndent,
-  bracedContent,
+  bodyContent,
   firstBraceAfterNode,
   firstBraceInNode,
   lastBraceInNode,
@@ -190,14 +189,14 @@ function checkBodyLayout({
    */
   const { closeBrace, } = braces;
   /**
-   Token and comment content inside the braces.
+   First and last token or comment content inside the braces.
    */
-  const content = bracedContent({
+  const content = bodyContent({
     context,
     openBrace,
     closeBrace,
   },);
-  if (content.length === 0)
+  if (content === null)
     return;
 
   /**
@@ -224,17 +223,11 @@ function checkBodyLayout({
   /**
    First body token or comment.
    */
-  const firstContent = at({
-    arr: content,
-    index: 0,
-  },);
+  const firstContent = content.first;
   /**
    Last body token or comment.
    */
-  const lastContent = at({
-    arr: content,
-    index: content.length - 1,
-  },);
+  const lastContent = content.last;
   /**
    Shared report data for both boundary checks.
    */

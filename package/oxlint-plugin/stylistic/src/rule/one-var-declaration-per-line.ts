@@ -160,11 +160,11 @@ export const oneVarDeclarationPerLine: CreateOnceRule = {
 
         if (
           lineAt({
-            sourceText,
+            lineStarts: context.sourceCode.lineStartIndices,
             offset: prevRange[1],
           },)
             !== lineAt({
-              sourceText,
+              lineStarts: context.sourceCode.lineStartIndices,
               offset: currRange[0],
             },)
         ) {

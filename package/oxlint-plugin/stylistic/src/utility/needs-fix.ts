@@ -17,6 +17,10 @@ export type NeedsPerLineFixParams = {
    */
   readonly sourceText: string;
   /**
+   Ascending offset where each source line begins.
+   */
+  readonly lineStarts: readonly number[];
+  /**
    Container AST node.
    */
   readonly container: Span;
@@ -38,11 +42,12 @@ export type NeedsPerLineFixParams = {
  
  @example
  ```ts
- if (needsPerLineFix({ sourceText, container, items })) { /* report *\/ }
+ if (needsPerLineFix({ sourceText, lineStarts, container, items })) { /* report *\/ }
  ```
  */
 export function needsPerLineFix({
   sourceText,
+  lineStarts,
   container,
   boundary,
   items,
@@ -67,11 +72,11 @@ export function needsPerLineFix({
   },),);
 
   if (lineAt({
-    sourceText,
+    lineStarts,
     offset: boundaryOffsets.openOffset,
   },)
     === lineAt({
-      sourceText,
+      lineStarts,
       offset: firstRange[0],
     },)) {
     return true;
@@ -86,11 +91,11 @@ export function needsPerLineFix({
       - 1,
   },),);
   if (lineAt({
-    sourceText,
+    lineStarts,
     offset: lastRange[1],
   },)
     === lineAt({
-      sourceText,
+      lineStarts,
       offset: boundaryOffsets.closeOffset,
     },)) {
     return true;
@@ -113,11 +118,11 @@ export function needsPerLineFix({
       index: loopIndex,
     },),);
     if (lineAt({
-      sourceText,
+      lineStarts,
       offset: prevRange[1],
     },)
       === lineAt({
-        sourceText,
+        lineStarts,
         offset: currRange[0],
       },)) {
       return true;

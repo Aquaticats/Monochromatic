@@ -120,6 +120,11 @@ export function checkItemsPerLine({
    */
   const sourceText = context.sourceCode
     .getText();
+  /**
+   Ascending offset where each source line begins.
+   */
+  const lineStarts = context.sourceCode
+    .lineStartIndices;
 
   /**
    Whether any adjacent items or delimiters share a line.
@@ -127,11 +132,13 @@ export function checkItemsPerLine({
   const needsFix = boundary === undefined
     ? needsPerLineFix({
       sourceText,
+      lineStarts,
       container,
       items,
     },)
     : needsPerLineFix({
       sourceText,
+      lineStarts,
       container,
       boundary,
       items,

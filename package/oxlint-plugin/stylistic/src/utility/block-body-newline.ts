@@ -60,11 +60,19 @@ export type BodyBraces = {
 /**
  Parameters for {@link bracedContent}.
  */
-type BracedContentParams = BodyBraces & {
+type BodyContentParams = BodyBraces & {
   /**
-   Rule context whose `tokensAndComments` list supplies body content.
+   Rule context whose token lookups supply body content.
    */
   readonly context: Context;
+};
+
+/**
+ First and last source units inside one body braces pair.
+ */
+export type BodyContent = {
+  readonly first: SyntaxUnit;
+  readonly last: SyntaxUnit;
 };
 
 /**
@@ -309,47 +317,66 @@ export function lastBraceInNode({
 }
 
 /**
- Returns token and comment units strictly inside body braces.
+ Returns the first and last token or comment strictly inside body braces.
  
  Comments count as body content for this rule: a comment-only block is not
  empty and must place the comment after `{` and `}` after the comment. A truly
- empty block has no tokens or comments between braces and is ignored.
+ empty block has no tokens or comments between braces and is ignored. Token
+ lookups stop at the first and last interior units instead of scanning every
+ token inside each nested body.
  
- @returns source units inside the braces, in source order
+ @returns first and last interior units, or null when the body is empty
  
  @example
  ```ts
- const content = bracedContent({ context, openBrace, closeBrace });
+ const content = bodyContent({ context, openBrace, closeBrace });
  ```
  */
-export function bracedContent({
+export function bodyContent({
   context,
   openBrace,
   closeBrace,
-}: ForeignBorrowed<Readonly<BracedContentParams>>,): readonly SyntaxUnit[] {
+}: ForeignBorrowed<Readonly<BodyContentParams>>,): BodyContent | null {
+  /**
+   First token or comment after the opening brace.
+   */
+  const first = context.sourceCode
+    .getTokenAfter(
+      openBrace,
+      { includeComments: true, },
+    );
+  /**
+   Last token or comment before the closing brace.
+   */
+  const last = context.sourceCode
+    .getTokenBefore(
+      closeBrace,
+      { includeComments: true, },
+    );
+  if ((first === null) || (last === null))
+    return null;
+  /**
+   Range of the candidate first interior unit.
+   */
+  const firstRange = rangeOfUnit(first,);
+  /**
+   Range of the candidate last interior unit.
+   */
+  const lastRange = rangeOfUnit(last,);
+  /**
+   Range of the closing brace.
+   */
+  const [closeStart,] = rangeOfUnit(closeBrace,);
   /**
    Offset immediately after the opening brace.
    */
   const [, openEnd,] = rangeOfUnit(openBrace,);
-  /**
-   Offset where the closing brace starts.
-   */
-  const [closeStart,] = rangeOfUnit(closeBrace,);
-
-  /**
-   Full token and comment stream for the current file.
-   */
-  const { tokensAndComments, } = context.sourceCode;
-
-  return tokensAndComments.filter(function isInsideBody(
-    unit: ForeignBorrowed<SyntaxUnit>,
-  ): boolean {
-    /**
-     Range of the candidate source unit.
-     */
-    const [unitStart, unitEnd,] = rangeOfUnit(unit,);
-    return (unitStart >= openEnd) && (unitEnd <= closeStart);
-  },);
+  if ((firstRange[0] >= closeStart) || (lastRange[1] <= openEnd))
+    return null;
+  return {
+    first,
+    last,
+  };
 }
 
 //endregion Token helpers
@@ -415,6 +442,39 @@ export function lineOfUnitEnd({
 //region Indentation helpers
 
 /**
+ Finds the first source unit whose start offset is at or after the given
+ offset.
+ 
+ @param tokensAndComments - source units ordered by start offset
+ 
+ @param offset - lower bound offset to seek
+ 
+ @returns index of the first unit starting at or after offset
+ */
+function lowerBoundUnitStart({
+  tokensAndComments,
+  offset,
+}: {
+  readonly tokensAndComments: readonly SyntaxUnit[];
+  readonly offset: number;
+},): number {
+  let low = 0;
+  let high = tokensAndComments.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    const unit = tokensAndComments[middle];
+    const unitStart = unit === undefined
+      ? Number.POSITIVE_INFINITY
+      : rangeOfUnit(unit,)[0];
+    if (unitStart < offset)
+      low = middle + 1;
+    else
+      high = middle;
+  }
+  return low;
+}
+
+/**
  Counts unmatched braces before current body on same source line.
  
  @param tokensAndComments - Foreign source units scanned in order.
@@ -438,13 +498,23 @@ function sameLineBraceDepth({
    Running unmatched opening-brace depth.
    */
   let depth = 0;
-  for (const unit of tokensAndComments) {
+  /**
+   First unit starting on the current line or later.
+   */
+  const firstIndex = lowerBoundUnitStart({
+    tokensAndComments,
+    offset: lineStart,
+  },);
+  for (let index = firstIndex; index < tokensAndComments.length; index += 1) {
+    const unit = tokensAndComments[index];
+    if (unit === undefined)
+      break;
     /**
      Candidate unit start offset.
      */
     const [unitStart,] = rangeOfUnit(unit,);
-    if ((unitStart < lineStart) || (unitStart >= openStart))
-      continue;
+    if (unitStart >= openStart)
+      break;
     if (isOpeningBrace(unit,)) {
       depth++;
       continue;
