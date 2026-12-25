@@ -34,6 +34,8 @@ mod escape;
 mod format;
 /// Registers the tail-format sectioned parser and header grammar.
 mod sections;
+/// Registers the finder of spaces that the always-verbose engine would skip in a one-line pattern.
+mod space_the_engine_skips;
 
 /// Re-exports the redacted load-error type as this module's public failure.
 pub use error::LoadError;

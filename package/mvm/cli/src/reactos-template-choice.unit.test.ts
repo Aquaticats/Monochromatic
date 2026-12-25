@@ -22,8 +22,8 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  The newest build the stand-in lists.
@@ -117,7 +117,6 @@ await describe({
             expect(outcome.templatePath ?? '',).toContain(`template-reactos-${NEWEST}.qcow2`,);
             expect(outcome.notes,).toEqual([`ReactOS build ${NEWEST}`,],);
           },
-          timeout: 30_000,
         },),
         it({
           name: 'is the build before when the newest failed before, and says so',
@@ -126,7 +125,6 @@ await describe({
             expect(outcome.templatePath ?? '',).toContain(`template-reactos-${BEFORE}.qcow2`,);
             expect(outcome.notes?.[0] ?? '',).toContain(`${NEWEST} failed before`,);
           },
-          timeout: 30_000,
         },),
         it({
           name: 'is none when both newest builds failed, even with an older template here',
@@ -134,7 +132,6 @@ await describe({
             const outcome = await choose({ failed: [NEWEST, BEFORE,], listsAnswer: true, templates: ['0.4.17-dev-1400-g0000000',], },);
             expect(outcome.error ?? '',).toContain('no ReactOS guest was made',);
           },
-          timeout: 30_000,
         },),
         it({
           name: 'is the build before when the newest one\'s bake fails, which is recorded and named',
@@ -144,7 +141,6 @@ await describe({
             expect(outcome.notes?.[0] ?? '',).toContain(`ReactOS build ${NEWEST} failed: install`,);
             expect(outcome.files,).toContain(`reactos-build-failed-${NEWEST}.txt`,);
           },
-          timeout: 30_000,
         },),
         it({
           name: 'is none when both newest builds fail to bake, and both are recorded',
@@ -154,7 +150,6 @@ await describe({
             expect(outcome.files,).toContain(`reactos-build-failed-${NEWEST}.txt`,);
             expect(outcome.files,).toContain(`reactos-build-failed-${BEFORE}.txt`,);
           },
-          timeout: 30_000,
         },),
         it({
           name: 'is the template here when the lists cannot be read, and says the lists could not be read',
@@ -163,7 +158,6 @@ await describe({
             expect(outcome.templatePath ?? '',).toContain(`template-reactos-${BEFORE}.qcow2`,);
             expect(outcome.notes?.[0] ?? '',).toContain('could not be read',);
           },
-          timeout: 30_000,
         },),
         it({
           name: 'is none when the lists cannot be read and no template is here',
@@ -171,7 +165,6 @@ await describe({
             const outcome = await choose({ failed: [], listsAnswer: false, templates: [], },);
             expect(outcome.error ?? '',).toContain('no ReactOS template is on this machine',);
           },
-          timeout: 30_000,
         },),
       ],
     },),

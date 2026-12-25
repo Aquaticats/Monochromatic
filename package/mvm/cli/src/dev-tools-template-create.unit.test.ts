@@ -27,18 +27,17 @@ import {
   type TestContext,
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { SystemdRunCall, } from './fixture.cli-harness.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
   waitForSystemdRunCalls,
 } from './fixture.wait-for-systemd-run-calls.ts';
 
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
 
@@ -360,11 +359,9 @@ await describe({
         expect(line,).toContain(chosen,);
         expect(line,).toContain('mvm-libvirt-dev-tools-template-bake',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'logs one line naming the differing releases in a CLI create and starts no bake beside it',
-      timeout: 120_000,
       fn: async () => {
         /**
          Cache folder this test set, restored around the sandbox's socket path so it stays short.

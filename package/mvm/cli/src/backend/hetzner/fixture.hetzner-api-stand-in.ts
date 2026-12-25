@@ -16,6 +16,7 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 //region State
 
@@ -140,6 +141,7 @@ globalThis.fetch = async function standInFetch(
   input,
   request?: { readonly method?: string },
 ): Promise<Response> {
+  await pauseStandIn();
   /**
    Requested URL as text.
    */

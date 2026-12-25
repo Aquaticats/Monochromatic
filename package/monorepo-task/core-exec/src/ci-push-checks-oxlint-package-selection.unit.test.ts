@@ -241,6 +241,33 @@ await describe({
           },
         },),
         it({
+          name: 'keeps only changed packages that declare the task, keeps a red one that lost it and lets go one that left the tree',
+          fn: async () => {
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: ['package/logger/core/src/wait.ts',], },),
+              graph: GRAPH,
+              redPackages: [
+                'package/red/core',
+                'package/gone/core',
+              ],
+              lintable: {
+                linted: new Set(['package/logger/core',],),
+                present: new Set([
+                  'package/logger/core',
+                  'package/app/core',
+                  'package/red/core',
+                ],),
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: [
+                'package/logger/core',
+                'package/red/core',
+              ],
+            },);
+          },
+        },),
+        it({
           name: 'leaves a package whose own lint reads nothing changed alone',
           fn: async () => {
             expect(selectOxlintPackages({

@@ -66,6 +66,7 @@ await runStep(async function linterKotlinTests(): Promise<void> {
     ),),
   },);
   for (const line of report.lines) say(line,);
+  for (const notice of report.notices) say(notice,);
   await appendToRunnerFile({
     variable: 'GITHUB_STEP_SUMMARY',
     text: `### Kotlin linter tests\n\n\`\`\`text\n${report.lines
