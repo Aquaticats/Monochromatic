@@ -1742,8 +1742,41 @@ Expired mvm-labelled images met by a listing are deleted,
 and `mvm --backend gcloud leftovers` names each stored image with its age and
 `mvm --backend gcloud remove-image <name>`;
 neither that command nor any other touches an image without mvm's label.
+A Google Cloud `run-commit` with no kept template disk makes its fresh disk the
+same way:
+it reads the same listing beside its machine choice,
+uses the same `gcloudBootImageOf` rules (age,
+architecture,
+disk size),
+and boots the stored image when one fits.
+The disk made from a stored image is 50 GiB,
+the image's own disk size,
+where the plain-family run-commit disk stays 20 GiB;
+its labels stay `mvm=true`,
+`mvm-run-commit` and `mvm-run-host` until saved as the
+template,
+so no image label reaches the disk.
+A refused stored image falls back to the plain family with one line saying why
+and starts one bake;
+no image starts one detached bake in `mvm-gcloud-stored-image-bake`.
+A kept template disk still wins over any image.
+The guest preparation skips every component the image manifest names with the
+same release and install-line digest (Git,
+Node,
+pnpm,
+Pants,
+Rust,
+cargo-shadow,
+the linter,
+nextest,
+Podman,
+OpenSSH,
+git-lfs and the Ubuntu packages),
+and installs only a component whose entry differs or is absent.
 The rules,
-the life of an image and the cited Google Cloud pages are in
+the life of an image,
+the disk size,
+its cost and the cited Google Cloud pages are in
 [what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
 
 `mvm --backend gcloud create <name> --image cachyos-plain` starts a machine that runs plain CachyOS Server Edition,

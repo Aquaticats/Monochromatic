@@ -267,7 +267,7 @@ await describe({
         expect(cachyos.script,).toContain('rm --recursive --force /var/cache/pacman/pkg/*',);
         expect(cachyos.script,).toContain('rm --recursive --force /var/lib/pacman/sync/*',);
         expect(cachyos.script,).not.toContain('--clean',);
-        expect(cachyos.script,).toContain(`'packages=${DEV_TOOLS_CACHYOS_PACKAGES.join(' ',)}'`,);
+        expect(cachyos.script,).toContain(`'packages=${DEV_TOOLS_CACHYOS_PACKAGES.join(' ',)}:`,);
         expect(cachyos.script,).not.toContain('apt-get',);
         expect(cachyos.script,).not.toContain('dpkg-query',);
         expect(cachyos.script,).not.toContain('Ubuntu packages',);
@@ -391,7 +391,8 @@ await describe({
           `git-lfs=${pins.gitLfs.release}`,
           `openssh=${pins.openssh.release}`,
         ]) {
-          expect(cachyos.script,).toContain(`'${line}'`,);
+          // The digest of the install lines follows the release.
+          expect(cachyos.script,).toContain(`'${line}:`,);
         }
       },
     },),
@@ -443,21 +444,21 @@ await describe({
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
         for (const line of [
-          `node=${pins.node.release}`,
-          `pnpm=${pins.pnpm.release}`,
-          `pants=${pins.pants.release}`,
-          `monochromatic-lint=${pins.linter.release}`,
-          `cargo-nextest=${pins.nextest.release}`,
-          `cargo-shadow=${pins.cargoShadow.release}`,
-          `rust=${pins.rust.release}`,
-          `rustup-init=${pins.rustupInit.release}`,
-          `podman=${pins.podman.release}`,
-          `git=${pins.git.release}`,
-          `git-lfs=${pins.gitLfs.release}`,
-          `openssh=${pins.openssh.release}`,
-          `packages=${DEV_TOOLS_PACKAGES.join(' ',)}`,
+          `node=${pins.node.release}:`,
+          `pnpm=${pins.pnpm.release}:`,
+          `pants=${pins.pants.release}:`,
+          `monochromatic-lint=${pins.linter.release}:`,
+          `cargo-nextest=${pins.nextest.release}:`,
+          `cargo-shadow=${pins.cargoShadow.release}:`,
+          `rust=${pins.rust.release}:`,
+          `rustup-init=${pins.rustupInit.release}:`,
+          `podman=${pins.podman.release}:`,
+          `git=${pins.git.release}:`,
+          `git-lfs=${pins.gitLfs.release}:`,
+          `openssh=${pins.openssh.release}:`,
+          `packages=${DEV_TOOLS_PACKAGES.join(' ',)}:`,
         ]) {
-          expect(script,).toContain(`'${line}'`,);
+          expect(script,).toContain(`'${line}`,);
         }
         expect(script,).toContain(`'digest=${digest}'`,);
         for (const tool of ['node', 'npm', 'npx', 'pnpm', 'pants', 'monochromatic-lint', 'cargo-nextest', 'git', 'git-lfs', 'rustup',]) {
@@ -465,6 +466,72 @@ await describe({
         }
         expect(script,).toContain('CARGO_HOME=/opt/mvm-dev-tools/rustup-cargo',);
         expect(script,).toContain('chmod --recursive a+rX /opt/mvm-dev-tools',);
+      },
+    },),
+    it({
+      name: 'guards each component install behind the manifest line of its release, so an image misses only a changed tool',
+      fn: async () => {
+        /**
+         Recipe script whose guards and helper are checked.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Pins the guards must name.
+         */
+        const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
+        expect(script,).toContain('dev_tools_has() {',);
+        expect(script,).toContain('grep --fixed-strings --quiet --line-regexp -- "$1=$2"',);
+        for (const guard of [
+          `dev_tools_has 'packages' '${DEV_TOOLS_PACKAGES.join(' ',)}:`,
+          `dev_tools_has 'node' '${pins.node.release}:`,
+          `dev_tools_has 'pnpm' '${pins.pnpm.release}:`,
+          `dev_tools_has 'pants' '${pins.pants.release}:`,
+          `dev_tools_has 'monochromatic-lint' '${pins.linter.release}:`,
+          `dev_tools_has 'cargo-nextest' '${pins.nextest.release}:`,
+          `dev_tools_has 'cargo-shadow' '${pins.cargoShadow.release}:`,
+          `dev_tools_has 'podman' '${pins.podman.release}:`,
+          `dev_tools_has 'git' '${pins.git.release}:`,
+          `dev_tools_has 'git-lfs' '${pins.gitLfs.release}:`,
+          `dev_tools_has 'openssh' '${pins.openssh.release}:`,
+          `dev_tools_has 'rust' '${pins.rust.release}:`,
+          `dev_tools_has 'rustup-init' '${pins.rustupInit.release}:`,
+        ]) {
+          expect(script,).toContain(guard,);
+        }
+        expect(script,).not.toContain('rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm',);
+      },
+    },),
+    it({
+      name: 'installs a component again when its release stands but its install lines changed',
+      fn: async () => {
+        /**
+         Recipe that builds Git from source.
+         */
+        const source = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Recipe with the same Git release but finished archive install lines.
+         */
+        const compiled = await devToolsRecipeOf({
+          compiledPrograms: { git: { sha256: 'a'.repeat(64,), }, },
+          root: REPO_ROOT,
+        },);
+        /**
+         Pins the Git release comes from.
+         */
+        const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
+        /**
+         Git guard line of one recipe script.
+         */
+        function gitGuardOf(script: string,): string {
+          return script.split('\n',)
+            .find(function isGitGuard(line,) {
+              return line.startsWith(`if ! { dev_tools_has 'git' '${pins.git.release}:`,);
+            },)
+            ?? '';
+        }
+        expect(gitGuardOf(source.script,),).not.toBe('',);
+        expect(gitGuardOf(compiled.script,),).not.toBe('',);
+        expect(gitGuardOf(compiled.script,),).not.toBe(gitGuardOf(source.script,),);
       },
     },),
     it({
