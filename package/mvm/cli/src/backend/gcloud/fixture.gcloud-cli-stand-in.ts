@@ -2795,6 +2795,12 @@ async function computeSsh({
   // output; a guest folder runs it for real, any other world answers the
   // frame with its configured streams and status.
   if (command.includes('mvm-detached-runner',)) {
+    // The setup phase fetches a commit and installs tools, which no pretend guest can: it went well.
+    if (command.includes('mvm-run-commit-setup-phase',)) {
+      process.stdout
+        .write('MVM1 END 0\n',);
+      return;
+    }
     if (world.guestFolder !== undefined) {
       await answerStandInGuestCommand({
         command,
