@@ -292,8 +292,7 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
-- **Two commands take long to start,
-  and the reason is known**,
+- **Two commands start slowly for a known reason**,
   found by the start-time tests of 2026-12-25:
   `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
   (17 to 24 times the processor time of an empty Node program),
