@@ -281,7 +281,11 @@ fn fill(
             // ```ts
             // await Promise.race([sleep(wait), until(() => !goesOnWaiting())]);
             // ```
-            drop(shared.moved.wait_timeout_while(held, wait, |state| return pause_goes_on(state, failed)));
+            drop(
+                shared
+                    .moved
+                    .wait_timeout_while(held, wait, |state| return pause_goes_on(state, failed)),
+            );
         }
     }
 }

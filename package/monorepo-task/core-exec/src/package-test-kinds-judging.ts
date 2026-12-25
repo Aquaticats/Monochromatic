@@ -72,6 +72,14 @@ export type Finding =
       readonly files: readonly string[];
     }
     | {
+      readonly problem: 'no-format-check';
+      readonly folder: string;
+      /**
+       The task file of a crate that has the target, empty when none has.
+       */
+      readonly example: string;
+    }
+    | {
       readonly problem: 'stale';
       readonly folder: string;
       readonly excuse: Excuse;

@@ -85,7 +85,10 @@ fn process_owner_redacts_payloads_without_turning_panics_into_success() {
     assert!(default.status.success());
     assert!(String::from_utf8_lossy(&default.stdout).contains(ONE_TEST_PASSED));
     let default_stderr = String::from_utf8_lossy(&default.stderr);
-    assert!(default_stderr.contains(BOUNDARY_PROBE_RAN), "{default_stderr}");
+    assert!(
+        default_stderr.contains(BOUNDARY_PROBE_RAN),
+        "{default_stderr}"
+    );
     assert!(default_stderr.contains("SYNTHETIC_PRIVATE_PAYLOAD_7f1c"));
     let protected: Output = probe("protected");
     assert!(protected.status.success());
@@ -97,9 +100,9 @@ fn process_owner_redacts_payloads_without_turning_panics_into_success() {
     let ordinary: Output = probe("ordinary");
     assert!(ordinary.status.success());
     let ordinary_stderr = String::from_utf8_lossy(&ordinary.stderr);
-    assert!(ordinary_stderr.contains(BOUNDARY_PROBE_RAN), "{ordinary_stderr}");
     assert!(
-        ordinary_stderr
-            .contains("forbidden-strings: ordinary fixture failure")
+        ordinary_stderr.contains(BOUNDARY_PROBE_RAN),
+        "{ordinary_stderr}"
     );
+    assert!(ordinary_stderr.contains("forbidden-strings: ordinary fixture failure"));
 }

@@ -63,8 +63,6 @@ use crate::plan::{
 /// import { sha256Hex } from './realFs';
 /// ```
 use crate::real_fs::sha256_hex;
-/// Imports `WatchCache` from `crate::watch_cache`.
-use crate::watch_cache::WatchCache;
 /// Imports `RuleRegistry` from `crate::registry`.
 use crate::registry::RuleRegistry;
 /// Imports `Rule` from `crate::rule`.
@@ -77,6 +75,8 @@ use crate::run_finish::{
 };
 /// Imports `Observed` from `crate::view_types`.
 use crate::view_types::Observed;
+/// Imports `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::WatchCache;
 /// Imports `BTreeMap` from `std::collections`.
 ///  `BTreeMap` is a sorted map from owned text to a value
 /// (TS:
@@ -525,13 +525,14 @@ fn run_detailed_with_cache(
     } else {
         request.outputs
     };
-    let (report, drifts) = match plan_and_diff_with_cache(&request.root, &rules, is_write, outputs, cache) {
-        Ok(pair) => pair,
-        Err(error) => {
-            emit_errors(sink, &[error]);
-            return EXIT_DRIFT;
-        }
-    };
+    let (report, drifts) =
+        match plan_and_diff_with_cache(&request.root, &rules, is_write, outputs, cache) {
+            Ok(pair) => pair,
+            Err(error) => {
+                emit_errors(sink, &[error]);
+                return EXIT_DRIFT;
+            }
+        };
     let (read_files, read_directories) = report.view.read_paths();
     paths.files = read_files;
     paths.directories = read_directories;
