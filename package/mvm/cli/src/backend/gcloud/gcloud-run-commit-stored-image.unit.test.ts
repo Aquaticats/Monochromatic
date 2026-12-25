@@ -84,25 +84,28 @@ function devToolsImage({
 }
 
 /**
- Prepares one case with a single sandbox.
+ Prepares the checkout of one case.
+
+ @param sandbox - sandbox of the case, which the case disposes of, because the stand-in socket in it keeps the test process alive
 
  @param world - world the stand-in answers, without machine types and zones
 
- @returns the sandbox and the prepared checkout
+ @returns the prepared checkout
  */
-async function prepareCase(world: GcloudWorld,): Promise<{
-  readonly prepared: EndedRunCase;
+async function prepareCase({
+  sandbox,
+  world,
+}: {
   readonly sandbox: Sandbox;
-}> {
-  const sandbox = await createSandbox({},);
-  const prepared = await prepareEndedRun({
+  readonly world: GcloudWorld;
+},): Promise<EndedRunCase> {
+  return await prepareEndedRun({
     sandbox,
     world: {
       ...endedRunOffers([ENDED_RUN_ZONE,]),
       ...world,
     },
   },);
-  return { prepared, sandbox, };
 }
 
 /**
@@ -186,9 +189,13 @@ await describe({
     it({
       name: 'makes its fresh template disk from the stored image create would choose, with the run labels only, and starts no bake',
       fn: async () => {
-        const { prepared, sandbox, } = await prepareCase({
-          images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
-          project: 'blue-example-project',
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
+            project: 'blue-example-project',
+          },
         },);
         const result = await runCommit({ prepared, sandbox, },);
         expect(result.exitCode,).toBe(0,);
@@ -215,9 +222,13 @@ await describe({
     it({
       name: 'boots the plain family and starts one bake when no stored image stands',
       fn: async () => {
-        const { prepared, sandbox, } = await prepareCase({
-          images: [],
-          project: 'blue-example-project',
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [],
+            project: 'blue-example-project',
+          },
         },);
         const env = await bakeUnitEnv(sandbox,);
         const result = await runCommit({ env, prepared, sandbox, },);
@@ -239,10 +250,14 @@ await describe({
     it({
       name: 'falls back to the plain family with one line and starts a bake when the stored image is refused',
       fn: async () => {
-        const { prepared, sandbox, } = await prepareCase({
-          images: [devToolsImage({ name: 'mvm-devtools-refused', }),],
-          project: 'blue-example-project',
-          refuseImages: ['mvm-devtools-refused',],
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [devToolsImage({ name: 'mvm-devtools-refused', }),],
+            project: 'blue-example-project',
+            refuseImages: ['mvm-devtools-refused',],
+          },
         },);
         const env = await bakeUnitEnv(sandbox,);
         const result = await runCommit({ env, prepared, sandbox, },);
@@ -263,21 +278,25 @@ await describe({
     it({
       name: 'keeps the kept template disk ahead of a fresh stored image',
       fn: async () => {
-        const { prepared, sandbox, } = await prepareCase({
-          disks: [{
-            creationTimestamp: new Date()
-              .toISOString(),
-            labels: {
-              mvm: 'true',
-              'mvm-run-commit': ENDED_RUN_NAME,
-              'mvm-run-host': '0123456789abcdef',
-              'mvm-template': ENDED_RUN_NAME,
-            },
-            name: `mvm-${ENDED_RUN_NAME}`,
-            zone: ENDED_RUN_ZONE,
-          },],
-          images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
-          project: 'blue-example-project',
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            disks: [{
+              creationTimestamp: new Date()
+                .toISOString(),
+              labels: {
+                mvm: 'true',
+                'mvm-run-commit': ENDED_RUN_NAME,
+                'mvm-run-host': '0123456789abcdef',
+                'mvm-template': ENDED_RUN_NAME,
+              },
+              name: `mvm-${ENDED_RUN_NAME}`,
+              zone: ENDED_RUN_ZONE,
+            },],
+            images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
+            project: 'blue-example-project',
+          },
         },);
         const result = await runCommit({ prepared, sandbox, },);
         expect(result.exitCode,).toBe(0,);
@@ -298,9 +317,13 @@ await describe({
     it({
       name: 'boots the plain family with no bake when the stored image needs a disk larger than the run-commit disk allows',
       fn: async () => {
-        const { prepared, sandbox, } = await prepareCase({
-          images: [devToolsImage({ diskSizeGb: 500, name: 'mvm-devtools-huge', }),],
-          project: 'blue-example-project',
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [devToolsImage({ diskSizeGb: 500, name: 'mvm-devtools-huge', }),],
+            project: 'blue-example-project',
+          },
         },);
         const result = await runCommit({ prepared, sandbox, },);
         expect(result.exitCode,).toBe(0,);
