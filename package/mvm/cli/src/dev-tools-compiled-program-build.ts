@@ -203,9 +203,9 @@ export function remoteBuildScriptOf({
    */
   const encoded = Buffer.from(
     compiledProgramRecipeScriptOf({
-      archivePath,
-      devToolsRoot,
-      home,
+      ...((archivePath === undefined) ? {} : { archivePath, }),
+      ...((devToolsRoot === undefined) ? {} : { devToolsRoot, }),
+      ...((home === undefined) ? {} : { home, }),
       program,
     },),
     'utf8',
@@ -377,9 +377,12 @@ async function buildWithProviders({
    the normal path.
    */
   const teardown: {
-    started?: Promise<void>;
-    failure?: unknown;
-  } = {};
+    started: Promise<void> | undefined;
+    failure: unknown;
+  } = {
+    failure: undefined,
+    started: undefined,
+  };
   /**
    Removes the build container or machine, saying on standard error when it
    could not be confirmed gone, and never re-throwing.
