@@ -66,6 +66,33 @@ use crate::{
     TrackMenuItem,
 };
 
+/// Whether the trash entry is offered for the track at `path`.
+/// What:
+///     in an opened-songs list it reads the answer the drive's thread gave for the song's folder,
+///     offering the entry until that answer says no;
+/// in an ordinary folder it always offers the entry.
+/// Why:
+///     the window thread never asks the disk,
+/// so a silent share cannot hold the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function offeredTrashFor(path: string): boolean {
+///   const s = readScreen();
+///   return s.openedSongs ? (s.openedFolderWritable.get(dirname(path)) ?? true) : true;
+/// }
+/// ```
+fn offered_trash_for(path: &Path) -> bool {
+    let state = read_screen();
+    if !state.opened_songs {
+        return true;
+    }
+    let Some(folder) = path.parent() else {
+        return true;
+    };
+    return state.opened_folder_writable.get(folder).copied().unwrap_or(true);
+}
+
 /// What:
 /// `menu_dismissed` clears the menu highlight when the menu closes without an action.
 /// Why:
@@ -153,7 +180,7 @@ fn fill_menu(
     };
     // The size when the drive has it at once; a later answer fills its row by itself.
     let size = crate::ui_menu_size::ask(window, &path);
-    let offer_trash: bool = crate::ui_files::folder_of_song_may_be_written(&path);
+    let offer_trash: bool = offered_trash_for(&path);
     let actions = track_menu_actions_offering(offer_trash);
     write_screen().menu_actions = actions.to_vec();
     let mut rows: Vec<TrackMenuItem> = Vec::new();
@@ -279,7 +306,7 @@ pub(crate) fn run_action_with(
         }
         // The trash is asked on its own thread, and the message comes with its answer.
         TrackMenuAction::MoveToTrash => {
-            if !crate::ui_files::folder_of_song_may_be_written(&path) {
+            if !offered_trash_for(&path) {
                 tracing::info!(path = %path.display(), "the song's folder may not be written; no trash move is offered");
                 return;
             }

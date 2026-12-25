@@ -431,6 +431,12 @@ fn a_rescan_and_a_change_told_by_the_drive_ask_each_opened_song_once() {
     let mut first_round = asked.lock().expect("asked log").clone();
     first_round.sort();
     assert_eq!(first_round, expected, "each song is asked once by a rescan");
+    let until_done = Instant::now() + PROMPT;
+    while !rig.controller.opened_songs_pending_drives.is_empty() {
+        assert!(Instant::now() < until_done, "the answered drives did not finish");
+        rig.turn();
+        std::thread::sleep(Duration::from_millis(1));
+    }
     asked.lock().expect("asked log").clear();
     let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(rig.tree.path("two/b.flac"), true);
     rig.controller
@@ -444,6 +450,49 @@ fn a_rescan_and_a_change_told_by_the_drive_ask_each_opened_song_once() {
     let mut second_round = asked.lock().expect("asked log").clone();
     second_round.sort();
     assert_eq!(second_round, expected, "each song is asked once by a change told by the drive");
+}
+
+#[test]
+fn a_silent_drive_is_not_asked_again_until_it_answers() {
+    let mut rig = Rig::new("opened-silent-no-pileup");
+    rig.name(&["two/c.flac", "one/a.flac", "two/b.flac"], false, false);
+    let first: PathBuf = rig.tree.path("two/c.flac");
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 3 && controller.queue.current_path() == Some(&first);
+    });
+    let asked: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let log = Arc::clone(&asked);
+    let silent: Ask = Arc::new(move |path: &Path| {
+        log.lock().expect("asked log").push(path.to_path_buf());
+        if path.ends_with("two/b.flac") {
+            loop {
+                std::thread::park();
+            }
+        }
+        if path.ends_with("one/a.flac") {
+            return Kind::Missing;
+        }
+        return crate::named_paths::kind_of(path);
+    });
+    rig.controller.named_paths_how = Some(HowToLook {
+        mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
+        ask: silent,
+        wait: Duration::from_secs(5),
+    });
+    rig.controller.handle_command(Command::Rescan);
+    rig.turn_until("the silent drive held up another drive's gone song", |controller| {
+        return controller.queue.names().to_vec() == vec!["c.flac".to_string(), "b.flac".to_string()];
+    });
+    rig.controller.handle_command(Command::Rescan);
+    for _turn in 0..20 {
+        rig.turn();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let seen = asked.lock().expect("asked log").clone();
+    let silent_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/b.flac")).count();
+    let later_song_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/c.flac")).count();
+    assert_eq!(silent_asks, 1, "the silent drive was not asked again: {seen:?}");
+    assert_eq!(later_song_asks, 1, "no new thread piled into the silent drive: {seen:?}");
 }
 
 #[test]

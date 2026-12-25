@@ -231,6 +231,61 @@ fn place_named(answer: &(usize, PathBuf, Kind)) -> usize {
     return answer.0;
 }
 
+/// Group paths by the drive that holds each,
+/// keeping each drive's places in the order named.
+/// What:
+///     `drive_groups` answers a map from a drive (or `None` when no mount point fits) to the places of its paths.
+/// Why:
+///     named paths and opened songs both ask one thread per drive,
+///     and one grouping rule keeps them the same without a second written copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function driveGroups(paths: string[], mountPoints: string[]): Map<string | null, number[]>
+/// ```
+pub(crate) fn drive_groups(
+    paths: &[PathBuf],
+    mount_points: &[PathBuf],
+) -> std::collections::BTreeMap<Option<PathBuf>, Vec<usize>> {
+    // `BTreeMap` is a `Map` kept in key order; the key is the drive and the value the places on it.
+    let mut by_drive: std::collections::BTreeMap<Option<PathBuf>, Vec<usize>> =
+        std::collections::BTreeMap::new();
+    for (place, path) in paths.iter().enumerate() {
+        let drive: Option<PathBuf> =
+            monochromatic_common_folder::drive_of(path, mount_points).map(Path::to_path_buf);
+        // `entry(..).or_default()` is "the list under this key, made empty first if absent".
+        by_drive.entry(drive).or_default().push(place);
+    }
+    return by_drive;
+}
+
+/// The mount points of this computer,
+/// as the named-path look uses them.
+/// Why:
+///     one place names the machine's drives for every caller that groups paths by drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountPointsHere(): string[]
+/// ```
+pub(crate) fn mount_points_here() -> Vec<PathBuf> {
+    /// What:
+    ///     `use` inside a function brings the trait's method `mounts` into reach there.
+    /// Why:
+    ///     The mount list is the one the drive's record is made from.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { Drives } from './drive_of_the_folder';
+    /// ```
+    use crate::drive_of_the_folder::Drives;
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    for volume in crate::drive_of_the_folder::ThisComputer.mounts() {
+        mount_points.push(volume.mount_point);
+    }
+    return mount_points;
+}
+
 /// What:
 ///     Asks about every path and gives back `(path, kind)` for those that answered,
 ///     in the order they were named.
@@ -250,21 +305,15 @@ fn ask_each(
     ask: &Ask,
     wait: Duration,
 ) -> (Vec<(usize, PathBuf, Kind)>, Vec<(usize, PathBuf)>) {
-    // `BTreeMap` is a `Map` kept in key order; the key is the drive, the value the paths on it with their places.
-    let mut by_drive: std::collections::BTreeMap<Option<PathBuf>, Vec<(usize, PathBuf)>> =
-        std::collections::BTreeMap::new();
     let count: usize = paths.len();
     // Every named path by its place, so the ones a silent drive did not answer can be told.
-    let mut every: Vec<PathBuf> = Vec::with_capacity(count);
-    for (place, path) in paths.into_iter().enumerate() {
-        every.push(path.clone());
-        let drive: Option<PathBuf> =
-            monochromatic_common_folder::drive_of(&path, mount_points).map(Path::to_path_buf);
-        // `entry(..).or_default()` is "the list under this key, made empty first if absent".
-        by_drive.entry(drive).or_default().push((place, path));
-    }
+    let every: Vec<PathBuf> = paths.clone();
     let (send, receive) = mpsc::channel::<(usize, PathBuf, Kind)>();
-    for (_drive, on_it) in by_drive {
+    for (_drive, places) in drive_groups(&paths, mount_points) {
+        let mut on_it: Vec<(usize, PathBuf)> = Vec::with_capacity(places.len());
+        for place in places {
+            on_it.push((place, paths[place].clone()));
+        }
         let answers = send.clone();
         let asked = Arc::clone(ask);
         std::thread::spawn(move || {
@@ -453,20 +502,7 @@ pub(crate) fn look_with(
 /// const lookAtNamedPaths = (paths: string[]): Looked => lookWith(paths, mountPoints(), kindOf, WAIT);
 /// ```
 pub(crate) fn look_at_named_paths(paths: &[PathBuf]) -> Looked {
-    /// What:
-    ///     `use` inside a function brings the trait's method `mounts` into reach there.
-    /// Why:
-    ///     The mount list is the one the drive's record is made from.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// import { Drives } from './drive_of_the_folder';
-    /// ```
-    use crate::drive_of_the_folder::Drives;
-    let mut mount_points: Vec<PathBuf> = Vec::new();
-    for volume in crate::drive_of_the_folder::ThisComputer.mounts() {
-        mount_points.push(volume.mount_point);
-    }
+    let mount_points: Vec<PathBuf> = mount_points_here();
     // `as Ask` turns the plain function into the shared kind of function.
     return look_with(
         paths,

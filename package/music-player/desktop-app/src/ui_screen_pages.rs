@@ -41,6 +41,104 @@ use music_player::track_measure::TrackMeasure;
 /// Imports the screen state that these methods extend.
 use crate::ui_screen_view::ScreenState;
 
+/// How many times the window counted repeated song names in tests.
+/// Why:
+/// a drawing test proves the count happens when the list arrives,
+/// not on each projection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let duplicateSongFolderCalls = 0;
+/// ```
+#[cfg(test)]
+thread_local! {
+    static DUPLICATE_SONG_FOLDER_CALLS: std::cell::Cell<usize> = std::cell::Cell::new(0);
+}
+
+/// Count one call to `duplicate_song_folders` in tests.
+/// Why:
+/// the drawing test compares the count before and after projecting the same state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countDuplicateSongFolders(): void { calls += 1; }
+/// ```
+#[cfg(test)]
+fn count_duplicate_song_folders() {
+    DUPLICATE_SONG_FOLDER_CALLS.with(|count| count.set(count.get() + 1));
+}
+
+/// Reset the test count of `duplicate_song_folders` calls.
+/// Why:
+/// each test starts from no calls of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// resetDuplicateSongFolderCalls(): void { calls = 0; }
+/// ```
+#[cfg(test)]
+pub(crate) fn reset_duplicate_song_folder_calls() {
+    DUPLICATE_SONG_FOLDER_CALLS.with(|count| count.set(0));
+}
+
+/// How many times `duplicate_song_folders` ran in tests so far.
+/// Why:
+/// the drawing test reads this count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// duplicateSongFolderCalls(): number { return calls; }
+/// ```
+#[cfg(test)]
+pub(crate) fn duplicate_song_folder_calls() -> usize {
+    return DUPLICATE_SONG_FOLDER_CALLS.with(|count| count.get());
+}
+
+/// The folder of each opened song whose shown name repeats,
+/// by queue index.
+/// What:
+///     one entry per name:
+/// the innermost folder name when another shown name equals it,
+/// and `None` otherwise.
+/// Why:
+///     two songs of one name are told apart by their folder,
+/// and no folder is invented where the path has none;
+///     this runs once when an opened-songs list arrives,
+/// not when the screen is drawn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function duplicateSongFolders(names: string[], paths: string[]): Array<string | null> { /* count names, read parent */ }
+/// ```
+fn duplicate_song_folders(
+    names: &[String],
+    paths: &[PathBuf],
+) -> Vec<Option<String>> {
+    #[cfg(test)]
+    count_duplicate_song_folders();
+    let mut counts: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for name in names.iter() {
+        let count: &mut usize = counts.entry(name.as_str()).or_default();
+        *count += 1;
+    }
+    let mut folders: Vec<Option<String>> = Vec::with_capacity(names.len());
+    for (index, name) in names.iter().enumerate() {
+        let repeated: bool = counts.get(name.as_str()).copied().unwrap_or(0) > 1;
+        if !repeated {
+            folders.push(None);
+            continue;
+        }
+        let folder: Option<String> = paths
+            .get(index)
+            .and_then(|path| return path.parent())
+            .and_then(|parent| return parent.file_name())
+            .map(|value| return value.to_string_lossy().into_owned())
+            .filter(|value| return !value.is_empty());
+        folders.push(folder);
+    }
+    return folders;
+}
+
 /// What:
 ///      `pub struct WatchedPage { generation, page, paths }`.
 ///  The absolute paths of the selected page,
@@ -87,9 +185,33 @@ impl ScreenState {
         let old_names: Arc<Vec<String>> = std::mem::replace(&mut self.names, Arc::clone(&shared));
         let old_pages: Arc<PageIndex> = std::mem::replace(&mut self.page_index, pages);
         free_elsewhere((old_names, old_pages));
+        if self.opened_songs {
+            self.opened_song_folders = duplicate_song_folders(shared.as_slice(), self.paths.as_slice());
+        } else {
+            self.opened_song_folders.clear();
+        }
         self.queue_generation += 1;
         self.watched_page = None;
         return shared;
+    }
+
+    /// Record whether the source is an opened-songs list and keep its repeated-name folders ready.
+    /// Why:
+    /// the flag arrives before or after the names,
+    /// and only there are folder names counted once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setOpenedSongs(opened: boolean): void { this.openedSongs = opened; /* count folders once or clear */ }
+    /// ```
+    pub fn set_opened_songs(&mut self, opened: bool) {
+        self.opened_songs = opened;
+        if opened {
+            self.opened_song_folders = duplicate_song_folders(self.names.as_slice(), self.paths.as_slice());
+        } else {
+            self.opened_song_folders.clear();
+            self.opened_folder_writable.clear();
+        }
     }
 
     /// What:

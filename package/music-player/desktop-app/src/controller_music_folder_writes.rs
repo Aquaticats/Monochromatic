@@ -117,14 +117,12 @@ impl Controller {
         if had_a_source && changed {
             self.emit(Update::AnotherFolderOpened);
         }
-        if was_a_list != is_a_list {
-            self.emit(Update::OpenedSongs(is_a_list));
-        }
-        if !is_a_list {
-            self.forget_opened_songs();
-        }
         self.music_folder_start.root = root.map(Path::to_path_buf);
-        self.source_is_opened_songs = is_a_list;
+        if is_a_list {
+            self.the_source_is_a_list_now();
+        } else {
+            self.the_source_is_a_folder_now();
+        }
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;

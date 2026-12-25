@@ -176,11 +176,7 @@ impl Controller {
         });
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.to_path_buf());
-        if self.source_is_opened_songs {
-            self.forget_opened_songs();
-            self.emit(Update::OpenedSongs(false));
-        }
-        self.source_is_opened_songs = false;
+        self.the_source_is_a_folder_now();
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
             let mut reported =

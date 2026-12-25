@@ -29,19 +29,18 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the map that keeps each parent folder's songs together.
+/// Import the sorted set that holds each unique parent folder in a drive's ask.
 /// What:
-///     `std::collections::BTreeMap` is a sorted key-to-value table;
-///     its sibling `HashMap` is faster but keeps no order.
+///     `std::collections::BTreeSet` is a key set kept in order;
+///     its sibling `HashSet` keeps no order.
 /// Why:
-///     one thread asks about each folder's songs,
-/// so a silent folder holds up no other.
+///     one folder is asked once on its drive's thread even when many songs lie in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: new Map<string, string[]>()
+/// // Built in: new Set<string>()
 /// ```
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 /// Import the shared pointer that may cross threads.
 /// What:
 ///     `Arc` is a counted handle to one value shared between threads;
@@ -68,6 +67,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{
     self,
     Receiver,
+    Sender,
 };
 /// Import the non-blocking receive error that tells an empty queue from a closed one.
 /// What:
@@ -153,17 +153,55 @@ pub(crate) enum OpenedSongPresence {
 /// ```
 pub(crate) type OpenedSongAsk = Arc<dyn Fn(&Path) -> OpenedSongPresence + Send + Sync>;
 
-/// What one refresh in flight holds.
+/// What one asking thread tells the controller.
 /// Why:
-/// its answers come from asking threads one by one and are applied on the controller thread.
+/// song answers,
+/// folder writability answers and the drive's end all travel on one list's channel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OpenedSongsRefresh = { answers: Receiver<[string, OpenedSongPresence]> };
+/// type OpenedSongAnswer =
+///   | { kind: 'song'; path: string; presence: OpenedSongPresence }
+///   | { kind: 'folder'; folder: string; writable: boolean }
+///   | { kind: 'driveDone'; drive: string | null };
+/// ```
+pub(crate) enum OpenedSongAnswer {
+    /// Whether one remembered song is still there.
+    Song {
+        /// The remembered song's path.
+        path: PathBuf,
+        /// What the drive answered about it.
+        presence: OpenedSongPresence,
+    },
+    /// Whether one folder holding opened songs may be written.
+    Folder {
+        /// The folder that was asked about.
+        folder: PathBuf,
+        /// Whether the system lets the player write into it.
+        writable: bool,
+    },
+    /// The asking thread for one drive has finished.
+    DriveDone {
+        /// The drive that answered all its paths,
+        /// or `None` when no mount point fitted.
+        drive: Option<PathBuf>,
+    },
+}
+
+/// What one refresh in flight holds.
+/// Why:
+/// its answers come from asking threads one by one and are applied on the controller thread;
+/// keeping the sender lets later refreshes use the same channel without dropping pending threads' words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OpenedSongsRefresh = { answers: Receiver<OpenedSongAnswer>; sender: Sender<OpenedSongAnswer> };
 /// ```
 pub(crate) struct OpenedSongsRefresh {
     /// The receiving end of the answers from the asking threads.
-    pub(crate) answers: Receiver<(PathBuf, OpenedSongPresence)>,
+    pub(crate) answers: Receiver<OpenedSongAnswer>,
+    /// The sending end shared with later asking threads.
+    pub(crate) sender: mpsc::Sender<OpenedSongAnswer>,
 }
 
 /// Ask the file system whether one opened song is there.
@@ -185,6 +223,111 @@ fn opened_song_presence(path: &Path) -> OpenedSongPresence {
         }
         Ok(_metadata) => OpenedSongPresence::There,
     };
+}
+
+/// The function one opened-song ask thread uses to ask about its songs.
+/// Why:
+/// production asks the file system;
+/// a test lends `named_paths_how` so it can count questions or hold a drive silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openedSongAskFor(controller: Controller): OpenedSongAsk
+/// ```
+#[cfg(test)]
+fn opened_song_ask_for(controller: &Controller) -> OpenedSongAsk {
+    return match controller.named_paths_how.clone() {
+        Some(how) => {
+            let asked = how.ask;
+            Arc::new(move |path: &Path| return match asked(path) {
+                crate::named_paths::Kind::Missing => OpenedSongPresence::Gone,
+                crate::named_paths::Kind::Denied => OpenedSongPresence::NoAnswer,
+                crate::named_paths::Kind::Folder
+                | crate::named_paths::Kind::Song
+                | crate::named_paths::Kind::OtherFile => OpenedSongPresence::There,
+            }) as OpenedSongAsk
+        }
+        None => Arc::new(opened_song_presence) as OpenedSongAsk,
+    };
+}
+
+/// The function one opened-song ask thread uses to ask about its songs.
+/// Why:
+/// production has no test stand-in and asks the file system itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openedSongAskFor(controller: Controller): OpenedSongAsk { return openedSongPresence; }
+/// ```
+#[cfg(not(test))]
+fn opened_song_ask_for(_controller: &Controller) -> OpenedSongAsk {
+    return Arc::new(opened_song_presence) as OpenedSongAsk;
+}
+
+/// The mount points one opened-song ask groups its paths by.
+/// Why:
+/// a test lends its stand-in mount points;
+/// production asks this computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountPointsForOpenedAsk(controller: Controller): string[]
+/// ```
+#[cfg(test)]
+fn mount_points_for_opened_ask(controller: &Controller) -> Vec<PathBuf> {
+    return match controller.named_paths_how.as_ref() {
+        Some(how) => how.mount_points.clone(),
+        None => crate::named_paths::mount_points_here(),
+    };
+}
+
+/// The mount points one opened-song ask groups its paths by.
+/// Why:
+/// production asks this computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountPointsForOpenedAsk(controller: Controller): string[] { return mountPointsHere(); }
+/// ```
+#[cfg(not(test))]
+fn mount_points_for_opened_ask(_controller: &Controller) -> Vec<PathBuf> {
+    return crate::named_paths::mount_points_here();
+}
+
+/// Whether the folder holding an opened song may be written.
+/// What:
+///     a missing or unnamed folder answers `true` because the offer is unchanged where nothing can be learned;
+///     an existing folder is asked with the system's own write check.
+/// Why:
+///     D171 offers the trash only where the song's folder may be written;
+///     this runs on the drive's ask thread,
+/// never on the window's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderMayBeWritten(folder: string): boolean { /* access(folder, W_OK) */ }
+/// ```
+fn folder_may_be_written(folder: &Path) -> bool {
+    let metadata = match std::fs::metadata(folder) {
+        Ok(metadata) => metadata,
+        Err(_) => return true,
+    };
+    if !metadata.is_dir() {
+        return true;
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+        let Ok(text) = CString::new(folder.as_os_str().as_bytes()) else {
+            return !metadata.permissions().readonly();
+        };
+        return unsafe { libc::access(text.as_ptr(), libc::W_OK) } == 0;
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        return !metadata.permissions().readonly();
+    }
 }
 
 /// Import the notice that a folder or library was opened.
@@ -232,6 +375,8 @@ impl Controller {
         // The named songs stay remembered in their order, so a refresh can ask each of them and Undo can restore its place.
         self.opened_songs = songs.clone();
         self.opened_songs_removed.clear();
+        self.opened_folder_writable.clear();
+        self.opened_songs_pending_drives.clear();
         self.opened_songs_refresh = None;
         // A newly opened library starts with no keystore notice of the library before it.
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
@@ -262,6 +407,8 @@ impl Controller {
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
+        // Ask each folder holding an opened song whether it may be written, on its drive's own thread.
+        self.start_opened_songs_ask(false);
         // `start_playing || auto_play` is true when the first song is to sound at once.
         let play: bool = start_playing || auto_play;
         match self.queue.position_of_path(&first) {
@@ -282,82 +429,130 @@ impl Controller {
         self.start_queue_measurement();
     }
 
-    /// Forget the remembered opened songs when a folder becomes the source.
+    /// Say that the source is a folder now,
+    /// letting go of any opened-songs list.
     /// Why:
-    /// only a list of opened songs refreshes by asking its own paths;
-    /// a folder has its own walk and watcher.
+    /// every path that opens a folder uses this one place,
+    /// so the list's memory,
+    /// folder answers and pending drives are never left behind.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// forgetOpenedSongs(): void { this.openedSongs = []; this.openedSongsRemoved.clear(); this.openedSongsRefresh = null; }
+    /// theSourceIsAFolderNow(): void { /* clear opened songs, flag false, emit openedSongs(false) */ }
     /// ```
-    pub(crate) fn forget_opened_songs(&mut self) {
+    pub(crate) fn the_source_is_a_folder_now(&mut self) {
+        if !self.source_is_opened_songs {
+            return;
+        }
         self.opened_songs.clear();
         self.opened_songs_removed.clear();
+        self.opened_folder_writable.clear();
+        self.opened_songs_pending_drives.clear();
         self.opened_songs_refresh = None;
+        self.source_is_opened_songs = false;
+        self.emit(Update::OpenedSongs(false));
+    }
+
+    /// Say that the source is a list of opened songs now.
+    /// Why:
+    /// the flag and its window message change together in both directions.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theSourceIsAListNow(): void { if (!this.sourceIsOpenedSongs) { this.sourceIsOpenedSongs = true; emit openedSongs(true); } }
+    /// ```
+    pub(crate) fn the_source_is_a_list_now(&mut self) {
+        if self.source_is_opened_songs {
+            return;
+        }
+        self.source_is_opened_songs = true;
+        self.emit(Update::OpenedSongs(true));
     }
 
     /// Ask each remembered opened song whether it is there,
-    /// on one thread for each folder.
+    /// and each folder holding one whether it may be written.
     /// Why:
     /// a rescan and a change told by the drive must ask each song once without one silent drive
     /// holding up another drive's songs,
-    /// and the answers come back as they arrive.
+    /// and no new thread may pile into a drive still silent.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// refreshOpenedSongs(): void { /* group by parent folder, spawn a thread per folder, send answers */ }
+    /// refreshOpenedSongs(): void { this.startOpenedSongsAsk(true); }
     /// ```
     pub(crate) fn refresh_opened_songs(&mut self) {
         if !self.source_is_opened_songs || self.opened_songs.is_empty() {
             return;
         }
-        // A test lends the look of named paths as the drive's stand-in, so it can count questions or hold one song silent.
-        #[cfg(test)]
-        let ask: OpenedSongAsk = match self.named_paths_how.clone() {
-            Some(how) => {
-                let asked = how.ask;
-                Arc::new(move |path: &Path| return match asked(path) {
-                    crate::named_paths::Kind::Missing => OpenedSongPresence::Gone,
-                    crate::named_paths::Kind::Denied => OpenedSongPresence::NoAnswer,
-                    crate::named_paths::Kind::Folder
-                    | crate::named_paths::Kind::Song
-                    | crate::named_paths::Kind::OtherFile => OpenedSongPresence::There,
-                }) as OpenedSongAsk
-            }
-            None => Arc::new(opened_song_presence) as OpenedSongAsk,
-        };
-        #[cfg(not(test))]
-        let ask: OpenedSongAsk = Arc::new(opened_song_presence);
-        let (answers_in, answers) = mpsc::channel::<(PathBuf, OpenedSongPresence)>();
-        let mut by_folder: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
-        for remembered in &self.opened_songs {
-            let folder: PathBuf = match remembered.parent() {
-                Some(parent) => parent.to_path_buf(),
-                None => PathBuf::new(),
-            };
-            by_folder.entry(folder).or_default().push(remembered.clone());
+        // Drain what already arrived so a drive whose thread just ended is free to be asked again.
+        let _already_arrived: bool = self.poll_opened_songs_refresh();
+        self.start_opened_songs_ask(true);
+    }
+
+    /// Start one asking thread for each drive that has no ask in flight,
+    /// asking songs when `ask_songs` is true and each unique parent folder's writability always.
+    /// Why:
+    /// the drive's own thread keeps the window free and one pending drive is never asked twice.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startOpenedSongsAsk(askSongs: boolean): void { /* channel, driveGroups, thread per free drive */ }
+    /// ```
+    fn start_opened_songs_ask(&mut self, ask_songs: bool) {
+        if self.opened_songs_refresh.is_none() {
+            let (sender, answers) = mpsc::channel::<OpenedSongAnswer>();
+            self.opened_songs_refresh = Some(OpenedSongsRefresh { answers, sender });
         }
-        for (_folder, paths) in by_folder {
-            let sender = answers_in.clone();
+        let Some(reply) = self.opened_songs_refresh.as_ref().map(|refresh| return refresh.sender.clone()) else {
+            return;
+        };
+        let mount_points: Vec<PathBuf> = mount_points_for_opened_ask(self);
+        let ask: OpenedSongAsk = opened_song_ask_for(self);
+        let groups = crate::named_paths::drive_groups(&self.opened_songs, &mount_points);
+        for (drive, places) in groups {
+            if self.opened_songs_pending_drives.contains(&drive) {
+                tracing::debug!(?drive, "an opened-song drive is still answering; not asked again yet");
+                continue;
+            }
+            let mut songs: Vec<PathBuf> = Vec::with_capacity(places.len());
+            let mut folder_set: BTreeSet<PathBuf> = BTreeSet::new();
+            for place in places {
+                let song: PathBuf = self.opened_songs[place].clone();
+                if let Some(parent) = song.parent() {
+                    folder_set.insert(parent.to_path_buf());
+                }
+                songs.push(song);
+            }
+            let folders: Vec<PathBuf> = folder_set.into_iter().collect();
+            self.opened_songs_pending_drives.insert(drive.clone());
+            let answers: Sender<OpenedSongAnswer> = reply.clone();
             let asker: OpenedSongAsk = Arc::clone(&ask);
+            let done_drive: Option<PathBuf> = drive.clone();
             let spawned = std::thread::Builder::new()
                 .name("opened-song-ask".to_owned())
                 .stack_size(128 * 1024)
                 .spawn(move || {
-                    for song in paths {
-                        let presence: OpenedSongPresence = asker(&song);
-                        if sender.send((song, presence)).is_err() {
+                    if ask_songs {
+                        for song in songs {
+                            let presence: OpenedSongPresence = asker(&song);
+                            if answers.send(OpenedSongAnswer::Song { path: song, presence }).is_err() {
+                                return;
+                            }
+                        }
+                    }
+                    for folder in folders {
+                        let writable: bool = folder_may_be_written(&folder);
+                        if answers.send(OpenedSongAnswer::Folder { folder, writable }).is_err() {
                             return;
                         }
                     }
+                    let _ = answers.send(OpenedSongAnswer::DriveDone { drive: done_drive });
                 });
             if let Err(error) = spawned {
+                self.opened_songs_pending_drives.remove(&drive);
                 tracing::warn!(?error, "no thread could ask about the opened songs");
             }
         }
-        drop(answers_in);
-        self.opened_songs_refresh = Some(OpenedSongsRefresh { answers });
     }
 
     /// Apply every answer that has arrived from the asking threads.
@@ -368,10 +563,10 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// pollOpenedSongsRefresh(): boolean { /* drain answers, update removed set, apply list */ }
+    /// pollOpenedSongsRefresh(): boolean { /* drain answers, update removed set, folder answers, apply list */ }
     /// ```
     pub(crate) fn poll_opened_songs_refresh(&mut self) -> bool {
-        let mut answers: Vec<(PathBuf, OpenedSongPresence)> = Vec::new();
+        let mut answers: Vec<OpenedSongAnswer> = Vec::new();
         let mut disconnected: bool = false;
         {
             let Some(refresh) = self.opened_songs_refresh.as_ref() else {
@@ -390,29 +585,43 @@ impl Controller {
         }
         if disconnected {
             self.opened_songs_refresh = None;
+            self.opened_songs_pending_drives.clear();
         }
+        let mut handled: bool = disconnected;
         let mut changed: bool = false;
-        for (path, presence) in answers {
-            let was_removed: bool = self.opened_songs_removed.contains(&path);
-            match presence {
-                OpenedSongPresence::Gone => {
-                    if !was_removed {
-                        self.opened_songs_removed.insert(path);
-                        changed = true;
+        for answer in answers {
+            handled = true;
+            match answer {
+                OpenedSongAnswer::Song { path, presence } => {
+                    let was_removed: bool = self.opened_songs_removed.contains(&path);
+                    match presence {
+                        OpenedSongPresence::Gone => {
+                            if !was_removed {
+                                self.opened_songs_removed.insert(path);
+                                changed = true;
+                            }
+                        }
+                        OpenedSongPresence::There | OpenedSongPresence::NoAnswer => {
+                            if was_removed {
+                                self.opened_songs_removed.remove(&path);
+                                changed = true;
+                            }
+                        }
                     }
                 }
-                OpenedSongPresence::There | OpenedSongPresence::NoAnswer => {
-                    if was_removed {
-                        self.opened_songs_removed.remove(&path);
-                        changed = true;
-                    }
+                OpenedSongAnswer::Folder { folder, writable } => {
+                    self.opened_folder_writable.insert(folder.clone(), writable);
+                    self.emit(Update::OpenedFolderWritable { folder, writable });
+                }
+                OpenedSongAnswer::DriveDone { drive } => {
+                    self.opened_songs_pending_drives.remove(&drive);
                 }
             }
         }
         if changed {
             self.show_opened_songs_again();
         }
-        return changed || disconnected;
+        return handled;
     }
 
     /// Put the remembered opened songs that are not gone into the queue,

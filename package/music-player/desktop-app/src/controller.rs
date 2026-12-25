@@ -310,6 +310,18 @@ pub(crate) struct Controller {
     /// Why:
     /// its answers arrive from asking threads one by one and are applied on the controller thread.
     pub(crate) opened_songs_refresh: Option<crate::controller_opened_songs::OpenedSongsRefresh>,
+    /// Whether each folder holding an opened song may be written,
+    /// as the drive's own thread answered;
+    /// absent until it has.
+    /// Why:
+    /// the menu reads these answers on the window thread,
+    /// never the disk.
+    pub(crate) opened_folder_writable: std::collections::HashMap<PathBuf, bool>,
+    /// Drives whose opened-song ask thread has not finished yet.
+    /// Why:
+    /// a silent drive is not asked again on every rescan,
+    /// piling up threads in it.
+    pub(crate) opened_songs_pending_drives: std::collections::HashSet<Option<PathBuf>>,
     /// What:
     ///      `watcher: Option<FolderWatcher>`.
     ///  The Source Root file watcher (`Some` in the running app,
@@ -671,6 +683,8 @@ impl Controller {
             opened_songs: Vec::new(),
             opened_songs_removed: std::collections::HashSet::new(),
             opened_songs_refresh: None,
+            opened_folder_writable: std::collections::HashMap::new(),
+            opened_songs_pending_drives: std::collections::HashSet::new(),
             watcher: None,
             known_folders: None,
             source: None,

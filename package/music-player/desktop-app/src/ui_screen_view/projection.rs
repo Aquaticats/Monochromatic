@@ -251,45 +251,6 @@ fn deck_title_of(
     return display_title(&stem, prefix, folder).to_string();
 }
 
-/// The folders of songs whose shown names repeat,
-/// by queue index.
-/// What:
-///     one entry per shown name:
-/// the file's folder name when another song has the same shown name,
-///     and `None` otherwise.
-/// Why:
-///     two songs of one name are told apart by their folder,
-/// and no folder is invented where the path has none.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function duplicateSongFolders(state: ScreenState): Array<string | null> { /* count names, read parent path */ }
-/// ```
-fn duplicate_song_folders(state: &ScreenState) -> Vec<Option<String>> {
-    let mut counts: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
-    for name in state.names.iter() {
-        let count: &mut usize = counts.entry(name.as_str()).or_default();
-        *count += 1;
-    }
-    let mut folders: Vec<Option<String>> = Vec::with_capacity(state.names.len());
-    for (index, name) in state.names.iter().enumerate() {
-        let repeated: bool = counts.get(name.as_str()).copied().unwrap_or(0) > 1;
-        if !repeated {
-            folders.push(None);
-            continue;
-        }
-        let folder: Option<String> = state
-            .paths
-            .get(index)
-            .and_then(|path| return path.parent())
-            .and_then(|parent| return parent.file_name())
-            .map(|value| return value.to_string_lossy().into_owned())
-            .filter(|value| return !value.is_empty());
-        folders.push(folder);
-    }
-    return folders;
-}
-
 /// A supporting-line maker that gives a repeated song's row its folder.
 /// What:
 ///     `inner` is the template's own maker and `folders` answers each queue index's folder override.
@@ -306,7 +267,7 @@ struct FolderSupportingLine<'a> {
     inner: &'a dyn SupportingLine,
     /// Folder override for each queue index,
     /// when its shown name repeats.
-    folders: Vec<Option<String>>,
+    folders: &'a [Option<String>],
 }
 
 /// How a repeated song's folder joins its supporting line.
@@ -422,12 +383,15 @@ pub fn view(
         duration_sec: state.duration,
         measures,
     };
-    let folders: Vec<Option<String>> = duplicate_song_folders(state);
-    let folder_lines = FolderSupportingLine {
-        inner: supporting_line,
-        folders,
+    let content = if state.opened_songs {
+        let folder_lines = FolderSupportingLine {
+            inner: supporting_line,
+            folders: &state.opened_song_folders,
+        };
+        build_player_content(&input, &folder_lines)
+    } else {
+        build_player_content(&input, supporting_line)
     };
-    let content = build_player_content(&input, &folder_lines);
     // A virtual letter folder (loose files) is not a directory, so its name is never stripped from a title.
     let strip_folder: &str = if matches!(all_pages.page(selected), Some(page) if page.identity.starts_with("root:"))
     {

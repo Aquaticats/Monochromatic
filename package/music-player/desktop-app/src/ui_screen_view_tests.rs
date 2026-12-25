@@ -302,10 +302,12 @@ fn the_opened_folder_name_arriving_later_does_not_change_the_pages_or_the_select
 /// ```
 fn one_page_state(names: &[&str], paths: &[&str]) -> ScreenState {
     let mut state = ScreenState {
-        names: std::sync::Arc::new(names.iter().map(|name| return (*name).to_string()).collect()),
         paths: std::sync::Arc::new(paths.iter().map(|path| return std::path::PathBuf::from(path)).collect()),
         ..ScreenState::default()
     };
+    let shown: Vec<String> = names.iter().map(|name| return (*name).to_string()).collect();
+    state.set_names(shown);
+    state.set_opened_songs(true);
     state.page_index = std::sync::Arc::new(music_player::page_index::PageIndex::one_page(
         "Opened songs",
         names.len(),
@@ -372,5 +374,43 @@ fn a_template_that_shows_the_folder_gains_no_second_folder() {
         supporting_lines(&shown),
         vec!["A / same".to_string(), "B / same".to_string()],
         "the template already names the folder"
+    );
+}
+
+#[test]
+fn a_folder_keeps_its_lines_for_two_songs_of_one_name() {
+    let mut state = state_with(&["same.flac", "same.flac"], None);
+    state.paths = std::sync::Arc::new(vec![
+        std::path::PathBuf::from("/a/same.flac"),
+        std::path::PathBuf::from("/b/same.flac"),
+    ]);
+    let line = music_player::track_supporting_line::supporting_line_from_template("$mi(file)$");
+    let shown = view(&state, &line);
+    assert_eq!(
+        supporting_lines(&shown),
+        vec!["same".to_string(), "same".to_string()],
+        "an ordinary folder gains no folder names"
+    );
+}
+
+#[test]
+fn drawing_an_opened_list_does_not_count_its_names_again() {
+    crate::ui_screen_pages::reset_duplicate_song_folder_calls();
+    let state = one_page_state(
+        &["same.flac", "same.flac", "only.flac"],
+        &["/a/same.flac", "/b/same.flac", "/a/only.flac"],
+    );
+    assert_eq!(
+        crate::ui_screen_pages::duplicate_song_folder_calls(),
+        1,
+        "the list counted its names once when it arrived"
+    );
+    let line = music_player::track_supporting_line::supporting_line_from_template("$mi(file)$");
+    let _first = view(&state, &line);
+    let _second = view(&state, &line);
+    assert_eq!(
+        crate::ui_screen_pages::duplicate_song_folder_calls(),
+        1,
+        "drawing the list asks for no second count"
     );
 }
