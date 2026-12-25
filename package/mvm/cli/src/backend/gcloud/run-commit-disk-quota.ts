@@ -180,7 +180,7 @@ export function isGcloudRegionDiskQuotaNear({
 }: {
   readonly quota: GcloudRegionDiskQuota;
 },): boolean {
-  return (quota.limit - quota.usage) < GCLOUD_RUN_COMMIT_DISK_SIZE_GB;
+  return false;
 }
 
 //endregion Quota read
