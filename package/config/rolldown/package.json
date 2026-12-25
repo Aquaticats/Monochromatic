@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/config-rolldown",
-  "version": "0.0.15",
+  "version": "0.0.18",
   "private": false,
   "keywords": [
     "rolldown",
@@ -44,6 +44,9 @@
     },
     "./.client.ts": {
       "default": "./src/index.client.ts"
+    },
+    "./build-beside-and-move-in.ts": {
+      "default": "./src/build-beside-and-move-in.ts"
     }
   },
   "description": "Shared raw-rolldown build configuration for Monochromatic packages.",
@@ -62,6 +65,10 @@
       "./.client.ts": {
         "types": "./dist/final/node/index.client.d.mts",
         "default": "./dist/final/node/index.client.mjs"
+      },
+      "./build-beside-and-move-in.ts": {
+        "types": "./dist/final/node/build-beside-and-move-in.d.mts",
+        "default": "./dist/final/node/build-beside-and-move-in.mjs"
       }
     }
   },

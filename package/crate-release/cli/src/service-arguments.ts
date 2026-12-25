@@ -7,13 +7,13 @@ import {
   cratesIoApiBase,
   releaseWorkflow,
   releaseWorkflowInputs,
+  workingDirectoryRepository,
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 import {
+  parseBranchName,
   parseCrateName,
-  parseManifestPath,
   parseRepository,
-  parseSha,
 } from './validate.ts';
 import { assertReleaseVersion } from './version.ts';
 
@@ -34,44 +34,6 @@ function repoArguments(repo?: string): readonly string[] {
 }
 
 /**
- Arguments of `gh run list` for the latest runs of a workflow, as JSON.
-
- The list is filtered by the caller in code, never by a query program, so no commit hash is interpolated into a query.
-
- @param workflow - workflow file name
-
- @param limit - how many recent runs to list
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`; each option carries its value after `=`, so a value that starts with a hyphen
- stays inside its option
-
- @example
- ```ts
- buildRunListArguments({ workflow: 'cargo-publish.yml', limit: 10 });
- ```
- */
-export function buildRunListArguments({
-  workflow,
-  limit,
-  repo,
-}: {
-  readonly workflow: string;
-  readonly limit: number;
-  readonly repo?: string;
-}): readonly string[] {
-  return [
-    'run',
-    'list',
-    `--workflow=${workflow}`,
-    `--limit=${String(limit)}`,
-    '--json=databaseId,headSha',
-    ...repoArguments(repo),
-  ];
-}
-
-/**
  Arguments of `gh workflow run` that start the release workflow for a crate.
 
  Each input travels as one `--raw-field=<name>=<value>` argument, so a note that starts with a hyphen or holds shell
@@ -85,16 +47,20 @@ export function buildRunListArguments({
 
  @param note - one-line summary that ends the commit subject
 
- @param dryRun - true to add the `dry-run` input, which stops the workflow before it pushes or publishes; false leaves
- the input out, so the workflow's own default applies
+ @param dryRun - true to add the `dry-run` input, with which the workflow publishes nothing and changes no default
+ branch; false leaves the input out, so the workflow's own default applies
+
+ @param commit - full object name of the commit to release
+
+ @param ref - branch whose workflow is started; absent to leave it to `gh`, which uses the default branch
 
  @param repo - `owner/name`; absent to use the repository of the working directory
 
- @returns the arguments after `gh`; the branch is left to `gh`, which uses the default branch
+ @returns the arguments after `gh`
 
  @example
  ```ts
- buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', dryRun: false });
+ buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', dryRun: false, commit: 'a'.repeat(40) });
  ```
  */
 export function buildReleaseDispatchArguments({
@@ -103,6 +69,8 @@ export function buildReleaseDispatchArguments({
   to,
   note,
   dryRun,
+  commit,
+  ref,
   repo,
 }: {
   readonly crate: string;
@@ -110,15 +78,22 @@ export function buildReleaseDispatchArguments({
   readonly to: string;
   readonly note: string;
   readonly dryRun: boolean;
+  readonly commit: string;
+  readonly ref?: string;
   readonly repo?: string;
 }): readonly string[] {
   return [
     'workflow',
     'run',
     releaseWorkflow,
+    ...(ref === undefined ? [] : [`--ref=${parseBranchName({
+      option: 'the branch',
+      value: ref
+    })}`]),
     `--raw-field=${releaseWorkflowInputs.crate}=${crate}`,
     `--raw-field=${releaseWorkflowInputs.from}=${from}`,
     `--raw-field=${releaseWorkflowInputs.to}=${to}`,
+    `--raw-field=${releaseWorkflowInputs.commit}=${commit}`,
     `--raw-field=${releaseWorkflowInputs.note}=${note}`,
     ...(dryRun ? [`--raw-field=${releaseWorkflowInputs.dryRun}=true`] : []),
     ...repoArguments(repo),
@@ -148,48 +123,6 @@ export function buildGraphqlInputArguments(requestFile: string): readonly string
     'api',
     'graphql',
     `--input=${requestFile}`,
-  ];
-}
-
-/**
- Arguments of `gh run view` that read which workflow a run belongs to, when it was created, how it stands and what each
- of its jobs concluded, as JSON.
-
-The answer of this call is the only verdict a wait accepts about a run: `gh run watch --exit-status` exits 1 both for a
-run that concluded otherwise than success and for a failure of the watcher itself, so its status cannot be read as the
-run's.
-
- @param runId - numeric run identifier
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`
-
- @throws CrateReleaseError when the run identifier is not all digits
-
- @example
- ```ts
- buildRunViewArguments({ runId: '123' });
- ```
- */
-export function buildRunViewArguments({
-  runId,
-  repo,
-}: {
-  readonly runId: string;
-  readonly repo?: string;
-}): readonly string[] {
-  if (!usesOnly({
-    text: runId,
-    allowed: decimalDigits
-  }))
-    throw new CrateReleaseError(`A run identifier must be all digits, got ${JSON.stringify(runId)}.`);
-  return [
-    'run',
-    'view',
-    runId,
-    '--json=attempt,createdAt,status,conclusion,jobs,workflowName',
-    ...repoArguments(repo),
   ];
 }
 
@@ -236,86 +169,6 @@ export function buildJobAnnotationsArguments({
     }/check-runs/${jobId}/annotations`,
   ];
 }
-
-/**
- Arguments of `gh run rerun` that start the jobs of a run that did not pass again, with the jobs that depend on them.
-
- @param runId - numeric run identifier
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`
-
- @throws CrateReleaseError when the run identifier is not all digits
-
- @example
- ```ts
- buildRerunFailedArguments({ runId: '123' });
- ```
- */
-export function buildRerunFailedArguments({
-  runId,
-  repo,
-}: {
-  readonly runId: string;
-  readonly repo?: string;
-}): readonly string[] {
-  if ((runId === '') || (!usesOnly({
-    text: runId,
-    allowed: decimalDigits
-  })))
-    throw new CrateReleaseError(`A run identifier must be all digits, got ${JSON.stringify(runId)}.`);
-  return [
-    'run',
-    'rerun',
-    runId,
-    '--failed',
-    ...repoArguments(repo),
-  ];
-}
-
-/**
- Arguments of `gh run list` for the latest manually started runs of a workflow, as JSON with their creation times.
-
- The list is filtered by the caller in code, so no time or hash is interpolated into a query.
-
- @param workflow - workflow file name
-
- @param limit - how many recent runs to list
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`
-
- @example
- ```ts
- buildDispatchedRunListArguments({ workflow: 'cargo-publish.yml', limit: 10 });
- ```
- */
-export function buildDispatchedRunListArguments({
-  workflow,
-  limit,
-  repo,
-}: {
-  readonly workflow: string;
-  readonly limit: number;
-  readonly repo?: string;
-}): readonly string[] {
-  return [
-    'run',
-    'list',
-    `--workflow=${workflow}`,
-    '--event=workflow_dispatch',
-    `--limit=${String(limit)}`,
-    '--json=databaseId,headSha,createdAt',
-    ...repoArguments(repo),
-  ];
-}
-
-/**
- Placeholder pair that `gh api` replaces with the owner and name of the repository of its working directory.
- */
-const workingDirectoryRepository = '{owner}/{repo}';
 
 /**
  Arguments of `gh api` that read one release's assets as JSON.
@@ -442,67 +295,44 @@ export function buildCratesIoArguments({
 }
 
 /**
- Media type that makes the contents endpoint of the GitHub API answer with the file's bytes instead of JSON.
- */
-const rawContentsMediaType = 'application/vnd.github.raw+json';
+ Arguments of `gh run list` for the latest runs of a workflow on one branch, with how each stands.
 
-/**
- Arguments of `gh api` that read one file as it was at one commit, answering with the file's text.
+ @param workflow - workflow file name
 
- `gh api` has no repository option, so a named repository is written into the endpoint, and an unnamed one leaves the
- `{owner}/{repo}` placeholders for `gh` to fill from its working directory. The path is percent-encoded segment by
- segment and the commit must be hexadecimal, so neither can add a query parameter or leave the endpoint.
+ @param branch - branch whose runs are listed
 
- @param manifestPath - repository-relative path of the file, which must be a `Cargo.toml`
-
- @param sha - commit to read the file at, as a hexadecimal hash
+ @param limit - how many recent runs to list
 
  @param repo - `owner/name`; absent to use the repository of the working directory
 
  @returns the arguments after `gh`
 
- @throws CrateReleaseError when the path is not a manifest path inside the repository, the commit is not a hexadecimal
- hash, or the repository is not of the form `owner/name`
-
  @example
  ```ts
- buildManifestContentsArguments({ manifestPath: 'package/a/Cargo.toml', sha: 'abc1234' });
+ buildBranchRunsArguments({ workflow: 'cargo-publish.yml', branch: 'release/a-1.0.0', limit: 20 });
  ```
  */
-export function buildManifestContentsArguments({
-  manifestPath,
-  sha,
+export function buildBranchRunsArguments({
+  workflow,
+  branch,
+  limit,
   repo,
 }: {
-  readonly manifestPath: string;
-  readonly sha: string;
+  readonly workflow: string;
+  readonly branch: string;
+  readonly limit: number;
   readonly repo?: string;
 }): readonly string[] {
-  parseManifestPath({
-    option: 'the manifest path',
-    value: manifestPath
-  });
   return [
-    'api',
-    `repos/${
-      repo === undefined
-        ? workingDirectoryRepository
-        : parseRepository({
-          option: 'the repository',
-          value: repo
-        })
-    }/contents/${
-      manifestPath.split('/')
-        .map(function encodeSegment(segment) {
-          return encodeURIComponent(segment);
-        })
-        .join('/')
-    }?ref=${
-      parseSha({
-        option: 'the commit',
-        value: sha
-      })
-    }`,
-    `--header=Accept: ${rawContentsMediaType}`,
+    'run',
+    'list',
+    `--workflow=${workflow}`,
+    `--branch=${parseBranchName({
+      option: 'the branch',
+      value: branch
+    })}`,
+    `--limit=${String(limit)}`,
+    '--json=databaseId,status',
+    ...repoArguments(repo),
   ];
 }

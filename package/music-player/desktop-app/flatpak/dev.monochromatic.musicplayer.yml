@@ -41,6 +41,9 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications
   # Plasma's job list, where the progress of measuring has its bar and its Pause button.
   - --talk-name=org.kde.kuiserver
+  # UDisks on the system bus, to hear that the drive holding the opened folder is being ejected or unmounted and let go
+  # of it (D168). The player only reads the list of drives and listens to the jobs.
+  - --system-talk-name=org.freedesktop.UDisks2
 
 modules:
   - name: music-player

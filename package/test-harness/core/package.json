@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core",
   "description": "Test harness with Jest-style expect over chai, sinon sandbox with dispose, and concurrent describe/it runner.",
   "type": "module",
-  "version": "0.0.87",
+  "version": "0.0.92",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -15,6 +15,10 @@
     "./scratch-root": {
       "types": "./dist/final/node/scratch-root.d.mts",
       "default": "./dist/final/node/scratch-root.mjs"
+    },
+    "./list-files-with-git": {
+      "types": "./dist/final/node/list-files-with-git.d.mts",
+      "default": "./dist/final/node/list-files-with-git.mjs"
     },
     "./fuzz-run-count": {
       "types": "./dist/final/node/fuzz-run-count.d.mts",
@@ -95,6 +99,10 @@
       "./scratch-root": {
         "types": "./dist/final/node/scratch-root.d.mts",
         "default": "./dist/final/node/scratch-root.mjs"
+      },
+      "./list-files-with-git": {
+        "types": "./dist/final/node/list-files-with-git.d.mts",
+        "default": "./dist/final/node/list-files-with-git.mjs"
       },
       "./fuzz-run-count": {
         "types": "./dist/final/node/fuzz-run-count.d.mts",

@@ -18,7 +18,6 @@
 //!   sourceRoot: string | null;
 //!   selected: string | null;
 //!   positionSecs: number;
-//!   volume: number;
 //!   playbackMode: PlaybackMode;
 //!   trackRowsTemplate: string | null;
 //!   playingTemplate: string | null;
@@ -28,7 +27,7 @@
 //! // The permissive read shape holds every field of Session as optional, plus the former
 //! // `shuffle` and `repeat_track` keys the migration still reads.
 //! type StoredSession = { playbackMode?: string; shuffle?: string; repeatTrack?: boolean };
-//! const firstRunSession = (): Session => ({ positionSecs: 0, volume: 1, /* ... */ });
+//! const firstRunSession = (): Session => ({ positionSecs: 0, /* ... */ });
 //! ```
 
 /// Owned filesystem path used for the source root and selected track.
@@ -84,14 +83,29 @@ pub struct Session {
     /// Hex-encoded AES-256-GCM sealed relative path of the selected track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected_sealed: Option<String>,
+    /// What:
+    ///     `bool` is true or false.
+    /// Why:
+    ///     A visit (D171) to a folder inside the chosen one,
+    ///     or holding it,
+    ///     may write a newer place into the music folder's record that the chosen folder reads too.
+    ///     While this is set,
+    ///     the next opening of the chosen folder takes the place saved here over that record.
+    ///     The next place saved here clears it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visitedSinceThePlace?: boolean;
+    /// ```
+    // `std::ops::Not::not` is `!value` as a function: the key is left out of the file while it is false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub visited_since_the_place: bool,
     /// Resume position in seconds.
     pub position_secs: f64,
     /// Time the saved position and track were written in nanoseconds since the Unix epoch,
     /// when this record came from a new save.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position_written_at_nanos: Option<u64>,
-    /// Output gain from zero to one.
-    pub volume: f32,
     /// Single selected completion and transport behavior.
     pub playback_mode: PlaybackMode,
     /// Track rows template text the user edited,
@@ -139,13 +153,13 @@ pub(super) struct StoredSession {
     pub(super) selected: Option<PathBuf>,
     /// Hex-encoded sealed selected track relative path.
     pub(super) selected_sealed: Option<String>,
+    /// Whether a visit may have written a newer place than this one into a shared record.
+    pub(super) visited_since_the_place: bool,
     /// Current resume position.
     pub(super) position_secs: f64,
     /// Time the position was written,
     /// when the record carries one.
     pub(super) position_written_at_nanos: Option<u64>,
-    /// Current output gain.
-    pub(super) volume: f32,
     /// Current wire text when it is a string.
     pub(super) playback_mode: Option<String>,
     /// Former shuffle enum text,
@@ -190,9 +204,9 @@ impl Default for StoredSession {
             source_root: None,
             selected: None,
             selected_sealed: None,
+            visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
-            volume: 1.0,
             playback_mode: None,
             shuffle: None,
             repeat_track: None,
@@ -215,9 +229,9 @@ impl Default for Session {
             source_root: None,
             selected: None,
             selected_sealed: None,
+            visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
-            volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
             track_rows_template: None,
             playing_template: None,

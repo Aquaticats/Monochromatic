@@ -12,6 +12,10 @@ import {
   gcloudMachineHourUsd,
   type GcloudPriceListRead,
 } from '../price-lists/gcloud-price-list.ts';
+import {
+  priceListClause,
+  type PriceListFacts,
+} from '../price-lists/price-list-clause.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   bootDiskTypeForMachineType,
@@ -22,28 +26,14 @@ import {
 //region Price list facts
 
 /**
- Facts a line names about the price list it read: whether it was current or
- stale, its read date, and why it fell back.
+ Facts a line names about the Google Cloud price list it read.
 
  @example
  ```ts
  const info: GcloudPriceListInfo = { readOn: '2026-12-19', status: 'current' };
  ```
  */
-export type GcloudPriceListInfo = {
-  /**
-   Whether the list was current, stale or unavailable.
-   */
-  readonly status: 'current' | 'stale' | 'unavailable';
-  /**
-   Calendar day the list was read, when one was read.
-   */
-  readonly readOn?: string;
-  /**
-   Why a stale or unavailable list fell back.
-   */
-  readonly reason?: string;
-};
+export type GcloudPriceListInfo = PriceListFacts;
 
 /**
  Extracts the facts a line prints about one price list read.
@@ -66,7 +56,7 @@ export function gcloudPriceListInfoOf(prices: GcloudPriceListRead,): GcloudPrice
 }
 
 /**
- Builds the clause naming a price list's source and read date, or its named
+ Builds the clause naming the Google Cloud price list's read date, or its named
  fallback when stale or unavailable.
 
  @param info - price list facts
@@ -79,21 +69,10 @@ export function gcloudPriceListInfoOf(prices: GcloudPriceListRead,): GcloudPrice
  ```
  */
 export function gcloudPriceListClause(info: GcloudPriceListInfo,): string {
-  if (info.status === 'unavailable') {
-    return `Google Cloud price list could not be read${
-      (info.reason === undefined) ? '' : ` (${info.reason})`
-    }`;
-  }
-  /**
-   Read date, or a phrase saying none was recorded.
-   */
-  const readOn = info.readOn ?? 'an unrecorded date';
-  if (info.status === 'stale') {
-    return `stale Google Cloud price list dated ${readOn}${
-      (info.reason === undefined) ? ' (refresh failed)' : ` (${info.reason})`
-    }`;
-  }
-  return `Google Cloud price list read on ${readOn}`;
+  return priceListClause({
+    info,
+    provider: 'Google Cloud',
+  },);
 }
 
 //endregion Price list facts

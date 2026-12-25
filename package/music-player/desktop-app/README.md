@@ -124,8 +124,7 @@ a single watched Source Root and broad codec coverage.
    A new track,
    a staged next track and a reload start at their own gain at once;
    a gain that arrives during a track moves the playing level by at most 1 dB per second of played sound,
-   up or down,
-   and the user's volume stays immediate.
+   up or down.
    Normalization is attenuate-only:
    tracks already below the ceiling are left untouched,
    and a quiet track is never boosted (which would risk a sudden loud level).
@@ -268,8 +267,7 @@ a single watched Source Root and broad codec coverage.
    On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
-   already-buffered samples drain at their own level,
-   and pausing or changing the volume stays immediate.
+   already-buffered samples drain at their own level.
    A seek discards the buffered audio and continues the level from the last frame heard,
    still moving at no more than 1 dB per second.
    The staged next track takes its gain from the table when it is staged and is not moved by the current track's
@@ -388,11 +386,39 @@ a folder reached through a bind mount of a subfolder is not found under another 
 a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
 
 A folder or file named on the command line is waited for the same way,
-under its own name.
+under the first name given.
 Only a file that is there opens the folder it is in:
 a path that is missing,
 denied or silent never does,
 so that a drive that is gone does not open the folder that lists every drive.
+
+## Songs and folders opened from outside
+
+A file manager hands the songs you open to the player on its command line,
+and `music-player` takes any number of songs and folders there.
+
+- One folder opens as it is.
+- One song opens the folder it is in,
+  with the song selected.
+- Several open the deepest folder that holds them all,
+  with the first song selected.
+- Whether the selected song plays follows "Auto-play on select" in Settings,
+  as when you pick a song in the list.
+  `--start-playing` plays it in any case.
+- It is a visit.
+  The folder you chose with "Open folder",
+  and where you stopped in it,
+  are there at the next start without songs.
+  Choosing a folder with "Open folder" during a visit makes that one yours.
+  Your settings are saved as always,
+  and the folder you visit keeps its own record of where you were.
+- Songs of the folder that is already yours are not a visit:
+  your place moves to them.
+- Songs on different drives have no folder in common.
+  For now the first one's folder opens and the songs of other drives are left out.
+- A path that is not there and a file that is no song are passed over when something else opens.
+  A drive that has not answered after a second and a half is passed over too,
+  once another has answered.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -1483,6 +1509,9 @@ On Linux and Windows the player shows what its deck shows in the system's media 
 and answers the media keys and buttons as its own buttons do (D160),
 through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
 and `src/media_controls_feed.rs`.
+The folder line of the controls is the folder around the song;
+for a song directly in the opened folder it is the opened folder's name,
+where the deck shows the letter of the page.
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
 and Windows calls the player "Unknown app":
@@ -1686,16 +1715,8 @@ so selecting never navigates and nothing moves:
 the selected row is a filled pill in the secondary container role with a bold title (two channels),
 the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
-Slint 1.19 makes every animation honour the system's reduced-motion setting,
-and only the Windows backend reports that setting:
-`i-slint-backend-winit` 1.19.1 `windows_settings.rs` reads `SPI_GETCLIENTAREAANIMATION`
-(the "Animation effects" switch under Settings,
-Accessibility,
-Visual effects) and `i-slint-compiler` 1.19.1 `llr/lower_expression.rs` `honor_reduced_motion`
-takes it out of every animation's `enabled`.
-No XDG setting exists for it on Linux and no macOS backend reads one,
-so the fade is always that short on those two platforms,
-and it is instant on Windows when animations are switched off there.
+It is a small animation,
+so it stays when the system asks for less motion (see "Less motion").
 While Settings is open the player layouts are hidden,
 so nothing of the player shows through the fade.
 The first row is selected when Settings opens.
@@ -2538,11 +2559,37 @@ which stay in view,
 so a press there closes it too;
 a deck taller than that scrolls inside,
 following the keyboard down to the selected mode.
-With reduced motion the deck appears and goes at once:
-Windows drops animations in Slint itself,
-on Linux the player reads and follows the settings portal (`src/system_motion.rs`),
-and on macOS nothing is read yet.
+When the system asks for less motion the deck appears and goes at once (see "Less motion").
 The motion's parts and times are in `ui/deck_as_a_button.slint`.
+
+## Less motion
+
+When the system asks for less motion,
+the round button and its deck change places at once,
+and the small animations stay:
+changes of color,
+check marks,
+short fades,
+a switch that slides over (D172).
+The player follows the setting at the start and at every change while it runs:
+
+- Linux:
+  `reduced-motion` of the desktop's settings portal
+  ([`src/system_motion_from_the_linux_portal.rs`](src/system_motion_from_the_linux_portal.rs)).
+  Without the portal or the key the deck travels.
+- macOS:
+  "Reduce motion",
+  read from `NSWorkspace` and read again at its notification of changed display options
+  ([`src/system_motion_from_the_mac_workspace.rs`](src/system_motion_from_the_mac_workspace.rs)).
+- Windows:
+  "Animation effects" switched off,
+  read with `SystemParametersInfoW` and read again at `WM_SETTINGCHANGE`
+  ([`src/system_motion_from_the_windows_setting.rs`](src/system_motion_from_the_windows_setting.rs)).
+
+Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
+the small ones too.
+The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
+so lists also glide after a flick on Windows as they do on Linux and macOS.
 
 ## How the heading fits
 
@@ -2591,7 +2638,7 @@ There is at most one button,
 and none while a folder is being read or waited for.
 A headline that needs more than one line is broken so that its lines are about equally long,
 with no line ending in a word of one or two letters;
-the player measures it with the font it draws (`src/even_line_break.rs`,
+the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
 In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
 the headline and the sentence stand in the controls' empty title lines instead,
@@ -2606,9 +2653,83 @@ the line under the track title ends with a struck-out loudspeaker and "No sound 
 and the Previous,
 Play and Next buttons carry the same words as their description.
 Nothing moves.
+
+### A pulled-out output
+
+When the output that was playing is pulled out,
+the player pauses,
+the window and the system's media panel show it as paused,
+and nothing is said.
+Play goes on at the same place on the output that is there then.
+A paused player stays paused.
+[D164](../design/decisions.md) holds the owner's choice.
+
+- Linux with PipeWire:
+  the player listens to sinks,
+  links,
+  routes and the session manager on its own connection,
+  and is silent from the moment the sink that played goes or its route empties.
+  Half a second later `OutputWatch` of `package/music-player/sound-output-recovery` says what it was.
+  Pulled out is a sink that went with its sound card or headset (or never had one),
+  and a route that lists nothing plugged in (a jack,
+  an HDMI screen).
+  Not pulled out,
+  so the music goes on:
+  another output chosen,
+  a new device plugged in,
+  the session manager or the whole sound server restarted,
+  and a changed card profile.
+  A changed card profile is silent for that half second.
+- Linux through ALSA (no PipeWire to talk to):
+  the device reporting that it is not available pauses.
+  A PulseAudio server behind ALSA moves the sound itself and tells ALSA nothing,
+  so there the music goes on.
+- Windows and macOS:
+  after a stream ends or is moved,
+  the device it was opened on is looked for;
+  when the system no longer lists it,
+  the player pauses.
+  Not yet tried on either system ("To try on Windows and macOS").
+
+A program that plays into a filter of its own,
+such as EasyEffects,
+stays linked to the filter when headphones behind it are pulled out,
+so the player is not told.
+
+#### To try on Windows and macOS
+
+On each,
+with a track playing and again while paused:
+
+- Pull wired headphones from the jack.
+  It pauses,
+  the media panel shows it paused,
+  and Play goes on over the speakers at the same place.
+  Listen for sound from the speakers before the pause:
+  on macOS the system moves the stream before it tells the player.
+- Switch off Bluetooth headphones,
+  and unplug a USB headset.
+- Disconnect an HDMI screen that plays.
+- Plug headphones in,
+  and choose another output in the system's settings while the old one stays:
+  the music goes on.
+- Restart the sound system
+  (Windows:
+  the "Windows Audio" service;
+  macOS:
+  `sudo killall coreaudiod`):
+  it goes on or recovers as before,
+  and does not count as pulled out.
+- macOS with wired headphones:
+  whether they show as a device of their own,
+  as the player assumes.
+
 ### A lost output
 
 The player notices an output that goes away while it runs and opens one again by itself.
+
+A pulled-out output pauses first ("A pulled-out output");
+opening again works as here.
 
 - Linux with PipeWire:
   the server stopping or restarting ends the connection,
@@ -2630,6 +2751,7 @@ The player notices an output that goes away while it runs and opens one again by
 - macOS:
   the stream follows the default device by itself,
   and ends when no device is left.
+  It is silent for a moment while the player looks whether the old device is still there.
 - ALSA:
   the stream ends when the device is disconnected.
 
@@ -3171,10 +3293,6 @@ on Linux,
 `~/Library/Application Support/dev.monochromatic.musicplayer` on macOS,
 the roaming AppData config directory on Windows,
 all resolved by the `directories` crate).
-The file also carries a `volume` field,
-always `1.0` as written,
-because no in-app control sets it (D43);
-a hand-edited value is still restored and multiplies the output gain.
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
 so only the root and the chosen track need persisting,

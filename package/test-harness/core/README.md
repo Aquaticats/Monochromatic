@@ -97,6 +97,47 @@ while the shipped helper may place a tool's scratch under the nearest project
 The shipped helper cannot depend on the test harness,
 and this published harness cannot depend on the private scratch-parent package.
 
+## Files Git lists
+
+`listFilesWithGit` of `@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts`
+(built as `./list-files-with-git`) answers which files a repository holds,
+so that a test does not walk folders to find them:
+a walk below `package/` lists every source folder there,
+every build output it is not told to leave out,
+and every installed dependency when it is told nothing.
+
+```ts
+// consumer.unit.test.ts
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+
+const buildFiles = await listFilesWithGit({
+  repositoryRoot: '/repo',
+  filesAskedFor: 'tracked',
+  pathspecs: [':(glob)package/**/BUILD',],
+},);
+```
+
+Each call says which files it asks for,
+since that changes what a test sees:
+
+- `'tracked'`:
+  what Git holds.
+  A file written and not yet added is not there.
+  Git reads its index and lists no folder.
+- `'tracked-and-new'`:
+  also new files that no ignore rule covers,
+  for what must count before it is added,
+  such as a test file that has to run.
+  Git lists every folder it does not ignore under the fixed beginning of the pathspecs,
+  which below `package/` is thousands of folders.
+
+Neither holds an ignored file,
+a file deleted from the working folder,
+or one a sparse checkout left out.
+Where every file sought is at one depth,
+such as `package/*/*/package.json`,
+a glob of that depth lists fewer folders than asking Git for new files.
+
 ## Process state overrides
 
 `@monochromatic-dev/test-harness-core/process-state` is the Node-only subpath
@@ -163,14 +204,24 @@ for a comparison with a control run.
 `readingEachFileOnce` is the bound of a job that reads each file it needs once,
 whole,
 taken from the files on the drive after the run.
+`allowedToStartAScript` is what starting a script by its first line takes of the script on the system at hand,
+from a control that does nothing:
+the `env` of Ubuntu 26.04 opens a script before the program it names does.
 A test that cannot import this package,
 as the test of a Rust crate cannot,
 runs `src/count-disk-work-for-a-test-in-another-language.ts` with Node from its source,
 which counts and judges by the same code.
+A program that stands in front of another also starts that one and looks at more than its inputs:
+`--starts <file name>` allows one program of that name to be started,
+and requires it,
+and `--allow <json>` allows more of a named kind of work for a path or for a folder and all below it.
 
 The bound comes from the input the test gave the program
 (a file read once costs one open and no more bytes than it holds),
 never from a number typed in.
+What a program in front of another does beyond that,
+its test states one thing at a time,
+each with its reason.
 
 It needs Linux and `strace`,
 and fails when it cannot count:
@@ -2116,7 +2167,8 @@ making a wall-clock concurrency assertion flaky under load.
 Browser acceptance builds a consumer of the neutral artifact and runs it in disposable Playwright contexts:
 
 ```bash
-# Chromium, Firefox, and WebKit in a container limited to 2 GiB RAM and 2 CPUs.
+# Every *.browser.test.ts file of this package, in Chromium, Firefox, and WebKit,
+# in a container limited to 2 GiB RAM and 2 CPUs.
 pants --no-pantsd run //package/test-harness/core:test.browser
 ```
 

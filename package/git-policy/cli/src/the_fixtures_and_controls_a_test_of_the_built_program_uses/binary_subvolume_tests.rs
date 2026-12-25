@@ -308,7 +308,7 @@ fn the_doctor_ends_with_the_filesystem_section_and_keeps_its_status() {
     let report: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
-        &["monochromatic-git-policy-cli", "doctor"],
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
     );
     assert_eq!(report.code, Some(0), "{}", stderr_text(&report));
     assert_eq!(stdout_text(&report), "");
@@ -340,6 +340,7 @@ fn the_doctor_ends_with_the_filesystem_section_and_keeps_its_status() {
             repo.to_str().expect("UTF-8"),
             "monochromatic-git-policy-cli",
             "doctor",
+            "--every-line",
         ],
     );
     assert_eq!(chosen.code, Some(0), "{}", stderr_text(&chosen));

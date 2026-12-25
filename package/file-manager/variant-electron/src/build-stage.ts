@@ -10,6 +10,7 @@
 import { cp, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { ELECTRON_BUILD_FOLDER, } from '@monochromatic-dev/electron-infra-core/ts/build-folder.ts';
 import { stageElectronApp, } from '@monochromatic-dev/electron-infra-core/ts/stage.ts';
 
 /**
@@ -21,26 +22,34 @@ import { stageElectronApp, } from '@monochromatic-dev/electron-infra-core/ts/sta
  ```
  */
 async function stageFileManagerApp(): Promise<void> {
+  /**
+   `dist/`, or the folder a whole-app build collects in.
+   */
+  const built = join(
+    process.cwd(),
+    ELECTRON_BUILD_FOLDER,
+  );
   await stageElectronApp({
     packageRoot: process.cwd(),
+    appOutDir: join(
+      built,
+      'app',
+    ),
     staticAssets: [
       'index.html',
       'styles.css',
     ],
   },);
 
-  // The preload bundle builds into its own dist/preload subdir so tsdown's
-  // default clean never deletes the main bundle; staging assembles dist/app.
+  // The preload bundle builds into its own preload folder; staging assembles the app folder.
   await cp(
     join(
-      process.cwd(),
-      'dist',
+      built,
       'preload',
       'preload.cjs',
     ),
     join(
-      process.cwd(),
-      'dist',
+      built,
       'app',
       'preload.cjs',
     ),

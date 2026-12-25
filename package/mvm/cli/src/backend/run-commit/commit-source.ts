@@ -9,7 +9,11 @@
  @module
  */
 
-import { gitQueryOf, } from './commit-git-query.ts';
+import {
+  GIT_STATUS_TIMEOUT_MS,
+  gitFailureWordsOf,
+  gitQueryOf,
+} from './commit-git-query.ts';
 import {
   anonymousRemoteUrlOf,
   branchHoldingOf,
@@ -71,10 +75,11 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
       '--porcelain',
       '--untracked-files=normal',
     ],
+    longestMs: GIT_STATUS_TIMEOUT_MS,
     root,
   },);
   if (status.status !== 0)
-    throw new Error(`the worktree at '${root}' could not be read by git status, so no machine is made`,);
+    throw new Error(`the worktree at '${root}' could not be read by git status, so no machine is made: ${gitFailureWordsOf(status,)}`,);
   if (status.stdout
     .trim()
     .length

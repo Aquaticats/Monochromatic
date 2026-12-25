@@ -43,10 +43,9 @@ import {
   runCommitInstanceArgs,
 } from './run-commit-machine-args.ts';
 import {
-  runCommitDiskLabels,
   runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
-import { createCandidateDisk, } from './run-commit-machine-disk.ts';
+import { prepareGcloudRunCommitDisk, } from './run-commit-machine-option-disk.ts';
 import {
   classifyCreateFailure,
   removeFailedAttempt,
@@ -70,7 +69,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 /**
  Tries one priced `run-commit` option until it makes the machine, moves on from
- a capacity or family-and-region quota refusal, or returns interrupted.
+ a zone without room for the disk or the machine or from a family-and-region
+ quota refusal, or returns interrupted.
 
  @param abort - abort signal handed to each running command
 
@@ -138,28 +138,20 @@ export async function tryGcloudRunCommitOption({
   const diskName = usesKept ? setup.keptDisk
     .name : setup.templateDiskName;
   if (!usesKept) {
-    if (candidate.created && (candidate.zone
-      !== option.attempt
-        .zone)) {
-      await dropCandidate();
-    }
-    if (!candidate.created) {
-      candidate.asked = true;
-      await createCandidateDisk({
-        attempt: option.attempt,
-        labels: runCommitDiskLabels({
-          hostMark: setup.hostMark,
-          runName: request.templateName,
-        },),
-        project: setup.project,
-        templateDiskName: setup.templateDiskName,
-      },);
-      candidate.created = true;
-      candidate.zone = option.attempt
-        .zone;
-      if (state.interrupted !== undefined)
-        return { kind: 'interrupted', };
-    }
+    /**
+     Whether the disk stands, or what this option came to without one.
+     */
+    const disk = await prepareGcloudRunCommitDisk({
+      candidate,
+      dropCandidate,
+      option,
+      request,
+      rl,
+      setup,
+      state,
+    },);
+    if (disk !== 'ready')
+      return disk;
   }
   /**
    Create line naming this option.

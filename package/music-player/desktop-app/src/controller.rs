@@ -231,7 +231,7 @@ use crate::queue::Queue;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Controller { onUpdate; output; queue; source; producer; spec; playing; volume; trackGain; peakGeneration; pendingPeak; peaks; clock; staged; pending; pendingPos; }
+/// class Controller { onUpdate; output; queue; source; producer; spec; playing; trackGain; peakGeneration; pendingPeak; peaks; clock; staged; pending; pendingPos; }
 /// ```
 pub(crate) struct Controller {
     /// What:
@@ -355,22 +355,11 @@ pub(crate) struct Controller {
     /// so that Play is answered with the reason.
     pub(crate) no_sound_output: bool,
     /// What:
-    ///      `volume: f32`.
-    ///  Linear user gain 0.0..=1.0 applied to samples.
-    /// Why:
-    ///       Volume control (PCM-gain approach).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// volume: number;
-    /// ```
-    pub(crate) volume: f32,
-    /// What:
     ///      `gain_change: LateGainChange`.
     ///  The playing track's current and target gain with the one-dB-per-second movement between them.
     /// Why:
     ///       A new track begins at its own gain at once while a gain that arrives during a track moves
-    ///  by at most 1 dB per second without touching the user's volume.
+    ///  by at most 1 dB per second.
     pub(crate) gain_change: LateGainChange,
     /// The track paths the last visible-row lookup asked for,
     /// sent to the actor as the visible search results that can start next.
@@ -619,7 +608,7 @@ impl Controller {
     ///      `pub(crate) fn new(on_update: Box<dyn Fn(Update) + Send>, output: Option<Output>, peaks: CacheHandle) -> Controller`.
     ///           Build initial state (empty queue,
     ///  nothing playing,
-    ///  full volume + gain) around an INJECTED cache handle.
+    ///  full track gain) around an INJECTED cache handle.
     ///  `pub(crate)` so `engine::run` can construct it.
     /// Why:
     ///       Starting point for the worker.
@@ -637,14 +626,14 @@ impl Controller {
         peaks: CacheHandle,
     ) -> Controller {
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
-        //           volume/gain start at 1.0; `peaks` is the injected cache handle (field
+        //           gain starts at 1.0; `peaks` is the injected cache handle (field
         //           shorthand). Tail -> return.
         // Why:      A clean idle state with the cache ready.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return { onUpdate, output, queue: new Queue(), source: null, producer: null,
-        //          spec: null, playing: false, volume: 1, trackGain: 1, peaks,
+        //          spec: null, playing: false, trackGain: 1, peaks,
         //          clock: new PlaybackClock(), staged: null, pending: [], pendingPos: 0 };
         // ```
         return Controller {
@@ -660,7 +649,6 @@ impl Controller {
             spec: None,
             playing: false,
             no_sound_output: false,
-            volume: 1.0,
             gain_change: LateGainChange::new(0, 0, fallback_track_gain()),
             visible_paths: Vec::new(),
             peak_generation: 0,

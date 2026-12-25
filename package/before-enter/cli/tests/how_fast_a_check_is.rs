@@ -35,6 +35,85 @@
 /// ```
 mod common;
 
+/// Import the comparison of two programs.
+/// What:
+/// `compare_two_programs` lets a subject and a control take turns,
+/// the control twice in each round,
+/// and judges how many times the one took the other.
+/// It is from the repository's own crate for comparing programs by turns,
+/// `package/speed-comparison-in-turns/core-rust`.
+/// Why:
+/// The check is the subject and `true` the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compareTwoPrograms } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::compare_two_programs;
+
+/// Import how many rounds are taken.
+/// What:
+/// `Rounds` says how many rounds warm up,
+/// how many count before the first verdict and how many at most.
+/// Why:
+/// The counts are this test's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Rounds } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::Rounds;
+
+/// Import which program takes a turn.
+/// What:
+/// `Side` is the subject or the control.
+/// Why:
+/// A turn is asked for by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Side } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::Side;
+
+/// Import what takes a turn.
+/// What:
+/// `TimeASide` is the interface of anything that runs the program of a side once and answers its time.
+/// Why:
+/// This file knows how to start the two programs and read their processor time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TimeASide } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::TimeASide;
+
+/// Import what a subject is held to.
+/// What:
+/// `Bounds` holds the figure compared,
+/// the bound and how far the control may differ from itself.
+/// Why:
+/// The limits of a check are its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Bounds } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Bounds;
+
+/// Import the figure of a side.
+/// What:
+/// `Figure` says which turn stands for an arm:
+/// the fastest or the middle one.
+/// Why:
+/// The fastest turn is the nearest to what the program itself costs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Figure } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Figure;
+
 /// Import the file functions.
 /// What:
 /// `fs` is the part of the standard library that reads,
@@ -59,6 +138,32 @@ use std::fs;
 /// import { openSync } from 'node:fs';
 /// ```
 use std::fs::File;
+
+/// Import a span of time.
+/// What:
+/// `Duration` is an amount of time,
+/// from nanoseconds up.
+/// Why:
+/// A turn answers one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a number of nanoseconds.
+/// ```
+use std::time::Duration;
+
+/// Import an owned path.
+/// What:
+/// `PathBuf` is a file path that owns its text;
+/// its sibling `Path` is only lent.
+/// Why:
+/// The two programs keep the home folder for all their turns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A path is a plain string in TS.
+/// ```
+use std::path::PathBuf;
 
 /// Import a borrowed path.
 /// What:
@@ -172,19 +277,18 @@ const LINE_UNDER_TIME: &str = "git add --all && git commit -m \"wip\" && claude 
 
 /// What:
 /// Turns of each program before the first verdict.
-/// `u32` is a whole number that is never negative,
-/// with 32 bits;
-/// its siblings are `i32`,
-/// `u64` and `usize`.
+/// `usize` is a whole number that is never negative,
+/// sized for counting;
+/// its siblings are `u32` and `u64`.
 /// Why:
 /// The least of thirty turns is near what a start costs with nothing in the way,
-/// and a count of turns is small and never negative.
+/// and the comparison counts its rounds in this type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const TURNS = 30;
 /// ```
-const TURNS: u32 = 30;
+const TURNS: usize = 30;
 
 /// What:
 /// Turns of each program before a failing verdict.
@@ -196,7 +300,25 @@ const TURNS: u32 = 30;
 /// ```ts
 /// const TURNS_AT_MOST = 90;
 /// ```
-const TURNS_AT_MOST: u32 = 90;
+const TURNS_AT_MOST: usize = 90;
+
+/// What:
+/// How far the two arms of `true` may differ before a run says nothing about the check.
+/// Why:
+/// The fastest of thirty turns or more is compared,
+/// which a busy moment barely moves.
+/// Measured 2026-12-25 (rented Google Cloud machine,
+/// 8 processors,
+/// with nothing else to do):
+/// the two arms differed by 0 to 6 percent over eight runs.
+/// A quarter is four times the most of those,
+/// and half of what the bound of a check leaves above the highest reading it was set from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_SPREAD_OF_TRUE = 1.25;
+/// ```
+const MOST_SPREAD_OF_TRUE: f64 = 1.25;
 
 /// What:
 /// Most processor time a check may take,
@@ -211,12 +333,18 @@ const TURNS_AT_MOST: u32 = 90;
 /// load average 55 to 95 on 30 threads):
 /// 2.65 to 5.37 over seventeen runs,
 /// fifteen of this test alone and two with the whole test suite beside it.
+/// Measured 2026-12-25 (rented Beam machine,
+/// the program before it posted notifications itself):
+/// 7.69 to 8.21 over four runs,
+/// which is the highest and sets the bound.
+/// With the notification crate linked in,
+/// the same machine gave 8.30 to 8.54 in turns with those runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_DOING_NOTHING = 8.5;
+/// const MOST_TIMES_DOING_NOTHING = 12.5;
 /// ```
-const MOST_TIMES_DOING_NOTHING: f64 = 8.5;
+const MOST_TIMES_DOING_NOTHING: f64 = 12.5;
 
 /// What:
 /// Starts one program with the typed line on its input,
@@ -328,69 +456,61 @@ fn processor_time_of_a_turn(
 }
 
 /// What:
-/// Takes turns of the check and of `true` until there are `turns` of each,
-/// keeping the least time of each side in the two numbers it is handed.
-/// `&mut u64` lends a number so that it can be changed.
+/// The two programs that take turns,
+/// and the home both run in.
 /// Why:
-/// What a busy computer adds to a turn is only ever time,
-/// so the least turn is the nearest to what the program itself costs.
-/// Which of the two goes first alternates,
-/// so neither always runs in the wake of the other.
+/// A turn of either side needs that home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeTurns(from: number, turns: number, home: string, least: { check: number; nothing: number }): void
+/// type ACheckAndTrue = { home: string };
 /// ```
-fn take_turns(
-    from: u32,
-    turns: u32,
-    home: &Path,
-    check_least: &mut u64,
-    nothing_least: &mut u64,
-) {
-    // What:     `env!("CARGO_BIN_EXE_before-enter")` is the path of the built program, which
-    //           cargo puts into this test while building it.
-    // Why:      The test times the program that was built with it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const program = new URL('../target/release/before-enter', import.meta.url).pathname;
-    // ```
-    let program: &str = env!("CARGO_BIN_EXE_before-enter");
-    // What:     `&["check", "--shell=bash"]` lends a list of two words.
-    // Why:      It is what the shell hook runs, without the question on the terminal.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const check = ['check', '--shell=bash'];
-    // ```
-    let check: &[&str] = &["check", "--shell=bash"];
-    // What:     `from..turns` counts from `from` up to but without `turns`.
-    // Why:      A second call goes on where the first stopped.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let turn = from; turn < turns; turn += 1) { ... }
-    // ```
-    for turn in from..turns {
-        // What:     `%` is the remainder; an even turn starts with `true`.
-        //           `*check_least` reaches the number behind the `&mut`, and `.min(x)` answers
-        //           the smaller of the two.
-        // Why:      The two sides take the first place by turns, and only the least time is kept.
+struct ACheckAndTrue {
+    /// The folder with the rule files and the typed line.
+    home: PathBuf,
+}
+
+/// What:
+/// `impl TimeASide for ACheckAndTrue` gives the value the method the comparison asks for.
+/// Why:
+/// The subject is the check and the control is `true`,
+/// started exactly alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ACheckAndTrue implements TimeASide { time(side: Side): number }
+/// ```
+impl TimeASide for ACheckAndTrue {
+    fn time(
+        &mut self,
+        side: Side,
+    ) -> Duration {
+        // What:     `env!("CARGO_BIN_EXE_before-enter")` is the path of the built program, which
+        //           cargo puts into this test while building it. `&["check", "--shell=bash"]` lends a
+        //           list of two words; `&[]` lends an empty one. `(a, b)` is a pair.
+        // Why:      The test times the program that was built with it, as the shell hook runs it,
+        //           without the question on the terminal.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // least.check = Math.min(least.check, processorTimeOfATurn(program, check, home));
+        // const [program, args] = side === 'subject' ? [builtProgram, ['check', '--shell=bash']] : ['/usr/bin/true', []];
         // ```
-        if turn % 2 == 0 {
-            *nothing_least =
-                (*nothing_least).min(processor_time_of_a_turn("/usr/bin/true", &[], home));
-            *check_least = (*check_least).min(processor_time_of_a_turn(program, check, home));
+        let (program, arguments): (&str, &[&str]) = if side == Side::Subject {
+            (
+                env!("CARGO_BIN_EXE_before-enter"),
+                &["check", "--shell=bash"],
+            )
         } else {
-            *check_least = (*check_least).min(processor_time_of_a_turn(program, check, home));
-            *nothing_least =
-                (*nothing_least).min(processor_time_of_a_turn("/usr/bin/true", &[], home));
-        }
+            ("/usr/bin/true", &[])
+        };
+        // What:     `Duration::from_nanos` makes a span of that many nanoseconds. `&self.home` lends the path.
+        // Why:      The comparison takes spans of time; this one is processor time and not time on the clock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return processorTimeOfATurn(program, args, this.home);
+        // ```
+        return Duration::from_nanos(processor_time_of_a_turn(program, arguments, &self.home));
     }
 }
 
@@ -477,56 +597,39 @@ fn a_check_costs_little_beside_a_program_that_does_nothing() {
         common::stdout_text(&once).contains("--dangerously-skip-permissions"),
         "the owner's rules did not rewrite the line: {once:?}"
     );
-    // What:     `mut` marks a variable that changes. `u64::MAX` is the largest number a `u64` holds.
-    // Why:      Any first turn is less than it.
+    // What:     `ACheckAndTrue { ... }` makes the value; `.to_path_buf()` copies the lent path into an owned one.
+    //           `mut` lets the comparison change it.
+    // Why:      The comparison asks it for turns.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let checkLeast = Number.POSITIVE_INFINITY;
-    // let nothingLeast = Number.POSITIVE_INFINITY;
+    // const programs = new ACheckAndTrue(home.path);
     // ```
-    let mut check_least: u64 = u64::MAX;
-    let mut nothing_least: u64 = u64::MAX;
-    // What:     `&mut check_least` lends the number so the function can lower it.
-    // Why:      The first verdict is over these turns.
+    let mut programs: ACheckAndTrue = ACheckAndTrue {
+        home: home.path().to_path_buf(),
+    };
+    // What:     `&mut programs` lends the value so that it can be changed. `Rounds { ... }` and
+    //           `Bounds { ... }` make records; `.expect_within` prints every number and stops the test
+    //           unless the check is within its bound.
+    // Why:      The verdict, and in every run's log the numbers it was made from, so a bound can be set
+    //           again from those lines.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // takeTurns(0, TURNS, home, least);
+    // compareTwoPrograms(programs, rounds, bounds).expectWithin('a check against true, processor time');
     // ```
-    take_turns(0, TURNS, home.path(), &mut check_least, &mut nothing_least);
-    // What:     `as f64` turns a whole number into one with a fraction.
-    //           `max(1)` keeps the divisor from being nought.
-    // Why:      The ratio of the two is what the bound is about.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let ratio = checkLeast / Math.max(nothingLeast, 1);
-    // ```
-    let mut ratio: f64 = check_least as f64 / nothing_least.max(1) as f64;
-    if ratio > MOST_TIMES_DOING_NOTHING {
-        take_turns(
-            TURNS,
-            TURNS_AT_MOST,
-            home.path(),
-            &mut check_least,
-            &mut nothing_least,
-        );
-        ratio = check_least as f64 / nothing_least.max(1) as f64;
-    }
-    // What:     `println!` prints a line; `{ratio:.2}` puts the number there with two decimals.
-    // Why:      Every run leaves its ratio in the log, so a bound can be set again from those lines.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // console.log(`a check took ${ratio.toFixed(2)} times what true took`);
-    // ```
-    println!(
-        "speed: a check took {ratio:.2} times the processor time of true, at most {MOST_TIMES_DOING_NOTHING} allowed: \
-         {check_least} and {nothing_least} nanoseconds"
-    );
-    assert!(
-        ratio <= MOST_TIMES_DOING_NOTHING,
-        "a check took {ratio:.2} times the processor time of true, at most {MOST_TIMES_DOING_NOTHING} allowed"
-    );
+    compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: 0,
+            at_least: TURNS,
+            at_most: TURNS_AT_MOST,
+        },
+        Bounds {
+            figure: Figure::Fastest,
+            most_times: MOST_TIMES_DOING_NOTHING,
+            most_control_spread: MOST_SPREAD_OF_TRUE,
+        },
+    )
+    .expect_within("speed: a check against true, processor time");
 }

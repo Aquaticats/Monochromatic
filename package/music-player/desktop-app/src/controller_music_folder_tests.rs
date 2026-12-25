@@ -334,7 +334,6 @@ fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear
         root: root.clone(),
         selected: Some(root.join("a.flac")),
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(
@@ -419,7 +418,6 @@ fn a_restored_track_gone_from_the_saved_list_is_not_loaded() {
         root: root.clone(),
         selected: Some(root.join("gone.flac")),
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(
@@ -949,7 +947,6 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
         selected: None,
         selected_sealed: Some(sealed.clone()),
         position_secs: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
         ..crate::session::Session::default()
     };
@@ -968,7 +965,6 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(

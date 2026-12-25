@@ -63,7 +63,7 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
         return None;
     }
     // What:     `mut` lets the copy be changed; `to_path_buf` makes an owned path from the borrowed one.
-    // Why:      The rest of the session (volume, settings) stays as it was.
+    // Why:      The rest of the session (the settings) stays as it was.
     // In TS you'd write (pseudocode):
     // ```ts
     // return { ...stored, sourceRoot: root, selected: undefined, selectedSealed: undefined, position: 0 };
@@ -76,6 +76,7 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     next.position_written_at_nanos = None;
     // The place kept by hash is one of the earlier folder too, and would be taken for one of this folder.
     next.last_place = None;
+    next.visited_since_the_place = false;
     return Some(next);
 }
 

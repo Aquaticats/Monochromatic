@@ -15,8 +15,6 @@ use crate::peakcache::CacheHandle;
 use crate::engine::Engine;
 /// Import the session record.
 use crate::session::Session;
-/// Import the look at a path named on the command line.
-use super::look_at_named_path;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
 /// Import the owned path type.
@@ -33,6 +31,11 @@ use std::time::{
 };
 
 /// A fresh scratch folder.
+/// The look at one path named on the command line.
+fn look_at_named_path(path: &std::path::Path) -> Looked {
+    return crate::named_paths::look_at_named_paths(&[path.to_path_buf()]);
+}
+
 fn scratch(label: &str) -> PathBuf {
     let root: PathBuf = crate::test_scratch::scratch_root().join(format!(
         "mp_away_{label}_{}",
@@ -58,15 +61,13 @@ fn put_track(folder: &std::path::Path) {
 /// Write the session a last run left:
 /// a folder,
 /// a track,
-/// a position,
-/// a volume and a mode.
+/// a position and a mode.
 fn session_before(root: &std::path::Path) -> Session {
     crate::session::disposable_session_path();
     let before = Session {
         source_root: Some(root.to_path_buf()),
         selected: Some(PathBuf::from("tone.flac")),
         position_secs: 1.0,
-        volume: 0.5,
         playback_mode: PlaybackMode::Repeat,
         ..Session::default()
     };
@@ -110,7 +111,6 @@ fn start(
         root: session.source_root.clone().expect("a saved folder"),
         selected: session.selected.clone(),
         position: session.position_secs,
-        volume: session.volume,
         playback_mode: session.playback_mode,
     });
 }
@@ -175,7 +175,6 @@ fn a_folder_that_comes_back_opens_paused_at_its_track() {
     let after = Session::load();
     assert_eq!(after.source_root, Some(root));
     assert_eq!(after.position_secs, 1.0, "the saved position was sought");
-    assert_eq!(after.volume, 0.5);
     assert_eq!(after.playback_mode, PlaybackMode::Repeat);
 }
 
@@ -296,10 +295,10 @@ fn a_named_drive_that_is_gone_is_waited_for_under_its_own_name() {
     let base = scratch("named_gone");
     put_track(&base.join("Other"));
     let (engine, updates) = engine();
-    engine.send(Command::OpenPath {
-        path: base.join("Drive"),
-        play: false,
-        volume: 1.0,
+    engine.send(Command::OpenNamed {
+        paths: vec![base.join("Drive")],
+        start_playing: false,
+        auto_play: false,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_for(&updates, |update| {
@@ -318,7 +317,6 @@ fn a_folder_that_does_not_answer_is_said_to_be_not_answering() {
             std::thread::sleep(Duration::from_secs(60));
             return None;
         },
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     let update = wait_for(&updates, |update| matches!(update, Update::FolderAway { .. }));
@@ -495,26 +493,21 @@ fn another_folder_at_the_path_of_the_open_one_that_went_away_is_not_taken_back()
     }
 }
 
-// A player started with a path, as from a file manager, keeps the volume and the mode it was left with.
+// A player started with a path, as from a file manager, keeps the mode it was left with.
 #[test]
-fn a_named_folder_is_opened_with_the_saved_volume_and_mode() {
+fn a_named_folder_is_opened_with_the_saved_mode() {
     crate::session::disposable_session_path();
     let base = scratch("named_settings");
     put_track(&base.join("Music"));
     let (engine, updates) = engine();
-    engine.send(Command::OpenPath {
-        path: base.join("Music"),
-        play: false,
-        volume: 0.25,
+    engine.send(Command::OpenNamed {
+        paths: vec![base.join("Music")],
+        start_playing: false,
+        auto_play: false,
         playback_mode: PlaybackMode::ShuffleAll,
     });
     wait_for(&updates, |update| return matches!(update, Update::Queue(_)));
     engine.quit();
     let saved = Session::load();
-    assert!(
-        (saved.volume - 0.25).abs() < f32::EPSILON,
-        "the volume saved was {}",
-        saved.volume
-    );
     assert_eq!(saved.playback_mode, PlaybackMode::ShuffleAll);
 }

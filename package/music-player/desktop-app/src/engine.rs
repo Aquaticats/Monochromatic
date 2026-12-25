@@ -74,26 +74,6 @@ use std::sync::mpsc::{
     TryRecvError,
 };
 
-/// What:
-///      `use std::thread::{self, JoinHandle, Thread};`.
-///  `thread::spawn` starts a worker;
-///  a `JoinHandle` lets us wait for it to finish;
-///  a `Thread` is a cheap,
-///           cloneable HANDLE to a running thread (it wraps an internal `Arc`),
-///  used here only to call `.unpark()` on the worker.
-///  Sibling you might expect:
-///  there is no separate "thread id" type you'd pass around;
-///  `Thread` is that handle.
-/// Why:
-///       The engine runs on its own thread,
-///  and other threads need a `Thread` handle to wake it from a park (see `park_timeout` in `run`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JoinHandle ~ a Worker + exit promise; Thread ~ a WorkerRef you can post "wake" to
-/// ```
-/// Import the once-only flag of a quit and the threads' own paths.
-use std::cell::Cell;
 /// Import what a quit does.
 use self::engine_quit::{
     PlaceAtQuit,
@@ -401,9 +381,12 @@ fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String {
 /// so it never waits for a drive.
 #[path = "engine_quit.rs"]
 mod engine_quit;
-/// The two things the window needs to close in a stated time.
+/// What the window needs to close in a stated time,
+/// and what closes the app when the window cannot.
 pub use self::engine_quit::{
+    EngineQuit,
     PROCESS_EXIT_WAIT,
+    WINDOW_LEAVE_WAIT,
     end_the_process_after,
 };
 
@@ -514,16 +497,9 @@ pub struct Engine {
     /// cache: CacheHandle;
     /// ```
     cache: CacheHandle,
-    /// The stages the worker reports while it quits.
-    quit_stages: Receiver<QuitStage>,
-    /// The place the worker last made known,
-    /// for a quit it does not answer.
-    /// `Arc<Mutex<..>>` is a value two threads share and take turns on;
-    /// `Option` is empty until the first turn.
-    known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
-    /// Whether the quit already ran.
-    /// `Cell` lets a shared borrow change it.
-    has_quit: Cell<bool>,
+    /// Everything a quit needs,
+    /// in a value that a thread other than the window's can hold as well.
+    quit: EngineQuit,
 }
 
 /// What:
@@ -865,14 +841,20 @@ impl Engine {
         // return new Engine(tx, worker, handle, updates);
         // ```
         return Engine {
+            // What:     `EngineQuit::new(..)` builds the value from its parts; each `clone()` is another handle
+            //           on the same channel, thread or cache, not a copy of what is behind it.
+            // Why:      A quit asked from outside the window must reach the engine without the window.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // quit: new EngineQuit(tx, worker, cache, stages, knownPlace),
+            // ```
+            quit: EngineQuit::new(tx.clone(), worker.clone(), ui_cache.clone(), quit_stages, known_place),
             tx,
             worker,
             handle: Some(handle),
             updates,
             cache: ui_cache,
-            quit_stages,
-            known_place,
-            has_quit: Cell::new(false),
         };
     }
 

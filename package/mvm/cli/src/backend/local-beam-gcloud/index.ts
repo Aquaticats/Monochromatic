@@ -200,12 +200,18 @@ export {
   type CloudOfferPlan,
 } from './create-offers.ts';
 export {
+  offersWorthTheirPrice,
+  type OfferWithAPrice,
+} from '../offers-worth-their-price.ts';
+export {
+  providersWithoutTheNeed,
+  refuseANeedTheProviderLacks,
+} from '../which-providers-meet-a-need.ts';
+export { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
+export {
   allProvidersFullBody,
   notifyOwnerAllFull,
-  OWNER_NOTIFICATION_COMMAND,
-  OWNER_NOTIFICATION_TIMEOUT_MS,
   OWNER_NOTIFICATION_TITLE,
-  ownerNotificationArguments,
   type OwnerNotificationOutcome,
 } from './notify-owner.ts';
 export {

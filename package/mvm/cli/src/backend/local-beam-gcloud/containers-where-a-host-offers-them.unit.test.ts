@@ -1,8 +1,8 @@
 /**
  Controls for containers wherever a host offers them: a job that declares no
- virtual-machine need takes the cheapest container offer and never a virtual
- machine, a job that declares one takes the cheapest virtual-machine offer, and
- a capacity refusal moves to the next price up within the same kind.
+ virtual-machine need takes a container while one is worth its price and else the
+ cheapest machine, a job that declares one takes the cheapest virtual-machine
+ offer and never a container.
 
  Every provider is a stand-in, with fixture prices and a disposable record
  folder; no Podman, Beam or Google Cloud command is run.
@@ -24,7 +24,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  BeamCreateFailureError,
   ContainerRouteFailureError,
+  GcloudCreateFailureError,
+  LXO_THRESHOLD_PERCENT,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   type Backend,
@@ -296,11 +299,13 @@ async function buildWorld({
       return [{
         custom: false,
         machineType: 'n4-highcpu-4',
+        memoryGiB: 8,
         model: 'SPOT',
         priceReadOn: FIXTURE_PRICE_READ_ON,
         priceStatus: 'current',
         priceUsdPerHour: 0.05,
         region: 'northamerica-northeast1',
+        vcpus: 4,
         zone: 'northamerica-northeast1-a',
       },];
     },
@@ -357,23 +362,47 @@ async function buildWorld({
 
 //endregion World
 
+/**
+ A reading that sends work away from this workstation.
+ */
+const OVER_THE_LINE: LocalResourceProbe = {
+  atOrAboveThreshold: true,
+  readings: [],
+  thresholdResource: {
+    atOrAboveThreshold: true,
+    fraction: (LXO_THRESHOLD_PERCENT + 1) / 100,
+    resource: 'cpu',
+    source: '/fixture/stat',
+    status: 'measured',
+    total: 100,
+    used: LXO_THRESHOLD_PERCENT + 1,
+  },
+};
+
 await describe({
   name: 'containers wherever a host offers them',
   concurrency: 1,
   children: [
     it({
-      name: 'runs a container job in the cheapest container offer and never in a virtual machine',
+      name: 'runs a container job in a Beam container on the spot tier, which costs what the machine costs, and reads no Google catalogue',
       fn: async () => {
+        /**
+         How often Google Cloud's machines were listed.
+         */
+        const listed = { times: 0, };
         await using world = await buildWorld({
           gcloudOffers: async function cheapVm() {
+            listed.times += 1;
             return [{
               custom: false,
               machineType: 'n4-highcpu-4',
+              memoryGiB: 8,
               model: 'SPOT',
               priceReadOn: FIXTURE_PRICE_READ_ON,
               priceStatus: 'current',
               priceUsdPerHour: 0.001,
               region: 'northamerica-northeast1',
+              vcpus: 4,
               zone: 'northamerica-northeast1-a',
             },];
           },
@@ -382,15 +411,16 @@ await describe({
          What the create answered.
          */
         const made = await world.backend.create({ name: 'dev-01', },);
-        expect(made.provider,).toBe('gcloud-run',);
+        expect(made.provider,).toBe('beam-container',);
         expect(made.machineKind,).toBe('container',);
-        expect(world.providers['gcloud-run'].creates.length,).toBe(1,);
-        expect(world.providers['beam-container'].creates.length,).toBe(0,);
+        expect(world.providers['beam-container'].creates.map(function tierOf({ cpuTier, },) {
+          return cpuTier;
+        },),).toEqual(['spot',],);
         expect(world.providers.beam.creates.length,).toBe(0,);
         expect(world.providers.gcloud.creates.length,).toBe(0,);
-        expect(world.providers.libvirt.creates.length,).toBe(0,);
-        expect(world.providers.podman.creates.length,).toBe(0,);
-        expect((made.notes ?? []).join(' ',),).toContain('0.1000 USD per hour',);
+        expect(world.providers['gcloud-run'].creates.length,).toBe(0,);
+        expect(listed.times,).toBe(0,);
+        expect((made.notes ?? []).join(' ',),).toContain('0.0360 USD per hour',);
       },
     },),
     it({
@@ -412,19 +442,7 @@ await describe({
     it({
       name: 'runs a virtual-machine job in the cheapest virtual-machine offer and never a container',
       fn: async () => {
-        await using world = await buildWorld({ probe: {
-          atOrAboveThreshold: true,
-          readings: [],
-          thresholdResource: {
-            atOrAboveThreshold: true,
-            fraction: 0.61,
-            resource: 'cpu',
-            source: '/fixture/stat',
-            status: 'measured',
-            total: 100,
-            used: 61,
-          },
-        }, },);
+        await using world = await buildWorld({ probe: OVER_THE_LINE, },);
         /**
          What the create answered.
          */
@@ -443,28 +461,20 @@ await describe({
       },
     },),
     it({
-      name: 'moves to the next price up within containers after a capacity refusal and never to a virtual machine',
+      name: 'gives a container job to the cheapest machine when the container worth its price has no room, and never asks for a dearer Beam container',
       fn: async () => {
         await using world = await buildWorld({
-          cloudRunOffers: async function dearerRun() {
-            return [{
-              memoryGiB: 8,
-              priceReadOn: FIXTURE_PRICE_READ_ON,
-              priceStatus: 'current',
-              priceUsdPerHour: 0.5,
-              region: 'us-central1',
-              vcpus: 4,
-            },];
-          },
           gcloudOffers: async function cheapVm() {
             return [{
               custom: false,
               machineType: 'n4-highcpu-4',
+              memoryGiB: 8,
               model: 'SPOT',
               priceReadOn: FIXTURE_PRICE_READ_ON,
               priceStatus: 'current',
-              priceUsdPerHour: 0.001,
+              priceUsdPerHour: 0.02,
               region: 'northamerica-northeast1',
+              vcpus: 4,
               zone: 'northamerica-northeast1-a',
             },];
           },
@@ -477,12 +487,72 @@ await describe({
          What the create answered.
          */
         const made = await world.backend.create({ name: 'dev-01', },);
-        expect(world.providers['beam-container'].creates.length,).toBe(1,);
-        expect(world.providers['gcloud-run'].creates.length,).toBe(1,);
+        expect(made.provider,).toBe('gcloud',);
+        expect(world.providers['beam-container'].creates.map(function tierOf({ cpuTier, },) {
+          return cpuTier;
+        },),).toEqual(['spot',],);
+        expect(world.providers['gcloud-run'].creates.length,).toBe(0,);
+        expect((made.notes ?? []).join(' ',),).toContain('put sudo before one that needs root',);
+      },
+    },),
+    it({
+      name: 'takes a Cloud Run job only after every cheaper machine refused, and never a Beam container dearer than Beam\'s machine',
+      fn: async () => {
+        await using world = await buildWorld({
+          cloudRunOffers: async function dearRun() {
+            return [{
+              memoryGiB: 8,
+              priceReadOn: FIXTURE_PRICE_READ_ON,
+              priceStatus: 'current',
+              priceUsdPerHour: 0.5,
+              region: 'us-central1',
+              vcpus: 4,
+            },];
+          },
+        },);
+        for (const provider of ['beam', 'beam-container', 'gcloud',] as const) {
+          world.providers[provider].createError = (provider === 'beam-container')
+            ? new ContainerRouteFailureError({
+              kind: 'capacity',
+              message: 'no room',
+            },)
+            : (provider === 'beam')
+              ? new BeamCreateFailureError({
+                kind: 'capacity',
+                message: 'no room',
+              },)
+              : new GcloudCreateFailureError({
+                kind: 'capacity',
+                message: 'no room',
+              },);
+        }
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
         expect(made.provider,).toBe('gcloud-run',);
+        expect(world.providers.beam.creates.map(function tierOf({ cpuTier, },) {
+          return cpuTier;
+        },),).toEqual(['spot', 'shared', 'performance',],);
+        expect(world.providers.gcloud.creates.length,).toBe(1,);
+        expect(world.providers['beam-container'].creates.length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'never asks Beam for a job that needs KVM, and hands the need to Google Cloud',
+      fn: async () => {
+        await using world = await buildWorld({ probe: OVER_THE_LINE, },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({
+          name: 'dev-01',
+          needs: ['kvm',],
+        },);
+        expect(made.provider,).toBe('gcloud',);
         expect(world.providers.beam.creates.length,).toBe(0,);
-        expect(world.providers.gcloud.creates.length,).toBe(0,);
-        expect(world.providers.libvirt.creates.length,).toBe(0,);
+        expect(world.providers.gcloud.creates[0]?.needs,).toEqual(['kvm',],);
+        expect((made.notes ?? []).join(' ',),).toContain('Beam\'s machines have no /dev/kvm',);
       },
     },),
   ],

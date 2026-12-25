@@ -194,3 +194,67 @@ how a bake runs,
 what a create pays,
 and whether `beam-container` can start from our own image are in
 [What a baked dev-tools template on Beam is](what-a-baked-dev-tools-template-on-beam-is.md).
+
+## A machine with a graphics card has no KVM
+
+Measured on 2026-12-25 at 02:26 with one machine
+(`beam vm new --gpu RTX4090 --no-desktop --cpu 4 --memory 8192`),
+which was removed right after:
+
+- `nvidia-smi` named an NVIDIA GeForce RTX 4090 with 24,564 MiB and driver 580.126.18,
+  and the driver's EGL and GLX libraries were there.
+- `/dev/dri/renderD128` was there,
+  `/dev/kvm` was not,
+  and the processor showed neither `vmx` nor `svm`.
+- The kernel was 6.18.64.
+
+So a program can draw on the card there,
+and a virtual machine inside,
+such as the Android emulator with an x86_64 image,
+has no hardware help.
+
+## A command whose output is larger than Beam passes on
+
+Checked on 2026-12-25 against `beam-client` 0.2.245 (`beta9` 0.1.303)
+with one real invocation on a small Beam machine:
+
+```sh
+# package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- the probe
+launcher exec -- mvm --backend beam exec <a Beam machine> -- 'yes A | head -c 100000000'
+```
+
+The guest command printed 100,000,000 bytes and exited,
+and `mvm` exited 1 with nothing on standard output and this on standard error:
+
+```text
+# package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- stderr of the real command
+mvm: the beam command for vm exec printed no JSON (exited 1): Error: rpc error: code = ResourceExhausted desc = grpc: received message larger than max (100000007 vs. 16777216)
+```
+
+The 16,777,216 bytes are the client's own gRPC message ceiling:
+
+- `beta9/channel.py:47` of the installed client sets
+  `GRPC_MAX_MESSAGE_SIZE = 16 * 1024 * 1024`.
+- `beta9/channel.py:187-191` passes it as `grpc.max_receive_message_length`
+  and `grpc.max_send_message_length` on the channel.
+- `beta9/cli/vm.py:969-993` in `--json` mode reads each stream whole with
+  `process.stdout.read()` and `process.stderr.read()` and prints one JSON answer.
+- `beta9/abstractions/sandbox.py:1587-1611` fetches each stream as one unary
+  `PodSandboxStdout` or `PodSandboxStderr` response,
+  so a stream of that size
+  arrives as one message larger than the ceiling.
+
+The sentence mvm now prints instead names the guest command,
+says its output was larger than Beam passes on,
+says to write it to a file in the guest and bring that back with `mvm pull`
+or `--pull` of `mvm run-commit`,
+and quotes what arrived by its beginning and end with the count left out.
+The streaming `beam vm exec` path `run-commit` uses is not subject to that
+ceiling:
+`beta9/cli/container.py:112-118` and `:161-165` read each stream as a
+series of chunks and write them out.
+mvm keeps the JSON path for `mvm exec`
+because it needs the guest exit code and both captured streams as one answer,
+and a sentence about the limit is simpler than a second streaming capture path.
+The record is
+`doc/troubleshooting/beam-vm-exec-json-refuses-output-larger-than-16-mib.md`.

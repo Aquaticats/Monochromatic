@@ -7,6 +7,11 @@
  @module
  */
 
+import {
+  jobFilesOfRange,
+  sharedPatternsWithJobFiles,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   keptRedPackagesOf,
@@ -40,16 +45,18 @@ import {
 export const BROWSER_TESTS_CHECK_ID = 'browser-tests';
 
 /**
- The paths that select every suite: what selects every package's unit tests, and what the browser run alone reads. That
- is the programs of the job, the image's file, the suites' configuration, the harness server with its page and the
- suites' discovery, and the two files the root task `//:test.browser` loads beside them to start its container. They are
- named here even where the package tests' list holds them, so that narrowing that list narrows no suite's selection.
+ The paths that select every suite: what selects every package's unit tests, and what the browser runs alone read. That
+ is the programs of the job, the image's file, the suites' configurations, the harness server with its page and the
+ suites' discovery, and the two files the root tasks `//:test.browser` and `//:test.e2e` load beside them to start their
+ container. They are named here even where the package tests' list holds them, so that narrowing that list narrows no
+ suite's selection.
  */
 export const BROWSER_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   ...PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   'package/monorepo-task/',
   'playwright.Dockerfile',
   'playwright.browser.config.ts',
+  'playwright.e2e.config.ts',
   'playwright/',
   'package/container-limit/core/src/',
   'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
@@ -95,6 +102,7 @@ export async function decideBrowserTestsCheck({
   headCommit,
   textAt,
   rootImpactFrom,
+  jobFilesFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -105,6 +113,7 @@ export async function decideBrowserTestsCheck({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
   readonly rootImpactFrom?: RootBuildImpactReader;
+  readonly jobFilesFrom?: JobFilesReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -142,7 +151,13 @@ export async function decideBrowserTestsCheck({
           testable: suites,
           headCommit,
           textAt,
-          sharedInputPatterns: BROWSER_TESTS_SHARED_INPUT_PATTERNS,
+          sharedInputPatterns: sharedPatternsWithJobFiles({
+            patterns: BROWSER_TESTS_SHARED_INPUT_PATTERNS,
+            ...(await jobFilesOfRange({
+              changed,
+              ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
+            },)),
+          },),
           ...(await rootBuildOfRange({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),

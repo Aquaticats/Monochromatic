@@ -553,12 +553,15 @@ so `pants export-codegen` would be a no-op if a workflow named them.
 - `//package/file-manager/variant-gtk-sticky:test:wayland` (`BUILD:152`,
   timeout 900):
   ignored `sticky_layout_boundary`;
-  asserts `WAYLAND_DISPLAY` is present and its ignore note says "needs a parent Wayland session and the nested-wayland-session release binary" (`tests/wayland_boundary.rs:140-150`).
-  Needs parent Wayland session,
-  built app,
-  nested compositor;
-  hosted no;
+  starts the nested compositor itself with `--headless` (`tests/wayland_boundary.rs`).
+  Needs the built app,
+  the nested compositor and Mesa's software EGL;
+  hosted conditional;
   duration none.
+  Corrected on 2026-12-25:
+  the record said "hosted no" for needing a parent Wayland session,
+  from an assertion of `WAYLAND_DISPLAY` and an ignore note the test still had on 2026-12-24.
+  The Rust tests check of `push-checks.yml` runs it on a hosted runner.
 - `//package/nested-wayland-session/starting-a-program-in-a-test-rust:test:wayland` (`BUILD:234`,
   timeout 900,
   env `XDG_RUNTIME_DIR`):

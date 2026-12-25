@@ -32,6 +32,27 @@ exit
 - For a value with several lines,
   type `secret set NAME < file`.
 
+## Seeing it in the prompt
+
+`secret shell` starts your own shell and sets `SECRET_SHELL` in it.
+Your prompt can show that.
+
+```fish
+# ~/.config/fish/config.fish, at the end
+if set --query SECRET_SHELL
+    functions --copy fish_prompt prompt_without_secret
+    function fish_prompt
+        echo -n '(secret) '
+        prompt_without_secret
+    end
+end
+```
+
+```sh
+# ~/.bashrc, at the end
+PS1='${SECRET_SHELL:+(secret) }'"$PS1"
+```
+
 ## Rules
 
 They are in `~/.config/secret/rules.jsonc`.
@@ -124,6 +145,21 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   and so does every other script.
   Where AppArmor or SELinux is switched on,
   `labels` can name the label of the right one.
+- An app gets its label only when it is started by its own path.
+  `python3 /opt/apps/nightly.py` starts Python,
+  which has no label.
+- With AppArmor a label counts only while its profile is enforced.
+  A program that AppArmor merely watches can do anything,
+  so it is treated as one without a label.
+  The profile of the app needs the line `/usr/local/bin/secret Ux,`.
+- **With AppArmor any program can take the label of another one**,
+  unless `kernel.apparmor_restrict_unprivileged_unconfined` is 1.
+  It is 0 on Ubuntu 24.04.
+  A thief got a key that way in a trial,
+  and did not with the setting at 1.
+  `secret check` tells you when your rules depend on it.
+- With SELinux the whole label is compared,
+  such as `unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?`.
 
 ## When a program does not work
 
@@ -171,6 +207,8 @@ secret uninstall         # takes everything away but your secrets
   Keep a copy of the key elsewhere.
 - The secrets are in the format of [age](https://age-encryption.org/v1).
   `age --decrypt --identity key secrets/NAME.age` opens one without this program.
+  It takes a recent `age`:
+  1.3.1 can do it and 1.1.1 cannot.
 - `/usr/local/bin/secret` has a group of its own.
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.

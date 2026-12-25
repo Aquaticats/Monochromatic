@@ -9,9 +9,13 @@
 
 import {
   mkdir,
+  realpath,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core';
 
@@ -19,7 +23,10 @@ import {
   CannotCountDiskWorkError,
   countDiskWork,
 } from '../dist/final/node/count-disk-work-of-a-run.mjs';
-import { expectDiskWorkOfRunWithin, } from '../dist/final/node/expect-disk-work-of-a-run.mjs';
+import {
+  allowedToStartAScript,
+  expectDiskWorkOfRunWithin,
+} from '../dist/final/node/expect-disk-work-of-a-run.mjs';
 import { usingTempDirectory, } from '../dist/final/node/scratch-root.mjs';
 
 /**
@@ -241,6 +248,57 @@ await describe({
         await expect(readingTwice,)
           .rejects
           .toThrow(`${file}: opens 2, at most 1 needed`,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: allowedToStartAScript.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'allows a script what starting one by the same first line takes of it, and no read of its own',
+      fn: async () => {
+        await using scratch = await usingTempDirectory({ prefix: 'count-disk-work-started-', },);
+        const root = await realpath(scratch.path,);
+        const control = join(root, 'control',);
+        await mkdir(control,);
+        const script = join(root, 'script.mjs',);
+        await writeFile(
+          script,
+          `#!/usr/bin/env node
+import { readFileSync, } from 'node:fs';
+if (process.argv.includes('--reads-itself'))
+  readFileSync(new URL(import.meta.url,),);
+`,
+          { mode: 0o700, },
+        );
+        const env = { PATH: `${dirname(process.execPath,)}:${PROGRAM_FOLDERS}`, };
+        const toStart = await allowedToStartAScript({
+          script,
+          folder: control,
+          env,
+        },);
+        const running = (args: readonly string[],) => ({
+          what: 'starting the script',
+          command: script,
+          args,
+          env,
+          cwd: root,
+          folders: [script,],
+          allowed: () => toStart,
+          mustOpen: [script,],
+          programs: [join(
+            dirname(process.execPath,),
+            'node',
+          ),],
+        });
+        await expectDiskWorkOfRunWithin(running([],),);
+        const readingItself = expectDiskWorkOfRunWithin(running(['--reads-itself',],),);
+        await expect(readingItself,)
+          .rejects
+          .toThrow(`${script}: opens ${String((toStart.opens ?? 0) + 1,)}, at most ${String(toStart.opens,)} needed`,);
       },
     },),
   ],

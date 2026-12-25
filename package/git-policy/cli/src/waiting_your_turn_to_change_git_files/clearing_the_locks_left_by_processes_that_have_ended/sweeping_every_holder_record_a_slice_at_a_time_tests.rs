@@ -12,14 +12,18 @@
 //! ```
 
 use super::{
+    LockSearch,
+    MOST_ENTRIES_OF_ONE_GIT_DIRECTORY,
     SWEEP_NOTE_FILE,
     Slice,
     WholeFolderSweep,
+    locks_of_the_repository,
     sweep_is_due,
 };
 use super::super::abandoned_locks::{
     Outcome,
     clear_abandoned_locks,
+    walked,
 };
 use super::super::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
@@ -321,6 +325,168 @@ fn a_record_that_can_explain_a_standing_lock_of_any_worktree_stays() {
     state(common, STATED_BOOT);
     assert_eq!(sweep_whole(common, 8).0, 1);
     assert!(explains.exists() && !other.exists() && lock.exists());
+    remove(root.as_path());
+}
+
+/// How many entries this repository's common Git directory held on 2026-12-24,
+/// which is more than a command's pass reads.
+const ENTRIES_OF_A_LARGE_COMMON_DIRECTORY: usize = 10_480;
+
+/// Write `count` empty files into `folder`,
+/// which is made first.
+fn fill(
+    folder: &Path,
+    count: usize,
+) {
+    std::fs::create_dir_all(folder).expect("a folder to fill");
+    for number in 0..count {
+        std::fs::write(folder.join(format!("filler-{number}")), b"").expect("a filler file");
+    }
+}
+
+/// A lock in the Git directory `git_dir` whose PID file names `pid`.
+fn planted_lock(
+    git_dir: &Path,
+    pid: i64,
+) -> PathBuf {
+    std::fs::create_dir_all(git_dir).expect("a Git directory");
+    let lock: PathBuf = git_dir.join("index.lock");
+    std::fs::write(lock.as_path(), b"").expect("a lock");
+    std::fs::write(
+        pid_file_beside(lock.as_path()).as_path(),
+        format!("pid {pid}\n"),
+    )
+    .expect("its PID file");
+    return lock;
+}
+
+/// A common Git directory too large for a command's pass does not hide the locks of a linked worktree.
+#[test]
+fn a_large_common_directory_hides_no_lock_of_a_linked_worktree() {
+    let root: PathBuf = fixture("holder-sweep-large-common");
+    let common: &Path = root.as_path();
+    fill(common, ENTRIES_OF_A_LARGE_COMMON_DIRECTORY);
+    assert!(
+        !walked(std::slice::from_ref(&root)).complete,
+        "the control needs a directory above the bound of a command's pass"
+    );
+    let _lock: PathBuf = planted_lock(
+        common.join("worktrees").join("topic").as_path(),
+        UNGIVEN_PID,
+    );
+    let explains: PathBuf = plant(
+        common,
+        "names-the-lock",
+        UNGIVEN_PID,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    let other: PathBuf = plant(
+        common,
+        "names-nothing",
+        UNGIVEN_PID + 1,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    state(common, STATED_BOOT);
+    assert_eq!(sweep_whole(common, 8).0, 1);
+    assert!(explains.exists() && !other.exists());
+    remove(root.as_path());
+}
+
+/// A Git directory with more entries than the search reads keeps every record,
+/// and the same folder within the bound lets the record go.
+#[test]
+fn a_git_directory_not_seen_whole_keeps_every_record() {
+    let root: PathBuf = fixture("holder-sweep-not-whole");
+    let common: &Path = root.as_path();
+    let linked: PathBuf = common.join("worktrees").join("topic");
+    let bound: usize = 16;
+    fill(linked.as_path(), bound + 1);
+    let record: PathBuf = plant(
+        common,
+        "names-nothing",
+        UNGIVEN_PID,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    state(common, STATED_BOOT);
+    let mut sweep: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    assert_eq!(sweep.most_entries, MOST_ENTRIES_OF_ONE_GIT_DIRECTORY);
+    sweep.most_entries = bound;
+    let slice: Slice = sweep.slice(8);
+    assert_eq!(slice.removed, 0);
+    assert!(slice.ended && record.exists());
+    assert_eq!(sweep_whole(common, 8).0, 1);
+    remove(root.as_path());
+}
+
+/// A linked worktree's directory,
+/// and the folder of them,
+/// that cannot be listed keep every record.
+/// A link that names itself cannot be listed by any account,
+/// root included.
+#[test]
+fn a_git_directory_that_cannot_be_listed_keeps_every_record() {
+    let root: PathBuf = fixture("holder-sweep-unlistable");
+    let common: &Path = root.as_path();
+    let linked: PathBuf = common.join("worktrees");
+    std::fs::create_dir_all(linked.as_path()).expect("the folder of linked worktrees");
+    let looped: PathBuf = linked.join("looped");
+    std::os::unix::fs::symlink(looped.as_path(), looped.as_path()).expect("a link to itself");
+    let record: PathBuf = plant(
+        common,
+        "names-nothing",
+        UNGIVEN_PID,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    state(common, STATED_BOOT);
+    assert_eq!(sweep_whole(common, 8).0, 0);
+    assert!(record.exists());
+    std::fs::remove_file(looped.as_path()).expect("the link goes");
+    std::fs::remove_dir(linked.as_path()).expect("the folder goes");
+    std::os::unix::fs::symlink(linked.as_path(), linked.as_path()).expect("a link to itself");
+    assert_eq!(sweep_whole(common, 8).0, 0);
+    assert!(record.exists());
+    std::fs::remove_file(linked.as_path()).expect("the link goes");
+    assert_eq!(sweep_whole(common, 8).0, 1);
+    remove(root.as_path());
+}
+
+/// One search lists the common directory and its branches,
+/// the folder of linked worktrees,
+/// and for each worktree its own directory and its references.
+/// The object store,
+/// the reflogs,
+/// the record folder and this program's data are not listed.
+#[test]
+fn a_search_of_a_hundred_worktrees_lists_two_folders_for_each() {
+    let root: PathBuf = fixture("holder-sweep-reads");
+    let common: &Path = root.as_path();
+    let worktrees: usize = 100;
+    // The common directory, `refs`, `refs/heads` and the folder of linked worktrees.
+    let folders_of_the_common_directory: usize = 4;
+    // A worktree's own directory and its `refs`.
+    let folders_of_one_worktree: usize = 2;
+    let skipped: [&str; 4] = [
+        "objects/ab",
+        "logs/refs",
+        "cli-git-lock-holders",
+        "monochromatic-git-policy-cli/work",
+    ];
+    std::fs::create_dir_all(common.join("refs").join("heads")).expect("the branches");
+    for folder in skipped {
+        std::fs::create_dir_all(common.join(folder)).expect("a folder the search passes over");
+    }
+    for number in 0..worktrees {
+        let linked: PathBuf = common.join("worktrees").join(format!("topic-{number}"));
+        for folder in ["refs", "logs/refs", "monochromatic-git-policy-cli/work"] {
+            std::fs::create_dir_all(linked.join(folder)).expect("a worktree's folder");
+        }
+    }
+    let search: LockSearch = locks_of_the_repository(common, MOST_ENTRIES_OF_ONE_GIT_DIRECTORY);
+    assert!(search.whole && search.locks.is_empty());
+    assert_eq!(
+        search.folders_read,
+        folders_of_the_common_directory + worktrees * folders_of_one_worktree
+    );
     remove(root.as_path());
 }
 

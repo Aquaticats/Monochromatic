@@ -392,11 +392,10 @@ Each is one run of under an hour.
 ## Only the real machines show
 
 Linux desktop:
-panel name and icon,
-in and outside Flatpak;
-headphone buttons;
-lock screen;
-dragging the bar.
+headphone buttons.
+Panel name and icon,
+the lock screen and the seek bar were seen in guests on 2026-12-25
+([the trial](../../../doc/audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md#media-keys-and-drives-tried-on-2026-12-25)).
 
 Windows 11 computer:
 
@@ -503,3 +502,6 @@ It also lists the player in the Start menu,
 and would have to follow the program when that moves.
 D160 says nothing is stored,
 so the shortcut needs the owner's yes.
+A later trial found that a shortcut without that property names the entry too,
+and compares who could write it
+([ways for Windows to know the player](plan-songs-opened-from-a-file-manager.md#ways-for-windows-to-know-the-player)).
