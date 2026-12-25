@@ -4,7 +4,7 @@
  `ci-push-checks-heavy-linux-times.unit.test.ts` holds each to the longest leg a sharded check aims for.
 
  Measured on 2026-12-25 in run 51761382025 of `push-checks.yml`, the first with the jobs apart, on a runner near the slow
- end: the scanner and linter job's four tasks took 1,069 s there and 649 to 1,102 s in ten runs of main before. The fuzz
+ end: the scanner and linter job's four tasks took 1,069 s there and 648 to 1,102 s in ten runs of main before. The fuzz
  sidecar's type check compiled with nothing restored. The setup is the longest of the three jobs'.
 
  A check's time is its Pants task, for a task of the fast-subset loop as the step's log times it, and for any other check
