@@ -342,6 +342,16 @@ fn another_folder_opened_is_sent_from_a_folder_to_a_list_and_back() {
         return controller.queue.len() == 2 && controller.queue.current_path().is_some();
     });
     assert_eq!(rig.another_folder_opened_count(), 1, "a list is another source than the folder");
+    let c: PathBuf = rig.tree.path("two/c.flac");
+    rig.name(&["two/c.flac", "one/a.flac"], false, true);
+    rig.turn_until("the second list did not arrive", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&c);
+    });
+    assert_eq!(
+        rig.another_folder_opened_count(),
+        2,
+        "a second list is another source than the list before"
+    );
     rig.controller.handle_command(Command::OpenRoot {
         root: one.clone(),
         select: None,
@@ -350,7 +360,7 @@ fn another_folder_opened_is_sent_from_a_folder_to_a_list_and_back() {
     rig.turn_until("the folder was not opened again", |controller| {
         return controller.queue.len() == 1 && controller.source_root == Some(one.clone());
     });
-    assert_eq!(rig.another_folder_opened_count(), 2, "a folder is another source than the list");
+    assert_eq!(rig.another_folder_opened_count(), 3, "a folder is another source than the list");
 }
 
 #[test]
