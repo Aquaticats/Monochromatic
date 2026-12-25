@@ -171,6 +171,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     'container-tests',
     'pants --no-pantsd export-codegen //package/<category>/<name>:<target> (for each task the log of the check step names; run for a run_shell_command target)',
   ],
+  [
+    'fuzz',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:<target> (for each task the log of the check step names; run for a run_shell_command target)',
+  ],
 ],);
 
 //endregion The commands written here

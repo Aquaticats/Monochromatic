@@ -334,6 +334,8 @@ export function containerRedReasonOf({ run, }: { readonly run: PackageTestRun; }
 
  @param output - everything the run printed
 
+ @param tiers - the words that mark such a line, the surest first
+
  @returns the lines
 
  @example
@@ -341,13 +343,27 @@ export function containerRedReasonOf({ run, }: { readonly run: PackageTestRun; }
  containerFailingLinesOf({ output: 'Error: no such image' }); // ['Error: no such image']
  ```
  */
-function containerFailingLinesOf({ output, }: { readonly output: string; },): readonly string[] {
+export function containerFailingLinesOf({
+  output,
+  tiers,
+}: {
+  readonly output: string;
+  readonly tiers?: readonly (readonly string[])[];
+},): readonly string[] {
   /**
    What Cargo and nextest say.
    */
   const rust = crateFailingLinesOf({ output, },);
-  return rust.length > 0 ? rust : failingLinesOf({ output, },);
+  return rust.length > 0 ? rust : failingLinesOf({
+    output,
+    ...(tiers === undefined ? {} : { tiers, }),
+  },);
 }
+
+/**
+ Reads the lines of one red run that say what failed.
+ */
+export type FailingLinesReader = (request: { readonly output: string; },) => readonly string[];
 
 /**
  Runs each task of one job, one after another, each after what it needs. A need and a task run once however often they are
@@ -371,6 +387,10 @@ function containerFailingLinesOf({ output, }: { readonly output: string; },): re
 
  @param freeSpace - reads the free space the log names after each task
 
+ @param timeLineName - what the log calls one task's measured time line
+
+ @param failingLines - reads the lines of one red run that say what failed
+
  @param print - where the job's lines go
 
  @param printError - where the job's error lines go
@@ -392,6 +412,8 @@ export async function runContainerTasks({
   runNeed = meetNeed,
   runTask = runContainerTask,
   freeSpace = freeGibibytesOf,
+  timeLineName = 'container-test-time',
+  failingLines = containerFailingLinesOf,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -404,6 +426,8 @@ export async function runContainerTasks({
   readonly runNeed?: ContainerNeedRunner;
   readonly runTask?: ContainerTaskRunner;
   readonly freeSpace?: (cwd: string,) => Promise<string>;
+  readonly timeLineName?: string;
+  readonly failingLines?: FailingLinesReader;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly ContainerTaskOutcome[]> {
@@ -519,7 +543,7 @@ export async function runContainerTasks({
      The time in seconds, for the run's line.
      */
     const seconds = (milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,);
-    print(`container-test-time ${address} ${String(milliseconds,)}`,);
+    print(`${timeLineName} ${address} ${String(milliseconds,)}`,);
     print(`disk free after ${address}: ${await freeSpace(cwd,)} GiB`,);
     if (reason === '') print(`Passed ${address} in ${seconds} s`,);
     else printError(`::error::${address} is red: ${reason} (after ${seconds} s)`,);
@@ -527,7 +551,7 @@ export async function runContainerTasks({
       address,
       verdict: reason === '' ? 'passed' : 'failed',
       reason,
-      failingLines: reason === '' ? [] : containerFailingLinesOf({ output: run.output, },),
+      failingLines: reason === '' ? [] : failingLines({ output: run.output, },),
       milliseconds,
     },);
   }
@@ -540,6 +564,8 @@ export async function runContainerTasks({
 
  @param outcomes - what became of each task
 
+ @param subject - what the summary calls one task, as `container task`
+
  @returns the lines
 
  @example
@@ -549,8 +575,10 @@ export async function runContainerTasks({
  */
 export function containerSummaryLinesOf({
   outcomes,
+  subject = 'container task',
 }: {
   readonly outcomes: readonly ContainerTaskOutcome[];
+  readonly subject?: string;
 },): readonly string[] {
   /**
    The tasks that are red.
@@ -559,7 +587,7 @@ export function containerSummaryLinesOf({
     return outcome.verdict !== 'passed';
   },);
   return [
-    `${String(outcomes.length - red.length,)} container task(s) passed, ${String(red.length,)} red`,
+    `${String(outcomes.length - red.length,)} ${subject}(s) passed, ${String(red.length,)} red`,
     ...red.flatMap(function linesOf(outcome: ContainerTaskOutcome,): readonly string[] {
       return [
         `red ${outcome.address}: ${outcome.reason}`,

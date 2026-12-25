@@ -57,6 +57,7 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'dylint-link',
   'slint-viewer',
   'nextest',
+  'cargo-fuzz',
   'caddy',
   'pagefind',
   'agent-browser',

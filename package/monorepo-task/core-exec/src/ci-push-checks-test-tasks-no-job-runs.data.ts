@@ -54,13 +54,10 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'a fuzz or smoke run with a time budget; no schedule runs it yet',
+    reason: 'a fuzz or smoke run that needs an argument or a base image only one computer holds',
     tasks: [
-      '//package/{css/core-edit.fuzz,jsonc-edit/core-ts.fuzz}:fuzz*',
-      '//package/upstream-fork/*.fuzz:fuzz*',
-      '//package/*/*.fuzz:smoke*',
-      '//package/git-policy/cli.fuzz:test.planted',
-      '//package/linter/monochromatic-lint.fuzz:test.planted',
+      '//package/upstream-fork/deepmerge-ts.fuzz:fuzz.declared-types',
+      '//package/forbidden-strings/cli.fuzz:smoke.embedding.container',
     ],
   },
   {

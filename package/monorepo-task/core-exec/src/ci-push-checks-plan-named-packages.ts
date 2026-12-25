@@ -15,6 +15,11 @@ import {
   nameableContainerTestsOf,
 } from './ci-push-checks-container-tests-check.ts';
 import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
+import {
+  FUZZ_CHECK_ID,
+  nameableFuzzTasksOf,
+} from './ci-push-checks-fuzz-check.ts';
+import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
@@ -44,6 +49,8 @@ import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
  @param containerTasks - what the container tests check can run
 
+ @param fuzzTasks - what the fuzz check can run
+
  @returns the folders a manual run may name for each of those checks
 
  @example
@@ -58,8 +65,10 @@ export function nameablePackagesOf({
   lintedFolders,
   testedCrateFolders = [],
   containerTasks = { tested: new Map(), },
+  fuzzTasks = { tested: new Map(), },
 }: {
   readonly containerTasks?: TestableContainerTasks;
+  readonly fuzzTasks?: TestableFuzzTasks;
   readonly testedCrateFolders?: Iterable<string>;
   readonly testedFolders: Iterable<string>;
   readonly browserFolders: Iterable<string>;
@@ -90,6 +99,10 @@ export function nameablePackagesOf({
     [
       CONTAINER_TESTS_CHECK_ID,
       nameableContainerTestsOf(containerTasks,),
+    ],
+    [
+      FUZZ_CHECK_ID,
+      nameableFuzzTasksOf(fuzzTasks,),
     ],
     [
       RUST_LINT_CHECK_ID,
@@ -153,7 +166,7 @@ export function requireNameablePackages({
     },);
   },);
   if (unknown.length > 0) {
-    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, a lint.oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or ${RUST_LINT_CHECK_ID}, a test target for ${RUST_TESTS_CHECK_ID} or a container test task for ${CONTAINER_TESTS_CHECK_ID}, which may be named by its address too`,);
+    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, a lint.oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or ${RUST_LINT_CHECK_ID}, a test target for ${RUST_TESTS_CHECK_ID}, a container test task for ${CONTAINER_TESTS_CHECK_ID} or a fuzz task for ${FUZZ_CHECK_ID}, which may be named by its address too`,);
   }
 }
 

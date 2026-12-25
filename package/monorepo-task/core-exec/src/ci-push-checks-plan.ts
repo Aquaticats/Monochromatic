@@ -19,6 +19,7 @@ import {
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
+import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
@@ -29,6 +30,7 @@ import {
 } from './ci-push-checks-rust-tests-targets.ts';
 import {
   noContainerTasks,
+  noFuzzTasks,
   nothingTestable,
   nothingToRead,
   packagePlannerOf,
@@ -163,6 +165,10 @@ export type PlanInput = {
    */
   readonly testableContainerTasks?: TestableContainerTasks;
   /**
+   What the fuzz check can run, nothing when left out.
+   */
+  readonly testableFuzzTasks?: TestableFuzzTasks;
+  /**
    Reads one file's text at one commit, which is how a lock file's change is read.
    */
   readonly textAt?: CommitTextReader;
@@ -268,6 +274,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       .keys()
       ?? [],
     containerTasks: input.testableContainerTasks ?? noContainerTasks(),
+    fuzzTasks: input.testableFuzzTasks ?? noFuzzTasks(),
   },);
   requireNameablePackages({
     namedPackages,
@@ -313,6 +320,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
       crates: input.testableCrates ?? noTestableCrates(),
       containerTasks: input.testableContainerTasks ?? noContainerTasks(),
+      fuzzTasks: input.testableFuzzTasks ?? noFuzzTasks(),
       isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
