@@ -73,7 +73,7 @@ fn stored_name_under(
             continue;
         };
         let stored_name: OsString = entry.file_name();
-        if stored_name == wanted {
+        if stored_name.as_os_str() == wanted {
             return Some(stored_name);
         }
         if folded_match.is_none() && folded_case(&stored_name) == wanted_folded {

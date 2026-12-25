@@ -253,10 +253,10 @@ fn ask_each(
                 // ```ts
                 // whole = storedNames(whole);
                 // ```
-                let whole: PathBuf = monochromatic_disk_stored_names::stored_names(&whole);
-                let kind: Kind = asked(&whole);
+                let stored: PathBuf = monochromatic_disk_stored_names::stored_names(&whole);
+                let kind: Kind = asked(&stored);
                 // A receiver that stopped listening is no failure: the opening went on without this drive.
-                if answers.send((place, whole, kind)).is_err() {
+                if answers.send((place, stored, kind)).is_err() {
                     return;
                 }
             }
