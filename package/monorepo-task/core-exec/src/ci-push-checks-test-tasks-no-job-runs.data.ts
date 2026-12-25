@@ -101,10 +101,6 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     tasks: ['//package/wg/cli-quicker:test.integration.watcher-readiness',],
   },
   {
-    reason: 'is red on GitHub\'s Ubuntu runner (`wg addconf`: fopen: Permission denied); the branch fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile fixes it and takes this entry out again',
-    tasks: ['//package/wg/cli-quicker:test.integration.lifecycle',],
-  },
-  {
     reason: 'changes real network devices and routes through sudo',
     tasks: [
       '//package/wg/cli-quicker:test.integration.{bypass,route}',
