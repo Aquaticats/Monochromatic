@@ -2736,7 +2736,7 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
         );
         settle_service_work(repo.as_path());
         let build_folders_before: usize = std::fs::read_dir(fixture.root.join("cargo-build"))
-            .map(|listing| listing.flatten().count())
+            .map(|listing| return listing.flatten().count())
             .unwrap_or(0);
         // A second worktree waits for the commit service's filling before any build.
         let waiting: Observed = add_without_waiting_for_the_after_commit_work(
@@ -2759,7 +2759,7 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
         settle_service_work(repo.as_path());
         let filled_in_the_end: bool = if external {
             std::fs::read_dir(fixture.root.join("cargo-build"))
-                .map(|listing| listing.flatten().count() > build_folders_before)
+                .map(|listing| return listing.flatten().count() > build_folders_before)
                 .unwrap_or(false)
         } else {
             filled.join("target/debug").is_dir()
