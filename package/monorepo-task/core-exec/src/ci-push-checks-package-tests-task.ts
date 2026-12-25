@@ -11,10 +11,13 @@ import { once, } from 'node:events';
 
 import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
+import { HELD_OUTPUT_MILLISECONDS, } from './end-a-process-and-everything-below-it.ts';
+import { limitOfProgram, } from './limit-of-a-started-program.ts';
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
+import { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
 
 //region Constants
 
@@ -86,65 +89,6 @@ const TASK_LIMIT_MILLISECONDS = 1_200_000;
  */
 const LOG_LINE_LIMIT = 32_000;
 
-/**
- What marks a line cut at {@link LOG_LINE_LIMIT}.
- */
-const CUT_MARK = ' [the rest of this line is not printed]';
-
-/**
- A writer that passes text on as it arrives and cuts every line longer than the limit, whichever pieces the line comes in.
-
- @param limit - the characters of one line that are passed on
-
- @param write - where the text goes
-
- @returns the writer of one stream's pieces
-
- @example
- ```ts
- const print = boundedLinesWriter({ limit: 10, write: process.stdout.write.bind(process.stdout) });
- ```
- */
-export function boundedLinesWriter({
-  limit,
-  write,
-}: {
-  readonly limit: number;
-  readonly write: (text: string,) => void;
-},): (piece: string,) => void {
-  /**
-   How many characters of the line being printed have arrived.
-   */
-  const line = { length: 0, };
-  return function writeBounded(piece: string,): void {
-    write(piece.split('\n',)
-      .map(function bounded(
-        segment: string,
-        at: number,
-      ): string {
-        // Every segment after the first begins a line.
-        if (at > 0) line.length = 0;
-        /**
-         How much of this segment the line still has room for.
-         */
-        const room = Math.max(
-          0,
-          limit - line.length,
-        );
-        /**
-         Whether this segment is the one that takes the line past the limit.
-         */
-        const crosses = (line.length <= limit) && ((line.length + segment.length) > limit);
-        line.length += segment.length;
-        return `${segment.slice(
-          0,
-          room,
-        )}${crosses ? CUT_MARK : ''}`;
-      },)
-      .join('\n',),);
-  };
-}
-
 //endregion The bounds of one task
 
 //region What a test run answers
@@ -201,43 +145,10 @@ function toStandardOutput(text: string,): void {
 }
 
 /**
- A timer that is cleared when the scope that holds it ends.
-
- @param milliseconds - when it goes off
-
- @param onEnd - what it does then
-
- @returns the timer, disposable
-
- @example
- ```ts
- using _timer = disposableTimer({ milliseconds: 1000, onEnd: () => {} });
- ```
- */
-function disposableTimer({
-  milliseconds,
-  onEnd,
-}: {
-  readonly milliseconds: number;
-  readonly onEnd: () => void;
-},): Disposable {
-  /**
-   The running timer.
-   */
-  const timer = setTimeout(
-    onEnd,
-    milliseconds,
-  );
-  return {
-    [Symbol.dispose](): void {
-      clearTimeout(timer,);
-    },
-  };
-}
-
-/**
  Runs one program, printing what it prints as it arrives, keeping it for the verdict, and stopping it with everything it
- started when it outlasts its limit.
+ started when it outlasts its limit. Pants starts each task in a group of its own, so the end of Pants' group alone would
+ leave the task running, and holding the output this waits for: a fuzz campaign ran two hours past its limit that way, and
+ its job was cancelled (run 51808412880).
 
  @param file - the program
 
@@ -246,6 +157,8 @@ function disposableTimer({
  @param cwd - the folder it runs in
 
  @param limitMilliseconds - how long it may run
+
+ @param heldOutputMilliseconds - how long its output may stay open once it is gone
 
  @param environment - variables it is given beside this process's own
 
@@ -261,12 +174,14 @@ export async function runStreamed({
   args,
   cwd,
   limitMilliseconds = TASK_LIMIT_MILLISECONDS,
+  heldOutputMilliseconds = HELD_OUTPUT_MILLISECONDS,
   environment = {},
 }: {
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
   readonly limitMilliseconds?: number;
+  readonly heldOutputMilliseconds?: number;
   readonly environment?: Readonly<Record<string, string>>;
 },): Promise<PackageTestRun> {
   /**
@@ -314,22 +229,22 @@ export async function runStreamed({
       );
   }
   /**
-   Whether the limit passed.
+   What ends the program at its limit, cleared when the run is over.
    */
-  const stopped = { atLimit: false, };
-  /**
-   What stops the group when the limit passes, cleared when the run is over.
-   */
-  using _limit = disposableTimer({
-    milliseconds: limitMilliseconds,
-    onEnd: function stopGroup(): void {
-      if (child.pid === undefined) return;
-      stopped.atLimit = true;
-      // A negative process id names the whole group.
-      process.kill(
-        -child.pid,
-        'SIGKILL',
-      );
+  using limit = limitOfProgram({
+    child,
+    limitMilliseconds,
+    heldOutputMilliseconds,
+    onHeldOutput: function sayWhy(): void {
+      /**
+       Why the output ends here.
+       */
+      const why = `${file} has ended, but a process it started still holds its output after ${
+        String(heldOutputMilliseconds / MILLISECONDS_PER_SECOND,)
+      } s; that process is left running\n`;
+      pieces.push(why,);
+      process.stdout
+        .write(why,);
     },
   },);
   try {
@@ -347,7 +262,7 @@ export async function runStreamed({
     return {
       status: (typeof code) === 'number' ? code : 1,
       output: pieces.join('',),
-      ...(stopped.atLimit ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
+      ...(limit.passed() ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
     };
   }
   catch (error) {

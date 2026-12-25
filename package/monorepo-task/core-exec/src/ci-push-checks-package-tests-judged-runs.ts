@@ -1,6 +1,6 @@
 /**
- The runs of one package's tasks and their verdicts: its type check, its unit tests, its window test and its other test
- tasks, in that order.
+ The runs of one package's tasks and their verdicts: its type check and its unit tests, its window test and its other test
+ tasks.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -161,7 +161,8 @@ async function judgedTestTaskOf({
 
 /**
  Runs a package's type check, then its unit tests, then its window test, then its other test tasks, each whatever the
- ones before answered, so one push names everything red.
+ ones before answered, so one push names everything red. Where the unit test task is what builds the package, it comes
+ before the type check, which may read that build.
 
  @param folder - the package
 
@@ -170,6 +171,8 @@ async function judgedTestTaskOf({
  @param typeCheckPrints - whether a passing type check prints a line of the compiler
 
  @param runsTests - whether its unit test task runs
+
+ @param testsFirst - whether that task comes before the type check
 
  @param windowTestTask - its window test task, or an empty string
 
@@ -186,6 +189,7 @@ async function judgedTestTaskOf({
    typeCheckTask: '',
    typeCheckPrints: false,
    runsTests: true,
+   testsFirst: false,
    windowTestTask: '',
    testTasks: [],
    tools,
@@ -197,6 +201,7 @@ export async function judgedRunsOf({
   typeCheckTask,
   typeCheckPrints,
   runsTests,
+  testsFirst,
   windowTestTask,
   testTasks,
   tools,
@@ -205,6 +210,7 @@ export async function judgedRunsOf({
   readonly typeCheckTask: string;
   readonly typeCheckPrints: boolean;
   readonly runsTests: boolean;
+  readonly testsFirst: boolean;
   readonly windowTestTask: string;
   readonly testTasks: readonly string[];
   readonly tools: RunTools;
@@ -213,7 +219,11 @@ export async function judgedRunsOf({
    The runs so far.
    */
   const runs: JudgedRun[] = [];
-  if (typeCheckTask !== '') {
+  /**
+   Runs the type check, when there is one.
+   */
+  async function checkTypes(): Promise<void> {
+    if (typeCheckTask === '') return;
     /**
      What the type check left.
      */
@@ -227,6 +237,7 @@ export async function judgedRunsOf({
       task: typeCheckTask,
     },),);
   }
+  if (!testsFirst) await checkTypes();
   if (runsTests) {
     /**
      What the test task left.
@@ -241,6 +252,7 @@ export async function judgedRunsOf({
       task: packageUnitTestTaskOf({ folder, },),
     },),);
   }
+  if (testsFirst) await checkTypes();
   if (windowTestTask !== '') {
     /**
      What the window test left.

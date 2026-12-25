@@ -18,11 +18,11 @@
 import { glob, } from 'node:fs/promises';
 import { dirname, } from 'node:path';
 
+import { runContainerTasks, } from './ci-push-checks-container-tests-run.ts';
 import {
   containerSummaryLinesOf,
-  runContainerTasks,
   type ContainerTaskOutcome,
-} from './ci-push-checks-container-tests-run.ts';
+} from './ci-push-checks-container-tests-summary.ts';
 import { containerTestsShardTasksOf, } from './ci-push-checks-container-tests-shards.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {

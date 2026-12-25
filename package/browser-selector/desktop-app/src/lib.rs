@@ -40,6 +40,25 @@
 //! - `picker_on_its_own.rs`:
 //!   the picker in a process of its own,
 //!   without a server.
+//! - `mapped_pages_on_linux.rs`:
+//!   which pages of its memory a process has at hand
+//!   (part of the server's program and not of this library,
+//!   as the five that follow are).
+//! - `server_private_pages_on_linux.rs`:
+//!   locking the server's own private pages in memory.
+//! - `client_file_kept_in_memory_on_linux.rs`:
+//!   keeping the client's program file in memory.
+//! - `held_file_pages_on_linux.rs`:
+//!   asking helper programs to hold the files the server uses.
+//! - `server_pages_kept_in_memory_on_linux.rs`:
+//!   when both of these happen:
+//!   after a window closes.
+//! - `browser_list_kept_in_memory_on_linux.rs`:
+//!   the picker's rows,
+//!   read again only after a change.
+//! - `holding_file_pages_on_linux.rs`:
+//!   locking the files the server names
+//!   (the whole work of the helper program).
 //! - `picker_server_open_requests.rs`:
 //!   the server's windows (part of the server's program,
 //!   not of the library).

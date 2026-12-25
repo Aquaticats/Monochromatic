@@ -6,8 +6,10 @@
 
 import { validateName, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
+import { validateAwsName, } from '../aws/machine-name.ts';
 import { validateBeamName, } from '../beam/config.ts';
 import { validateGcloudName, } from '../gcloud/config.ts';
+import type { AwsChainOffers, } from '../aws/chain-offers.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import type {
@@ -31,7 +33,7 @@ import type { OwnerNotificationOutcome } from './notify-owner.ts';
 //region Types
 
 /**
- The three concrete backends the chain tries, in order.
+ The concrete backends the chain tries, in order.
  */
 export type ChainProviders = Readonly<Record<ProviderName, Backend>>;
 
@@ -65,6 +67,9 @@ export type AsksEachPlaceInTurnDeps = {
     readonly args: VirtualCreateRequest;
     readonly prices: GcloudPriceListRead;
   },) => Promise<readonly GcloudPricedOffer[]>;
+  readonly listAwsOffers?: (input: {
+    readonly args: VirtualCreateRequest;
+  },) => Promise<AwsChainOffers>;
   readonly listCloudRunOffers?: (input: {
     readonly args: VirtualCreateRequest;
     readonly prices: CloudRunPriceListRead;
@@ -94,6 +99,9 @@ export type VirtualContext = {
     readonly args: VirtualCreateRequest;
     readonly prices: GcloudPriceListRead;
   },) => Promise<readonly GcloudPricedOffer[]>;
+  readonly listAwsOffers?: (input: {
+    readonly args: VirtualCreateRequest;
+  },) => Promise<AwsChainOffers>;
   readonly listCloudRunOffers: (input: {
     readonly args: VirtualCreateRequest;
     readonly prices: CloudRunPriceListRead;
@@ -163,6 +171,7 @@ export type AttemptCleanup = {
  */
 export function validateNameAcrossChain(name: string,): void {
   validateName(name,);
+  validateAwsName(name,);
   validateBeamName(name,);
   validateGcloudName(name,);
 }
@@ -186,6 +195,8 @@ export function providerLabel(provider: ProviderName,): string {
     return 'Beam (beam)';
   if (provider === 'gcloud')
     return 'Google Cloud (gcloud)';
+  if (provider === 'aws')
+    return 'AWS (aws)';
   if (provider === 'podman')
     return 'this workstation (podman)';
   if (provider === 'beam-container')
