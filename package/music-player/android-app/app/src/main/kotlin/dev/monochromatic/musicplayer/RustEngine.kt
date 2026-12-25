@@ -942,7 +942,7 @@ class RustEngine(context: Context) : AudioEngine {
         }
         /** Address that follows the playing one, or null when none does. */
         val wanted: String? = if (uri == null || uri == engineUri || pendingLoad?.uri == uri) null else uri
-        if (nextAhead.want(wanted) && handle != 0L) {
+        if (nextAhead.want(wanted)) {
             NativeBridge.nativeEngineHoldNext(handle, 0L, -1)
         }
     }
@@ -954,7 +954,6 @@ class RustEngine(context: Context) : AudioEngine {
         if (!askLetGo) {
             return
         }
-        /** Whether a whole next track remains held in memory. */
         /** Whether a whole next track remains held in memory. */
         val wholeRemains: Boolean =
             if (handle == 0L) false else NativeBridge.nativeEngineLetGoOfNextIfUnfinished(handle)

@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:54-05:00.
+as of 2026-12-25T16:07-05:00.
 
 With a writer:
 
@@ -56,14 +56,6 @@ With a writer:
   and both old defects turn them red;
   a writer clears what Oxlint finds in the four packages
   and why it hung on `test-support`.
-- `test/multi-the-time-of-each-small-library-grows-with-its-work`:
-  growth tests for eight small libraries.
-  They found that the shared `kv-store` got slower the fuller it was
-  (twice the entries took nearly four times as long),
-  which is mended,
-  and that nested phrases of `i18n-compose` take the square of their depth,
-  which stays a known red.
-  Lands when its last run on GitHub is green.
 - speed tests,
   one writer for each group:
   six more packages in Rust,
@@ -79,14 +71,10 @@ With a writer:
   which ended most restarts;
   four are left (run 51841068519),
   and a writer measures what still changes.
-- `fix/forbidden-strings-cli-fuzz-the-reference-knows-one-path-under-two-spellings`:
-  in that same run libFuzzer reported its first crash,
+  That run also brought libFuzzer's first crash,
   in the check and not in the scanner:
-  the scanner refuses `foo` and `./foo` in one list as one path,
-  on purpose,
-  and the check's own reference did not know that.
-  Until both land,
-  `forbidden-strings/cli.fuzz:smoke` can end the night red.
+  its own reference did not know that `foo` and `./foo` are one path.
+  It does since 2026-12-25T16:05-05:00.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -323,18 +311,23 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **65 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **52 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
-  another package's test covers it (58),
-  or nothing in it takes time (34).
+  another package's test covers it (59),
+  or nothing in it takes time (39).
   Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **Nested phrases of `i18n-compose/core` take the square of their depth**,
+  because the joined text is copied whole at each level to read its last character.
+  Its test of 2026-12-25 measures a depth no page reaches
+  and holds the known behavior,
+  so it says when that changes.
 - **Three commands load modules at each start that they do not use**
   (15 to 23 times an empty Node program,
   by their tests of 2026-12-25).
