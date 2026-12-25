@@ -2232,7 +2232,8 @@ unapproved and non-final,
 written by Claude on 2026-12-24,
 no review by another vendor has read it.
 
-`package-tests` builds and runs the `test.unit` target of every TypeScript package a push can have changed,
+`package-tests` builds,
+type checks and runs the `test.unit` target of every TypeScript package a push can have changed,
 in its own job,
 `package-tests`,
 which needs only `quick`.
@@ -2245,30 +2246,46 @@ Each matrix leg is one shard;
 No list names the packages.
 The plan reads every package's `BUILD` file from the commit,
 and a package is testable when it declares a `test.unit` target that does not run `cargo`.
+It is type checked when a target of its own runs the TypeScript compiler and no `cargo`:
+`lint.types`,
+or `lint.types.tooling` where `lint.types` also compiles Rust
+(`package/terminal/app`,
+`package/linter/monochromatic-lint` and `package/search-shadow/cli`).
+A `lint.types` that runs only `cargo` is not run here.
 Two things are left out:
 a task another check already runs,
-which is one the catalogue names or one of the Android app's host checks,
+which is one the catalogue names,
+one of the Android app's host checks,
+or one of the type checks a fuzz check's step runs among its `TASKS`,
 compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
-`src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists.
+`src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
+and when a type check left to a step of the workflow is no longer run by one.
 
 #### What a push selects
 
 - The packages whose files changed,
   and every package that depends on one of them,
-  through the manifests or through a task its test target runs first.
-- Every package whose test declares that it reads a changed file:
+  directly or through others,
+  through the manifests,
+  through a task one of its two targets runs first,
+  or through a relative path its `tsconfig.json` names in another package.
+  The last is how a package with relative imports of another package's source is reached:
+  the compiler refuses such a file unless an `include` or `files` entry names it.
+- Every package whose test or type check declares that it reads a changed file:
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
-  and the `sources` and `workspace_invalidation_sources` of the test target and of every target it runs after,
+  and the `sources` and `workspace_invalidation_sources` of the two targets and of every target they run after,
   beyond what the root `BUILD`'s `sandbox_root_inputs` and `sandbox_tools` give every test.
   This is the reading `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the other checks to;
   `src/ci-push-checks-package-tests.unit.test.ts` holds this check to it.
 - Every package the record names red.
-  A red package that no longer declares a test target stays red;
+  A red package that no longer declares a test or a type check target stays red;
   one that left the tree,
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
   the plan's shared inputs,
+  the compiler options of `package/config/typescript/`,
+  which some packages take without declaring the dependency,
   the root files `sandbox_root_inputs` names,
   a change of `node`,
   `pnpm` or `pants` in `chromapm.lock.json`,
@@ -2297,7 +2314,12 @@ A test that reads a file no entry names is started for that file only by the dai
 
 #### What counts as a pass
 
-A package passes when its test task ends with status 0 and Pants ran a target.
+A package passes when each of its two tasks that the check runs ends with status 0 and Pants ran a target,
+and its type check printed a `TSFILE:` line,
+which the compiler writes for the build information it emits
+(`listEmittedFiles` in `package/config/typescript/tsconfig.options.json`).
+The tests run whatever the type check answered,
+so one push names both.
 The check reads no `[PASS]` line:
 a test file whose top `describe` has the empty name prints nothing when it passes,
 by the harness's design
@@ -2307,6 +2329,25 @@ The discovery program names each file it ran
 and fails a package with no unit test file,
 except a package `unit_test_exempt_packages.json` names,
 which passes having run nothing and says so in a warning line.
+
+#### What the Oxlint check reports as well
+
+The shared Oxlint configuration sets `typeCheck: true`,
+so the Oxlint package check already reports compiler errors in the files it lints.
+Errors planted in `package/numeric-format/core` on 2026-12-24 were reported by both checks
+(an assignment of the wrong type,
+a missing module,
+a missing return,
+an unused parameter,
+a changed signature in an imported package,
+a file left out of `include`,
+and an unknown `types` entry).
+Only the type check reported an error in a file under a folder Oxlint ignores (`src/logs/`).
+What the type check adds is therefore:
+packages with a `lint.types` target and no `lint.oxlint` one,
+files Oxlint ignores,
+diagnostics a dependency's source gets under its consumer's compiler options,
+and the package's own declared check run as it declares it.
 
 #### The record
 
@@ -2355,6 +2396,7 @@ read the same way as for the Oxlint check.
 The package is then built by its own `build` target when it declares one,
 as its `buildAndTest` target does,
 because a test that runs the built program imports nothing a scan of imports can see.
+A package that is only type checked here is built only as far as its own imports need.
 `ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
 each with its reason.
 
@@ -3306,8 +3348,10 @@ and the id in the step's name is what tells their records apart:
   a `v3` record has no `part` token and its check ran as one job.
   `v5` is the bump the plan's shared inputs took:
   a `v4` record could be written by a push that changed only a workflow and was never linted.
-- `ci-push-checks-package-tests-v1`:
+- `ci-push-checks-package-tests-v2`:
   `package-tests`.
+  `v2` is the bump the type check took:
+  a `v1` record was written by a check that ran unit tests alone.
 - `ci-push-checks-closure-rust-v2`:
   `closure-rust`,
   the Rust packages the plan selected,
