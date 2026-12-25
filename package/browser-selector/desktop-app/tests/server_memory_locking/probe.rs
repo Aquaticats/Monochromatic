@@ -327,6 +327,29 @@ const MAPPED_RANGE_FILES: usize = 3;
 const KEEPER_PASSES: usize = 8;
 
 /// What:
+///     The lock limit the keeper-log scenario gives itself before its first pass.
+/// Why:
+///     It is smaller than the probe's private pages,
+///     so the first pass fills it and later passes hold nothing new.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KEEPER_LOG_LOCK_LIMIT_BYTES = 65536;
+/// ```
+const KEEPER_LOG_LOCK_LIMIT_BYTES: u64 = 64 * 1024;
+
+/// What:
+///     The kernel's capability version 3 header value.
+/// Why:
+///     `capset` needs the header and two 32-bit data words for 64 capabilities.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LINUX_CAPABILITY_VERSION_3 = 0x20080522;
+/// ```
+const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
+
+/// What:
 ///     The fixed stack buffer one keeper pass's log lines are read into.
 /// Why:
 ///     A growing heap allocation after a pass would add private pages the next pass locks,
@@ -789,6 +812,128 @@ fn touch_lowest_stack_page() -> Result<(), String> {
         return Ok(());
     }
     return Err(String::from("the maps file has no [stack] mapping"));
+}
+
+/// What:
+///     One half of the 64-bit capability set `capset` reads.
+///     `effective` enables capabilities,
+///     `permitted` allows raising them into effective,
+///     and `inheritable` passes them to a new program.
+/// Why:
+///     Clearing all three drops `CAP_IPC_LOCK` so the kernel enforces the lock limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CapabilityData = { effective: number; permitted: number; inheritable: number };
+/// ```
+#[repr(C)]
+struct CapabilityData {
+    /// The capabilities active now.
+    effective: u32,
+    /// The capabilities this process may make effective.
+    permitted: u32,
+    /// The capabilities a started program inherits.
+    inheritable: u32,
+}
+
+/// What:
+///     The header `capset` reads before its capability data words.
+///     `version` names the data layout and `pid` names the process,
+///     zero for this one.
+/// Why:
+///     The kernel reads this record before the two data words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CapabilityHeader = { version: number; pid: number };
+/// ```
+#[repr(C)]
+struct CapabilityHeader {
+    /// The kernel's capability layout version.
+    version: u32,
+    /// The target process,
+    /// zero for this one.
+    pid: i32,
+}
+
+/// What:
+///     Drops every capability of this process and sets the soft `RLIMIT_MEMLOCK` to `KEEPER_LOG_LOCK_LIMIT_BYTES`.
+/// Why:
+///     Without `CAP_IPC_LOCK` the small limit holds,
+///     and the first keeper pass fills it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function enforceASmallLockLimit(): void;
+/// ```
+fn enforce_a_small_lock_limit() -> Result<(), String> {
+    // What:     `CapabilityHeader { version: LINUX_CAPABILITY_VERSION_3, pid: 0 }` names the layout and this process.
+    // Why:      `capset` reads the header before the data words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const header = { version: LINUX_CAPABILITY_VERSION_3, pid: 0 };
+    // ```
+    let header = CapabilityHeader {
+        version: LINUX_CAPABILITY_VERSION_3,
+        pid: 0,
+    };
+    // What:     `[CapabilityData { ... }, CapabilityData { ... }]` is two all-zero data words for 64 capabilities.
+    // Why:      All-zero words drop `CAP_IPC_LOCK` and every other capability.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const data = [{ effective: 0, permitted: 0, inheritable: 0 }, { effective: 0, permitted: 0, inheritable: 0 }];
+    // ```
+    let data = [
+        CapabilityData {
+            effective: 0,
+            permitted: 0,
+            inheritable: 0,
+        },
+        CapabilityData {
+            effective: 0,
+            permitted: 0,
+            inheritable: 0,
+        },
+    ];
+    // What:     `unsafe { libc::syscall(libc::SYS_capset, &header, data.as_ptr()) }` asks the kernel to set the capability sets.
+    // Why:      A nonzero answer is the kernel's refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = syscall(SYS_capset, header, data);
+    // ```
+    let answered = unsafe { libc::syscall(libc::SYS_capset, &header, data.as_ptr()) };
+    if answered != 0 {
+        let error = io::Error::last_os_error();
+        return Err(format!("the probe could not drop its capabilities: {error}"));
+    }
+    // What:     `let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };` is the record `getrlimit` fills.
+    // Why:      The hard limit bounds the soft limit this scenario sets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limit = { soft: 0, hard: 0 }; getrlimit(RLIMIT_MEMLOCK, limit);
+    // ```
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    let read = unsafe { libc::getrlimit(libc::RLIMIT_MEMLOCK, &mut limit) };
+    if read != 0 {
+        let error = io::Error::last_os_error();
+        return Err(format!("the probe could not read its lock limit: {error}"));
+    }
+    // `let hard_bytes = if limit.rlim_max == libc::RLIM_INFINITY { u64::MAX } else { limit.rlim_max as u64 };` views the hard limit.
+    let hard_bytes = if limit.rlim_max == libc::RLIM_INFINITY {
+        u64::MAX
+    } else {
+        limit.rlim_max as u64
+    };
+    // `std::cmp::min(KEEPER_LOG_LOCK_LIMIT_BYTES, hard_bytes)` is the soft limit, never above the hard limit.
+    let soft_bytes = std::cmp::min(KEEPER_LOG_LOCK_LIMIT_BYTES, hard_bytes);
+    return set_soft_lock_limit(soft_bytes, limit.rlim_max);
 }
 
 /// What:
@@ -1331,6 +1476,15 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
     // `std::fs::write(folder.join("stand-in-helper-mode"), "accept-all")` makes the stand-in accept every range.
     std::fs::write(folder.join("stand-in-helper-mode"), "accept-all")
         .map_err(|error| return format!("the stand-in helper's mode file could not be written: {error}"))?;
+    // What:     `enforce_a_small_lock_limit()?` drops every capability and lowers the soft `RLIMIT_MEMLOCK`.
+    // Why:      The first pass must fill the limit so later passes hold no new private pages, and root's
+    //           `CAP_IPC_LOCK` would bypass the limit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // enforceASmallLockLimit();
+    // ```
+    enforce_a_small_lock_limit()?;
     // What:     `folder.join("keeper-log.txt")` is the file standard error is pointed at.
     // Why:      The parent test counts summary lines from the counts this scenario prints.
     //
@@ -1442,7 +1596,6 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
             .lines()
             .filter(|line| return line.contains(KEEPING_THE_PAGES))
             .count();
-        println!("pass={_pass} count={summary_count} added={added_text:?}");
         counts.push(summary_count);
     }
     // `drop(keeper)` drops the keeper and kills its stand-in helpers.
