@@ -427,15 +427,30 @@ class DeckButtonPlaceWiringTest {
         )
     }
 
-    @Test
-    fun aDeckTallerThanTheWindowKeepsBelowTheStatusBar() {
-        /** A window lower than the deck of two panes is high. */
-        val low = 200
-        heightDp = low
-        show()
-        insets(bottomBarPx = 0, keyboardPx = 0, statusBarPx = BAR_PX)
+    /** Opens the deck in a window lower than the deck is high and checks what it leaves in view. */
+    private fun assertTheHeaderStaysInViewAtTheLowestWindow() {
+        val natural: Float = bounds(TRANSPORT_DECK_TAG).height
+        val low = 240
+        resize(low)
         openDeck()
-        assertEquals((low - BAR_PX).toFloat(), bounds(TRANSPORT_DECK_TAG).height, 0f)
+        val deck: Rect = bounds(TRANSPORT_DECK_TAG)
+        assertTrue("the window is lower than the deck", low - state.headerPx < natural)
+        assertTrue("there is a header", state.headerPx > 0)
+        assertEquals("the deck starts under the header", bounds(SCREEN_TAG).top + state.headerPx, deck.top, 0f)
+        assertEquals("and ends at the window's bottom", bounds(SCREEN_TAG).bottom, deck.bottom, 0f)
+    }
+
+    @Test
+    @Config(qualifiers = ONE_COLUMN)
+    fun inOneColumnTheOpenedDeckNeverCoversTheTopRow() {
+        show()
+        assertTheHeaderStaysInViewAtTheLowestWindow()
+    }
+
+    @Test
+    fun inTwoPanesTheOpenedDeckNeverCoversTheHeader() {
+        show()
+        assertTheHeaderStaysInViewAtTheLowestWindow()
     }
 
     private fun pixelAt(x: Float, y: Float): Int = rule.onRoot().captureToImage().toPixelMap()[x.toInt(), y.toInt()]

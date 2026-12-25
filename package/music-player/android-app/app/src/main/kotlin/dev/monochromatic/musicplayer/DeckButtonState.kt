@@ -76,8 +76,11 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
     /** Whether the heights were measured once, before which nothing may move. */
     var decided: Boolean by mutableStateOf(false)
 
-    /** Measured height of the header over the list, in pixels; written by its measure, read later in that pass. */
-    var headerPx: Int = 0
+    /**
+     * Measured height of the header over the list, in pixels; written by its measure, read later in that pass, and
+     * by the next pass for the deck's greatest height, which a change therefore measures again.
+     */
+    var headerPx: Int by mutableIntStateOf(0)
 
     /** Height of the stage, set before its page is measured; a plain value read in the same pass. */
     var stagePx: Int = 0

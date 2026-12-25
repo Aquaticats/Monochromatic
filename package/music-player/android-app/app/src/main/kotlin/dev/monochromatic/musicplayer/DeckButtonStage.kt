@@ -344,12 +344,15 @@ internal fun deckStage(
         // A row of two equal panes rounds the second one and gives the first what is left; the deck takes the first.
         /** Width of the deck. */
         val deckWidth: Int = width - (width * (1f - dockShare)).roundToInt()
-        /** The measured deck, which keeps below the status bar and scrolls where the window holds no more of it. */
+        // The header is measured after the deck, with the page; a changed height is read here by measuring again.
+        /** Height the deck never covers: the top row or header over the list, and the status bar in any case. */
+        val covered: Int = maxOf(state.headerPx, statusBar.getTop(this))
+        /** The measured deck, as high as what is below the header at most, where it scrolls. */
         val deckPlaced = subcompose(StageSlot.DECK, deck).first().measure(
             Constraints(
                 minWidth = deckWidth,
                 maxWidth = deckWidth,
-                maxHeight = (height - statusBar.getTop(this)).coerceAtLeast(0),
+                maxHeight = (height - covered).coerceAtLeast(0),
             ),
         )
         state.dockedPx = deckPlaced.height
