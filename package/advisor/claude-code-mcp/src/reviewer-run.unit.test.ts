@@ -194,7 +194,7 @@ export type ReviewerStandInFixture = {
  and appends one JSON line per invocation.
  */
 const STAND_IN_SOURCE = `#!/usr/bin/env node
-const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } = require('node:fs');
 const { spawn } = require('node:child_process');
 const { join } = require('node:path');
 
@@ -227,7 +227,9 @@ if (behavior.kind === 'hang') {
     const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
       stdio: 'ignore',
     });
-    writeFileSync(join(directory, 'child-pids.txt'), String(child.pid));
+    // Renamed into place, so a case that sees the file reads the whole number.
+    writeFileSync(join(directory, 'child-pids.part'), String(child.pid));
+    renameSync(join(directory, 'child-pids.part'), join(directory, 'child-pids.txt'));
   }
   setInterval(() => {}, 1000);
 } else if (behavior.kind === 'raw') {
@@ -393,8 +395,13 @@ export function readInvocations(directory: string,): readonly StandInInvocation[
     path,
     'utf8',
   );
+  // Only whole lines: what follows the last newline is empty, or a record still being written.
   return text
     .split('\n',)
+    .slice(
+    0,
+    -1,
+    )
     .filter(function nonEmpty(line,): boolean {
       return line.trim() !== '';
     },)
