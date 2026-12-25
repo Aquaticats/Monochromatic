@@ -19,7 +19,10 @@ import {
   maximumShaLength,
   publishReleaseCommitInput,
   registryFileName,
+  publishJobNames,
+  releaseBranchOutput,
   releaseCommitOutput,
+  requiredJobName,
   releaseHosts,
   releaseWorkflow,
   releaseWorkflowInputs,
@@ -409,8 +412,10 @@ function groupExpressionParts({ expression }: { readonly expression: string }): 
     && (argumentAt !== (-1));
   if (!selects)
     throw unreadable;
+  // The run that does not switch waits in one literal group, or in a group of its own crate as the switched one does.
+  const isFormatted = literal.startsWith(formatOpen) && literal.endsWith(formatClose) && (literal.indexOf(argument) !== (-1));
   const isQuoted = literal.startsWith(quote) && literal.endsWith(quote);
-  if (!isQuoted)
+  if ((!isQuoted) && (!isFormatted))
     throw unreadable;
   const prefix = selected.slice(formatOpen.length, argumentAt);
   const argumentName = selected.slice(argumentAt + argument.length, selected.length - formatClose.length);
@@ -422,7 +427,9 @@ function groupExpressionParts({ expression }: { readonly expression: string }): 
     switchInput: switchName.slice(input.length),
     prefix,
     argumentInput: argumentName.slice(input.length),
-    literal: literal.slice(quote.length, literal.length - quote.length),
+    literal: isQuoted
+      ? literal.slice(quote.length, literal.length - quote.length)
+      : literal.slice(formatOpen.length, literal.indexOf(argument)),
   };
 }
 
@@ -447,7 +454,7 @@ function evaluatedGroup({
     throw new Error(`the values given for this dispatch hold no boolean input named ${switchInput}: ${expression}`);
   if ((typeof chosen) !== 'string')
     throw new Error(`the values given for this dispatch hold no text input named ${argumentInput}: ${expression}`);
-  return switched ? `${prefix.slice(0, prefix.length - groupExpressionDelimiters.placeholder.length)}${chosen}` : literal;
+  return (switched ? prefix : literal).replace(groupExpressionDelimiters.placeholder, chosen);
 }
 
 /**
@@ -779,7 +786,7 @@ await describe({
           },
         }),
         it({
-          name: 'runs dry runs of different crates together while every real release waits in the one crate-release group, with the full queue and no cancellation',
+          name: 'lets releases of different crates run together, real and rehearsed, with the full queue and no cancellation',
           fn: async () => {
             const releaseBlock = concurrencyBlock({ lines: releaseLines });
             expect(releaseBlock.length).toBe(3);
@@ -803,16 +810,16 @@ await describe({
               return groupForCrate({ expression: publishExpression, crate, dryRun: true });
             });
 
-            // Two real releases of different crates would bump and push over each other's main, so every one waits in
-            // the same group.
-            for (const group of realGroups)
-              expect(group).toBe('crate-release');
-
-            // A dry run pushes nothing, so every crate rehearses in a group of its own, named apart from the groups a
-            // cargo-publish run waits in.
+            // Each release has a branch of its own, so no release of one crate waits for another's; two of one crate
+            // would move the same branch, so they share a group. The names stay apart from cargo-publish's groups.
+            expect(new Set(realGroups).size).toBe(crates.length);
             expect(new Set(rehearsalGroups).size).toBe(crates.length);
-            for (const group of [...realGroups, ...publishGroups, ...publishRehearsals])
+            for (const group of realGroups)
               expect(rehearsalGroups).not.toContain(group);
+            for (const group of [...publishGroups, ...publishRehearsals]) {
+              expect(realGroups).not.toContain(group);
+              expect(rehearsalGroups).not.toContain(group);
+            }
           },
         }),
         it({
@@ -887,81 +894,96 @@ await describe({
           },
         }),
         it({
-          name: 'pushes the bump through the API push command, not with git push, and only when the run is not a dry run',
+          name: 'runs the release checks of the dispatched ref before it checks out the commit, so no old commit skips one',
           fn: async () => {
-            const pushAt = releaseLines.indexOf('    - name: Push the bump to main as a signed commit');
-            expect(pushAt).toBeGreaterThan(-1);
-            expect(releaseLines[pushAt + 1]).toBe('      id: push');
-            expect(releaseLines[pushAt + 2]).toBe(`      if: \${{ !inputs.${releaseWorkflowInputs.dryRun} }}`);
-            expect(releaseLines.slice(
-              pushAt,
-              pushAt + 9
-            )).toContain(`        CRATE: \${{ inputs.${releaseWorkflowInputs.crate} }}`);
+            const steps = jobBlocks(releaseLines)
+              .filter(function isRelease(job) {
+                return job.id === 'release';
+              })
+              .flatMap(function stepsOf(job) {
+                return stepBlocks(job.lines);
+              });
+            const checkedAt = steps.findIndex(function prepares(step) {
+              return step.some(function runsPrepare(line) {
+                return line.includes('bin/prepare-release.ts');
+              });
+            });
+            const namedAt = steps.findIndex(function checksOutTheCommit(step) {
+              return step.some(function hasRef(line) {
+                return line.trim()
+                  .startsWith('ref:');
+              });
+            });
+            const releasedAt = steps.findIndex(function releases(step) {
+              return step.some(function runsRelease(line) {
+                return line.includes('bin/release.ts');
+              });
+            });
+            expect(checkedAt).toBeGreaterThan(-1);
+            expect(namedAt).toBeGreaterThan(checkedAt);
+            expect(releasedAt).toBeGreaterThan(namedAt);
+          },
+        }),
+        it({
+          name: 'writes to the default branch by no push of its own: the bump goes to the release branch the check made',
+          fn: async () => {
             expect(releaseLines.join('\n')).toContain(
-              'run: node package/crate-release/cli/bin/push-release.ts --crate "$CRATE" --repo "$GITHUB_REPOSITORY" --branch main --scratch-dir "$RUNNER_TEMP" --commit-output "$GITHUB_OUTPUT"',
+              'run: node package/crate-release/cli/bin/push-release.ts --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" --scratch-dir "$RUNNER_TEMP" --commit-output "$GITHUB_OUTPUT"',
             );
+            expect(releaseLines).toContain(`        BRANCH: \${{ steps.prepare.outputs.${releaseBranchOutput} }}`);
             for (const script of runScripts(releaseLines))
               for (const line of script)
                 expect(line).not.toContain('git push');
           },
         }),
         it({
-          name: 'hands the release commit the push created from the release job to the publish job through its output',
+          name: 'hands the release branch and the bump commit from the release job to the publish job through its outputs',
           fn: async () => {
             const releaseAt = releaseLines.indexOf('  release:');
             const publishAt = releaseLines.indexOf('  publish:');
             expect(releaseAt).toBeGreaterThan(-1);
             expect(publishAt).toBeGreaterThan(releaseAt);
-            expect(releaseLines.slice(
-              releaseAt,
-              publishAt
-            )).toContain(`      ${releaseCommitOutput}: \${{ steps.push.outputs.${releaseCommitOutput} }}`);
-            expect(releaseLines.slice(
-              publishAt
-            )).toContain(`        RELEASE_COMMIT: \${{ needs.release.outputs.${releaseCommitOutput} }}`);
+            for (const output of [releaseBranchOutput, releaseCommitOutput]) {
+              expect(releaseLines.slice(releaseAt, publishAt).join('\n')).toContain(`      ${output}: \${{ steps.`);
+              expect(releaseLines.slice(publishAt).join('\n')).toContain(`\${{ needs.release.outputs.${output} }}`);
+            }
           },
         }),
         it({
-          name: 'starts the publish workflow on main for the chosen crate with its dry-run input off and the release commit, after the release job',
+          name: 'merges the bump only after every other job of the publish workflow has ended',
           fn: async () => {
-            const publishAt = releaseLines.indexOf('  publish:');
-            expect(publishAt).toBeGreaterThan(-1);
-            expect(releaseLines.slice(
-              publishAt + 1,
-              publishAt + 3
-            )).toEqual(['    needs: release', `    if: \${{ !inputs.${releaseWorkflowInputs.dryRun} }}`]);
-            expect(releaseLines.map(function trimmed(line) {
-              return line.trim();
-            })).toContain(
-              `run: gh workflow run ${defaultWorkflow} --repo "$GITHUB_REPOSITORY" --ref main --raw-field "${releaseWorkflowInputs.crate}=$CRATE" --raw-field ${releaseWorkflowInputs.dryRun}=false --raw-field "${publishReleaseCommitInput}=\${RELEASE_COMMIT:?the release job named no commit}"`,
-            );
+            const jobs = jobBlocks(publishLines);
+            const merge = jobs.find(function isMerge(job) {
+              return job.id === 'merge-release';
+            });
+            const needs = (merge?.lines.find(function isNeeds(line) {
+              return line.trim()
+                .startsWith('needs:');
+            }) ?? '').trim()
+              .slice('needs: ['.length, -1)
+              .split(', ');
+            expect(needs.toSorted()).toEqual(jobs
+              .map(function idOf(job) {
+                return job.id;
+              })
+              .filter(function isOther(id) {
+                return id !== 'merge-release';
+              })
+              .toSorted());
           },
         }),
         it({
-          name: 'guards the publish workflow against a changed path since the release commit, before it detects or builds anything',
+          name: 'names jobs of the publish workflow as the publish jobs and the required job the merge asks for',
           fn: async () => {
-            expect(publishLines).toContain(`      ${publishReleaseCommitInput}:`);
-            const guardStepAt = publishLines.indexOf('    - name: Detect every crate\'s version bump and label');
-            expect(guardStepAt).toBeGreaterThan(-1);
-            const supported = publishLines.slice(
-              0,
-              guardStepAt
-            );
-            expect(supported).toContain(`      if: \${{ inputs.${publishReleaseCommitInput} != '' }}`);
-            expect(supported).toContain('      uses: ./.github/actions/rust-toolchain-setup');
-            expect(publishLines.slice(
-              guardStepAt,
-              guardStepAt + 12
-            )).toContain(`        RELEASE_COMMIT: \${{ inputs.${publishReleaseCommitInput} }}`);
-            // The comparison asks GitHub through `gh`, which answers nothing in a workflow step without a token.
-            expect(publishLines.slice(
-              guardStepAt,
-              guardStepAt + 12
-            )).toContain(`        GH_TOKEN: \${{ github.token }}`);
-            expect(publishLines.slice(
-              guardStepAt,
-              guardStepAt + 12
-            )).toContain('      run: node package/crate-release/cli/bin/detect-publish-state.ts');
+            const ids = jobBlocks(publishLines).map(function idOf(job) {
+              return job.id;
+            });
+            for (const id of [...publishJobNames, requiredJobName])
+              expect(ids).toContain(id);
+            expect(ids.filter(function publishes(id) {
+              return id.startsWith('publish-');
+            })
+              .toSorted()).toEqual(publishJobNames.toSorted());
           },
         }),
         it({
@@ -1026,25 +1048,19 @@ await describe({
           },
         }),
         it({
-          name: 'reads the release commit input only in the detect job guard, never as a tag target or build ref',
+          name: 'reads the release commit input only in the detect guard and the merge, never as a tag target or build ref',
           fn: async () => {
-            const detect = jobBlocks(publishLines)
-              .find(function isDetect(job) {
-                return job.id === 'detect';
+            const reading = jobBlocks(publishLines)
+              .filter(function readsReleaseCommit(job) {
+                return job.lines.some(function reads(line) {
+                  return (!line.trim()
+                    .startsWith('#')) && line.includes(`inputs.${publishReleaseCommitInput}`);
+                });
+              })
+              .map(function idOf(job) {
+                return job.id;
               });
-            expect(detect).toBeDefined();
-            const detectLines = new Set(detect?.lines);
-            const reference = `inputs.${publishReleaseCommitInput}`;
-            const inside = [...detectLines]
-              .filter(function readsReleaseCommit(line) {
-                return line.includes(reference);
-              });
-            expect(inside.length).toBeGreaterThan(0);
-            const outside = publishLines.filter(function readsReleaseCommit(line) {
-              return (!line.trim()
-                .startsWith('#')) && line.includes(reference) && (!detectLines.has(line));
-            });
-            expect(outside).toEqual([]);
+            expect(reading.toSorted()).toEqual(['detect', 'merge-release']);
           },
         }),
         it({
