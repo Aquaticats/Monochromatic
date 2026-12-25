@@ -56,8 +56,8 @@ export const TIMER_ENABLE_COMMAND: string = `systemctl --user enable --now ${TIM
  ("Measured run" and "Checking every package after the update") and issue 7117.
  `CPU_QUOTA` is rendered at install time by `cpuQuota` from the installing machine's threads less
  `CPU_QUOTA_SPARE_THREADS` (`src/daily-update-cpu-quota.ts`).
- The start timeout covers the update (about 21 minutes in the rehearsal), the baseline pass and the second pass, each
- bounded at 90 minutes by `CHECK_PASS_DEADLINE_MS`: 3.4 hours at most, so four hours.
+ The start timeout was sized while the run also checked packages here, at four hours; the run builds and tests no package
+ now, and the bound stays as the stop for a hung run.
  */
 export const SERVICE_LIMITS: Readonly<Record<string, string>> = {
   MEMORY_MAX: '8G',

@@ -5,7 +5,8 @@
  every download and every cached library against.
 
  Run it after changing a library or a plugin version, or Gradle itself. With `--moved` it writes only the builds whose
- declarations are not those their file was written from, which is what the daily update runs.
+ declarations are not those their file was written from, which is what the daily update runs on a rented machine. With
+ `--list-moved` it names those builds and writes nothing: a line each, the build's name, a tab and its folder.
 
  Takes `JAVA_HOME`, `ANDROID_HOME` and `RUSTUP_TOOLCHAIN` from the environment, and otherwise from
  `.cache/chromapm.env.json`, where `chromapm install` declares the locked ones. Fetches what Gradle has not got yet, so it
@@ -23,7 +24,10 @@ import {
   join,
 } from 'node:path';
 
-import { declarationsMoved, } from './declarations-moved.ts';
+import {
+  declarationsMoved,
+  movedBuildsOf,
+} from './declarations-moved.ts';
 import {
   CHECKSUMMED_BUILDS,
   type ChecksummedBuild,
@@ -144,6 +148,16 @@ async function buildEnvironment(): Promise<Readonly<Record<string, string>>> {
  ```
  */
 async function writeAll(args: readonly string[],): Promise<void> {
+  if (args.includes('--list-moved',)) {
+    for (const build of await movedBuildsOf({
+      repository: REPOSITORY,
+      builds: CHECKSUMMED_BUILDS,
+    },)) {
+      process.stdout
+        .write(`${build.name}\t${build.folder}\n`,);
+    }
+    return;
+  }
   /**
    The words that are neither the switch nor a build's name.
    */

@@ -45,6 +45,23 @@ const RESOLVE_MINUTES = 15;
 const INSTALL_MINUTES = 45;
 
 /**
+ Minutes the writing of the Gradle checksum files on a rented machine may take: up to thirty of waiting for room, then the
+ run, measured at 494 seconds on 2026-12-25 with nothing prepared.
+ */
+const RENTED_CHECKSUM_WRITE_MINUTES = 60;
+
+/**
+ Longest the writing of the Gradle checksum files may run, in milliseconds.
+ */
+export const RENTED_CHECKSUM_WRITE_TIMEOUT_MS: number = RENTED_CHECKSUM_WRITE_MINUTES * MILLISECONDS_PER_MINUTE;
+
+/**
+ Repository-relative path of the step that writes the Gradle checksum files on a rented machine.
+ */
+export const GRADLE_CHECKSUMS_STEP_PROGRAM =
+  'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts';
+
+/**
  Longest a lock re-resolution may run, in milliseconds.
  */
 export const RESOLVE_TIMEOUT_MS: number = RESOLVE_MINUTES * MILLISECONDS_PER_MINUTE;
