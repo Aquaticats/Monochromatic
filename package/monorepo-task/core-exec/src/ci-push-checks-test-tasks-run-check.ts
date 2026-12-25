@@ -60,31 +60,21 @@ const CARGO_MANIFEST_NAME = 'Cargo.toml';
 /**
  One thing wrong between the test tasks, the jobs and the list.
  */
-export type TestTaskFinding =
-  | {
-    /**
-     No job runs the task and no entry names it.
-     */
-    readonly problem: 'no-job-runs-it';
-    /**
-     The task's Pants address.
-     */
-    readonly task: string;
-  }
-  | {
-    /**
-     An entry names a task a job runs, or a member or program entry that names no test task any more.
-     */
-    readonly problem: 'listed-and-run' | 'listed-and-gone';
-    /**
-     The task's Pants address, or the member as written.
-     */
-    readonly task: string;
-    /**
-     The entry's reason, or where its program stands.
-     */
-    readonly entry: string;
-  };
+export type TestTaskFinding = {
+  /**
+   That no job runs the task and no entry names it, that an entry names a task a job runs, or that a member or program
+   entry names no test task any more.
+   */
+  readonly problem: 'no-job-runs-it' | 'listed-and-run' | 'listed-and-gone';
+  /**
+   The task's Pants address, or the member as written.
+   */
+  readonly task: string;
+  /**
+   The entry's reason, or where its program stands; empty for a task no entry names.
+   */
+  readonly entry: string;
+};
 
 /**
  What the check found.
@@ -167,7 +157,10 @@ async function textsByPath({
   readonly tree: CheckoutTree;
   readonly paths: readonly string[];
 },): Promise<ReadonlyMap<string, string>> {
-  return new Map(await Promise.all(paths.map(async function readFile(path: string,): Promise<readonly [
+  /**
+   Each path with its text.
+   */
+  const texts = await Promise.all(paths.map(async function readFile(path: string,): Promise<readonly [
     string,
     string,
   ]> {
@@ -175,7 +168,8 @@ async function textsByPath({
       path,
       await tree.textOf(path,),
     ];
-  },),),);
+  },),);
+  return new Map(texts,);
 }
 
 //endregion Reading a tree
@@ -367,6 +361,7 @@ export async function checkTestTasks({
           return {
             problem: 'no-job-runs-it',
             task: address,
+            entry: '',
           };
         },),
       ...ofGroups,

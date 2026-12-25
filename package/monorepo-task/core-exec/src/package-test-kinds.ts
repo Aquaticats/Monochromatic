@@ -100,7 +100,9 @@ async function reportEverything({ root, }: { readonly root: string; },): Promise
         ?? '',
       cwd: root,
     },));
-  return kinds || tasks || unreadable;
+  return kinds
+    || tasks
+    || unreadable;
 }
 
 if (import.meta.main && (await reportEverything({ root: resolve(process.argv[2] ?? '.',), },))) process.exitCode = 1;

@@ -163,7 +163,10 @@ function isEmptyBody(target: BuildTarget,): boolean {
    The words the runnable is given.
    */
   const [flag, script, ...rest] = target.args;
-  return (target.runnable === '//:node') && (flag === '-e') && (script === '') && (rest.length === 0);
+  return (target.runnable === '//:node')
+    && (flag === '-e')
+    && (script === '')
+    && (rest.length === 0);
 }
 
 /**
@@ -240,11 +243,15 @@ export function bodiesOf({
 export function testTaskNamesOf({ targets, }: { readonly targets: ReadonlyMap<string, BuildTarget>; },): readonly string[] {
   return [...targets.keys(),]
     .filter(function isTestTask(name: string,): boolean {
-      return isTestTaskName(name,) && (bodiesOf({
+      if (!isTestTaskName(name,)) return false;
+      /**
+       What does its own work.
+       */
+      const bodies = bodiesOf({
         targets,
         name,
-      },)
-        .length > 0);
+      },);
+      return bodies.length > 0;
     },)
     .toSorted(function byName(
       left: string,

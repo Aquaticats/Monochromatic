@@ -18,7 +18,7 @@ import {
   runsRust,
   testTaskNamesOf,
 } from './ci-push-checks-test-tasks.ts';
-import { isListedTestTask, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import {
   addressOf,
   closureInputsOf,
@@ -223,9 +223,7 @@ export function packageTasksOf({
   folder,
   targets,
   leftOutAddresses,
-  isListed = function isOnTheList(address: string,): boolean {
-    return isListedTestTask({ address, },);
-  },
+  isListed = isOnTheList,
 }: {
   readonly folder: string;
   readonly targets: ReadonlyMap<string, BuildTarget>;
@@ -255,7 +253,9 @@ export function packageTasksOf({
    */
   const declaredTests = testTaskNamesOf({ targets, },)
     .filter(function isThisJobs(name: string,): boolean {
-      return (name !== UNIT_TEST_TARGET) && (name !== WHOLE_SUITE_TARGET) && (name !== declaredTypeCheck)
+      return (name !== UNIT_TEST_TARGET)
+        && (name !== WHOLE_SUITE_TARGET)
+        && (name !== declaredTypeCheck)
         && isPackageJobTaskName(name,)
         && (!runsRust({
           targets,

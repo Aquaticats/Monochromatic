@@ -212,10 +212,12 @@ function standIn({
         ? {
           status: gitStatus,
           stdout: changed,
+          stderr: '',
         }
         : {
           status: pantsStatus,
           stdout: listed,
+          stderr: '',
         };
     },
   };
@@ -390,11 +392,16 @@ run_shell_command(
         it({
           name: 'reads quoted words and lines of a list of tasks, and no comment',
           fn: async () => {
-            expect(addressesNamedIn(`# pants export-codegen //package/demo/one:test:scripts
-        run: pants export-codegen "//package/demo/one:test:unit"
-          TASKS: |
-            //package/demo/two:fuzz -- --budget 3000
-`,),).toStrictEqual([
+            /**
+             A comment, a quoted word and a line of a list of tasks.
+             */
+            const workflow = [
+              '# pants export-codegen //package/demo/one:test:scripts',
+              '        run: pants export-codegen "//package/demo/one:test:unit"',
+              '          TASKS: |',
+              '            //package/demo/two:fuzz -- --budget 3000',
+            ].join('\n',);
+            expect(addressesNamedIn(workflow,),).toStrictEqual([
               '//package/demo/one:test.unit',
               '//package/demo/two:fuzz',
             ],);
@@ -593,6 +600,7 @@ run_shell_command(
             expect(testTaskMessageOf({
               problem: 'no-job-runs-it',
               task: '//package/demo/one:test.mutation',
+              entry: '',
             },),).toContain('//package/demo/one:test.mutation: no job of any workflow runs this test task',);
             expect(testTaskMessageOf({
               problem: 'listed-and-run',

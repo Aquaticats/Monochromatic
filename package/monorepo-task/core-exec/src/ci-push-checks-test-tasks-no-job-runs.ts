@@ -116,4 +116,20 @@ export function isListedTestTask({
   },);
 }
 
+/**
+ Whether the repository's own list names an address, so no job runs that task by its name.
+
+ @param address - a task's Pants address
+
+ @returns whether it does
+
+ @example
+ ```ts
+ isOnTheList('//package/a/b:test.wayland'); // true
+ ```
+ */
+export function isOnTheList(address: string,): boolean {
+  return isListedTestTask({ address, },);
+}
+
 //endregion Whether a task is listed

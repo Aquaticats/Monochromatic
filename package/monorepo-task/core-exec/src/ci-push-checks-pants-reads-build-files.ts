@@ -72,7 +72,9 @@ export function isReadByPantsList(path: string,): boolean {
    The file's name.
    */
   const name = path.slice(path.lastIndexOf('/',) + 1,);
-  return (path === PANTS_CONFIGURATION) || (name === BUILD_FILE_NAME) || name.startsWith(`${BUILD_FILE_NAME}.`,);
+  return (path === PANTS_CONFIGURATION)
+    || (name === BUILD_FILE_NAME)
+    || name.startsWith(`${BUILD_FILE_NAME}.`,);
 }
 
 /**

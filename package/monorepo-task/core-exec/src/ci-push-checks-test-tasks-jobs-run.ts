@@ -224,9 +224,9 @@ export function tasksJobsRun({
     declares: new Map<string, readonly string[]>(),
   };
   /**
-   The crates the Rust tests job runs.
+   What the Rust tests job would test.
    */
-  const crates = [...testedCratesOf({
+  const tested = testedCratesOf({
     buildFiles: packageBuildTexts,
     rootBuildText: buildTexts.get('',) ?? '',
     cargoFolders,
@@ -234,15 +234,19 @@ export function tasksJobsRun({
     graph: noGraph,
     otherChecks: CHECK_CATALOGUE,
     exemptions: CRATE_TEST_EXEMPTIONS,
-  },)
-    .tested
-    .keys(),].flatMap(function taskOfCrate(folder: string,): readonly string[] {
-    /**
-     The name of the crate's test target.
-     */
-    const name = crateTestTargetNameOf({ targets: targetsOf(folder,), },);
-    return name.present ? [`//${folder}:${name.value}`,] : [];
   },);
+  /**
+   The test task of each of those crates.
+   */
+  const crates = [...tested.tested
+    .keys(),]
+    .flatMap(function taskOfCrate(folder: string,): readonly string[] {
+      /**
+       The name of the crate's test target.
+       */
+      const name = crateTestTargetNameOf({ targets: targetsOf(folder,), },);
+      return name.present ? [`//${folder}:${name.value}`,] : [];
+    },);
   /**
    The targets reached so far.
    */
