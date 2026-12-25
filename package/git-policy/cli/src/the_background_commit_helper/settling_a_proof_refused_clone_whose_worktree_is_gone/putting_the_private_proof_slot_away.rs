@@ -214,7 +214,8 @@ pub(super) fn unmount_what_a_dead_pass_left(
     // A `git worktree add` run since the death may have named the slot back; the handler reads this name.
     device.set_clone_slot(record.clone_dataset.as_str(), private_slot)?;
     // `match` takes each variant of the answer apart; `_lines` is log text nobody here prints.
-    return match unmount_a_recorded_clone(common_dir, private_path.as_path(), record, device, None) {
+    return match unmount_a_recorded_clone(common_dir, private_path.as_path(), record, device, None)
+    {
         Ok((AddedCloneUnmount::Unmounted, _lines)) => Ok(()),
         Ok((AddedCloneUnmount::Held, _lines)) => Err(format!(
             "another mount namespace holds the clone `{}` at `{}`, where an earlier pass left it mounted. Ways forward: end the process that holds it, then run the command again",

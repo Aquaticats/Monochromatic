@@ -261,9 +261,7 @@ pub(super) fn unmount_the_compare_clone(
             seams.stop_at(CompareCloneSeam::HandlerAnswered)?;
             return Ok(match answer {
                 AddedCloneUnmount::Unmounted => AddedCloneUnmount::Unmounted,
-                AddedCloneUnmount::Held => {
-                    AddedCloneUnmount::Held
-                }
+                AddedCloneUnmount::Held => AddedCloneUnmount::Held,
             });
         }
         Err(stop) => return Err(stop.message()),

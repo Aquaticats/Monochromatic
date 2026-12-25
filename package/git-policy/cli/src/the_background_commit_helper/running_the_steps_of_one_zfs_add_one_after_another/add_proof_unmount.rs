@@ -257,15 +257,13 @@ pub(crate) fn unmount_a_recorded_clone(
     }
     return match outcome {
         Ok(AddedCloneUnmount::Unmounted) => Ok((AddedCloneUnmount::Unmounted, lines)),
-        Ok(AddedCloneUnmount::Held) => {
-            match write_the_mount_request_back(record) {
-                Ok(()) => Ok((AddedCloneUnmount::Held, lines)),
-                Err(why) => Err(StepRefusal::refused(format!(
-                    "the handler refused to unmount `{}` because it is held, and the clone's mount request could not be written back ({why}), so nothing is filled and the clone, its snapshot and its records stand",
-                    record.clone_dataset
-                ))),
-            }
-        }
+        Ok(AddedCloneUnmount::Held) => match write_the_mount_request_back(record) {
+            Ok(()) => Ok((AddedCloneUnmount::Held, lines)),
+            Err(why) => Err(StepRefusal::refused(format!(
+                "the handler refused to unmount `{}` because it is held, and the clone's mount request could not be written back ({why}), so nothing is filled and the clone, its snapshot and its records stand",
+                record.clone_dataset
+            ))),
+        },
         Err(failure) => {
             let still_mounted: bool = match the_mount_at(destination, record.clone_dataset.as_str())
             {

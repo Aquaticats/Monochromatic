@@ -11,6 +11,10 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_wh
 /// The holds' release file of these controls.
 const RELEASE: &str = "/root/zfs-untouched-clone-release";
 
+/// The controls of a first copy a program holds at the moment it is thrown away.
+#[path = "binary_zfs_add_held_copy_guest_tests.rs"]
+mod held_copy;
+
 /// How the settle of an add is to answer whether a clone ZFS wrote into was changed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Asking {

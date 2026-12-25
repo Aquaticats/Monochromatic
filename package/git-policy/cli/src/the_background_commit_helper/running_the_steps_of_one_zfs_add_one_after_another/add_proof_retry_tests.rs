@@ -141,7 +141,11 @@ fn the_fill_word_marks_a_kept_clone_for_a_later_command() {
         "{line}"
     );
     assert!(line.contains("Git's own checkout"), "{line}");
-    assert_eq!(line.lines().count(), 1, "one line names the holders: {line}");
+    assert_eq!(
+        line.lines().count(),
+        1,
+        "one line names the holders: {line}"
+    );
     let nobody: String = kept_clone_started_line(SLOT, &[]);
     assert!(nobody.contains("is still held, so"), "{nobody}");
 }

@@ -246,14 +246,13 @@ fn ask_and_unmount(
             }
         }
         hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
-        let (answer, unmount_lines) =
-            unmount_a_recorded_clone(
-                place.common_dir,
-                place.destination,
-                record,
-                place.device,
-                waiting,
-            )?;
+        let (answer, unmount_lines) = unmount_a_recorded_clone(
+            place.common_dir,
+            place.destination,
+            record,
+            place.device,
+            waiting,
+        )?;
         lines = unmount_lines;
         if answer == AddedCloneUnmount::Held {
             return Ok((AsItWasMade::Held, lines));
