@@ -944,7 +944,6 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
         .expect("the saved track seals");
     let session = crate::session::Session {
         source_root: Some(root.clone()),
-        selected: None,
         selected_sealed: Some(sealed.clone()),
         position_secs: 0.0,
         playback_mode: PlaybackMode::InOrder,

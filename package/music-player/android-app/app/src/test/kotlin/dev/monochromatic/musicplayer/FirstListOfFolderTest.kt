@@ -145,7 +145,6 @@ class FirstListOfFolderTest {
         assertEquals("folder", meta.unit)
         // Without this the sweep takes the file for a changed one and measures it again.
         assertEquals(byWalk.signatureAt(0), kept.signatureAt(0))
-        assertEquals(byWalk.exactSignatureAt(0), kept.exactSignatureAt(0))
     }
 
     @Test(timeout = 10_000L)

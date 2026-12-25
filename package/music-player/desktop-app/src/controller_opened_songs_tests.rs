@@ -649,8 +649,6 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         auto_play: true,
         playback_mode: PlaybackMode::InOrder,
     });
-    // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
-    first.heard_until_sound = None;
     let deadline = Instant::now() + PROMPT;
     while !(first.queue.len() == 2
         && first.queue.current_path() == Some(&song_a)
@@ -663,6 +661,8 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         );
         drain_reports(&mut first, &first_reports);
         first.poll_folder_wait();
+        // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
+        first.heard_until_sound = None;
         first.poll_music_folder_events();
         first.poll_restore_events();
         first.poll_pending_peak();
@@ -784,12 +784,12 @@ fn levels_measured_before_the_private_cache_opens_are_written_once_it_opens() {
         auto_play: true,
         playback_mode: PlaybackMode::InOrder,
     });
-    // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
-    first.heard_until_sound = None;
     let deadline = Instant::now() + PROMPT;
     loop {
         drain_reports(&mut first, &first_reports);
         first.poll_folder_wait();
+        // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
+        first.heard_until_sound = None;
         first.poll_music_folder_events();
         first.poll_restore_events();
         first.poll_pending_peak();

@@ -107,6 +107,7 @@ impl ReaderCount {
     /// as the walk's askers of folders do:
     /// a window holds two to six answers for each asker.
     /// More readers are then tried by doubling every time,
+    /// a trial of two that brings nothing on a slow drive is followed by four once before the doubling ends,
     /// the rate to beat follows the newest window only in part,
     /// and only a fall to half takes a reader away.
     pub(crate) fn for_rates_that_jump(most: usize) -> ReaderCount {
@@ -143,6 +144,20 @@ impl ReaderCount {
                     self.kept = readers;
                     self.rate = rate;
                     self.try_more();
+                } else if self.rates_jump
+                    && self.kept == 1
+                    && self.doubling
+                    && readers == 2
+                    && readers < self.most
+                    && rate >= self.rate * FELL_WHEN_RATES_JUMP
+                {
+                    // What:     two askers brought nothing on a drive slow to answer, so four are tried once.
+                    // Why:      requests on one connection can wait for each other until enough are out at once:
+                    //           two then gain nothing while four gain, and a disk that gains nothing at four
+                    //           settles back on one.
+                    self.kept = readers;
+                    self.rate = rate;
+                    self.trial = Trial::More((readers * 2).min(self.most));
                 } else {
                     // What:     the first trial that does not pay ends the doubling and, after a doubling
                     //           overshot, walks back down.
