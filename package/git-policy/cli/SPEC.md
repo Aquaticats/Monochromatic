@@ -17162,7 +17162,8 @@ now inside these bounds:
   A service that works is waited for,
   and the command says so in every such interval,
   until `ANSWER_CEILING`;
-  a command that waits for an answer also says once in each notice wait that it is still waiting.
+  a command that waits for an answer also says that it is still waiting,
+  once in each notice wait and never more often than once in each silence bound.
   A service works when a thread of it waits for the disk or a processor,
   or one of its threads has run since the look before.
   It is stuck when neither holds,

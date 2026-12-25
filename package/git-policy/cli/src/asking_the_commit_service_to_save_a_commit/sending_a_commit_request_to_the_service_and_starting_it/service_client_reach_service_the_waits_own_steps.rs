@@ -312,12 +312,14 @@ pub(crate) fn reach(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const due = saidAt === undefined ? elapsed(started) >= (announced ? noticeAfter : grace) : elapsed(saidAt) >= noticeAfter;
+        // const every = Math.max(noticeAfter, silence);
+        // const due = saidAt === undefined ? elapsed(started) >= (announced ? every : grace) : elapsed(saidAt) >= every;
         // ```
+        let every: Duration = config.waiting_notice_after.max(config.heartbeat_silence);
         let due: bool = match said_at {
-            None if *announced => started.elapsed() >= config.waiting_notice_after,
+            None if *announced => started.elapsed() >= every,
             None => started.elapsed() >= START_NOTICE_GRACE,
-            Some(at) => at.elapsed() >= config.waiting_notice_after,
+            Some(at) => at.elapsed() >= every,
         };
         if due {
             *announced = true;

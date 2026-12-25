@@ -153,6 +153,8 @@ pub(crate) fn say_the_write_it_is_inside(
 /// What:
 ///  Writes,
 ///  once the wait has lasted twice the notice wait and then once in each notice wait,
+///  and never more often than once in
+///  each silence bound,
 ///  that the commit is still
 ///  waited for.
 ///  `&mut dyn Write` lends any writer,
@@ -164,7 +166,8 @@ pub(crate) fn say_the_write_it_is_inside(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// if (parked && since(parked) >= 2 * after && (saidAt === undefined || since(saidAt) >= after)) { saidAt = now(); say(...) }
+/// const every = Math.max(after, silence);
+/// if (parked && since(parked) >= 2 * every && (saidAt === undefined || since(saidAt) >= every)) { saidAt = now(); say(...) }
 /// ```
 pub(crate) fn say_still_waiting(
     notices: &mut dyn Write,
@@ -182,14 +185,17 @@ pub(crate) fn say_still_waiting(
     let Some(since) = parked else {
         return;
     };
-    // What: `saturating_mul(2)` doubles the length and stops at the longest instead of overflowing.
-    // Why:  The first notice wait ends with the line that names the place.
+    // What: `max` answers the longer of the two lengths, and `saturating_mul(2)` doubles it and stops at the longest instead
+    //       of overflowing.
+    // Why:  The first notice wait ends with the line that names the place. A notice wait set to nothing would otherwise
+    //       repeat this line with every message, after the place the person was just told.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (since(parked) < 2 * after) return;
+    // const every = Math.max(after, silence); if (since(parked) < 2 * every) return;
     // ```
-    if since.elapsed() < config.waiting_notice_after.saturating_mul(2) {
+    let every: std::time::Duration = config.waiting_notice_after.max(config.heartbeat_silence);
+    if since.elapsed() < every.saturating_mul(2) {
         return;
     }
     // What: `is_some_and` is true when there is a value and the closure `|at| ...` answers true of it.
@@ -197,9 +203,9 @@ pub(crate) fn say_still_waiting(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (saidAt !== undefined && since(saidAt) < after) return;
+    // if (saidAt !== undefined && since(saidAt) < every) return;
     // ```
-    if said_at.is_some_and(|at| return at.elapsed() < config.waiting_notice_after) {
+    if said_at.is_some_and(|at| return at.elapsed() < every) {
         return;
     }
     *said_at = Some(Instant::now());
