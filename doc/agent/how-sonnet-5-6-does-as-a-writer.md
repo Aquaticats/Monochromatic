@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The next missing piece of a held file is found without looking at each held one, 2026-12-25
+
+- **Asked:**
+  `next_wanted` in `package/file-read-ahead/core-rust` no longer walks the held pieces,
+  shown by the known-red growth test turning green,
+  built on the owner's Mac.
+- **Time:**
+  58 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked:
+  held pieces are also kept as runs of neighbours,
+  and a test plays a thousand invented courses and compares each choice with the way of looking it replaced.
+  It weighed three other forms and said why each was not taken.
+- **Report against diff:**
+  held.
+  It named by itself what it had not measured (`make_room` still walks the held pieces it chooses among).
+- **Found by the session:**
+  one comment naming twice as many courses as the test plays;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The release suite and the smoke test on Alpine, 2026-12-24
 
 - **Asked:**

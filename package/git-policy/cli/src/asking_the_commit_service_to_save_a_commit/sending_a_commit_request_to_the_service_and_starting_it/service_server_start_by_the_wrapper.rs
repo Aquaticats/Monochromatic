@@ -23,7 +23,7 @@
 //!  so every command that needs the service reports a start that sent no greeting the same way.
 //!  Where this session has a service manager of its own,
 //!  the server is started as a transient scope of it
-//!  (`service_server_start_through_the_manager.rs`),
+//!  (`server_start_through_the_service_manager.rs` of the program library),
 //!  and that is an enhancement of this base and never a condition of it:
 //!  a manager that is absent,
 //!  slow,
@@ -65,14 +65,21 @@ use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_se
     answered,
     waits_for_a_greeting_of,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_spawns_a_detached_process::{
-    Detached,
-    spawn,
+/// `BackgroundServer` is what the program library's start of a server is handed,
+/// and `start_as_a_process_of_its_own` is its plain start,
+/// which needs no service manager.
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::{
+    BackgroundServer,
+    start_as_a_process_of_its_own,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::{
+/// The enhancement of that start:
+/// the manager that answers,
+/// the start through it,
+/// and the second its greeting is given beyond the plain start's.
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::{
     SCOPE_START_EXTRA,
-    probe,
-    start as start_through_the_manager,
+    manager_that_answers,
+    start_through_the_manager,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_what_a_start_needs::{
     ServerToStart,
@@ -145,7 +152,7 @@ fn ask_the_manager(
     program: &Path,
     server: &ServerToStart,
 ) -> std::io::Result<Option<i32>> {
-    return start_through_the_manager(program, server);
+    return start_through_the_manager(program, &server.background_server());
 }
 
 /// What:
@@ -221,13 +228,14 @@ pub(crate) fn start_seamed(
         server.instance.as_str(),
         server.git_dir.as_path(),
     );
+    // What: This start as the program library takes it: the program, the service's words, the log and the manager.
+    // Why:  The question of the manager and the plain start below are both asked of this one value.
+    let background: BackgroundServer = server.background_server();
     // What: Where this session has a manager of its own and it answers a probe within its bound, the server is started as a transient scope of that manager.
     // Why:  The scope gives the server a cgroup of its own, so a kill under memory pressure in the command's own cgroup cannot end it
     //       (`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`), and every failure of the ask falls
     //       through to the base's own start below, once, with no message a person reads.
-    if let Some(manager) = server.manager.as_deref()
-        && probe(manager)
-    {
+    if let Some(manager) = manager_that_answers(&background) {
         // What: The scope is asked for in the manager's own words, and a manager that refuses that ask made no scope.
         // Why:  `systemd-run` exits nonzero when it could not create the scope, and its exit status is the whole answer:
         //       a refusal here is "no enhancement" and never an error of the commit.
@@ -273,12 +281,17 @@ pub(crate) fn start_seamed(
     let deadline: Instant = Instant::now() + wait;
     let mut attempt: usize = 0;
     loop {
-        let detached: Detached = Detached {
-            program: server.program.clone(),
-            arguments: server.arguments(),
-            log: log.clone(),
-        };
-        let launched: Option<i32> = match spawn(&detached) {
+        // What: The library's plain start forks and runs the program it is handed, which here is this wrapper's own.
+        // Why:  It is the one start the owner's answer of 2026-12-02 excepts from the rule that the wrapper never starts
+        //       itself: the commit service is a mode of this program
+        //       (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+        //       "Issue 6386: the commit server is the one exception to the rule on a program starting itself").
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const launched = startAsAProcessOfItsOwn(background);
+        // ```
+        let launched: Option<i32> = match start_as_a_process_of_its_own(&background) {
             Ok(number) => number,
             Err(_cannot_spawn) => return StartAttempt::DidNotGreet(log),
         };

@@ -739,7 +739,8 @@ fn a_command_printing_hostile_text_gives_visible_text() {
 fn a_command_ended_mid_run_gives_no_result() {
     let scratch = scratch_folder("runner-ended");
     let stand_ins: PathBuf = make_folder(scratch.path(), "bin");
-    let hanging_body: String = format!("printf started > \"$1\"\nexec sleep {HANGING_CHILD_SECONDS}");
+    let hanging_body: String =
+        format!("printf started > \"$1\"\nexec sleep {HANGING_CHILD_SECONDS}");
     write_stand_in(&stand_ins, "hanging-tool", hanging_body.as_str());
     let marker: PathBuf = scratch.path().join("started-marker");
     let marker_text: String = marker.to_string_lossy().into_owned();
