@@ -48,12 +48,36 @@ jobs:
       working-directory: package/opened-files/core-rust
       shell: bash
       run: cargo nextest run --locked --no-fail-fast
+    - name: Show the new tests red without the Windows pipe
+      if: ${{ success() }}
+      shell: pwsh
+      run: |
+        $path = 'package/opened-files/core-rust/src/windows.rs'
+        Copy-Item $path "$env:RUNNER_TEMP\windows.rs.before-red" -Force
+        $text = Get-Content -Raw $path
+        $needle = "pub(crate) fn hand_over_or_serve(`n    app_id: &str,`n    paths: &[PathBuf],`n    start_playing: bool,`n    bound: Duration,`n) -> Started {`n"
+        if (-not $text.Contains($needle)) { throw 'the hand_over_or_serve needle is missing' }
+        $text = $text.Replace($needle, $needle + "    return Started::Alone;`n")
+        Set-Content -NoNewline $path $text
+        Push-Location package/opened-files/core-rust
+        try {
+          & cargo nextest run --locked --no-fail-fast > "$env:RUNNER_TEMP\red-crate-tests.log" 2>&1
+          $code = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP\red-crate-tests.log" -Tail 120
+          if ($code -eq 0) { throw 'the new tests did not fail without the Windows pipe' }
+          Write-Output "RED WITHOUT THE CHANGE: the crate tests failed as expected (exit $code)"
+        } finally {
+          Pop-Location
+          Copy-Item "$env:RUNNER_TEMP\windows.rs.before-red" $path -Force
+        }
     - name: Upload crate test logs always
       if: ${{ always() }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
         name: trial-crate-tests
-        path: package/opened-files/core-rust/target/nextest/default/junit.xml
+        path: |
+          package/opened-files/core-rust/target/nextest/default/junit.xml
+          ${{ runner.temp }}/red-crate-tests.log
         retention-days: 7
         if-no-files-found: ignore
 

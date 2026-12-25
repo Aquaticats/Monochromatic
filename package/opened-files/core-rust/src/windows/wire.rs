@@ -350,15 +350,7 @@ fn matched_add(
 /// function decodeRequest(bytes: Uint8Array): Request
 /// ```
 pub(crate) fn decode_request(bytes: &[u8]) -> Result<Request, String> {
-    // What:     `cursor` is the byte offset of the next unread field.
-    // Why:      Every field read advances it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let cursor = 0;
-    // ```
-    let mut cursor: usize = 0;
-    // What:     `if cursor >= bytes.len()` refuses a request without its flags byte.
+    // What:     `if bytes.is_empty()` refuses a request without its flags byte.
     // Why:      The flags byte is the first byte of every request.
     //
     // In TS you'd write (pseudocode):
@@ -376,14 +368,14 @@ pub(crate) fn decode_request(bytes: &[u8]) -> Result<Request, String> {
     // const startPlaying = (bytes[0] & 1) !== 0;
     // ```
     let start_playing: bool = bytes[0] & 1 != 0;
-    // What:     Advances the cursor past the flags byte.
-    // Why:      The count field starts at byte 1.
+    // What:     `cursor` is the byte offset of the next unread field, starting after the flags byte.
+    // Why:      The count field starts at byte 1 and every field read advances it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // cursor = 1;
+    // let cursor = 1;
     // ```
-    cursor = 1;
+    let mut cursor: usize = 1;
     // What:     `count` is the number of paths the header names.
     // Why:      The loop reads exactly that many path fields.
     //

@@ -3,12 +3,45 @@
 //! Explorer starts one process for each selected song;
 //! a short quiet window combines their paths into one list.
 
+/// Imports the owned path type.
+/// What:
+///     `PathBuf` is an owned file path,
+///     the sibling of the borrowed `Path`.
+/// Why:
+///     The gather keeps the paths of a burst until their quiet time ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string;
+/// ```
 use std::path::PathBuf;
+/// Imports the time types and the quiet windows.
+/// What:
+///     `Duration` is a length of time;
+///     `Instant` is a monotonic time point.
+/// Why:
+///     The quiet and longest windows are measured from arrival instants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; type Instant = number;
+/// ```
 use std::time::{
     Duration,
     Instant,
 };
 
+/// Imports the request shape and the path sorter.
+/// What:
+///     `Request` holds the paths and start-playing flag of one burst;
+///     `sort_paths` orders them by case-folded UTF-16 units.
+/// Why:
+///     The gather returns one request and the server delivers it as one open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Request, sortPaths } from './wire';
+/// ```
 use super::wire::{
     Request,
     sort_paths,

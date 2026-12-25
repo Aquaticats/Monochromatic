@@ -579,14 +579,15 @@ pub(crate) fn hand_over_or_serve(
             // const initialStartPlaying = startPlaying;
             // ```
             let initial_start_playing: bool = start_playing;
-            // What:     `stop_raw` is the raw stop-event handle the server thread waits on.
-            // Why:      The event stays owned here while the thread uses its handle.
+            // What:     `stop_raw` is the stop-event handle as an integer the server thread can carry.
+            // Why:      The event stays owned here while the thread uses its handle, and a raw Win32
+            //           pointer cannot cross the thread boundary by itself.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const stopRaw = stopEvent.raw();
+            // const stopRaw = stopEvent.raw().value;
             // ```
-            let stop_raw = stop_event.raw();
+            let stop_raw: usize = stop_event.raw().0 as usize;
             // What:     `thread_delivery` is the second shared owner of the queue given to the server thread.
             // Why:      The holder and the thread both reach the same delivery state.
             //
@@ -612,7 +613,7 @@ pub(crate) fn hand_over_or_serve(
                         initial_start_playing,
                         thread_delivery,
                         bound,
-                        stop_raw,
+                        windows::Win32::Foundation::HANDLE(stop_raw as _),
                     );
                 });
             // What:     `thread` is the join handle or an early return when spawning failed.

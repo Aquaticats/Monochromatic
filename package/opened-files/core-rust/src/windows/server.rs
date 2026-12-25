@@ -141,9 +141,7 @@ use super::gather::Gather;
 /// ```
 use super::wire::{
     ACCEPTED_BYTE,
-    Request,
     read_request,
-    sort_paths,
 };
 /// Imports the Win32 handle and memory-freeing calls.
 /// What:

@@ -571,6 +571,25 @@ and `music-player` takes any number of songs and folders there.
   and the privacy question for a song in Downloads,
   Desktop or Documents;
   the steps are in the plan's list under "macOS".
+- On Windows every start goes to the player already running through a local named pipe named for the
+  application,
+  the Windows session and the person's SID,
+  with a DACL that allows only that person
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude;
+  D171,
+  D175):
+  a later start gives the running player the foreground right (`AllowSetForegroundWindow`),
+  sends its paths as exact UTF-16 code units and `--start-playing` or sends nothing,
+  waits for the one-byte answer within the crate's bound and ends,
+  and a hung owner leaves the start its own player.
+  The owner gathers one burst of later starts and its own paths into one sorted list,
+  with a 100 ms quiet window after the last arrival and a 2 s longest window,
+  so Explorer starting one process for each selected song opens one list instead of one visit after another.
+  The running window is restored when minimized,
+  brought forward with `SetForegroundWindow`,
+  or flashed in the taskbar when Windows refuses.
+  No setup and no registry entry are needed for this hand-over.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
