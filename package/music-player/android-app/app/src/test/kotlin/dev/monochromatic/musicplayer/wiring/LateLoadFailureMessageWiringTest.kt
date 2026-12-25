@@ -166,21 +166,6 @@ class LateLoadFailureMessageWiringTest {
         assertEquals("the failed attempt's message came over the new one", false, messageShown())
     }
 
-    /** Temporary diagnosis: the old test's comparison with the message come before the rows are read. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun diagnosisTheMessageComesEarly() {
-        showFailureStillBeingWorded()
-        composeTestRule.mainClock.autoAdvance = false
-        provider.release.countDown()
-        playFramesForTheWindow()
-        val textsBefore: List<Rect> = textsNamingTheRow()
-        println("DIAGNOSIS early: $textsBefore")
-        composeTestRule.runOnUiThread { controller.togglePlay() }
-        playFramesForTheWindow()
-        println("DIAGNOSIS early after: ${textsNamingTheRow()}")
-        assertEquals("the row moved", textsBefore, textsNamingTheRow())
-    }
-
     /** The control: the same held message does arrive when nothing was asked since. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aFailureWordedLateIsStillShownWhenNothingWasAskedSince() {
