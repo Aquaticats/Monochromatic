@@ -148,7 +148,7 @@ What it costs:
 - Google's repository,
   the plugin portal and the Gradle distribution keep their addresses.
 - A plugin of a settings file's own `plugins {}` block
-  and a classpath of a build file's `buildscript {}` block   are resolved before Maven Central is added back,
+  and a classpath of a build file's `buildscript {}` block are resolved before Maven Central is added back,
   so they come from the mirror or another repository.
 - The downloads depend on a mirror that Maven Central's operator does not run.
 
