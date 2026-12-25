@@ -769,7 +769,7 @@ git [<git-global-options>] monochromatic-git-policy-cli check [--policy <id>]...
 git [<git-global-options>] monochromatic-git-policy-cli check [--policy <id>]... -- <pathspec>...
 git [<git-global-options>] monochromatic-git-policy-cli fix [--policy <id>]... --all
 git [<git-global-options>] monochromatic-git-policy-cli fix [--policy <id>]... -- <pathspec>...
-git [<git-global-options>] monochromatic-git-policy-cli doctor
+git [<git-global-options>] monochromatic-git-policy-cli doctor [--every-line]
 git [<git-global-options>] monochromatic-git-policy-cli kept-references [--prune]
 ```
 
@@ -796,9 +796,9 @@ Rules:
 - Tokens after `--` are passed to real Git pathspec expansion without wrapper reinterpretation.
 - Unknown management flags and extra positionals are usage errors with exit `2`.
 - A usage error never loads repository config.
-- `doctor` takes no options,
-  scope or policy;
-  any extra token is a usage error with exit `2`.
+- `doctor` takes `--every-line` once or nothing,
+  and no scope or policy;
+  any other token is a usage error with exit `2`.
 - `kept-references` takes no scope or policy:
   no argument lists the references the wrapper keeps commits on,
   and `--prune` runs one pruning of them;
@@ -840,6 +840,34 @@ The escape `--no-enforce-<policy>` written for a selected policy is not refused.
 Traditional hooks are unsupported (see "Commit hooks"),
 and this command is where they are found:
 the commit path only warns when `core.hooksPath` is configured and never scans a directory.
+
+- Without `--every-line` the report prints what needs a person first and counts the rest,
+  under one line that names `--every-line`.
+  `--every-line` prints each line the sections below describe.
+  Counted are:
+  a passed check,
+  by its name;
+  `slot-identity` unknown for a slot its own mounted clone hides,
+  and `holders` unknown for a clone nobody asked to unmount,
+  each with its reason,
+  because every healthy clone answers both;
+  a recorded folder that is gone after a finished removal (`<slot>.retired`)
+  or after a cut-off add that left no clone bound (`<slot>.capture`),
+  where no binding,
+  no live claim and no Git registration holds the name;
+  records of a cut-off add with no slot folder;
+  ordinary Git worktrees,
+  live claims and the clone record folder's tally;
+  Git LFS shims,
+  a fsmonitor that is off as decided,
+  the size of the saved copies,
+  a filesystem section that only names a ZFS,
+  overlayfs or other filesystem,
+  and a group drop that needs nothing.
+  Every other finding,
+  unknown and note is printed.
+  The exit status is the same with and without the word,
+  and says nothing about what needs a person.
 
 - It asks real Git,
   with the caller's global options,
@@ -1202,7 +1230,8 @@ A person reads all of them from `doctor`,
 on standard error,
 after the filesystem section and its group-drop report,
 under the marker `git monochromatic-git-policy-cli doctor: zfs route:`:
-one line per check,
+one line per check (with `--every-line`;
+otherwise as "Doctor" says),
 in the order above,
 each spelled `zfs: <the check's name>: pass: <what it read>`,
 `zfs: <the check's name>: finding: <the failing field>: <what it read and the decided state>`,
