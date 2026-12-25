@@ -15,7 +15,10 @@ import { parse, } from 'yaml';
 /**
  The root of this checkout.
  */
-const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
+const repositoryRoot = fileURLToPath(new URL(
+  '../../../../',
+  import.meta.url,
+),);
 
 /**
  Reads every workflow file.
@@ -39,15 +42,24 @@ export async function readWorkflowFiles(): Promise<ReadonlyMap<string, unknown>>
    Each path with its parsed file.
    */
   const entries = await Promise.all(paths.toSorted()
-    .map(async function read(path,): Promise<readonly [string, unknown,]> {
+    .map(async function read(path,): Promise<readonly [
+      string,
+      unknown,
+    ]> {
       /**
        Text of one workflow file.
        */
       const text = await readFile(
-        join(repositoryRoot, path,),
+        join(
+          repositoryRoot,
+          path,
+        ),
         'utf8',
       );
-      return [path, parse(text,),];
+      return [
+        path,
+        parse(text,),
+      ];
     },),);
   return new Map(entries,);
 }

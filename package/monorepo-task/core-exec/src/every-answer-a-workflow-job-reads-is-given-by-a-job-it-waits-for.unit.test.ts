@@ -28,19 +28,26 @@ type Job = {
 };
 
 type Workflow = {
-  readonly on?: { readonly workflow_call?: { readonly outputs?: Outputs; } | null; };
+  readonly on?: { readonly workflow_call?: { readonly outputs?: Outputs; }; };
   readonly jobs?: Readonly<Record<string, Job>>;
 };
 
+/* oxlint-disable no-restricted-syntax/no-regex -- why regex: the answers stand inside expressions of GitHub's own language, and each part ends at a character the next cannot hold, so the search is linear. */
 /** One answer of another job, as an expression asks for it: one output, all of them, or how the job ended. */
 const ASKED_ANSWER = /\bneeds\.(?<from>[\w\-]+)\.(?:outputs\.(?<output>[\w\-]+)|outputs|result)/gv;
+/* oxlint-enable no-restricted-syntax/no-regex */
 
 /** The answers one job asks for, each once. */
 function answersAskedBy(job: Job,): readonly RegExpExecArray[] {
-  const byText = new Map([...JSON.stringify(job,)
-    .matchAll(ASKED_ANSWER,),].map(function byItsText(asked,): readonly [string, RegExpExecArray,] {
-    return [asked[0], asked,];
-  },),);
+  const byText = new Map<string, RegExpExecArray>();
+  const asked = JSON.stringify(job,)
+    .matchAll(ASKED_ANSWER,);
+  for (const answer of asked) {
+    byText.set(
+      answer[0],
+      answer,
+    );
+  }
   return [...byText.values(),];
 }
 
@@ -67,13 +74,13 @@ function answersNobodyGives(workflows: ReadonlyMap<string, Workflow>,): readonly
     const jobs = workflow.jobs ?? {};
     return Object.entries(jobs,)
       .flatMap(function ofJob([id, job,],) {
-        const waitsFor = [job.needs ?? [],].flat();
+        const waitsFor = new Set([job.needs ?? [],].flat(),);
         return answersAskedBy(job,)
           .flatMap(function problemOf(asked,): readonly string[] {
-            const from = asked.groups?.['from'] ?? '';
-            const output = asked.groups?.['output'];
+            const from = asked.groups?.from ?? '';
+            const output = asked.groups?.output;
             const given = jobs[from];
-            if ((given === undefined) || (!waitsFor.includes(from,)))
+            if ((given === undefined) || (!waitsFor.has(from,)))
               return [`${path} job ${id} reads ${asked[0]} and does not wait for ${from}`,];
             if ((output === undefined) || (output in outputsOf({ job: given, workflows, },)))
               return [];
