@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The round button at the deck's usual place on Android, 2026-12-25
+
+- **Asked:**
+  to put the round button and the opened deck where the deck always stands,
+  and later the messages into the right half of a window with two halves.
+- **Time:**
+  five hours and five minutes in several parts,
+  much of it waiting for the emulator and for rented machines.
+- **Done:**
+  made the opened deck the one deck of the tall window,
+  proved it pixel by pixel,
+  followed the system's three motion scales,
+  and showed 25 rules failing without their line.
+- **Report against diff:**
+  held.
+  It said itself that the change did not make the code clearly smaller.
+- **Found by the session:**
+  two comments that no longer said what stood under them,
+  mended by the session.
+- **Rounds:**
+  several,
+  each after an answer of the owner.
+
 ### A part of the queue for other apps, and Next in shuffle, 2026-12-25
 
 - **Asked:**
