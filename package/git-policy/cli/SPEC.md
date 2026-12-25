@@ -6416,7 +6416,9 @@ and every step reads the state a kill at the step before it leaves:
   a link or nothing,
   also where the index records the other of file and link,
   because the fill's restore writes what the commit holds.
-  A path whose folder is gone or stands as a link refuses the capture,
+  A path whose folder is not there is recorded as nothing,
+  like any other missing path.
+  A path whose folder stands as a link or as a file refuses the capture,
   and the refusal says the same add can be run again.
   The capture is flushed;
   a run that finds the snapshot standing and no capture is refused.

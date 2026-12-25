@@ -281,7 +281,7 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
         entry: &Self::Item,
         path: &Path,
         found: &super::add_capture_tree::FoundFacts,
-        parent: &std::fs::File,
+        parent: Option<&std::fs::File>,
         name: &OsStr,
     ) -> Result<(), String> {
         let kind_bits: u32 = entry.mode & TYPE_MASK;
@@ -313,6 +313,11 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
         if kind == CapturedKind::Absent {
             return Ok(());
         }
+        // Only an absent path comes without its folder, and that returned just now.
+        // `let ... else` takes the open folder out, and the `else` part runs when there is none.
+        let Some(parent) = parent else {
+            return Err(format!("the folder of {} is not open", path.display()));
+        };
         let vouched: bool = match found.fields.as_ref() {
             Some(fields) => matches_stored_exactly(fields, &entry.stored),
             None => false,

@@ -996,11 +996,10 @@ run the real Git unchanged.
   and the result is checked before the record says the worktree is usable.
   A main checkout with uncommitted edits is served like a clean one:
   a tracked file or link it deleted,
+  alone or with its whole folder,
   or swapped for the other of the two,
   stands in the new worktree as the commit has it.
-  A tracked path whose folder is gone,
-  or stands as a link,
-  refuses the add when the capture is taken,
+  A tracked path whose folder stands as a link or as a file refuses the add when the capture is taken,
   and the refusal says the same command can be run again once the folder is back.
   So is one whose `index.lock` another command holds:
   Git writes a whole new index into the lock and renames it over `index`,
