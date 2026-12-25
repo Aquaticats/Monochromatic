@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Less motion on every desktop system, 2026-12-25
+
+- **Asked:**
+  to make the player follow the system's wish for less motion on Linux,
+  macOS and Windows,
+  where only the big movement goes and the small animations stay.
+- **Time:**
+  an hour and 33 minutes,
+  ended by itself.
+- **Done:**
+  wrote one module for each system,
+  found in Slint's source why Windows would lose the small animations too,
+  ran the suites on all three systems,
+  and showed each guard failing without its line.
+- **Report against diff:**
+  held.
+  It named that no real setting was switched with a running player,
+  and that one linter rule could not run.
+- **Found by the session:**
+  one comment in `Cargo.toml` that had slipped above the wrong table,
+  moved by the session.
+- **Rounds:**
+  one.
+
 ### The Flatpak with media keys and drives in real desktops, 2026-12-25
 
 - **Asked:**
@@ -7307,5 +7331,52 @@ which did the same for the container tests.
   which it listed itself.
   Nothing ran on a real ZFS add,
   which it said as well.
+- **Rounds:**
+  one.
+
+### A machine list that arrives cut off is asked for again, 2026-12-25
+
+- **Asked:**
+  find why a long answer from Google arrived cut off,
+  ask for it once more,
+  and name it in a short message.
+- **Time:**
+  93 minutes,
+  a restart of the harness included;
+  535,137 tokens.
+- **Done:**
+  everything that was asked.
+  The cause was in the shared runner:
+  a command ended at its time limit read as one nothing had ended.
+- **Report against diff:**
+  the session read the whole source and it bore the report out.
+- **What to watch:**
+  its change reaches every command to Google,
+  and it listed each place where behavior changes.
+  It found the same defect in two other providers and left it,
+  as the brief had bounded it.
+- **Rounds:**
+  one.
+
+### `chromapm` starts no compiler unless told, 2026-12-25
+
+- **Asked:**
+  no install or update compiles on this computer without an option,
+  and a tool that would need it stays at its installed version.
+- **Time:**
+  95 minutes,
+  a restart of the harness included;
+  560,938 tokens.
+- **Done:**
+  everything that was asked,
+  each guard shown red once.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it named a workflow step that a release of this will break,
+  and a Python tool that would stay behind for ever.
+  Its three ways out left out a fourth,
+  building plain Python packages with every compiler refused,
+  which went to a run of its own.
 - **Rounds:**
   one.
