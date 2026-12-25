@@ -91,6 +91,17 @@ use std::sync::Arc;
 /// // No equivalent: one thread.
 /// ```
 use std::sync::Mutex;
+/// Import the locked value.
+/// What:
+///     `MutexGuard` is what locking a `Mutex` hands out.
+/// Why:
+///     The method that locks names it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: one thread.
+/// ```
+use std::sync::MutexGuard;
 /// Import the point in time.
 /// What:
 ///     `Instant` reads a clock that never runs backwards.
@@ -234,24 +245,30 @@ pub(super) struct Watched {
 /// The methods of the shared record.
 impl Watched {
     /// What:
-    ///     `impl FnOnce(&mut OutputWatch) -> A` is "a function that is called once with the watch and returns an A".
-    ///     `unwrap_or_else(|poisoned| poisoned.into_inner())` takes the value also after a thread died holding it.
+    ///     `MutexGuard` is the watch while it is locked;
+    ///     the lock ends where the guard is dropped.
+    ///     The `match` takes the value also after a thread died holding it (`poisoned`).
     /// Why:
-    ///     Every telling ends by copying `in_doubt` into the flag.
+    ///     Every telling and asking goes through this lock.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// tell<A>(what: (watch: OutputWatch) => A): A
+    /// // No equivalent: one thread.
     /// ```
-    pub(super) fn tell<A>(
+    pub(super) fn lock(&self) -> MutexGuard<'_, OutputWatch> {
+        return match self.watch.lock() {
+            Ok(watch) => watch,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+    }
+
+    /// Copy `in_doubt` into the flag;
+    /// every telling ends with this.
+    pub(super) fn note(
         &self,
-        what: impl FnOnce(&mut OutputWatch) -> A,
-    ) -> A {
-        // Lock, or take over a lock whose holder panicked.
-        let mut watch = self.watch.lock().unwrap_or_else(|poisoned| return poisoned.into_inner());
-        let answer = what(&mut watch);
+        watch: &OutputWatch,
+    ) {
         self.held.store(watch.in_doubt(), Ordering::Release);
-        return answer;
     }
 
     /// Whether the output was just found to be pulled out.
@@ -261,7 +278,7 @@ impl Watched {
         &self,
         playing: &AtomicBool,
     ) -> bool {
-        let mut watch = self.watch.lock().unwrap_or_else(|poisoned| return poisoned.into_inner());
+        let mut watch = self.lock();
         // What:     `let Some(..) = .. else { return false; };` leaves when there is no answer yet.
         // Why:      Nothing changes until there is one.
         //
@@ -289,12 +306,18 @@ impl Watched {
 enum Bound {
     /// A sink.
     Sink {
+        /// Hears the object;
+        /// dropped first.
         _listener: pw::node::NodeListener,
+        /// The bound object itself.
         _node: pw::node::Node,
     },
     /// A device.
     Device {
+        /// Hears the object;
+        /// dropped first.
         _listener: pw::device::DeviceListener,
+        /// The bound object itself.
         _device: Rc<pw::device::Device>,
     },
 }
@@ -361,17 +384,22 @@ fn hear_route(
         }
     }
     // Only routes that play, and only named ones.
-    let Some(route) = name.filter(|_name| return is_output) else {
+    let Some(route) = name else {
+        return;
+    };
+    if !is_output {
+        return;
+    }
         return;
     };
     tracing::debug!(device, ?kind, route, ?plugged, "a sound route");
-    watched.tell(|watch| {
-        if kind == ParamType::EnumRoute {
-            watch.route_listed(device, &route, plugged, Instant::now());
-        } else if let Some(card_device) = place {
-            watch.route_in_use(device, card_device, &route);
-        }
-    });
+    let mut watch = watched.lock();
+    if kind == ParamType::EnumRoute {
+        watch.route_listed(device, &route, plugged, Instant::now());
+    } else if let Some(card_device) = place {
+        watch.route_in_use(device, card_device, &route);
+    }
+    watched.note(&watch);
 }
 
 /// What:
@@ -433,18 +461,23 @@ pub(super) fn listen(
             match global.type_ {
                 ObjectType::Link => {
                     if let (Some(from), Some(into)) = (number(props, "link.output.node"), number(props, "link.input.node")) {
-                        heard.tell(|watch| return watch.linked(id, from, into));
+                        let mut watch = heard.lock();
+                        watch.linked(id, from, into);
+                        heard.note(&watch);
                     }
                 }
                 // The session manager makes the metadata of the defaults.
                 ObjectType::Metadata if props.get("metadata.name") == Some("default") => {
-                    heard.tell(|watch| return watch.session_is(id));
+                    let mut watch = heard.lock();
+                    watch.session_is(id);
+                    heard.note(&watch);
                 }
-                ObjectType::Node if props.get("media.class").is_some_and(|class| {
-                    return class.starts_with("Audio/Sink") || class.starts_with("Audio/Duplex");
-                }) => {
+                ObjectType::Node if matches!(props.get("media.class"), Some(class) if class.starts_with("Audio/Sink") || class.starts_with("Audio/Duplex")) => {
                     let device = number(props, "device.id");
-                    heard.tell(|watch| return watch.sink_is(id, device, None));
+                    let mut watch = heard.lock();
+                    watch.sink_is(id, device, None);
+                    heard.note(&watch);
+                    drop(watch);
                     // Which of its device's places a sink is, only the object itself says.
                     let Ok(node) = owner.bind::<pw::node::Node, _>(global) else {
                         return;
@@ -455,14 +488,19 @@ pub(super) fn listen(
                         .info(move |info| {
                             if let Some(more) = info.props() {
                                 let card_device = number(more, "card.profile.device");
-                                told.tell(|watch| return watch.sink_is(id, device, card_device));
+                                let mut watch = told.lock();
+                                watch.sink_is(id, device, card_device);
+                                told.note(&watch);
                             }
                         })
                         .register();
                     bound.borrow_mut().insert(id, Bound::Sink { _listener: listener, _node: node });
                 }
                 ObjectType::Device => {
-                    heard.tell(|watch| return watch.device_is(id));
+                    let mut watch = heard.lock();
+                    watch.device_is(id);
+                    heard.note(&watch);
+                    drop(watch);
                     let Ok(device) = owner.bind::<pw::device::Device, _>(global) else {
                         return;
                     };
@@ -502,7 +540,9 @@ pub(super) fn listen(
         })
         .global_remove(move |id| {
             dropped.borrow_mut().remove(&id);
-            gone.tell(|watch| return watch.removed(id, Instant::now()));
+            let mut watch = gone.lock();
+            watch.removed(id, Instant::now());
+            gone.note(&watch);
         })
         .register();
     // What:     `(listener, registry)` is a pair of two values, handed back together.

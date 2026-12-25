@@ -278,24 +278,18 @@ impl OutputWatch {
     /// A link that goes away changes nothing here:
     /// the sink it led into is still the one that played.
     fn follow_links(&mut self) {
-        // What:     `.values()` walks the table's values, `.find(...)` takes the first that fits.
-        //           `|(from, _into)| ...` is an arrow function that takes a pair apart.
-        // Why:      Only the stream's own link counts.
+        // What:     `for (from, into) in self.links.values()` walks the table's values and takes each pair apart.
+        //           `Some(*from)` is the number as "there is one", to compare with the maybe-missing own number.
+        // Why:      Only the stream's own link counts; with none, the last sink stays.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const link = [...links.values()].find(([from]) => from === ownNode);
+        // for (const [from, into] of links.values()) if (from === ownNode) this.playingOn = into;
         // ```
-        let found = self.links.values().find(|(from, _into)| return Some(*from) == self.own_node);
-        // What:     `if let Some(..) = ..` runs the block only when there is a value, and names it.
-        // Why:      With no link, the last sink stays.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (link) this.playingOn = link[1];
-        // ```
-        if let Some((_from, into)) = found {
-            self.playing_on = Some(*into);
+        for (from, into) in self.links.values() {
+            if Some(*from) == self.own_node {
+                self.playing_on = Some(*into);
+            }
         }
     }
 
@@ -308,15 +302,13 @@ impl OutputWatch {
     ) {
         // What:     `&(device, name.to_string())` lends a pair built for the look-up;
         //           `.to_string()` copies the borrowed text into an owned `String`.
-        //           `is_some_and` asks a question of a value that may be missing.
         // Why:      A route with nothing plugged in is not the one that played.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (routes.get(key)?.plugged !== 'no') inUse.set(place, name);
         // ```
-        let empty = self.routes.get(&(device, name.to_string())).is_some_and(|route| return route.plugged == Plugged::No);
-        if !empty {
+        if self.plugged(&(device, name.to_string())) != Some(Plugged::No) {
             self.in_use.insert((device, card_device), name.to_string());
         }
     }
@@ -353,23 +345,24 @@ impl OutputWatch {
         };
         self.routes.insert(key, Route { plugged, since_plugged });
         // Something was just plugged into the same device: the route that emptied was left, not pulled.
-        if since_plugged == Some(now) && self.doubt.as_ref().is_some_and(|doubt| {
-            return !doubt.sink_gone && doubt.device == Some(device);
-        }) {
+        if since_plugged == Some(now)
+            && let Some(doubt) = self.doubt.as_ref()
+            && !doubt.sink_gone
+            && doubt.device == Some(device)
+        {
             self.doubt = None;
             return;
         }
         // The route that was in use has just emptied.
-        let emptied = plugged == Plugged::No && before.is_some_and(|old| return old.plugged != Plugged::No);
+        let emptied = plugged == Plugged::No && matches!(before, Some(old) if old.plugged != Plugged::No);
         // What:     `let Some(x) = .. else { return; };` leaves at once when there is no value.
-        //           `.and_then(...)` looks on only when there is one.
         // Why:      With no sink that played, there is nothing to lose.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const sink = sinks.get(playingOn); if (!sink) return;
         // ```
-        let Some(sink) = self.playing_on.and_then(|played| return self.sinks.get(&played).copied()) else {
+        let Some(sink) = self.played_sink() else {
             return;
         };
         if !emptied || sink.device != Some(device) || self.route_of(sink).as_deref() != Some(name) {
@@ -388,18 +381,46 @@ impl OutputWatch {
         name: &str,
         now: Instant,
     ) -> bool {
-        // What:     `.iter().any(...)` is TS's `.some(...)`; `((of, other), route)` takes the key pair apart.
+        // What:     `for ((of, other), route) in &self.routes` walks every route and takes the key pair apart.
         // Why:      A plug seen elsewhere on the device explains what happens to this route.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [...routes].some(([[of, other], route]) => ...);
+        // for (const [[of, other], route] of routes) if (...) return true;
         // ```
-        return self.routes.iter().any(|((of, other), route)| {
-            return *of == device
+        for ((of, other), route) in &self.routes {
+            if *of == device
                 && other != name
-                && route.since_plugged.is_some_and(|at| return now.duration_since(at) < SETTLE_BEFORE_VERDICT);
-        });
+                && let Some(at) = route.since_plugged
+                && now.duration_since(at) < SETTLE_BEFORE_VERDICT
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Whether a route has something plugged in,
+    /// when it was listed.
+    fn plugged(
+        &self,
+        route: &(u32, String),
+    ) -> Option<Plugged> {
+        // What:     `?` leaves with "nothing" when the route was never listed.
+        // Why:      Several questions ask only this.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return routes.get(route)?.plugged;
+        // ```
+        return Some(self.routes.get(route)?.plugged);
+    }
+
+    /// The sink that played,
+    /// when it is still known.
+    fn played_sink(&self) -> Option<Sink> {
+        // `?` as in `plugged`; `.copied()` takes a copy out of the table.
+        return self.sinks.get(&self.playing_on?).copied();
     }
 
     /// Whether a sink went only because something else was just plugged into its device,
@@ -414,7 +435,7 @@ impl OutputWatch {
             return false;
         };
         // The old route must still have its plug.
-        let still_there = self.routes.get(&(device, name.clone())).is_some_and(|route| return route.plugged != Plugged::No);
+        let still_there = self.plugged(&(device, name.clone())) != Some(Plugged::No);
         return still_there && self.plugged_elsewhere(device, &name, now);
     }
 
@@ -506,9 +527,7 @@ impl OutputWatch {
         now: Instant,
     ) -> Option<Verdict> {
         // No question, or too early.
-        let waited = self.doubt.as_ref().is_some_and(|doubt| {
-            return now.duration_since(doubt.since) >= SETTLE_BEFORE_VERDICT;
-        });
+        let waited = matches!(&self.doubt, Some(doubt) if now.duration_since(doubt.since) >= SETTLE_BEFORE_VERDICT);
         if !waited {
             // What:     `None` is the "nothing" form of `Option`.
             // Why:      There is no answer yet.
@@ -526,11 +545,13 @@ impl OutputWatch {
             return Some(Verdict::StillThere);
         }
         // Whether the route that played now lists nothing plugged in.
-        let route_empty = doubt.device.zip(doubt.route).is_some_and(|key| {
-            return self.routes.get(&key).is_some_and(|route| return route.plugged == Plugged::No);
-        });
+        let route_empty = match (doubt.device, doubt.route) {
+            (Some(device), Some(route)) => self.plugged(&(device, route)) == Some(Plugged::No),
+            _ => false,
+        };
         // A sink whose device is gone with it, or that never had one, is gone for good.
-        let device_gone = doubt.sink_gone && !doubt.device.is_some_and(|device| return self.devices.contains(&device));
+        let device_stays = matches!(doubt.device, Some(device) if self.devices.contains(&device));
+        let device_gone = doubt.sink_gone && !device_stays;
         if route_empty || device_gone {
             return Some(Verdict::PulledOut);
         }

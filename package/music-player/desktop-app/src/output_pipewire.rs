@@ -842,7 +842,9 @@ impl Output {
                 // The stream has a number once the server knows it.
                 let node = stream_now.node_id();
                 if node != pw::constants::ID_ANY {
-                    watched.tell(|watch| return watch.own_node_is(node));
+                    let mut watch = watched.lock();
+                    watch.own_node_is(node);
+                    watched.note(&watch);
                 }
                 lost_reports::note_state(&lost, &flow, &to_wake, &old, &new);
                 // A stream left without its sink while in doubt may still hold buffers it filled before the
@@ -1085,14 +1087,14 @@ impl Output {
         self.draining.store(on, Ordering::Relaxed);
     }
 
-    /// Whether the present stream takes samples,
-    /// or waits for somewhere to play to.
     /// Whether the output was just found to be pulled out;
     /// the stream stays silent from then on.
     pub fn take_pulled_out(&self) -> bool {
         return self.watched.take_pulled_out(&self.playing);
     }
 
+    /// Whether the present stream takes samples,
+    /// or waits for somewhere to play to.
     pub fn flow(&self) -> Flow {
         // While it is in doubt, a stream left without a sink is not yet one with nowhere to play.
         if self.watched.held.load(Ordering::Acquire) {
@@ -1179,7 +1181,6 @@ mod lost_reports;
 /// ```
 #[path = "output_pipewire_named.rs"]
 mod named_properties;
-
 /// The realtime callback and what it owns.
 /// What:
 ///     `#[path = "..."]` names the file of the module;
@@ -1194,6 +1195,16 @@ mod named_properties;
 #[path = "output_pipewire_watch.rs"]
 mod output_watch;
 
+/// What:
+///     `#[path = "..."]` names the file of the module;
+///     `mod` compiles it as `realtime_callback`.
+/// Why:
+///     The function PipeWire calls for samples is a subject of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as realtimeCallback from "./output_pipewire_callback";
+/// ```
 #[path = "output_pipewire_callback.rs"]
 mod realtime_callback;
 

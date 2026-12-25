@@ -227,33 +227,6 @@ fn ends_stream(kind: ErrorKind) -> bool {
     return !matches!(kind, ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged);
 }
 
-/// What:
-///      `pub struct Output { ... }`.
-///  Owns the cpal output.
-///  Fields:
-///           - `device: cpal::Device`.
-///  The default output device,
-///  OWNED and kept so each `reconfigure` can build a fresh stream on it.
-///           - `stream: Option<cpal::Stream>`.
-///  The current output stream,
-///  or `None`
-///             before the first track.
-///  `Option<T>` is Rust's "value or nothing" (it has no `null`);
-///  sibling `Some(x)` carries a value.
-///           - `playing: Arc<AtomicBool>`.
-///  The MASTER play/pause flag,
-///  cloned into each new stream's callback so the flag survives track changes.
-///           - `worker: Thread`.
-///  The engine worker's thread handle,
-///  cloned into each callback so it can `unpark()` the worker on drain.
-/// Why:
-///       Mirrors the PipeWire `Output` field-for-field in PURPOSE so the engine sees one identical type.
-///  `cpal::Device`/`Stream` replace the PipeWire core/context/loop because cpal manages those internally.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class Output { device: AudioDevice; stream: AudioStream | null; playing: { value: boolean }; worker: WorkerRef; }
-/// ```
 /// What an error that may mean a pull-out leaves for the engine's thread to look into.
 /// What:
 ///     `u8` is a small whole number (not `u32`):
@@ -347,6 +320,33 @@ fn default_output_name() -> Option<String> {
     return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
 }
 
+/// What:
+///      `pub struct Output { ... }`.
+///  Owns the cpal output.
+///  Fields:
+///           - `device: cpal::Device`.
+///  The default output device,
+///  OWNED and kept so each `reconfigure` can build a fresh stream on it.
+///           - `stream: Option<cpal::Stream>`.
+///  The current output stream,
+///  or `None`
+///             before the first track.
+///  `Option<T>` is Rust's "value or nothing" (it has no `null`);
+///  sibling `Some(x)` carries a value.
+///           - `playing: Arc<AtomicBool>`.
+///  The MASTER play/pause flag,
+///  cloned into each new stream's callback so the flag survives track changes.
+///           - `worker: Thread`.
+///  The engine worker's thread handle,
+///  cloned into each callback so it can `unpark()` the worker on drain.
+/// Why:
+///       Mirrors the PipeWire `Output` field-for-field in PURPOSE so the engine sees one identical type.
+///  `cpal::Device`/`Stream` replace the PipeWire core/context/loop because cpal manages those internally.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Output { device: AudioDevice; stream: AudioStream | null; playing: { value: boolean }; worker: WorkerRef; }
+/// ```
 pub struct Output {
     /// What the stream was opened on,
     /// by its lasting name.
@@ -836,8 +836,6 @@ impl Output {
     ) {
     }
 
-    /// These systems report a stream that stops,
-    /// so an open one is taken to flow.
     /// Whether the output was just found to be pulled out;
     /// the stream stays silent from then on.
     pub fn take_pulled_out(&mut self) -> bool {
@@ -869,6 +867,8 @@ impl Output {
         return pulled;
     }
 
+    /// These systems report a stream that stops,
+    /// so an open one is taken to flow.
     pub fn flow(&self) -> Flow {
         return Flow::Flowing;
     }

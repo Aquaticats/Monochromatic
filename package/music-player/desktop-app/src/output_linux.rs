@@ -399,7 +399,6 @@ impl Output {
         }
     }
 
-    /// How the active backend's stream stands.
     /// Whether the output was just found to be pulled out,
     /// by either backend.
     pub fn take_pulled_out(&mut self) -> bool {
@@ -409,6 +408,7 @@ impl Output {
         }
     }
 
+    /// How the active backend's stream stands.
     pub fn flow(&self) -> Flow {
         match self {
             Output::PipeWire(output) => return output.flow(),

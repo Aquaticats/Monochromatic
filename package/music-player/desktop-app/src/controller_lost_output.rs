@@ -264,14 +264,17 @@ impl Controller {
             Some(output) => output.is_lost(),
             None => false,
         };
-        // What:     `as_mut()` borrows the output to change it; `is_some_and` asks only when there is one.
+        // What:     `match` on the maybe-missing output; `as_mut()` borrows it to change it.
         // Why:      A pulled plug pauses; the track's place stays, since the silent output took nothing more.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const pulledOut = output?.takePulledOut() ?? false;
         // ```
-        let pulled_out = self.output.as_mut().is_some_and(|output| return output.take_pulled_out());
+        let pulled_out = match self.output.as_mut() {
+            Some(output) => output.take_pulled_out(),
+            None => false,
+        };
         if pulled_out && self.playing {
             tracing::info!("paused: the sound output was pulled out");
             self.set_playing(false);
