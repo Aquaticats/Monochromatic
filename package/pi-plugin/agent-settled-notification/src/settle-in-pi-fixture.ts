@@ -64,12 +64,14 @@ if ((extension === undefined) || (extensions.length !== 1))
  The one settlement handler the extension registered.
  */
 const [settle,] = extension.handlers
-  .get('agent_settled',) ?? [];
+  .get('agent_settled',)
+  ?? [];
 /**
  The one handler of the end of a session.
  */
 const [shutDown,] = extension.handlers
-  .get('session_shutdown',) ?? [];
+  .get('session_shutdown',)
+  ?? [];
 if ((settle === undefined) || (shutDown === undefined))
   throw new Error('the extension registered no settlement handler or no session shutdown handler',);
 
@@ -99,17 +101,27 @@ await shutDown(
   createSessionShutdownEvent({ reason: 'quit', },),
   context,
 );
+/**
+ Ends the process at once, as Pi does once the quit event has returned.
+ */
+function endAtOnce(): void {
+  process.exit(0,);
+}
+
+/**
+ Prints how long the quit took, then ends.
+ */
+function reportAndEnd(): void {
+  process.stdout
+    .write(
+    `${JSON.stringify({ quitMs: performance.now() - started, },)}\n`,
+    endAtOnce,
+  );
+}
+
 // The empty write ends once what the extension logged is out, so that ending at once cuts no line off.
 process.stderr
   .write(
-    '',
-    function thenReport(): void {
-      process.stdout
-        .write(
-          `${JSON.stringify({ quitMs: performance.now() - started, },)}\n`,
-          function thenEnd(): void {
-            process.exit(0,);
-          },
-        );
-    },
-  );
+  '',
+  reportAndEnd,
+);
