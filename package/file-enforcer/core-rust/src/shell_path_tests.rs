@@ -431,7 +431,7 @@ fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell(
     let bash = Command::new("bash")
         .args([
             "--login",
-            "--interactive",
+            "-i",
             "-c",
             "command -v cargo; command -v pnpm; command -v rg",
         ])
@@ -451,7 +451,7 @@ fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell(
     );
     let fish = Command::new("fish")
         .args([
-            "--interactive",
+            "-i",
             "--command",
             "command -v cargo; command -v pnpm; command -v rg",
         ])
