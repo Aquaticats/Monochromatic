@@ -968,6 +968,13 @@ mod hooks_off;
 #[path = "binary_hooks_off_escape_tests.rs"]
 mod hooks_off_escape;
 
+/// A Git command typed in the folder of a `git worktree add` that is still at work,
+/// or in the folder a failed add left,
+/// is refused before Git starts.
+#[cfg(target_os = "linux")]
+#[path = "binary_unfinished_add_folder_tests.rs"]
+mod unfinished_add_folder;
+
 /// The notices of a commit that waits:
 /// what it waits for,
 /// who holds it,
@@ -1531,6 +1538,12 @@ mod zfs_add_changed_kind_guest;
 /// and the pool's full answer at the clone.
 #[path = "binary_zfs_add_guest_tests.rs"]
 mod zfs_add_guest;
+/// What an add writes and reads over a checkout that holds many large files,
+/// measured in the same throwaway guest.
+/// It stands beside the add's arms rather than inside them,
+/// because the guest recipe requires every test of those arms to be named in its own lists.
+#[path = "binary_zfs_add_large_files_guest_tests.rs"]
+mod zfs_add_large_files_guest;
 #[path = "binary_zfs_landed_untouched_ignored_file_guest_tests.rs"]
 mod zfs_landed_untouched_ignored_file_guest;
 #[path = "binary_zfs_sweep_guest_tests.rs"]

@@ -80,6 +80,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Stand-ins
 
@@ -222,6 +223,36 @@ function standIns(): Readonly<Record<StandInKind, StandIn>> {
 //endregion Stand-ins
 
 //region World
+
+/**
+ The default ports that run through the stand-in providers. Those of Beam's and
+ Google Cloud's machines start the real `beam` and `gcloud`, so no case has them.
+
+ @param providers - every provider's stand-in
+
+ @returns the ports of this workstation and of Beam's containers
+
+ @example
+ ```ts
+ const ports = portsOfStandIns(standIns());
+ ```
+ */
+function portsOfStandIns(providers: Readonly<Record<StandInKind, StandIn>>,): ReadonlyMap<ProviderName, RunCommitPort> {
+  return new Map([...defaultRunCommitPorts({
+    beam: providers.beam
+      .backend,
+    'beam-container': providers['beam-container'].backend,
+    gcloud: providers.gcloud
+      .backend,
+    'gcloud-run': providers['gcloud-run'].backend,
+    libvirt: providers.libvirt
+      .backend,
+    podman: providers.podman
+      .backend,
+  },),].filter(function staysHere([place,],) {
+    return (place !== 'beam') && (place !== 'gcloud');
+  },),);
+}
 
 /**
  A share above the `LXO` threshold, in percent.
@@ -409,11 +440,13 @@ async function buildWorld({
       return [{
         custom: false,
         machineType: 'n4-highcpu-4',
+        memoryGiB: 8,
         model: 'SPOT',
         priceReadOn: FIXTURE_PRICE_READ_ON,
         priceStatus: 'current',
         priceUsdPerHour: 0.001,
         region: 'northamerica-northeast1',
+        vcpus: 4,
         zone: 'northamerica-northeast1-a',
       },];
     },
@@ -452,7 +485,7 @@ async function buildWorld({
       return fixtureGcloudPriceListRead();
     },
     records,
-    ...(runCommitPorts === undefined ? {} : { runCommitPorts, }),
+    runCommitPorts: runCommitPorts ?? portsOfStandIns(providers,),
     toolchain: async function vmToolchain(): Promise<LocalToolchainCheck> {
       return USABLE_VM_TOOLCHAIN;
     },
@@ -699,6 +732,10 @@ function startChild({
       ],
     },
   );
+  /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
   const stdout: Buffer[] = [];
   const stderr: Buffer[] = [];
   child.stdout?.on('data', (chunk: Buffer,) => {
@@ -710,6 +747,7 @@ function startChild({
   const closed = once(child, 'close',);
   const ended = (async function waitForClose() {
     const result: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     return {
       ...(((typeof result[0]) === 'number') ? { code: result[0], } : {}),
       ...(((typeof result[1]) === 'string')
@@ -1133,7 +1171,7 @@ await describe({
       },
     },),
     it({
-      name: 'names the Cloud Run reason, the refusal of this workstation and the command refusal when no container offer can run',
+      name: 'gives a container job to a Beam machine when Beam has no room for the container, and keeps no template of it',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture({ sandbox, },);
@@ -1150,16 +1188,21 @@ await describe({
           work: fixture.work,
         },);
         const ending = await ended;
-        expect(ending.code,).toBe(1,);
-        expect(ending.stderr,).toContain('beam-container',);
+        expect(ending.code,).toBe(0,);
         expect(ending.stderr,).toContain('no spare capacity for the sandbox',);
         expect(ending.stderr,).toContain('this workstation',);
-        expect(ending.stderr,).toContain('gcloud-run',);
-        expect(ending.stderr,).toContain('no standing filesystem between executions',);
-        expect(ending.stderr,).toContain('--needs-vm',);
-        expect(ending.stderr,).not.toContain('reached the beam provider',);
-        expect(ending.stderr,).not.toContain('reached the gcloud provider',);
-        expect(ending.stderr,).not.toContain('reached the libvirt provider',);
+        /**
+         What the stand-in was asked, each call as one line.
+         */
+        const asked = (await beamCalls({ state, },)).map(function lineOf(call,) {
+          return call.join(' ',);
+        },);
+        expect(asked.some(function makesAMachine(line,) {
+          return line.includes('vm new',);
+        },),).toBe(true,);
+        expect(asked.some(function savesATemplate(line,) {
+          return line.includes('template create',);
+        },),).toBe(false,);
       },
     },),
     it({

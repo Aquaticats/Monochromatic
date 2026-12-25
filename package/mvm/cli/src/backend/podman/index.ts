@@ -117,6 +117,7 @@ export {
   podmanSizes,
 } from './lifecycle.ts';
 export {
+  podmanOutputExcerpt,
   runPodman,
   type PodmanAnswer,
 } from './runner.ts';

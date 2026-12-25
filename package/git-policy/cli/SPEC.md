@@ -6606,9 +6606,35 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount that does not follow the host's unmount,
-  the add cannot put the clone away and does not wait for that process:
-  it checks the tree against the origin snapshot proof before the fill,
+  A holder of the clone that an add's settle meets is waited for under the limit of a typed removal's wait
+  (`LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT`,
+  with its pause between tries),
+  once for the whole add,
+  and one line says that the add waits and what blocks it.
+  The add asks again on a holder the task-table read found,
+  on the handler's refusal of a held clone,
+  on the handler's rollback of a busy unmount (a working folder,
+  an open file or a like use in the add's own mount namespace),
+  and on a destroy the pool answers `EBUSY` after the clone's own snapshots are gone.
+  A snapshot of the clone that would not go,
+  one somebody holds with `zfs hold` for one,
+  is no holder to wait for,
+  and the add stops as it did before.
+  The add reads the clone's written space before the last proof that lets the clone go,
+  and it asks for the destroy again only while the clone still counts that value after a pause,
+  so a clone somebody wrote into after that proof or while the add waited is not destroyed.
+  A removal that the commit service carries out and the rollback of a killed add do not wait.
+  When a holder is still there after the wait,
+  or the written space moved,
+  the add does not put the clone away:
+  it names in one line the processes that use the copy,
+  or,
+  where it finds none,
+  those of the mount namespaces that keep a mount of it of their own,
+  as a removal names them
+  (a process that unmounted the clone lazily from its own namespace shows its folder from that mount's own root and is not named),
+  checks the tree against the origin snapshot proof before the fill,
+  mounting the clone at its slot again first where it was unmounted,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -6622,7 +6648,7 @@ and every step reads the state a kill at the step before it leaves:
   nothing is unmounted while the holder keeps its mount,
   the person reads a line saying the clone stays mounted and Git's own checkout finishes the worktree from it,
   and a kill during that fill leaves the marker and the fill's own state for the next add to resume.
-  The same holder answer in either the retry or the fallback settle takes this path.
+  The same holder in either the retry or the fallback settle takes this path.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;
@@ -6675,6 +6701,34 @@ and every step reads the state a kill at the step before it leaves:
   as the snapshot rung's fence does,
   and each path it leaves to Git is zeroed in `index.pending`,
   and written by one `git checkout-index --force -u -z --stdin` using that index,
+  except a large file (Git LFS) the clone already holds as that checkout would write it,
+  which is neither zeroed nor written.
+  Such a file is left only where all of these hold,
+  and every doubt sends it to Git:
+  - `GIT_LFS_SKIP_SMUDGE` is not set;
+  - the new worktree's configuration has `filter.lfs.clean`,
+    and each of `filter.lfs.process` and `filter.lfs.smudge` that it has,
+    as `git lfs install` writes them,
+    with at least one of the two,
+    and sets neither `lfs.fetchinclude` nor `lfs.fetchexclude`;
+  - neither the work tree's `.lfsconfig` nor the index's holds the word `include` or `fetchexclude`,
+    in any case of letters;
+  - its entry in `index.pending` names a blob that is exactly the three lines of a pointer git-lfs writes;
+  - the new worktree's attributes give the path `filter=lfs`,
+    no `ident`,
+    no `working-tree-encoding` and no line-ending rule that may add a carriage return;
+  - the file is as long as the pointer says,
+    has the entry's executable bit,
+    and its stat data is exactly the entry's;
+  - its content is proven:
+    a file at least 1,024 bytes long whose recorded times are a clock tick or more older than the source's index
+    is not read,
+    and any other file is read and its SHA-256 must be the pointer's.
+
+  A file taken on its stat data alone is not hashed,
+  so where the source's index recorded a pointer that did not name the file's content,
+  the content stays,
+  and Git's status calls it clean in the source and in the new worktree alike.
   so the path holds the destination's own conversion of its blob.
   The zeroing is what makes Git write a path whose entry still matches,
   the names travel NUL-terminated,
@@ -6760,6 +6814,38 @@ and a record whose phase is ahead of the live facts all refuse and change nothin
 A kill at any step leaves the claim,
 the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
+Until the record says `filled`,
+a wrapped Git command other than a management command whose start directory,
+`--git-dir` or `--work-tree` lies in the slot is answered from the record and the slot's claim before Git starts:
+
+- an add at that slot,
+  a removal of it,
+  and a `git worktree list` go to their own routes or run as they would anywhere;
+- while a process holds the claim,
+  a command that process or a program under it started runs as it would anywhere and settles nothing;
+  when that process is the commit service's running try recorded in `<slot>.attempt`,
+  every other command ends with a failure and one line that says the add was cut off,
+  that the commit service is settling it,
+  and that waiting for it or removing the slot from the main checkout frees the person,
+  where the removal makes the try let go;
+  otherwise every other command ends with a failure and one line that says the worktree is still being made,
+  by which process,
+  since when (the claim file's time),
+  and that it is ready when `git worktree add` has ended with 0;
+- with no holder,
+  at phases `claimed`,
+  `slot`,
+  `registered` and `settling`,
+  a slot whose `.git` file names a registration with an index runs the command,
+  because the record outlived its add;
+  any other slot ends the command with one line that says to run the same `git worktree add` again from the main checkout,
+  and from `registered` on also names `git worktree remove`;
+- with no holder,
+  at phases `snapshotted`,
+  `cloned` and `mounted`,
+  the command goes on to the settling described next.
+
+A record at `filled` costs the command nothing more than the reading of the record folder it makes anyway.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes.

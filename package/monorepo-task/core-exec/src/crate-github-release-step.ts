@@ -34,6 +34,12 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { apiHoldsVersion, } from './crate-publish-registry.ts';
+import {
+  releaseBranchOfRun,
+  requirePublishedFromRunCommit,
+  requireReleaseBranchAtRunCommit,
+} from './crate-release-source-checks.ts';
 import {
   legFlag,
   legList,
@@ -220,6 +226,35 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
       ],
       cwd: process.cwd(),
     },);
+    /**
+     Crate to release.
+     */
+    const crate = legText({
+      leg,
+      key: 'crate',
+    },);
+    /**
+     Version to release.
+     */
+    const version = legText({
+      leg,
+      key: 'version',
+    },);
+    // The release of a version that crates.io holds is made only from the source crates.io holds, and no release is
+    // made from a release branch that moved on: both would put two sources under one version.
+    if (legFlag({
+      leg,
+      key: 'toCratesIo',
+    },) && (releaseBranchOfRun() !== '')
+      && (await apiHoldsVersion({
+        crate,
+        version,
+      },)))
+      await requirePublishedFromRunCommit({
+        crate,
+        version,
+      },);
+    await requireReleaseBranchAtRunCommit({ refused: `No GitHub release of ${crate} ${version} is made`, },);
     await runProgramOrEnd({
       file: 'gh',
       args: [

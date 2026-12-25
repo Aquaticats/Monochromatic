@@ -479,6 +479,31 @@ pub(crate) fn a_process_runs(pid: u32) -> bool {
     return Path::new("/proc").join(pid.to_string()).exists();
 }
 
+/// What:
+///  Whether the claim owner `owner` is the commit service's running try to settle `slot`.
+/// Why:
+///  A live claim on a slot is either an add still being made or the service's try
+///  to settle an add that was cut off,
+///  and only the attempt record tells the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTry = attempt?.state === 'running' && attempt.pid === owner && runs(attempt.pid);
+/// ```
+pub(crate) fn the_live_owner_is_a_try_to_settle(
+    home: &Path,
+    slot: &str,
+    owner: i64,
+    nonce: Option<&str>,
+) -> bool {
+    let Some(attempt) = read_attempt(home, slot, nonce) else {
+        return false;
+    };
+    return attempt.state == AttemptState::Running
+        && i64::from(attempt.pid) == owner
+        && a_process_runs(attempt.pid);
+}
+
 /// Whether the word at `marker` is one of a removal that still runs.
 pub(crate) fn a_removal_asks(marker: &Path) -> bool {
     let Ok(bytes) = read_regular_file(marker, ATTEMPT_LIMIT) else {

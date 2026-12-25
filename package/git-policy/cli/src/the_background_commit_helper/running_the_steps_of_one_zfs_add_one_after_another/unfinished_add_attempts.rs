@@ -182,7 +182,11 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     // `std::slice::from_ref` views one value as a list of one.
-    let meetings = match meetings_for(std::slice::from_ref(&common_dir.to_path_buf())) {
+    let meetings = match meetings_for(
+        std::slice::from_ref(&common_dir.to_path_buf()),
+        &[],
+        &mut Vec::new(),
+    ) {
         Ok(found) => found,
         Err(reason) => {
             lines.push(format!("unfinished adds cannot be listed ({reason})"));

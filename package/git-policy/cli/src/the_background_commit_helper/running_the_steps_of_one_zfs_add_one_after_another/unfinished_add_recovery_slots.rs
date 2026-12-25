@@ -143,17 +143,26 @@ pub(super) fn names_the_same_slot(
     return left_canonical.is_some() && left_canonical == right_canonical;
 }
 
-/// Whether a typed add or removal is for this record's slot,
-/// so its own route settles the add and prints what it did.
-pub(super) fn a_route_of_its_own_settles(
+/// What:
+///  Whether a typed add or removal names this record's slot,
+///  so its own route settles the add and prints what it did,
+///  and no folder refusal or other route answers for it.
+/// Why:
+///  The folder refusal and the settling both ask one question,
+///  so one function decides it for both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aTypedAddOrRemovalNamesThisSlot(record, destinations): boolean;
+/// ```
+pub(super) fn a_typed_add_or_removal_names_this_slot(
     record: &BindingRecord,
-    add_destination: Option<&Path>,
-    removal_destination: Option<&Path>,
+    destinations: [Option<&Path>; 2],
 ) -> bool {
     let Some(slot_path) = record.slot_path() else {
         return false;
     };
-    for destination in [add_destination, removal_destination].into_iter().flatten() {
+    for destination in destinations.into_iter().flatten() {
         if names_the_same_slot(destination, slot_path.as_path()) {
             return true;
         }
@@ -202,10 +211,17 @@ pub(super) fn the_slot_stood_in<'a>(
 /// Why:
 ///  One scan serves every repository the command's start names,
 ///  and a command inside a slot is moved to the real repository the slot belongs to.
+///  `targeted` lends the slot folders the command stands in,
+///  each with its checkout,
+///  and `stood_in` is a list this function adds their records to,
+///  whatever their phase,
+///  so no caller reads a record twice.
 ///  A record whose binding cannot be read is left for `doctor`,
 ///  because nothing here can prove which object a damaged record names.
 pub(super) fn meetings_for(
-    common_dirs: &[PathBuf]
+    common_dirs: &[PathBuf],
+    targeted: &[(PathBuf, PathBuf)],
+    stood_in: &mut Vec<(PathBuf, String, BindingRecord)>,
 ) -> Result<Vec<(PathBuf, String, BindingRecord)>, String> {
     let mut found: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
     for common in common_dirs {
@@ -219,6 +235,15 @@ pub(super) fn meetings_for(
                 Err(RecordRefusalAtTheFile::Missing) => continue,
                 Err(_refusal) => continue,
             };
+            // The record of a slot the command stands in is kept for the caller, whatever its phase.
+            for (checkout, selected) in targeted {
+                if selected.file_name() == Some(std::ffi::OsStr::new(slot.as_str()))
+                    && Some(checkout.as_path()) == common.parent()
+                {
+                    // `.clone()` copies each value, because the list below may keep the originals too.
+                    stood_in.push((selected.clone(), slot.clone(), record.clone()));
+                }
+            }
             if !matches!(
                 record.phase,
                 Phase::Snapshotted | Phase::Cloned | Phase::Mounted

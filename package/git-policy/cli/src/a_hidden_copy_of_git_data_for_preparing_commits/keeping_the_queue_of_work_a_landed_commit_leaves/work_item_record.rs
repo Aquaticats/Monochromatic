@@ -19,6 +19,12 @@
 
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::{
+    WORKTREE_REMOVAL_REFERENCE,
+    branch_digest,
+    parent_digest,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 use serde_json::{
@@ -124,32 +130,16 @@ impl WorkItem {
                 "{}-{}-{}",
                 self.kind.name(),
                 self.oid,
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::branch_digest(self.branch_ref.as_str())
+                branch_digest(self.branch_ref.as_str())
             );
         }
         if self.kind == WorkKind::SubvolumeDelete {
-            use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
-            use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::{
-                WORKTREE_REMOVAL_REFERENCE,
-                parent_digest,
-            };
-
-            // What: include the time of this handoff in the short suffix for managed clones.
-            // Why: a failed landing must not suppress a later one. Retries of this very job keep its time.
-            // The independent binding digest in the object field never changes.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const suffix = parentDigest(managed ? parent + "\0" + created : parent)
-            // ```
-            let suffix = if self.branch_ref == WORKTREE_REMOVAL_REFERENCE
-                && self.oid.len() == SHA256_HEX_LENGTH
-            {
-                parent_digest(&format!("{}\0{}", self.parent, self.created))
-            } else {
-                parent_digest(&self.parent)
-            };
-            return format!("{}-{}-{suffix}", self.kind.name(), self.oid);
+            return format!(
+                "{}-{}-{}",
+                self.kind.name(),
+                self.oid,
+                parent_digest(self.parent.as_str())
+            );
         }
         return format!("{}-{}", self.kind.name(), self.oid);
     }
@@ -171,6 +161,60 @@ impl WorkItem {
     /// ```
     pub fn id_before_the_branch(&self) -> String {
         return format!("{}-{}", self.kind.name(), self.oid);
+    }
+
+    /// What:
+    ///  The id an earlier release wrote for this record when its hand-over time was part of the name.
+    /// Why:
+    ///  A clone removal record already queued or settled under that release keeps that name,
+    ///  and every reader of the queue must still recognise it as this record rather than as malformed work.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const legacyCloneId = (item) => item.kind === 'subvolume-delete' && item.ref === WORKTREE_REMOVAL_REFERENCE && item.oid.length === 64
+    ///   ? `${item.kind.name()}-${item.oid}-${parentDigest(`${item.parent}\0${item.created}`)}`
+    ///   : undefined;
+    /// ```
+    pub(crate) fn id_before_the_worktree_identity(&self) -> Option<String> {
+        // What: the hand-over time was appended only to clone removals, which carry a SHA-256 binding digest.
+        // Why:  ordinary removals keep their older parent-digest-only name and need no second spelling.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (item.kind !== 'subvolume-delete' || item.ref !== WORKTREE_REMOVAL_REFERENCE || item.oid.length !== 64) return undefined;
+        // ```
+        if self.kind != WorkKind::SubvolumeDelete
+            || self.branch_ref != WORKTREE_REMOVAL_REFERENCE
+            || self.oid.len() != SHA256_HEX_LENGTH
+        {
+            return None;
+        }
+        return Some(format!(
+            "{}-{}-{}",
+            self.kind.name(),
+            self.oid,
+            parent_digest(&format!("{}\0{}", self.parent, self.created))
+        ));
+    }
+
+    /// What:
+    ///  Whether `named` is any of the names a record of this item may stand under on disk.
+    /// Why:
+    ///  A record written by an earlier release keeps its older name,
+    ///  and one queue handles records of both spellings without settling the earlier one as malformed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const matchesRecordName = (item, named) => named === item.id() || named === item.id_before_the_branch() || named === item.id_before_the_worktree_identity();
+    /// ```
+    pub(crate) fn matches_record_name(
+        &self,
+        named: &str,
+    ) -> bool {
+        if named == self.id() || named == self.id_before_the_branch() {
+            return true;
+        }
+        return self.id_before_the_worktree_identity().as_deref() == Some(named);
     }
 
     /// The record's one JSON line.
@@ -293,7 +337,7 @@ impl WorkItem {
                 .unwrap_or(false),
         };
         let named: String = text_field(&value, "id")?;
-        if named != item.id() && named != item.id_before_the_branch() {
+        if !item.matches_record_name(named.as_str()) {
             return Err(String::from(
                 "the record's id is not derived from its kind, object and branch",
             ));

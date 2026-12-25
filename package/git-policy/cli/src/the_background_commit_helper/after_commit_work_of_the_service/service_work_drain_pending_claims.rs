@@ -50,6 +50,7 @@ use super::service_work_drain_claims_by_kind::{
 };
 use super::service_work_drain_housekeeping_and_upkeep::{
     leave_housekeeping_for_a_later_round,
+    say_housekeeping_left_for_a_later_round,
     upkeep_the_held_items_awaiting,
 };
 use super::service_work_drain_housekeeping_may_start::may_start_now;
@@ -80,6 +81,8 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::{
+    HOUSEKEEPING_ITEMS_CEILING,
+    housekeeping_items_side_by_side,
     run_and_settle_side_by_side,
     run_and_settle_what_the_round_may_start,
     slow_items_side_by_side,
@@ -88,7 +91,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_removals_that_wait::hand_back_the_unjudged;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::{
     acceptable_awaiting,
-    claim_all_awaiting,
+    claim_batch_awaiting,
     settle_all_awaiting,
     still_held_awaiting,
 };
@@ -96,7 +99,11 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    FAILED,
+    PENDING,
+    entries_oldest_first,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -164,6 +171,22 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     let slice: HousekeepingOfOneRound = HousekeepingOfOneRound::starting_now(housekeeping);
     let mut housekeeping_has_started: bool = false;
     let mut left_for_a_later_round: Vec<Claimed> = Vec::new();
+    // What: the kinds this look takes first because a person or a program waits for them,
+    // and the kinds it takes only afterward.
+    // Why:  a relink, a snapshot ahead and a push must not wait behind housekeeping.
+    // In TS: `const priorityKinds = kinds.filter(isWaited); const otherKinds = kinds.filter((k) => !isWaited(k));`
+    let mut priority_kinds: Vec<WorkKind> = Vec::new();
+    let mut other_kinds: Vec<WorkKind> = Vec::new();
+    for kind in kinds {
+        if matches!(
+            kind,
+            WorkKind::Push | WorkKind::SnapshotAhead | WorkKind::Relink
+        ) {
+            priority_kinds.push(*kind);
+        } else {
+            other_kinds.push(*kind);
+        }
+    }
     let renewing: ClaimRenewal = match renewal {
         Renewal::Timed => ClaimRenewal::start(renewer, renewal_interval(lease)),
         Renewal::Driven(driver) => ClaimRenewal::driven(renewer, driver),
@@ -173,7 +196,23 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     'round: loop {
         // One listing of `pending` for the whole round: each claim of it carries the reading of the moment it is taken, not of
         //  the start of the round, which a long round makes most of a lease old.
-        let claims: ClaimsOfALook = match claim_all_awaiting(work_dir.as_path(), kinds).await {
+        // What: whether this look may claim housekeeping now: not once its slice is spent.
+        // Why:  claiming items it will not start would hold them from another service for nothing.
+        // In TS: `const claimOthers = !(housekeepingHasStarted && slice.spent());`
+        let claim_others: bool = !(housekeeping_has_started && slice.spent());
+        let others_to_claim: &[WorkKind] = if claim_others {
+            other_kinds.as_slice()
+        } else {
+            &[]
+        };
+        let claims: ClaimsOfALook = match claim_batch_awaiting(
+            work_dir.as_path(),
+            priority_kinds.as_slice(),
+            others_to_claim,
+            HOUSEKEEPING_ITEMS_CEILING,
+        )
+        .await
+        {
             Ok(taken) => taken,
             Err(reason) => {
                 error(format!("{reason}").as_str());
@@ -210,6 +249,22 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             // Nothing is left to take, so what this round set aside as not this service's goes back to the queue now,
             // and the round asks for no later look on its account.
             let _handed = hand_back_the_unjudged(held, work_dir.as_path()).await;
+            // What: the housekeeping still waiting in `pending` whose slice is spent.
+            // Why:  the drain names them once and asks to be looked at again, leaving them untouched in `pending`.
+            // In TS: `if (!claimOthers && otherKinds.length) { ... }`
+            if !claim_others && !other_kinds.is_empty() {
+                let still_pending: Vec<String> =
+                    pending_ids_of(work_dir.as_path(), other_kinds.as_slice());
+                if !still_pending.is_empty() {
+                    say_housekeeping_left_for_a_later_round(
+                        git_dir,
+                        &slice,
+                        still_pending.as_slice(),
+                        "still pending",
+                    );
+                    look_again = Some(LOOK_AGAIN_AFTER_DEFERRING);
+                }
+            }
             break;
         }
         // Claims that are no longer acceptable are failed; the others are sorted by kind, in the order they were claimed.
@@ -312,7 +367,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 }
                 None => break 'round,
             };
-        let prewarms_wide: usize = slow_items_side_by_side(prewarmed.len(), host);
+        let prewarms_wide: usize = housekeeping_items_side_by_side(prewarmed.len(), host);
         let mut may_start_prewarm_now = may_start_now(&slice, &mut housekeeping_has_started);
         match run_and_settle_what_the_round_may_start(
             held,
@@ -389,7 +444,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 }
                 None => break 'round,
             };
-        let trashes_wide: usize = slow_items_side_by_side(trashed.len(), host);
+        let trashes_wide: usize = housekeeping_items_side_by_side(trashed.len(), host);
         let mut may_start_trash_now = may_start_now(&slice, &mut housekeeping_has_started);
         match run_and_settle_what_the_round_may_start(
             held,
@@ -426,4 +481,30 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     renewing.stop_awaiting().await;
     // When this look's caller must look at this directory again (`service_work_drain_look_again.rs`).
     return look_again_awaiting(work_dir.as_path(), lease, look_again).await;
+}
+
+/// What:
+///  The ids of the pending records of `work_dir` whose kind is one of `kinds`.
+/// Why:
+///  The drain names housekeeping still waiting in `pending` without claiming it,
+/// so a slice spent leaves it for another service and a later look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pendingIdsOf = (workDir, kinds) => entriesOldestFirst(workDir, 'pending').filter(([id]) => kinds.some((k) => id.startsWith(`${k.name()}-`))).map(([id]) => id)
+/// ```
+fn pending_ids_of(
+    work_dir: &Path,
+    kinds: &[WorkKind],
+) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for (id, _queued) in entries_oldest_first(work_dir, PENDING) {
+        for kind in kinds {
+            if id.starts_with(format!("{}-", kind.name()).as_str()) {
+                found.push(id);
+                break;
+            }
+        }
+    }
+    return found;
 }

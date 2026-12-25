@@ -63,6 +63,15 @@ export const BACKEND_FLAG = '--backend';
  ```
  */
 export const BACKENDS: Record<BackendKind, BackendEntry> = {
+  aws: {
+    meta: {
+      description: 'AWS through the aws command (any platform; only sizes is built: machines that fit, their hourly prices and the limits Amazon reports)',
+      platforms: 'all',
+    },
+    load: async function loadAws(): Promise<Backend> {
+      return (await import('./aws/index.ts')).awsBackend;
+    },
+  },
   beam: {
     meta: {
       description: 'Beam machines provisioned through the Beam CLI (any platform; spends spot first and falls back to shared or performance)',
@@ -169,7 +178,7 @@ const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
  @example
  ```ts
  isKnownBackendKind('hetzner'); // true
- isKnownBackendKind('aws');     // false
+ isKnownBackendKind('no-such-backend'); // false
  ```
  */
 export function isKnownBackendKind(value: string,): value is BackendKind {
@@ -343,6 +352,9 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
    */
   const backend = await BACKENDS[kind]
     .load();
+  // The aws backend refuses every command that makes a machine, so no other refusal goes in front of it.
+  if (kind === 'aws')
+    return backend;
   /**
    The backend with the rented-machine refusals in front of it, when it rents.
    */

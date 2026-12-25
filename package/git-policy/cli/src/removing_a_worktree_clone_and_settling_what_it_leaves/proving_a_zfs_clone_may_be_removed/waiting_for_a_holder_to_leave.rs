@@ -43,8 +43,31 @@ const PAUSE_BETWEEN_TRIES: Duration = match RELEASE_WAIT {
     None => panic!("the pause between two tries is the forced act's release wait"),
 };
 
-/// The state of one removal's wait.
+/// What:
+///  Which command waits,
+///  which only words the line that says so.
+/// Why:
+///  An add that waits cancels nothing,
+///  so the removal's sentence would be untrue of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheCommandThatWaits = 'removal' | 'add';
+/// ```
+#[derive(Clone, Copy)]
+enum TheCommandThatWaits {
+    /// A removal,
+    /// which cancels once the while is over.
+    Removal,
+    /// An add that cannot yet throw away a copy it made,
+    /// which finishes the worktree from that copy once the while is over.
+    Add,
+}
+
+/// The state of one command's wait.
 pub struct TheWaitForAHolderToLeave {
+    /// Which command waits.
+    command: TheCommandThatWaits,
     /// How long after the first block a new try may still begin.
     span: Duration,
     /// How long one pause between two tries lasts.
@@ -61,6 +84,7 @@ impl TheWaitForAHolderToLeave {
         pause: Duration,
     ) -> TheWaitForAHolderToLeave {
         return TheWaitForAHolderToLeave {
+            command: TheCommandThatWaits::Removal,
             span,
             pause,
             ends: Cell::new(None),
@@ -86,6 +110,25 @@ impl TheWaitForAHolderToLeave {
             LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT,
             PAUSE_BETWEEN_TRIES,
         );
+    }
+
+    /// What:
+    ///  The wait of an add that cannot yet throw away a copy it made,
+    ///  as long and as patient as a typed removal's.
+    ///  `..` after the named field takes every other field from the removal's value.
+    /// Why:
+    ///  One limit serves both commands,
+    ///  and only the line that says the command waits differs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const wait = { ...TheWaitForAHolderToLeave.forATypedRemoval(), command: 'add' };
+    /// ```
+    pub(crate) fn for_an_add() -> TheWaitForAHolderToLeave {
+        return TheWaitForAHolderToLeave {
+            command: TheCommandThatWaits::Add,
+            ..TheWaitForAHolderToLeave::for_a_typed_removal()
+        };
     }
 
     /// What:
@@ -118,14 +161,30 @@ impl TheWaitForAHolderToLeave {
             None => {
                 let ends: Instant = now + self.span;
                 self.ends.set(Some(ends));
-                warn(
-                    "worktreeRemovalWaits",
-                    format!(
-                        "the removal of `{slot}` is blocked, and is trying again for up to {} s before it cancels. Blocked by:\n{blocked_by}",
-                        self.span.as_secs()
-                    )
-                    .as_str(),
-                );
+                // What: `match` answers the warning's name and sentence for each command, a `switch` that covers all.
+                // Why:  a removal cancels when the while ends and an add does not.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const [code, line] = command === 'removal' ? [...] : [...];
+                // ```
+                let (code, line): (&str, String) = match self.command {
+                    TheCommandThatWaits::Removal => (
+                        "worktreeRemovalWaits",
+                        format!(
+                            "the removal of `{slot}` is blocked, and is trying again for up to {} s before it cancels. Blocked by:\n{blocked_by}",
+                            self.span.as_secs()
+                        ),
+                    ),
+                    TheCommandThatWaits::Add => (
+                        "worktreeAddWaits",
+                        format!(
+                            "the add of `{slot}` cannot yet throw away a copy it made, and is trying again for up to {} s before it finishes the worktree from that copy. Blocked by:\n{blocked_by}",
+                            self.span.as_secs()
+                        ),
+                    ),
+                };
+                warn(code, line.as_str());
                 ends
             }
         };

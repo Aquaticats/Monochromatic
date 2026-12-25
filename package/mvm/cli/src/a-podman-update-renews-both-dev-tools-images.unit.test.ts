@@ -34,6 +34,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import { CLI_PATH, } from './fixture.cli-harness.ts';
 import { it, } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region Disposable world
 
@@ -161,28 +162,30 @@ async function dailyPodmanUpdate({
       /**
        Finished command.
        */
-      const done = await spawn(
-        process.execPath,
-        [
-          CLI_PATH,
-          '--backend',
-          'podman',
-          'update',
-          '--only-what-changed',
-        ],
-        {
-          env: {
-            HOME: home,
-            XDG_CACHE_HOME: join(home, 'cache',),
-            MVM_DEV_TOOLS_LOCK_ROOT: lockRoot,
-            MVM_FAKE_PODMAN_DIR: state,
-            MVM_PODMAN_COMMAND: JSON.stringify([
-              process.execPath,
-              join(import.meta.dirname, 'fixture.fake-podman.ts',),
-            ],),
+      const done = await finishedInTime({
+        running: spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--backend',
+            'podman',
+            'update',
+            '--only-what-changed',
+          ],
+          {
+            env: {
+              HOME: home,
+              XDG_CACHE_HOME: join(home, 'cache',),
+              MVM_DEV_TOOLS_LOCK_ROOT: lockRoot,
+              MVM_FAKE_PODMAN_DIR: state,
+              MVM_PODMAN_COMMAND: JSON.stringify([
+                process.execPath,
+                join(import.meta.dirname, 'fixture.fake-podman.ts',),
+              ],),
+            },
           },
-        },
-      );
+        ),
+      },);
       return {
         output: done.output,
         status: 0,

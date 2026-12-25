@@ -400,7 +400,7 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
 /// # Errors
 /// The file cannot be opened without a link,
 /// or reading it was refused.
-fn digest_the_file(
+pub(crate) fn digest_the_file(
     parent: &std::fs::File,
     name: &OsStr,
     path: &Path,
