@@ -175,6 +175,11 @@ export type BeamWorld = {
    */
   readonly execFailsOn?: string;
   /**
+   Text any `beam vm exec` writes on standard error before exiting 1, for a
+   CLI failure such as Beam refusing an answer larger than its gRPC message.
+   */
+  readonly execRefusal?: string;
+  /**
    Whether a general `beam vm exec` answers only once the case releases the
    stand-in.
    */

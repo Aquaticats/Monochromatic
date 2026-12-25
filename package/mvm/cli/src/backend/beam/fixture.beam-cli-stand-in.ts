@@ -223,6 +223,11 @@ type StandInWorld = {
    Guest command body (`sh -c` script) the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
+  /**
+   Text any `beam vm exec` writes on standard error before exiting 1, for a
+   CLI failure such as Beam refusing an answer larger than its gRPC message.
+   */
+  readonly execRefusal?: string;
   readonly execHeld?: boolean;
   /**
    Text `beam vm template create` writes on standard error before exiting 1.
@@ -1093,6 +1098,12 @@ async function vmExec({
    The world as it stood.
    */
   const world = await readWorld();
+  if (world.execRefusal !== undefined) {
+    process.stderr
+      .write(world.execRefusal,);
+    process.exitCode = 1;
+    return;
+  }
   /**
    The machine this command targets, when the world holds one under that name.
    */

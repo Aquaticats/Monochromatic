@@ -608,7 +608,12 @@ and a pull reads gzip-compressed base64 chunks
 (see [the Beam file transfer measurements][beam-file-transfer-measurements]);
 `mvm exec` returns the guest command's
 own exit code and both streams,
-and `mvm --backend beam shell` is refused because
+and a command whose output is larger than Beam passes on
+(the client's 16-mebibyte gRPC message ceiling) is reported in one sentence naming the command,
+saying to write its output to a file in the guest and bring it back with `mvm pull`
+or `--pull` of `mvm run-commit`,
+quoting what arrived by its beginning and end with the count left out;
+`mvm --backend beam shell` is refused because
 it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without
 `--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,
