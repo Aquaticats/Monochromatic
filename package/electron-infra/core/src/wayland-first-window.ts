@@ -102,16 +102,20 @@ async function openTheSmallestWindow(electron: {
   readonly app: typeof app;
   readonly BrowserWindow: typeof BrowserWindow;
 },): Promise<void> {
-  electron.app
-    .commandLine
-    .appendSwitch(
-      'ozone-platform',
-      'wayland',
-    );
-  electron.app
-    .enableSandbox();
-  await electron.app
-    .whenReady();
+  /**
+   Electron's app object.
+   */
+  const { app: electronApp, } = electron;
+  /**
+   Its command line switches.
+   */
+  const { commandLine, } = electronApp;
+  commandLine.appendSwitch(
+    'ozone-platform',
+    'wayland',
+  );
+  electronApp.enableSandbox();
+  await electronApp.whenReady();
   /**
    The window, sandboxed as the apps' windows are.
    */
@@ -147,9 +151,13 @@ function sessionOf(said: unknown,): readonly [
 ] {
   if (Array.isArray(said,)) {
     /**
+     What the file holds.
+     */
+    const values: readonly unknown[] = said;
+    /**
      The display and the bus, when the file holds both.
      */
-    const [display, bus,]: readonly unknown[] = said;
+    const [display, bus,] = values;
     if (((typeof display) === 'string') && ((typeof bus) === 'string')) return [
       display,
       bus,
@@ -444,8 +452,14 @@ export async function expectFirstWindowWithinTimesOfSmallest(
     readonly electron?: string;
   },
 ): Promise<void> {
-  await assertPathAccessible({ path: appDir, label: 'staged Electron app', },);
-  await assertPathAccessible({ path: nestedWaylandBinary, label: 'nested Wayland compositor binary', },);
+  await assertPathAccessible({
+    path: appDir,
+    label: 'staged Electron app',
+  },);
+  await assertPathAccessible({
+    path: nestedWaylandBinary,
+    label: 'nested Wayland compositor binary',
+  },);
   /**
    Folders of the run.
    */
@@ -454,7 +468,9 @@ export async function expectFirstWindowWithinTimesOfSmallest(
    What every program in the session gets.
    */
   const sessionEnv = {
-    PATH: process.env.PATH ?? '',
+    PATH: process.env
+      .PATH
+      ?? '',
     HOME: fixture.homePath,
     XDG_RUNTIME_DIR: fixture.runtimePath,
     XDG_SESSION_TYPE: 'wayland',
@@ -464,7 +480,10 @@ export async function expectFirstWindowWithinTimesOfSmallest(
   /**
    Where the hosted process says what the session is.
    */
-  const sessionPath = join(fixture.root, 'session.json',);
+  const sessionPath = join(
+    fixture.root,
+    'session.json',
+  );
   /**
    The compositor, hosting the sleeping Node process.
    */
@@ -493,15 +512,25 @@ export async function expectFirstWindowWithinTimesOfSmallest(
    */
   await using _hostEnd = {
     async [Symbol.asyncDispose](): Promise<void> {
-      await writeFile(`${sessionPath}.stop`, '',);
+      await writeFile(
+        `${sessionPath}.stop`,
+        '',
+      );
       await waitForSuccessfulExit({ child: host, },);
     },
   };
-  await waitForPath({ path: sessionPath, deadlineMs: socketReadyDeadlineMs, },);
+  await waitForPath({
+    path: sessionPath,
+    deadlineMs: socketReadyDeadlineMs,
+  },);
+  /**
+   What the hosted process wrote.
+   */
+  const saidByTheHost: unknown = JSON.parse(await textOf(sessionPath,),);
   /**
    The display and the session bus the compositor gave.
    */
-  const [display, bus,] = sessionOf(JSON.parse(await readFile(sessionPath, 'utf8',),),);
+  const [display, bus,] = sessionOf(saidByTheHost,);
   /**
    What every timed app gets.
    */
@@ -514,14 +543,47 @@ export async function expectFirstWindowWithinTimesOfSmallest(
   /**
    The smallest window's main process.
    */
-  const smallestPath = join(fixture.root, 'smallest-window.cjs',);
-  await writeFile(smallestPath, `(${openTheSmallestWindow.toString()})(require('electron'));\n`,);
+  const smallestPath = join(
+    fixture.root,
+    'smallest-window.cjs',
+  );
+  await writeFile(
+    smallestPath,
+    `(${openTheSmallestWindow.toString()})(require('electron'));\n`,
+  );
+  /**
+   What the smallest window gets: the session without the app's own variables.
+   */
+  const smallestEnv = {
+    ...sessionEnv,
+    WAYLAND_DISPLAY: display,
+    DBUS_SESSION_BUS_ADDRESS: bus,
+  };
+  /**
+   Where the timed apps' output goes.
+   */
+  const logPath = join(
+    fixture.root,
+    'timed-apps.log',
+  );
   /**
    Every turn of each side, in the order taken.
    */
-  const turns = { app: [] as number[], smallest: [] as number[], };
+  const turns = {
+    app: [] as number[],
+    smallest: [] as number[],
+  };
   /**
    Takes one turn of one side and records it.
+
+   @param side - whose turn it is
+
+   @returns the milliseconds until the compositor listed a window
+
+   @example
+   ```ts
+   await turn('smallest',);
+   ```
    */
   async function turn(side: 'app' | 'smallest',): Promise<number> {
     /**
@@ -529,12 +591,16 @@ export async function expectFirstWindowWithinTimesOfSmallest(
      */
     const ms = await millisecondsToFirstWindow({
       electron,
-      args: [offlineProxySwitch, side === 'app' ? appDir : smallestPath,],
-      env: side === 'app' ? appSessionEnv : { ...sessionEnv, WAYLAND_DISPLAY: display, DBUS_SESSION_BUS_ADDRESS: bus, },
+      args: [
+        offlineProxySwitch,
+        side === 'app' ? appDir : smallestPath,
+      ],
+      env: side === 'app' ? appSessionEnv : smallestEnv,
       socketPath: fixture.socketPath,
-      logPath: join(fixture.root, 'timed-apps.log',),
+      logPath,
     },);
-    turns[side].push(Math.round(ms,),);
+    turns[side]
+      .push(Math.round(ms,),);
     return ms;
   }
   // The first start of each fills caches that later starts read, so it is not counted.
