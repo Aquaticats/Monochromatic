@@ -103,7 +103,7 @@ const PLUGIN_THAT_DOES_NOTHING = 'data:text/javascript,export function apply() {
 
 /**
  Thrown where the processor time of a run cannot be read, which is any system without
- `/proc/<pid>/task/<tid>/schedstat`.
+ `/proc/<pid>/stat`.
  */
 export class NoProcessorTimeForDshPluginError extends Error {
   /**
