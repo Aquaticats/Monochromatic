@@ -47,21 +47,32 @@ export {
 export {
   publishFailureMessage,
   publishInDependencyOrder,
+  waitingAmong,
 } from './publish-in-dependency-order.ts';
 export {
-  greenResultOf,
-  NotTestedGreenError,
-  type PlannedPublish,
-  publishTestedPackage,
-  readTestedResults,
-  tarballRelease,
-  type TestedResult,
-  type UploadSteps,
-} from './publish-tested-package.ts';
+  type PackSteps,
+  packPlannedVersions,
+  tarballNameOf,
+} from './packing-of-planned-versions.ts';
 export {
+  HeldBackError,
+  NotYetPassedError,
+  type PlannedPublish,
+  publishPackedVersion,
+  readPackedDirectory,
+  refuseForItself,
+  tarballRelease,
+  type UploadSteps,
+} from './publish-packed-version.ts';
+export {
+  type PackResult,
   type PlannedVersion,
-  PublishPlanShapeError,
+  type PublishHold,
+  PublishHandoverShapeError,
+  type PushResult,
+  readPackResults,
   readPublishPlan,
+  readPushResults,
 } from './publish-plan-file.ts';
 export {
   isTypeScriptSourcePath,

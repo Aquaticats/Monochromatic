@@ -6,20 +6,38 @@ import { join, } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { PlannedVersion, } from './publish-plan-file.ts';
-import { readPnprPublishTarget, } from './publish-plan.ts';
+import {
+  type PlannedVersion,
+  type PushResult,
+  readPushResults,
+} from './publish-plan-file.ts';
+import {
+  orderForPublishing,
+  readPnprPublishTarget,
+} from './publish-plan.ts';
 import {
   fetchPublishedVersions,
   readWorkspace,
   REPOSITORY_ROOT,
+  workspaceDependencyNames,
 } from './registry-read.ts';
 
-//region Which versions the registry lacks
+//region Which versions the registry lacks, and which of them the push checks passed
 
 /**
  Logger root for the plan.
  */
 const moduleLogger = tagged({ tag: 'pnpr-plan', },);
+
+/**
+ One missing version with the workspace packages installers resolve alongside it.
+ */
+type MissingVersion = PlannedVersion & {
+  /**
+   Runtime dependencies on workspace packages.
+   */
+  readonly dependencyNames: readonly string[];
+};
 
 /**
  Narrows configured names to `PNPR_PUBLISH_ONLY` (comma-separated) for local checks and targeted retries.
@@ -66,26 +84,133 @@ function selectedNames({ packageNames, }: { readonly packageNames: readonly stri
 }
 
 /**
- Writes the plan job's outputs: the planned folders for the test shards and the planned versions for the publish job.
- Without a runner's output file, as in a local run, the plan is written to standard output.
+ What the push checks say about publishing one missing version.
 
- @param planned - Versions the registry lacks.
+ @param result - What they say of its folder, absent when they know no package there.
+
+ @param folder - The package folder.
+
+ @returns Whether it may publish, why not, and why nothing tested it.
 
  @example
  ```ts
- await writePlan([]);
+ holdOf({ folder: 'package/a/core' });
  ```
  */
-async function writePlan(planned: readonly PlannedVersion[],): Promise<void> {
+function holdOf(
+  {
+    result,
+    folder,
+  }: {
+    readonly result?: PushResult;
+    readonly folder: string;
+  },
+): Pick<PlannedVersion, 'hold' | 'reason' | 'untested'> {
+  if (result === undefined)
+    return {
+      hold: 'waiting',
+      reason: `the push checks of this run know no package in ${folder}`,
+      untested: '',
+    };
+  /**
+   The hold each verdict stands for.
+   */
+  const holds = {
+    passed: 'none',
+    red: 'red',
+    unproven: 'waiting',
+  } as const;
+  return {
+    hold: holds[result.verdict],
+    reason: result.reason,
+    untested: result.untested,
+  };
+}
+
+/**
+ The versions that will upload: those the push checks passed whose missing dependencies will upload too.
+
+ @param ordered - Missing versions, dependencies first.
+
+ @returns Their names.
+
+ @example
+ ```ts
+ publishableNames([]);
+ ```
+ */
+function publishableNames(ordered: readonly MissingVersion[],): ReadonlySet<string> {
+  /**
+   Names that are missing from the registry.
+   */
+  const missing = new Set(ordered.map(function toName({ name, },) {
+    return name;
+  },),);
+  /**
+   Names that will upload, found so far.
+   */
+  const publishable = new Set<string>();
+  for (const item of ordered) {
+    if ((item.hold === 'none')
+      && item.dependencyNames
+        .every(function isThere(dependency,) {
+          return (!missing.has(dependency,)) || publishable.has(dependency,);
+        },))
+      publishable.add(item.name,);
+  }
+  return publishable;
+}
+
+/**
+ A required variable of the job.
+
+ @param name - Variable name.
+
+ @returns Its value.
+
+ @throws Error when it is unset or empty.
+
+ @example
+ ```ts
+ jobVariable('PNPR_RESULTS_FILE');
+ ```
+ */
+function jobVariable(name: string,): string {
+  /**
+   The value the workflow passes.
+   */
+  const value = process.env[name];
+  if ((value === undefined) || (value === ''))
+    throw new Error(`${name} is not set; .github/workflows/pnpr-publish.yml sets it for this step`,);
+  return value;
+}
+
+/**
+ Writes the plan job's outputs: the planned versions for the publish job, and the folders the pack job builds.
+ Without a runner's output file, as in a local run, they are written to standard output.
+
+ @param planned - Versions the registry lacks, dependencies first.
+
+ @param packFolders - Folders to build and pack.
+
+ @example
+ ```ts
+ await writePlan({ planned: [], packFolders: [] });
+ ```
+ */
+async function writePlan(
+  {
+    planned,
+    packFolders,
+  }: {
+    readonly planned: readonly PlannedVersion[];
+    readonly packFolders: readonly string[];
+  },
+): Promise<void> {
   /**
    One output per line, as GitHub reads them.
    */
-  const text = `packages=${
-    planned.map(function toFolder(item,) {
-      return item.folder;
-    },)
-      .join(' ',)
-  }\nplan=${JSON.stringify(planned,)}\n`;
+  const text = `plan=${JSON.stringify(planned,)}\npack=${packFolders.join(' ',)}\n`;
   /**
    The runner's output file, absent outside GitHub Actions.
    */
@@ -104,7 +229,8 @@ async function writePlan(planned: readonly PlannedVersion[],): Promise<void> {
 }
 
 /**
- Finds every configured package version the registry lacks.
+ Finds every configured package version the registry lacks, comparing the checked-out commit's manifests with the
+ registry, so a version a replaced run never published is found by the next one.
 
  @throws Error when the config names a package the workspace lacks, or a registry read fails.
 
@@ -139,10 +265,17 @@ async function planPublish(): Promise<void> {
    */
   const workspace = await readWorkspace();
   /**
+   What the push checks passed at this commit.
+   */
+  const results = readPushResults(await readFile(
+    jobVariable('PNPR_RESULTS_FILE',),
+    'utf8',
+  ),);
+  /**
    Configured package versions pnpr lacks.
    */
-  const planned: readonly PlannedVersion[] = (await Promise.all(selectedNames({ packageNames: target.packageNames, },)
-    .map(async function checkPackage(name,): Promise<readonly PlannedVersion[]> {
+  const missing: readonly MissingVersion[] = (await Promise.all(selectedNames({ packageNames: target.packageNames, },)
+    .map(async function checkPackage(name,): Promise<readonly MissingVersion[]> {
       /**
        Workspace entry for a configured name.
        */
@@ -164,20 +297,85 @@ async function planPublish(): Promise<void> {
       if (published.versions
         .has(version,))
         return [];
+      /**
+       What the push checks say of its folder.
+       */
+      const result = results.get(entry.directory,);
       return [{
         name,
         folder: entry.directory,
         version,
+        ...holdOf({
+          folder: entry.directory,
+          ...(result === undefined ? {} : { result, }),
+        },),
+        dependencyNames: workspaceDependencyNames({
+          entry,
+          workspace,
+        },),
       },];
     },),)).flat();
-  moduleLogger.info(`${planned.length} of ${target.packageNames
-    .length} package versions are missing from ${origin}: ${planned.map(function toSpec(item,) {
-    return `${item.name}@${item.version}`;
-  },)
-      .join(', ',)}`,);
-  await writePlan(planned,);
+  /**
+   Missing versions by name.
+   */
+  const byName = new Map(missing.map(function toPair(item,) {
+    return [
+      item.name,
+      item,
+    ] as const;
+  },),);
+  /**
+   The same, dependencies first.
+   */
+  const ordered = orderForPublishing(missing)
+    .order
+    .flatMap(function toItem(name,): readonly MissingVersion[] {
+      /**
+       The missing version of this name.
+       */
+      const item = byName.get(name,);
+      return item === undefined ? [] : [item,];
+    },);
+  /**
+   Versions that will upload.
+   */
+  const publishable = publishableNames(ordered,);
+  moduleLogger.info(`${ordered.length} of ${target.packageNames
+    .length} package versions are missing from ${origin}, and the push checks passed ${publishable.size} of them with every missing dependency`,);
+  for (const item of ordered) {
+    if (item.hold !== 'none')
+      moduleLogger.info(`${item.name}@${item.version} ${item.hold}: ${item.reason}`,);
+  }
+  await writePlan({
+    planned: ordered.map(function withoutDependencies({
+      name,
+      folder,
+      version,
+      hold,
+      reason,
+      untested,
+    },): PlannedVersion {
+      return {
+        name,
+        folder,
+        version,
+        hold,
+        reason,
+        untested,
+      };
+    },),
+    packFolders: ordered.filter(function isPacked({ name, },) {
+      // A rebuild check builds everything, to show that the whole registry could be built again.
+      return (process.env
+        .PNPR_REBUILD_CHECK
+        === 'true') || publishable.has(name,);
+    },)
+      .map(function toFolder({ folder, },) {
+        return folder;
+      },),
+  },);
 }
 
 await planPublish();
 
-//endregion Which versions the registry lacks
+//endregion Which versions the registry lacks, and which of them the push checks passed

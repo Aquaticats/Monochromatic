@@ -1,6 +1,7 @@
 /**
- Starts the plan and publish programs of the pnpr publish workflow as its jobs do, on this repository's own packages,
- against a registry that stands in on this machine and with no credential: the publish program only as a dry run.
+ Starts the plan, pack and publish programs of the pnpr publish workflow as its jobs do, on this repository's own
+ packages, against a registry that stands in on this machine and with no credential: the publish program only as a dry
+ run.
 
  @module
  */
@@ -206,6 +207,238 @@ async function standInRegistry(
   };
 }
 
+/**
+ Runs the publish program as a dry run over two planned packages: `const-core`, packed, and `or-throw-core`, held as
+ given.
+
+ @param folder - Scratch folder for its files.
+
+ @param second - How the plan holds the second package.
+
+ @returns Status and output.
+
+ @example
+ ```ts
+ await runDryPublish({ folder, second: 'red' });
+ ```
+ */
+async function runDryPublish(
+  {
+    folder,
+    second,
+  }: {
+    readonly folder: string;
+    readonly second: 'red' | 'waiting';
+  },
+): Promise<{
+  readonly status: number;
+  readonly output: string;
+}> {
+  const version = await versionOf('package/const/core',);
+  const packedFolder = join(
+    folder,
+    'packed',
+  );
+  const source = join(
+    folder,
+    'source/package',
+  );
+  await Promise.all([
+    mkdir(
+      packedFolder,
+      { recursive: true, },
+    ),
+    mkdir(
+      source,
+      { recursive: true, },
+    ),
+  ],);
+  await writeFile(
+    join(
+      source,
+      'package.json',
+    ),
+    JSON.stringify({
+      name: '@monochromatic-dev/const-core',
+      version,
+    },),
+  );
+  await spawn(
+    'tar',
+    [
+      '--create',
+      '--gzip',
+      '--file',
+      join(
+        packedFolder,
+        'const--core.tgz',
+      ),
+      '--directory',
+      join(
+        folder,
+        'source',
+      ),
+      'package',
+    ],
+  );
+  await writeFile(
+    join(
+      packedFolder,
+      'results.json',
+    ),
+    JSON.stringify([{
+      folder: 'package/const/core',
+      tarball: 'const--core.tgz',
+      reason: '',
+    },],),
+  );
+  return await runProgramHere({
+    args: [
+      'src/publish-packed-versions.ts',
+      '--dry-run',
+    ],
+    env: {
+      PNPR_PACKED_DIRECTORY: packedFolder,
+      PNPR_PLAN: JSON.stringify([
+        {
+          name: '@monochromatic-dev/const-core',
+          folder: 'package/const/core',
+          version,
+          hold: 'none',
+          reason: '',
+          untested: '',
+        },
+        {
+          name: '@monochromatic-dev/or-throw-core',
+          folder: 'package/or-throw/core',
+          version: await versionOf('package/or-throw/core',),
+          hold: second,
+          reason: `stand-in ${second} reason`,
+          untested: '',
+        },
+      ],),
+    },
+  },);
+}
+
+/**
+ A results entry as the step before the plan writes it.
+
+ @param folder - Package folder.
+
+ @param verdict - Verdict of the push checks.
+
+ @returns The entry.
+
+ @example
+ ```ts
+ resultOf({ folder: 'package/const/core', verdict: 'passed' });
+ ```
+ */
+function resultOf(
+  {
+    folder,
+    verdict,
+  }: {
+    readonly folder: string;
+    readonly verdict: 'passed' | 'red' | 'unproven';
+  },
+): Readonly<Record<string, string>> {
+  return {
+    folder,
+    verdict,
+    reason: verdict === 'passed' ? '' : `stand-in ${verdict} reason`,
+    untested: '',
+  };
+}
+
+/**
+ Runs the plan program on some configured names against a registry that holds only one version of one of them.
+
+ @param folder - Scratch folder for its files.
+
+ @param only - Names the run is limited to.
+
+ @param results - What the push checks passed.
+
+ @param held - The one release the registry holds.
+
+ @param extra - More variables.
+
+ @returns Its status and its two outputs.
+
+ @example
+ ```ts
+ await runPlan({ folder, only: [], results: [], held: { name: '@monochromatic-dev/x', version: '1.0.0' } });
+ ```
+ */
+async function runPlan(
+  {
+    folder,
+    only,
+    results,
+    held,
+    extra = {},
+  }: {
+    readonly folder: string;
+    readonly only: readonly string[];
+    readonly results: readonly Readonly<Record<string, string>>[];
+    readonly held: {
+      readonly name: string;
+      readonly version: string;
+    };
+    readonly extra?: Readonly<Record<string, string>>;
+  },
+): Promise<{
+  readonly status: number;
+  readonly planned: readonly Readonly<Record<string, string>>[];
+  readonly pack: string;
+}> {
+  await using registry = await standInRegistry(held,);
+  const output = join(
+    folder,
+    'output',
+  );
+  const resultsFile = join(
+    folder,
+    'results.json',
+  );
+  await Promise.all([
+    writeFile(
+      output,
+      '',
+    ),
+    writeFile(
+      resultsFile,
+      JSON.stringify(results,),
+    ),
+  ],);
+  const run = await runProgramHere({
+    args: ['src/plan-publish.ts',],
+    env: {
+      PNPR_REGISTRY_ORIGIN: registry.origin,
+      PNPR_PUBLISH_ONLY: only.join(',',),
+      PNPR_RESULTS_FILE: resultsFile,
+      GITHUB_OUTPUT: output,
+      ...extra,
+    },
+  },);
+  const lines = (await readFile(
+    output,
+    'utf8',
+  )).split('\n',);
+  const valueOf = (name: string,): string => lines.find(function starts(line,) {
+    return line.startsWith(`${name}=`,);
+  },)
+    ?.slice(name.length + 1,)
+    ?? '';
+  return {
+    status: run.status,
+    planned: JSON.parse(valueOf('plan',) || '[]',) as readonly Readonly<Record<string, string>>[],
+    pack: valueOf('pack',),
+  };
+}
+
 //endregion Fixtures
 
 await describe({
@@ -215,146 +448,163 @@ await describe({
       name: 'src/plan-publish.ts',
       children: [
         it({
-          name: 'plans the named packages the registry lacks, as folders for the test shards and versions to publish',
+          name: 'plans every version the registry lacks, not only what the last push changed, so what a replaced run never published comes with the next one',
           fn: async () => {
-            const version = await versionOf('package/or-throw/core',);
-            await using registry = await standInRegistry({
-              name: '@monochromatic-dev/const-core',
-              version: await versionOf('package/const/core',),
-            },);
             await using folder = await scratchFolder();
-            const output = join(
-              folder.path,
-              'output',
-            );
-            await writeFile(
-              output,
-              '',
-            );
-            const run = await runProgramHere({
-              args: ['src/plan-publish.ts',],
-              env: {
-                PNPR_REGISTRY_ORIGIN: registry.origin,
-                PNPR_PUBLISH_ONLY: '@monochromatic-dev/const-core,@monochromatic-dev/or-throw-core',
-                GITHUB_OUTPUT: output,
+            const run = await runPlan({
+              folder: folder.path,
+              only: [
+                '@monochromatic-dev/const-core',
+                '@monochromatic-dev/or-throw-core',
+                '@monochromatic-dev/caught-value-core',
+              ],
+              // The registry holds an older version of one package: its bump was in a push whose run was replaced.
+              held: {
+                name: '@monochromatic-dev/or-throw-core',
+                version: '0.0.0',
               },
+              results: [
+                resultOf({ folder: 'package/const/core', verdict: 'passed', },),
+                resultOf({ folder: 'package/or-throw/core', verdict: 'passed', },),
+                resultOf({ folder: 'package/caught-value/core', verdict: 'passed', },),
+              ],
             },);
             expect(run.status,).toBe(0,);
-            expect(await readFile(
-              output,
-              'utf8',
-            ),).toBe(`packages=package/or-throw/core\nplan=[{"name":"@monochromatic-dev/or-throw-core","folder":"package/or-throw/core","version":"${version}"}]\n`,);
+            expect(run.planned
+              .map(function toName(item,) {
+                return item.name;
+              },)
+              .toSorted(function byName(
+                left,
+                right,
+              ) {
+                return String(left,).localeCompare(String(right,),);
+              },),).toEqual([
+                '@monochromatic-dev/caught-value-core',
+                '@monochromatic-dev/const-core',
+                '@monochromatic-dev/or-throw-core',
+              ],);
+            expect(run.planned
+              .find(function isBumped(item,) {
+                return item.name === '@monochromatic-dev/or-throw-core';
+              },)
+              ?.version,).toBe(await versionOf('package/or-throw/core',),);
+          },
+        },),
+        it({
+          name: 'builds only what the push checks passed with its missing dependencies, and says why each other waits or is held',
+          fn: async () => {
+            await using folder = await scratchFolder();
+            const run = await runPlan({
+              folder: folder.path,
+              only: [
+                '@monochromatic-dev/const-core',
+                '@monochromatic-dev/or-throw-core',
+                '@monochromatic-dev/numeric-format-core',
+                '@monochromatic-dev/caught-value-core',
+                '@monochromatic-dev/null-record-core',
+              ],
+              held: {
+                name: '@monochromatic-dev/null-record-core',
+                version: await versionOf('package/null-record/core',),
+              },
+              results: [
+                resultOf({ folder: 'package/const/core', verdict: 'passed', },),
+                resultOf({ folder: 'package/or-throw/core', verdict: 'red', },),
+                resultOf({ folder: 'package/numeric-format/core', verdict: 'passed', },),
+                resultOf({ folder: 'package/caught-value/core', verdict: 'unproven', },),
+              ],
+            },);
+            expect(
+              Object.fromEntries(run.planned
+                .map(function toPair(item,) {
+                  return [
+                    item.folder,
+                    `${item.hold} ${item.reason}`.trim(),
+                  ];
+                },),),
+            ).toEqual({
+              'package/const/core': 'none',
+              'package/or-throw/core': 'red stand-in red reason',
+              'package/numeric-format/core': 'none',
+              'package/caught-value/core': 'waiting stand-in unproven reason',
+            },);
+            // numeric-format needs or-throw, which is held, so only const is built.
+            expect(run.pack,).toBe('package/const/core',);
+          },
+        },),
+        it({
+          name: 'waits for a package the push checks say nothing of, and builds everything in a rebuild check',
+          fn: async () => {
+            await using folder = await scratchFolder();
+            const run = await runPlan({
+              folder: folder.path,
+              only: ['@monochromatic-dev/const-core',],
+              held: {
+                name: '@monochromatic-dev/null-record-core',
+                version: '0.0.0',
+              },
+              results: [],
+              extra: { PNPR_REBUILD_CHECK: 'true', },
+            },);
+            expect(run.planned[0]?.hold,).toBe('waiting',);
+            expect(run.pack,).toBe('package/const/core',);
           },
         },),
       ],
     },),
     describe({
-      name: 'src/publish-tested-versions.ts',
+      name: 'src/pack-planned-versions.ts',
       children: [
         it({
-          name: 'on a dry run would publish the green tarball, names the red package and its failing line, and ends red',
+          name: 'leaves an empty result list when the plan names nothing to build',
           fn: async () => {
-            const green = await versionOf('package/const/core',);
-            const red = await versionOf('package/or-throw/core',);
             await using folder = await scratchFolder();
-            const tested = join(
-              folder.path,
-              'tested',
-            );
-            const packed = join(
-              folder.path,
-              'packed/package',
-            );
-            await Promise.all([
-              mkdir(
-                tested,
-                { recursive: true, },
-              ),
-              mkdir(
-                packed,
-                { recursive: true, },
-              ),
-            ],);
-            await writeFile(
-              join(
-                packed,
-                'package.json',
-              ),
-              JSON.stringify({
-                name: '@monochromatic-dev/const-core',
-                version: green,
-              },),
-            );
-            await spawn(
-              'tar',
-              [
-                '--create',
-                '--gzip',
-                '--file',
-                join(
-                  tested,
-                  'const--core.tgz',
-                ),
-                '--directory',
-                join(
-                  folder.path,
-                  'packed',
-                ),
-                'package',
-              ],
-            );
-            const shared = {
-              failingLines: [],
-              untested: '',
-            };
-            await writeFile(
-              join(
-                tested,
-                'results-1.json',
-              ),
-              JSON.stringify([
-                {
-                  ...shared,
-                  folder: 'package/const/core',
-                  verdict: 'green',
-                  reason: '',
-                  tarball: 'const--core.tgz',
-                },
-                {
-                  ...shared,
-                  folder: 'package/or-throw/core',
-                  verdict: 'red',
-                  reason: 'its test task ended with exit status 1',
-                  failingLines: ['stand-in failing line',],
-                  tarball: '',
-                },
-              ],),
-            );
             const run = await runProgramHere({
-              args: [
-                'src/publish-tested-versions.ts',
-                '--dry-run',
-              ],
+              args: ['src/pack-planned-versions.ts',],
               env: {
-                PNPR_TESTED_DIRECTORY: tested,
-                PNPR_PLAN: JSON.stringify([
-                  {
-                    name: '@monochromatic-dev/const-core',
-                    folder: 'package/const/core',
-                    version: green,
-                  },
-                  {
-                    name: '@monochromatic-dev/or-throw-core',
-                    folder: 'package/or-throw/core',
-                    version: red,
-                  },
-                ],),
+                PNPR_PACK: '',
+                PNPR_PACKED_DIRECTORY: folder.path,
               },
             },);
+            expect(run.status,).toBe(0,);
+            expect(await readFile(
+              join(
+                folder.path,
+                'results.json',
+              ),
+              'utf8',
+            ),).toBe('[]\n',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'src/publish-packed-versions.ts',
+      children: [
+        it({
+          name: 'on a dry run would publish the packed tarball, names the failed package and why, and ends red',
+          fn: async () => {
+            await using folder = await scratchFolder();
+            const run = await runDryPublish({
+              folder: folder.path,
+              second: 'red',
+            },);
             expect(run.status,).toBe(1,);
-            expect(run.output,).toContain(`dry run: would publish @monochromatic-dev/const-core@${green} from const--core.tgz`,);
-            expect(run.output,).toContain('- @monochromatic-dev/or-throw-core: NotTestedGreenError: held back: its test task ended with exit status 1',);
-            expect(run.output,).toContain('stand-in failing line',);
+            expect(run.output,).toContain(`dry run: would publish @monochromatic-dev/const-core@${await versionOf('package/const/core',)} from const--core.tgz`,);
+            expect(run.output,).toContain('- @monochromatic-dev/or-throw-core: HeldBackError: held back: stand-in red reason',);
+          },
+        },),
+        it({
+          name: 'ends green when the only package left out waits for the push checks, and names it',
+          fn: async () => {
+            await using folder = await scratchFolder();
+            const run = await runDryPublish({
+              folder: folder.path,
+              second: 'waiting',
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.output,).toContain('1 version(s) wait for the push checks and publish from a later run: @monochromatic-dev/or-throw-core',);
           },
         },),
       ],

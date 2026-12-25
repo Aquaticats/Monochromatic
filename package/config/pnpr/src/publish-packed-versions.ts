@@ -8,6 +8,7 @@ import { readPublishPlan, } from './publish-plan-file.ts';
 import {
   publishFailureMessage,
   publishInDependencyOrder,
+  waitingAmong,
 } from './publish-in-dependency-order.ts';
 import {
   orderForPublishing,
@@ -17,11 +18,11 @@ import { preflightPnprPublishTrust, } from './publish-preflight.ts';
 import { FORBIDDEN_RETRY_WINDOW_MS, } from './publish-retry.ts';
 import { requestPublishToken, } from './publish-steps.ts';
 import {
-  greenResultOf,
   type PlannedPublish,
-  publishTestedPackage,
-  readTestedResults,
-} from './publish-tested-package.ts';
+  publishPackedVersion,
+  readPackedDirectory,
+  refuseForItself,
+} from './publish-packed-version.ts';
 import {
   readWorkspace,
   REPOSITORY_ROOT,
@@ -94,16 +95,17 @@ function jobVariable(name: string,): string {
 }
 
 /**
- Publishes every planned version the test shards reported green, in dependency order.
+ Publishes every planned version the push checks passed and the pack job packed, in dependency order.
 
- @throws Error listing packages that were held back, failed, or were blocked by one of those.
+ @throws Error listing packages that the push checks failed, that could not be packed or uploaded, and those blocked by
+ one of them. Versions that only wait for the push checks are listed in a warning and throw nothing.
 
  @example
  ```ts
- await publishTestedVersions();
+ await publishPackedVersions();
  ```
  */
-async function publishTestedVersions(): Promise<void> {
+async function publishPackedVersions(): Promise<void> {
   /**
    Last moment a forbidden publish may be retried; a push that adds names also redeploys the registry.
    */
@@ -129,13 +131,13 @@ async function publishTestedVersions(): Promise<void> {
    */
   const origin = override === '' ? target.origin : override;
   /**
-   Folder the shards' tarballs and results were downloaded into.
+   Folder the pack job's tarballs and results were downloaded into.
    */
-  const directory = jobVariable('PNPR_TESTED_DIRECTORY',);
+  const directory = jobVariable('PNPR_PACKED_DIRECTORY',);
   /**
-   What the shards reported, by package folder.
+   What the pack job made, by package folder.
    */
-  const results = await readTestedResults({ directory, },);
+  const packed = await readPackedDirectory({ directory, },);
   /**
    Workspace packages by name.
    */
@@ -144,21 +146,18 @@ async function publishTestedVersions(): Promise<void> {
    Planned publishes by package name.
    */
   const byName: ReadonlyMap<string, PlannedPublish> = new Map(readPublishPlan(jobVariable('PNPR_PLAN',),)
-    .map(function toPair({
-      name,
-      version,
-    },) {
+    .map(function toPair(planned,) {
       /**
        Workspace entry of a planned name.
        */
-      const entry = workspace.get(name,);
+      const entry = workspace.get(planned.name,);
       if (entry === undefined)
-        throw new Error(`PNPR_PLAN names ${name}, which is not a workspace package`,);
+        throw new Error(`PNPR_PLAN names ${planned.name}, which is not a workspace package`,);
       return [
-        name,
+        planned.name,
         {
           entry,
-          version,
+          planned,
           dependencyNames: workspaceDependencyNames({
             entry,
             workspace,
@@ -182,26 +181,28 @@ async function publishTestedVersions(): Promise<void> {
   if (cycleMembers.length > 0)
     moduleLogger.warn(`dependency cycle among ${cycleMembers.join(', ',)}; publishing them in name order`,);
   /**
-   Names a shard reported green, the only ones the registry is asked about.
+   Names whose tarball is ready, the only ones the registry is asked about.
    */
-  const green = order.filter(function isGreen(name,) {
-    return results.get(byName.get(name,)
-      ?.entry
-      .directory
-      ?? '',)
-      ?.verdict
-      === 'green';
+  const ready = order.filter(function isReady(name,) {
+    /**
+     The planned publish of this name.
+     */
+    const planned = byName.get(name,)
+      ?.planned;
+    return (planned?.hold === 'none') && ((packed.get(planned.folder,)
+      ?.tarball
+      ?? '') !== '');
   },);
   /**
    Packages the registry refused before any upload, keyed by package name.
    */
   const preflightRefused = new Map<string, string>(
-    DRY_RUN || (green.length === 0)
+    DRY_RUN || (ready.length === 0)
       ? []
       : (await preflightPnprPublishTrust({
         origin,
         target,
-        packageNames: green,
+        packageNames: ready,
         requestToken: function requestPreflightToken() {
           return requestPublishToken({ audience: target.origin, },);
         },
@@ -225,16 +226,15 @@ async function publishTestedVersions(): Promise<void> {
     byName,
     preflightRefused,
     checkItself: function checkItself(item,) {
-      greenResultOf({
-        results,
-        folder: item.entry
-          .directory,
+      refuseForItself({
+        item,
+        packed,
       },);
     },
     publishOne: async function publishOne(item,) {
-      await publishTestedPackage({
+      await publishPackedVersion({
         item,
-        results,
+        packed,
         directory,
         target,
         origin,
@@ -257,10 +257,31 @@ async function publishTestedVersions(): Promise<void> {
       },)).failures;
     },
   },);
-  if (failures.size > 0)
-    throw new Error(publishFailureMessage(failures,),);
+  /**
+   The ones that only wait for the push checks.
+   */
+  const waiting = waitingAmong({
+    failures,
+    byName,
+  },);
+  if (waiting.size > 0)
+    moduleLogger.warn(`${waiting.size} version(s) wait for the push checks and publish from a later run: ${[...waiting,].join(', ',)}`,);
+  /**
+   The ones that failed.
+   */
+  const failed = new Map([...failures.keys(),].filter(function isFailure(name,) {
+    return !waiting.has(name,);
+  },)
+    .map(function withReason(name,) {
+      return [
+        name,
+        failures.get(name,) ?? '',
+      ] as const;
+    },),);
+  if (failed.size > 0)
+    throw new Error(publishFailureMessage(failed,),);
 }
 
-await publishTestedVersions();
+await publishPackedVersions();
 
 //endregion Run

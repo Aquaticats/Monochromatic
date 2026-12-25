@@ -1,7 +1,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import dedent from 'string-dedent';
 
-import type { PlannedPublish, } from './publish-tested-package.ts';
+import type { PlannedPublish, } from './publish-packed-version.ts';
 
 //region Publishing the planned versions, holding back what depends on a failure
 
@@ -108,7 +108,8 @@ export async function publishInDependencyOrder(
       },);
     if (blockers.length === 0)
       return false;
-    moduleLogger.warn(`${name}@${item.version}: held back, because it depends on ${blockers.join(', ',)}, which this run did not publish`,);
+    moduleLogger.warn(`${name}@${item.planned
+      .version}: held back, because it depends on ${blockers.join(', ',)}, which this run did not publish`,);
     failures.set(
       name,
       `blocked by ${blockers.join(', ',)}`,
@@ -139,7 +140,8 @@ export async function publishInDependencyOrder(
       return false;
     }
     catch (error) {
-      moduleLogger.error(`${name}@${item.version} failed: ${String(error,)}`,);
+      moduleLogger.error(`${name}@${item.planned
+        .version} failed: ${String(error,)}`,);
       failures.set(
         name,
         String(error,),
@@ -168,7 +170,8 @@ export async function publishInDependencyOrder(
       await publishOne(item,);
     }
     catch (error) {
-      moduleLogger.error(`${name}@${item.version} failed: ${String(error,)}`,);
+      moduleLogger.error(`${name}@${item.planned
+        .version} failed: ${String(error,)}`,);
       failures.set(
         name,
         String(error,),
@@ -238,7 +241,8 @@ export async function publishInDependencyOrder(
      */
     const refusal = finalRefusals.get(name,);
     if (refusal !== undefined) {
-      moduleLogger.error(`${name}@${item.version} failed: ${refusal}`,);
+      moduleLogger.error(`${name}@${item.planned
+        .version} failed: ${refusal}`,);
       failures.set(
         name,
         refusal,
@@ -252,6 +256,61 @@ export async function publishInDependencyOrder(
     },);
   }
   return failures;
+}
+
+/**
+ The packages that did not publish only because the push checks have no passed result yet: those the plan marks as
+ waiting, and those blocked by nothing but such. The run that follows publishes them, so they end no run red.
+
+ @param failures - Reason by name, as {@link publishInDependencyOrder} records them: a dependency before what depends
+ on it.
+
+ @param byName - Planned publish for each name.
+
+ @returns Their names.
+
+ @example
+ ```ts
+ waitingAmong({ failures: new Map(), byName: new Map() });
+ ```
+ */
+export function waitingAmong(
+  {
+    failures,
+    byName,
+  }: {
+    readonly failures: ReadonlyMap<string, string>;
+    readonly byName: ReadonlyMap<string, PlannedPublish>;
+  },
+): ReadonlySet<string> {
+  /**
+   Names found to be only waiting.
+   */
+  const waiting = new Set<string>();
+  for (const name of failures.keys()) {
+    /**
+     The planned publish of this name.
+     */
+    const item = byName.get(name,);
+    if ((item === undefined) || (item.planned
+      .hold
+      === 'red'))
+      continue;
+    /**
+     Its dependencies that did not publish.
+     */
+    const blockers = item.dependencyNames
+      .filter(function hasFailed(dependency,) {
+        return failures.has(dependency,);
+      },);
+    if ((item.planned
+      .hold
+      === 'waiting') || ((blockers.length > 0) && blockers.every(function isWaiting(dependency,) {
+        return waiting.has(dependency,);
+      },)))
+      waiting.add(name,);
+  }
+  return waiting;
 }
 
 /**

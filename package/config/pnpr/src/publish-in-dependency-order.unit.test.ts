@@ -1,6 +1,6 @@
 /**
- Unit tests for publishing tested tarballs in dependency order, where a package no test shard reported green holds back
- itself and what depends on it, never the others.
+ Unit tests for publishing packed tarballs in dependency order, where a package the push checks failed, or that could not
+ be packed, holds back itself and what depends on it, never the others, and a package without a passed result yet waits.
 
  The cases drive the publish job's own per-package step: only the tarball read, the registry read, the token and the
  upload are stand-ins.
@@ -16,12 +16,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  greenResultOf,
+  type PackResult,
   type PlannedPublish,
   publishFailureMessage,
   publishInDependencyOrder,
-  publishTestedPackage,
-  type TestedResult,
+  publishPackedVersion,
+  refuseForItself,
+  waitingAmong,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -41,12 +42,6 @@ const TARGET = {
 };
 
 /**
- Line a red shard result quotes, as the test harness writes a failed test's line
- (`package/test-harness/core/src/it.ts`).
- */
-const FAILING_LINE = '[error] [2026-12-24T00:00:00.000Z] [example] [stands in for a failed test] [FAIL] (1ms)';
-
-/**
  One package of a case.
  */
 type Planned = {
@@ -59,9 +54,13 @@ type Planned = {
    */
   readonly needs?: readonly string[];
   /**
-   What its shard reported: green unless given, or nothing at all for `unreported`.
+   What the plan says of it: published unless given.
    */
-  readonly shard?: 'red' | 'unreported';
+  readonly hold?: 'red' | 'waiting';
+  /**
+   What the pack job made of it: a tarball unless given, `failed` to pack, or nothing at all.
+   */
+  readonly pack?: 'failed' | 'unreported';
   /**
    Why nothing tested it.
    */
@@ -105,6 +104,10 @@ type Outcome = {
    Packages that did not publish, with the reason.
    */
   readonly failures: ReadonlyMap<string, string>;
+  /**
+   The ones of those that only wait for the push checks.
+   */
+  readonly waiting: readonly string[];
 };
 
 /**
@@ -145,7 +148,7 @@ function took(
 
  @param stillRefused - Short names it still refuses on the retry pass.
 
- @returns The steps taken and the failures.
+ @returns The steps taken, the failures and which of them wait.
 
  @example
  ```ts
@@ -178,7 +181,14 @@ async function runPublish(
             version: VERSION,
           },
         },
-        version: VERSION,
+        planned: {
+          name: nameOf(planned.id,),
+          folder: `package/example/${planned.id}`,
+          version: VERSION,
+          hold: planned.hold ?? 'none',
+          reason: planned.hold === undefined ? '' : `stand-in reason of a ${planned.hold} package`,
+          untested: planned.untested ?? '',
+        },
         dependencyNames: (planned.needs ?? []).map(nameOf,),
       },
     ];
@@ -190,6 +200,22 @@ async function runPublish(
     ] as const;
   },),);
   /**
+   What the pack job reported, by folder: nothing of a held package, one blocked by a held one, or one left unreported.
+   */
+  const packed = new Map<string, PackResult>(packages.filter(function wasReported(planned,) {
+    return (planned.pack !== 'unreported') && (planned.hold === undefined);
+  },)
+    .map(function toResult(planned,) {
+      return [
+        `package/example/${planned.id}`,
+        {
+          folder: `package/example/${planned.id}`,
+          tarball: planned.pack === 'failed' ? '' : `${planned.id}.tgz`,
+          reason: planned.pack === 'failed' ? 'it could not be built and packed: stand-in' : '',
+        },
+      ];
+    },),);
+  /**
    Short name of a planned item.
    */
   function idOf(item: PlannedPublish,): string {
@@ -197,33 +223,13 @@ async function runPublish(
       .name
       .slice(nameOf('',).length,);
   }
-  /**
-   What the stand-in shards reported, by package folder; nothing of a package no shard reported.
-   */
-  const results = new Map<string, TestedResult>(packages.filter(function wasReported(planned,) {
-    return planned.shard !== 'unreported';
-  },)
-    .map(function toResult(planned,) {
-      return [
-        `package/example/${planned.id}`,
-        {
-          folder: `package/example/${planned.id}`,
-          verdict: planned.shard === 'red' ? 'red' : 'green',
-          reason: planned.shard === 'red' ? 'its test task ended with exit status 1' : '',
-          failingLines: planned.shard === 'red' ? [FAILING_LINE,] : [],
-          tarball: `${planned.id}.tgz`,
-          untested: planned.untested ?? '',
-        },
-      ];
-    },),);
   const failures = await publishInDependencyOrder({
     order: [...byName.keys(),],
     byName,
     checkItself: function checkItself(item,) {
-      greenResultOf({
-        results,
-        folder: item.entry
-          .directory,
+      refuseForItself({
+        item,
+        packed,
       },);
     },
     preflightRefused: new Map(refused.map(function toRefusal(id,) {
@@ -244,10 +250,10 @@ async function runPublish(
     publishOne: async function publishOne(item,) {
       const id = idOf(item,);
       const planned = known.get(id,);
-      await publishTestedPackage({
+      await publishPackedVersion({
         item,
-        results,
-        directory: '/tested',
+        packed,
+        directory: '/packed',
         target: TARGET,
         origin: TARGET.origin,
         deadline: 0,
@@ -266,7 +272,7 @@ async function runPublish(
             return 'stand-in-token';
           },
           upload: async function upload({ tarball, },) {
-            steps.push(`upload ${tarball.slice('/tested/'.length, -'.tgz'.length,)}`,);
+            steps.push(`upload ${tarball.slice('/packed/'.length, -'.tgz'.length,)}`,);
           },
         },
       },);
@@ -275,6 +281,10 @@ async function runPublish(
   return {
     steps,
     failures,
+    waiting: [...waitingAmong({
+      failures,
+      byName,
+    },),],
   };
 }
 
@@ -286,7 +296,7 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'reads the tested tarball, asks the registry, and only then uploads',
+      name: 'reads the packed tarball, asks the registry, and only then uploads',
       fn: async () => {
         const outcome = await runPublish({ packages: [{ id: 'a', },], },);
         expect(outcome.steps,).toEqual([
@@ -299,12 +309,13 @@ await describe({
       },
     },),
     it({
-      name: 'holds back a package its shard reported red, and what depends on it, while the others publish',
+      name: 'holds back a package the push checks failed, and what depends on it, while the others publish',
       fn: async () => {
         const outcome = await runPublish({
           packages: [
-            { id: 'broken', shard: 'red', },
-            { id: 'direct', needs: ['broken',], },
+            { id: 'broken', hold: 'red', },
+            // The pack job builds nothing of a package held back by a dependency, which must not read as a failed pack.
+            { id: 'direct', needs: ['broken',], pack: 'unreported', },
             { id: 'indirect', needs: ['direct',], },
             { id: 'independent', },
           ],
@@ -320,44 +331,65 @@ await describe({
           .get(nameOf('direct',),),).toBe(`blocked by ${nameOf('broken',)}`,);
         expect(outcome.failures
           .get(nameOf('indirect',),),).toBe(`blocked by ${nameOf('direct',)}`,);
+        expect(outcome.waiting,).toEqual([],);
       },
     },),
     it({
-      name: 'reports the own failure of a red package whose dependency is held back too',
+      name: 'ends with a message naming the held-back package and why',
       fn: async () => {
         const outcome = await runPublish({
           packages: [
-            { id: 'broken', shard: 'red', },
-            { id: 'broken-too', needs: ['broken',], shard: 'red', },
-          ],
-        },);
-        expect(outcome.failures
-          .get(nameOf('broken-too',),),).toContain(FAILING_LINE,);
-      },
-    },),
-    it({
-      name: 'ends with a message naming the held-back package, why, and its failing line',
-      fn: async () => {
-        const outcome = await runPublish({
-          packages: [
-            { id: 'broken', shard: 'red', },
+            { id: 'broken', hold: 'red', },
             { id: 'independent', },
           ],
         },);
         const message = publishFailureMessage(outcome.failures,);
-        expect(message,).toContain(`- ${nameOf('broken',)}: NotTestedGreenError: held back: its test task ended with exit status 1`,);
-        expect(message,).toContain(FAILING_LINE,);
+        expect(message,).toContain(`- ${nameOf('broken',)}: HeldBackError: held back: stand-in reason of a red package`,);
         expect(message,).not
           .toContain(nameOf('independent',),);
       },
     },),
     it({
-      name: 'holds back a package no shard reported',
+      name: 'counts as waiting a package without a passed result and what only it blocks, and not what a failure blocks too',
       fn: async () => {
-        const outcome = await runPublish({ packages: [{ id: 'lost', shard: 'unreported', },], },);
+        const outcome = await runPublish({
+          packages: [
+            { id: 'pending', hold: 'waiting', },
+            { id: 'after-pending', needs: ['pending',], },
+            { id: 'broken', hold: 'red', },
+            { id: 'after-both', needs: ['pending', 'broken',], },
+            { id: 'independent', },
+          ],
+        },);
+        expect(took(outcome, 'upload',),).toEqual(['independent',],);
+        expect(outcome.waiting,).toEqual([
+          nameOf('pending',),
+          nameOf('after-pending',),
+        ],);
+        expect(outcome.failures
+          .get(nameOf('pending',),),).toContain('waits for the push checks: stand-in reason of a waiting package',);
+      },
+    },),
+    it({
+      name: 'reports the own failure of a failed package whose dependency is held back too',
+      fn: async () => {
+        const outcome = await runPublish({
+          packages: [
+            { id: 'broken', hold: 'red', },
+            { id: 'unpackable', needs: ['broken',], pack: 'failed', },
+          ],
+        },);
+        expect(outcome.failures
+          .get(nameOf('unpackable',),),).toContain('it could not be built and packed: stand-in',);
+      },
+    },),
+    it({
+      name: 'holds back a package the pack job reported nothing of',
+      fn: async () => {
+        const outcome = await runPublish({ packages: [{ id: 'lost', pack: 'unreported', },], },);
         expect(outcome.steps,).toEqual([],);
         expect(outcome.failures
-          .get(nameOf('lost',),),).toContain('no test job reported it',);
+          .get(nameOf('lost',),),).toContain('the pack job reported nothing of it',);
       },
     },),
     it({
@@ -399,11 +431,11 @@ await describe({
       },
     },),
     it({
-      name: 'asks the registry nothing and uploads nothing on a dry run, and still ends red for a held-back package',
+      name: 'asks the registry nothing and uploads nothing on a dry run, and still holds back a failed package',
       fn: async () => {
         const outcome = await runPublish({
           packages: [
-            { id: 'broken', shard: 'red', },
+            { id: 'broken', hold: 'red', },
             { id: 'fine', },
           ],
           dryRun: true,
@@ -453,14 +485,15 @@ await describe({
             `blocked by ${nameOf('refused',)}`,
           ],
         ],);
+        expect(outcome.waiting,).toEqual([],);
       },
     },),
     it({
-      name: 'holds back the dependent of a deferred package its shard reported red',
+      name: 'holds back the dependent of a deferred package the push checks failed',
       fn: async () => {
         const outcome = await runPublish({
           packages: [
-            { id: 'refused', shard: 'red', },
+            { id: 'refused', hold: 'red', },
             { id: 'after-refused', needs: ['refused',], },
           ],
           refused: ['refused',],
