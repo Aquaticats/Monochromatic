@@ -53,6 +53,27 @@ use std::sync::{
 pub(crate) const ONE_FOLDER_AT_A_TIME: bool = cfg!(any(target_os = "linux", target_os = "android"));
 
 /// What:
+///     `enum AppearedFolders` has two variants and picks what a folder that appears after the walk gets watched with.
+///     Its sibling ways a `watch_as_read` call can treat such a folder are:
+///     `WithEverythingBelow` watches its whole tree,
+///     and `OnlyWhenNamed` watches no folder that merely appears.
+/// Why:
+///     The music player lists a whole library and wants every new album folder watched with its songs,
+///     while the picker server follows single source folders and must not watch a `git clone` in the home folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AppearedFolders = 'withEverythingBelow' | 'onlyWhenNamed';
+/// ```
+#[derive(Clone, Copy)]
+pub(crate) enum AppearedFolders {
+    /// A folder that appears later is watched with all below it.
+    WithEverythingBelow,
+    /// A folder that appears later is watched only when the program names it in `about_to_list`.
+    OnlyWhenNamed,
+}
+
+/// What:
 ///      `enum WatchRequest { .. }`.
 ///  The things the registration thread is asked to do.
 /// Why:
@@ -66,6 +87,8 @@ pub(crate) enum WatchRequest {
         opening: u64,
         /// The new folder.
         root: PathBuf,
+        /// What a folder that appears after the walk gets watched with.
+        appeared: AppearedFolders,
         /// Set when this watch or any watch below its root was refused.
         refused: Arc<AtomicBool>,
     },
@@ -108,6 +131,7 @@ impl FolderWatcher {
     /// the program calls `KnownFolders::about_to_list` before it lists each folder,
     /// and no catch-up report of everything is made.
     /// A folder the program never tells is not watched where folders are watched one by one.
+    /// A folder that appears later is watched with all below it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -117,12 +141,38 @@ impl FolderWatcher {
         &mut self,
         root: &Path,
     ) -> KnownFolders {
+        return self.watch_as_read_for_appeared(root, AppearedFolders::WithEverythingBelow);
+    }
+
+    /// Watch `root` and only the folders the program names in `KnownFolders::about_to_list`,
+    /// as a program that reads its own list of folders does.
+    /// A folder that appears later is not watched by itself until the program names it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// watchAsReadOnlyNamedFolders(root: string): KnownFolders
+    /// ```
+    pub fn watch_as_read_only_named_folders(
+        &mut self,
+        root: &Path,
+    ) -> KnownFolders {
+        return self.watch_as_read_for_appeared(root, AppearedFolders::OnlyWhenNamed);
+    }
+
+    /// Watch `root` as the program reads it,
+    /// with `appeared` deciding what a folder that appears after the walk gets watched with.
+    fn watch_as_read_for_appeared(
+        &mut self,
+        root: &Path,
+        appeared: AppearedFolders,
+    ) -> KnownFolders {
         self.openings += 1;
         // `Arc::default()` is a shared flag that is not set.
         let refused: Arc<AtomicBool> = Arc::default();
         let _sent = self.requests.send(WatchRequest::WatchAsRead {
             opening: self.openings,
             root: root.to_path_buf(),
+            appeared,
             refused: Arc::clone(&refused),
         });
         // `Arc::default()` is a shared flag that is not set.
@@ -205,6 +255,8 @@ pub(crate) struct Watched {
     /// Folders that appeared later,
     /// each watched with all below it.
     trees: BTreeSet<PathBuf>,
+    /// What a folder that appears after the walk gets watched with.
+    appeared: AppearedFolders,
     /// Whether a refused watch was logged,
     /// so a full table of watches is told once.
     logged_refusal: bool,
@@ -218,6 +270,7 @@ impl Watched {
     pub(crate) fn new(
         opening: u64,
         root: PathBuf,
+        appeared: AppearedFolders,
         refused: Arc<AtomicBool>,
     ) -> Watched {
         return Watched {
@@ -225,6 +278,7 @@ impl Watched {
             root,
             folders: BTreeSet::new(),
             trees: BTreeSet::new(),
+            appeared,
             logged_refusal: false,
             refused,
         };
@@ -272,7 +326,8 @@ impl Watched {
     }
 
     /// A folder appeared after the walk:
-    /// watch it with all below it.
+    /// watch it with all below it when this watch wants appeared folders watched,
+    /// or leave it unwatched when the program must name each folder it reads.
     /// Answers whether a watch was made.
     pub(crate) fn folder_appeared(
         &mut self,

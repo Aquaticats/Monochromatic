@@ -80,6 +80,29 @@ use std::path::Path;
 /// // Built in: `setTimeout` takes milliseconds.
 /// ```
 use std::time::Duration;
+/// Writing into a named pipe.
+/// What:
+///     `Write` is the trait whose `write_all` writes a whole byte slice into a file or pipe.
+/// Why:
+///     A reading waits on a named pipe until the test writes a source file's bytes into it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync } from 'node:fs';
+/// ```
+use std::io::Write;
+/// Opening a file with a system flag.
+/// What:
+///     `OpenOptionsExt` adds `custom_flags` to `OpenOptions`,
+/// here `O_NONBLOCK`.
+/// Why:
+///     A non-blocking writer open fails at once until a reading is waiting on the named pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { constants } from 'node:fs';
+/// ```
+use std::os::unix::fs::OpenOptionsExt;
 
 /// How many times the server's log says it read the list again after a change.
 fn reads_again(server: &RunningServer) -> usize {
@@ -687,6 +710,204 @@ fn each_source_burst_reads_once() {
             std::fs::write(&local_state, &text).expect("write Local State");
         }
     });
+}
+
+/// What:
+///     Waits for a reading to open the named pipe at `path`,
+///     and answers an open writer once the reading is inside it.
+/// Why:
+///     A named pipe holds a reading at its open until a writer opens the other end;
+///     this lets the test know the reading waits on the pipe before changing another source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openWriterWhenAReadingWaits(path: string): FileHandle { /* try O_WRONLY|O_NONBLOCK until it succeeds */ }
+/// ```
+fn open_writer_when_a_reading_waits(path: &Path) -> std::fs::File {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        // `OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(path)` tries to open
+        // the pipe for writing without waiting for a reading.
+        let opened = std::fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(path);
+        match opened {
+            // `Ok(file)` is the open writer when a reading waits at the other end.
+            Ok(file) => return file,
+            Err(error) => {
+                if std::time::Instant::now() >= deadline {
+                    panic!("no reading opened the named pipe at {}: {error}", path.display());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+    }
+}
+
+/// What:
+///     A folder with two hundred folders nested inside it appears in the home folder,
+///     and the server's count of inotify watches stays the same.
+/// Why:
+///     The home folder is always followed;
+///     watching every folder that appears below it would fill the user's shared watch limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a new folder in home adds no watch', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_folder_appearing_in_the_home_folder_adds_no_watch() {
+    let mut server = running_server::start_with_prepared_home("browser-list-new-folder-watch", 300, make_firefox);
+    let home = server.folder.home();
+    show_and_close(&mut server, "https://example.test/new-folder-start", "Firefox · Personal", &[]);
+    let before_watches = server.inotify_watches();
+    let before_readings = reads_again(&server);
+    let before_ignored = ignored_changes(&server);
+    let mut deepest = home.join("new-tree");
+    for number in 0..200 {
+        // `format!` builds each nested folder's name; `.join` appends it.
+        deepest = deepest.join(format!("disc-{number}"));
+    }
+    std::fs::create_dir_all(&deepest).expect("make two hundred nested folders in the test home");
+    wait_for_a_reading_or_an_ignored_change(&mut server, before_readings, before_ignored);
+    let after_watches = server.inotify_watches();
+    assert_eq!(
+        after_watches, before_watches,
+        "a folder appearing in the home folder with everything in it added watches: {before_watches} before, {after_watches} after:\n{}",
+        server.server_log()
+    );
+    assert_eq!(
+        reads_again(&server),
+        before_readings,
+        "a folder in the home folder read the list again:\n{}",
+        server.server_log()
+    );
+}
+
+/// What:
+///     The fixture Firefox root is swapped out and another root is renamed into its place,
+///     and after the reading a change to the new `profiles.ini` reads the list again.
+/// Why:
+///     The watcher drops the old root's watches when it leaves;
+///     a server that remembers the path as told never watches the new folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a replaced Firefox folder is watched again', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_firefox_folder_swapped_by_two_renames_is_watched_again() {
+    let mut server = running_server::start_with_prepared_home("browser-list-replaced-firefox", 300, make_firefox);
+    let home = server.folder.home();
+    let installation = std::fs::canonicalize("/usr/bin/true")
+        .expect("find the fixture Firefox's program")
+        .parent()
+        .expect("a program stands in a folder")
+        .to_owned();
+    let root = home.join(".mozilla/firefox");
+    show_and_close(&mut server, "https://example.test/swapped-start", "Firefox · Personal", &[]);
+    let restored = home.join(".mozilla/firefox-restored");
+    std::fs::create_dir_all(&restored).expect("make the restored Firefox root");
+    write_a_profile(&restored, "personal", "Personal", &installation, "Profile0", "");
+    let moved_away = home.join(".mozilla/firefox-moved-away");
+    let before_swap = reads_again(&server);
+    std::fs::rename(&root, &moved_away).expect("move the old Firefox root away");
+    std::fs::rename(&restored, &root).expect("move the restored root into its place");
+    wait_for_a_reading(&mut server, before_swap);
+    let after_swap = reads_again(&server);
+    write_a_profile(&root, "extra", "Extra", &installation, "Profile1", "");
+    wait_for_a_reading(&mut server, after_swap);
+    let after_change = reads_again(&server);
+    assert!(
+        after_change > after_swap,
+        "a change in the replaced Firefox folder did not read the list again ({after_swap} readings after the swap, {after_change} after the change):\n{}",
+        server.server_log()
+    );
+}
+
+/// What:
+///     One source is a named pipe that holds a reading,
+///     another source changes and the quiet time passes while the reading waits,
+///     and once the reading goes on a second reading follows.
+/// Why:
+///     A change made during a reading must be judged against the folders that reading found,
+///     not the reading before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a change during a reading reads again', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_source_change_during_a_reading_reads_the_list_again() {
+    let mut server = running_server::start_with_prepared_home("browser-list-change-during-reading", 300, make_firefox);
+    let home = server.folder.home();
+    let installation = std::fs::canonicalize("/usr/bin/true")
+        .expect("find the fixture Firefox's program")
+        .parent()
+        .expect("a program stands in a folder")
+        .to_owned();
+    let root = home.join(".mozilla/firefox");
+    let profiles_ini = root.join("profiles.ini");
+    let personal_compatibility = root.join("personal/compatibility.ini");
+    let compatibility_text = std::fs::read_to_string(&personal_compatibility).expect("read compatibility.ini");
+    show_and_close(&mut server, "https://example.test/during-reading-start", "Firefox · Personal", &[]);
+    let before = reads_again(&server);
+    let late = root.join("late");
+    std::fs::create_dir_all(&late).expect("make the new profile folder");
+    std::fs::remove_file(&personal_compatibility).expect("remove personal's compatibility file");
+    // What:     `Command::new("mkfifo")` runs the system program that makes a named pipe at the path.
+    // Why:      Reading the pipe blocks until the test writes into it, which holds the reading open.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // execFileSync('mkfifo', [personalCompatibility]);
+    // ```
+    let made = std::process::Command::new("mkfifo")
+        .arg(&personal_compatibility)
+        .status()
+        .expect("run mkfifo");
+    assert!(made.success(), "mkfifo failed for {}", personal_compatibility.display());
+    std::fs::write(
+        &profiles_ini,
+        "[Profile0]\nName=Late\nIsRelative=1\nPath=late\n\
+         [Profile1]\nName=Personal\nIsRelative=1\nPath=personal\n",
+    )
+    .expect("list the new profile before personal");
+    // The reading opens the new profile's folder watch first, then waits on personal's named pipe.
+    let mut first_writer = open_writer_when_a_reading_waits(&personal_compatibility);
+    // The new profile's compatibility file appears while the reading still waits on personal's pipe.
+    std::fs::write(
+        late.join("compatibility.ini"),
+        format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
+    )
+    .expect("write the new profile's compatibility file");
+    // Wait past the half-second quiet time while the reading still waits on the pipe.
+    std::thread::sleep(Duration::from_millis(2000));
+    // Let the reading go on by writing personal's source into the pipe and closing it.
+    first_writer
+        .write_all(compatibility_text.as_bytes())
+        .expect("write the source into the named pipe");
+    drop(first_writer);
+    wait_for_a_reading(&mut server, before);
+    let after_first = reads_again(&server);
+    assert!(after_first > before, "the held reading did not finish:\n{}", server.server_log());
+    // The second reading reads personal's source again, so serve that named pipe once more.
+    let mut second_writer = open_writer_when_a_reading_waits(&personal_compatibility);
+    second_writer
+        .write_all(compatibility_text.as_bytes())
+        .expect("write the source into the named pipe for the second reading");
+    drop(second_writer);
+    wait_for_a_reading(&mut server, after_first);
+    let after_second = reads_again(&server);
+    assert!(
+        after_second > after_first,
+        "a source change made during a reading did not read the list again ({after_first} readings after the first, {after_second} after the change):\n{}",
+        server.server_log()
+    );
 }
 
 /// What:

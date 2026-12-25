@@ -680,6 +680,7 @@ fn watch_loop(
             WatchRequest::WatchAsRead {
                 opening,
                 root,
+                appeared,
                 refused,
             } => {
                 if let Some(previous) = watched.take() {
@@ -703,7 +704,7 @@ fn watch_loop(
                         tracing::warn!(root = %root.display(), error = %error, "watch failed")
                     }
                 }
-                as_read = Some(Watched::new(opening, root, refused));
+                as_read = Some(Watched::new(opening, root, appeared, refused));
                 count_handled(&registered);
                 continue;
             }

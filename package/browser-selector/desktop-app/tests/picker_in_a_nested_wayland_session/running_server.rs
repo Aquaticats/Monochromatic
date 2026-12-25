@@ -651,6 +651,40 @@ impl RunningServer {
     }
 
     /// What:
+    ///     How many inotify watches the hosted server holds,
+    ///     counted from the `inotify wd:` lines of its descriptors' `/proc/<process>/fdinfo` files.
+    /// Why:
+    ///     The server follows folders with inotify,
+    ///     and a folder appearing in the home folder must add none of them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// inotifyWatches(): number // read /proc/<process>/fdinfo/*
+    /// ```
+    pub fn inotify_watches(&self) -> usize {
+        let record = format!("{}/runtime-folder.process", self.folder.path.display());
+        let process = std::fs::read_to_string(record).expect("read the process number");
+        // `0usize` is the whole number the count starts at, one that cannot be negative.
+        let mut total: usize = 0;
+        // `read_dir` lists one fdinfo file for each open file descriptor the server holds.
+        let entries = std::fs::read_dir(format!("/proc/{process}/fdinfo"))
+            .expect("list the server's open descriptors' info");
+        for entry in entries {
+            let entry = entry.expect("read one descriptor's directory entry");
+            // `read_to_string` reads one descriptor's info; a descriptor closed meanwhile is skipped.
+            let Ok(text) = std::fs::read_to_string(entry.path()) else {
+                continue;
+            };
+            // `.lines()` walks each line and `.starts_with` keeps the lines that name one inotify watch.
+            total += text
+                .lines()
+                .filter(|line| return line.starts_with("inotify wd:"))
+                .count();
+        }
+        return total;
+    }
+
+    /// What:
     ///     The name of the compositor's Wayland socket,
     ///     such as `wayland-1`.
     /// Why:
