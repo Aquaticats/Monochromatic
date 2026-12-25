@@ -1372,7 +1372,12 @@ and neither alone sends work away.
 A machine passed over for its load alone still takes the job when no other place can:
 a `create` or `run-commit` asks every cloud offer without waiting for any,
 and then runs here however full this machine is.
-A cloud refusal that is not about room ends the price walk and runs here too.
+A cloud refusal that would otherwise stop a `create` (a malformed configuration,
+for one)
+does not stop such a job:
+the price walk ends there and the job runs here.
+Every refusal for a reason other than room is still told to the person in one line.
+A name that is taken stops the job as always.
 A local-only request (ReactOS,
 `--screen on`,
 `--network none`,
@@ -1386,7 +1391,8 @@ an account vCPU quota refusal,
 an outage,
 a timeout or an unreadable answer moves to the next priced offer,
 as does a shared-size refusal;
-a name-taken or malformed-config refusal stops the chain.
+a name-taken or malformed-config refusal stops the chain,
+but a malformed config does not stop a job this workstation was passed over for only for its load.
 Google Cloud offers receive the caller's `--quota-wait-seconds`,
 and zero when the caller names none or this workstation was passed over only for its load,
 so a full quota moves to the next priced offer there too.
