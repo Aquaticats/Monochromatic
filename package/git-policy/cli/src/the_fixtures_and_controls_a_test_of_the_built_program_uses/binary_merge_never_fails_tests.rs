@@ -2158,9 +2158,8 @@ fn a_commit_that_concludes_the_open_merge_lets_the_held_merge_be_made_again_on_i
     assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
     assert!(
         told.contains(&format!("the merge saved on {side} was made again"))
-            && told.contains(&format!(
-                "feature merges cleanly into what main now holds, so main now names"
-            ))
+            && told.contains("feature merges cleanly into what main now holds")
+            && told.contains("main now names")
             && told.contains("the merge commit saved earlier")
             && told.contains(held.as_str()),
         "the line says the merge was made again, names what it merged, and names the commit saved first: {told}"

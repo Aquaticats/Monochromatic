@@ -7318,7 +7318,7 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   which is what "A merge saved for a later command" describes.
   The next git command in the worktree lands it once that merge is aborted.
   A merge that is concluded instead moves the branch,
-  and the record of a merge saved this way keeps the ref that was typed,
+  and the record of every saved merge keeps the ref that was typed,
   so that command also works out,
   apart from the checkout,
   whether that ref as it now stands merges cleanly into the branch the conclusion made.
@@ -7421,8 +7421,9 @@ or would only fast-forward,
 their own bytes at a path it writes,
 a save that kept no branch,
 a saved commit that is signed or cannot be read,
-a held index,
 or any other reason the command finds.
+A held index is no such reason:
+the merge waits for a command that finds it free.
 A second merge the wrapper passes to Git is saved nowhere:
 it waits for at most the minute,
 and then Git ends the whole command as Git ends it.
@@ -7664,10 +7665,8 @@ which commit the branch now names,
 that the merge's changes are in the index and the files,
 and whether edits of yours are on top of them.
 If the branch moved after the save,
-it says instead that the merge does not apply,
-that nothing of it is in the index or the files,
-that your edits are kept,
-and that the merge commit stays on the side ref.
+the merge is made again on the branch as it now stands
+(see "A saved merge whose target moved").
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,
@@ -7714,6 +7713,52 @@ Every one of those lines states what the settle read,
 so none of them says the branch has not moved,
 or that the checkout is as it was,
 when it is not.
+
+#### A saved merge whose target moved
+
+The wrapper keeps the ref that was typed with every merge it saves.
+When the branch the merge was to land on has only moved forward since the save,
+the first command in that worktree that finds the index free and no merge open
+makes the merge again from that ref as it then points,
+with the saved commit's message,
+through the steps of a first merge:
+built files,
+the word-level second pass,
+the version rises and the checks of the paths it writes.
+It then lands it,
+owes its push once,
+sweeps the worktrees whose branches it landed,
+and says that the merge was made again.
+Until such a command,
+a held index or an open merge leaves the record waiting.
+
+A branch that already holds the typed ref gets no second merge,
+and the record ends as it did before.
+
+The merge is not made again when:
+
+- it conflicts with what the branch now holds;
+- the typed ref is gone,
+  or would only fast-forward,
+  or the branch no longer holds the commit the merge was saved on;
+- there are uncommitted changes to files it writes,
+  or the save itself holds captured uncommitted edits;
+- the saved commit is signed or cannot be read,
+  or a check of a first merge refuses its tree.
+
+The command that tried says which merge did not land,
+why,
+and how to land it;
+the saved commit stays on its side ref.
+The next command in the worktree that has the typed branch checked out says the same once,
+unless that branch has reached its target by then.
+The words wait in `monochromatic-git-policy-cli/unmade-merge-notices` under the shared Git directory.
+Nothing is made again,
+and no notice is left,
+for a record that keeps no ref:
+a merge of a commit named by its object name,
+a `git pull` that merged `FETCH_HEAD`,
+or a record an earlier release wrote.
 
 #### A branch that moved while the merge was prepared
 
