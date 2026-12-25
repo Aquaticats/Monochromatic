@@ -429,13 +429,13 @@ fn a_measure_heard_from_the_engine_releases_the_notice_history() {
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let paths = files(&["Heals Later.flac"]);
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
-    notifier.hear(&crate::command::Update::Unplayable(paths.clone()));
+    notifier.hear(&crate::command::Update::Unplayable(std::sync::Arc::new(paths.clone())));
     let good = crate::track_measure::TrackMeasure {
         peak_dbtp: Some(0.0),
         ..crate::track_measure::TrackMeasure::default()
     };
     notifier.hear(&crate::command::Update::Measures(vec![(paths[0].clone(), good)]));
-    notifier.hear(&crate::command::Update::Unplayable(paths));
+    notifier.hear(&crate::command::Update::Unplayable(std::sync::Arc::new(paths)));
     notifier.shutdown();
     assert_eq!(calls.lock().expect("not poisoned").len(), 2, "the later failure is told again");
 }

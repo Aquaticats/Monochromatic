@@ -359,7 +359,7 @@ impl Controller {
             files = failed.len(),
             "files that could not be opened are reported to the window"
         );
-        self.emit(Update::Unplayable(failed));
+        self.emit(Update::Unplayable(std::sync::Arc::new(failed)));
     }
 }
 
