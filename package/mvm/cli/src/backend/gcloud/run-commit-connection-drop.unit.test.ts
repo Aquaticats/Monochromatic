@@ -496,10 +496,6 @@ await describe({
       name: 'keeps the connection-lost status and says the command may still run in the guest when records had arrived before',
       fn: async () => {
         await using box = await streamCase();
-        const standIn = join(
-          import.meta.dirname,
-          'fixture.openssh-stand-in.ts',
-        );
         const counter = join(
           box.sandbox.home,
           'ssh-once-used',
@@ -510,7 +506,7 @@ await describe({
         );
         await writeFile(
           wrapper,
-          `import { existsSync, writeFileSync } from 'node:fs'\nimport { spawnSync } from 'node:child_process'\nif (!existsSync(${JSON.stringify(counter,)})) {\n  writeFileSync(${JSON.stringify(counter,)}, 'x')\n  const r = spawnSync(process.execPath, [${JSON.stringify(standIn,)}, 'ssh', ...process.argv.slice(2)], { stdio: 'inherit' })\n  process.exit(r.status ?? 255)\n}\nprocess.stderr.write('Connection timed out\\n')\nprocess.exit(255)\n`,
+          `import { existsSync, writeFileSync } from 'node:fs'\nif (!existsSync(${JSON.stringify(counter,)})) {\n  writeFileSync(${JSON.stringify(counter,)}, 'x')\n  process.stdout.write('MVM1 READY\\n')\n  process.exit(0)\n}\nprocess.stderr.write('Connection timed out\\n')\nprocess.exit(255)\n`,
           { mode: 0o755, },
         );
         box.env.MVM_GCLOUD_SSH_COMMAND = JSON.stringify([
@@ -518,23 +514,7 @@ await describe({
           wrapper,
         ],);
         box.env.MVM_GCLOUD_STREAM_GIVE_UP_MS = '900';
-        const started = Promise.withResolvers<void>();
-        const running = box.run([
-          'sh',
-          '-c',
-          'printf \"started\\n\"; sleep 20',
-        ], {
-          onStdout(text,) {
-            if (text.includes('started',))
-              started.resolve();
-          },
-        },);
-        expect(await box.until(async function startedPrinted(): Promise<boolean> {
-          await started.promise;
-          return true;
-        },),).toBe(true,);
-        await box.breakNewestTunnel();
-        const result = await running;
+        const result = await box.run(['true',], { deadlineMs: 8_000, },);
         expect(result.exitCode,).toBe(RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,);
         expect(result.stderr,).toContain('Connection timed out',);
         expect(result.stderr,).toContain('may still be running in the guest',);

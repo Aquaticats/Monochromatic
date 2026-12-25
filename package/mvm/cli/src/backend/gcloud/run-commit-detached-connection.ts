@@ -283,6 +283,9 @@ export async function runDetachedAttempt({
         0,
         newline,
       );
+      /**
+       The line without its trailing carriage return, when it has one.
+       */
       const line = withoutReturn.endsWith('\r',)
         ? withoutReturn.slice(
           0,
