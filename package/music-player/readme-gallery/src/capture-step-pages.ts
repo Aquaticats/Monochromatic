@@ -144,6 +144,11 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
       does: 'tap',
       key: 'end',
     },
+    // Licenses is last, then Permissions, then Memory, then Text size: three Ups reach the Text size row.
+    {
+      does: 'tap',
+      key: 'up',
+    },
     {
       does: 'tap',
       key: 'up',
@@ -191,6 +196,11 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
     {
       does: 'tap',
       key: 'end',
+    },
+    // Licenses is last and Memory is two rows above it, below Permissions.
+    {
+      does: 'tap',
+      key: 'up',
     },
     {
       does: 'tap',

@@ -40,6 +40,61 @@ import {
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
 /**
+ What stands before the number of the process that a program under test started.
+ */
+const HOLDER_MARK = 'holder ';
+
+/**
+ A program's first lines: it starts a process that never ends, in a group of its own and with the program's own output,
+ and names its number.
+ */
+const STARTS_A_HOLDER = 'const holder = require("node:child_process").spawn(process.execPath, ["--eval", "setInterval(() => {}, 1000)"], '
+  + `{ stdio: "inherit", detached: true }); console.log("${HOLDER_MARK}" + holder.pid);`;
+
+/**
+ What the runner says when it gives up on output.
+ */
+const STILL_HELD_MARK = 'still holds its output after ';
+
+/**
+ How long the runner under test waits for output that a left process holds.
+ */
+const SHORT_HELD_OUTPUT_MILLISECONDS = 1_000;
+
+/**
+ The limits a program that never ends is run under, until one was long enough for it to start another process.
+ */
+const GROWING_LIMITS_MILLISECONDS = [
+  1_000,
+  10_000,
+  60_000,
+] as const;
+
+/**
+ Runs a program that starts a process in a group of its own and ends for neither, under one limit after another.
+
+ @returns what each run left
+
+ @example
+ ```ts
+ for await (const run of runsUnderGrowingLimits()) console.log(run.output);
+ ```
+ */
+async function* runsUnderGrowingLimits(): AsyncGenerator<Awaited<ReturnType<typeof runStreamed>>> {
+  for (const limitMilliseconds of GROWING_LIMITS_MILLISECONDS) {
+    yield runStreamed({
+      file: process.execPath,
+      args: [
+        '--eval',
+        `${STARTS_A_HOLDER} setInterval(() => {}, 1000);`,
+      ],
+      cwd: process.cwd(),
+      limitMilliseconds,
+    },);
+  }
+}
+
+/**
  Needs that build nothing.
  */
 const NOTHING: PackageNeeds = {
@@ -697,6 +752,47 @@ await describe({
               limitMilliseconds: 500,
             },);
             expect(redReasonOf({ run, },),).toBe('its test task was stopped after running for 0.5 s',);
+          },
+        },),
+        it({
+          name: 'stops what a task started in a group of its own, as Pants starts its tasks',
+          fn: async () => {
+            for await (const run of runsUnderGrowingLimits()) {
+              // A busy machine can pass a short limit before the program has started anything, so the next is longer.
+              if (!run.output
+                .includes(HOLDER_MARK,)) continue;
+              expect(run.stoppedAfterMilliseconds,).toBeGreaterThan(0,);
+              // Its output ended because the process that held it was gone, not because the run gave up on it.
+              expect(run.output,).not
+                .toContain(STILL_HELD_MARK,);
+              return;
+            }
+            throw new Error('the program started nothing under any limit',);
+          },
+        },),
+        it({
+          name: 'ends although a process that a finished program left running still holds its output',
+          fn: async () => {
+            /**
+             A program that ends at once and leaves a process that never does.
+             */
+            const run = await runStreamed({
+              file: process.execPath,
+              args: [
+                '--eval',
+                `${STARTS_A_HOLDER} holder.unref();`,
+              ],
+              cwd: process.cwd(),
+              heldOutputMilliseconds: SHORT_HELD_OUTPUT_MILLISECONDS,
+            },);
+            process.kill(
+              Number(run.output
+                .split(HOLDER_MARK,)[1]
+                ?.split('\n',)[0],),
+              'SIGKILL',
+            );
+            expect(run.output,).toContain(STILL_HELD_MARK,);
+            expect(run.status,).toBe(0,);
           },
         },),
         it({
