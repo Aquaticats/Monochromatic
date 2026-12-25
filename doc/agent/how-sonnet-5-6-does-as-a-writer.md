@@ -6936,3 +6936,28 @@ which did the same for the container tests.
   The brief had allowed that and asked for the commit message to say so.
 - **Rounds:**
   one.
+
+### The CPU watcher off `notify-send`, 2026-12-25
+
+- **Asked:**
+  `package/claude-cpu-cap/daemon` posts through the notification package on two channels,
+  and its installer brings the library along.
+- **Time:**
+  38 minutes of work,
+  with a stop of two minutes at a usage limit,
+  after which it went on from its transcript.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It ran the installed copy on a private bus with the owner's old channel file in place,
+  and took three guards away to see their tests fail.
+- **Report against diff:**
+  the diff bore it out,
+  and the watcher installed and alerted on the owner's machine as the report said.
+- **What to watch:**
+  the notification package has no call that only opens the library,
+  so the watcher sends it a request it cannot read.
+  If another program needs the same,
+  the package should offer that call.
+- **Rounds:**
+  one.
