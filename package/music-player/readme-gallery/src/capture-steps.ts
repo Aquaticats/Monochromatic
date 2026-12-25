@@ -169,6 +169,22 @@ export const HINTS_HOLD_MS = 900;
 export const SETTINGS_SETTLE_MS = 1_200;
 
 /**
+ The center of the round playback button in the 370 by 427 short window (D162): 56 px wide, 16 px from the right and
+ bottom edges.
+ */
+export const SHORT_ROUND_BUTTON_X = 326;
+
+/**
+ The center of the round playback button down the 370 by 427 short window.
+ */
+export const SHORT_ROUND_BUTTON_Y = 383;
+
+/**
+ Time for the round button's deck to open before its picture is shot.
+ */
+export const DECK_OPEN_SETTLE_MS = 900;
+
+/**
  The x of the narrow window's folder button, in logical pixels, measured on the 443 px wide header of the recorded
  gallery (a click at 60, 28).
  */

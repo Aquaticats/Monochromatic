@@ -5,6 +5,7 @@
  @module
  */
 
+import { GCLOUD_RUN_COMMIT_DISK_SIZE_GB, } from './config.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
@@ -82,6 +83,22 @@ export async function prepareGcloudRunCommitDisk({
     return 'ready';
   candidate.asked = true;
   /**
+   Stored image the candidate disk boots, when one was chosen and none was
+   refused before.
+   */
+  const storedImage = (state.fellBackFromStoredImage === true) ? undefined : setup.storedImage;
+  /**
+   Boot disk size this candidate disk asks for.
+   */
+  const sizeGb = (storedImage === undefined) ? GCLOUD_RUN_COMMIT_DISK_SIZE_GB : setup.candidateDiskSizeGb;
+  /**
+   Remembers that a refused stored image fell back to the plain family, so a
+   later option makes its disk from the plain family too.
+   */
+  function onStoredImageRefused(): void {
+    state.fellBackFromStoredImage = true;
+  }
+  /**
    What asking for the disk came to, retrying once after evicting the oldest kept disk when the region refused.
    */
   const disk = await (async function createOrEvictAndRetry(): Promise<Awaited<ReturnType<typeof createCandidateDisk>>> {
@@ -90,11 +107,15 @@ export async function prepareGcloudRunCommitDisk({
      */
     const first = await createCandidateDisk({
       attempt: option.attempt,
+      ...((storedImage === undefined) ? {} : { image: storedImage, }),
       labels: runCommitDiskLabels({
         hostMark: setup.hostMark,
         runName: request.templateName,
       },),
+      onStoredImageRefused,
       project: setup.project,
+      rl,
+      sizeGb,
       templateDiskName: setup.templateDiskName,
     },);
     if (first !== 'no-room-in-region')
@@ -114,11 +135,15 @@ export async function prepareGcloudRunCommitDisk({
       return first;
     return await createCandidateDisk({
       attempt: option.attempt,
+      ...(((state.fellBackFromStoredImage === true) || (storedImage === undefined)) ? {} : { image: storedImage, }),
       labels: runCommitDiskLabels({
         hostMark: setup.hostMark,
         runName: request.templateName,
       },),
+      onStoredImageRefused,
       project: setup.project,
+      rl,
+      sizeGb: (state.fellBackFromStoredImage === true) ? GCLOUD_RUN_COMMIT_DISK_SIZE_GB : sizeGb,
       templateDiskName: setup.templateDiskName,
     },);
   })();

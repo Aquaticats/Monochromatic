@@ -11,7 +11,6 @@
 
 import {
   mkdir,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -443,31 +442,17 @@ export async function awsRunCommitCase({
   /**
    Pretend guest holding the checkout files.
    */
+  // The setup phase initializes the checkout itself, so the stand-in makes no
+  // empty `.git` folder that would read as an already initialized repository.
   const guest = await prepareStandInGuest({
     files,
     folder: join(
       sandbox.state,
       'guest',
     ),
+    gitDirectory: false,
     repository: RUN_COMMIT_REPOSITORY_DIR,
   },);
-  // The setup phase initializes the checkout itself, so an empty `.git` from
-  // the stand-in would read as an already initialized repository.
-  /**
-   Empty git directory the stand-in prepared.
-   */
-  const guestGitDirectory = join(
-    guest.folder,
-    RUN_COMMIT_REPOSITORY_DIR,
-    '.git',
-  );
-  await rm(
-    guestGitDirectory,
-    {
-      force: true,
-      recursive: true,
-    },
-  );
   /**
    Worktree and pushed commit.
    */

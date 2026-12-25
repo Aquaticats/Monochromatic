@@ -27,7 +27,7 @@ import { SHAPES, } from './window-shapes.ts';
 /**
  Shapes whose window is narrower than a third of the README column, so no compositor scale can fill it.
  */
-const NARROW_SHAPES = ['narrow', 'smallest',] as const;
+const NARROW_SHAPES = ['narrow', 'short', 'smallest',] as const;
 
 await describe({
   name: '',

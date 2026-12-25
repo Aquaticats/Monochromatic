@@ -169,7 +169,8 @@ and guest agent.
    `nested-podman` or `container-kernel-missing-system-call`)
    runs only on virtual machines:
    this workstation's libvirt while `LXO` admits it,
-   then Beam and Google Cloud Compute Engine machines in every region,
+   then Beam,
+   Google Cloud Compute Engine and Amazon EC2 machines in every region,
    ordered by hourly price
    (spot before standard where spot is cheaper);
    no container is ever tried for it,
@@ -194,7 +195,8 @@ and guest agent.
    which keeps no prepared state for such a job,
    or this workstation's libvirt first while `LXO` admits it for a virtual-machine
    job,
-   then the cheapest Beam and Google Cloud virtual-machine offer;
+   then the cheapest Beam,
+   Google Cloud and Amazon virtual-machine offer;
    Google Cloud Run jobs are passed over with the reason that a job has no
    standing filesystem between executions and refuses file push and pull;
    the refusal names every offer passed over and suggests `--needs-vm` when the
@@ -204,6 +206,19 @@ and guest agent.
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
+   Amazon is asked like the other places:
+   its offers come from the same size listing `sizes` reads
+   (sizes,
+   spot prices and the account limit),
+   each with its hourly price,
+   and are ordered with Beam's and Google Cloud's by price.
+   A missing or ended Amazon sign-in leaves Amazon out with one line in the log,
+   and nothing fails because of it;
+   a refusal there moves to the next offer as anywhere else.
+   Amazon keeps no template between runs,
+   so each run prepares a fresh machine from scratch;
+   each Amazon offer line says so,
+   and a measured setup of an 8-vCPU machine took 378 s.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
    Runs on any platform;
@@ -848,6 +863,11 @@ The command runs on `beam`,
 `gcloud`,
 `libvirt`,
 `aws` and `auto`.
+Before a rented `run` or `run-commit` that names neither `--vcpus` nor `--memory`,
+`mvm` prints one plain line on standard error saying which size it took from the job's run records (or the default floors when there is no history),
+why,
+the median cost and run time it rests on,
+and that `--vcpus` and `--memory` name another size.
 After a measured run on `run` or `run-commit`,
 `mvm` prints one line on standard error naming the machine kind and size,
 setup and command time,
@@ -1033,7 +1053,15 @@ it starts detached there with
 its output and exit status kept in files while it runs,
 so a dropped SSH connection reconnects from the last byte the caller read
 instead of ending the command.
-A machine that is gone ends the run with status 121 and a sentence naming it.
+Before a reconnect the machine is looked up again;
+a listing that got no answer is asked again with pauses for a bounded time,
+and the connection keeps trying,
+while only an answer that named no machine,
+or named it stopped or terminated,
+ends the run with status 121 and a sentence naming it.
+A wait in which every listing try stayed without an answer says this computer
+got no answer from gcloud,
+not that the machine is gone.
 [What a dropped connection does to a command](doc/what-a-dropped-connection-does-to-a-command.md)
 names what each backend's source does and why a silent Google Cloud session
 broke off after about twenty minutes before the keep-alive option was added.
@@ -1232,6 +1260,8 @@ given files,
 listed and destroyed,
 `sizes` prints which machines a request may get and what each costs an hour,
 and `run-commit` runs one command line on a fresh machine.
+`auto` asks Amazon alongside Beam and Google Cloud,
+ordered by price.
 `run`,
 clones,
 a shell and images other than Ubuntu 24.04 are not built,
@@ -1633,9 +1663,16 @@ reading the quota through `gcloud quotas info describe` and counting running mac
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
+`MVM_GCLOUD_LIST_TIMEOUT_MS`,
+`MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
+the two-minute bounded wait for an answer and the two-second pause between two tries
+the same way.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
+a readiness probe that ended without an exit status,
+its deadline having ended it or a signal,
+is tried again the same way inside the time the readiness wait already has;
 the probe's first IAP connection took 31.335 seconds
 ([what the Google Cloud probe measured](doc/what-the-google-cloud-probe-measured.md),
 section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
@@ -1645,6 +1682,11 @@ seconds from its first attempt,
 Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
+a create command that gave no answer is answered for by the instance listing:
+a machine the listing names as standing is kept as the created one,
+and only a listing that answered with none standing removes the candidate disk
+and reports the create failed,
+while a listing that never answered says this computer got no answer from gcloud;
 a name-conflict refusal leaves another caller's machine alone.
 A create may name `--delete-after DURATION` to have Google Cloud delete the machine
 whatever happens here,
@@ -1705,8 +1747,41 @@ Expired mvm-labelled images met by a listing are deleted,
 and `mvm --backend gcloud leftovers` names each stored image with its age and
 `mvm --backend gcloud remove-image <name>`;
 neither that command nor any other touches an image without mvm's label.
+A Google Cloud `run-commit` with no kept template disk makes its fresh disk the
+same way:
+it reads the same listing beside its machine choice,
+uses the same `gcloudBootImageOf` rules (age,
+architecture,
+disk size),
+and boots the stored image when one fits.
+The disk made from a stored image is 50 GiB,
+the image's own disk size,
+where the plain-family run-commit disk stays 20 GiB;
+its labels stay `mvm=true`,
+`mvm-run-commit` and `mvm-run-host` until saved as the
+template,
+so no image label reaches the disk.
+A refused stored image falls back to the plain family with one line saying why
+and starts one bake;
+no image starts one detached bake in `mvm-gcloud-stored-image-bake`.
+A kept template disk still wins over any image.
+The guest preparation skips every component the image manifest names with the
+same release and install-line digest (Git,
+Node,
+pnpm,
+Pants,
+Rust,
+cargo-shadow,
+the linter,
+nextest,
+Podman,
+OpenSSH,
+git-lfs and the Ubuntu packages),
+and installs only a component whose entry differs or is absent.
 The rules,
-the life of an image and the cited Google Cloud pages are in
+the life of an image,
+the disk size,
+its cost and the cited Google Cloud pages are in
 [what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
 
 `mvm --backend gcloud create <name> --image cachyos-plain` starts a machine that runs plain CachyOS Server Edition,
@@ -1805,6 +1880,16 @@ or its JSON stops in the middle)
 is asked for once more before the listing is given up,
 and a message that quotes `gcloud` shows the beginning,
 the end and the length of a long output.
+An `instances list` or `disks list` that ended without an answer
+(at its deadline,
+by a signal,
+or with JSON that stops in the middle)
+is asked again with pauses until it answers or two minutes pass;
+only an answer that came and named no machine,
+or named it stopped or terminated,
+says a machine is gone,
+and a wait in which every try stayed without an answer says this computer got
+no answer from gcloud instead.
 Under `auto` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
@@ -2277,9 +2362,35 @@ never exact demands:
 
 A create that writes neither number is given the floors 4 vCPUs and 8 GiB,
 on every backend,
-for `mvm run`,
-and for the MCP tools,
+for the MCP tools,
+and for `mvm run` and `mvm run-commit` when the job has no usable run record,
 and that backend's own order picks among the sizes that fit.
+A rented run on `beam`,
+`gcloud`,
+`hetzner`,
+`ovh`,
+`aws` or `auto` (when the job needs a virtual machine)
+that writes neither number reads the job's own run records instead:
+it takes the size whose whole run,
+setup included,
+cost least so far,
+using medians for a size with several successful measured records priced in the same currency,
+taking the faster size at nearly equal cost,
+and printing one plain line on standard error saying which size was taken and why
+(see [what a run record holds](doc/what-a-run-record-holds-and-how-a-backend-reads-it.md)).
+That choice tries half a cheap size whose highest processor use was at most half its processors,
+and double one whose average use reached nearly all of them,
+never below 2 vCPUs or above what the provider's own list offers,
+skipping a neighbour already tried at no better cost;
+its memory is never below the job's highest measured peak with room to spare,
+and is twice that of a machine on which a run lost a process to the memory killer,
+also when that run failed.
+A caller naming either number always wins,
+both numbers and each alone,
+and containers and local machines (`podman`,
+`libvirt`,
+`beam-container`,
+`gcloud-run`) keep their defaults because nothing is rented there.
 A ReactOS guest is the one exception:
 it is given 3 GiB,
 because its devices reach no memory above 4 GiB
@@ -2348,9 +2459,10 @@ A caller's `--memory` always wins:
 `--vcpus 16 --memory 4` asks for 16 vCPUs and 4 GiB.
 `--memory` alone sets the memory floor and leaves the vCPU floor to the backend,
 as before.
-The default machine,
-with neither number,
-stays 4 vCPUs and 8 GiB on every backend.
+A create with neither number still gets 4 vCPUs and 8 GiB on every backend,
+and a `run` or `run-commit` with neither number gets the recorded size when the job has one and 4 vCPUs and 8 GiB otherwise.
+A run or run-commit that names one number keeps that number and today's rule for the other,
+so the record choice is not applied.
 Local places keep their own rules:
 `libvirt` gives a guest the memory its family's default is (8 GiB for Linux and Windows,
 3 GiB for ReactOS) whatever `--vcpus` says,

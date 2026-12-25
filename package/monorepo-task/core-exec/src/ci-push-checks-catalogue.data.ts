@@ -252,6 +252,10 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/forbidden-strings/cli:build',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/forbidden-strings/cli/',
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'build-monochromatic-lint',
@@ -260,6 +264,11 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/linter/monochromatic-lint:build',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/linter/monochromatic-lint/',
+      // Its growth test compiles the timing of this crate into itself, and every task of the package declares it.
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-logger-core',
@@ -298,6 +307,10 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/forbidden-strings/cli:test',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/forbidden-strings/cli/',
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-monochromatic-lint',
@@ -306,6 +319,11 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/linter/monochromatic-lint:test',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/linter/monochromatic-lint/',
+      // Its growth test compiles the timing of this crate into itself.
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-git-policy-cli',
@@ -527,7 +545,8 @@ const QUICK_CHECKS: readonly PushCheck[] = [
       'package/monorepo-task/core-exec/src/repo-tools-setup-cargo-installs.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-lock-rows.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-npm-installs.ts',
-      'package/monorepo-task/core-exec/src/download-retry.ts',
+      'package/download-retry/core/src/**',
+      'package/monorepo-task/core-exec/src/load-download-retry.ts',
       'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
       'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
       'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
@@ -697,6 +716,31 @@ const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
 ];
 
 //endregion The container tests check
+
+//region The fuzz check
+
+/**
+ The fuzz and smoke tasks of the `.fuzz` packages, found from the packages' own `BUILD` files and run at night.
+
+ Its tasks are selected one by one (`ci-push-checks-fuzz-check.ts`), so its `reads` names every package folder; it runs
+ in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ */
+const FUZZ_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'fuzz',
+    title: 'run the fuzz and smoke tasks that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'fuzz',
+    marker: `${MARKER_MASTHEAD}-fuzz-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The fuzz check
 
 //region The heavy checks on Linux
 
@@ -1004,7 +1048,8 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
-  'package/monorepo-task/core-exec/src/download-retry.ts',
+  'package/download-retry/core/src/**',
+  'package/monorepo-task/core-exec/src/load-download-retry.ts',
   'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
   'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
@@ -1157,6 +1202,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...BROWSER_TEST_CHECKS,
   ...RUST_TEST_CHECKS,
   ...CONTAINER_TEST_CHECKS,
+  ...FUZZ_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

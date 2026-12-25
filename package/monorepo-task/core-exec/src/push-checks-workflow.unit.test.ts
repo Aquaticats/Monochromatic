@@ -103,6 +103,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'rust-lint',
   'rust-tests',
   'container-tests',
+  'fuzz',
   'windows-firewall-tests',
 ]);
 /**
@@ -814,7 +815,7 @@ await describe({
       name: 'its concurrency',
       children: [
         it({
-          name: 'runs one whole run at a time per event and ref with one newer waiting, and keeps cancellation from stopping a running run so every job it selected finishes',
+          name: 'runs one whole run at a time per event and ref with one newer waiting, each run started by hand on its own, and keeps cancellation from stopping a running run so every job it selected finishes',
           fn: async () => {
             /**
              Where the workflow's own concurrency key stands.
@@ -830,12 +831,14 @@ await describe({
             },);
             expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe('false',);
             /**
-             The group, one per event and ref.
+             The group, one per event and ref, and one per run started by hand.
              */
             const group = valueOfKey({ lines: concurrency, key: 'group', },);
             expect(group,).toContain('github.event_name',);
             expect(group,).toContain('github.ref',);
-            expect(group,).toBe(`\${{ github.workflow }}-\${{ github.event_name }}-\${{ github.ref }}`,);
+            expect(group,).toBe(
+              `\${{ github.workflow }}-\${{ github.event_name }}-\${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}`,
+            );
           },
         },),
         it({
@@ -1179,7 +1182,7 @@ await describe({
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
                   || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'rust-tests')
-                  || (check.id === 'container-tests')
+                  || (check.id === 'container-tests') || (check.id === 'fuzz')
                   || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
@@ -1589,7 +1592,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces and starting a lingering user manager',
+          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
           fn: async () => {
             const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
             const step = steps.find(function isCargoShadow(candidate: WorkflowStep,): boolean {
@@ -1598,12 +1601,15 @@ await describe({
             expect(step,).toBeDefined();
             expect(step?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             expect(step?.fields.get('continue-on-error',),).toBe('true',);
-            expect(step?.fields.get('run',),).toBe('pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check',);
+            expect(step?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts',);
             const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Install strace and sqlite3 for the cargo-shadow private-namespace tests';
             },);
             const namespaceAt = steps.findIndex(function isNamespace(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Disable AppArmor\'s unprivileged user namespace restriction for the cargo-shadow namespace tests';
+            },);
+            const delegationAt = steps.findIndex(function isDelegation(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Give the cargo-shadow suite\'s user manager the io controller';
             },);
             const managerAt = steps.findIndex(function isManager(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Give the cargo-shadow suite a lingering user manager';
@@ -1617,10 +1623,12 @@ await describe({
             expect(toolsAt,).toBeGreaterThanOrEqual(0,);
             expect(namespaceAt,).toBeGreaterThan(toolsAt,);
             expect(managerAt,).toBeGreaterThan(namespaceAt,);
+            expect(delegationAt,).toBeGreaterThan(managerAt,);
             expect(managerEnvAt,).toBeGreaterThan(managerAt,);
             expect(suiteAt,).toBeGreaterThan(managerEnvAt,);
             expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends strace sqlite3',);
             expect((steps[namespaceAt]?.lines ?? []).join('\n',),).toContain('sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0',);
+            expect(steps[delegationAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts',);
             expect(steps[managerAt]?.fields.get('run',),).toBe('sudo loginctl enable-linger "$USER"',);
             expect(steps[managerEnvAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts',);
           },

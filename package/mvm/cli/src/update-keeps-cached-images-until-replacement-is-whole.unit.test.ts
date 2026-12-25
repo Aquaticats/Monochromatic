@@ -36,6 +36,7 @@ import {
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 
 import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import { it, } from './fixture.test-limits.ts';
 
@@ -94,6 +95,7 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   process.execPath,
   FAKE_VIRSH_PATH,
 ],);
+await installCompiledProgramBuilder({ home, },);
 
 const mvm = await import('../dist/final/node/index.mjs');
 assertMvmFoldersInsideHome({

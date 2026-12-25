@@ -2039,7 +2039,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//:workspace_sources_package_test-harness_core-matrix",
     ],
     workdir=".",
@@ -2213,7 +2213,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//:workspace_sources_package_test-harness_core-matrix",
     ],
     workdir=".",
@@ -2383,7 +2383,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_test_step_0",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",

@@ -54,7 +54,7 @@ import {
 /**
  Which provider one stand-in stands for.
  */
-type StandInKind = 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
+type StandInKind = 'aws' | 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
 
 /**
  One stand-in provider's calls and held machines.
@@ -264,6 +264,7 @@ async function buildWorld({
    Every provider's stand-in.
    */
   const providers: Record<StandInKind, StandIn> = {
+    aws: standIn('aws',),
     beam: standIn('beam',),
     'beam-container': standIn('beam-container',),
     gcloud: standIn('gcloud',),
@@ -327,6 +328,7 @@ async function buildWorld({
       return probe;
     },
     providers: {
+      aws: providers.aws.backend,
       beam: providers.beam.backend,
       'beam-container': providers['beam-container'].backend,
       gcloud: providers.gcloud.backend,

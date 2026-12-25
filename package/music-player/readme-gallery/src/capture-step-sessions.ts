@@ -16,12 +16,15 @@ import {
   SWEEP_FINISHED_MARKER,
 } from './capture-plan.ts';
 import {
+  DECK_OPEN_SETTLE_MS,
   HEADER_CONTROL_Y,
   HINTS_HOLD_MS,
   NARROW_FOLDER_BUTTON_X,
   REVEAL_PLAYING_CHORD,
   SETTINGS_CHORD,
   SETTINGS_SETTLE_MS,
+  SHORT_ROUND_BUTTON_X,
+  SHORT_ROUND_BUTTON_Y,
   TRACK_LIST_CHORD,
   type CaptureStep,
 } from './capture-steps.ts';
@@ -146,6 +149,45 @@ export function playerAndSearchSteps(): readonly CaptureStep[] {
   ];
 }
 
+
+/**
+ The short window's views (D162): the round playback button while a song plays, and the deck opened over the list by a
+ press on the button.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ shortSteps();
+ ```
+ */
+export function shortSteps(): readonly CaptureStep[] {
+  return [
+    ...playingSteps(),
+    ...seekSteps(),
+    {
+      does: 'shot',
+      view: 'round-button',
+    },
+    {
+      does: 'click',
+      x: SHORT_ROUND_BUTTON_X,
+      y: SHORT_ROUND_BUTTON_Y,
+    },
+    {
+      does: 'wait',
+      ms: DECK_OPEN_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'deck-open',
+    },
+    {
+      does: 'tap',
+      key: 'escape',
+    },
+  ];
+}
 
 /**
  The views the narrow window shows: its player, its folder picker, its Search page, and its own template editor page.

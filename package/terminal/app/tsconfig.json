@@ -1,7 +1,13 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
+  "compilerOptions": {
+    // The scripts import the shared download retry policy from another package, so the project root has to contain it.
+    "rootDir": "../..",
+  },
   // The Rust crate has no TypeScript under src; the helper scripts in bin are the package's TypeScript.
   "include": [
     "bin/**/*.ts",
+    "../../download-retry/core/src/index.ts",
+    "../../download-retry/core/src/download-retry.ts",
   ],
 }

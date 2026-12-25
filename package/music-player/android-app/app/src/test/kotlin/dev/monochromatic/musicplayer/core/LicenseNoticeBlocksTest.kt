@@ -12,10 +12,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Rule of equal signs, as wide as the notice file draws it. */
-private val EQUALS_RULE: String = "=".repeat(78)
+private val EQUALS_RULE: String = "=".repeat(40)
 
 /** Rule of hyphens, as wide as the notice file draws it. */
-private val HYPHEN_RULE: String = "-".repeat(78)
+private val HYPHEN_RULE: String = "-".repeat(40)
 
 /** Line of prose long enough to count as hard-wrapped. */
 private val WRAPPED_LINE: String = "The quick invented fox jumps over the lazy invented dog and keeps running far"

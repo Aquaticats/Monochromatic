@@ -118,6 +118,9 @@ function tellIntoTheFile(notice: OwnerNotice,): Promise<OwnerNotificationOutcome
  */
 const backend = createAsksEachPlaceInTurnBackend({
   ...(notificationsFile === '' ? {} : { notifyOwner: tellIntoTheFile, }),
+  listAwsOffers: function noAmazonOffers() {
+    return Promise.resolve({ offers: [], },);
+  },
   listGcloudOffers: function offersOfTheCase() {
     if ((typeof given.gcloudOffers) === 'string')
       return Promise.reject(new Error(given.gcloudOffers,),);
