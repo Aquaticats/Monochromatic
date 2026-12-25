@@ -11,10 +11,11 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
+
 import {
-  readdir,
-  readFile,
-} from 'node:fs/promises';
+  processorTimeOf,
+  processorTimeSamplesOf,
+} from './processor-time-of-a-program-run.ts';
 
 /**
  Longest one run may take before it is killed, so a program that hangs fails its test.
@@ -28,11 +29,6 @@ const HANG_BOUND_MS = 60_000;
  Logger for what a timed run tolerates.
  */
 const loggerForTimedRuns = tagged({ tag: 'timed-program-run', },);
-
-/**
- Nanoseconds in a millisecond, since the scheduler counts in nanoseconds.
- */
-const NANOSECONDS_PER_MILLISECOND = 1_000_000;
 
 /**
  Thrown when a timed run ends with a failure, hangs, or ends without what the caller waited for,
@@ -88,12 +84,28 @@ export type TimedProgramRunRequest = {
   readonly input?: string;
 
   /**
-   Lines of standard output the caller waits for: the clock stops when the last of them has arrived,
+   Lines the caller waits for on the answer stream: the clock stops when the last of them has arrived,
    and only then is standard input closed.
    Without it the clock stops when the process has ended and its output is read,
    and standard input is closed at once.
    */
   readonly answerLines?: number;
+
+  /**
+   Stream whose lines `answerLines` counts: standard output unless named here.
+   */
+  readonly answerStream?: 'stdout' | 'stderr';
+
+  /**
+   Signal sent to the process group once the awaited lines have arrived and the processor time is read,
+   so a program that keeps running after its answer, as a watcher does, can be ended cleanly.
+   */
+  readonly stopSignalAfterAnswer?: NodeJS.Signals;
+
+  /**
+   Exit statuses a good run may end with: `0` unless named here, so a run whose job is a refusal is timed too.
+   */
+  readonly acceptedStatuses?: readonly number[];
 
   /**
    Whole environment of the process, so none of this process's credentials reach it.
@@ -137,6 +149,11 @@ export type TimedProgramRun = {
    Everything on standard error.
    */
   readonly errorText: string;
+
+  /**
+   Exit status the process ended with, one of `acceptedStatuses`.
+   */
+  readonly exitCode: number;
 };
 
 /**
@@ -223,64 +240,6 @@ type Heard = {
 };
 
 /**
- Reads what the live threads of a process have used of the processor, from the scheduler's own count.
-
- @param pid - process that is still running
-
- @returns the sum over its threads, or nothing where the system keeps no such count
-
- @example
- ```ts
- const { processorMs, } = await processorTimeOf(child.pid,);
- ```
- */
-async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: number; }> {
-  try {
-    /**
-     Folder holding one folder per live thread.
-     */
-    const threads = `/proc/${String(pid,)}/task`;
-    /**
-     Nanoseconds on a processor of each thread, the first number of its `schedstat`.
-     */
-    const perThread = await Promise.all(
-      (await readdir(threads,))
-        .map(async function nanosecondsOf(thread,): Promise<number> {
-          /**
-           The three counts of one thread.
-           */
-          const counts = await readFile(
-            `${threads}/${thread}/schedstat`,
-            'utf8',
-          );
-          return Number(counts.slice(
-            0,
-            counts.indexOf(' ',),
-          ),);
-        },),
-    );
-    /**
-     Sum over the threads.
-     */
-    const nanoseconds = perThread.reduce(
-      function add(
-        total: number,
-        one: number,
-      ): number {
-        return total + one;
-      },
-      0,
-    );
-    return { processorMs: nanoseconds / NANOSECONDS_PER_MILLISECOND, };
-  }
-  catch (error: unknown) {
-    // A system without this count still times a run by the clock; a caller that needs the count refuses.
-    loggerForTimedRuns.debug(`no processor time for process ${String(pid,)}: ${String(error,)}`,);
-    return {};
-  }
-}
-
-/**
  Starts a program, gives it its input and times it.
 
  @param command - program to start
@@ -289,7 +248,13 @@ async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: n
 
  @param input - text written to standard input
 
- @param answerLines - lines of standard output that stop the clock
+ @param answerLines - lines of the answer stream that stop the clock
+
+ @param answerStream - stream whose lines `answerLines` counts, standard output unless named
+
+ @param stopSignalAfterAnswer - signal sent to the process group after the answer, for a program that keeps running
+
+ @param acceptedStatuses - exit statuses a good run may end with, `0` unless named
 
  @param env - whole environment of the process
 
@@ -297,7 +262,7 @@ async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: n
 
  @param deadlineMs - longest the run may take before it is killed
 
- @returns time, processor time for a run that waits for lines, and both output streams
+ @returns time, processor time for a run that waits for lines, both output streams and the exit status
 
  @throws {@link TimedProgramRunError} when the program fails to start, ends with a failure status or by a signal,
  hangs, or ends before the awaited lines arrived
@@ -313,6 +278,9 @@ export async function timeAProgramRun(
     args = [],
     input = '',
     answerLines,
+    answerStream = 'stdout',
+    stopSignalAfterAnswer,
+    acceptedStatuses = [0],
     env,
     cwd,
     deadlineMs = HANG_BOUND_MS,
@@ -350,6 +318,21 @@ export async function timeAProgramRun(
    Resolves when the awaited lines have arrived.
    */
   const answered = Promise.withResolvers<boolean>();
+  /**
+   Stops the clock when the awaited lines have arrived on the watched stream.
+   */
+  function noteAnswerIfEnough(): void {
+    if ((answerLines === undefined) || (heard.answeredAfterMs !== undefined))
+      return;
+    /**
+     Text of the stream whose lines are awaited.
+     */
+    const waited = (answerStream === 'stderr') ? heard.errorText : heard.outputText;
+    if (lineEndingsIn(waited,) >= answerLines) {
+      heard.answeredAfterMs = performance.now() - startedAt;
+      answered.resolve(true,);
+    }
+  }
   child.stdout
     .setEncoding('utf8',);
   child.stdout
@@ -357,12 +340,7 @@ export async function timeAProgramRun(
     'data',
     function hearOutput(chunk: string,): void {
       heard.outputText += chunk;
-      if ((answerLines !== undefined)
-        && (heard.answeredAfterMs === undefined)
-        && (lineEndingsIn(heard.outputText,) >= answerLines)) {
-        heard.answeredAfterMs = performance.now() - startedAt;
-        answered.resolve(true,);
-      }
+      noteAnswerIfEnough();
     },
     );
   child.stderr
@@ -372,6 +350,7 @@ export async function timeAProgramRun(
     'data',
     function hearErrors(chunk: string,): void {
       heard.errorText += chunk;
+      noteAnswerIfEnough();
     },
     );
   // A program may end without reading its input, which breaks the pipe while it is still being written.
@@ -438,9 +417,17 @@ export async function timeAProgramRun(
   const { pid, } = child;
 
   /**
-   Processor time at the answer, read while the process still runs.
+   Last processor reading taken while the process ran, which stands in when the process ended before the answer could
+   be read from `/proc`.
+   */
+  using samples = processorTimeSamplesOf({
+    pid,
+    enabled: answerLines !== undefined,
+  },);
+  /**
+   Processor time at the answer, read while the process still runs, or the last reading taken while it ran.
 
-   @returns the reading, or nothing when the program ended without the awaited lines
+   @returns the reading, or nothing when no processor time could be read at all
 
    @example
    ```ts
@@ -452,12 +439,38 @@ export async function timeAProgramRun(
       answered.promise,
       closed,
     ],);
-    return (heard.answeredAfterMs === undefined) ? {} : await processorTimeOf(pid,);
+    if (heard.answeredAfterMs === undefined)
+      return {};
+    /**
+     Processor time read at the answer.
+     */
+    const atAnswer = await processorTimeOf(pid,);
+    /**
+     Newest sampled reading taken while the process ran.
+     */
+    const sampledAtAnswer = samples.latest();
+    /**
+     Processor time at the answer, or the sampled one when the process already ended.
+     */
+    const processorMs = atAnswer.processorMs ?? sampledAtAnswer.processorMs;
+    return processorMs === undefined ? {} : { processorMs, };
   }
   /**
    What the process had used of the processor, for a run that waits for lines.
    */
   const usage = (answerLines === undefined) ? {} : await usageAtTheAnswer();
+  if ((stopSignalAfterAnswer !== undefined) && (heard.answeredAfterMs !== undefined)) {
+    try {
+      process.kill(
+        -pid,
+        stopSignalAfterAnswer,
+      );
+    }
+    catch (error: unknown) {
+      // A process that ended between its answer and the signal has nothing to signal; any other failure leaves the deadline to end it.
+      loggerForTimedRuns.debug(`could not send ${stopSignalAfterAnswer} to process group ${String(pid,)}: ${String(error,)}`,);
+    }
+  }
   child.stdin
     .end();
   /**
@@ -474,7 +487,7 @@ export async function timeAProgramRun(
   const [code, signal,] = closeArguments;
   if (bound.hasKilled())
     throw failure(`was killed after ${String(deadlineMs,)} ms without ending`,);
-  if (code !== 0)
+  if (((typeof code) !== 'number') || (!acceptedStatuses.includes(code,)))
     throw failure(`ended with status ${String(code,)} and signal ${String(signal,)}`,);
   if ((answerLines !== undefined) && (heard.answeredAfterMs === undefined))
     throw failure(`ended before it had written ${String(answerLines,)} lines`,);
@@ -483,5 +496,6 @@ export async function timeAProgramRun(
     outputText: heard.outputText,
     errorText: heard.errorText,
     ...usage,
+    exitCode: code,
   };
 }

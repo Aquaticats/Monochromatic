@@ -16,6 +16,7 @@ import {
 import { SSH_CONNECTION_FAILED_EXIT_STATUS, } from '../ssh-connection-failed-status.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { streamGcloudCommand, } from './run-commit-stream.ts';
+import { streamGcloudCommandDirectly, } from './stream-gcloud-command-directly.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import type { GcloudTarget, } from './target.ts';
 
@@ -223,7 +224,7 @@ export async function clearBakeMachine({
   /**
    Exit status the guest command ended with.
    */
-  const exitCode = await streamGcloudCommand({
+  const exitCode = await streamGcloudCommandDirectly({
     name,
     ...((signal === undefined) ? {} : { signal, }),
     target,

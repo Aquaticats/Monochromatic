@@ -59,9 +59,6 @@
       "reason": "its cost is the caller's: the speed test of package/claude-code-plugin/statusline runs through it."
     }
   },
-  "package/android-exempt-unused/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/array-at/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -79,9 +76,6 @@
   },
   "package/browser-selector/shared-by-client-and-server": {
     "test-still-to-be-written": "its cost is the picker's, whose speed test a job can run is still to be written."
-  },
-  "package/browserslist/core-rust": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/cachyos-image/core": {
     "nothing-takes-time": "it only names the CachyOS container base image every container uses, so it has no runtime work of its own to time."
@@ -170,9 +164,6 @@
       "reason": "its cost is the caller's: the speed test of package/monorepo-task/core-exec runs through it."
     }
   },
-  "package/cpu-temperature/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/crate-release/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
@@ -187,9 +178,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/dependency-catalog/cli-cube": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/dependency-catalog/core-native": {
     "covered-by": {
@@ -236,6 +224,9 @@
   "package/doodle-widget/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
+  "package/download-retry/core": {
+    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+  },
   "package/drive-answer/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
@@ -253,9 +244,6 @@
   },
   "package/electron-infra/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/env-local-json/core": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/file-manager/variant-electron": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
@@ -293,13 +281,7 @@
   "package/fuzz/coverage-gate": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/fy/cli-rust": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/garage-file-sync/linux-client": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/git-clone-size/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/git-executable/core": {
@@ -365,14 +347,8 @@
   "package/linter/monochromatic-lint-closure": {
     "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
-  "package/llm/image-diff": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/llm/llm-type": {
     "nothing-takes-time": "it holds type declarations only, so nothing in it runs."
-  },
-  "package/llm/token-count": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/logger/core": {
     "covered-by": {
@@ -437,13 +413,7 @@
       "reason": "its cost is the caller's: the desktop music player's speed tests run the app that uses it."
     }
   },
-  "package/mutation-test/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/mutation-test/cli-cargo-mutants": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/mutation-test/cli-unused-export": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/mvm/cli": {
@@ -460,9 +430,6 @@
       "package": "package/css/cli",
       "reason": "its cost is the caller's: the speed test of package/css/cli runs through it."
     }
-  },
-  "package/nested-wayland-session/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": {
     "covered-by": {
@@ -490,12 +457,6 @@
       "package": "package/cargo-shadow/cli",
       "reason": "its cost is the caller's: cargo-shadow/cli's disk-work speed test runs the shadow that removes leftovers through it."
     }
-  },
-  "package/open-code-review-issue/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/opened-files/core-rust": {
-    "test-still-to-be-written": "a second start of the music player waits while it hands its files to the first one; its speed test is still to be written."
   },
   "package/or-throw/core": {
     "covered-by": {
@@ -635,9 +596,6 @@
   "package/podman/lean": {
     "test-still-to-be-written": "a command that removes what Podman leaves behind and that a person waits for; its speed test is still to be written."
   },
-  "package/repository-move/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/rgffplay/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
@@ -652,9 +610,6 @@
       "package": "package/mcp/mvm",
       "reason": "its cost is the caller's: the speed test of package/mcp/mvm runs through it."
     }
-  },
-  "package/search-fetch/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/search-fetch/core": {
     "covered-by": {
@@ -758,16 +713,10 @@
   "package/vmsync/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
-  "package/watch-restart/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/wc/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/wg/cli-quicker": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/wg/cli-quicker-exempt": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/wg/core-allowedips": {

@@ -2,7 +2,7 @@
 
 /**
  The step of the package tests check that gives the runner what this leg's packages need before their tests start: it
- installs their Ubuntu packages, lifts the restriction on user namespaces, fetches the history, links the job's Node
+ installs their Ubuntu packages, lifts the restriction on user namespaces, links the job's Node
  into `/usr/bin`, enables linger and publishes the user manager's environment, and writes what the next steps install as
  its `tools`, `toolchain` and `rust` outputs: the tools, whether the locked Rust toolchain is needed, and its
  components.
@@ -28,7 +28,6 @@ import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts
 import {
   appendToRunnerFile,
   requiredEnvironment,
-  runProgram,
   runProgramOrEnd,
   runStep,
   say,
@@ -48,65 +47,6 @@ async function asRoot(args: readonly string[],): Promise<void> {
   await runProgramOrEnd({
     file: 'sudo',
     args,
-    cwd: process.cwd(),
-  },);
-}
-
-/**
- Fetches the whole history and makes a local `main` branch when the checkout has neither.
-
- @example
- ```ts
- await fetchHistory();
- ```
- */
-async function fetchHistory(): Promise<void> {
-  /**
-   Whether the checkout holds only its newest commit.
-   */
-  const shallow = await runProgram({
-    file: 'git',
-    args: [
-      'rev-parse',
-      '--is-shallow-repository',
-    ],
-    captureStdout: true,
-    cwd: process.cwd(),
-  },);
-  if (shallow.stdout
-    .trim()
-    === 'true') await runProgramOrEnd({
-      file: 'git',
-      args: [
-        'fetch',
-        '--unshallow',
-        '--no-tags',
-        'origin',
-      ],
-      cwd: process.cwd(),
-    },);
-  /**
-   Whether a local `main` branch exists, which a pull request's or a branch's checkout has not.
-   */
-  const main = await runProgram({
-    file: 'git',
-    args: [
-      'rev-parse',
-      '--verify',
-      '--quiet',
-      'refs/heads/main',
-    ],
-    captureStdout: true,
-    cwd: process.cwd(),
-  },);
-  if (main.status !== 0) await runProgramOrEnd({
-    file: 'git',
-    args: [
-      'fetch',
-      '--no-tags',
-      'origin',
-      'main:main',
-    ],
     cwd: process.cwd(),
   },);
 }
@@ -153,7 +93,6 @@ async function prepareRunner(): Promise<void> {
     '--write',
     'kernel.apparmor_restrict_unprivileged_userns=0',
   ],);
-  if (needs.history) await fetchHistory();
   // The job's Node sits in the runner's tool cache, which a program started with a short `PATH` does not search.
   if (needs.systemNode) await asRoot([
     'ln',

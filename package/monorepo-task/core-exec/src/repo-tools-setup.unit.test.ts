@@ -770,7 +770,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint, nested-wayland-session, ripgrep.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, cargo-fuzz, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint, nested-wayland-session, ripgrep.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);

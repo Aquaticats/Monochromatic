@@ -946,7 +946,7 @@ await describe({
       },
     },),
     it({
-      name: 'a create that writes one number alone is left to that floor, not the other',
+      name: 'a create that writes processors alone asks for 2 GiB of memory for each named processor',
       fn: async ctx => {
         await using _env = await installEnv();
         using standIn = installStandIn(routed({
@@ -989,9 +989,9 @@ await describe({
         if (created === undefined) {
           throw new Error('expected one create call',);
         }
-        // One number is the caller's own ask: the memory floor the default sets
-        // for a caller who wrote neither does not apply, so the smallest size
-        // with one vCPU is taken.
+        // Processors alone ask for the memory that fits them: 2 GiB for each
+        // named vCPU, so one vCPU asks for 2 GiB and the smallest size that
+        // meets both floors is taken.
         expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('d2-2',);
         /**
          Every line the create printed, as one text.
@@ -1002,7 +1002,7 @@ await describe({
               .join(' ',);
           },)
           .join('\n',);
-        expect(printed,).toContain('size at least 1 vCPUs fits d2-2',);
+        expect(printed,).toContain('size at least 1 vCPUs and at least 2 GiB of memory fits d2-2',);
         expect(printed,).not.toContain('the default\'s floors',);
       },
     },),

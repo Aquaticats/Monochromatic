@@ -732,10 +732,13 @@ class PlaybackService : MediaSessionService() {
                     controller.finishPendingSavedSelectionAfterWalk()
                     walkFinishedForSelection = true
                     if (markAtStart != null) {
+                        // The rows are named beside the mark: adoption is asynchronous, and the identity check in
+                        // heldListIsWhole refuses the old rows until the walk's own list is the held one.
                         FolderWalkGate.recordFinishedWalk(
                             folderKey = treeUri.toString(),
                             mark = markAtStart,
                             folderChanges = folderChangesAtStart,
+                            heldRows = controller.listedRows()?.packedRows(),
                         )
                     }
                     TruePeakGain.registerViews(this@PlaybackService, walk.tracks)
