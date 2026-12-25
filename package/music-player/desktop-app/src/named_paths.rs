@@ -218,7 +218,8 @@ pub fn has_lent_song(
     // ```
     let doc_folder: PathBuf = runtime.join("doc");
     for path in paths {
-        // What:     `starts_with` compares whole path components; `path.as_path() != doc_folder.as_path()` excludes the folder itself.
+        // What:     `starts_with` compares whole path components;
+        //           `path.as_path() != doc_folder.as_path()` excludes the folder itself.
         // Why:      `documents` and `doc-other` are different names, and only a path strictly below `doc` is lent.
         //
         // In TS you'd write (pseudocode):
@@ -521,7 +522,8 @@ pub(crate) fn look_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lookWithRuntimeDir(paths: string[], mountPoints: string[], ask: Ask, wait: number, runtimeDir?: string): Looked
+/// function lookWithRuntimeDir(paths: string[], mountPoints: string[], ask: Ask,
+///   wait: number, runtimeDir?: string): Looked
 /// ```
 fn look_with_runtime_dir(
     paths: &[PathBuf],

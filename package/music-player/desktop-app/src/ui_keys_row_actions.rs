@@ -23,7 +23,6 @@ use music_player::keymap::ShortcutAction;
 use music_player::track_menu::{
     TrackMenuAction,
     access_action,
-    track_menu_actions_for,
 };
 
 /// Imports the window that the actions change.
@@ -43,6 +42,23 @@ use crate::ui_screen::{
 
 /// Imports the row offset calculation that places the menu beside its row.
 use crate::ui_screen_scroll::row_offset_px;
+
+/// The actions offered for the open menu's track.
+/// Why:
+/// a lent song's menu has fewer rows,
+/// so the ring and Enter walk only the rows it shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const currentMenuActions = (): TrackMenuAction[] => {
+///   const target = readScreen().menuTarget();
+///   return menuActionsForTarget(target?.path);
+/// };
+/// ```
+fn current_menu_actions() -> &'static [TrackMenuAction] {
+    let target = read_screen().menu_target();
+    return crate::ui_menu::menu_actions_for_target(target.as_ref().map(|one| one.2.as_path()));
+}
 
 /// What:
 /// `menu_action_of` maps a track row shortcut to the menu action it runs.
@@ -119,6 +135,13 @@ fn run_chord_on_row(
             state.aim_menu(Some(index));
         }
     }
+    let target = read_screen().menu_target();
+    let actions =
+        crate::ui_menu::menu_actions_for_target(target.as_ref().map(|one| one.2.as_path()));
+    if !actions.contains(&action) {
+        tracing::debug!(?action, "the action is not offered for this track");
+        return;
+    }
     host.run_row_action(window, action);
     if popup_open {
         window.invoke_close_menu();
@@ -167,7 +190,7 @@ fn move_menu_ring(
     window: &AppWindow,
     delta: isize,
 ) {
-    let count = track_menu_actions_for().len();
+    let count = current_menu_actions().len();
     let row = {
         let mut state = write_screen();
         let next = match (state.menu_ring, delta) {
@@ -195,7 +218,7 @@ fn choose_menu_row(
     let Some(row) = read_screen().menu_ring else {
         return;
     };
-    let Some(action) = track_menu_actions_for().get(row).copied() else {
+    let Some(action) = current_menu_actions().get(row).copied() else {
         return;
     };
     host.run_row_action(window, action);

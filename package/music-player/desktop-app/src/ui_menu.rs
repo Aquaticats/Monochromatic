@@ -27,6 +27,7 @@ use search_core::track_entries::track_title_for;
 use music_player::track_menu::{
     TrackMenuAction,
     track_menu_actions_for,
+    track_menu_actions_for_lent_song,
 };
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
@@ -43,7 +44,7 @@ use crate::ui_host::Host;
 use crate::ui_menu_model::{
     copied_text,
     human_size,
-    menu_items,
+    menu_items_for_actions,
     moved_to_trash_text,
     shown_in_file_manager_text,
 };
@@ -100,7 +101,12 @@ pub(crate) fn wire(
     app.on_menu_select(move |position| {
         if let Some(window) = select_weak.upgrade() {
             let chosen = match usize::try_from(position) {
-                Ok(at) => track_menu_actions_for().get(at).copied(),
+                Ok(at) => {
+                    let target = read_screen().menu_target();
+                    let actions =
+                        menu_actions_for_target(target.as_ref().map(|one| one.2.as_path()));
+                    actions.get(at).copied()
+                }
                 Err(_error) => None,
             };
             if let Some(action) = chosen {
@@ -151,10 +157,11 @@ fn fill_menu(
     let Some((_index, name, path)) = target else {
         return;
     };
+    let actions = menu_actions_for_target(Some(path.as_path()));
     // The size when the drive has it at once; a later answer fills its row by itself.
     let size = crate::ui_menu_size::ask(window, &path);
     let mut rows: Vec<TrackMenuItem> = Vec::new();
-    for row in menu_items(size.as_deref(), crate::ui_keys::platform()) {
+    for row in menu_items_for_actions(size.as_deref(), crate::ui_keys::platform(), actions) {
         rows.push(TrackMenuItem {
             label: row.label.as_str().into(),
             label_before: row.label_before.as_str().into(),
@@ -170,6 +177,40 @@ fn fill_menu(
     window.set_menu_title(track_title_for(&name).as_str().into());
     window.set_menu_items(model_of(rows));
     tracing::debug!("track menu filled");
+}
+
+/// Whether `path` is a song the document portal lent the player.
+/// Why:
+/// a lent song has no host folder to show and nothing may be written beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLentTarget = (path: string): boolean => hasLentSong([path], process.env.XDG_RUNTIME_DIR);
+/// ```
+pub(crate) fn is_lent_target(path: &Path) -> bool {
+    let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from);
+    let owned = path.to_path_buf();
+    return music_player::named_paths::has_lent_song(
+        std::slice::from_ref(&owned),
+        runtime_dir.as_deref(),
+    );
+}
+
+/// The menu actions offered for the track at `path`,
+/// or the full list when no path is open.
+/// Why:
+/// the menu rows and the keyboard shortcuts read the same list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const menuActionsForTarget = (path: string | undefined): TrackMenuAction[] =>
+///   path !== undefined && isLentTarget(path) ? trackMenuActionsForLentSong() : trackMenuActionsFor();
+/// ```
+pub(crate) fn menu_actions_for_target(path: Option<&Path>) -> &'static [TrackMenuAction] {
+    return match path {
+        Some(one) if is_lent_target(one) => track_menu_actions_for_lent_song(),
+        _ => track_menu_actions_for(),
+    };
 }
 
 /// What:
@@ -259,6 +300,15 @@ pub(crate) fn run_action_with(
         show_error(window, "The track is no longer in the library.");
         return;
     };
+    if is_lent_target(&path)
+        && matches!(
+            action,
+            TrackMenuAction::ShowInFileManager | TrackMenuAction::MoveToTrash
+        )
+    {
+        tracing::debug!(path = %path.display(), ?action, "the action is not offered for a lent song");
+        return;
+    }
     match action {
         TrackMenuAction::Play => crate::ui_wire::play_row_now(host, index, &path),
         TrackMenuAction::ShuffleFromHere => shuffle_from_here(host, index, &path),

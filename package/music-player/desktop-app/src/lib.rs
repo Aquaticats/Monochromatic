@@ -1213,8 +1213,9 @@ pub(crate) mod controller_visit;
 pub(crate) mod controller_opened_songs;
 
 /// What the paths named from outside come to:
-/// one folder and one song.
-pub(crate) mod named_paths;
+/// one folder and one song,
+/// and whether an opening names a song the document portal lent.
+pub mod named_paths;
 
 /// What is remembered about the music folder's drive,
 /// and the mark in the hidden folder.
