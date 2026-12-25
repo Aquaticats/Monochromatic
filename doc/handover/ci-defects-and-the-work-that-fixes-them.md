@@ -99,6 +99,10 @@ now being brought up to `main`:
 - `feat/monorepo-task-core-exec-every-test-task-is-run-or-says-why-not`:
   the check for test tasks that no workflow runs,
   and the first group of them.
+- `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
+  the container tests of the list of tasks that no workflow runs.
+- `fix/forbidden-strings-cli-a-rule-file-whose-rule-swallows-the-next-is-refused`:
+  issue 7295.
 
 Next,
 not begun:
@@ -107,8 +111,8 @@ not begun:
   after they switch library sites by themselves.
 
 This computer is what the work waits for most
-(load 92 on 30 threads at 2026-12-24T20:48-05:00,
-while GitHub had 4 jobs running and none waiting),
+(load 111 on 30 threads at 2026-12-24T22:47-05:00,
+while GitHub had 17 jobs running and none waiting),
 so heavy checks run on GitHub:
 `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='<folders>'`.
 Branches land side by side,
