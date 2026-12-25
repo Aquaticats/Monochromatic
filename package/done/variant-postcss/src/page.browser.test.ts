@@ -31,10 +31,10 @@ import {
 } from '@playwright/test';
 import {
   addressPrintedAfter,
-} from '@monochromatic-dev/test-harness-core/ts/address-a-server-prints.ts';
+} from '@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts';
 import {
   textContrastAgainstItsBackground,
-} from '@monochromatic-dev/test-harness-core/ts/text-contrast-against-its-background.ts';
+} from '@monochromatic-dev/test-harness-core/ts/text-contrast-fixture-for-browser-tests.ts';
 
 //region Constants
 
@@ -92,17 +92,17 @@ const test = base.extend<{
       errorOutput.push(String(chunk,),);
     },);
     const exited = once(server, 'exit',);
-    try {
-      const { port, } = await addressPrintedAfter({ output: server.stdout, words: 'Listening on ', },);
-      await use(`http://127.0.0.1:${port}`,);
-    }
-    finally {
-      server.kill('SIGKILL',);
-      await exited;
-      // The unreachable inference address is logged on every title; show the log only for a failure.
-      if (testInfo.status !== testInfo.expectedStatus)
-        await testInfo.attach('server-errors', { body: errorOutput.join('',), contentType: 'text/plain', },);
-    }
+    await using stopped = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        server.kill('SIGKILL',);
+        await exited;
+        // The unreachable inference address is logged on every title; show the log only for a failure.
+        if (testInfo.status !== testInfo.expectedStatus)
+          await testInfo.attach('server-errors', { body: errorOutput.join('',), contentType: 'text/plain', },);
+      },
+    };
+    const { port, } = await addressPrintedAfter({ output: server.stdout, words: 'Listening on ', },);
+    await use(`http://127.0.0.1:${port}`,);
   },
   nothingWentWrong: [async ({ page, }, use,) => {
     const trouble: string[] = [];
@@ -222,23 +222,23 @@ for (const colorScheme of ['light', 'dark',] as const) {
         card.getByRole('button', { name: title, exact: true, },),
         card.getByText('tracked: 0:00:00',),
       ];
-      for (const text of inboxTexts) {
+      await Promise.all(inboxTexts.map(async (text,) => {
         await expect(text,).toBeVisible();
         const contrast = await text.evaluate(textContrastAgainstItsBackground,);
         expect(contrast.ratio,).toBeGreaterThanOrEqual(READABLE_RATIO,);
         expect(contrast.backgroundIsDarker,).toBe(colorScheme === 'dark',);
-      }
+      },),);
       await picture(page, testInfo, `inbox-${colorScheme}`,);
 
       await clickAndLoad(page, card.getByRole('button', { name: title, exact: true, },),);
-      for (const control of [
+      await Promise.all([
         page.getByLabel('Task title',),
         page.getByRole('button', { name: 'Start', },),
         page.getByRole('button', { name: 'Complete', exact: true, },),
-      ]) {
+      ].map(async (control,) => {
         const contrast = await control.evaluate(textContrastAgainstItsBackground,);
         expect(contrast.ratio,).toBeGreaterThanOrEqual(READABLE_RATIO,);
-      }
+      },),);
       await picture(page, testInfo, `task-${colorScheme}`,);
     },);
   },);
