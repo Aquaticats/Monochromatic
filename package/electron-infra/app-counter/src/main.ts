@@ -354,6 +354,10 @@ async function startElectronCounterApp(): Promise<void> {
     mainLogger.info('Waiting for Electron app readiness.',);
     await app.whenReady();
     mainLogger.info('Electron app is ready.',);
+    // Planted delay, to see the first window's speed test fail. The next commit removes it.
+    await new Promise(function later(resolve,) {
+      setTimeout(resolve, 500,);
+    },);
     await createMainWindow();
   }
   catch (error: unknown) {
