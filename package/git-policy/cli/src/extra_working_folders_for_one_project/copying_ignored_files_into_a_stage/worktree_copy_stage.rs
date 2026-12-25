@@ -33,7 +33,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::{
-    filesystem_path,
     shown_repository_path,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::{
@@ -55,10 +54,9 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     copy_worker_count,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_left_out_paths::{
-    lies_within_any,
-    names_private_stage,
     nested_under,
     source_exclusions,
+    the_roots_a_copy_walks,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
@@ -235,151 +233,6 @@ fn words_for_source(
         quote(source_root.to_string_lossy().as_ref())
     );
     return wrap_raw(error, message.as_str());
-}
-
-/// What:
-///  The roots Git listed that a copy walks:
-///  without another command's stage,
-///  without what the leave-out rule skips,
-///  and without a nested worktree.
-///  `Vec<Vec<u8>>` is a list of repository paths as raw bytes
-///  (the sibling `Vec<String>` would need paths that are UTF-8).
-/// Why:
-///   The copy and the count said before a plain add must walk the same roots.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const roots = gitSelected.filter((path) => !isStage(path) && !prune.skips(path) && !within(path, excluded));
-/// ```
-fn the_roots_a_copy_walks(
-    source_root: &Path,
-    git_selected: Vec<Vec<u8>>,
-    excluded_source_roots: &[PathBuf],
-    prune: Prune,
-) -> Vec<Vec<u8>> {
-    let mut candidate_roots: Vec<Vec<u8>> = Vec::new();
-    for repository_path in git_selected {
-        if names_private_stage(repository_path.as_slice())
-            || prune.skips_path(repository_path.as_slice())
-        {
-            continue;
-        }
-        let Ok(source_path) = filesystem_path(source_root, repository_path.as_slice()) else {
-            continue;
-        };
-        if lies_within_any(source_path.as_path(), excluded_source_roots) {
-            continue;
-        }
-        candidate_roots.push(repository_path);
-    }
-    return candidate_roots;
-}
-
-/// What:
-///  How much a copy of one source's ignored state would take:
-///  the count of files and links,
-///  and the sum of their lengths.
-///  `u64` is an unsigned 64-bit whole number
-///  (the sibling `usize` is 32 bits on some machines,
-///  and `u32` ends at four billion bytes).
-/// Why:
-///   A person hears how much will be copied before the copying starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CopyAmount = { files: number; bytes: number };
-/// ```
-pub(crate) struct CopyAmount {
-    /// The files and links the copy carries.
-    pub(crate) files: u64,
-    /// The sum of their lengths as the source reports them.
-    pub(crate) bytes: u64,
-}
-
-/// What:
-///  Walk the source's ignored state with the copy's own selection and leave-out rule,
-///  and add up what it holds,
-///  writing nothing.
-///  `Result<CopyAmount, WorktreeCopyError>` is the answer or an error.
-/// Why:
-///   A plain add says what it will copy before Git runs,
-///  and a second choice of files made only for that sentence would let the two differ.
-///
-/// # Errors
-/// Git cannot list the ignored files,
-/// or the walk cannot read the source.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function amountACopyWouldTake(context, sourceRoot, registeredRoots, selection): CopyAmount;
-/// ```
-pub(crate) fn amount_a_copy_would_take(
-    context: &GitContext,
-    source_root: &Path,
-    registered_roots: &[PathBuf],
-    selection: &CopySelection,
-) -> Result<CopyAmount, WorktreeCopyError> {
-    let nested: Vec<PathBuf> = nested_under(source_root, registered_roots);
-    // What: `?` hands the error to the caller and otherwise takes the value out.
-    // Why: without Git's list there is nothing to count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const gitSelected = selectRoots(context, sourceRoot, nested, selection); // throws
-    // ```
-    let git_selected: Vec<Vec<u8>> =
-        select_roots(context, source_root, nested.as_slice(), selection)?;
-    // There is no stage yet, so the source itself stands in: its own name excludes nothing below it.
-    let excluded_source_roots: Vec<PathBuf> =
-        source_exclusions(source_root, registered_roots, source_root);
-    let prune: Prune = selection.prune();
-    let candidate_roots: Vec<Vec<u8>> = the_roots_a_copy_walks(
-        source_root,
-        git_selected,
-        excluded_source_roots.as_slice(),
-        prune,
-    );
-    // What: `&mut left_out` lends an empty record the walk fills with what it could not carry.
-    // Why: the copy says those lines itself, and this count only needs the entries.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries = collectPrunedManifest(sourceRoot, roots, excluded, prune, leftOut, noCeiling);
-    // ```
-    let mut left_out: LeftOut = LeftOut::default();
-    let entries: Vec<WorktreeCopyEntry> = collect_pruned_manifest(
-        source_root,
-        candidate_roots.as_slice(),
-        excluded_source_roots.as_slice(),
-        prune,
-        &mut left_out,
-        &CopyCeiling::unbounded(),
-    )?;
-    let mut amount: CopyAmount = CopyAmount {
-        files: 0,
-        bytes: 0,
-    };
-    for entry in &entries {
-        let Ok(path) = filesystem_path(source_root, entry.relative_path.as_slice()) else {
-            continue;
-        };
-        // What: `symlink_metadata` reads what stands at the path without following a link.
-        // Why: a link is copied as a link, so the length of what it names is not written.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = lstatSync(path);
-        // ```
-        let Ok(found) = std::fs::symlink_metadata(path) else {
-            continue;
-        };
-        if found.is_dir() {
-            continue;
-        }
-        amount.files = amount.files.saturating_add(1);
-        amount.bytes = amount.bytes.saturating_add(found.len());
-    }
-    return Ok(amount);
 }
 
 /// What:

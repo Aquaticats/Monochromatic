@@ -32,7 +32,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 /// Import the choice of files a source hands over.
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
 /// Import the count of what a copy would take.
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::amount_a_copy_would_take;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_amount::amount_a_copy_would_take;
 /// Import the cause a plain add names.
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::why_a_plain_add_by_its_words;
 /// Import a byte count written in GiB or MiB.
@@ -98,22 +98,22 @@ fn say_what_a_plain_add_copies(
     let Some(source) = observation.source_root.as_deref() else {
         return;
     };
-    // What: `and_then` runs the count only when the list of worktrees was read; `|roots| { .. }` is a closure,
-    //  TypeScript's `(roots) => { .. }`.
+    // What: the outer `match` takes the list of worktrees or its error, and the inner call counts.
     // Why: the count leaves nested worktrees out, as the copy does, and needs the list for that.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const counted = amountACopyWouldTake(context, source, readRegisteredRoots(context, observation), selection);
     // ```
-    let counted = read_registered_roots(&invocation.context, &observation).and_then(|roots| {
-        return amount_a_copy_would_take(
+    let counted = match read_registered_roots(&invocation.context, &observation) {
+        Ok(roots) => amount_a_copy_would_take(
             &invocation.context,
             source,
             roots.as_slice(),
             &observation.selection,
-        );
-    });
+        ),
+        Err(error) => Err(error),
+    };
     // What: `match` picks by the shape of the answer; `Ok(found) if ..` is an arm with a condition.
     // Why: a source with nothing ignored copies nothing, and a count that failed is said instead of hidden.
     //

@@ -258,17 +258,21 @@ pub(crate) fn why_a_plain_add_by_its_words(
     arguments: &[OsString],
     destination: Option<&Path>,
 ) -> String {
-    // What: `(0..arguments.len()).find(..)` answers the first index at which `worktree` stands before `add`, or nothing.
-    //  `|index| { .. }` is a closure, TypeScript's `(index) => { .. }`.
+    // What: `for index in 0..arguments.len()` walks every position and `break` stops at the first one at which
+    //  `worktree` stands before `add`.
     // Why: the words in front of it are Git's global options, and the words behind `add` are the add's.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const at = args.findIndex((word, i) => word === 'worktree' && args[i + 1] === 'add');
     // ```
-    let found: Option<usize> = (0..arguments.len()).find(|index| {
-        return word_is(arguments, *index, b"worktree") && word_is(arguments, index + 1, b"add");
-    });
+    let mut found: Option<usize> = None;
+    for index in 0..arguments.len() {
+        if word_is(arguments, index, b"worktree") && word_is(arguments, index + 1, b"add") {
+            found = Some(index);
+            break;
+        }
+    }
     if let Some(at) = found
         && let Some(words) = add_words(&arguments[at + 2..])
     {

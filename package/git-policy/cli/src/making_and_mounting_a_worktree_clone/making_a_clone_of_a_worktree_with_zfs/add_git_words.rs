@@ -102,11 +102,9 @@ pub fn person_lock_word(arguments: &[OsString]) -> Option<&OsString> {
         let Some(resolved) = resolve_long(text) else {
             continue;
         };
-        // `Option::is_some_and` is "there is a long name and it is one of the three".
-        if resolved
-            .option
-            .long
-            .is_some_and(|name| return PERSON_LOCK_OPTIONS.contains(&name))
+        // `if let Some(name)` runs the block only for an option that has a long name.
+        if let Some(name) = resolved.option.long
+            && PERSON_LOCK_OPTIONS.contains(&name)
         {
             return Some(word);
         }
