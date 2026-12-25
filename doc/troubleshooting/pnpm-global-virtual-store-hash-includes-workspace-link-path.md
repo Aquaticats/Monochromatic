@@ -130,27 +130,23 @@ a `workspace` entry stores its target path and a `store` entry stores its
 lockfile version,
 never the hash folder or a package bin map.
 `sandbox-setup.ts` resolves the installed slot when a sandbox task starts,
-under `PNPM_STORE_DIR` or `~/.local/share/pnpm/store/v11/links`,
-by package name and base version,
-skips candidate slots whose external
-workspace links dangle,
-and reads the package bin map from the resolved slot.
+by following the links of the checkout's own `node_modules`,
+and reads the package bin map from that slot
+([the sandbox setup](../../package/monorepo-task/pants-build/README.md#the-sandbox-setup)).
 
 Tradeoff:
-the manifest no longer names a specific slot.
-Slot lookup scans the package version folder once per task and shares one
-chosen slot across the task's importer packages.
-The slot chosen for a workspace-linked graph is one whose external links
-resolve;
-its package payload and regular dependency links are equivalent
-for the lockfile's one resolved graph per package version.
+the manifest no longer names a specific slot,
+and the checkout needs an install that matches its lockfile.
 
 ## What does not work
 
 - Recording the resolved store path in `sandbox-deps.json` records a
   checkout-dependent hash and makes every checkout differ.
-- Looking up only the package version without checking workspace links
-  can select an old slot whose `proper-lockfile` symlink points at a removed worktree.
+- Finding the slot by listing the package version folder:
+  the folder grows by one entry for every checkout that installed an override
+  ([why the entries stay](pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)),
+  and the first slot whose workspace links resolve can lead into another checkout.
+  The setup did that until 2026-12-25.
 - Making the writer depend on installed `node_modules` fails in the Git wrapper's
   merge scratch folder,
   which has no installed packages and reports
