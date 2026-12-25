@@ -314,9 +314,9 @@ fn an_interrupted_gate_that_keeps_its_machine_still_ends_the_second_one() {
 
 #[test]
 fn a_killed_gate_leaves_its_checks_call_to_destroy_its_machine() {
-    // The first listing names the gate machine alone,
-    // so the call creates its own,
+    // The call creates its machine without a listing of its own,
     // and the create takes long enough for the gate to be killed in it.
+    // Every listing after that names both machines, as a provider's does.
     let answers: Value = serde_json::from_str(
         r#"{"answers": {
             "mvm": [{"stdout": "zb-r1 running\nzb-r1-checks running\n"}],
