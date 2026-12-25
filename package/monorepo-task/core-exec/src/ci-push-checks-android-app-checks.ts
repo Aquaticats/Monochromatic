@@ -218,10 +218,6 @@ await runStep(async function androidAppChecks(): Promise<void> {
     return task;
   },)
     .join(', ',)}`,);
-  if ((shard.index === 2) && (shard.total === 2)) {
-    sayOnStandardError('::error::planted fault: the second Android leg fails before its tasks',);
-    throw new StepExitError(1,);
-  }
   /**
    Every task's result.
    */
