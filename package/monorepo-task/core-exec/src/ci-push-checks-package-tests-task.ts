@@ -12,6 +12,10 @@ import { once, } from 'node:events';
 import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import {
+  endEverythingOf,
+  HELD_OUTPUT_MILLISECONDS,
+} from './end-a-process-and-everything-below-it.ts';
+import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
@@ -237,7 +241,12 @@ function disposableTimer({
 
 /**
  Runs one program, printing what it prints as it arrives, keeping it for the verdict, and stopping it with everything it
- started when it outlasts its limit.
+ started when it outlasts its limit. Pants starts each task in a group of its own, so the end of Pants' group alone would
+ leave the task running, and holding the output this waits for: a fuzz campaign ran two hours past its limit that way, and
+ its job was cancelled (run 51808412880).
+
+ Two processes outlive the limit: one whose parent has ended, and a container, which Podman runs outside its own tree.
+ They cannot hold the run, since held output is given up on.
 
  @param file - the program
 
@@ -246,6 +255,8 @@ function disposableTimer({
  @param cwd - the folder it runs in
 
  @param limitMilliseconds - how long it may run
+
+ @param heldOutputMilliseconds - how long its output may stay open once it is gone
 
  @param environment - variables it is given beside this process's own
 
@@ -261,12 +272,14 @@ export async function runStreamed({
   args,
   cwd,
   limitMilliseconds = TASK_LIMIT_MILLISECONDS,
+  heldOutputMilliseconds = HELD_OUTPUT_MILLISECONDS,
   environment = {},
 }: {
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
   readonly limitMilliseconds?: number;
+  readonly heldOutputMilliseconds?: number;
   readonly environment?: Readonly<Record<string, string>>;
 },): Promise<PackageTestRun> {
   /**
@@ -318,20 +331,43 @@ export async function runStreamed({
    */
   const stopped = { atLimit: false, };
   /**
-   What stops the group when the limit passes, cleared when the run is over.
+   What stops the program when the limit passes, cleared when the run is over.
    */
   using _limit = disposableTimer({
     milliseconds: limitMilliseconds,
-    onEnd: function stopGroup(): void {
-      if (child.pid === undefined) return;
+    onEnd: function stopEverything(): void {
+      if ((child.pid === undefined) || (child.exitCode !== null)) return;
       stopped.atLimit = true;
-      // A negative process id names the whole group.
-      process.kill(
-        -child.pid,
-        'SIGKILL',
-      );
+      void endEverythingOf(child.pid,);
     },
   },);
+  /**
+   What gives up on output that something else holds, started when the program is gone and cleared when the run is over.
+   */
+  using held = new DisposableStack();
+  child.once(
+    'exit',
+    function boundHeldOutput(): void {
+      held.use(disposableTimer({
+        milliseconds: heldOutputMilliseconds,
+        onEnd: function stopReading(): void {
+          /**
+           Why the output ends here.
+           */
+          const why = `${file} has ended, but a process it started still holds its output after ${
+            String(heldOutputMilliseconds / MILLISECONDS_PER_SECOND,)
+          } s; that process is left running\n`;
+          pieces.push(why,);
+          process.stdout
+            .write(why,);
+          child.stdout
+            .destroy();
+          child.stderr
+            .destroy();
+        },
+      },),);
+    },
+  );
   try {
     /**
      How the child ended.
