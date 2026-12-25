@@ -39,7 +39,6 @@ import {
   readJsonFile,
   requiredEnvironment,
   runProgram,
-  runProgramOrEnd,
   runStep,
   say,
   sayOnStandardError,
@@ -55,6 +54,7 @@ import {
   filesUnder,
   onlyTarball,
   placeBuiltFiles,
+  unpackTarball,
 } from './packed-npm-package.ts';
 import {
   PANTS_PROGRAM,
@@ -370,25 +370,13 @@ async function testPackedPackage(): Promise<void> {
     requiredEnvironment('RUNNER_TEMP',),
     'packed-npm-package-',
   ),);
-  await runProgramOrEnd({
-    file: 'tar',
-    args: [
-      '--extract',
-      '--gzip',
-      '--file',
-      tarball,
-      '--directory',
-      unpackRoot,
-    ],
-    cwd: process.cwd(),
-  },);
   /**
-   The unpacked package, which a tarball of `pnpm pack` keeps under `package/`.
+   The unpacked package.
    */
-  const unpacked = join(
-    unpackRoot,
-    'package',
-  );
+  const unpacked = await unpackTarball({
+    tarball,
+    into: unpackRoot,
+  },);
   await checkSameRelease({
     unpacked,
     folder,

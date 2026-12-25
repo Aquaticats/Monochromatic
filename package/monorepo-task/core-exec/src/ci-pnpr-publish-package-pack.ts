@@ -21,6 +21,7 @@ import { pathFacts, } from './github-actions-step-support.ts';
 import {
   builtDifferences,
   builtEntries,
+  unpackTarball,
 } from './packed-npm-package.ts';
 
 //region Packing one package and comparing it with what was tested
@@ -103,7 +104,7 @@ export async function runPackProgram({
 
  @returns one line per file that differs or is gone, none for a tarball without built files
 
- @throws {@link Error} when the tarball cannot be unpacked
+ @throws {@link StepExitError} with tar's status when the tarball cannot be unpacked
 
  @example
  ```ts
@@ -152,29 +153,12 @@ export async function packedDifferences({
     },
   };
   /**
-   How unpacking went.
+   The unpacked package.
    */
-  const unpacking = await runStreamed({
-    file: 'tar',
-    args: [
-      '--extract',
-      '--gzip',
-      '--file',
-      tarball,
-      '--directory',
-      unpackRoot,
-    ],
-    cwd,
+  const unpacked = await unpackTarball({
+    tarball,
+    into: unpackRoot,
   },);
-  if (unpacking.status !== 0)
-    throw new Error(`tar could not unpack ${tarball}: ${unpacking.output}`,);
-  /**
-   The unpacked package, which a tarball of `pnpm pack` keeps under `package/`.
-   */
-  const unpacked = join(
-    unpackRoot,
-    'package',
-  );
   /**
    Whether the tarball holds built files at all.
    */

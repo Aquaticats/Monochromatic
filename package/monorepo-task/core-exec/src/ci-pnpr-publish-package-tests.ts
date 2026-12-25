@@ -25,6 +25,7 @@ import {
   testAndPackPackages,
 } from './ci-pnpr-publish-package-tests-run.ts';
 import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
+import { startDeadlineOf, } from './ci-push-checks-per-package-step.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   failWith,
@@ -33,7 +34,6 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { startDeadlineOf, } from './package-tests-start-deadline.ts';
 
 /**
  Tests and packs this leg's packages and writes what it found.
