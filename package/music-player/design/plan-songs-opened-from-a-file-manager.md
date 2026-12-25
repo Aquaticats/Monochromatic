@@ -5,8 +5,8 @@ Not approved and not final.
 **Written by Claude** wherever it chooses;
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
-Steps 1 and 2 are built,
-and step 3's desktop list is partly built (see "What happens today"),
+Steps 1,
+2 and 3 are built (see "What happens today"),
 and Android's steps 8,
 9 and 10
 (**Written by Claude**,
@@ -62,6 +62,24 @@ for every desktop system alike.
   an unanswered path whose name is a song's stays in the list at its named place,
   and the first song that answered is selected;
   the late song is also asked when working out the common folder
+  (**Written by Claude**).
+- On the list of opened songs,
+  a rescan and a change told by the drive ask each remembered song once whether it is there,
+  on asking threads that let a silent drive hold up no other,
+  drop a gone song,
+  keep one without an answer,
+  and let the playing song go on;
+  a song that comes back returns at its place in the list
+  (**Written by Claude**).
+- Trash with Undo is offered for a song of the list only where its folder may be written,
+  and a move or its Undo asks the list to refresh
+  (**Written by Claude**).
+- Two songs shown under one name are told apart by their folder in the supporting line,
+  only for those names,
+  and none is invented where the folder has no name
+  (**Written by Claude**).
+- The header,
+  the deck's folder line and the media controls name the list "Opened songs"
   (**Written by Claude**).
 - While the list of the open folder is still on its way,
   a second opening of that folder takes over its song.
@@ -1246,7 +1264,7 @@ Each is one run.
    Tests in `cli_tests` and the controller's,
    each branch;
    different drives still open the first song's folder until step 3.
-3. **Partly built** (Written by Claude):
+3. **Built** (Written by Claude):
    the desktop virtual folder,
    "Opened songs".
    Built:
@@ -1260,21 +1278,26 @@ Each is one run.
    levels in the private cache and found again under another list;
    the next ordinary start shows the chosen folder and place;
    `AnotherFolderOpened` sent from a folder to a list and back;
-   rescan,
-   a song moved to the trash,
-   and a gone song keep the list,
-   delete nothing worse and crash nothing.
+   a rescan and a drive-reported change ask each remembered song once on another thread,
+   drop a gone song,
+   keep a song without an answer,
+   and let the playing song go on;
+   a song that comes back returns at its place;
+   trash with Undo for a song of the list,
+   the entry not offered where the song's folder may not be written;
+   the folder in the supporting line for two songs of one name,
+   only for those names,
+   with none invented where the folder has no name;
+   "Opened songs" in the header,
+   the deck's folder line and the media controls' folder line.
    Tests:
    `controller_opened_songs_tests`,
    `named_paths_tests`,
    `controller_visit_tests`,
-   and `waiting_for_a_folder_tests`.
-   Not built:
-   refresh drops a removed song (rescan changes nothing);
-   "Opened songs" in the header and the media controls' folder line;
-   the folder in the supporting line for two songs of one name;
-   trash with Undo in the list;
-   Android's virtual folder.
+   `waiting_for_a_folder_tests`,
+   `ui_screen_view_tests`,
+   `ui_trash_tests`,
+   and the media controls' tests.
    A test times the opening of 10,000 songs against a 500 ms bar.
 4. **Partly built**:
    `opened-files` for Linux and the hand-over before the window.
