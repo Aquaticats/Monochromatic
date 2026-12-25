@@ -120,8 +120,10 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
         release: std::sync::mpsc::Receiver<()>,
     ) -> CacheHandle {
+        let release = std::sync::Mutex::new(release);
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
-            let _ = release.recv();
+            let guard = release.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let _ = guard.recv();
             asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             return answer;
         });
