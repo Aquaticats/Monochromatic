@@ -3080,7 +3080,9 @@ fn a_file_set_back_on_purpose_is_refused_by_the_built_program_and_keeps_its_byte
             repo.as_path(),
             &["commit", "--quiet", "--message=base"],
         );
-        let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+        let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_owned();
         std::fs::write(repo.join("a.txt"), b"MAIN\ntwo\nthree\n").expect("main");
         git(
             &fixture,
@@ -3112,7 +3114,9 @@ fn a_file_set_back_on_purpose_is_refused_by_the_built_program_and_keeps_its_byte
             &fixture,
             repo.as_path(),
             &["rev-parse", "--short", base.as_str()],
-        );
+        )
+        .trim()
+        .to_owned();
         let before: Snapshot = snapshot(&fixture, repo.as_path());
         let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
         let said: String = text(&observed.stderr);
