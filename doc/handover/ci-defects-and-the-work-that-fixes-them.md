@@ -144,7 +144,7 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **17 TypeScript packages are red on GitHub**,
+- **16 TypeScript packages are red on GitHub**,
   where the push checks test all 211 since 2026-12-24
   (run 51698837273;
   until then at most 20 packages had any test in CI).
@@ -163,7 +163,6 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `pi-shared/model-review`,
   `pi-shared/subagent-driver`,
   `repository-move/cli`,
-  `typeface/aquaticat`,
   `wg/core-allowedips`
   and `zfs/request-to-openzfs-kernel-device`.
   `subagent-driver` and `mvm` are with the session that owns them,
