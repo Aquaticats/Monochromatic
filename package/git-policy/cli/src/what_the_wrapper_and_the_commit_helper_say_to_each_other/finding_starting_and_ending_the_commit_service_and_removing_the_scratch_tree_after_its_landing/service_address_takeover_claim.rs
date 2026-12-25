@@ -61,7 +61,6 @@
 use std::os::fd::AsRawFd;
 /// The device and inode of a file,
 /// which say whether a path still names the file this process opened.
-use std::os::unix::fs::MetadataExt;
 /// The permission bits a claim file is made with.
 use std::os::unix::fs::OpenOptionsExt;
 /// The paths the claim and the address beside it are named by.
@@ -131,10 +130,13 @@ pub(crate) struct AddressTakeoverClaim {
     file: std::fs::File,
     /// The path the claim file was opened at.
     path: PathBuf,
-    /// The device and inode of the claim file this value opened,
-    /// a `(device, inode)` pair rather than either number alone,
+    /// The identity of the claim file this value opened:
+    /// its device,
+    /// inode and,
+    /// where the filesystem reports one,
+    /// its birth time,
     /// because an inode number is reused and a device number says which file system to read it in.
-    identity: (u64, u64),
+    identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
 }
 
 impl AddressTakeoverClaim {
@@ -158,12 +160,10 @@ impl AddressTakeoverClaim {
         file: std::fs::File,
         claim_path: PathBuf,
     ) -> std::io::Result<Self> {
-        // What: Read the device and inode of the open file itself, never of the path.
+        // What: Read the identity of the open file itself, never of the path.
         // Why:  The path can stop naming this file at any instant, and a claim that remembered the path's answer
         //       rather than its own would not know which file it holds.
-        let metadata: std::fs::Metadata = file.metadata()?;
-        // The device and inode of the file this call opened.
-        let identity: (u64, u64) = (metadata.dev(), metadata.ino());
+        let identity = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&file)?;
         // What: The claim value, owning the descriptor and the facts that end it.
         // Why:  The caller keeps the value alive for the takeover and lets it go at the end, which is what removes
         //       the file and gives the kernel's claim back.
@@ -197,12 +197,11 @@ impl Drop for AddressTakeoverClaim {
     /// unlinkIfStillOurs(path, identity); unlock(file);
     /// ```
     fn drop(&mut self) {
-        // What: This file's device and inode as the path names it now.
+        // What: This file's identity as the path names it now.
         // Why:  Only the claim's own file may go: the path may name another command's file by the time this claim
         //       ends, and removing that one would let a second claim be made on the same address.
-        let now: Option<std::fs::Metadata> = std::fs::symlink_metadata(self.path.as_path()).ok();
-        let still_ours: bool =
-            matches!(now, Some(metadata) if (metadata.dev(), metadata.ino()) == self.identity);
+        let now = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of_path(self.path.as_path()).ok();
+        let still_ours: bool = now == Some(self.identity);
         if still_ours {
             // What: Remove the claim's file. The result is dropped because a claim that is ending has nothing left
             //       to do about a removal that failed, and the address it protected is already bound.
@@ -419,19 +418,15 @@ fn claim_the(
             _ => Err(refused),
         };
     }
-    // What: The device and inode of the file this call locked.
+    // What: The identity of the file this call locked.
     // Why:  The lock alone says which file this process holds, never that the file is the address's claim: the
     //       file is unlinked by inode when the holder it was opened beside ends, and the next command creates a
     //       new one.
-    let locked_metadata: std::fs::Metadata = file.metadata()?;
-    let opened: (u64, u64) = (locked_metadata.dev(), locked_metadata.ino());
-    // What: The device and inode the path names now, or nothing when no file is there.
+    let opened = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&file)?;
+    // What: The identity the path names now, or nothing when no file is there.
     // Why:  A path that names another file, or no file at all, is another claim's or nothing, and this call holds
     //       no claim on the address.
-    let named_now: Option<(u64, u64)> = match std::fs::symlink_metadata(claim_path.as_path()) {
-        Ok(metadata) => Some((metadata.dev(), metadata.ino())),
-        Err(_) => None,
-    };
+    let named_now = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of_path(claim_path.as_path()).ok();
     if named_now != Some(opened) {
         // What: Give the lock back and answer that another process has the claim.
         // Why:  Two claims on one address, one of them on a dead file, is the defect the file exists for.
