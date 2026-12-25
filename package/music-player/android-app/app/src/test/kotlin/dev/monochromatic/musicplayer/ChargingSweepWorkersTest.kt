@@ -19,6 +19,7 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import dev.monochromatic.musicplayer.core.MediaStoreMark
 import dev.monochromatic.musicplayer.core.SweepLedger
+import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.io.File
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -50,6 +51,9 @@ private const val SONGS_AUTHORITY: String = "dev.monochromatic.musicplayer.test.
 
 /** Songs of one case: more than the workers of any phone the tests run on, several times over. */
 private val SONGS: Int = CHARGING_SWEEP_WORKERS * 4
+
+/** Name of the preferences the stored look lives in (`SweepLookStore.kt`). */
+private const val SWEEP_LOOK_PREFS: String = "sweep_look"
 
 /** How long a case waits for something that should happen. */
 private const val PATIENCE_SECONDS: Long = 30L
