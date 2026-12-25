@@ -172,7 +172,7 @@ export function isUsableRunRecord(record: unknown,): record is RunRecord {
 
  @returns one observation per processor count, in ascending processor order
  */
-function observationsOf(records: readonly RunRecord[],): readonly SizeObservation[] {
+export function observationsOf(records: readonly RunRecord[],): readonly SizeObservation[] {
   /**
    Records grouped by their recorded processor count.
    */
@@ -225,7 +225,7 @@ function observationsOf(records: readonly RunRecord[],): readonly SizeObservatio
 
  @returns the observation to repeat or move away from
  */
-function cheapestObservation(observations: readonly SizeObservation[],): SizeObservation {
+export function cheapestObservation(observations: readonly SizeObservation[],): SizeObservation {
   /**
    Cheapest cost among all observed sizes.
    */
@@ -266,7 +266,7 @@ function cheapestObservation(observations: readonly SizeObservation[],): SizeObs
 
  @returns offered processor counts
  */
-function offeredVcpusOf(providerSizes: readonly ProviderSize[],): readonly number[] {
+export function offeredVcpusOf(providerSizes: readonly ProviderSize[],): readonly number[] {
   /**
    Distinct offered processor counts, filtered and sorted.
    */
@@ -291,7 +291,7 @@ function offeredVcpusOf(providerSizes: readonly ProviderSize[],): readonly numbe
 
  @returns processor count to request
  */
-function offeredTarget({
+export function offeredTarget({
   offered,
   wanted,
 }: {
@@ -321,7 +321,7 @@ function offeredTarget({
 
  @returns whether to stay at the chosen size
  */
-function neighbourWasNoBetter({
+export function neighbourWasNoBetter({
   chosen,
   neighbour,
 }: {
@@ -347,7 +347,7 @@ function neighbourWasNoBetter({
 
  @returns memory floor in whole gibibytes
  */
-function memoryFloorOf({
+export function memoryFloorOf({
   chosen,
   records,
 }: {
