@@ -355,10 +355,14 @@ export async function answerStandInGuestCommand({
     },
   );
   if (input !== undefined) {
-    // A command that reads nothing may have ended before its input is
-    // written, so the closed pipe's error event is expected and ignored.
     child.stdin
-      ?.on('error', function ignoreClosedInput() {},);
+      ?.on(
+        'error',
+        function ignoreClosedInput() {
+          // A command that reads nothing may have ended before its input is
+          // written, so the closed pipe's error event is expected.
+        },
+      );
     child.stdin
       ?.end(input,);
   }

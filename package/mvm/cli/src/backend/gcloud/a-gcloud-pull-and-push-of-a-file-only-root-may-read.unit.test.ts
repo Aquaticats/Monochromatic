@@ -233,11 +233,11 @@ function anyCallHolds({
  */
 function cleanupWarningsOf(stderr: string,): string {
   const at = stderr.indexOf('was not removed',);
-  if (at < 0)
+  if (at === -1)
     return '';
   return stderr.slice(
     Math.max(0, at - 160,),
-    at + 1200,
+    at + 1_200,
   );
 }
 
