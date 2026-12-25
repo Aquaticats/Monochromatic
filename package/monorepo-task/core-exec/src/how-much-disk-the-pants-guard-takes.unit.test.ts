@@ -30,6 +30,7 @@ import {
   type WorkAllowed,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  allowedToStartAScript,
   expectDiskWorkOfRunWithin,
   readingEachFileOnce,
 } from '@monochromatic-dev/test-harness-core/ts/expect-disk-work-of-a-run.ts';
@@ -191,6 +192,26 @@ await describe({
         build,
         'adhoc_tool(\n    name="t",\n    runnable="//:node",\n)\n',
       );
+      /**
+       Environment the guard is started with: nothing but its own folder, one Node and the stand-in on the search path.
+       */
+      const env = {
+        HOME: root,
+        TMPDIR: root,
+        PATH: `${GUARD_FOLDER}:${nodeFolder}:${pantsFolder}:/usr/bin:/bin`,
+      };
+      /**
+       Source of the guard under the name the kernel gives it.
+       */
+      const guard = await realpath(GUARD_SOURCE,);
+      /**
+       What starting the guard by its first line takes of its source, which differs between systems.
+       */
+      const toStartTheGuard = await allowedToStartAScript({
+        script: guard,
+        folder: root,
+        env,
+      },);
       const run = await expectDiskWorkOfRunWithin({
         what: `pants ${command.words
           .join(' ',)}`,
@@ -199,19 +220,17 @@ await describe({
           'pants',
         ),
         args: command.words,
-        env: {
-          HOME: root,
-          TMPDIR: root,
-          PATH: `${GUARD_FOLDER}:${nodeFolder}:${pantsFolder}:/usr/bin:/bin`,
-        },
+        env,
         cwd: repository,
         folders: [
           PACKAGE_FOLDER,
           root,
         ],
-        allowed,
+        allowed: async function allowedOfThisRun(path: string,): Promise<WorkAllowed> {
+          return path === guard ? toStartTheGuard : await allowed(path,);
+        },
         mustOpen: [
-          await realpath(GUARD_SOURCE,),
+          guard,
           ...(command.judged ? [build,] : []),
         ],
         programs: [

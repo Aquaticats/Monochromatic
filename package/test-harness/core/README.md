@@ -163,6 +163,9 @@ for a comparison with a control run.
 `readingEachFileOnce` is the bound of a job that reads each file it needs once,
 whole,
 taken from the files on the drive after the run.
+`allowedToStartAScript` is what starting a script by its first line takes of the script on the system at hand,
+from a control that does nothing:
+the `env` of Ubuntu 26.04 opens a script before the program it names does.
 A test that cannot import this package,
 as the test of a Rust crate cannot,
 runs `src/count-disk-work-for-a-test-in-another-language.ts` with Node from its source,
