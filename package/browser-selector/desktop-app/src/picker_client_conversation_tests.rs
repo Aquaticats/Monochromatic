@@ -372,9 +372,9 @@ fn a_server_that_always_leaves_is_given_up_after_the_bound() {
     let other_builds = (0..ASKS_PER_LINK + 1)
         .map(|_| return vec![Step::Say(Answer::OtherVersion)])
         .collect();
-    let (outcome, asks, _reports) = converse(scripted_server("always-another-build", other_builds));
-    assert!(outcome.unwrap_err().starts_with("no picker server took the link"));
-    assert_eq!(asks, ASKS_PER_LINK);
+    let (given_up, other_build_asks, _) = converse(scripted_server("always-another-build", other_builds));
+    assert!(given_up.unwrap_err().starts_with("no picker server took the link"));
+    assert_eq!(other_build_asks, ASKS_PER_LINK);
 }
 
 /// What:

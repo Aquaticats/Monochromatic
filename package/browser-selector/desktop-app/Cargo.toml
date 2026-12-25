@@ -23,10 +23,10 @@ path = "src/picker_server.rs"
 
 [dependencies]
 anyhow = { workspace = true }
-browser-selector-shared-by-client-and-server = { version = "0.1.0", path = "../shared-by-client-and-server" }
+browser-selector-shared-by-client-and-server = { version = "=0.1.0", path = "../shared-by-client-and-server" }
 clap = { workspace = true, features = ["derive"] }
 gio = { workspace = true, features = ["v2_66"] }
-monochromatic-starting-and-watching-programs = { version = "0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
+monochromatic-starting-and-watching-programs = { version = "=0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
 rusqlite = { workspace = true }
 rustix = { workspace = true, features = ["fs", "stdio"] }
 serde_json = { workspace = true }

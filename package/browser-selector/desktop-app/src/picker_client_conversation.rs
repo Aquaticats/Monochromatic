@@ -150,11 +150,17 @@ pub(crate) const ASKS_PER_LINK: usize = 3;
 /// ```
 enum Heard {
     /// An answer of the format.
-    Answer(Answer),
+    Answer(
+        /// The answer itself.
+        Answer,
+    ),
     /// The connection ended.
     ServerLeft,
     /// Fields that are no answer of the format.
-    NotUnderstood(io::Error),
+    NotUnderstood(
+        /// Why they are none.
+        io::Error,
+    ),
 }
 
 /// What:

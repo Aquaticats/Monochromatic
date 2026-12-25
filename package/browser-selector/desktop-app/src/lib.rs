@@ -45,12 +45,10 @@
 //!   not of the library).
 //! - `picker_server_conversations.rs`:
 //!   the server's connections (part of the server's program).
-//! - `picker_server.rs`:
-//!   the server's program.
 //! - `picker_client_focus_permission_on_linux.rs`:
 //!   the permission to take the focus that the desktop gave the client
 //!   (part of the client's program,
-//!   as the four that follow are).
+//!   as the three that follow are).
 //! - `picker_client_starting_a_program_on_linux.rs`:
 //!   starting what the user chose.
 //! - `picker_client_server_program_on_linux.rs`:
@@ -58,8 +56,6 @@
 //!   started in the background or in the client's place.
 //! - `picker_client_conversation.rs`:
 //!   one link's conversation with the server.
-//! - `picker_client.rs`:
-//!   the program the desktop starts.
 
 /// The color scheme of the desktop.
 /// What:
