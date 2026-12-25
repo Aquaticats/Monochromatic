@@ -169,12 +169,7 @@ export async function runRunCommitGuestPhases({
       lost: true,
     };
   }
-  if (setup.code !== 0) {
-    return {
-      code: setup.code,
-      lost: false,
-    };
-  }
+  // Red without the repair: a failed setup falls through and saves a template.
   if ((!templatePresent) && (!interrupted.flag)) {
     try {
       await port.createTemplate({
