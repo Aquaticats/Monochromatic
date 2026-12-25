@@ -227,6 +227,14 @@ type StandInWorld = {
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
+  /**
+   Zones that have no room for a new disk.
+   */
+  readonly diskCapacityZones?: readonly string[];
+  /**
+   Regions whose disk quota is full.
+   */
+  readonly diskQuotaRegions?: readonly string[];
   readonly diskUpdateFails?: string;
   /**
    Text of a command line, as `compute disks create`, whose answer is held back after its
@@ -2020,6 +2028,31 @@ async function createDisk({
   },);
   if (world.diskCreateFails !== undefined) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
+    return;
+  }
+  if ((world.diskQuotaRegions ?? []).some(function holds(region,) {
+    return zone.startsWith(`${region}-`,);
+  },)) {
+    // The words Google Cloud printed for asia-south2 on 2026-12-25.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${zone.replace(/-[a-z]$/u, '',)}.`,);
+    return;
+  }
+  if ((world.diskCapacityZones ?? []).includes(zone,)) {
+    // The words Google Cloud printed for us-south1-b on 2026-12-25.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+code: ZONE_RESOURCE_POOL_EXHAUSTED
+errorDetails:
+- errorInfo:
+    domain: compute.googleapis.com
+    metadatas:
+      diskSize: 20GB
+      diskType: hyperdisk-balanced
+      zone: ${zone}
+    reason: persistent_disk_availability
+message: The zone 'projects/stand-in/zones/${zone}' does not have
+  enough resources available to fulfill the request.  Try a different zone, or try
+  again later.`,);
     return;
   }
   if ((world.disks ?? []).some(function same(disk,) {

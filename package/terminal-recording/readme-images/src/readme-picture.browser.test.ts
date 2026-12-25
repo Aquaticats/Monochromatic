@@ -79,6 +79,18 @@ const MOTION_PREFERENCES = [
 ] as const;
 
 /**
+ Time between the screenshots of a picture that must stand still: three of these are longer than the longest frame of
+ the animated picture's loop.
+ */
+const STILL_SAMPLE_GAP_MILLISECONDS = 400;
+
+/**
+ How long a picture that must move has to show another frame: many of its loops, for a machine whose screenshots are
+ slow.
+ */
+const PICTURE_CHANGE_TIMEOUT_MILLISECONDS = 20_000;
+
+/**
  Folder holding the committed browser picture fixtures.
  */
 const PICTURE_FIXTURE_FOLDER = join(
@@ -296,26 +308,29 @@ test.describe(
                 .getAttribute('href',),).toBe(`https://aquaticats.github.io/Monochromatic/?recording=${CAST_PATH}`,);
               expect(await image.getAttribute('alt',),).toBe(ALT_TEXT,);
               /**
-               Four screenshots across more than one animation frame.
+               The picture at one moment, which later screenshots are compared with.
                */
               const first = await image.screenshot({ animations: 'allow', },);
-              await page.waitForTimeout(300,);
-              const second = await image.screenshot({ animations: 'allow', },);
-              await page.waitForTimeout(300,);
-              const third = await image.screenshot({ animations: 'allow', },);
-              await page.waitForTimeout(300,);
-              const fourth = await image.screenshot({ animations: 'allow', },);
-              /**
-               Whether every screenshot shows the same pixels.
-               */
-              const allEqual = first.equals(second,)
-                && second.equals(third,)
-                && third.equals(fourth,);
               if (reducedMotion === 'reduce') {
-                expect(allEqual,).toBe(true,);
+                /**
+                 Three more, each long enough after the last that together they cross from one frame of the animated
+                 picture's loop into the other, so a picture that still moved would differ in one of them.
+                 */
+                await page.waitForTimeout(STILL_SAMPLE_GAP_MILLISECONDS,);
+                const second = await image.screenshot({ animations: 'allow', },);
+                await page.waitForTimeout(STILL_SAMPLE_GAP_MILLISECONDS,);
+                const third = await image.screenshot({ animations: 'allow', },);
+                await page.waitForTimeout(STILL_SAMPLE_GAP_MILLISECONDS,);
+                const fourth = await image.screenshot({ animations: 'allow', },);
+                expect([second, third, fourth,].every((shot,) => first.equals(shot,)),).toBe(true,);
               }
               else {
-                expect(allEqual,).toBe(false,);
+                // Waited for, not read from a few screenshots: those can all fall within one frame of the loop.
+                await expect.poll(
+                  async () => first.equals(await image.screenshot({ animations: 'allow', },),),
+                  { timeout: PICTURE_CHANGE_TIMEOUT_MILLISECONDS, },
+                )
+                  .toBe(false,);
               }
               expect(errors,).toStrictEqual([],);
             },);

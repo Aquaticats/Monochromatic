@@ -39,6 +39,19 @@ everything else is a reading that they may veto.
   a virtual machine or a `git worktree add`,
   and names the `mvm` command to use instead.
   It refuses nothing.
+- On the clouds' limits,
+  asked at about 02:22:
+  "A:
+  Processors and one card (Recommended)",
+  which is a request to Google for 128 processors over all regions and one graphics card,
+  with the owner's account address as the contact,
+  confirmed for the Google account that `gcloud` is signed in with.
+  Amazon got a request of its own
+  ([the page on the AWS backend](../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md)).
+- On subagents:
+  "subagents are not to be blocked from starting by the rule,
+  because a competent subagent would know to follow the rule too and send work to the cloud."
+  So the note before heavy work never comes at the start of a subagent or a Pi run.
 
 ## What was found
 

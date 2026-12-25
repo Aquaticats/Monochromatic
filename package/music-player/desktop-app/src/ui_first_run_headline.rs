@@ -13,9 +13,9 @@ use i_slint_core::textlayout::sharedparley::{
 };
 /// The pure break rule,
 /// given widths.
-use music_player::even_line_break::{
-    TextWidth,
-    even_break,
+use paired_text::{
+    LineMeasure,
+    break_evenly_or_leave_unchanged,
 };
 /// Slint's reference-counted string.
 use slint::SharedString;
@@ -35,7 +35,7 @@ use super::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class HeadlineWidth implements TextWidth { constructor(fonts, size, weight, family) {} }
+/// class HeadlineWidth implements LineMeasure { constructor(fonts, size, weight, family) {} }
 /// ```
 struct HeadlineWidth<'a> {
     /// Slint's font context.
@@ -51,11 +51,11 @@ struct HeadlineWidth<'a> {
 }
 
 /// Shapes each piece as Slint will draw it.
-impl TextWidth for HeadlineWidth<'_> {
+impl LineMeasure for HeadlineWidth<'_> {
     /// Width of the line Slint would draw,
     /// trailing space included,
     /// so a space has a width of its own.
-    fn width(
+    fn width_with_trailing_spaces(
         &mut self,
         text: &str,
     ) -> f32 {
@@ -105,7 +105,11 @@ pub(super) fn even_headline(
     };
     let mut lines: Vec<String> = Vec::new();
     for paragraph in text.split('\n') {
-        lines.push(even_break(paragraph, width.floor(), &mut measure));
+        lines.push(break_evenly_or_leave_unchanged(
+            paragraph,
+            width.floor(),
+            &mut measure,
+        ));
     }
     return lines.join("\n").into();
 }

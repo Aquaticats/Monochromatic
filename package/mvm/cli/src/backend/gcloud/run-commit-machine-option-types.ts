@@ -53,6 +53,12 @@ export type GcloudRunCommitOptionAnswer =
     }
     | {
       readonly kind: 'next-option';
+      /**
+       Place that had no room for the boot disk, which every other option there
+       would need too: the option's zone, or its region when the region's disk
+       quota is full.
+       */
+      readonly noDiskRoomIn?: string;
       readonly quota?: {
         /**
          Answer that refused the option.

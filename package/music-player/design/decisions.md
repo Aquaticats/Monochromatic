@@ -5922,6 +5922,25 @@ That covers the desktop as built,
 also the open deck that leaves the top row free.
 The Android button is shown on its own.
 
+The owner on the page with the pictures and recordings of the Android button and deck (2026-12-25T02:28:10-05:00):
+"Right,
+but the message goes to the right half,
+because then it doesn't need to dodge."
+So button and deck are accepted as on that page.
+With two halves side by side a message stands at the bottom of the right half,
+at the same place whether the deck is open or not,
+and nothing lifts it.
+That it holds in a tall window with two halves too,
+such as on an unfolded phone,
+is the owner's answer of 2026-12-25T02:30:21-05:00:
+"Right half there too".
+The desktop app already did so.
+In one column,
+such as in split screen,
+there is no right half:
+there it stays over the button or the opened deck,
+as built (**Written by Claude**).
+
 Turned down with the floating card:
 a smallest window height,
 title lines that give way first,
@@ -6186,3 +6205,27 @@ How each system says it (**Written by Claude** from the sources linked):
   [settings portal](https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/main/data/org.freedesktop.portal.Settings.xml).
 - On Windows Slint 1.19 drops every animation by itself when the system's animations are off.
   The player has to keep the small ones there.
+
+### D173. Measuring uses several cores also while music plays (2026-12-25T03:10:00-05:00)
+
+Android measures with one thread while the phone charges.
+Claude proposed several threads there while no music plays.
+The owner:
+"even when music is playing."
+And on Claude's condition that nobody is using the phone (2026-12-25T03:12:00-05:00):
+"exempt when our app is in the foreground"
+"...and is the only app visible."
+
+It goes with the owner's words of 2026-12-23 on measuring everything in the background:
+"'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
+
+So several threads measure while nobody uses the phone,
+and while the player itself is in front and the only app visible.
+While another app is visible,
+also beside the player in split screen,
+one thread measures.
+Music never lowers the number:
+what keeps it whole is that what is heard is read and decoded first.
+How many threads,
+and by what Android tells that the phone is in use,
+is found by the run that builds it (**Written by Claude**).

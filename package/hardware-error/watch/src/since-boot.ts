@@ -414,7 +414,7 @@ export async function sinceBoot({
   },)
     .length;
   /**
-   How many findings are symptoms the screen showed.
+   How many findings are symptoms the screen's rule sent to the desktop.
    */
   const shown = findings.filter(function isShown(finding,) {
     return (finding.verdict === 'observed') && (screenOf(finding,) !== SCREEN_COUNTED);
@@ -468,7 +468,7 @@ export async function sinceBoot({
     '',
     findings.length === 0
       ? 'nothing was seen since the boot began: no machine check, no hardware-error record, no checksum failure, and no counter rose'
-      : `something was seen: ${String(attested,)} lines of hard evidence, ${String(shown,)} symptoms shown on the screen, and ${String(counted,)} symptoms counted and not shown${counted === 0 ? '' : `; each counted one is in ${paths.matchesLog} and listed above with its line`}`,
+      : `something was seen: ${String(attested,)} lines of hard evidence, ${String(shown,)} symptoms sent to the desktop, and ${String(counted,)} symptoms counted and not shown${counted === 0 ? '' : `; each counted one is in ${paths.matchesLog} and listed above with its line`}`,
   );
   return {
     findings,

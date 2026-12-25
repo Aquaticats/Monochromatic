@@ -1,0 +1,2 @@
+const r = await fetch('https://postman-echo.com/post?key=' + process.env.ECHO_KEY, { method: 'POST', headers: { authorization: 'Bearer ' + process.env.ECHO_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ user: 'you', password: process.env.ECHO_KEY, note: process.env.ECHO_KEY }) });
+const j = await r.json(); console.log('node:', j.headers.authorization, '| address:', j.args.key, '| text:', j.data.password, '| other field:', j.data.note.slice(0, 16));

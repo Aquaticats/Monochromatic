@@ -24,7 +24,7 @@ import {
   expect,
   it,
   type WorkAllowed,
-} from '@monochromatic-dev/test-harness-core';
+} from '@monochromatic-dev/test-harness-core/ts';
 import { countDiskWork, } from '@monochromatic-dev/test-harness-core/ts/count-disk-work-of-a-run.ts';
 import {
   expectDiskWorkOfRunWithin,
@@ -42,7 +42,7 @@ import {
 } from 'node:path';
 
 import {
-  offlineJudgeIn,
+  offlineJudgeEnvironment,
   stopped,
 } from './stopped-turn.test-fixture.ts';
 
@@ -85,7 +85,7 @@ await describe({
         /**
          Variables of the offline judge.
          */
-        const environment = await offlineJudgeIn(fixture,);
+        const environment = offlineJudgeEnvironment();
         /**
          The event of the counted stop.
          */

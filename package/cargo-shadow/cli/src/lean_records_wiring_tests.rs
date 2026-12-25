@@ -243,7 +243,13 @@ fn quoted_strings(text: &str) -> Vec<String> {
 /// const tasksOf = (package_: string): Map<string, Task> => new Map(Object.entries(readBuild(join(package_, 'BUILD'))));
 /// ```
 fn tasks_of(package: &Path) -> BTreeMap<String, Task> {
-    let text: String = fs::read_to_string(package.join("BUILD")).expect("read a BUILD file");
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    let text: String = fs::read_to_string(package.join("BUILD"))
+        .expect("read a BUILD file")
+        .replace(",\n    ]", "]")
+        .replace("\n    ]", "]")
+        .replace("\n        \"", " \"")
+        .replace("\n        '", " '");
     let mut found: BTreeMap<String, Task> = BTreeMap::new();
     let open_marker: &str = "adhoc_tool(";
     let close_marker: &str = "\n)";

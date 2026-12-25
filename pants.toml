@@ -5,7 +5,7 @@ pants_version = "2.34.0"
 # The locked asset is the free-threaded CPython 3.14t build, which matches Pants 2.34's default; setting
 # `pants_free_threaded = false` selects the GIL interpreter and would need the `cp314` asset instead.
 # pants_free_threaded = true
-backend_packages = ["pants.backend.experimental.adhoc", "pants.backend.shell"]
+backend_packages = ["pants.backend.build_files.fmt.ruff", "pants.backend.experimental.adhoc", "pants.backend.shell"]
 # `**/uses/` holds the Rust layout's tracked link mirrors; a `**/*` glob that
 # follows the symlinked folders multiplies through their DAG and exhausts memory.
 # The mutation-test unit tests declare package/forbidden-strings/core/.cargo/mutants.toml as an input,
@@ -33,6 +33,12 @@ local_store_directories_max_size_bytes = 1073741824
 
 [anonymous-telemetry]
 enabled = false
+
+[ruff]
+# `pants --no-pantsd fmt ::` puts each item of a long list in a BUILD file on its own line. It keeps the quotes a string
+# was written with, because some tests read `command="..."` as JSON, and leaves out the BUILD.fixture files, which the
+# git-policy container tests compare byte for byte. Pants splits each argument as a shell would, so each is quoted twice.
+args = ['''"--config=exclude=['BUILD.fixture']"''', '''"--config=format.quote-style='preserve'"''']
 
 [environments-preview.names]
 workspace = "//:workspace"

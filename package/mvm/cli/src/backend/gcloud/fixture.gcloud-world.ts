@@ -177,6 +177,8 @@ export type GcloudWorld = {
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
+  readonly diskCapacityZones?: readonly string[];
+  readonly diskQuotaRegions?: readonly string[];
   readonly diskUpdateFails?: string;
   readonly holdAfter?: string;
   readonly holdBefore?: string;

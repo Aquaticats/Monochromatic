@@ -170,7 +170,7 @@ impl Controller {
         };
         if let Err(error) = output.open(&ring.home, ring.rate, ring.channels, ring.rate as usize) {
             tracing::warn!(error = %error, "audio reconfigure failed");
-            self.lose_sound_output(Instant::now());
+            self.lose_sound_output(Instant::now(), false);
         }
     }
 
@@ -178,6 +178,14 @@ impl Controller {
     fn lose_sound_output(
         &mut self,
         now: Instant,
+        // What:     `bool` parameter: true when the player has already paused because the plug was pulled.
+        // Why:      A pull-out is shown as paused and nothing else.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pulledOut: boolean
+        // ```
+        pulled_out: bool,
     ) {
         if self.keeper.open.is_none() {
             self.output = None;
@@ -199,7 +207,9 @@ impl Controller {
         }
         tracing::warn!("the sound output was lost");
         self.keeper.recovery = Some(Recovery::starting_at(now, SETTLE_AFTER_LOSS));
-        self.emit(Update::AudioOutputLost);
+        if !pulled_out {
+            self.emit(Update::AudioOutputLost);
+        }
     }
 
     /// The stream is open and takes nothing:
@@ -249,12 +259,28 @@ impl Controller {
         &mut self,
         now: Instant,
     ) {
+        // Read first: a backend notes why before it says the output is lost, so the question below sees it.
         let lost = match self.output.as_ref() {
             Some(output) => output.is_lost(),
             None => false,
         };
+        // What:     `match` on the maybe-missing output; `as_mut()` borrows it to change it.
+        // Why:      A pulled plug pauses; the track's place stays, since the silent output took nothing more.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pulledOut = output?.takePulledOut() ?? false;
+        // ```
+        let pulled_out = match self.output.as_mut() {
+            Some(output) => output.take_pulled_out(),
+            None => false,
+        };
+        if pulled_out && self.playing {
+            tracing::info!("paused: the sound output was pulled out");
+            self.set_playing(false);
+        }
         if lost {
-            self.lose_sound_output(now);
+            self.lose_sound_output(now, pulled_out);
         }
         if let Some(attempt) = self.keeper.attempt.as_ref() {
             match attempt.try_recv() {

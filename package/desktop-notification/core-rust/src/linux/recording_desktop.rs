@@ -109,7 +109,9 @@ impl Desktop {
 /// Plasma's name,
 /// vendor and specification version are those of its source,
 /// `libnotificationmanager/server_p.cpp` of Plasma 6.8.4.
-fn server_information(plasma: bool) -> (&'static str, &'static str, &'static str, &'static str) {
+pub(super) fn server_information(
+    plasma: bool,
+) -> (&'static str, &'static str, &'static str, &'static str) {
     if plasma {
         return ("Plasma", "KDE", "6.8.4", "1.2");
     }

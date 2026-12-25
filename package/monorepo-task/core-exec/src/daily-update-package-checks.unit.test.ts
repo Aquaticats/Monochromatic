@@ -26,9 +26,6 @@ import {
   NO_ERROR_IN_OUTPUT,
   issueMarker,
   MAXIMUM_MOVE_LINES,
-  NOTIFIER_VARIABLE,
-  notifierEnvironment,
-  notifierProgram,
   type PackageCheck,
   pnpmImporterMoves,
   publishIssues,
@@ -1061,36 +1058,6 @@ await describe({
             expect(results.slice(0, 2,).map((result,) => result.status,),).toEqual(['timed-out', 'failed',],);
             expect(results.slice(-2,).map((result,) => result.status,),).toEqual(['not-run', 'not-run',],);
             expect(results[1]?.firstError?.code,).toBe('TS1005',);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: notifierProgram.name,
-      children: [
-        it({
-          name: 'runs the configured program when the environment names one, and notify-send otherwise',
-          fn: async () => {
-            expect(NOTIFIER_VARIABLE,).toBe('MONOCHROMATIC_DAILY_UPDATE_NOTIFIER',);
-            expect(notifierProgram({ environment: {}, },),).toBe('notify-send',);
-            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '', }, },),).toBe('notify-send',);
-            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '/stand-in/notifier', }, },),).toBe(
-              '/stand-in/notifier',
-            );
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: notifierEnvironment.name,
-      children: [
-        it({
-          name: 'never invents a session bus address: an unset one stays unset, a set one is passed on unchanged',
-          fn: async () => {
-            expect('DBUS_SESSION_BUS_ADDRESS' in notifierEnvironment({ environment: { PATH: '/bin', }, },),).toBe(false,);
-            expect(
-              notifierEnvironment({ environment: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nowhere', }, },).DBUS_SESSION_BUS_ADDRESS,
-            ).toBe('unix:path=/nowhere',);
           },
         },),
       ],
