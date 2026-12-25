@@ -14,8 +14,8 @@
 
  @example
  ```bash
- pants --no-pantsd export-codegen //package/monorepo-task/core-exec:lint.oxlint
- # pants: nothing was run. ... Run it with: pants --no-pantsd run //package/monorepo-task/core-exec:lint.oxlint
+ pants --no-pantsd export-codegen <a run_shell_command target>
+ # pants: nothing was run. ... Run it with: pants --no-pantsd run <that target>
  ```
 
  @module

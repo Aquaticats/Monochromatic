@@ -131,7 +131,7 @@ type ExportCodegenCommand = {
 /**
  Answer of {@link exportCodegenCommandOf} for every other command line.
  */
-const NOT_THAT_COMMAND: unique symbol = Symbol('not an export-codegen command this guard judges',);
+const NOT_THAT_COMMAND: unique symbol = Symbol('command other than export-codegen alone, which Pants gets unjudged',);
 
 /**
  Whether an option changes what a command runs, so the named targets no longer say what Pants would do.
@@ -248,7 +248,9 @@ function rootAddressOf({
    Position of the colon before the target name.
    */
   const colonAt = spec.lastIndexOf(':',);
-  if ((colonAt === (-1)) || (colonAt === (spec.length - 1)) || (spec.charAt(colonAt - 1,) === ':'))
+  if ((colonAt === (-1))
+    || (colonAt === (spec.length - 1))
+    || (spec.charAt(colonAt - 1,) === ':'))
     return NOT_ONE_TARGET;
   if (Array.from(spec,)
     .some(function unknown(character,) {
@@ -308,7 +310,9 @@ function rootAddressOf({
 function pantsCommandLine(words: readonly string[],): string {
   return [
     'pants',
-    ...words.map(shellWordAsPrintfQ,),
+    ...words.map(function quoted(word,) {
+      return shellWordAsPrintfQ(word,);
+    },),
   ].join(' ',);
 }
 
@@ -345,29 +349,37 @@ function refusalText({
   /**
    Options every suggested command keeps, with the daemon choice this repository writes when none is made.
    */
-  const options = command.options.some(function choosesDaemon(option,) {
-    return DAEMON_OPTIONS.has(option,);
-  },)
+  const options = command.options
+    .some(function choosesDaemon(option,) {
+      return DAEMON_OPTIONS.has(option,);
+    },)
     ? command.options
     : [
       '--no-pantsd',
       ...command.options,
     ];
   /**
+   Words the caller forwarded.
+   */
+  const { passthrough, } = command;
+  /**
    Words forwarded to each suggested command.
    */
-  const forwarded = command.passthrough.length === 0 ? [] : [
-    PASSTHROUGH_SEPARATOR,
-    ...command.passthrough,
-  ];
+  const forwarded = passthrough.length === 0
+    ? []
+    : [
+      PASSTHROUGH_SEPARATOR,
+      ...passthrough,
+    ];
   /**
    Targets named beside the refused ones.
    */
-  const others = command.specs.filter(function isFine(spec,) {
-    return skipped.every(function differs(target,) {
-      return target.spec !== spec;
+  const others = command.specs
+    .filter(function isFine(spec,) {
+      return skipped.every(function differs(target,) {
+        return target.spec !== spec;
+      },);
     },);
-  },);
   return [
     `pants: nothing was run. \`${EXPORT_CODEGEN_GOAL}\` leaves out a target it has no source to generate from, and Pants still ends with status 0, which reads as a passed check.`,
     ...skipped.map(function lineOf(target,) {

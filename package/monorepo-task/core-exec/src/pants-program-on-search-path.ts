@@ -59,6 +59,15 @@ const RUN_PERMISSION_BITS = 0o111;
 
 //endregion Constants
 
+//region Sentinels
+
+/**
+ Answer of {@link pantsOnSearchPath} when no program is left to start.
+ */
+const NO_PANTS_PROGRAM: unique symbol = Symbol('no pants on PATH beside guards and tried programs',);
+
+//endregion Sentinels
+
 //region Errors
 
 /**
@@ -138,7 +147,7 @@ function isGuardProgram(path: string,): boolean {
 
  @param tried - programs this process was already handed to, which led back to a guard
 
- @returns the program's absolute path, or nothing when the search path has none left
+ @returns the program's absolute path, or {@link NO_PANTS_PROGRAM} when the search path has none left
 
  @example
  ```ts
@@ -152,7 +161,7 @@ function pantsOnSearchPath({
 }: {
   readonly searchPath: string;
   readonly tried: readonly string[];
-},): string | undefined {
+},): string | typeof NO_PANTS_PROGRAM {
   return searchPath.split(delimiter,)
     .map(function candidateIn(folder,) {
       // An empty entry is the current folder, as a shell reads it, and the path stays absolute either way.
@@ -165,7 +174,8 @@ function pantsOnSearchPath({
       return isRunnableFile(candidate,)
         && (!isGuardProgram(candidate,))
         && (!tried.includes(candidate,));
-    },);
+    },)
+    ?? NO_PANTS_PROGRAM;
 }
 
 /**
@@ -211,16 +221,16 @@ type GuardNote = {
 /**
  Reads an earlier guard's note.
 
- @param value - value of {@link GUARD_STARTS_VARIABLE}
+ @param environment - environment the guard was started with
 
- @returns the note, or one of no start for an absent value or one a guard did not write
+ @returns the note in {@link GUARD_STARTS_VARIABLE}, or one of no start when the variable is absent or no guard wrote it
 
  @example
  ```ts
- guardNoteOf(undefined); // { process: '', starts: 0, tried: [] }
+ guardNoteOf({}); // { process: '', starts: 0, tried: [] }
  ```
  */
-function guardNoteOf(value: string | undefined,): GuardNote {
+function guardNoteOf(environment: Readonly<NodeJS.ProcessEnv>,): GuardNote {
   /**
    The note of a chain no guard has started in.
    */
@@ -229,8 +239,10 @@ function guardNoteOf(value: string | undefined,): GuardNote {
     starts: 0,
     tried: [],
   };
-  if (value === undefined)
-    return none;
+  /**
+   What the variable holds; absent and empty both mean no earlier guard.
+   */
+  const value = environment[GUARD_STARTS_VARIABLE] ?? '';
   /**
    The lines a guard writes: the process, the count, then one program on each line.
    */
@@ -266,16 +278,16 @@ export function pantsStartOf({
   environment,
   processIds,
 }: {
-  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
   readonly processIds: string;
 },): {
   readonly program: string;
-  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
 } {
   /**
    What an earlier guard noted.
    */
-  const note = guardNoteOf(environment[GUARD_STARTS_VARIABLE],);
+  const note = guardNoteOf(environment,);
   /**
    Programs this same process already became, each of which ran a guard again.
    */
@@ -284,11 +296,17 @@ export function pantsStartOf({
    Guards this chain has passed, this one included.
    */
   const starts = note.starts + 1;
-  if (starts > MOST_GUARD_STARTS_IN_ONE_CHAIN)
+  if (starts > MOST_GUARD_STARTS_IN_ONE_CHAIN) {
+    /**
+     Programs the last guard of the chain was handed to.
+     */
+    const last = note.tried
+      .join(', ',);
     throw new PantsStartError({
-      message: `pants: stopped after ${String(MOST_GUARD_STARTS_IN_ONE_CHAIN,)} starts of the command guard in one chain: a program on the search path runs the guard again instead of Pants. Last handed to: ${note.tried.join(', ',)}. Remove that program from PATH, or unset ${GUARD_STARTS_VARIABLE} if the chain is one you meant.`,
+      message: `pants: stopped after ${String(MOST_GUARD_STARTS_IN_ONE_CHAIN,)} starts of the command guard in one chain: a program on the search path runs the guard again instead of Pants. Last handed to: ${last}. Remove that program from PATH, or unset ${GUARD_STARTS_VARIABLE} if the chain is one you meant.`,
       status: 1,
     },);
+  }
   /**
    The search path the guard was given.
    */
@@ -300,7 +318,7 @@ export function pantsStartOf({
     searchPath,
     tried,
   },);
-  if (program === undefined)
+  if (program === NO_PANTS_PROGRAM)
     throw new PantsStartError({
       message: [
         'pants: no Pants program on the search path after the command guard.',

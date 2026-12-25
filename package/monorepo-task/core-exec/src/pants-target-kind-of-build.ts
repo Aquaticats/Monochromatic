@@ -27,7 +27,7 @@ import {
 /**
  Answer of {@link targetKindInBuildText} and {@link pantsTargetKindOfAddress} when the target's kind is not known.
  */
-export const NO_TARGET_KIND: unique symbol = Symbol('no one committed declaration names the target',);
+export const NO_TARGET_KIND: unique symbol = Symbol('no single BUILD declaration names the target',);
 
 //endregion Sentinels
 
@@ -156,10 +156,14 @@ function stringAt({
     )
   ) {
     /**
+     Position right before this quote.
+     */
+    const before = at - 1;
+    /**
      Backslashes right before this quote; an odd number makes the quote part of the string.
      */
     let backslashes = 0;
-    while (text.charAt(at - 1 - backslashes,) === '\\')
+    while (text.charAt(before - backslashes,) === '\\')
       backslashes += 1;
     if ((backslashes % 2) === 0)
       return {
@@ -308,8 +312,10 @@ export function targetsDeclaredInBuildText(text: string,): readonly DeclaredTarg
        What stands before `name`, `name`, `=` and the value.
        */
       const [before, keyword, equals, value,] = recent;
-      if (((before?.value === '(') || (before?.value === ','))
-        && (keyword?.value === 'name') && (equals?.value === '=')
+      if (((before?.value === '(')
+        || (before?.value === ','))
+        && (keyword?.value === 'name')
+        && (equals?.value === '=')
         && (value?.type === 'string'))
         declared.push({
           kind: call,
@@ -455,7 +461,9 @@ export function pantsTargetKindOfAddress({
   )
     .filter(function isBuildFile(entry,) {
       return (!entry.isDirectory())
-        && ((entry.name === BUILD_FILE_NAME) || entry.name.startsWith(`${BUILD_FILE_NAME}.`,));
+        && ((entry.name === BUILD_FILE_NAME)
+          || entry.name
+            .startsWith(`${BUILD_FILE_NAME}.`,));
     },)
     .flatMap(function declarationsOf(entry,) {
       return targetsDeclaredInBuildText(readFileSync(

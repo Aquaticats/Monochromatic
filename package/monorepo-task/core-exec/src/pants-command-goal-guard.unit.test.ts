@@ -125,9 +125,10 @@ const NOT_FOUND_STATUS = 127;
 
 /**
  How many times as long as a direct start of the stand-in a start through the guard may take. Measured on 2026-12-24 on
- the development computer, with its usual other work running: medians of 30 pairs between 3.1 and 4.1. A start through
- the guard is a Node start that strips types, two `env` and the stand-in; this is twice the highest of those medians,
- so it fails for a guard that starts Pants twice over, waits, or reads far more than the folders of the named targets.
+ the development computer, with its usual other work running: medians of 15 and of 30 pairs between 3.1 and 4.5. A start
+ through the guard is a Node start that strips types, two `env` and the stand-in; this is a little under twice the
+ highest of those medians, so it fails for a guard that waits, starts another Node, or reads far more than the folders of
+ the named targets.
  */
 const MOST_TIMES_A_DIRECT_START = 8;
 
@@ -281,25 +282,41 @@ function recordingPants({
       `printf '%s\\0' "$@" > '${record}/words'`,
       `printf '%s' "$PATH" > '${record}/path'`,
       `cat > '${record}/input'`,
-      '[ "${STAND_IN_ENDS_BY_SIGNAL:-}" = yes ] && kill -TERM $$',
-      'exit "${STAND_IN_STATUS:-0}"',
+      '[ "$STAND_IN_ENDS_BY_SIGNAL" = yes ] && kill -TERM $$',
+      // Arithmetic of an unset variable is 0.
+      'exit $((STAND_IN_STATUS))',
     ],
   },);
 }
 
 /**
- How many lines a record file holds, none when it was never written.
+ How many lines a stand-in recorded in one file, none when it never wrote it.
 
- @param path - record file
+ @param folder - folder the stand-in records into
+
+ @param record - file name
 
  @returns the count
 
  @example
  ```ts
- linesOf(join(record, 'starts'));
+ recordedLines({ folder, record: 'starts' });
  ```
  */
-function linesOf(path: string,): number {
+function recordedLines({
+  folder,
+  record,
+}: {
+  readonly folder: string;
+  readonly record: string;
+},): number {
+  /**
+   The record file.
+   */
+  const path = join(
+    folder,
+    record,
+  );
   return existsSync(path,)
     ? readFileSync(
       path,
@@ -436,7 +453,7 @@ function madeUpRepository(root: string,): void {
         '# run_shell_command(name="in-a-comment")',
         'run_shell_command(',
         '    name="lint",',
-        '    command="echo \'run_shell_command(name=\\"in-a-string\\")\' # not a comment",',
+        String.raw`    command="echo 'run_shell_command(name=\"in-a-string\")' # not a comment",`,
         ')',
         'adhoc_tool(',
         '    name="build",',
@@ -542,6 +559,47 @@ function suggestedCommandsOf(refusal: string | symbol,): readonly string[] {
     },);
 }
 
+/**
+ Milliseconds one start of a program takes, which must end with status 0.
+
+ @param program - program to start
+
+ @param words - its arguments
+
+ @param searchPath - value of `PATH`
+
+ @returns the elapsed time
+
+ @example
+ ```ts
+ millisecondsOfStart({ program: GUARD, words: ['--version'], searchPath });
+ ```
+ */
+function millisecondsOfStart({
+  program,
+  words,
+  searchPath,
+}: {
+  readonly program: string;
+  readonly words: readonly string[];
+  readonly searchPath: string;
+},): number {
+  /**
+   When the start began.
+   */
+  const begun = performance.now();
+  /**
+   How it ended.
+   */
+  const run = started({
+    program,
+    words,
+    searchPath,
+  },);
+  expect(run.status,).toBe(0,);
+  return performance.now() - begun;
+}
+
 //endregion Fixtures
 
 await describe({
@@ -555,7 +613,10 @@ await describe({
         it({
           name: 'refuses the lint task of this repository that ran nothing and ended 0, and names its run command',
           fn: async () => {
-            expect(suggestedCommandsOf(pantsCommandRefusalOf({
+            /**
+             The decision about the command in this repository.
+             */
+            const refusal = pantsCommandRefusalOf({
               words: [
                 '--no-pantsd',
                 'export-codegen',
@@ -565,7 +626,8 @@ await describe({
               reportUnreadable: function fail(line: string,): void {
                 throw new Error(line,);
               },
-            },),),)
+            },);
+            expect(suggestedCommandsOf(refusal,),)
               .toStrictEqual(['pants --no-pantsd run //package/monorepo-task/core-exec:lint.oxlint',],);
           },
         },),
@@ -615,7 +677,7 @@ await describe({
           {
             what: 'words after --, which the suggested command forwards as a shell reads them back',
             words: ['export-codegen', '//a:lint', '--', '--fix', 'two words', '$(x)',],
-            commands: ['pants --no-pantsd run //a:lint -- --fix two\\ words \\$\\(x\\)',],
+            commands: [String.raw`pants --no-pantsd run //a:lint -- --fix two\ words \$\(x\)`,],
           },
           {
             what: 'one wrong target among several, with the command for the others',
@@ -853,10 +915,10 @@ await describe({
             expect(run.status,).toBe(REFUSAL_EXIT_CODE,);
             expect(run.stderr,).toContain('pants --no-pantsd run //package/monorepo-task/core-exec:lint.oxlint',);
             expect(run.stdout,).toBe('',);
-            expect(linesOf(join(
-              folder.path,
-              'starts',
-            ),),)
+            expect(recordedLines({
+              folder: folder.path,
+              record: 'starts',
+            },),)
               .toBe(0,);
           },
         },),
@@ -1213,10 +1275,10 @@ await describe({
             expect({
               status: run.status,
               stderr: run.stderr,
-              starts: linesOf(join(
-                folder.path,
-                'starts',
-              ),),
+              starts: recordedLines({
+                folder: folder.path,
+                record: 'starts',
+              },),
               path: readFileSync(
                 join(
                   folder.path,
@@ -1295,10 +1357,10 @@ await describe({
               ],),
             },);
             expect(run.status,).toBe(0,);
-            expect(linesOf(join(
-              folder.path,
-              'starts',
-            ),),)
+            expect(recordedLines({
+              folder: folder.path,
+              record: 'starts',
+            },),)
               .toBe(1,);
           },
         },),
@@ -1344,14 +1406,14 @@ await describe({
             },);
             expect({
               status: run.status,
-              wrapperStarts: linesOf(join(
-                folder.path,
-                'wrapper-starts',
-              ),),
-              pantsStarts: linesOf(join(
-                folder.path,
-                'starts',
-              ),),
+              wrapperStarts: recordedLines({
+                folder: folder.path,
+                record: 'wrapper-starts',
+              },),
+              pantsStarts: recordedLines({
+                folder: folder.path,
+                record: 'starts',
+              },),
             },)
               .toStrictEqual({
                 status: 0,
@@ -1396,10 +1458,10 @@ await describe({
               'wrapper',
               'pants',
             ),);
-            expect(linesOf(join(
-              folder.path,
-              'wrapper-starts',
-            ),),)
+            expect(recordedLines({
+              folder: folder.path,
+              record: 'wrapper-starts',
+            },),)
               .toBe(MOST_GUARD_STARTS_IN_ONE_CHAIN,);
           },
           timeout: PROGRAM_BOUND_MS,
@@ -1440,25 +1502,6 @@ await describe({
               '//:chromapm.rust-toolchain-file',
             ];
             /**
-             Milliseconds one start takes.
-             */
-            const timeOf = function timeOf(program: string, searchPath: string,): number {
-              /**
-               When the start began.
-               */
-              const begun = performance.now();
-              /**
-               How it ended.
-               */
-              const run = started({
-                program,
-                words,
-                searchPath,
-              },);
-              expect(run.status,).toBe(0,);
-              return performance.now() - begun;
-            };
-            /**
              How many times as long the guarded start of each pair took.
              */
             const ratios = Array.from(
@@ -1467,20 +1510,26 @@ await describe({
                 /**
                  The direct start.
                  */
-                const direct = timeOf(
-                  join(
+                const direct = millisecondsOfStart({
+                  program: join(
                     bin,
                     'pants',
                   ),
-                  searchPathOf([bin,],),
-                );
-                return timeOf(
-                  GUARD,
-                  searchPathOf([
+                  words,
+                  searchPath: searchPathOf([bin,],),
+                },);
+                /**
+                 The start through the guard, right after it.
+                 */
+                const guarded = millisecondsOfStart({
+                  program: GUARD,
+                  words,
+                  searchPath: searchPathOf([
                     GUARD_FOLDER,
                     bin,
                   ],),
-                ) / direct;
+                },);
+                return guarded / direct;
               },
             )
               .toSorted(function ascending(first, second,) {

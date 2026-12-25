@@ -63,23 +63,26 @@ export function replaceWithPants({
 }: {
   readonly program: string;
   readonly words: readonly string[];
-  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
 },): never {
   if (process.execve === undefined)
     throw new Error(`this Node, ${process.version}, has no process.execve; the Pants command guard needs Node 22.18 or later`,);
   /**
+   What `env` answers when asked to put the signals back and print its version.
+   */
+  const asked = spawnSync(
+    ENVIRONMENT_PROGRAM,
+    [
+      SIGNAL_RESET_OPTION,
+      '--version',
+    ],
+    { stdio: 'ignore', },
+  );
+  /**
    Whether `env` can put the signals back. A program path holding `=` would be read by `env` as a variable.
    */
   const resettable = (!program.includes('=',))
-    && (spawnSync(
-      ENVIRONMENT_PROGRAM,
-      [
-        SIGNAL_RESET_OPTION,
-        '--version',
-      ],
-      { stdio: 'ignore', },
-    )
-      .status === 0);
+    && (asked.status === 0);
   if (resettable)
     process.execve(
       ENVIRONMENT_PROGRAM,
@@ -89,7 +92,7 @@ export function replaceWithPants({
         program,
         ...words,
       ],
-      environment as NodeJS.ProcessEnv,
+      environment,
     );
   for (const signal of SIGNALS_NODE_IGNORES)
     process.on(
@@ -102,6 +105,6 @@ export function replaceWithPants({
       program,
       ...words,
     ],
-    environment as NodeJS.ProcessEnv,
+    environment,
   );
 }
