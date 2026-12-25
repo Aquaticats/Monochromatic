@@ -231,13 +231,16 @@ private fun requireKDocSource(count: Int): String {
         source.append("        fun innerCompanionFunction$index() = Unit\n")
         source.append("    }\n")
         source.append("}\n")
-        // Top-level functions, with and without KDoc, and one with an annotation after its KDoc.
+        // Top-level functions, with and without KDoc, one with an annotation after its KDoc, and one
+        // whose KDoc sits after its annotation, inside the modifier list the rule also checks.
         source.append("/** Documented top-level function. */\n")
         source.append("@Deprecated(\"old\")\n")
         source.append("fun topLevelFunction$index() = Unit\n")
         source.append("fun undocumentedTopLevelFunction$index() = Unit\n")
         source.append("@Deprecated(\"old\")\n")
         source.append("fun annotatedUndocumentedFunction$index() = Unit\n")
+        source.append("@Deprecated(\"old\") /** Documented after its annotation. */\n")
+        source.append("fun documentedAfterAnnotationFunction$index() = Unit\n")
         // Top-level properties, with and without KDoc.
         source.append("/** Documented top-level property. */\n")
         source.append("val topLevelProperty$index: Int = 1\n")
@@ -382,9 +385,10 @@ class ShippedRulesTimeGrowthTest {
      * The walk over twice as deep a source takes about twice as long.
      *
      * Everything is documented, so nothing is reported: a source holding undocumented declarations
-     * this deeply nested is not timed, because detekt's own signature building copies each
-     * declaration's whole text and detekt's suppression filter climbs to the file root for each
-     * finding. The rule itself looks at every declaration once at any depth.
+     * this deeply nested would time detekt's own per-finding work, whose suppression search climbs
+     * to the file root for each finding
+     * (doc/troubleshooting/detekt-stack-overflow-on-deeply-nested-source.md). The rule itself looks
+     * at every declaration once at any depth.
      */
     @Test
     fun nestedDocumentedDeclarationsGrowInProportionToTheirDepth() {
