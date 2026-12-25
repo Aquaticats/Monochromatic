@@ -31,6 +31,7 @@ use super::fixtures::{
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
+    waiting_marker,
     write_merge_intent,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
@@ -777,6 +778,9 @@ fn a_failed_lookup_of_the_side_ref_leaves_the_record_and_the_ref() {
     let record: PathBuf =
         saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, true);
     let _concluded: String = a_conclusion_on(&world, "z.txt");
+    // The merge was already offered for giving up, so a side ref that is gone would end its record:
+    // without this marker the record stays whatever the lookup says, and the control proves nothing.
+    std::fs::write(waiting_marker(record.as_path()), b"").expect("the marker of a waiting merge");
     let shim: PathBuf = git_that_answers_128_for(world.parent.as_path(), THE_SIDE_REF);
     let at = place(&world);
     let mut git = at.git.clone();
