@@ -24,12 +24,10 @@ import {
 import {
   setTimeout as delay,
 } from 'node:timers/promises';
-
-/**
- Milliseconds the stand-in waits for its input to end when the test names no
- other bound, which is longer than a pipe on this machine takes to be seen.
- */
-const DEFAULT_DEADLINE_MS = 5_000;
+import { pauseStandIn, } from '../fixture.stand-in-pause.ts';
+import {
+  LAST_RESORT_MS,
+} from '../fixture.test-limits.ts';
 
 /**
  What one invocation read, as the report line holds it.
@@ -52,7 +50,7 @@ type InputReport = {
 /**
  How long this invocation waits for its input to end.
 
- @returns the bound named in the environment, or {@link DEFAULT_DEADLINE_MS}
+ @returns the bound named in the environment, or {@link LAST_RESORT_MS}
 
  @example
  ```ts
@@ -66,7 +64,7 @@ function boundOfItsInput(): number {
   const named = Number(process.env
     .MVM_FAKE_SSH_INPUT_DEADLINE_MS
     ?? '',);
-  return (Number.isFinite(named,) && (named > 0)) ? named : DEFAULT_DEADLINE_MS;
+  return (Number.isFinite(named,) && (named > 0)) ? named : LAST_RESORT_MS;
 }
 
 /**
@@ -99,10 +97,19 @@ async function readInput({ deadlineMs, }: { readonly deadlineMs: number; },): Pr
     return true;
   })();
   /**
+   Takes the deadline's timer away once the read is over, so this process ends
+   with its input and not at the deadline.
+   */
+  const over = new AbortController();
+  /**
    The deadline, which settles instead of a read that never ends.
    */
   const deadline = (async function waitForTheDeadline(): Promise<boolean> {
-    await delay(deadlineMs,);
+    await delay(
+      deadlineMs,
+      undefined,
+      { signal: over.signal, },
+    );
     return false;
   })();
   /**
@@ -112,6 +119,7 @@ async function readInput({ deadlineMs, }: { readonly deadlineMs: number; },): Pr
     reading,
     deadline,
   ],);
+  over.abort();
   return {
     ended,
     text: pieces.join('',),
@@ -124,6 +132,8 @@ async function readInput({ deadlineMs, }: { readonly deadlineMs: number; },): Pr
 const reportPath = process.env
   .MVM_FAKE_SSH_INPUT_REPORT
   ?? '';
+
+await pauseStandIn();
 
 /**
  What this invocation read from its input.

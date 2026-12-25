@@ -25,10 +25,10 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -342,7 +342,6 @@ await describe({
       children: [
         it({
           name: 'switches a hanging guest off at each of its shutdowns and boots once more before the capture',
-          timeout: 120_000,
           fn: async () => {
             /**
              State directory of this case's stand-in `virsh`.
