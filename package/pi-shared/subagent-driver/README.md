@@ -8289,9 +8289,11 @@ because a finished call only ever adds to it.
 
 ### The last stretch of a run
 
-Unapproved and non-final:
-written and tested on 2026-12-25 against the stand-in Pi;
-no real Pi run has yet been steered or cut by this change.
+Tested on 2026-12-25 against the stand-in Pi,
+and once against real Pi through `start-pi-run-in-a-worktree` with the default share:
+that run was steered in its last stretch,
+had its open `sleep 600` call cut at the report reserve,
+received the report prompt and ended `idle` with the report.
 
 The driver watches the wall clock in two moments.
 At `lastStretchSeconds` before the end it sends the run one steering message as a `prompt` with
@@ -8307,7 +8309,8 @@ the driver sends Pi `abort` over RPC and then a prompt asking for the report,
 which names each cut call and what it ran.
 The feed notes `call_cut`,
 `call_cut_abort` and `report_after_cut`.
-Only the wall clock then ends the run for good.
+A run that says nothing after the cut ends on its wall clock;
+one whose report arrives settles idle.
 A run that was already inside the stretch when watched,
 as a quick run is,
 and a run watched with a wall clock that never ends,
