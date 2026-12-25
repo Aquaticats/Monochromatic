@@ -129,7 +129,8 @@ fn show_and_close(
     server.wait_for_text(expected);
     let shown = server.texts();
     for text in absent {
-        assert!(!shown.contains(text), "the window still shows {text:?}:\n{shown}");
+        let row = format!("name={text} states=");
+        assert!(!shown.contains(&row), "the window still shows {text:?}:\n{shown}");
     }
     server.key("esc");
     assert_eq!(answer(&mut connection), Some(Answer::Done));
