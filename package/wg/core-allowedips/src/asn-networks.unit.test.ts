@@ -52,6 +52,12 @@ const WRITABLE_DIRECTORY_MODE = 0o755;
 const READ_ONLY_DIRECTORY_MODE = 0o555;
 
 /**
+ Made-up IPinfo token.
+ The case that reads `IPINFO_TOKEN` sets this one, so it needs no token of the machine and never carries a real one.
+ */
+const FIXTURE_TOKEN = 'fixture-token';
+
+/**
  Creates disposable ASN cache directory.
  
  @returns Directory removed recursively on disposal.
@@ -569,13 +575,22 @@ await describe({
              Original explicit cache override restored after this test.
              */
             const originalCacheDirectory = process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY;
+            /**
+             Original token restored after this test.
+             */
+            const originalToken = process.env.IPINFO_TOKEN;
             process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY = directory.path;
+            process.env.IPINFO_TOKEN = FIXTURE_TOKEN;
             using restoreEnvironment = {
               [Symbol.dispose](): void {
                 if (originalCacheDirectory === undefined)
                   delete process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY;
                 else
                   process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY = originalCacheDirectory;
+                if (originalToken === undefined)
+                  delete process.env.IPINFO_TOKEN;
+                else
+                  process.env.IPINFO_TOKEN = originalToken;
               },
             };
             /**
@@ -603,6 +618,7 @@ await describe({
             },);
             expect(output,).toBe('192.0.2.0/24\n',);
             expect(fetchSpy,).toHaveBeenCalledTimes(1,);
+            expect(String(fetchSpy.firstCall.args[0],),).toContain(`token=${FIXTURE_TOKEN}`,);
           },
         },),
       ],
