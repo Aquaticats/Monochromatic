@@ -373,30 +373,6 @@ pub fn decide(
 }
 
 /// What:
-///  Whether the large file filter is the only thing that converts a path's bytes on the way out.
-/// Why:
-///   The ZFS add leaves alone a large file the clone holds,
-/// which is sound only where Git's checkout would write the filter's own output:
-/// a line-ending rule,
-///  an encoding or `ident` runs before the filter and changes what it reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const onlyLargeFileFilter = (attributes, rules) => attributes.largeFileFilter && !converting && outputEnding(actionOf(attributes)) !== 'crlf';
-/// ```
-pub(crate) fn only_the_large_file_filter_converts(
-    attributes: &PathAttributes,
-    rules: &ConversionRules,
-) -> bool {
-    return attributes.large_file_filter
-        && !attributes.encoding
-        && !attributes.ident
-        && attributes.text != TextAttribute::Other
-        && rules.output_ending(rules.action_of(attributes.text, attributes.crlf, attributes.eol))
-            != OutputEnding::Crlf;
-}
-
-/// What:
 ///  Whether the path's checkout can write the blob unchanged,
 /// so the blob's size decides whether the source's file is the blob.
 /// Why:

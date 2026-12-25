@@ -43,6 +43,7 @@
 /// import * as settings from './add_fill_large_files_settings_that_leave_them_alone.ts';
 /// ```
 use super::add_fill_large_files_settings_that_leave_them_alone::{
+    only_the_large_file_filter_converts,
     refuse_a_fetch_filter_in_lfsconfig,
     refuse_skip_smudge,
     settings_of_the_new_worktree,
@@ -73,18 +74,17 @@ use super::add_fill_post_restore_check::{
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence_attributes::attributes_for;
 /// What:
 ///     `PathAttributes` is what Git says about one path;
-///     the function says whether its only conversion is the LFS filter.
+///     `ConversionRules` is what the settings say about line endings.
 /// Why:
-///     Any other conversion goes to Git.
+///     Both are asked of the new worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ConversionRules, PathAttributes, onlyTheLargeFileFilterConverts } from '../../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_rules.ts';
+/// import { ConversionRules, PathAttributes } from '../../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_rules.ts';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_rules::{
     ConversionRules,
     PathAttributes,
-    only_the_large_file_filter_converts,
 };
 /// What:
 ///     The variables that point a Git run at the new worktree's Git folder,
@@ -517,15 +517,17 @@ fn proven_large_files(
     // What: `.join` appends a name to a path and owns the result.
     // Why:  this index holds what the checkout would write.
     let index: std::path::PathBuf = places.admin_path.join(PENDING_INDEX_NAME);
-    // What: `map_err` rewords a failure; `|error| ..` is an arrow function.
+    // What: `match` takes the answer apart: the bytes, or the failure.
     // Why:  the reason names the file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const bytes = readWorktreeIndex(index); // throws "the private index cannot be read"
     // ```
-    let bytes: Vec<u8> = read_worktree_index(index.as_path())
-        .map_err(|error| return format!("the private index cannot be read ({error})"))?;
+    let bytes: Vec<u8> = match read_worktree_index(index.as_path()) {
+        Ok(bytes) => bytes,
+        Err(error) => return Err(format!("the private index cannot be read ({error})")),
+    };
     let entries: Vec<Recorded> = recorded_entries(
         bytes.as_slice(),
         places.hash_length,
@@ -536,11 +538,13 @@ fn proven_large_files(
     } else {
         ObjectFormat::Sha1
     };
-    // What: `ok_or_else` turns "nothing" into an error built by the arrow function.
+    // What: `let Some(x) = .. else { .. }` unwraps a present value or runs the block, which must leave.
     // Why:  replace refs, grafts and a shallow history make names mean other things, and the reader then declines.
-    let database: ObjectDatabase =
+    let Some(database) =
         ObjectDatabase::open_of_the_repository_alone(places.common_dir, None, format)
-            .ok_or_else(|| return String::from("the objects cannot be read in this process"))?;
+    else {
+        return Err(String::from("the objects cannot be read in this process"));
+    };
     // What: `.iter().map(Vec::as_slice).collect()` lends every path into a set.
     // Why:  one lookup per index entry.
     //
@@ -565,16 +569,15 @@ fn proven_large_files(
     // Why:  two Git runs get the same variables.
     let rules: ConversionRules =
         settings_of_the_new_worktree(context, places.clone_root, environment.clone())?;
-    // What: `.find` answers the first match or nothing; `|entry| ..` is an arrow function.
+    // What: `Option<&[u8]>` is "the bytes, lent, or nothing"; the loop keeps the object name of the one entry.
     // Why:  git-lfs reads the index's `.lfsconfig` when the work tree has none.
-    let indexed: Option<&Recorded> = entries
-        .iter()
-        .find(|entry| return entry.path == b".lfsconfig");
-    refuse_a_fetch_filter_in_lfsconfig(
-        places.clone_root,
-        indexed.map(|entry| return entry.id.as_slice()),
-        &database,
-    )?;
+    let mut indexed: Option<&[u8]> = None;
+    for entry in &entries {
+        if entry.path == b".lfsconfig" {
+            indexed = Some(entry.id.as_slice());
+        }
+    }
+    refuse_a_fetch_filter_in_lfsconfig(places.clone_root, indexed, &database)?;
     // What: `extend_from_slice` appends bytes; `push(0)` ends each name with a zero byte.
     // Why:  `git check-attr -z --stdin` reads names so, whatever they hold.
     let mut input: Vec<u8> = Vec::new();
@@ -584,16 +587,19 @@ fn proven_large_files(
     }
     let attributes: HashMap<Vec<u8>, PathAttributes> =
         attributes_for(context, places.clone_root, environment, input)?;
-    let folder: std::fs::File = open_root(places.clone_root)
-        .map_err(|error| return format!("the clone's root cannot be opened ({error})"))?;
+    let folder: std::fs::File = match open_root(places.clone_root) {
+        Ok(folder) => folder,
+        Err(error) => return Err(format!("the clone's root cannot be opened ({error})")),
+    };
     let tick: Option<u64> = coarse_tick_nanos();
     let mut proven: HashMap<Vec<u8>, Proof> = HashMap::new();
     for (entry, pointer) in &pointers {
-        // What: `.get` answers the value or nothing; `is_some_and` asks a question only of a present value.
+        // What: `.get` answers the value or nothing, and `match` asks the question only of a present value.
         // Why:  a path Git gives no attributes is not a large file there.
-        let only_large: bool = attributes
-            .get(entry.path.as_slice())
-            .is_some_and(|held| return only_the_large_file_filter_converts(held, &rules));
+        let only_large: bool = match attributes.get(entry.path.as_slice()) {
+            Some(held) => only_the_large_file_filter_converts(held, &rules),
+            None => false,
+        };
         if !only_large {
             continue;
         }

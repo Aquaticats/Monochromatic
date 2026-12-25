@@ -20,6 +20,15 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     run_in,
     words,
 };
+/// The attribute and setting values the filter's condition is asked about.
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_rules::{
+    AutoCrlf,
+    EolAttribute,
+    EolSetting,
+    TextAttribute,
+};
+/// The condition that the large file filter converts a path alone.
+use super::super::add_fill_large_files_settings_that_leave_them_alone::only_the_large_file_filter_converts;
 /// The source as the add reads it.
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::{
     SnapshotSource,
@@ -548,4 +557,57 @@ fn a_setting_under_which_git_may_write_something_else_sends_every_large_file_to_
         assert_eq!(bytes(repo.as_path(), LONG), expected, "{}", case.name);
         remove(root.as_path());
     }
+}
+
+/// The large file filter stands alone only where no other rule of the path converts its bytes:
+/// each other rule,
+/// another filter's name and no filter at all answer no.
+#[test]
+fn only_the_large_file_filter_alone_lets_a_held_file_stand() {
+    let quiet: ConversionRules = ConversionRules {
+        auto_crlf: AutoCrlf::False,
+        core_eol: EolSetting::Unset,
+    };
+    let alone: PathAttributes = PathAttributes {
+        filter: true,
+        large_file_filter: true,
+        text: TextAttribute::Unset,
+        ..PathAttributes::default()
+    };
+    assert!(only_the_large_file_filter_converts(&alone, &quiet));
+    for held in [
+        PathAttributes {
+            large_file_filter: false,
+            ..alone.clone()
+        },
+        PathAttributes {
+            ident: true,
+            ..alone.clone()
+        },
+        PathAttributes {
+            encoding: true,
+            ..alone.clone()
+        },
+        PathAttributes {
+            text: TextAttribute::Other,
+            ..alone.clone()
+        },
+        PathAttributes {
+            eol: EolAttribute::Crlf,
+            ..alone.clone()
+        },
+    ] {
+        assert!(
+            !only_the_large_file_filter_converts(&held, &quiet),
+            "{held:?}"
+        );
+    }
+    let adds_endings: ConversionRules = ConversionRules {
+        auto_crlf: AutoCrlf::True,
+        ..quiet
+    };
+    assert!(
+        !only_the_large_file_filter_converts(&alone, &adds_endings),
+        "an unset text attribute is read the careful way, so core.autocrlf sends the path to Git"
+    );
 }

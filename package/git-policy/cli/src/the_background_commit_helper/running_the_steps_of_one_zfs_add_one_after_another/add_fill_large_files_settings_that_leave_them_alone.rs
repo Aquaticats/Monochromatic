@@ -47,6 +47,8 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 ///     as `Option<Option<&[u8]>>`:
 ///     the outer `None` is "no such key",
 ///     the inner one a key written without a value.
+///     `PathAttributes` is what Git says about one path,
+///     and `TextAttribute` and `OutputEnding` are its line-ending answers.
 /// Why:
 ///     A line-ending rule can change what Git writes for a path,
 ///     and the filter keys are read the way Git reads them:
@@ -54,10 +56,13 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ConversionRules, conversionRulesFromConfig, lastValue } from '../../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_rules.ts';
+/// import { ConversionRules, OutputEnding, PathAttributes, TextAttribute, conversionRulesFromConfig, lastValue } from '../../extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_rules.ts';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_rules::{
     ConversionRules,
+    OutputEnding,
+    PathAttributes,
+    TextAttribute,
     conversion_rules_from_config,
     last_value,
 };
@@ -393,4 +398,28 @@ pub(super) fn refuse_a_fetch_filter_in_lfsconfig(
         }
     }
     return Ok(());
+}
+
+/// What:
+///     Whether the large file filter is the only thing that converts a path's bytes on the way out.
+///     `&PathAttributes` and `&ConversionRules` lend both values.
+/// Why:
+///     Git's checkout writes the filter's own output only then:
+///     a line-ending rule,
+///     an encoding or `ident` runs before the filter and changes what it reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const onlyLargeFileFilter = (attributes, rules) => attributes.largeFileFilter && !converting && outputEnding(actionOf(attributes)) !== 'crlf';
+/// ```
+pub(super) fn only_the_large_file_filter_converts(
+    attributes: &PathAttributes,
+    rules: &ConversionRules,
+) -> bool {
+    return attributes.large_file_filter
+        && !attributes.encoding
+        && !attributes.ident
+        && attributes.text != TextAttribute::Other
+        && rules.output_ending(rules.action_of(attributes.text, attributes.crlf, attributes.eol))
+            != OutputEnding::Crlf;
 }
