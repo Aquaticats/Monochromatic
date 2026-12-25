@@ -273,9 +273,9 @@ pub fn stored_names(path: &Path) -> PathBuf {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function questionsAsked(): number { return 0; }
+/// function questionsAsked(): number { return questions; }
 /// ```
-#[cfg(test)]
+#[cfg(all(test, any(target_os = "macos", windows)))]
 pub(crate) fn questions_asked() -> usize {
     #[cfg(target_os = "macos")]
     {
@@ -285,10 +285,6 @@ pub(crate) fn questions_asked() -> usize {
     {
         return windows::questions_asked();
     }
-    #[cfg(not(any(target_os = "macos", windows)))]
-    {
-        return 0;
-    }
 }
 
 /// Forget the parts asked about so far in a test.
@@ -297,7 +293,7 @@ pub(crate) fn questions_asked() -> usize {
 /// ```ts
 /// function forgetQuestions(): void {}
 /// ```
-#[cfg(test)]
+#[cfg(all(test, any(target_os = "macos", windows)))]
 pub(crate) fn forget_questions() {
     #[cfg(target_os = "macos")]
     {
