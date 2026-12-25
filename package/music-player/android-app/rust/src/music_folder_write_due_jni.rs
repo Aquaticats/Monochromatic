@@ -68,9 +68,9 @@ use std::time::Duration;
 /// export function nativeWriteIsDue(fileBytes: number, sinceMillis: number, lastWriteFailed: boolean, waitingLevels: number): boolean
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWriteIsDue(
-    _env: EnvUnowned,
-    _class: JClass,
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWriteIsDue<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
     file_bytes: jlong,
     since_millis: jlong,
     last_write_failed: jboolean,
