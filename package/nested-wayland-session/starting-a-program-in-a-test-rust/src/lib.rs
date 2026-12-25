@@ -37,8 +37,8 @@
 //!   the smallest window of each toolkit,
 //!   to time the programs against.
 //! - `comparing_first_windows.rs`:
-//!   turns of a program and of its toolkit's smallest window,
-//!   judged.
+//!   the window tests' assertion,
+//!   with the shared crate taking the turns and judging the ratio.
 
 // What:     `#![cfg(target_os = "linux")]` compiles the whole crate only for Linux; the `!` makes the
 //           attribute apply to the file it stands in, which is the whole crate.
@@ -149,8 +149,8 @@ pub use program_in_a_headless_compositor::start;
 /// ```
 pub use program_in_a_headless_compositor::start_with_compositor;
 
-/// Turns of a program and its control,
-/// judged.
+/// Starts two programs in turns through the shared comparison of turns,
+/// and lets it judge their ratio.
 mod comparing_first_windows;
 /// What:
 ///     `mod` makes the file of each name part of the crate.
@@ -165,20 +165,8 @@ mod how_soon_the_first_window_shows;
 /// The smallest window of each toolkit.
 mod smallest_windows;
 
-/// The comparison of turns and its verdict.
-pub use comparing_first_windows::Comparison;
-/// Which side a turn is for.
-pub use comparing_first_windows::Side;
-/// The counted turns before a verdict.
-pub use comparing_first_windows::TURNS;
-/// The counted turns at most.
-pub use comparing_first_windows::TURNS_AT_MOST;
-/// The turns of a comparison while they are taken.
-pub use comparing_first_windows::TurnsSoFar;
 /// The speed test's assertion.
 pub use comparing_first_windows::expect_first_window_within_times_of;
-/// The line a comparison is written as.
-pub use comparing_first_windows::report_line;
 /// Hand the timing of a first window to the tests.
 /// What:
 ///     `CompositorForTimedStarts` and `TimedProgram` are what a speed test starts programs with.
