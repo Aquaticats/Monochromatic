@@ -28,6 +28,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -95,6 +97,9 @@ private const val SPLIT: String = "w411dp-h430dp-mdpi"
 
 /** A phone held upright. */
 private const val UPRIGHT: String = "w411dp-h891dp-mdpi"
+
+/** Test tag of the box that starts a small animation. */
+private const val SMALL_TAG: String = "small-animation"
 
 /** Time of the small animation a test starts, such as a check mark's. */
 private const val SMALL_MS: Int = 200
@@ -508,14 +513,28 @@ class DeckButtonWiringTest {
                 // As a change of color or a check mark is one, beside the button that changes places at once.
                 val small: Float = animateFloatAsState(smallTarget, tween(SMALL_MS, easing = LinearEasing)).value
                 SideEffect { drawn.add(small) }
-                Box(modifier = Modifier.fillMaxSize()) { playerContent(model = model(), pickerOpen = false,
-                    actions = PlayerContentActions({ }, { }, { }, { }, { }, TransportDeckActions({ }, { }, { }, { }, { })),
-                    deckButton = state) }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    playerContent(
+                        model = model(),
+                        pickerOpen = false,
+                        actions = PlayerContentActions(
+                            onToggleFolderPicker = { },
+                            onSelectFolder = { },
+                            onOpen = { },
+                            onSettings = { },
+                            onPlay = { },
+                            deck = TransportDeckActions({ }, { }, { }, { }, { }),
+                        ),
+                        deckButton = state,
+                    )
+                    // Started by a press, as a check mark's is.
+                    Box(modifier = Modifier.testTag(SMALL_TAG).size(48.dp).clickable { smallTarget = 1f })
+                }
             }
         }
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.mainClock.autoAdvance = false
-        smallTarget = 1f
+        rule.onNodeWithTag(SMALL_TAG).performClick()
         repeat(SETTLED_MS.toInt() / 16) { rule.mainClock.advanceTimeByFrame() }
         assertTrue("it passed through values between: $drawn", drawn.any { value -> value > 0f && value < 1f })
         assertEquals(1f, drawn.last(), 0f)
