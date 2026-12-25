@@ -1292,11 +1292,9 @@ citing no owner acceptance and no review by another vendor.
 after the tarball is packed and before it is uploaded as an artifact.
 
 - What runs:
-  every target Pants lists for the package's folder and its sidecars
-  (`<name>.fuzz`,
-  `<name>.conformance`)
-  whose name is `test` or `fuzz`,
+  every target named `test` or `fuzz`,
   alone or followed by a dot,
+  that Pants lists for the package's folder and its sidecars such as `<name>.fuzz`,
   so a new test target is run without anyone naming it here.
   A package with none fails.
 - A `fuzz` target gets the smoke budget `push-checks.yml` gives it,
