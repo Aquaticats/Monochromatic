@@ -425,13 +425,16 @@ fn an_add_from_a_dirty_main_checkout_starts_no_listing_it_has_the_answer_of() {
     assert_eq!(listings, vec![untracked, untracked, ignored]);
     std::fs::write(repo.join("scratch/.gitattributes"), b"* text\n")
         .expect("an untracked attributes file in an untracked folder");
-    let (refused, listings) = add("attributes");
+    let (refused, with_the_file) = add("attributes");
     let text: String = stderr_of(&refused);
     assert!(
         text.contains(SLOW_MARK) && text.contains(".gitattributes"),
         "the snapshot is refused for the attributes file, as before: {text}"
     );
-    assert!(listings.contains(&String::from(attributes)), "{listings:?}");
+    assert!(
+        with_the_file.contains(&String::from(attributes)),
+        "{with_the_file:?}"
+    );
     remove(&fixture);
 }
 

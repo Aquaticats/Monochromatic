@@ -213,13 +213,11 @@ fn could_not_tell(
     folder: &Path,
     error: &std::io::Error,
 ) -> bool {
+    // What: `{folder:?}` writes the path quoted, with control characters as escapes.
+    // Why:  a folder's name is another program's choice and must not start a line of its own.
     debug(
         "untrackedAttributes",
-        format!(
-            "Git is asked: {} could not be searched ({error})",
-            folder.display()
-        )
-        .as_str(),
+        format!("Git is asked: {folder:?} could not be searched ({error})").as_str(),
     );
     return true;
 }
