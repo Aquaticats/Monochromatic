@@ -33,7 +33,7 @@ use super::types::CacheFileEntry;
 ///   list(): CacheFileEntry[];
 ///   openForRead(name: string): RecordFile;
 ///   openForAppend(name: string): RecordFile;
-///   createNewFile(finalName: string, forceFolder: boolean, write: (file: RecordFile) => void): void;
+///   createNewFile(finalName: string, write: (file: RecordFile) => void): void;
 ///   delete(name: string): void;
 /// }
 /// ```
@@ -58,22 +58,17 @@ pub trait CacheFolder: Send + Sync {
     fn open_for_append(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>>;
 
     /// What:
-    /// `fn create_new_file(&self, final_name: &OsStr, force_folder: bool, write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>) -> io::Result<()>`
+    /// `fn create_new_file(&self, final_name: &OsStr, write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>) -> io::Result<()>`
     /// writes a complete new file under a temporary name and gives it `final_name`,
     /// which nobody uses yet.
     /// Why:
     /// Android cannot replace a name in one step,
     /// so both apps write under a temporary ignored name,
-    /// let `write` force a file to disk where it must be,
+    /// let `write` force a facts file to disk,
     /// then rename it to an unused numbered name.
-    /// `force_folder` says that an older file is deleted next,
-    /// so the new name must be on the disk before that:
-    /// a drive without a journal (FAT,
-    /// exFAT) may keep the deletion and lose the rename.
     fn create_new_file(
         &self,
         final_name: &OsStr,
-        force_folder: bool,
         write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
     ) -> io::Result<()>;
 

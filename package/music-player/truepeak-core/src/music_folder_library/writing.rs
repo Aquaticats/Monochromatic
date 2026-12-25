@@ -334,30 +334,29 @@ fn write_one_file(
     let final_name: OsString = name_of(slot.kind, installation, final_number);
     let mut observed: Option<(u64, Vec<u8>)> = None;
     let mut closure_error: Option<io::Error> = None;
-    // What:     A facts file is forced to disk only when an older own file is deleted next;
-    //           a first facts file and a listening state are not forced.
-    // Why:      Deleting the older facts file must not leave a power loss with none of the levels;
-    //           a first facts file has no older file to lose, and its levels are measured again after one.
+    // What:     `match` picks the writer by the kind of file.
+    // Why:      A facts file must be on disk before its older one goes; a listening state need not.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const forceToDisk = slot.kind === "facts" && slot.exists;
-    // const writer = forceToDisk ? writeNewFile : writeNewFileUnforced;
+    // const writer = slot.kind === "facts" ? writeNewFile : writeNewFileUnforced;
     // ```
     let kind: FileKind = slot.kind;
-    let force_to_disk: bool = kind == FileKind::Facts && slot.exists;
-    let writer = if force_to_disk { write_new_file } else { write_new_file_unforced };
-    let write_result = folder.create_new_file(final_name.as_os_str(), force_to_disk, &mut |file| {
+    let writer = match kind {
+        FileKind::Facts => write_new_file,
+        FileKind::ListeningState => write_new_file_unforced,
+    };
+    let write_result = folder.create_new_file(final_name.as_os_str(), &mut |file| {
         // `&` reads through the box to the list it holds.
         // What:     `if checked_after_closing` picks the writer that reads nothing back.
         // Why:      Such a folder reads the file only once it is closed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (checkedAfterClosing) { writeNewFileWithoutReadingItBack(file, all, forceToDisk); return; }
+        // if (checkedAfterClosing) { writeNewFileWithoutReadingItBack(file, all, kind === "facts"); return; }
         // ```
         if checked_after_closing {
-            return write_new_file_without_reading_it_back(file, &plan.all, force_to_disk)
+            return write_new_file_without_reading_it_back(file, &plan.all, kind == FileKind::Facts)
                 .map_err(|error| {
                     closure_error = Some(error);
                     return io::Error::other("write failed");

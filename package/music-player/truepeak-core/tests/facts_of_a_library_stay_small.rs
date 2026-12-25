@@ -108,7 +108,6 @@ impl CacheFolder for Folder {
     fn create_new_file(
         &self,
         _final_name: &OsStr,
-        _force_folder: bool,
         _write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
     ) -> io::Result<()> {
         return Err(io::Error::other("this test writes nothing"));

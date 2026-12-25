@@ -362,7 +362,6 @@ fn only_facts_are_forced_to_the_disk() {
         })
         .collect();
     assert!(forced.iter().all(|file| return facts.contains(file)), "a listening file was forced");
-    // Seven measured batches, each added or written anew; the folder's first facts file deletes no
-    // older file and is not forced.
-    assert_eq!(forced.len(), session.written.len());
+    // Seven measured batches, each added or written anew, after the first file with the three tracks.
+    assert_eq!(forced.len(), session.written.len() + 1);
 }
