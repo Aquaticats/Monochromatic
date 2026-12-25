@@ -330,13 +330,15 @@ async function sourcesAsPacked(
 ): Promise<PublishedFiles> {
   /**
    Which of the folder's files the tarball does not hold as they are.
+
+   @returns one line per such file
    */
-  const differences = async function ofTheSources(): Promise<readonly string[]> {
+  async function differences(): Promise<readonly string[]> {
     return await sourceDifferences({
       unpacked,
       folder,
     },);
-  };
+  }
   /**
    What differs before any task ran.
    */
