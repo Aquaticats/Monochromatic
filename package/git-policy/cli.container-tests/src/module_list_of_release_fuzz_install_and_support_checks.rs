@@ -121,6 +121,19 @@ pub mod fuzz_options_inputs;
 pub mod fuzz_options_snapshot;
 
 /// What:
+///  The wrapper's crate and every crate it reaches,
+///  read from the manifests.
+/// Why:
+///  Snapshots and the gate's Containerfile copy what Cargo will load.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { wrapperCratesOf } from './crates-read-from-the-manifests.ts';
+/// ```
+#[path = "crates_read_from_the_manifests.rs"]
+pub mod crates_read_from_the_manifests;
+
+/// What:
 ///  The verification-reader crate list and entries a fuzz snapshot copies beside the wrapper crates.
 /// Why:
 ///  Fuzz builds link the container-test,

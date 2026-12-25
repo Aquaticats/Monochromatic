@@ -42,11 +42,10 @@
 //!   a merge nothing installed is discarded,
 //!   and one with something in this checkout is refused.
 //! - `merge_isolation_recovery_the_merge_tree_made_again.rs`:
-//!   the merge tree a later command computes for a saved or parked merge,
+//!   the merge tree a later command computes for a parked merge,
 //!   rebuilding built files when a parked merge conflicts only on them.
 //! - `merge_isolation_recovery_saved_merge_made_again.rs`:
-//!   the merge a command saved beside an open merge,
-//!   made again on the head that merge concluded at.
+//!   a parked merge made again on the head the branch now names.
 //! - `merge_isolation_recovery_parked_conflict.rs`:
 //!   what a later command does with a merge parked because it conflicted:
 //!   drop it when its branch is gone or already contained,
@@ -145,8 +144,7 @@ pub mod merge_isolation_recovery_a_branch_that_moved;
 /// rebuilding built files when a parked merge conflicts only on them.
 pub mod merge_isolation_recovery_the_merge_tree_made_again;
 
-/// The merge a wrapper saved beside an open merge,
-/// made again on the head that merge concluded at.
+/// A parked merge made again on the head the branch now names.
 pub mod merge_isolation_recovery_saved_merge_made_again;
 
 /// What a later command does with a merge parked because it conflicted.

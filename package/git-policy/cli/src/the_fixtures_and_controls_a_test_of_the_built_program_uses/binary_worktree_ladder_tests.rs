@@ -235,15 +235,15 @@ fn the_opt_out_and_unknown_forms_keep_git_s_ordinary_directory() {
             ],
         ),
         (
-            "forced",
+            "orphan",
             vec![
                 "worktree",
                 "add",
-                "--force",
+                "--orphan",
                 "--quiet",
                 "-b",
-                "forced",
-                "../forced",
+                "orphan",
+                "../orphan",
             ],
         ),
         (
@@ -708,5 +708,211 @@ fn the_destroy_of_a_subvolume_worktree_says_it_cannot_be_undone() {
         "{}",
         stderr_of(&removed)
     );
+    remove(&fixture);
+}
+
+/// The first words of the line a plain add writes before Git runs.
+const NOT_A_CLONE: &str = "monochromatic-git-policy-cli: this add is not made as a clone, ";
+
+/// `--no-track` only says what the new branch follows and `-C` only where the command starts,
+/// so an add with both goes the clone way:
+/// it says nothing of being plain Git,
+/// and on btrfs it is a snapshot.
+#[test]
+fn an_add_with_no_track_and_a_start_folder_goes_the_clone_way() {
+    let fixture: Fixture = fixture("ladder-add-no-track");
+    // A main checkout that is a subvolume itself can be snapshotted, which is the clone way on btrfs.
+    let on_btrfs: bool = on_btrfs_or_acknowledged(&fixture, "ladder-add-no-track");
+    let repo: PathBuf = populated_repository(&fixture, on_btrfs);
+    std::fs::create_dir_all(repo.join("ignored")).expect("ignored folder");
+    std::fs::write(repo.join("ignored/state"), b"state\n").expect("ignored file");
+    let repo_word: String = repo.display().to_string();
+    let created: Observed = run_wrapped(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "-C",
+            repo_word.as_str(),
+            "worktree",
+            "add",
+            "--no-track",
+            "-b",
+            "topic",
+            "../topic",
+            "main",
+        ],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    assert!(
+        !stderr_of(&created).contains(NOT_A_CLONE),
+        "{}",
+        stderr_of(&created)
+    );
+    let topic: PathBuf = fixture.root.join("topic");
+    assert_eq!(
+        std::fs::read(topic.join("ignored/state")).expect("ignored state"),
+        b"state\n"
+    );
+    if on_btrfs {
+        assert!(
+            is_subvolume_root(topic.as_path()).expect("probe"),
+            "the new worktree is a snapshot: {}",
+            stderr_of(&created)
+        );
+        assert!(
+            stderr_of(&created).contains("made the worktree as a snapshot"),
+            "{}",
+            stderr_of(&created)
+        );
+    }
+    remove(&fixture);
+}
+
+/// An add that leaves nothing to clone says so before Git writes a line,
+/// with what will be copied,
+/// and its copy leaves out the folders the clone way leaves out of a main checkout:
+/// caches and
+/// `incremental` folders.
+///  A quiet add says nothing.
+#[test]
+fn a_plain_add_says_first_what_it_copies_and_leaves_out_what_a_clone_leaves_out() {
+    let fixture: Fixture = fixture("ladder-add-said-first");
+    let repo: PathBuf = populated_repository(&fixture, false);
+    std::fs::write(repo.join(".gitignore"), b"ignored/\ntarget/\n.gradle/\n").expect("gitignore");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=ignores"],
+    );
+    for (path, content) in [
+        ("ignored/state", b"four".as_slice()),
+        ("target/debug/program", b"eight!!!".as_slice()),
+        ("target/debug/incremental/unit", b"left".as_slice()),
+        (".gradle/cache", b"left".as_slice()),
+    ] {
+        let at: PathBuf = repo.join(path);
+        std::fs::create_dir_all(at.parent().expect("a folder")).expect("folders");
+        std::fs::write(at, content).expect("an ignored file");
+    }
+    let created: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--no-checkout",
+            "-b",
+            "plain",
+            "../plain",
+        ],
+    );
+    let said: String = stderr_without_wait_notices(&created);
+    assert_eq!(created.code, Some(0), "{said}");
+    let first: &str = said.lines().next().unwrap_or("");
+    assert!(first.starts_with(NOT_A_CLONE), "{said}");
+    assert!(first.contains("because `--no-checkout` asks"), "{said}");
+    assert!(
+        first.contains("(2 files and links) of ignored files"),
+        "{said}"
+    );
+    assert!(
+        first.contains("git worktree add -b <new-branch> <path> <commit>"),
+        "{said}"
+    );
+    let plain: PathBuf = fixture.root.join("plain");
+    assert!(plain.join("ignored/state").is_file());
+    assert!(plain.join("target/debug/program").is_file());
+    assert!(!plain.join("target/debug/incremental").exists(), "{said}");
+    assert!(!plain.join(".gradle").exists(), "{said}");
+    let quiet: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "hushed",
+            "../hushed",
+        ],
+    );
+    assert!(
+        !stderr_of(&quiet).contains(NOT_A_CLONE),
+        "{}",
+        stderr_of(&quiet)
+    );
+    remove(&fixture);
+}
+
+/// Each option that leaves the files to the commit-ish gives a snapshot with that commit's files
+/// and nothing uncommitted:
+/// among them `--checkout`,
+/// which must not stand behind the
+/// `--no-checkout` a rung adds,
+/// a forced second checkout of `main`,
+/// and the relative link files.
+#[test]
+fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
+    let fixture: Fixture = fixture("ladder-add-options");
+    if !on_btrfs_or_acknowledged(&fixture, "ladder-add-options") {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = populated_repository(&fixture, true);
+    let main_before: Vec<u8> = git(&fixture, repo.as_path(), &["rev-parse", "main"]).stdout;
+    for (name, options) in [
+        ("checkout", ["--checkout", "-bcheckout"].as_slice()),
+        ("forced", ["--force"].as_slice()),
+        ("reset", ["-B", "reset-branch"].as_slice()),
+        (
+            "locked",
+            ["--lock", "--reason", "kept", "-blocked"].as_slice(),
+        ),
+        ("tracked", ["--track", "-btracking"].as_slice()),
+        ("guessed", ["--guess-remote", "-bguessing"].as_slice()),
+        ("relative", ["--relative-paths", "-brelated"].as_slice()),
+        (
+            "relative-again",
+            ["--relative-paths", "-brelated-again"].as_slice(),
+        ),
+        ("bundled", ["-fdq"].as_slice()),
+    ] {
+        let destination: String = format!("../{name}");
+        let mut arguments: Vec<&str> = vec!["worktree", "add"];
+        arguments.extend_from_slice(options);
+        arguments.push(destination.as_str());
+        arguments.push("main");
+        let created: Observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        let said: String = stderr_of(&created);
+        assert_eq!(created.code, Some(0), "{name}: {said}");
+        let root: PathBuf = fixture.root.join(name);
+        // The first add with `--relative-paths` makes Git write `extensions.relativeWorktrees` into the repository,
+        // which the snapshot sees as a setting that changed under it, so that one add is Git's own checkout.
+        if name != "relative" {
+            assert!(
+                is_subvolume_root(root.as_path()).expect("probe"),
+                "{name}: {said}"
+            );
+            assert!(
+                said.contains("made the worktree as a snapshot") || name == "bundled",
+                "{name}: {said}"
+            );
+        }
+        assert_eq!(
+            std::fs::read(root.join("README.md")).expect("tracked"),
+            b"readme\n",
+            "{name}"
+        );
+        let status: Vec<u8> = git(&fixture, root.as_path(), &["status", "--porcelain"]).stdout;
+        assert_eq!(String::from_utf8_lossy(&status), "", "{name}: {said}");
+    }
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["rev-parse", "main"]).stdout,
+        main_before
+    );
+    for entry in std::fs::read_dir(fixture.root.as_path()).expect("list") {
+        eprintln!("LEFT {:?}", entry.expect("entry").file_name());
+    }
     remove(&fixture);
 }

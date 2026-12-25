@@ -190,6 +190,10 @@
 //!   the private,
 //!   validated stage of one source's ignored state beside a destination worktree.
 //!
+//! - `worktree_copy_amount.rs`:
+//!   how much a copy of one source would take,
+//!   counted without writing.
+//!
 //! - `worktree_copy_stage_left_out.rs`:
 //!   the repository paths one staged copy left out,
 //!   recorded beside its payload so a copy a kill cut off says the same lines the command that staged it would have.
@@ -302,6 +306,10 @@ pub mod worktree_copy_stage_left_out_paths;
 /// The private,
 /// validated stage of one source's ignored state beside a destination worktree.
 pub mod worktree_copy_stage;
+
+/// How much a copy of one source would take,
+/// counted without writing.
+pub(crate) mod worktree_copy_amount;
 
 /// Creating one file in the stage:
 /// the private directories it lands in,

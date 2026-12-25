@@ -505,7 +505,11 @@ fn doctor(
     fixture: &Fixture,
     world: &World,
 ) -> Observed {
-    return wrapped(fixture, world, &["monochromatic-git-policy-cli", "doctor"]);
+    return wrapped(
+        fixture,
+        world,
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
+    );
 }
 
 /// Only the shims `git lfs` writes:
@@ -581,7 +585,7 @@ fn doctor_outside_a_repository_still_exits_two() {
         &mut wrapped_commit(
             &fixture,
             fixture.root.as_path(),
-            &["monochromatic-git-policy-cli", "doctor"],
+            &["monochromatic-git-policy-cli", "doctor", "--every-line"],
         ),
         b"",
     );
