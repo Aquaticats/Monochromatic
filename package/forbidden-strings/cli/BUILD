@@ -41,7 +41,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.scripts",
     runnable="//:node",
-    args=["--test", "bin/port-betterleaks-parse.test.ts", "bin/rust-test-output.test.ts", "bin/guard-verdict.test.ts", "bin/evidence-root.test.ts", "bin/source-inventory.test.ts", "bin/snapshot-host-tools.test.ts"],
+    args=["--test", "bin/port-betterleaks-parse.test.ts", "bin/rust-test-output.test.ts", "bin/guard-verdict.test.ts", "bin/evidence-root.test.ts", "bin/source-inventory.test.ts", "bin/snapshot-host-tools.test.ts", "bin/started-test-container.test.ts", "bin/started-verify-evidence.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

@@ -25,12 +25,6 @@
       "monochromatic-file-manager-qt": "open gap found on 2026-12-24, no branch closes it: no test starts the Qt window program"
     }
   },
-  "package/forbidden-strings/cli": {
-    "starts-the-command": {
-      "forbidden-strings-test-container": "open gap found on 2026-12-24, no branch closes it: the container test runner has no test that starts it",
-      "forbidden-strings-verify-evidence": "open gap found on 2026-12-24, no branch closes it: no test starts the evidence verifier"
-    }
-  },
   "package/ide/app": {
     "starts-the-command": {
       "ide-language-inspect": "open gap found on 2026-12-24, no branch closes it: only the manual inspect.* measurement tasks start it"
