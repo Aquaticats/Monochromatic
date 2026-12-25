@@ -13,16 +13,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! beforeTheAdd(runtime) { return runUnder(runtime, switchFromEnvironment(), theDeadline()); }
+//! beforeTheAdd(runtime, quiet) { return runUnderWaiting(runtime, switchFromEnvironment(), sayOnStandardError(quiet)); }
 //! ```
 
-/// The bound the parent enforces.
-use super::companion_deadline::the_deadline;
 /// The verdict a run answers with,
 /// and the refusals a person reads.
 use super::companion_lines::{
     CompanionVerdict,
     Refusal,
+    the_waiting_line,
 };
 /// The run's own steps,
 /// from the scratch directory to the child's ending.
@@ -47,7 +46,15 @@ use super::companion_test_switch::{
     Switch,
     from_environment,
 };
-/// How long one run may take before the add stops waiting for it.
+/// When a wait that goes on says so.
+use super::companion_wait_until_the_child_ends::Waiting;
+/// The cadence an add that is still waiting speaks at,
+/// which the whole add already uses.
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+    ADD_STANDING_NOTICE_REPEAT,
+    add_standing_notice_after,
+};
+/// A span of time.
 use std::time::Duration;
 
 /// What:
@@ -59,8 +66,11 @@ use std::time::Duration;
 ///  so no call site decides what a person reads,
 ///  and a refusal leaves the route at once,
 ///  which is what puts the slot on the reflink or ordinary Git route.
-pub fn the_managed_attach_may_go_ahead(runtime: &RuntimeFolder) -> bool {
-    let verdict: CompanionVerdict = before_the_add(runtime);
+pub fn the_managed_attach_may_go_ahead(
+    runtime: &RuntimeFolder,
+    quiet: bool,
+) -> bool {
+    let verdict: CompanionVerdict = before_the_add(runtime, quiet);
     verdict.report();
     return verdict.the_managed_attach_goes_ahead();
 }
@@ -94,19 +104,44 @@ pub fn the_accounts_runtime_folder() -> Option<RuntimeFolder> {
 ///  The add calls this before its first write,
 ///  so a refusal leaves no managed object,
 ///  and a skip lets the managed attach go ahead.
-pub fn before_the_add(runtime: &RuntimeFolder) -> CompanionVerdict {
+///  `quiet` is the add's own `--quiet`,
+///  which silences the line about waiting and not the wait.
+pub fn before_the_add(
+    runtime: &RuntimeFolder,
+    quiet: bool,
+) -> CompanionVerdict {
     let switch: Switch = from_environment();
-    return run_under(runtime, switch, the_deadline(switch.is_set()));
+    // What:     `|pid, waited| { .. }` is an arrow function; `&mut say` lends it so the wait can call it.
+    // Why:      the line goes to standard error, where the add's other lines go.
+    let mut say = |pid: libc::pid_t, waited: Duration| {
+        use std::io::Write as _;
+        if quiet {
+            return;
+        }
+        // What:     `let _written` keeps the write's result and ignores it.
+        // Why:      a line that cannot be printed must not fail the add it describes.
+        let _written: std::io::Result<()> =
+            writeln!(std::io::stderr(), "{}", the_waiting_line(pid, waited));
+    };
+    return run_under_waiting(
+        runtime,
+        switch,
+        &mut Waiting {
+            first_after: add_standing_notice_after(),
+            repeat: ADD_STANDING_NOTICE_REPEAT,
+            say: &mut say,
+        },
+    );
 }
 
 /// What:
 ///  One run inside the runtime folder the caller resolved,
-///  with the deadline named rather than read,
+///  with the switch and the times of the waiting named rather than read,
 ///  which is what the controls use so no test changes another's environment.
-pub fn run_under(
+pub fn run_under_waiting(
     runtime: &RuntimeFolder,
     switch: Switch,
-    deadline: Duration,
+    waiting: &mut Waiting<'_>,
 ) -> CompanionVerdict {
     if switch == Switch::Disabled {
         return CompanionVerdict::NotRun;
@@ -122,8 +157,27 @@ pub fn run_under(
             };
         }
     };
-    let verdict: CompanionVerdict = run_the_check(&run, switch, &settings, deadline);
+    let verdict: CompanionVerdict = run_the_check(&run, switch, &settings, waiting);
     return verdict;
+}
+
+/// What:
+///  One run for a control that judges the verdict and not the lines of the waiting.
+#[cfg(test)]
+pub(super) fn run_under(
+    runtime: &RuntimeFolder,
+    switch: Switch,
+) -> CompanionVerdict {
+    let mut say = |_pid: libc::pid_t, _waited: Duration| {};
+    return run_under_waiting(
+        runtime,
+        switch,
+        &mut Waiting {
+            first_after: ADD_STANDING_NOTICE_REPEAT,
+            repeat: ADD_STANDING_NOTICE_REPEAT,
+            say: &mut say,
+        },
+    );
 }
 
 /// Controls stay out of the release executable.

@@ -3,21 +3,20 @@
 //!  the buffers,
 //!  the pipe,
 //!  the fork with its wrapper-budget retry,
-//!  the wait bounded by the deadline,
-//!  the kill and the reaping at the far side of it,
+//!  the wait until the child ends,
 //!  and the verdict that run is decided by.
 //! Why:
 //!  The check runs in the add's own process,
 //!  which is the process's main thread and not a thread the runtime polls,
 //!  so the fork holds no worker;
-//!  the whole wait is one `poll` on the child's pid descriptor,
-//!  and a child a `SIGKILL` cannot end is handed to a reaper rather than waited on.
+//!  and the wait itself has no deadline
+//!  (`companion_wait_until_the_child_ends.rs`).
 //!  The steps live apart from the lines the add calls
 //!  (`crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_parent`) so each file says one thing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const pid = forkWithRetry(); const ended = poll(pidfd, deadline) ? readRecords() : killGroup(pid);
+//! const pid = forkWithRetry(); const ended = await waitUntilTheChildEnds(pid, waiting); readRecords();
 //! removeRunDirectory(run); return verdictOf(ended);
 //! ```
 
@@ -38,13 +37,9 @@ use super::companion_process_calls::{
     Exit,
     effective_ids,
     fork,
-    kill_group,
     pause,
-    pid_descriptor,
     pipe_pair,
     read_available,
-    ready_within,
-    reap_now,
 };
 use super::companion_records::{
     Decoded,
@@ -56,6 +51,12 @@ use super::companion_scratch::{
 };
 use super::companion_settings::Settings;
 use super::companion_test_switch::Switch;
+/// The wait that ends only when the child does,
+/// and what it says on the way.
+use super::companion_wait_until_the_child_ends::{
+    Waiting,
+    wait_until_the_child_ends,
+};
 use std::os::fd::{
     AsRawFd,
     OwnedFd,
@@ -79,13 +80,12 @@ const STATUS_BYTES: usize = 256;
 ///  Run the check inside one scratch directory,
 ///  and answer its verdict.
 /// Why:
-///  Every ending removes the directory the run made,
-///  except the one a child a signal cannot end is still using.
+///  Every ending removes the directory the run made.
 pub(super) fn run_the_check(
     run: &RunDirectory,
     switch: Switch,
     settings: &Settings,
-    deadline: Duration,
+    waiting: &mut Waiting<'_>,
 ) -> CompanionVerdict {
     let (user, group): (u32, u32) = effective_ids();
     let buffers: CompanionBuffers = match build(
@@ -135,7 +135,7 @@ pub(super) fn run_the_check(
             }
         };
     drop(writing);
-    return wait_for_the_child(run, child, &reading, settings, deadline);
+    return wait_for_the_child(run, child, &reading, settings, waiting);
 }
 
 /// What:
@@ -195,44 +195,22 @@ fn start_the_child(
 }
 
 /// What:
-///  Wait for the child under the deadline,
-///  kill its group at the far side of it,
+///  Wait for the child to end,
 ///  read the records it wrote,
 ///  and decide.
 /// Why:
-///  A missed deadline fails closed,
-///  and a child a `SIGKILL` cannot end keeps its directory until the next sweep.
+///  A child that ends with no record,
+///  or by a signal,
+///  is told apart by what it left,
+///  and every ending removes the directory the run made.
 fn wait_for_the_child(
     run: &RunDirectory,
     child: libc::pid_t,
     reading: &OwnedFd,
     settings: &Settings,
-    deadline: Duration,
+    waiting: &mut Waiting<'_>,
 ) -> CompanionVerdict {
-    let bound: Duration = deadline;
-    let ready: bool = match pid_descriptor(child) {
-        Ok(descriptor) => ready_within(&descriptor, bound).unwrap_or_default(),
-        Err(_error) => false,
-    };
-    if !ready {
-        let _killed = kill_group(child);
-        let ended: Exit = reap_now(child).unwrap_or(Exit::StillRunning);
-        if ended == Exit::StillRunning {
-            // The crate's own reaper collects a child the kernel has not released, whenever it does.
-            monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stuck_children_reaped_when_the_kernel_lets_go::reap_soon_pid(child);
-            return CompanionVerdict::Refused {
-                refusal: Refusal::Deadline {
-                    deadline: bound,
-                },
-            };
-        }
-        remove_run_directory(run);
-        return CompanionVerdict::Refused {
-            refusal: Refusal::Deadline {
-                deadline: bound,
-            },
-        };
-    }
+    let ended: Exit = wait_until_the_child_ends(child, waiting);
     let mut bytes: [u8; STATUS_BYTES] = [0; STATUS_BYTES];
     let mut read: usize = 0;
     while read < bytes.len() {
@@ -244,7 +222,6 @@ fn wait_for_the_child(
         }
         read += more;
     }
-    let ended: Exit = reap_now(child).unwrap_or(Exit::StillRunning);
     remove_run_directory(run);
     let decoded: Decoded = decode_all(&bytes[..read]);
     return the_verdict(decoded, ended, settings);

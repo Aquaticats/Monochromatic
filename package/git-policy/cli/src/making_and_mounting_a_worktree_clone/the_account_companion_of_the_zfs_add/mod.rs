@@ -2,7 +2,7 @@
 //!  The account companion of the ZFS add route:
 //!  the small user-namespace check the add's preflight runs before its first write,
 //!  inside the wrapper's own executable,
-//!  with its deadline,
+//!  with its wait,
 //! its printed skip and its printed refusals.
 //! Why:
 //!  The project chose "Root plus account companion" for Q6:
@@ -80,9 +80,10 @@
 //! - `companion_child.rs`:
 //!   the child's sequence and its records.
 //!
-//! - `companion_deadline.rs`:
-//!   the bound the parent enforces,
-//!   beside its measurement.
+//! - `companion_wait_until_the_child_ends.rs`:
+//!   the parent's wait,
+//!   which has no deadline,
+//!   and when it says that it is still waiting.
 //!
 //! - `companion_settings.rs`:
 //!   the three settings the skip line prints.
@@ -108,7 +109,7 @@
 //!
 //! - `companion_parent_run.rs`:
 //!   one run inside its scratch directory,
-//!   its bounded wait and the records it reads.
+//!   its wait and the records it reads.
 //!
 //! - `companion_parent.rs`:
 //!   the lines the add calls the companion through.
@@ -134,8 +135,6 @@ pub mod companion_child_attach;
 pub mod companion_child_controls;
 /// The scratch tree and the walk to the slot.
 pub mod companion_child_tree;
-/// The bound the parent enforces.
-pub mod companion_deadline;
 /// The walk,
 /// the attach and the two moves.
 pub mod companion_descriptor_calls;
@@ -153,7 +152,7 @@ pub mod companion_mount_table;
 /// and one run and its verdict beside them.
 pub mod companion_parent;
 
-/// One run inside its scratch directory and its bounded wait.
+/// One run inside its scratch directory and its wait.
 pub mod companion_parent_run;
 
 /// What one ended run means for the add.
@@ -173,12 +172,9 @@ pub mod companion_settings;
 pub mod companion_steps;
 /// The test-only switch.
 pub mod companion_test_switch;
+/// The parent's wait for the child.
+pub mod companion_wait_until_the_child_ends;
 
-/// The bound the parent enforces.
-pub use companion_deadline::{
-    COMPANION_DEADLINE,
-    COMPANION_DEADLINE_MARGIN,
-};
 /// What one run means for the add.
 pub use companion_lines::{
     CompanionVerdict,

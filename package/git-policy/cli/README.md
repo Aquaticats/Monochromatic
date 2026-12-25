@@ -1297,10 +1297,17 @@ run the real Git unchanged.
   `managed add refused: the account companion's ... failed: ...; this slot takes the reflink or ordinary Git route.`
   and that add takes the same reflink or Git route every other add takes,
   with nothing removed and nothing bound.
-  The check is bounded by 100 milliseconds,
-  which is the slowest run this build measured plus a margin covering this host's cold and loaded samples
+  The check usually answers in a few milliseconds
   (`doc/planning/cli-git-zfs-account-companion-cost.md`),
-  and a check that misses the bound is killed and refused as unproven.
+  and your add waits for it however long it takes:
+  a busy computer makes it late,
+  and a late answer is no reason to give up the clone.
+  A wait of more than a few seconds prints a line saying so,
+  which names the check's process;
+  a check that ends without answering is noticed at once and refused.
+  To stop waiting,
+  end the command,
+  which ends the check too.
   1. A btrfs snapshot of the worktree the command is run from (the main checkout included) when it is a clean subvolume
      on the destination's filesystem.
      Real Git runs with `--no-checkout`,

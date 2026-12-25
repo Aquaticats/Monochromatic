@@ -6216,14 +6216,27 @@ What its answers mean for a person:
   a status pipe the parent cannot read,
   and a child that died of a signal are refused the same way and named in the line.
 
-The wait is bounded by `100 ms`,
-sized from this round's measurement
-(`doc/planning/cli-git-zfs-account-companion-cost.md`):
-the slowest measured run was 2.759 ms and a companion run costs 1.12 to 1.14 of a real add on this host.
-A run that misses the bound is killed with its process group,
-refused as unproven,
-and reported on the deadline's own line.
-A child a signal cannot end keeps its run directory until the next add proves it dead and removes it;
+The wait has no deadline:
+it ends when the child ends.
+A child that is alive and has not answered is late,
+not failed,
+and the managed attach is left only for an answer or an ending of the child.
+The earlier bound of 100 ms,
+sized on an idle host where the slowest measured run was 2.759 ms
+(`doc/planning/cli-git-zfs-account-companion-cost.md`),
+sent an add to Git's own checkout on 2026-12-25 at a load average of 110 to 190
+with programs waiting for the disk 80% of the time
+(issue 7309).
+A child that ends is found when the kernel marks its pid descriptor readable,
+with no time having to pass.
+After `ADD_STANDING_NOTICE_AFTER` (5 s,
+or `CLI_GIT_ADD_NOTICE_SECONDS`) the add prints that it is still waiting,
+naming the child's process and the time waited,
+and again every `ADD_STANDING_NOTICE_REPEAT` (15 s);
+`--quiet` silences the line and not the wait.
+Ending the add ends the child,
+which asks the kernel to kill it when its parent dies.
+A run directory an ended add left stays until the next add proves its owner dead and removes it;
 a run directory of another PID namespace is left alone rather than guessed at.
 
 `doctor`'s print of the companion's own outcome,
