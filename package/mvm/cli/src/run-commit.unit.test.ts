@@ -1414,7 +1414,7 @@ await describe({
     },),
     describe({
       name: 'run-commit through the built command',
-      concurrency: 1,
+      concurrency: 8,
       children: [
         it({
           name: 'refuses a worktree with uncommitted changes before making a machine',
@@ -2394,7 +2394,7 @@ await describe({
     },),
     describe({
       name: 'gcloud run-commit through the built command',
-      concurrency: 1,
+      concurrency: 8,
       children: [
         it({
           name: 'wraps the guest command in the root-started disk-weight scope when io.weight is offered and omits it with one note when not',
