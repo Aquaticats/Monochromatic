@@ -38,6 +38,11 @@ import {
   CONTAINER_ABORT_RECORD,
   SEGFAULT_LINE,
 } from './fixtures/journal-lines.ts';
+import {
+  found,
+  NOT_FOUND,
+  type Found,
+} from './found.ts';
 import type { JournalRecord, } from './types.ts';
 
 /**
@@ -232,7 +237,7 @@ async function machineUnder({
   /**
    The files of the recorded machine, with their text.
    */
-  const files: ReadonlyArray<readonly [string, string,]> = [
+  const files: readonly (readonly [string, string,])[] = [
     ['interrupts', 'MCE: 0 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',],
     ['mc/machinecheck0/check_interval', '300\n',],
     ['mc/machinecheck0/ignore_ce', '0\n',],
@@ -358,7 +363,7 @@ function startWatcher({
 }>,): Readonly<{
   said: () => string;
   pid: number;
-  stop: () => Promise<number | null>;
+  stop: () => Promise<Found<number>>;
   [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
@@ -396,14 +401,14 @@ function startWatcher({
   return {
     said: () => written.text,
     pid: child.pid,
-    stop: async function stop(): Promise<number | null> {
+    stop: async function stop(): Promise<Found<number>> {
       child.kill('SIGTERM',);
       await until({
         what: `the watcher's end after SIGTERM; it said:\n${written.text}`,
         ask: async () => (child.exitCode !== null) || (child.signalCode !== null),
       },);
       await ended;
-      return child.exitCode;
+      return child.exitCode === null ? NOT_FOUND : found(child.exitCode,);
     },
     [Symbol.asyncDispose]: async function end(): Promise<void> {
       if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL',);
@@ -477,7 +482,8 @@ async function statusKibibytes({
     .split('\n',)
     .find((candidate,) => candidate.startsWith(`${field}:`,));
   if (line === undefined) throw new Error(`no ${field} in the status of the watcher`,);
-  return Number.parseInt(line.slice(field.length + 1,), 10,);
+  // The kernel prints the field's name, spaces, the number and its unit.
+  return Number(line.slice(field.length + 1, line.lastIndexOf('kB',),).trim(),);
 }
 
 /**
@@ -498,7 +504,7 @@ async function unitCapKibibytes(): Promise<number> {
     .split('\n',)
     .find((candidate,) => candidate.startsWith('MemoryMax=',));
   if ((line === undefined) || (!line.endsWith('M',))) throw new Error('the unit sets no MemoryMax in mebibytes',);
-  return Number.parseInt(line.slice('MemoryMax='.length,), 10,) * BYTES_PER_KIBIBYTE;
+  return Number(line.slice('MemoryMax='.length, -1,),) * BYTES_PER_KIBIBYTE;
 }
 
 await describe({
@@ -533,7 +539,7 @@ await describe({
           what: 'two notifications',
           ask: async () => (await service.calls()).length >= 2,
         },);
-        expect(await watcher.stop(),).toBe(0,);
+        expect(await watcher.stop(),).toEqual(found(0,),);
         /**
          Every call of the whole run, the watcher having ended.
          */
@@ -621,7 +627,7 @@ await describe({
         await machine.release();
         await until({
           what: 'a notification',
-          ask: async () => (await service.calls()).length >= 1,
+          ask: async () => (await service.calls()).length > 0,
         },);
         /**
          Resident memory with the library loaded, and the most the process ever held.
@@ -640,7 +646,7 @@ await describe({
           `the watcher over a log of ${String(LOGGED_FINDINGS,)} findings held ${String(before,)} KiB before its first notification and ${String(loaded,)} KiB with the notification library loaded, ${String(peak,)} KiB at most`,
         );
         expect(peak,).toBeLessThan(await unitCapKibibytes(),);
-        expect(await watcher.stop(),).toBe(0,);
+        expect(await watcher.stop(),).toEqual(found(0,),);
         /**
          Every call of the whole run, the watcher having ended.
          */
@@ -675,7 +681,7 @@ await describe({
           what: 'the follower of the watcher',
           ask: machine.isFollowing,
         },);
-        expect(await watcher.stop(),).toBe(0,);
+        expect(await watcher.stop(),).toEqual(found(0,),);
         expect(watcher.said(),).toContain(MACHINE_CHECK.message,);
         expect(await readFile(machine.matchesLog, 'utf8',),).toContain(MACHINE_CHECK.message,);
       },

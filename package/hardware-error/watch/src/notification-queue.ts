@@ -151,7 +151,14 @@ export function notificationQueueFor({
     },
     async [Symbol.asyncDispose](): Promise<void> {
       worker.ended = true;
-      for (const notification of [...evidence.splice(0,), ...symptoms.splice(0,),]) {
+      /**
+       What still waits, hard evidence first.
+       */
+      const waiting = [
+        ...evidence.splice(0,),
+        ...symptoms.splice(0,),
+      ];
+      for (const notification of waiting) {
         sayNotShown({
           why: 'watch-ending: the watcher is stopping',
           notification,
