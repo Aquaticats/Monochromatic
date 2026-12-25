@@ -3,10 +3,10 @@
  */
 import {
   existsSync,
-  mkdirSync,
-  rmSync,
-  spawnSync,
 } from 'node:fs';
+import {
+  spawnSync,
+} from 'node:child_process';
 import {
   mkdtemp,
 } from 'node:fs/promises';
@@ -189,9 +189,8 @@ const stepEnv: NodeJS.ProcessEnv = {
   ...process.env,
   PATH: `${pagefindCandidate.slice(0, -'pagefind'.length,)}:/root/mvm-run-commit/repository/node_modules/.bin:${process.env.PATH ?? ''}`,
   MONOCHROMATIC_LOG_FILE: 'off',
+  SITE_BUILD_FOLDER: 'probe-dist',
 };
-rmSync(join(packageDir, 'dist',), { force: true, recursive: true, },);
-rmSync(join(packageDir, '.cache',), { force: true, recursive: true, },);
 timeStep('rolldown-client', 'rolldown', ['--configLoader', 'native', '--config', 'rolldown.client.config.ts',], stepEnv,);
 timeStep('rolldown-node', 'rolldown', ['--configLoader', 'native', '--config', 'rolldown.node.config.ts',], stepEnv,);
 timeStep('build-site', process.execPath, ['src/build.ts',], stepEnv,);
