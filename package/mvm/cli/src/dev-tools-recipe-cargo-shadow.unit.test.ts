@@ -62,7 +62,7 @@ async function standInCurl(bin: string,): Promise<string> {
     join(bin, 'curl',),
     [
       '#!/bin/sh',
-      'if test -n "${FAKE_CURL_FAIL:-}"; then',
+      'if test -n "$FAKE_CURL_FAIL"; then',
       '  echo "curl: (7) Failed to connect to the release" >&2',
       '  exit 7',
       'fi',
@@ -132,7 +132,7 @@ function runLines({
   readonly lines: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
 },): {
-  readonly status: number | null;
+  readonly status: number;
   readonly stderr: string;
 } {
   /**
@@ -158,9 +158,30 @@ function runLines({
     },
   );
   return {
-    status: answer.status,
+    status: answer.status ?? -1,
     stderr: answer.stderr,
   };
+}
+
+/**
+ Reads a symbolic link's target, or empty text when the path is not a link.
+
+ @param path - path to read
+
+ @returns target or empty text
+
+ @example
+ ```ts
+ await linkTargetOf('/scratch/cargo');
+ ```
+ */
+async function linkTargetOf(path: string,): Promise<string> {
+  try {
+    return await readlink(path,);
+  }
+  catch {
+    return '';
+  }
 }
 
 /**
@@ -209,7 +230,7 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('could not be fetched',);
         expect(run.stderr,).toContain('the command is not started and no bare cargo runs',);
-        expect(await readlink(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),).catch(() => ''),).toBe('',);
+        expect(await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),).toBe('',);
       },
     },),
     it({
@@ -231,7 +252,7 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('different checksum than chromapm.lock.json names',);
         expect(run.stderr,).toContain('the command is not started and no bare cargo runs',);
-        expect(await readlink(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),).catch(() => ''),).toBe('',);
+        expect(await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),).toBe('',);
       },
     },),
     it({
@@ -279,6 +300,48 @@ await describe({
         expect(
           await readlink(join(home, 'sbin', 'cargo',),),
         ).toBe(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),);
+      },
+    },),
+    it({
+      name: 'says the command does not start when the cargo link on PATH is not the shadow',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const shadowBin = join(home, 'opt', 'cargo-shadow-bin',);
+        await mkdir(shadowBin, { recursive: true, },);
+        const shadow = join(shadowBin, 'cargo',);
+        await writeFile(shadow, '#!/bin/sh\n', { mode: 0o755, },);
+        const otherBin = join(home, 'other-bin',);
+        await mkdir(otherBin, { recursive: true, },);
+        const otherCargo = join(otherBin, 'cargo',);
+        await writeFile(otherCargo, '#!/bin/sh\n', { mode: 0o755, },);
+        const answer = spawnSync(
+          'sh',
+          ['-eu', '-c', scriptInHome({ home, lines: cargoShadowReadyLinesOf(), },),],
+          {
+            encoding: 'utf8',
+            env: { PATH: otherBin, },
+          },
+        );
+        expect(answer.status,).toBe(1,);
+        expect(answer.stderr,).toContain('cargo on PATH is not cargo-shadow',);
+        expect(answer.stderr,).toContain('the command is not started and no bare cargo runs',);
+      },
+    },),
+    it({
+      name: 'says the command does not start when the shadow link is missing',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const answer = spawnSync(
+          'sh',
+          ['-eu', '-c', scriptInHome({ home, lines: cargoShadowReadyLinesOf(), },),],
+          {
+            encoding: 'utf8',
+            env: { PATH: join(home, 'bin',), },
+          },
+        );
+        expect(answer.status,).toBe(1,);
+        expect(answer.stderr,).toContain('cargo-shadow is not installed in',);
+        expect(answer.stderr,).toContain('the command is not started and no bare cargo runs',);
       },
     },),
     it({

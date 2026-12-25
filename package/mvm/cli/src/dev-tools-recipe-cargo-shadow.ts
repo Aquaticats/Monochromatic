@@ -20,7 +20,6 @@ import {
   DEV_TOOLS_CARGO_SHADOW_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
 } from './dev-tools-recipe-paths.ts';
-import { quotedWord, } from './dev-tools-recipe-tool-lines.ts';
 import {
   downloadInLock,
   TOOLCHAIN_LOCK_FILE_NAME,
@@ -66,6 +65,29 @@ const PROFILE_SCRIPT_PATH = '/etc/profile.d/mvm-dev-tools-cargo-shadow.sh';
 export type CargoShadowRelease = DownloadedRelease;
 
 //endregion Shapes
+
+//region Helpers
+
+/**
+ One shell word quoted so the shell reads it back as itself alone.
+
+ @param word - shell word
+
+ @returns shell word in single quotes
+
+ @example
+ ```ts
+ shellQuotedWord(`it's`); // `'it'\\''s'`
+ ```
+ */
+function shellQuotedWord(word: string,): string {
+  return `'${word.replaceAll(
+    "'",
+    `'\\''`,
+  )}'`;
+}
+
+//endregion Helpers
 
 //region Reading
 
@@ -132,14 +154,14 @@ export function cargoShadowInstallLinesOf({
   readonly release: CargoShadowRelease;
 },): readonly string[] {
   return [
-    `echo ${quotedWord(`mvm dev tools: installing cargo-shadow ${release.release}`,)}`,
+    `echo ${shellQuotedWord(`mvm dev tools: installing cargo-shadow ${release.release}`,)}`,
     `mkdir --parents ${DEV_TOOLS_CARGO_SHADOW_DIR} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR} /usr/local/sbin`,
     `if ! curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${release.url}; then`,
-    `  printf '%s\\n' ${quotedWord(`mvm: cargo-shadow ${release.release} could not be fetched from ${release.url}; the command is not started and no bare cargo runs`,)} >&2`,
+    `  printf '%s\\n' ${shellQuotedWord(`mvm: cargo-shadow ${release.release} could not be fetched from ${release.url}; the command is not started and no bare cargo runs`,)} >&2`,
     '  exit 1',
     'fi',
     `if ! printf '%s  %s\\n' ${release.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -; then`,
-    `  printf '%s\\n' ${quotedWord(`mvm: cargo-shadow ${release.release} has a different checksum than chromapm.lock.json names (${release.sha256}); the command is not started and no bare cargo runs`,)} >&2`,
+    `  printf '%s\\n' ${shellQuotedWord(`mvm: cargo-shadow ${release.release} has a different checksum than chromapm.lock.json names (${release.sha256}); the command is not started and no bare cargo runs`,)} >&2`,
     '  exit 1',
     'fi',
     `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_CARGO_SHADOW_DIR} --strip-components=1`,
@@ -149,10 +171,10 @@ export function cargoShadowInstallLinesOf({
     `ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_SHADOW_PROGRAM}`,
     `ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME} ${LOCAL_SBIN_DIR}/${CARGO_LINK_NAME}`,
     `ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} /usr/local/bin/${CARGO_SHADOW_PROGRAM}`,
-    `printf '%s\\n' ${quotedWord(`export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:$PATH`,)} > ${PROFILE_SCRIPT_PATH}`,
+    `printf '%s\\n' ${shellQuotedWord(`export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:$PATH`,)} > ${PROFILE_SCRIPT_PATH}`,
     `chmod 0644 ${PROFILE_SCRIPT_PATH}`,
     `if ! test -x ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME}; then`,
-    `  printf '%s\\n' ${quotedWord(`mvm: cargo-shadow ${release.release} is installed but its ${CARGO_LINK_NAME} link is not executable; the command is not started and no bare cargo runs`,)} >&2`,
+    `  printf '%s\\n' ${shellQuotedWord(`mvm: cargo-shadow ${release.release} is installed but its ${CARGO_LINK_NAME} link is not executable; the command is not started and no bare cargo runs`,)} >&2`,
     '  exit 1',
     'fi',
   ];
@@ -174,11 +196,11 @@ export function cargoShadowInstallLinesOf({
 export function cargoShadowReadyLinesOf(): readonly string[] {
   return [
     `if ! test -x ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME}; then`,
-    `  printf '%s\\n' ${quotedWord(`mvm run-commit: cargo-shadow is not installed in ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}; the command is not started and no bare cargo runs`,)} >&2`,
+    `  printf '%s\\n' ${shellQuotedWord(`mvm run-commit: cargo-shadow is not installed in ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}; the command is not started and no bare cargo runs`,)} >&2`,
     '  exit 1',
     'fi',
-    `if test "$(command -v cargo)" != ${quotedWord(`${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME}`,)}; then`,
-    `  printf '%s\\n' ${quotedWord('mvm run-commit: cargo on PATH is not cargo-shadow; the command is not started and no bare cargo runs',)} >&2`,
+    `if test "$(command -v cargo)" != ${shellQuotedWord(`${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME}`,)}; then`,
+    `  printf '%s\\n' ${shellQuotedWord('mvm run-commit: cargo on PATH is not cargo-shadow; the command is not started and no bare cargo runs',)} >&2`,
     '  exit 1',
     'fi',
   ];

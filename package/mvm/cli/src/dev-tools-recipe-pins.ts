@@ -352,6 +352,9 @@ export async function devToolsPinsOf({
     root,
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
+  /**
+   The locked prebuilt `cargo-shadow` release.
+   */
   const cargoShadow = await cargoShadowReleaseInLock({
     root,
     ...((lockText === undefined) ? {} : { lockText, }),
