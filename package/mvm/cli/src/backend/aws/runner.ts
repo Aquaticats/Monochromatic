@@ -13,6 +13,7 @@ import { availableParallelism, } from 'node:os';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { runProviderCommand, } from '../run-provider-command.ts';
+import { createCallLine, } from './calls-in-line.ts';
 import {
   AWS_CALL_TIMEOUT_MS,
   AWS_REMEDY,
@@ -29,51 +30,10 @@ import {
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Line
-
 /**
- Calls running now, and the starts waiting for one of them to end.
+ The line every call of the command stands in.
  */
-const line: {
-  running: number;
-  readonly waiting: (() => void)[];
-} = {
-  running: 0,
-  waiting: [],
-};
-
-/**
- Runs work when a place in the line is free.
-
- @param work - one call of the command
-
- @returns what the work answers
- */
-async function inLine<const Answer,>(work: () => Promise<Answer>,): Promise<Answer> {
-  if (line.running < availableParallelism())
-    line.running += 1;
-  else {
-    // oxlint-disable-next-line promise/avoid-new -- the place is handed over by the call that ends, which is a callback
-    await new Promise<void>(function wait(resolve,) {
-      line.waiting.push(resolve,);
-    },);
-  }
-  try {
-    return await work();
-  }
-  finally {
-    /**
-     The longest-waiting start, which takes this call's place.
-     */
-    const next = line.waiting.shift();
-    if (next === undefined)
-      line.running -= 1;
-    else
-      next();
-  }
-}
-
-//endregion Line
+const inLine = createCallLine(availableParallelism(),);
 
 /**
  Runs one `aws` call and answers the JSON it printed.

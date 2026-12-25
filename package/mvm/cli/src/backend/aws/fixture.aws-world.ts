@@ -1,0 +1,174 @@
+/**
+ Test helpers for the AWS backend's stand-in: the world it answers from and the
+ calls it recorded.
+
+ @module
+ */
+
+import {
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
+
+/**
+ One instance type a region offers.
+ */
+export type WorldType = {
+  readonly name: string;
+  readonly vcpus: number;
+  readonly memoryMiB: number;
+  readonly burstable?: boolean;
+  readonly architectures?: readonly string[];
+  readonly usageClasses?: readonly string[];
+  readonly virtualization?: readonly string[];
+};
+
+/**
+ What one region answers.
+ */
+export type WorldRegion = {
+  /**
+   Applied quota values by code.
+   */
+  readonly quotas?: Readonly<Record<string, number>>;
+  /**
+   Default quota values by code, for codes `quotas` does not hold.
+   */
+  readonly defaultQuotas?: Readonly<Record<string, number>>;
+  readonly types?: readonly WorldType[];
+  readonly spot?: readonly {
+    readonly type: string;
+    readonly zone: string;
+    readonly usd: string;
+    readonly since?: string;
+  }[];
+  readonly onDemand?: Readonly<Record<string, string>>;
+  /**
+   Error words every call about this region ends with.
+   */
+  readonly refuses?: string;
+};
+
+/**
+ The scenario a case writes.
+ */
+export type AwsWorld = {
+  readonly regions: Readonly<Record<string, WorldRegion>>;
+  /**
+   How every call fails when the sign-in is missing or has ended.
+   */
+  readonly signIn?: {
+    readonly message: string;
+    readonly status: number;
+  };
+  readonly pricingRefuses?: string;
+};
+
+/**
+ Writes the world for one case.
+
+ @param sandbox - sandbox whose state directory holds it
+
+ @param world - the case's world
+
+ @returns the state directory
+
+ @example
+ ```ts
+ const state = await prepareAwsWorld({ sandbox, world: { regions: {} } });
+ ```
+ */
+export async function prepareAwsWorld({
+  sandbox,
+  world,
+}: {
+  readonly sandbox: Sandbox;
+  readonly world: AwsWorld;
+},): Promise<string> {
+  /**
+   State directory of this case.
+   */
+  const state = join(
+    sandbox.state,
+    'aws',
+  );
+  await mkdir(
+    state,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      state,
+      'world.json',
+    ),
+    JSON.stringify(world,),
+  );
+  return state;
+}
+
+/**
+ The environment a case's `mvm` needs to reach the stand-in.
+
+ @param state - state directory
+
+ @returns the variables
+
+ @example
+ ```ts
+ const env = awsEnv({ state });
+ ```
+ */
+export function awsEnv({ state, }: { readonly state: string; },): Readonly<Record<string, string>> {
+  return {
+    MVM_AWS_COMMAND: JSON.stringify([
+      process.execPath,
+      join(
+        import.meta.dirname,
+        'fixture.aws-cli-stand-in.ts',
+      ),
+    ],),
+    MVM_FAKE_AWS_DIR: state,
+    ...standInPauseEnvironment(),
+  };
+}
+
+/**
+ Every call the stand-in recorded, oldest first.
+
+ @param state - state directory
+
+ @returns one argument list per call
+
+ @example
+ ```ts
+ const calls = await awsCalls({ state });
+ ```
+ */
+export async function awsCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
+  try {
+    return (await readFile(
+      join(
+        state,
+        'calls.jsonl',
+      ),
+      'utf8',
+    )).split('\n',)
+      .filter(function notEmpty(line,) {
+        return line !== '';
+      },)
+      .map(function parseCall(line,) {
+        return (JSON.parse(line,) as { readonly args: readonly string[]; }).args;
+      },);
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}

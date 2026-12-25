@@ -1,0 +1,294 @@
+/**
+ Stand-in for the `aws` command, for the AWS backend's unit tests.
+
+ It answers from the world a case writes into the directory named by
+ `MVM_FAKE_AWS_DIR` and reaches nothing. The JSON shapes of `ec2`,
+ `service-quotas` and `pricing` answers, and the error lines and exit statuses,
+ are those AWS CLI 2.37.9 printed on 2026-12-25 when its own requests were
+ answered by a server on the same computer; the price list product inside
+ `PriceList` takes its field names from Amazon's public price file for
+ `AmazonEC2` read the same day. Every value (regions' contents, prices, limits)
+ is made up, so no claim about what Amazon answers rests on them.
+
+ @module
+ */
+
+import {
+  appendFile,
+  readFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import type {
+  AwsWorld,
+  WorldRegion,
+} from './fixture.aws-world.ts';
+
+/**
+ Directory holding this stand-in's state.
+ */
+const stateDirectory = process.env
+  .MVM_FAKE_AWS_DIR
+  ?? '';
+
+/**
+ Words this call was made with.
+ */
+const argv: readonly string[] = process.argv
+  .slice(2,);
+
+/**
+ Exit status the command gives a refusal of Amazon's.
+ */
+const REFUSED_STATUS = 254;
+
+/**
+ The word after an option.
+
+ @param option - option such as `--region`
+
+ @returns the word, or empty text
+ */
+function wordAfter(option: string,): string {
+  /**
+   Where the option stands.
+   */
+  const index = argv.indexOf(option,);
+  return (index < 0) ? '' : argv[index + 1] ?? '';
+}
+
+/**
+ Prints an error the way the command does and sets its exit status.
+
+ @param message - words after the command's own prefix
+
+ @param status - exit status
+ */
+function fail({
+  message,
+  status,
+}: {
+  readonly message: string;
+  readonly status: number;
+},): void {
+  process.stderr
+    .write(`\naws: [ERROR]: ${message}\n`,);
+  process.exitCode = status;
+}
+
+/**
+ Prints a JSON answer.
+
+ @param value - answer
+ */
+function answer(value: unknown,): void {
+  process.stdout
+    .write(`${JSON.stringify(
+      value,
+      null,
+      4,
+    )}\n`,);
+}
+
+/**
+ Answers one call about one region.
+
+ @param operation - service and operation
+
+ @param region - region of the call
+
+ @param world - the case's world
+ */
+function answerRegion({
+  operation,
+  region,
+  world,
+}: {
+  readonly operation: string;
+  readonly region: string;
+  readonly world: AwsWorld;
+},): void {
+  /**
+   What the case says of this region.
+   */
+  const said: WorldRegion = world.regions[region] ?? {};
+  if (said.refuses !== undefined) {
+    fail({
+      message: said.refuses,
+      status: REFUSED_STATUS,
+    },);
+    return;
+  }
+  if (operation === 'service-quotas list-service-quotas') {
+    answer({
+      Quotas: Object.entries(said.quotas ?? {},)
+        .map(function quota([
+          code,
+          value,
+        ],) {
+          return {
+            QuotaCode: code,
+            Value: value,
+          };
+        },),
+    },);
+    return;
+  }
+  if (operation === 'service-quotas get-aws-default-service-quota') {
+    /**
+     Code asked about.
+     */
+    const code = wordAfter('--quota-code',);
+    answer({
+      Quota: {
+        QuotaCode: code,
+        Value: said.defaultQuotas?.[code],
+      },
+    },);
+    return;
+  }
+  if (operation === 'ec2 describe-instance-types') {
+    answer({
+      InstanceTypes: (said.types ?? []).map(function record(type,) {
+        return {
+          BurstablePerformanceSupported: type.burstable ?? false,
+          InstanceType: type.name,
+          MemoryInfo: { SizeInMiB: type.memoryMiB, },
+          ProcessorInfo: { SupportedArchitectures: type.architectures ?? ['x86_64',], },
+          SupportedUsageClasses: type.usageClasses ?? [
+            'on-demand',
+            'spot',
+          ],
+          SupportedVirtualizationTypes: type.virtualization ?? ['hvm',],
+          VCpuInfo: { DefaultVCpus: type.vcpus, },
+        };
+      },),
+    },);
+    return;
+  }
+  if (operation === 'ec2 describe-spot-price-history') {
+    answer({
+      SpotPriceHistory: (said.spot ?? []).map(function record(price,) {
+        return {
+          AvailabilityZone: price.zone,
+          InstanceType: price.type,
+          ProductDescription: 'Linux/UNIX',
+          SpotPrice: price.usd,
+          Timestamp: price.since ?? '2026-12-25T05:00:00+00:00',
+        };
+      },),
+    },);
+    return;
+  }
+  fail({
+    message: `the stand-in does not answer ${operation}`,
+    status: REFUSED_STATUS,
+  },);
+}
+
+/**
+ Answers `pricing get-products` from the region its filters name.
+
+ @param world - the case's world
+ */
+function getProducts(world: AwsWorld,): void {
+  if (world.pricingRefuses !== undefined) {
+    fail({
+      message: world.pricingRefuses,
+      status: REFUSED_STATUS,
+    },);
+    return;
+  }
+  /**
+   Filter naming the region.
+   */
+  const filter = argv.find(function isRegionFilter(word,) {
+    return word.startsWith('Type=TERM_MATCH,Field=regionCode,Value=',);
+  },) ?? '';
+  /**
+   The region priced.
+   */
+  const region = filter.slice(filter.lastIndexOf('=',) + 1,);
+  answer({
+    FormatVersion: 'aws_v1',
+    PriceList: Object.entries(world.regions[region]?.onDemand ?? {},)
+      .map(function product([
+        instanceType,
+        usd,
+      ],) {
+        return JSON.stringify({
+          product: { attributes: { instanceType, }, },
+          serviceCode: 'AmazonEC2',
+          terms: {
+            OnDemand: {
+              'SKU.TERM': {
+                priceDimensions: {
+                  'SKU.TERM.RATE': {
+                    pricePerUnit: { USD: usd, },
+                    unit: 'Hrs',
+                  },
+                },
+              },
+            },
+          },
+        },);
+      },),
+  },);
+}
+
+await pauseStandIn();
+await appendFile(
+  join(
+    stateDirectory,
+    'calls.jsonl',
+  ),
+  `${JSON.stringify({ args: argv, },)}\n`,
+);
+/**
+ The case's world.
+ */
+const world = JSON.parse(await readFile(
+  join(
+    stateDirectory,
+    'world.json',
+  ),
+  'utf8',
+),) as AwsWorld;
+/**
+ Service and operation of this call.
+ */
+const operation = argv.slice(
+  0,
+  2,
+)
+  .join(' ',);
+if ((wordAfter('--output',) !== 'json') || (wordAfter('--region',) === '') || (!argv.includes('--no-cli-pager',))) {
+  fail({
+    message: 'the stand-in wants --region, --output json and --no-cli-pager',
+    status: REFUSED_STATUS,
+  },);
+}
+else if (world.signIn !== undefined) {
+  fail(world.signIn,);
+}
+else if (operation === 'ec2 describe-regions') {
+  answer({
+    Regions: Object.keys(world.regions,)
+      .map(function record(RegionName,) {
+        return {
+          OptInStatus: 'opt-in-not-required',
+          RegionName,
+        };
+      },),
+  },);
+}
+else if (operation === 'pricing get-products')
+  getProducts(world,);
+else {
+  answerRegion({
+    operation,
+    region: wordAfter('--region',),
+    world,
+  },);
+}
