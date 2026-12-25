@@ -79,7 +79,7 @@ function makeFixture(): {
   readonly programs: string;
   readonly log: string;
   readonly before: readonly Entry[];
-  readonly dispose: () => void;
+  readonly [Symbol.dispose]: () => void;
 } {
   const scratch = join(import.meta.dirname, '..', 'target', 'test-scratch');
   mkdirSync(scratch, { recursive: true });
@@ -114,7 +114,7 @@ function makeFixture(): {
     programs,
     log,
     before,
-    dispose: () => {
+    [Symbol.dispose]: function dispose(): void {
       rmSync(root, { recursive: true, force: true });
     },
   };
@@ -175,53 +175,38 @@ function assertOwnCopy(fixture: ReturnType<typeof makeFixture>): void {
 }
 
 void test('smoke writes its fuzzer output into its own work copy and leaves the package tree unchanged', () => {
-  const fixture = makeFixture();
-  try {
-    const result = runRunner(fixture, ['smoke']);
-    assert.equal(result.status, 0, result.stderr);
-    assertOwnCopy(fixture);
-  }
-  finally {
-    fixture.dispose();
-  }
+  using fixture = makeFixture();
+  const result = runRunner(fixture, ['smoke']);
+  assert.equal(result.status, 0, result.stderr);
+  assertOwnCopy(fixture);
 });
 
 void test('run writes its fuzzer output into its own work copy and leaves the package tree unchanged', () => {
-  const fixture = makeFixture();
-  try {
-    const result = runRunner(
-      fixture,
-      ['run'],
-      { usage_target: FIXTURE_TARGET, usage_args_json: '["-max_total_time=1"]' },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    assertOwnCopy(fixture);
-  }
-  finally {
-    fixture.dispose();
-  }
+  using fixture = makeFixture();
+  const result = runRunner(
+    fixture,
+    ['run'],
+    { usage_target: FIXTURE_TARGET, usage_args_json: '["-max_total_time=1"]' },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assertOwnCopy(fixture);
 });
 
 void test('run replays a named input without creating a corpus directory', () => {
-  const fixture = makeFixture();
-  try {
-    mkdirSync(join(fixture.workspace, 'artifacts', FIXTURE_TARGET), { recursive: true });
-    const replay = join(fixture.workspace, 'artifacts', FIXTURE_TARGET, 'crash-sample');
-    writeFileSync(replay, 'replay-bytes');
-    const before = snapshot(fixture.workspace);
-    const result = runRunner(
-      fixture,
-      ['run'],
-      { usage_target: FIXTURE_TARGET, usage_args_json: `["artifacts/${FIXTURE_TARGET}/crash-sample"]` },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(snapshot(fixture.workspace), before);
-    const record = recordsOf(fixture)[0];
-    assert.deepEqual(record?.inputs, [`artifacts/${FIXTURE_TARGET}/crash-sample`]);
-  }
-  finally {
-    fixture.dispose();
-  }
+  using fixture = makeFixture();
+  mkdirSync(join(fixture.workspace, 'artifacts', FIXTURE_TARGET), { recursive: true });
+  const replay = join(fixture.workspace, 'artifacts', FIXTURE_TARGET, 'crash-sample');
+  writeFileSync(replay, 'replay-bytes');
+  const before = snapshot(fixture.workspace);
+  const result = runRunner(
+    fixture,
+    ['run'],
+    { usage_target: FIXTURE_TARGET, usage_args_json: `["artifacts/${FIXTURE_TARGET}/crash-sample"]` },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(snapshot(fixture.workspace), before);
+  const record = recordsOf(fixture)[0];
+  assert.deepEqual(record?.inputs, [`artifacts/${FIXTURE_TARGET}/crash-sample`]);
 });
 
 void test('every fuzz target has its cargo-fuzz artifact directory committed', () => {
