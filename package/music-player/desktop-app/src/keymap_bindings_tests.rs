@@ -57,6 +57,7 @@ fn request_for_row(
         // ```
         Scope::MemoryPage => (KeyRoute::Memory, FocusZone::Button, false, false),
         Scope::PermissionsPage => (KeyRoute::Permissions, FocusZone::Button, false, false),
+        Scope::UndoOffered => (KeyRoute::Player, FocusZone::Surface, false, false),
     };
     return ShortcutRequest {
         platform,
@@ -71,6 +72,7 @@ fn request_for_row(
         in_popup,
         picker_overlay,
         composing: false,
+        undo_offered: binding.scope == Scope::UndoOffered,
     };
 }
 

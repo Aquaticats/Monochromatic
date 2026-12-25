@@ -13,12 +13,14 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function walk(source: string): Entry[];
+//! function walk(source: string, notCloned?: WhatTheCloneLeavesOut): Entry[];
 //! type TheWalk = { entries: Entry[]; leftOut: string[]; directories: number[]; rootMode: Permissions };
 //! function walkAndMakeDirectories(source: string, destination: string): TheWalk;
 //! function setTheModes(source: string, destination: string, entries: Entry[], directories: number[], rootMode: Permissions): void;
 //! ```
 
+/// Import which folders a filling's clone leaves out before it clones them.
+use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::WhatTheCloneLeavesOut;
 /// Import the two words a failed step is said in.
 use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::say_where;
 /// Import what a walk of the source finds at one path,
@@ -47,12 +49,19 @@ use std::sync::Arc;
 /// Why:
 ///   Directories must exist before a worker places a file in them,
 /// and a link to a directory must be copied as a link.
+///  A directory `not_cloned` names is neither listed nor recorded,
+/// so nothing of it reaches the destination;
+/// it is no entry of `left_out`,
+///  which names only what could not be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function walk(source: string): Entry[];
+/// function walk(source: string, notCloned?: WhatTheCloneLeavesOut): Entry[];
 /// ```
-pub(super) fn walk(source: &Path) -> Result<(Vec<Entry>, Vec<PathBuf>), String> {
+pub(super) fn walk(
+    source: &Path,
+    not_cloned: Option<&WhatTheCloneLeavesOut>,
+) -> Result<(Vec<Entry>, Vec<PathBuf>), String> {
     let mut found: Vec<Entry> = Vec::new();
     let mut left_out: Vec<PathBuf> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![PathBuf::new()];
@@ -75,6 +84,14 @@ pub(super) fn walk(source: &Path) -> Result<(Vec<Entry>, Vec<PathBuf>), String> 
             let path: PathBuf = relative.join(item.file_name());
             let file_type = say_where(item.file_type(), item.path().as_path(), "has no type")?;
             if file_type.is_dir() {
+                // What: `if let Some(filter) = not_cloned && ..` runs only when a filter was handed in and it answers yes for
+                //       this directory.
+                // Why:  asked before the directory is queued, so nothing below a left-out one is ever read.
+                if let Some(filter) = not_cloned
+                    && filter.leaves_out(source, path.as_path())
+                {
+                    continue;
+                }
                 pending.push(path.clone());
                 found.push(Entry {
                     relative: path,
@@ -108,12 +125,12 @@ pub(super) fn walk(source: &Path) -> Result<(Vec<Entry>, Vec<PathBuf>), String> 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const walkAndMake = ([source, destination]) => walkAndMakeDirectories(source, destination);
+/// const walkAndMake = ([source, destination, notCloned]) => walkAndMakeDirectories(source, destination, notCloned);
 /// ```
 pub(super) fn walk_and_make_of(
-    (source, destination): (PathBuf, PathBuf)
+    (source, destination, not_cloned): (PathBuf, PathBuf, Option<WhatTheCloneLeavesOut>)
 ) -> Result<TheWalk, String> {
-    return walk_and_make_directories(source.as_path(), destination.as_path());
+    return walk_and_make_directories(source.as_path(), destination.as_path(), not_cloned.as_ref());
 }
 
 /// What:
@@ -183,13 +200,14 @@ pub(super) struct TheWalk {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function walkAndMakeDirectories(source: string, destination: string): TheWalk;
+/// function walkAndMakeDirectories(source: string, destination: string, notCloned?: WhatTheCloneLeavesOut): TheWalk;
 /// ```
 pub(super) fn walk_and_make_directories(
     source: &Path,
     destination: &Path,
+    not_cloned: Option<&WhatTheCloneLeavesOut>,
 ) -> Result<TheWalk, String> {
-    let (entries, left_out): (Vec<Entry>, Vec<PathBuf>) = walk(source)?;
+    let (entries, left_out): (Vec<Entry>, Vec<PathBuf>) = walk(source, not_cloned)?;
     let root: Metadata = say_where(std::fs::metadata(source), source, "cannot be read")?;
     if let Some(parent) = destination.parent() {
         say_where(std::fs::create_dir_all(parent), parent, "cannot be made")?;
