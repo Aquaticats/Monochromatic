@@ -309,10 +309,22 @@ pub fn could_not_open(
     label: &str,
     reason: &str,
 ) -> SharedString {
-    // `format!` builds the text from the two parts.
-    let message = format!("Could not open {label}. {reason}");
-    // The reason can be in another language than anything the window shows yet.
-    fonts_of_picker_windows::make_ready_to_draw(&[&message]);
+    // `format!` builds the text from the two parts; `&` lends it on.
+    return shown_message(&format!("Could not open {label}. {reason}"));
+}
+
+/// What:
+///     A message for a window that is already made,
+///     with the fonts it needs in place.
+/// Why:
+///     A reason can be in another language than anything the window shows yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export async function shownMessage(message: string): Promise<string>
+/// ```
+pub fn shown_message(message: &str) -> SharedString {
+    fonts_of_picker_windows::make_ready_to_draw(&[message]);
     // `.into()` converts it into Slint's text type.
     return message.into();
 }

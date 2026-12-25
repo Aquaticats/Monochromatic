@@ -217,7 +217,7 @@ pub fn run() -> anyhow::Result<()> {
         if let Some(picker_window) = window.upgrade()
             && let Err(error) = picker_window.hide()
         {
-            picker_window.set_message(error.to_string().into());
+            picker_window.set_message(picker_window::shown_message(&error.to_string()));
         }
     });
     let cancel_window = picker.as_weak();
@@ -225,7 +225,7 @@ pub fn run() -> anyhow::Result<()> {
         if let Some(picker_window) = cancel_window.upgrade()
             && let Err(error) = picker_window.hide()
         {
-            picker_window.set_message(error.to_string().into());
+            picker_window.set_message(picker_window::shown_message(&error.to_string()));
         }
     });
     // `run` shows the window and returns when it is closed.
