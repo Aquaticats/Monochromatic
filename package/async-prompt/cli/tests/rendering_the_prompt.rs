@@ -187,14 +187,18 @@ use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder
 /// `prompt_input`,
 /// `visible_text_of_row`,
 /// `visible_width_of_row`,
-/// `strip_sgr` and `bash_pty_output` build folders and run checks.
+/// `strip_sgr`,
+/// `bash_pty_output` and `screen_after` build folders and run checks,
+/// and `ShownScreen` is what `screen_after` returns.
 /// Why:
 /// Every test uses the shared scratch folder and shell encoding helpers.
 use crate::render_fixtures::{
     RenderScratch,
+    ShownScreen,
     bash_pty_output,
     configuration_from,
     prompt_input,
+    screen_after,
     strip_sgr,
     visible_text_of_row,
     visible_width_of_row,
@@ -850,13 +854,16 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     // const typed = 'a'.repeat(18);
     // ```
     let typed: String = String::from("aaaaaaaaaaaaaaaaaa");
-    // `styled_output` is bash's real output with render's marked prompt value.
-    let styled_output: Vec<u8> = bash_pty_output(&home, rendered_row, &typed, 20);
-    // `plain_output` is bash's output with the same visible prompt and no styles.
-    let plain_output: Vec<u8> = bash_pty_output(&home, &visible_prompt, &typed, 20);
+    // `styled_screen` is what a terminal shows after bash's real output with render's marked prompt value.
+    // The screens are compared and not the bytes: bash before 5.3 patch 17 (Ubuntu 26.04 ships patch 9) prints the
+    // styled prompt a second time from the first column while the text arrives, and the screen is the same.
+    let styled_screen: ShownScreen =
+        screen_after(&bash_pty_output(&home, rendered_row, &typed, 20), 20);
+    // `plain_screen` is the same with the same visible prompt and no styles.
+    let plain_screen: ShownScreen =
+        screen_after(&bash_pty_output(&home, &visible_prompt, &typed, 20), 20);
     assert_eq!(
-        strip_sgr(&styled_output),
-        strip_sgr(&plain_output),
+        styled_screen, plain_screen,
         "bash counted the marked style bytes differently from the visible text"
     );
     // What:
@@ -872,10 +879,10 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
         .chars()
         .filter(|character| return *character != '\u{1}' && *character != '\u{2}')
         .collect();
-    let wrong_output: Vec<u8> = bash_pty_output(&home, &unmarked, &typed, 20);
+    let wrong_screen: ShownScreen =
+        screen_after(&bash_pty_output(&home, &unmarked, &typed, 20), 20);
     assert_ne!(
-        strip_sgr(&plain_output),
-        strip_sgr(&wrong_output),
+        plain_screen, wrong_screen,
         "the probe must notice a prompt whose style bytes are not marked"
     );
 }

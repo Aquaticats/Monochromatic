@@ -226,6 +226,83 @@ use rustix::termios::{
 /// ```
 use unicode_width::UnicodeWidthStr;
 
+/// Import the listener that ignores every terminal event.
+/// What:
+/// `alacritty_terminal` is the Alacritty terminal emulator as a library,
+/// the part of it that turns a program's bytes into a screen of rows.
+/// `VoidListener` takes the events a terminal reports,
+/// such as a bell or a new window title,
+/// and does nothing with them.
+/// Why:
+/// `screen_after` only reads the finished screen,
+/// and bash asks the terminal nothing it has to answer.
+/// The screen tests' listener answers such questions,
+/// which a running shell needs and finished bytes do not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ignoreEvents = (): void => {};
+/// ```
+use alacritty_terminal::event::VoidListener;
+
+/// Import the terminal grid index types.
+/// What:
+/// `Line` is a row number,
+/// `Column` a column number and `Point` pairs them.
+/// Why:
+/// `screen_after` reads each row of the screen by those coordinates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Point = { line: number; column: number };
+/// ```
+use alacritty_terminal::index::{
+    Column,
+    Line,
+    Point,
+};
+
+/// Import the terminal settings and terminal type.
+/// What:
+/// `Config` holds scrollback and mode settings,
+/// and `Term` is the screen grid that bytes are drawn onto.
+/// Why:
+/// `screen_after` draws bash's output onto one `Term` and reads it back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Terminal } from '@xterm/headless';
+/// ```
+use alacritty_terminal::term::{
+    Config,
+    Term,
+};
+
+/// Import the terminal size value.
+/// What:
+/// `TermSize` is a small record of columns and screen rows,
+/// kept in the library's public test module.
+/// Why:
+/// `Term::new` asks for the size of the screen it draws.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TermSize = { columns: number; screenLines: number };
+/// ```
+use alacritty_terminal::term::test::TermSize;
+
+/// Import the byte parser that drives the terminal.
+/// What:
+/// `Processor` reads text and control sequences from bytes and calls the matching method of `Term` for each.
+/// Why:
+/// The bytes bash printed have to reach the screen grid as a terminal would take them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built into @xterm/headless: terminal.write(bytes) parses them.
+/// ```
+use alacritty_terminal::vte::ansi::Processor;
+
 /// Import the configuration loader.
 /// What:
 /// `load_configuration_from_folder` reads and prepares the `.jsonc` files in one folder.
@@ -800,6 +877,107 @@ pub fn strip_sgr(bytes: &[u8]) -> Vec<u8> {
 }
 
 /// What:
+/// The rows of a pseudo-terminal that bash is started on and that `screen_after` draws.
+/// `u16` is the whole number type a terminal's window size uses
+/// (siblings:
+/// `usize`,
+/// `u32`).
+/// Why:
+/// Both have to agree,
+/// so the drawn screen is the one bash laid its lines out for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TERMINAL_ROWS = 24;
+/// ```
+const TERMINAL_ROWS: u16 = 24;
+
+/// What:
+/// What a terminal shows:
+/// the text of each screen row from top to bottom,
+/// and the cursor's row and column.
+/// `Vec<String>` is an owned list of owned texts.
+/// `i32` is the signed row number the terminal library uses,
+/// and `usize` the column.
+/// Why:
+/// Two runs of bash are the same to a person when their screens and cursors are,
+/// whatever bytes drew them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ShownScreen = { rows: string[]; cursorRow: number; cursorColumn: number };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub struct ShownScreen {
+    /// The text of every screen row from top to bottom.
+    pub rows: Vec<String>,
+    /// The cursor's zero-based screen row.
+    pub cursor_row: i32,
+    /// The cursor's zero-based column.
+    pub cursor_column: usize,
+}
+
+/// What:
+/// Draws `output` onto a new terminal `columns` wide and returns what it shows.
+/// `&[u8]` lends the bytes a program printed
+/// (sibling:
+/// `Vec<u8>`,
+/// owned).
+/// Why:
+/// Bash redraws a line in more than one way:
+/// bash before 5.3 patch 17 prints a prompt holding color bytes and a character of several bytes a second time
+/// while the typed text arrives,
+/// which leaves the screen as it was.
+/// A test about where bash counts the cursor has to read the screen,
+/// not the bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function screenAfter(output: Uint8Array, columns: number): ShownScreen {
+///   const terminal = new Terminal({ cols: columns, rows: TERMINAL_ROWS });
+///   terminal.write(output);
+///   return { rows: rowTexts(terminal), cursorRow: terminal.buffer.cursorY, cursorColumn: terminal.buffer.cursorX };
+/// }
+/// ```
+pub fn screen_after(
+    output: &[u8],
+    columns: u16,
+) -> ShownScreen {
+    // `TermSize::new` takes columns and rows as `usize`; `usize::from` widens each `u16` without loss.
+    let size: TermSize = TermSize::new(usize::from(columns), usize::from(TERMINAL_ROWS));
+    // What:     `Term::new(Config::default(), &size, VoidListener)` makes an empty screen with default settings;
+    //           `&size` lends the size, and `VoidListener` ignores terminal events.
+    // Why:      The bytes need a screen to be drawn on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const terminal = new Terminal({ cols: columns, rows: TERMINAL_ROWS });
+    // ```
+    let mut terminal: Term<VoidListener> = Term::new(Config::default(), &size, VoidListener);
+    // `Processor::new()` starts a parser with no half-read control sequence.
+    let mut parser: Processor = Processor::new();
+    // `&mut terminal` lends the screen for the parser to draw on.
+    parser.advance(&mut terminal, output);
+    // `Vec::new()` starts the owned list of row texts.
+    let mut rows: Vec<String> = Vec::new();
+    for row in 0..i32::from(TERMINAL_ROWS) {
+        // `Point::new` names the row's first and last cells.
+        let start: Point = Point::new(Line(row), Column(0));
+        let end: Point = Point::new(Line(row), Column(usize::from(columns) - 1));
+        // `bounds_to_string` returns the text between the two cells.
+        rows.push(terminal.bounds_to_string(start, end));
+    }
+    // `renderable_content().cursor.point` is where the terminal shows its cursor.
+    let cursor: Point = terminal.renderable_content().cursor.point;
+    // `ShownScreen { ... }` builds the record, and `return` hands it to the caller.
+    return ShownScreen {
+        rows,
+        cursor_row: cursor.line.0,
+        cursor_column: cursor.column.0,
+    };
+}
+
+/// What:
 /// Runs `bash --norc --noprofile -i` on a pseudo-terminal with `PS1='${__async_prompt_text}'`
 /// and that variable set to `prompt_value`,
 /// types `typed`,
@@ -841,16 +1019,16 @@ pub fn bash_pty_output(
     let slave: OwnedFd = ioctl_tiocgptpeer(&master, OpenptFlags::RDWR | OpenptFlags::NOCTTY)
         .expect("open pseudo-terminal slave");
     // What:
-    // `Winsize { ... }` fixes the terminal at 24 rows and `columns` columns, with no pixel size.
+    // `Winsize { ... }` fixes the terminal at `TERMINAL_ROWS` rows and `columns` columns, with no pixel size.
     // Why:
     // The test picks a narrow width where a miscounted prompt wraps at the wrong column.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const winsize = { rows: 24, cols: columns, pixelWidth: 0, pixelHeight: 0 };
+    // const winsize = { rows: TERMINAL_ROWS, cols: columns, pixelWidth: 0, pixelHeight: 0 };
     // ```
     let winsize: Winsize = Winsize {
-        ws_row: 24,
+        ws_row: TERMINAL_ROWS,
         ws_col: columns,
         ws_xpixel: 0,
         ws_ypixel: 0,
