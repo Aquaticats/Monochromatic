@@ -390,7 +390,6 @@ export async function bakeAwsDevToolsImage({
     digest: recipe.digest,
     imageName: progress.imageName,
     instanceId: record.instanceId,
-    madeAtMs: nowMs,
     onCreated: function rememberId(id,) {
       progress.imageId = id;
     },

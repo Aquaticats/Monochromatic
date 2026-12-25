@@ -505,7 +505,6 @@ export async function createAwsStoredImage({
   digest,
   imageName,
   instanceId,
-  madeAtMs,
   onCreated,
   region,
   rl,
@@ -515,7 +514,6 @@ export async function createAwsStoredImage({
   readonly digest: string;
   readonly imageName: string;
   readonly instanceId: string;
-  readonly madeAtMs: number;
   readonly onCreated?: (imageId: string,) => void;
   readonly region: string;
   readonly rl: { readonly info: (message: string,) => void; readonly debug?: (message: string,) => void; };
@@ -566,8 +564,16 @@ export async function createAwsStoredImage({
    When waiting for the image gives up.
    */
   const deadline = Date.now() + AWS_IMAGE_AVAILABLE_TIMEOUT_MS;
+  /**
+   Whether the bake has been interrupted.
+
+   * @returns whether it has
+   */
+  function isAborted(): boolean {
+    return signal?.aborted === true;
+  }
   for (;;) {
-    if (signal?.aborted === true) {
+    if (isAborted()) {
       throw new Error(`the AWS dev-tools image bake was interrupted while waiting for ${imageId}`,);
     }
     // oxlint-disable-next-line no-await-in-loop -- one look at the image at a time
@@ -576,7 +582,7 @@ export async function createAwsStoredImage({
       region,
       ...((signal === undefined) ? {} : { signal, }),
     },);
-    if (signal?.aborted === true) {
+    if (isAborted()) {
       throw new Error(`the AWS dev-tools image bake was interrupted while waiting for ${imageId}`,);
     }
     if ((found !== undefined) && Number.isFinite(found.madeAtMs,)) {

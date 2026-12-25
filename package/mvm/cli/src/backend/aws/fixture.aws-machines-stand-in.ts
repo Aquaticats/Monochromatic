@@ -1179,11 +1179,15 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
     /**
      Image tags of the create call.
      */
-    const imageTags = isUnknownArray(tagSpecifications,)
-      ? tagsFrom(tagSpecifications.find(function imageEntry(entry,) {
-        return isRecord(entry,) && (entry.ResourceType === 'image');
-      },)?.Tags,)
-      : [];
+    let imageTags: readonly { readonly Key: string; readonly Value: string; }[] = [];
+    if (isUnknownArray(tagSpecifications,)) {
+      for (const entry of tagSpecifications) {
+        if (isRecord(entry,) && (entry.ResourceType === 'image')) {
+          imageTags = tagsFrom(entry.Tags,);
+          break;
+        }
+      }
+    }
     /**
      Number of this image.
      */
