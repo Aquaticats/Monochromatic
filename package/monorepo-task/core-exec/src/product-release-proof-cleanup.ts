@@ -54,7 +54,13 @@ async function madeBranchAt(path: string,): Promise<string> {
     return text.trim();
   }
   catch (error) {
-    if (!((Error.isError(error,)) && ('code' in error) && (error.code === 'ENOENT')))
+    /**
+     Whether the file is not there, which is a step that wrote no branch.
+     */
+    const unwritten = Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT');
+    if (!unwritten)
       throw error;
     return '';
   }
