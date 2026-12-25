@@ -390,7 +390,7 @@ export function diskOfRecord({
     name,
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status : '',
-    type: ((typeof type) === 'string') ? type : '',
+    type: ((typeof type) === 'string') ? basenameOf(type,) : '',
     usedBy: Array.isArray(users,)
       ? users.flatMap(function machineNameOf(user: unknown,) {
         return ((typeof user) === 'string') ? [basenameOf(user,),] : [];

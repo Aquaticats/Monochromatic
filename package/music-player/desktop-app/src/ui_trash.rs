@@ -277,6 +277,9 @@ struct State {
     /// the file,
     /// and whether it is a move.
     under_way: VecDeque<(PathBuf, bool)>,
+    /// The channel to the engine,
+    /// which refreshes an opened-songs list after a move or an Undo.
+    commands: Option<music_player::engine::CommandSender>,
 }
 
 // What:     `thread_local!` declares a value of which each thread has its own.
@@ -295,6 +298,7 @@ thread_local! {
         line: None,
         // An empty queue.
         under_way: VecDeque::new(),
+        commands: None,
     })));
 }
 
@@ -335,6 +339,37 @@ fn next_answer() -> Option<Answer> {
     }
     // `Some(..)`: here is one.
     return Some(answer);
+}
+
+/// Give the trash the engine's command sender,
+/// so an opened-songs list refreshes after a move or Undo.
+/// Why:
+/// a list of opened songs has no watcher to tell the engine that a file left or came back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wire(sender: CommandSender): void { state.commands = sender; }
+/// ```
+pub(crate) fn wire(sender: music_player::engine::CommandSender) {
+    state_cell().borrow_mut().commands = Some(sender);
+}
+
+/// Ask the engine to rescan when an opened-songs list is showing.
+/// Why:
+/// a move leaves the list and an Undo brings the song back at its remembered place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function askTheEngineToRefreshOpenedSongs(): void { if (state.openedSongs) commands?.send({ kind: "rescan" }); }
+/// ```
+fn ask_the_engine_to_refresh_opened_songs() {
+    if !crate::ui_screen::read_screen().opened_songs {
+        return;
+    }
+    let sender: Option<music_player::engine::CommandSender> = state_cell().borrow().commands.clone();
+    if let Some(commands) = sender {
+        commands.send(music_player::command::Command::Rescan);
+    }
 }
 
 /// What:
@@ -674,13 +709,17 @@ pub(crate) fn deliver(window: &AppWindow) {
             } => match outcome {
                 Ok(way_back) => {
                     crate::ui_menu::show_moved_to_trash(window, &name, &path, way_back);
+                    ask_the_engine_to_refresh_opened_songs();
                 }
                 Err(error) => crate::ui_overlays::show_file_error(window, &error),
             },
             Answer::BrokeOff => say_broke_off(window),
             Answer::PutBack(outcome) => match outcome {
                 // The list brings the row back by itself.
-                Ok(()) => tracing::info!("a file was put back from the trash"),
+                Ok(()) => {
+                    tracing::info!("a file was put back from the trash");
+                    ask_the_engine_to_refresh_opened_songs();
+                }
                 Err(error) => crate::ui_overlays::show_file_error(window, &error),
             },
         }

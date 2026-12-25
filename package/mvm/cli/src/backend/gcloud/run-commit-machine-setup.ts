@@ -146,7 +146,7 @@ export async function resolveGcloudRunCommitSetup({
   const nowMs = Date.now();
   /**
    The stored-image listing, started beside the machine-type choice so it
-   costs no time; awaited only when no kept template disk stands.
+   costs no time.
    */
   const storedListingPromise = (async function readStoredListing(): Promise<GcloudStoredImageListing> {
     try {
@@ -158,8 +158,7 @@ export async function resolveGcloudRunCommitSetup({
     }
     catch (error: unknown) {
       /**
-       Masked reason the listing rejected, which still leaves a reader when a
-       kept template disk stands and this promise is never awaited.
+       Masked reason the listing rejected.
        */
       const reason = caughtValueText(error,);
       rl.debug(`the Google Cloud stored dev-tools image listing failed: ${reason}`,);
@@ -221,33 +220,24 @@ export async function resolveGcloudRunCommitSetup({
     },)
     : NO_RUN_COMMIT_TEMPLATE_DISK;
   /**
-   The stored-image listing read beside the machine choice, so it costs no
-   time; absent only when a kept template disk already stands.
-   */
-  const storedListing = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
-    ? await storedListingPromise
-    : undefined;
-  /**
    Which image a fresh candidate disk boots and whether a bake starts beside
-   this create.
+   this create. It is chosen beside a kept template disk too: a kept disk serves
+   its own zone alone, and a machine in another zone starts from a fresh disk.
    */
-  const imageChoice: GcloudBootImageChoice = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
-    ? gcloudBootImageOf({
-      architecture: plan.options[0]
-        ?.attempt
-        .architecture
-        ?? 'X86_64',
-      bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
-      ...((storedListing === undefined) ? {} : { listing: storedListing, }),
-      nowMs,
-      project,
-    },)
-    : {
-      notes: [],
-      startBake: false,
-    };
-  for (const note of imageChoice.notes) {
-    rl.info(note,);
+  const imageChoice: GcloudBootImageChoice = gcloudBootImageOf({
+    architecture: plan.options[0]
+      ?.attempt
+      .architecture
+      ?? 'X86_64',
+    bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
+    listing: await storedListingPromise,
+    nowMs,
+    project,
+  },);
+  if (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) {
+    for (const note of imageChoice.notes) {
+      rl.info(note,);
+    }
   }
   /**
    Stored image the candidate disk boots, when one was chosen.
@@ -268,7 +258,11 @@ export async function resolveGcloudRunCommitSetup({
     rl.info(`the worktree template ${request.templateName} was listed but its disk is gone; making a new template disk`);
   }
   if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
-    rl.info(`trying the kept template disk ${keptDisk.name} in ${keptDisk.zone} first`,);
+    rl.info(`trying the kept template disk ${keptDisk.name} in ${keptDisk.zone} first${
+      (storedImage === undefined)
+        ? ''
+        : `; a machine in another zone starts from the stored dev-tools image ${storedImage.name}`
+    }`,);
   }
   /**
    Priced options with the kept disk's zone first when one exists, so its spot
@@ -310,7 +304,7 @@ export async function resolveGcloudRunCommitSetup({
     publicKey,
     route,
     ...((storedImage === undefined) ? {} : { storedImage, }),
-    startImageBake: imageChoice.startBake,
+    startImageBake: (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) && imageChoice.startBake,
     templateDiskName,
     zones,
   };

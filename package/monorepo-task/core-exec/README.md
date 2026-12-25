@@ -1912,7 +1912,8 @@ no reviewer from another vendor has read it.
   No annotation is read and no job is treated as replaced.
 - the whole workflow takes one running run and one waiting run per event and ref,
   under `cancel-in-progress: false`:
-  the group is `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
+  the group names the workflow,
+  the event and the ref,
   and no job carries a concurrency group.
   A newer push replaces only the waiting run before any of its jobs start,
   and the running run finishes every job it selected.
@@ -1920,6 +1921,14 @@ no reviewer from another vendor has read it.
   no carry and no check run,
   so its commit shows no status from this workflow;
   the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
+- A run started by hand has a group of its own since 2026-12-25,
+  so several on one branch work at the same time:
+  each was asked for its own checks,
+  and no newer one covers them.
+  Before,
+  the second waited for the first,
+  43 minutes behind a fuzz run on that day,
+  and a third cancelled the second.
 - every step is one command,
   because a new workflow file gets the repository shell rules' default budget:
   two code lines and no pipe,
@@ -2560,6 +2569,16 @@ A failed build fails the check without linting stale output,
 and the package is recorded red.
 The lint itself needs no task entry,
 because only the wrapper body the root `lint:oxlint` template runs is invoked.
+The linter may work on one package for 300 s,
+where the slowest of 225 took 56 s;
+then it is ended with everything it started,
+the package is red as stopped,
+and the next one is linted
+(`limit-of-a-started-program.ts`,
+which holds the tasks of the package,
+Rust,
+container and browser tests to their limits as well).
+
 Each run's exit status and its last `Found <warnings> warnings and <errors> errors.` summary line decide the verdict:
 a run not exiting zero or with no summary fails the check,
 and its full output is printed.
@@ -2860,6 +2879,13 @@ The package is then built by its own `build` target when it declares one,
 as its `buildAndTest` target does,
 because a test that runs the built program imports nothing a scan of imports can see;
 its `build.js` runs first when its `build` target does not run it.
+Where the package's `test.unit` target runs that build itself,
+as most do since 2026-12-25,
+the check leaves the build to it and runs the type check after the tests,
+which may read what was built.
+Building such a package twice took 2.9 s of each,
+19% of the time the check spent on 82 packages (run 51833298502).
+A build that fails is then named by the test task's lines.
 A package that is only type checked here is built only as far as its own imports need.
 `ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
 each with its reason.
@@ -3589,6 +3615,86 @@ and records nothing:
 gh workflow run push-checks.yml --ref <branch> --field checks=container-tests \
   --field packages='package/search-shadow/cli //package/ide/app:test.cli'
 ```
+
+### The fuzz check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-25,
+no review by another vendor has read it.
+
+`fuzz` runs the fuzz and smoke tasks of the `.fuzz` packages,
+and the controls that plant a fault to show that a campaign would find it.
+Until 2026-12-25 no job ran them,
+but for two short runs beside the push checks.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+
+#### Which tasks it runs
+
+The plan reads every `BUILD` file of a `.fuzz` package
+and takes the tasks named `fuzz`,
+`smoke` or `test.planted`,
+and what those names begin.
+So a new package is fuzzed from the next night on.
+`ci-push-checks-fuzz.data.ts` holds what the `BUILD` files cannot say:
+the tasks a hosted runner cannot run,
+each with its reason,
+and the tools and crates a package's tasks need first.
+
+#### What a night selects
+
+As for the container tests:
+each task that reads something changed since its last pass,
+and each that was red.
+A night with no change runs nothing.
+
+#### Its machines
+
+`ci-push-checks-fuzz-task-times.data.ts` holds the time each task took,
+and the plan fills machines from it so that each works for about 45 minutes;
+at most four work at once,
+because the account's other runs wait for the same ones.
+The tasks of one package stay together,
+since they share what it builds.
+The first whole run took one machine more than an hour and a half
+for the two tasks of the Git wrapper alone.
+
+#### Starting it by hand
+
+Everything,
+one package,
+or one task:
+
+```sh
+# run from anywhere
+gh workflow run push-checks.yml --ref <branch> --field checks=fuzz
+gh workflow run push-checks.yml --ref <branch> --field checks=fuzz --field packages='package/upstream-fork/conf.fuzz'
+gh workflow run push-checks.yml --ref <branch> --field checks=fuzz --field packages='//package/upstream-fork/conf.fuzz:fuzz'
+```
+
+#### When a task is red
+
+The job's log and its summary name the task,
+and for a property of a TypeScript package the seed,
+the path and the smallest input that fails.
+Handing `{ seed, path, endOnFailure: true }` to that property in its test runs the same input again.
+A campaign of `cargo fuzz` prints the file it wrote under `artifacts/`;
+`cargo fuzz run <target> <file>` runs it again.
+A red task is run again the next night whether anything changed or not.
+
+What the first whole run showed (51808412880):
+no property and no campaign failed.
+Three tasks were red for themselves,
+which nobody had seen because no job ran them:
+the scanner's smoke run deleted files of its corpus that Pants lists,
+the Git wrapper's instrumented build was ended for memory,
+and a planted control of the repository's linter looked for a line that had moved.
+A fourth had no end:
+the campaign over `deepmerge-ts` runs until someone stops it,
+so the night runs `smoke` of that package,
+which ends after ten rounds,
+and leaves `fuzz` to a person.
 
 ### The closure rule check
 
