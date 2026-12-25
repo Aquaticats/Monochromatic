@@ -306,6 +306,49 @@ fn a_tool_with_no_installed_version_that_would_compile_is_a_failed_install() {
     assert_eq!(report.not_installed.len(), 1, "{report:?}");
 }
 
+/// Puts the old uv tool environment and its entrypoint on disk,
+/// as a real uv 0.14.0 install leaves them,
+/// and adds a stand-in `uv tool install` effect that removes whatever tool folder the request names
+/// before the install fails,
+/// as real uv removes the old environment before building a new version.
+fn an_old_uv_tool_that_a_failed_install_would_remove(
+    rig: &Rig,
+) -> (PathBuf, PathBuf) {
+    let real_tools: PathBuf = rig
+        .scope
+        .home
+        .join(".local")
+        .join("share")
+        .join("uv")
+        .join("tools");
+    let real_bin: PathBuf = rig.scope.home.join(".local").join("bin");
+    let old_environment: PathBuf = real_tools.join("slopo");
+    let old_program: PathBuf = old_environment.join("bin").join("slopo");
+    write_executable(&old_program);
+    let old_entrypoint: PathBuf = real_bin.join("slopo");
+    fs::create_dir_all(&real_bin).expect("make uv's bin folder");
+    std::os::unix::fs::symlink(&old_program, &old_entrypoint).expect("link the old program");
+    let tools_for_effect: PathBuf = real_tools.clone();
+    let bin_for_effect: PathBuf = real_bin.clone();
+    rig.runner.on(
+        "uv tool install",
+        Box::new(move |request| {
+            let env = request.env.as_ref().expect("an explicit environment");
+            let tool_root: PathBuf = env
+                .get("UV_TOOL_DIR")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| return tools_for_effect.clone());
+            let bin_dir: PathBuf = env
+                .get("UV_TOOL_BIN_DIR")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| return bin_for_effect.clone());
+            let _ = fs::remove_dir_all(tool_root.join("slopo"));
+            let _ = fs::remove_file(bin_dir.join("slopo"));
+        }),
+    );
+    return (old_environment, old_program);
+}
+
 /// The uv rows of the sample lock,
 /// with uv installed and slopo listed at `OLD`.
 fn slopo_installed_at_an_older_version() -> Rig {
@@ -348,6 +391,45 @@ fn a_python_tool_whose_build_reaches_a_compiler_stays_at_its_installed_version_a
         text.contains("chromapm install: 0 installed, 1 unchanged, 0 failed, 1 stayed behind\n"),
         "the summary counts the tool that stayed behind: {text}"
     );
+}
+
+#[test]
+fn a_uv_build_that_removes_the_old_environment_and_fails_leaves_the_old_program_running() {
+    let rig: Rig = slopo_installed_at_an_older_version();
+    let (old_environment, old_program): (PathBuf, PathBuf) =
+        an_old_uv_tool_that_a_failed_install_would_remove(&rig);
+    rig.runner
+        .answer_streams("uv tool install", "", UV_REFUSED_A_COMPILER, 1);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert!(old_environment.is_dir(), "the old uv environment stays");
+    assert!(old_program.is_file(), "the old uv program stays");
+    assert!(
+        std::process::Command::new(&old_program)
+            .status()
+            .expect("run the old program")
+            .success(),
+        "the old program still runs"
+    );
+    let text: String = format_sync_report(&report);
+    assert!(text.contains("pipx:slopo stayed behind at 1.0.0"), "{text}");
+}
+
+#[test]
+fn a_uv_install_that_removes_the_old_environment_and_fails_its_read_back_restores_it() {
+    let rig: Rig = slopo_installed_at_an_older_version();
+    let (old_environment, old_program): (PathBuf, PathBuf) =
+        an_old_uv_tool_that_a_failed_install_would_remove(&rig);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert!(old_environment.is_dir(), "the old uv environment is restored");
+    assert!(old_program.is_file(), "the old uv program is restored");
+    assert!(
+        std::process::Command::new(&old_program)
+            .status()
+            .expect("run the old program")
+            .success(),
+        "the old program still runs"
+    );
+    assert_eq!(report.failed.len(), 1, "{report:?}");
 }
 
 #[test]
