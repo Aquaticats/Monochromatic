@@ -164,6 +164,23 @@ pub fn app_id() -> &'static str {
 }
 
 /// What:
+///     `pub fn icon_name() -> &'static str` names the icon the desktop draws for the player.
+///     Inside a Flatpak it is the Flatpak's ID;
+///     outside it is the crate's name,
+///     which `env!` writes into the program while it is built.
+/// Why:
+///     Notifications and the sound stream name the same icon,
+///     the one the desktop file's `Icon=` line names in either packaging.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const iconName = (): string => flatpakId() ?? "music-player";
+/// ```
+pub fn icon_name() -> &'static str {
+    return flatpak_id().unwrap_or(env!("CARGO_PKG_NAME"));
+}
+
+/// What:
 ///      `pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";`.
 ///           Another `const` string slice (see `APP_ID` for the `&str` vs `String` note).
 /// Why:

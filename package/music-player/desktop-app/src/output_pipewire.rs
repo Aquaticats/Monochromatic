@@ -125,23 +125,18 @@ use std::thread::Thread;
 use pipewire as pw;
 
 /// What:
-///      `use pw::{properties::properties, spa};`.
-///  Brings the `properties!` MACRO
-///           (builds a key/value dictionary) and the `spa` submodule (the lower-level "Simple Plugin API" types:
-///  audio formats,
-///  pods) into scope.
+///      `use pw::spa;` brings in the `spa` submodule
+///           (the lower-level "Simple Plugin API" types:
+///      audio formats,
+///      pods).
 /// Why:
-///       Stream creation needs properties;
-///  format negotiation needs spa.
+///       Format negotiation needs spa.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { properties, spa } from "pipewire";
+/// import { spa } from "pipewire";
 /// ```
-use pw::{
-    properties::properties,
-    spa,
-};
+use pw::spa;
 
 /// What:
 ///      `use pw::context::ContextRc;`.
@@ -739,7 +734,17 @@ impl Output {
         // ```ts
         // const core = context.connect();
         // ```
-        let core = context.connect_rc(None).at_step("core connect")?;
+        let core = context
+            // What:     `Some(...)` hands over the connection's own properties (`None` would leave PipeWire's
+            //           defaults, where the application's name is the program file's).
+            // Why:      A mixer labels the player by the connection's application name.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const core = context.connect(applicationProperties());
+            // ```
+            .connect_rc(Some(named_properties::of_the_application()))
+            .at_step("core connect")?;
 
         // What:     `thread_loop.start();`. Spawns the loop's OS thread and begins
         //           processing. After this, callbacks can fire on that thread.
@@ -895,11 +900,9 @@ impl Output {
         let stream = StreamRc::new(
             self.core.clone(),
             "music-player",
-            properties! {
-                *pw::keys::MEDIA_TYPE => "Audio",
-                *pw::keys::MEDIA_CATEGORY => "Playback",
-                *pw::keys::MEDIA_ROLE => "Music",
-            },
+            // What:     the stream's properties are built in a file of their own.
+            // Why:      What a mixer reads stays in one place with the reason for each name.
+            named_properties::of_the_stream(),
         )
         .at_step("stream new")?;
 
@@ -1620,6 +1623,18 @@ fn process_stream_buffer(
 #[path = "output_pipewire_lost.rs"]
 mod lost_reports;
 
+/// What:
+///      `mod named_properties;` loads the next file as a part of this module.
+/// Why:
+///       The names the player gives the sound server are data with reasons of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as namedProperties from "./output_pipewire_named.ts";
+/// ```
+#[path = "output_pipewire_named.rs"]
+mod named_properties;
+
 /// Unit tests of the realtime scratch sizing,
 /// in the sidecar file `output_pipewire_tests.rs`.
 /// Role of the module:
@@ -1627,3 +1642,13 @@ mod lost_reports;
 #[cfg(test)]
 #[path = "output_pipewire_tests.rs"]
 mod tests;
+
+/// A private PipeWire for the tests that need one.
+#[cfg(test)]
+#[path = "output_pipewire_private_server.rs"]
+mod private_server;
+
+/// The tests against that private server.
+#[cfg(test)]
+#[path = "output_pipewire_private_server_tests.rs"]
+mod private_server_tests;
