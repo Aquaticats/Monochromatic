@@ -574,6 +574,9 @@ means no note.
 - A command inside the body of a shell function,
   and a command the parser rejects.
 - `mvm` started through `node` or through `pants run`.
+- A `cd` inside a subshell is read as if it held for the rest of the line.
+- The `MVM_BACKEND` of the shell's own environment:
+  only a backend the command line names counts.
 - What a job asks for:
   the rule also sends away work that would push a resource over its second line,
   and a command does not say what it will take.

@@ -70,7 +70,7 @@ type NoteSources = {
    */
   readonly files: HeavyWorkFiles;
   /**
-   Sources of the load probe; its folders are set for each call.
+   Sources of the load readings.
    */
   readonly load: LocalResourceSources;
   /**
@@ -179,10 +179,10 @@ async function writeNote({
    What is how busy, at the folder the first heavy work starts in.
    */
   const busy = await busyParts({
-    ...sources.load,
-    dataDir: sources.files
+    sources: sources.load,
+    folder: first.folderKnown ? first.cwd : cwd,
+    home: sources.files
       .home,
-    worktreeDir: first.folderKnown ? first.cwd : cwd,
   },);
   if (busy.length === 0)
     return NO_NOTE;

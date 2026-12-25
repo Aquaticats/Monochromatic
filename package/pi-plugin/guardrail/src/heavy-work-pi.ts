@@ -13,6 +13,7 @@ import type {
   ToolResultEvent,
 } from '@earendil-works/pi-coding-agent';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
+import { resolve, } from 'node:path';
 
 import {
   noteBeforeHeavyWork,
@@ -68,7 +69,13 @@ function commandStartedBy({
     return NO_COMMAND;
   return {
     command: input.command,
-    cwd: ((typeof input.cwd) === 'string') ? input.cwd : cwd,
+    // The folder a `process` call names may be relative to the session's.
+    cwd: ((typeof input.cwd) === 'string')
+      ? resolve(
+        cwd,
+        input.cwd,
+      )
+      : cwd,
   };
 }
 

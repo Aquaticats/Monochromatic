@@ -755,7 +755,8 @@ await describe({
               input: {
                 action: 'start',
                 command: 'cargo build',
-                cwd: '/repo/package/x',
+                // Relative to the session's folder, as a model may write it.
+                cwd: 'package/x',
               },
               id: 'a',
             },);

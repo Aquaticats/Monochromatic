@@ -36,8 +36,13 @@ const TURNS = 7;
 /**
  Most processor time the note may take for an ordinary command, as a multiple of parsing that command once,
  which every guard of a shell call does anyway.
+
+ One and a half times the highest measured middle ratio, rounded up to a half.
+ Measured 2026-12-25: middle ratios 1.60 to 2.45 over seven runs of seven turns each
+ on a rented machine of 8 processors (Node 26.15.1),
+ and about 13 with twelve further readings of the command's words put in.
  */
-const MOST_TIMES_A_PARSE = 6;
+const MOST_TIMES_A_PARSE = 4;
 
 /**
  Processor time one piece of work takes.
