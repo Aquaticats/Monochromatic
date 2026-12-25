@@ -108,7 +108,7 @@ with dry runs at commits no run had tested:
   The `proof` job refused a red suite after 25 minutes.
   The test jobs ran 19 minutes (the Rust tests of 18 crates) and 21 (Android),
   beside each other,
-  and were done 26 minutes after detection.
+  and were done 27 minutes after detection.
   A full release's longest build takes longer
   (61 minutes for Windows x64 in dry run 51723983874),
   so starting the tests would not delay it unless GitHub's runners are all taken.
