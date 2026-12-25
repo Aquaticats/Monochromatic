@@ -62,9 +62,6 @@ With a writer:
   and a check that a crate has one.
 - `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
   seven of the packages that are red on GitHub.
-- `fix/multi-a-fresh-cost-log-lock-is-never-taken-for-the-old-one`:
-  a fault those tests found,
-  in two sister plugins.
 - `fix/multi-no-task-lists-a-folder-while-it-is-built`:
   five tasks list a package's built files while a step of theirs rebuilds them.
   That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
