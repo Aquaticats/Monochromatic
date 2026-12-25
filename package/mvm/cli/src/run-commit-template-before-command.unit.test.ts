@@ -92,7 +92,7 @@ async function gitFixture(sandbox: {
   );
   const remote = 'https://example.invalid/owner/repo.git';
   git(['init', '--bare', '--quiet', bare,],);
-  git(['init', '--quiet', work,],);
+  git(['init', '--quiet', '--initial-branch', 'main', work,],);
   git(['-C', work, 'config', 'user.email', 'test@example.invalid',],);
   git(['-C', work, 'config', 'user.name', 'Test',],);
   git(['-C', work, 'remote', 'add', 'origin', remote,],);
