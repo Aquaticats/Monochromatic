@@ -26,6 +26,7 @@ import {
  Kind of machine each place of the chain makes.
  */
 const KIND_OF_PLACE: Readonly<Record<ProviderName, MachineKind>> = {
+  aws: 'virtual-machine',
   beam: 'virtual-machine',
   'beam-container': 'container',
   gcloud: 'virtual-machine',

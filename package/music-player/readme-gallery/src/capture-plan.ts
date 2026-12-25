@@ -211,6 +211,8 @@ export const VIEWS = [
   'mode-shuffle-all',
   'editor',
   'template-none',
+  'round-button',
+  'deck-open',
 ] as const;
 
 /**
@@ -477,6 +479,7 @@ function isLicensesState(candidate: UiState,): boolean {
 function isTextSizeState(candidate: UiState,): boolean {
   return candidate.route === 'TextSize';
 }
+
 
 /**
  Tells whether the Memory page is up with its number holding the keyboard.

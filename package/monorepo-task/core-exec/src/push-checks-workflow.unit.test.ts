@@ -1591,7 +1591,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces and starting a lingering user manager',
+          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
           fn: async () => {
             const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
             const step = steps.find(function isCargoShadow(candidate: WorkflowStep,): boolean {
@@ -1600,12 +1600,15 @@ await describe({
             expect(step,).toBeDefined();
             expect(step?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             expect(step?.fields.get('continue-on-error',),).toBe('true',);
-            expect(step?.fields.get('run',),).toBe('pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check',);
+            expect(step?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts',);
             const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Install strace and sqlite3 for the cargo-shadow private-namespace tests';
             },);
             const namespaceAt = steps.findIndex(function isNamespace(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Disable AppArmor\'s unprivileged user namespace restriction for the cargo-shadow namespace tests';
+            },);
+            const delegationAt = steps.findIndex(function isDelegation(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Give the cargo-shadow suite\'s user manager the io controller';
             },);
             const managerAt = steps.findIndex(function isManager(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Give the cargo-shadow suite a lingering user manager';
@@ -1619,10 +1622,12 @@ await describe({
             expect(toolsAt,).toBeGreaterThanOrEqual(0,);
             expect(namespaceAt,).toBeGreaterThan(toolsAt,);
             expect(managerAt,).toBeGreaterThan(namespaceAt,);
+            expect(delegationAt,).toBeGreaterThan(managerAt,);
             expect(managerEnvAt,).toBeGreaterThan(managerAt,);
             expect(suiteAt,).toBeGreaterThan(managerEnvAt,);
             expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends strace sqlite3',);
             expect((steps[namespaceAt]?.lines ?? []).join('\n',),).toContain('sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0',);
+            expect(steps[delegationAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts',);
             expect(steps[managerAt]?.fields.get('run',),).toBe('sudo loginctl enable-linger "$USER"',);
             expect(steps[managerEnvAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts',);
           },

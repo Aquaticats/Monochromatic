@@ -309,6 +309,80 @@ function isInRealConsumerDirectory(path: string,): boolean {
 }
 
 /**
+ Whether one line of a file is a whole-line comment of Rust, where the repository explains code by its TypeScript
+ equivalent, imports included.
+
+ @param path - repository-relative path
+
+ @param line - the line
+
+ @returns true for a line that is nothing but a Rust comment
+
+ @example
+ ```ts
+ isRustComment({ path: 'package/a/b/src/lib.rs', line: "/// import type { A } from 'typescript';", }); // true
+ ```
+ */
+function isRustComment({
+  path,
+  line,
+}: {
+  readonly path: string;
+  readonly line: string;
+},): boolean {
+  return path.endsWith('.rs',)
+    && line.trimStart()
+      .startsWith('//',);
+}
+
+/**
+ Find every compiler call in one file's text.
+
+ @param path - repository-relative path
+
+ @param text - the file's text
+
+ @returns the offending lines
+
+ @example
+ ```ts
+ compilerCallsIn({ path: 'package/a/b/src/index.ts', text: "import ts from 'typescript';", });
+ ```
+ */
+function compilerCallsIn({
+  path,
+  text,
+}: {
+  readonly path: string;
+  readonly text: string;
+},): readonly Offence[] {
+  const offences: Offence[] = [];
+  const lines = text.split('\n',);
+  for (const [index, line,] of lines.entries()) {
+    if (isRustComment({
+      path,
+      line,
+    },)) continue;
+    for (const { label, pattern, } of compilerCallPatterns) {
+      if (pattern.test(line,))
+        offences.push({
+          file: path,
+          line: index + 1,
+          detail: label,
+        },);
+    }
+    if ((isShellLikeFile(path,)) && (COMMAND_WORD.test(line,))) {
+      offences.push({
+        file: path,
+        line: index + 1,
+        detail: 'runs tsc or tsgo in a command file',
+      },);
+    }
+  }
+  return offences;
+}
+
+/**
  Find every manifest dependency on TypeScript and every compiler call in committed files.
 
  @returns checked file count and offending entries
@@ -355,24 +429,10 @@ async function offendingReferences(): Promise<{
       }
       continue;
     }
-    const lines = text.split('\n',);
-    for (const [index, line,] of lines.entries()) {
-      for (const { label, pattern, } of compilerCallPatterns) {
-        if (pattern.test(line,))
-          offences.push({
-            file: path,
-            line: index + 1,
-            detail: label,
-          },);
-      }
-      if ((isShellLikeFile(path,)) && (COMMAND_WORD.test(line,))) {
-        offences.push({
-          file: path,
-          line: index + 1,
-          detail: 'runs tsc or tsgo in a command file',
-        },);
-      }
-    }
+    offences.push(...compilerCallsIn({
+      path,
+      text,
+    },),);
   }
   return {
     checkedFileCount: texts.length,
@@ -398,6 +458,31 @@ await describe({
               .toBeGreaterThan(0,);
             expect(scan.offences,)
               .toEqual([],);
+          },
+        },),
+        it({
+          name: 'finds a call in Rust and in TypeScript, and passes over the TypeScript example of a Rust comment',
+          fn: async () => {
+            const importLine = "import type { ReadonlyArray } from 'typescript';";
+            expect(compilerCallsIn({
+              path: 'package/a/b/src/lib.rs',
+              text: `  // ${importLine}\n/// ${importLine}\n//! ${importLine}`,
+            },),)
+              .toEqual([],);
+            expect(compilerCallsIn({
+              path: 'package/a/b/src/lib.rs',
+              text: '// A comment.\nCommand::new("tsc")',
+            },)
+              .map(function lineOf({ line, },) {
+                return line;
+              },),)
+              .toEqual([2,],);
+            expect(compilerCallsIn({
+              path: 'package/a/b/src/index.ts',
+              text: importLine,
+            },)
+              .length,)
+              .toBe(1,);
           },
         },),
       ],

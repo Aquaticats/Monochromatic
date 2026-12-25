@@ -17,6 +17,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
+import { kindOfAwsCreateFailure, } from '../aws/refusal-kinds.ts';
 import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
 import { kindOfGcloudCreateFailure, } from '../gcloud/failure.ts';
 import {
@@ -226,9 +227,11 @@ export async function createOverChain({
    when every offer of every provider refused for capacity or full quota.
    */
   const kinds: {
+    readonly aws: OfferFailureKind[];
     readonly beam: OfferFailureKind[];
     readonly gcloud: OfferFailureKind[];
   } = {
+    aws: [],
     beam: [],
     gcloud: [],
   };
@@ -246,7 +249,15 @@ export async function createOverChain({
       /**
        What the listing refused with.
        */
-      const failure = `${(provider === 'gcloud') ? 'Google Cloud' : 'Cloud Run'} offer listing failed: ${reason}`;
+      const failure = `${
+        (provider === 'gcloud')
+          ? 'Google Cloud'
+          : (provider === 'aws' ? 'AWS' : 'Cloud Run')
+      } offer listing failed: ${reason}`;
+      if (provider === 'aws') {
+        rl.info(`leaving AWS out of this create: ${failure}`,);
+        return;
+      }
       refusals.push(failure,);
       notAboutRoom.push(failure,);
     },
@@ -307,7 +318,9 @@ export async function createOverChain({
       ? kindOfBeamCreateFailure(attempt.error,)
       : (provider === 'gcloud')
         ? kindOfGcloudCreateFailure(attempt.error,)
-        : kindOfContainerRouteFailure(attempt.error,);
+        : (provider === 'aws')
+          ? kindOfAwsCreateFailure(attempt.error,)
+          : kindOfContainerRouteFailure(attempt.error,);
     /**
      Whether the refusal said another caller holds the name.
      */
@@ -344,6 +357,9 @@ export async function createOverChain({
     if ((provider === 'beam') || (provider === 'beam-container'))
       kinds.beam
         .push(failureKind,);
+    else if (provider === 'aws')
+      kinds.aws
+        .push(failureKind,);
     else
       kinds.gcloud
         .push(failureKind,);
@@ -372,6 +388,7 @@ export async function createOverChain({
    workstation also had no room.
    */
   const allFull = allProvidersFull({
+    awsKinds: kinds.aws,
     beamKinds: kinds.beam,
     gcloudKinds: kinds.gcloud,
     localCapacityRefusal: last.capacityRefusal,
