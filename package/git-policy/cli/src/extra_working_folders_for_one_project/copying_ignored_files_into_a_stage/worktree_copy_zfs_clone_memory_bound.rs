@@ -403,11 +403,7 @@ fn wait_for_committed_round(
         Err(reason) => return WriteRoundPause::Skipped(reason),
     };
     let initial_rows: Vec<(u64, char)> = transaction_groups(initial_text.as_str());
-    let Some(round) = initial_rows
-        .iter()
-        .map(|(number, _)| *number)
-        .max()
-    else {
+    let Some(round) = initial_rows.iter().map(|(number, _)| *number).max() else {
         return WriteRoundPause::Skipped(
             "the ZFS write round record holds no transaction group".to_owned(),
         );
@@ -502,9 +498,7 @@ pub(crate) fn say_skipped_pause_once(
         return;
     };
     *said = true;
-    say(
-        format!("the ZFS copy goes on without pausing between portions: {reason}").as_str(),
-    );
+    say(format!("the ZFS copy goes on without pausing between portions: {reason}").as_str());
 }
 
 /// The bound's controls stay out of the release executable.

@@ -5,10 +5,10 @@
 //! and how a pause that cannot tell skips itself once.
 
 use super::{
+    WriteRoundPause,
     ZFS_BLOCK_BYTES,
     ZFS_CLONE_MINIMUM_FILE_BYTES,
     ZFS_CLONE_PORTION_BLOCK_BOUND,
-    WriteRoundPause,
     cloned_blocks_in_file,
     file_is_cloned_on_zfs,
     portion_ends_before_adding,
@@ -124,10 +124,7 @@ fn a_portion_ends_when_the_next_file_would_pass_the_bound() {
 fn entries_are_cut_into_portions_at_the_bound() {
     let only_byte_filled: Vec<u64> = vec![0, 0, 0];
     assert_eq!(portion_ranges(only_byte_filled.as_slice()), vec![0..3]);
-    let just_at_bound: Vec<u64> = vec![
-        ZFS_CLONE_PORTION_BLOCK_BOUND - 1,
-        1,
-    ];
+    let just_at_bound: Vec<u64> = vec![ZFS_CLONE_PORTION_BLOCK_BOUND - 1, 1];
     assert_eq!(portion_ranges(just_at_bound.as_slice()), vec![0..2]);
     let crossing: Vec<u64> = vec![ZFS_CLONE_PORTION_BLOCK_BOUND, 1];
     assert_eq!(portion_ranges(crossing.as_slice()), vec![0..1, 1..2]);
@@ -196,7 +193,9 @@ fn the_pause_waits_through_the_newer_round_until_the_row_is_committed() {
         return Ok(reads[index].clone());
     };
     let mut sleep = |_duration: Duration| {};
-    let mut elapsed = || -> Duration { return Duration::ZERO; };
+    let mut elapsed = || -> Duration {
+        return Duration::ZERO;
+    };
     let outcome: WriteRoundPause = wait_for_committed_round(
         &mut read_record,
         &mut sleep,
@@ -222,7 +221,9 @@ fn every_unreadable_empty_or_uncommitted_record_skips_the_pause_with_its_reason(
         return Err("cannot read the ZFS write round record (No such file)".to_owned());
     };
     let mut sleep = |_duration: Duration| {};
-    let mut elapsed = || -> Duration { return Duration::ZERO; };
+    let mut elapsed = || -> Duration {
+        return Duration::ZERO;
+    };
     let absent: WriteRoundPause = wait_for_committed_round(
         &mut unreadable,
         &mut sleep,
@@ -235,7 +236,9 @@ fn every_unreadable_empty_or_uncommitted_record_skips_the_pause_with_its_reason(
         "{absent:?}"
     );
 
-    let mut empty = || -> Result<String, String> { return Ok(String::from(TXGS_HEADER)); };
+    let mut empty = || -> Result<String, String> {
+        return Ok(String::from(TXGS_HEADER));
+    };
     let empty_outcome: WriteRoundPause = wait_for_committed_round(
         &mut empty,
         &mut sleep,
@@ -272,11 +275,15 @@ fn every_unreadable_empty_or_uncommitted_record_skips_the_pause_with_its_reason(
 
     let clock: Cell<Duration> = Cell::new(Duration::ZERO);
     let open_forever: String = txgs_record(&[(100, 'O')]);
-    let mut never_commits = || -> Result<String, String> { return Ok(open_forever.clone()); };
+    let mut never_commits = || -> Result<String, String> {
+        return Ok(open_forever.clone());
+    };
     let mut advance = |duration: Duration| {
         clock.set(clock.get() + duration);
     };
-    let mut now = || -> Duration { return clock.get(); };
+    let mut now = || -> Duration {
+        return clock.get();
+    };
     let timed_out: WriteRoundPause = wait_for_committed_round(
         &mut never_commits,
         &mut advance,
@@ -316,8 +323,9 @@ fn a_path_without_a_zfs_pool_skips_the_pause_instead_of_failing() {
 fn a_skipped_pause_is_said_once_with_its_reason() {
     let mut said: bool = false;
     let mut lines: Vec<String> = Vec::new();
-    let outcome: WriteRoundPause =
-        WriteRoundPause::Skipped("the ZFS write round record holds no transaction group".to_owned());
+    let outcome: WriteRoundPause = WriteRoundPause::Skipped(
+        "the ZFS write round record holds no transaction group".to_owned(),
+    );
     say_skipped_pause_once(&mut said, &outcome, &mut |line: &str| {
         lines.push(line.to_owned());
     });
