@@ -176,21 +176,18 @@ const READ_AGAIN: &str = "browser list read again";
 ///     shared with each link's window without copying.
 ///     `followable` is false when the server reads the list anew for each link,
 ///     as before.
-///     `logged_fallback` says whether the reason for reading each link was already logged.
 /// Why:
 ///     A link takes the list in one lock of a few nanoseconds and never waits for a reading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BrowserList = { current: { value: Choice[] }; followable: boolean; loggedFallback: boolean };
+/// type BrowserList = { current: { value: Choice[] }; followable: boolean };
 /// ```
 pub(crate) struct BrowserList {
     /// The last complete list.
     current: Arc<RwLock<Arc<Vec<Choice>>>>,
     /// Whether the folders are followed.
     followable: Arc<AtomicBool>,
-    /// Whether the server already wrote that it cannot follow them.
-    logged_fallback: Arc<AtomicBool>,
 }
 
 /// Starting the list and asking for it.
@@ -237,7 +234,6 @@ impl BrowserList {
             return Self {
                 current,
                 followable,
-                logged_fallback,
             };
         };
         // What:     `watch_as_read` watches one root and answers the handle to tell each folder before reading it.
@@ -276,7 +272,6 @@ impl BrowserList {
             return Self {
                 current,
                 followable,
-                logged_fallback,
             };
         }
         // What:     Store the initial list under the write lock.
@@ -327,7 +322,6 @@ impl BrowserList {
         return Self {
             current,
             followable,
-            logged_fallback,
         };
     }
 
