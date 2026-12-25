@@ -525,8 +525,14 @@ export function movedSince({
   /**
    The previous reading's members, by the process number and start time that name one process.
    */
-  const previousByKey = new Map<string, HookRunMember>(previous.map(function entryOf(other,): readonly [string, HookRunMember] {
-    return [`${String(other.pid,)}:${String(other.startTicks,)}`, other];
+  const previousByKey = new Map<string, HookRunMember>(previous.map(function entryOf(other,): readonly [
+    string,
+    HookRunMember
+  ] {
+    return [
+      `${String(other.pid,)}:${String(other.startTicks,)}`,
+      other,
+    ];
   },),);
   for (const member of current) {
     /**
