@@ -54,9 +54,16 @@ const REMOTE_URL = 'https://example.invalid/owner/repo.git';
  One region where the account may run 32 processors of either market, with a
  small spot type and a KVM-capable one.
 
- @param options - what the case changes
+ @param kvmPrice - hourly spot price of the KVM-capable four-processor type
+
+ @param smallPrice - hourly spot price of the two-processor type
 
  @returns the region
+
+ @example
+ ```ts
+ const region = awsRegionOf();
+ ```
  */
 export function awsRegionOf({
   kvmPrice = '0.0900',
@@ -72,18 +79,53 @@ export function awsRegionOf({
       'm7i.large': '0.1008000000',
       'm7i.xlarge': '0.2016000000',
     },
-    quotas: { 'L-1216C47A': 32, 'L-34B43A08': 32, },
+    quotas: {
+      'L-1216C47A': 32,
+      'L-34B43A08': 32,
+    },
     spot: [
-      { type: 'm7i.large', usd: smallPrice, zone: 'us-east-1a', },
-      { type: 'm7i.xlarge', usd: '0.0800', zone: 'us-east-1a', },
-      { type: 'c8i.xlarge', usd: kvmPrice, zone: 'us-east-1a', },
-      { type: 'm7i.2xlarge', usd: '0.1600', zone: 'us-east-1a', },
+      {
+        type: 'm7i.large',
+        usd: smallPrice,
+        zone: 'us-east-1a',
+      },
+      {
+        type: 'm7i.xlarge',
+        usd: '0.0800',
+        zone: 'us-east-1a',
+      },
+      {
+        type: 'c8i.xlarge',
+        usd: kvmPrice,
+        zone: 'us-east-1a',
+      },
+      {
+        type: 'm7i.2xlarge',
+        usd: '0.1600',
+        zone: 'us-east-1a',
+      },
     ],
     types: [
-      { memoryMiB: 4_096, name: 'm7i.large', vcpus: 2, },
-      { memoryMiB: 16_384, name: 'm7i.xlarge', vcpus: 4, },
-      { memoryMiB: 16_384, name: 'c8i.xlarge', vcpus: 4, },
-      { memoryMiB: 32_768, name: 'm7i.2xlarge', vcpus: 8, },
+      {
+        memoryMiB: 4_096,
+        name: 'm7i.large',
+        vcpus: 2,
+      },
+      {
+        memoryMiB: 16_384,
+        name: 'm7i.xlarge',
+        vcpus: 4,
+      },
+      {
+        memoryMiB: 16_384,
+        name: 'c8i.xlarge',
+        vcpus: 4,
+      },
+      {
+        memoryMiB: 32_768,
+        name: 'm7i.2xlarge',
+        vcpus: 8,
+      },
     ],
   };
 }
@@ -96,14 +138,24 @@ export function awsRegionOf({
  @param region - what the region answers, defaulting to {@link awsRegionOf}
 
  @returns the world
+
+ @example
+ ```ts
+ const world = awsWorldOf({ machines: {} });
+ ```
  */
-export function awsWorldOf(
-  machines: MachineWorld = {},
-  region: WorldRegion = awsRegionOf(),
-): AwsWorld {
+export function awsWorldOf({
+  machines = {},
+  region = awsRegionOf(),
+}: {
+  readonly machines?: MachineWorld;
+  readonly region?: WorldRegion;
+} = {},): AwsWorld {
   return {
     machines,
-    regions: { 'us-east-1': region, },
+    regions: {
+      'us-east-1': region,
+    },
   };
 }
 
@@ -117,6 +169,11 @@ export function awsWorldOf(
  @param word - word to quote
 
  @returns the quoted word
+
+ @example
+ ```ts
+ shellQuoted(`it's`); // `'it'\\''s'`
+ ```
  */
 function shellQuoted(word: string,): string {
   return `'${word.replaceAll(
@@ -126,12 +183,40 @@ function shellQuoted(word: string,): string {
 }
 
 /**
+ The ssh or scp stand-in command, as one JSON array.
+
+ @param tool - which program it stands for
+
+ @returns the command words
+
+ @example
+ ```ts
+ sshStandIn('ssh');
+ ```
+ */
+function sshStandIn(tool: string,): string {
+  return JSON.stringify([
+    process.execPath,
+    join(
+      import.meta.dirname,
+      'fixture.aws-ssh-stand-in.ts',
+    ),
+    tool,
+  ],);
+}
+
+/**
  Makes a checkout whose remote is rewritten to a local bare repository, with one
  pushed commit.
 
  @param sandbox - sandbox holding it
 
  @returns the checkout folder and its commit
+
+ @example
+ ```ts
+ const fixture = await prepareWorktree(sandbox);
+ ```
  */
 async function prepareWorktree(sandbox: Sandbox,): Promise<{
   readonly bare: string;
@@ -251,9 +336,9 @@ async function prepareWorktree(sandbox: Sandbox,): Promise<{
     ],
   ],);
   /**
-   Full hash of the pushed commit.
+   What the rev-parse command printed.
    */
-  const commit = (await spawn(
+  const commitAnswer = await spawn(
     standingGitProgram,
     [
       '-C',
@@ -262,10 +347,10 @@ async function prepareWorktree(sandbox: Sandbox,): Promise<{
       'HEAD',
     ],
     { env: gitEnv, },
-  )).stdout.trim();
+  );
   return {
     bare,
-    commit,
+    commit: commitAnswer.stdout.trim(),
     work,
   };
 }
@@ -276,6 +361,13 @@ async function prepareWorktree(sandbox: Sandbox,): Promise<{
  no global config.
 
  @param bare - bare repository
+
+ @returns the script text
+
+ @example
+ ```ts
+ guestGitScript('/tmp/bare.git');
+ ```
  */
 function guestGitScript(bare: string,): string {
   return [
@@ -409,23 +501,6 @@ export async function awsRunCommitCase({
     ),
   ],);
   /**
-   The ssh stand-in, as one program or the other.
-
-   @param tool - which
-
-   @returns the command words
-   */
-  function sshStandIn(tool: string,): string {
-    return JSON.stringify([
-      process.execPath,
-      join(
-        import.meta.dirname,
-        'fixture.aws-ssh-stand-in.ts',
-      ),
-      tool,
-    ],);
-  }
-  /**
    What every call of `mvm` in this case gets.
    */
   const env: Readonly<Record<string, string>> = {
@@ -448,15 +523,21 @@ export async function awsRunCommitCase({
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
   return {
-    calls: async function calls() {
+    calls: async function calls(): Promise<readonly (readonly string[])[]> {
       return await awsCalls({ state, },);
     },
     commit,
     env,
-    async mvm(args: readonly string[], more: Readonly<Record<string, string>> = {},): Promise<CliResult> {
+    async mvm(
+      args: readonly string[],
+      more: Readonly<Record<string, string>> = {},
+    ): Promise<CliResult> {
       return await runCli({
         args,
-        backendWords: ['--backend', 'aws',],
+        backendWords: [
+          '--backend',
+          'aws',
+        ],
         cwd: work,
         env: {
           ...env,

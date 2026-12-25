@@ -30,6 +30,9 @@ export {
   isRecoverableAwsRunCommitFailure,
   type AwsRunCommitFailureKind,
 } from './run-commit-failure.ts';
-export { createAwsRunCommitPort, awsRunCommitAttempt, } from './run-commit-port.ts';
+export {
+  awsRunCommitAttempt,
+  createAwsRunCommitPort,
+} from './run-commit-port.ts';
 export { awsProxyCommand, } from './session-manager-connection.ts';
 export { AwsSignInError, } from './failure.ts';

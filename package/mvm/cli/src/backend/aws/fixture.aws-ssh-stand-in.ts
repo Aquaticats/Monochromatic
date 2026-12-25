@@ -393,18 +393,17 @@ async function main(): Promise<void> {
       to = '',
     ] = argv.slice(-2,);
     if (guestFolder !== undefined) {
-      if (to.startsWith('ubuntu@i-',))
-        await answerStandInGuestPush({
+      await (to.startsWith('ubuntu@i-',)
+        ? answerStandInGuestPush({
           destination: to,
           folder: guestFolder,
           source: from,
-        },);
-      else
-        await answerStandInGuestCopy({
+        },)
+        : answerStandInGuestCopy({
           destination: to,
           folder: guestFolder,
           source: from,
-        },);
+        },));
     }
     else {
       await copyFile(

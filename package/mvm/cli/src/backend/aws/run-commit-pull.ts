@@ -15,7 +15,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { awsExec, awsPull, } from './ssh-through-session.ts';
+import {
+  awsExec,
+  awsPull,
+} from './ssh-through-session.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -98,6 +101,91 @@ async function awsOutputOf({
   return stdout;
 }
 
+/**
+ What the first pull way came to: the bytes, or why it failed.
+
+ @example
+ ```ts
+ const first = await copyByRootThenFetch({ guestPath: '/root/a', name: 'wt-1', rl });
+ ```
+ */
+type FirstPullWay =
+  | { readonly bytes: Buffer; readonly why?: undefined; }
+  | { readonly bytes?: undefined; readonly why: string; };
+
+/**
+ Copies the file as root into a folder the login account may read, fetches it
+ with `scp`, and removes the folder whether the fetch worked or not.
+
+ @param guestPath - absolute path on the machine
+
+ @param name - machine name without mvm's prefix
+
+ @param rl - logger the removal failure reports through
+
+ @returns the bytes, or why the way failed
+
+ @example
+ ```ts
+ const first = await copyByRootThenFetch({ guestPath: '/root/a', name: 'wt-1', rl });
+ ```
+ */
+async function copyByRootThenFetch({
+  guestPath,
+  name,
+  rl,
+}: {
+  readonly guestPath: string;
+  readonly name: string;
+  readonly rl: { readonly warn: (message: string,) => void; };
+},): Promise<FirstPullWay> {
+  try {
+    /**
+     Folder on the machine holding the copy, printed by the stage script.
+     */
+    const folder = (await awsOutputOf({
+      name,
+      words: [
+        'sh',
+        '-c',
+        PULL_STAGE_SCRIPT,
+        'sh',
+        guestPath,
+      ],
+    },)).trim();
+    if (!folder.startsWith('/',))
+      return { why: `the machine named no folder holding the copy, it printed '${folder}'`, };
+    await using _copy = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        try {
+          await awsOutputOf({
+            name,
+            words: [
+              'rm',
+              '--recursive',
+              '--force',
+              '--',
+              folder,
+            ],
+          },);
+        }
+        catch (error: unknown) {
+          rl.warn(`the copy in ${folder} on ${name} was not removed: ${caughtValueText(error,)}`,);
+        }
+      },
+    };
+    return {
+      bytes: await awsPull({
+        guestPath: `${folder}/pulled`,
+        name,
+      },),
+    };
+  }
+  catch (error: unknown) {
+    return { why: caughtValueText(error,), };
+  }
+}
+
 //endregion Helpers
 
 //region Pull
@@ -144,53 +232,16 @@ export async function pullFileFromAwsMachine({
     }
   }
   /**
-   Why the first way failed, when it did.
+   Result of the first way.
    */
-  let firstWhy = '';
-  try {
-    /**
-     Folder on the machine holding the copy, printed by the stage script.
-     */
-    const folder = (await awsOutputOf({
-      name,
-      words: [
-        'sh',
-        '-c',
-        PULL_STAGE_SCRIPT,
-        'sh',
-        guestPath,
-      ],
-    },)).trim();
-    if (!folder.startsWith('/',))
-      throw new Error(`the machine named no folder holding the copy, it printed '${folder}'`,);
-    try {
-      return await awsPull({
-        guestPath: `${folder}/pulled`,
-        name,
-      },);
-    }
-    finally {
-      try {
-        await awsOutputOf({
-          name,
-          words: [
-            'rm',
-            '--recursive',
-            '--force',
-            '--',
-            folder,
-          ],
-        },);
-      }
-      catch (error: unknown) {
-        rl.warn(`the copy in ${folder} on ${name} was not removed: ${caughtValueText(error,)}`,);
-      }
-    }
-  }
-  catch (error: unknown) {
-    firstWhy = caughtValueText(error,);
-    rl.warn(`could not copy ${guestPath} by root and fetch it with scp, so root reads it over SSH (this way holds the whole file as one text and ends at about 400 MB): ${firstWhy}`,);
-  }
+  const first = await copyByRootThenFetch({
+    guestPath,
+    name,
+    rl,
+  },);
+  if (first.bytes !== undefined)
+    return first.bytes;
+  rl.warn(`could not copy ${guestPath} by root and fetch it with scp, so root reads it over SSH (this way holds the whole file as one text and ends at about 400 MB): ${first.why}`,);
   try {
     return Buffer.from(
       await awsOutputOf({
@@ -210,7 +261,7 @@ export async function pullFileFromAwsMachine({
   }
   catch (second: unknown) {
     throw new Error(
-      `pulling ${guestPath} from ${name} failed in both ways: copied by root and fetched with scp: ${firstWhy}; read by root over SSH: ${caughtValueText(second,)}`,
+      `pulling ${guestPath} from ${name} failed in both ways: copied by root and fetched with scp: ${first.why}; read by root over SSH: ${caughtValueText(second,)}`,
       { cause: second, },
     );
   }

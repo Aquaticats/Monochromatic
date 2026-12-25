@@ -10,10 +10,8 @@
  */
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import {
-  requireSessionPlugin,
-  runConnectedStreaming,
-} from './session-manager-connection.ts';
+import { requireSessionPlugin, } from './session-manager-connection.ts';
+import { runConnectedStreaming, } from './session-manager-stream.ts';
 import {
   AWS_EXEC_TIMEOUT_MS,
   AWS_GUEST_ACCOUNT,

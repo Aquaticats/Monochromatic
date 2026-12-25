@@ -159,6 +159,11 @@ export async function reachAwsMachine({
  @returns its id and region
 
  @throws Error when no machine, or more than one, holds the name
+
+ @example
+ ```ts
+ const target = await awsTargetOf('dev-01');
+ ```
  */
 export async function awsTargetOf(name: string,): Promise<{
   readonly instanceId: string;

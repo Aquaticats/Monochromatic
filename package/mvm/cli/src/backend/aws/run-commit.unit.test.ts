@@ -118,6 +118,39 @@ async function runningMachinesOf(made: AwsRunCommitCase,): Promise<readonly stri
 }
 
 /**
+ Names of the stand-in's schedules in the case's region.
+
+ @param made - the case
+
+ @returns the schedule names
+ */
+async function schedulesOf(made: AwsRunCommitCase,): Promise<readonly string[]> {
+  return await filesIn(join(made.state, 'schedules', 'us-east-1',),);
+}
+
+/**
+ Names of the stand-in's launch templates in the case's region.
+
+ @param made - the case
+
+ @returns the template ids
+ */
+async function templatesOf(made: AwsRunCommitCase,): Promise<readonly string[]> {
+  return await filesIn(join(made.state, 'templates', 'us-east-1',),);
+}
+
+/**
+ Names of this computer's AWS machine records.
+
+ @param made - the case
+
+ @returns the record file names
+ */
+async function recordsOf(made: AwsRunCommitCase,): Promise<readonly string[]> {
+  return await filesIn(join(made.sandbox.state, 'aws-data', 'machines',),);
+}
+
+/**
  Waits until a condition holds, failing after a deadline.
 
  @param holds - whether it holds now
@@ -362,9 +395,9 @@ await describe({
         // unit cases; the host's /proc figures the stand-in guest reads are too
         // noisy to decide a size.
         expect(await runningMachinesOf(made,),).toEqual([],);
-        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toEqual([],);
-        expect(await filesIn(join(made.state, 'templates', 'us-east-1',),),).toEqual([],);
-        expect(await filesIn(join(made.sandbox.state, 'aws-data', 'machines',),),).toEqual([],);
+        expect(await schedulesOf(made,),).toEqual([],);
+        expect(await templatesOf(made,),).toEqual([],);
+        expect(await recordsOf(made,),).toEqual([],);
         /**
          What stands after the run.
          */
@@ -400,9 +433,9 @@ await describe({
         ],);
         expect(result.exitCode,).toBe(9,);
         expect(await runningMachinesOf(made,),).toEqual([],);
-        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toEqual([],);
-        expect(await filesIn(join(made.state, 'templates', 'us-east-1',),),).toEqual([],);
-        expect(await filesIn(join(made.sandbox.state, 'aws-data', 'machines',),),).toEqual([],);
+        expect(await schedulesOf(made,),).toEqual([],);
+        expect(await templatesOf(made,),).toEqual([],);
+        expect(await recordsOf(made,),).toEqual([],);
       },
     },),
     it({
@@ -440,9 +473,9 @@ await describe({
           holds: async () => (await runningMachinesOf(made,)).length === 0,
           what: 'the machine to be terminated',
         },);
-        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toEqual([],);
-        expect(await filesIn(join(made.state, 'templates', 'us-east-1',),),).toEqual([],);
-        expect(await filesIn(join(made.sandbox.state, 'aws-data', 'machines',),),).toEqual([],);
+        expect(await schedulesOf(made,),).toEqual([],);
+        expect(await templatesOf(made,),).toEqual([],);
+        expect(await recordsOf(made,),).toEqual([],);
       },
     },),
     it({
@@ -483,14 +516,17 @@ await describe({
         expect(template.InstanceInitiatedShutdownBehavior,).toBe('terminate',);
         expect(Buffer.from(template.UserData, 'base64',).toString('utf8',),)
           .toContain(`OnBootSec=${String(durationSeconds(AWS_DEFAULT_DELETE_AFTER,),)}`,);
-        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toHaveLength(1,);
+        expect(await schedulesOf(made,),).toHaveLength(1,);
+        /**
+         Full name of that machine.
+         */
+        const fullName = running[0] ?? '';
         /**
          Short name of that machine, without the mvm- prefix.
          */
-        const shortName = (running[0] ?? '').replace(
-          /^mvm-/,
-          '',
-        );
+        const shortName = fullName.startsWith('mvm-',)
+          ? fullName.slice('mvm-'.length,)
+          : fullName;
         /**
          What destroy of that name answers.
          */
@@ -564,9 +600,11 @@ await describe({
         expected: 'capacity',
         market: 'capacity',
         world: awsWorldOf({
-          fleet: {
-            'us-east-1 on-demand': 'InsufficientInstanceCapacity',
-            'us-east-1 spot': 'InsufficientCapacity',
+          machines: {
+            fleet: {
+              'us-east-1 on-demand': 'InsufficientInstanceCapacity',
+              'us-east-1 spot': 'InsufficientCapacity',
+            },
           },
         },),
       },
@@ -574,9 +612,11 @@ await describe({
         expected: 'quota',
         market: 'quota',
         world: awsWorldOf({
-          fleet: {
-            'us-east-1 on-demand': 'VcpuLimitExceeded',
-            'us-east-1 spot': 'VcpuLimitExceeded',
+          machines: {
+            fleet: {
+              'us-east-1 on-demand': 'VcpuLimitExceeded',
+              'us-east-1 spot': 'VcpuLimitExceeded',
+            },
           },
         },),
       },
@@ -624,7 +664,11 @@ await describe({
             ?.on('data', function onData(chunk: Buffer,) {
               out += chunk.toString('utf8',);
             },);
-          await new Promise((resolve,) => child.once('close', resolve,),);
+          await new Promise<void>((resolve,) => {
+            child.once('close', function closed() {
+              resolve();
+            },);
+          },);
           expect(out,).toContain(`failure kind: ${expected} recoverable: true`,);
         },
       },);

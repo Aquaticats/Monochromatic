@@ -22,11 +22,7 @@ try {
     },);
 }
 catch (error: unknown) {
-  process
-    .stdout
-    .write(
-      `\nfailure kind: ${kindOfAwsRunCommitFailure(error,)} recoverable: ${
-        String(isRecoverableAwsRunCommitFailure(error,),)
-      }\n`,
-    );
+  process.stdout.write(`\nfailure kind: ${kindOfAwsRunCommitFailure(error,)} recoverable: ${
+    String(isRecoverableAwsRunCommitFailure(error,),)
+  }\n`,);
 }

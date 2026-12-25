@@ -17,6 +17,10 @@ import type {
   RunCommitAttempt,
   RunCommitPort,
 } from '../run-commit/port.ts';
+import {
+  guestCommandOutcomeOf,
+  type GuestCommandOutcome,
+} from '../run-commit/connection-lost.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { awsCreate, } from './create.ts';
 import { awsDestroy, } from './destroy.ts';
@@ -99,6 +103,25 @@ export function createAwsRunCommitPort(): RunCommitPort {
         words,
       },);
     },
+    async streamCommandOutcome({
+      name,
+      signal,
+      words,
+    },): Promise<GuestCommandOutcome> {
+      /**
+       Exit status the streamed command reported.
+       */
+      const code = await streamAwsCommand({
+        name,
+        ...((signal === undefined) ? {} : { signal, }),
+        words,
+      },);
+      return guestCommandOutcomeOf({
+        code,
+        detail: `aws ssh exited ${String(code,)}`,
+      },);
+    },
+    templateBeforeCommand: true,
     validateName(name: string,): void {
       validateAwsName(name,);
     },
