@@ -339,17 +339,23 @@ impl Shared {
     /// ask,
     /// keep the answer.
     fn ask_folders(&self) {
+        // What:     `lock()` gives the guard: the one turn at the questions, until it is dropped.
+        // Why:      The turn is kept from one question to the next while a folder waits.
+        let mut questions = self.lock();
         loop {
-            let mut questions = self.lock();
             if self.is_over(&questions) {
                 return;
             }
             if !self.may_ask(&questions) {
                 // `wait_timeout` unlocks, sleeps until rung or the time passed, and locks again.
-                drop(self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner));
+                // `.0` is the guard again, the first of the pair the wait returns.
+                questions = self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner).0;
                 continue;
             }
             let Some((folder, place)) = take_next(&mut questions) else {
+                // Give the others a turn before looking again.
+                drop(questions);
+                questions = self.lock();
                 continue;
             };
             questions.in_flight.insert(folder.clone(), Instant::now());
@@ -361,15 +367,28 @@ impl Shared {
                 return;
             };
             let read: FolderRead = self.how.drive.ask(asked, &self.opened);
-            if let Some(answered) = leaving.folder.take() {
-                self.keep_answer(answered, place, read);
-            }
+            // What:     `match` used as a value: both arms give a guard.
+            // Why:      The answer is kept and the next folder taken in one turn.
+            //           Between two turns, others see this asker idle while folders wait,
+            //           and `judge_rate` throws its window away: the count then stays small.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (answered !== undefined) this.keepAnswer(answered, place, read);
+            // ```
+            questions = match leaving.folder.take() {
+                Some(answered) => self.keep_answer(answered, place, read),
+                None => self.lock(),
+            };
         }
     }
 
     /// Keep one answer,
     /// note its subfolders as waiting and judge the rate.
-    fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) {
+    /// The returned guard is the caller's turn,
+    /// still held;
+    /// `'_` says it lives no longer than `self`.
+    fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) -> MutexGuard<'_, Questions> {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
         let was_full: bool = questions.in_flight.len() >= allowed;
@@ -392,6 +411,8 @@ impl Shared {
         self.judge_rate(&mut questions, was_full);
         self.work.notify_all();
         self.news.notify_all();
+        // The last expression is what the function returns.
+        return questions;
     }
 
     /// Begin a new rate.
