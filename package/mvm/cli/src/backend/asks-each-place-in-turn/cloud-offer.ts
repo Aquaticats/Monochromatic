@@ -26,7 +26,7 @@ export type CloudOffer = OfferWithAPrice & {
   /**
    Provider that would make the machine.
    */
-  readonly provider: 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run';
+  readonly provider: 'aws' | 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run';
   /**
    Region the machine would stand in.
    */

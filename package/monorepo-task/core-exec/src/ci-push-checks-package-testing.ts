@@ -28,8 +28,8 @@ export {
   type PackageNeeds,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
+export { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
 export {
-  boundedLinesWriter,
   failingLinesOf,
   redReasonOf,
   runStreamed,

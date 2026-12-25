@@ -87,7 +87,7 @@ import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 /**
  One provider a stand-in stands for.
  */
-type StandInKind = 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
+type StandInKind = 'aws' | 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
 
 /**
  One stand-in provider's calls and held machines.
@@ -211,6 +211,7 @@ function standIn(kind: StandInKind,): StandIn {
  */
 function standIns(): Readonly<Record<StandInKind, StandIn>> {
   return {
+    aws: standIn('aws',),
     beam: standIn('beam',),
     'beam-container': standIn('beam-container',),
     gcloud: standIn('gcloud',),
@@ -239,6 +240,8 @@ function standIns(): Readonly<Record<StandInKind, StandIn>> {
  */
 function portsOfStandIns(providers: Readonly<Record<StandInKind, StandIn>>,): ReadonlyMap<ProviderName, RunCommitPort> {
   return new Map([...defaultRunCommitPorts({
+    aws: providers.aws
+      .backend,
     beam: providers.beam
       .backend,
     'beam-container': providers['beam-container'].backend,
@@ -250,7 +253,7 @@ function portsOfStandIns(providers: Readonly<Record<StandInKind, StandIn>>,): Re
     podman: providers.podman
       .backend,
   },),].filter(function staysHere([place,],) {
-    return (place !== 'beam') && (place !== 'gcloud');
+    return (place !== 'aws') && (place !== 'beam') && (place !== 'gcloud');
   },),);
 }
 
@@ -468,6 +471,7 @@ async function buildWorld({
       return probe;
     },
     providers: {
+      aws: providers.aws.backend,
       beam: providers.beam.backend,
       'beam-container': providers['beam-container'].backend,
       gcloud: providers.gcloud.backend,
@@ -830,6 +834,7 @@ await describe({
          The default port map built over them.
          */
         const ports = defaultRunCommitPorts({
+          aws: providers.aws.backend,
           beam: providers.beam.backend,
           'beam-container': providers['beam-container'].backend,
           gcloud: providers.gcloud.backend,

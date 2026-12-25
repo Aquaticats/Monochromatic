@@ -1828,9 +1828,19 @@ no reviewer from another vendor has read it.
   because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
   the `cargo-shadow-suite` check gives `heavy-linux` a lingering user manager,
+  writes a `user@.service` drop-in that delegates `pids memory cpu io` and restarts the user manager after reloading the
+  system manager,
   keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
   disables AppArmor's unprivileged user namespace restriction when the runner has that setting,
-  and runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step,
+  and runs `ci-push-checks-cargo-shadow-suite.ts` as its own step:
+  that program asks once whether a transient user service can start,
+  starts `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as one in `app.slice`,
+  so the suite and the scopes it makes share the account-owned parent,
+  says in one line whether the suite runs as a transient service of the user manager or directly and why,
+  passes the suite's output,
+  exit status and six named environment variables through,
+  kills the service on a termination signal,
+  and runs the suite directly where no transient user service can start,
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.
