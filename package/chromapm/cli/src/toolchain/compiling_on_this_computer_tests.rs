@@ -342,8 +342,10 @@ fn an_old_uv_tool_that_a_failed_install_would_remove(
                 .get("UV_TOOL_BIN_DIR")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| return bin_for_effect.clone());
-            let _ = fs::remove_dir_all(tool_root.join("slopo"));
-            let _ = fs::remove_file(bin_dir.join("slopo"));
+            if tool_root == tools_for_effect {
+                let _ = fs::remove_dir_all(tool_root.join("slopo"));
+                let _ = fs::remove_file(bin_dir.join("slopo"));
+            }
         }),
     );
     return (old_environment, old_program);
