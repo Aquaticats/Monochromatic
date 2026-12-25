@@ -672,6 +672,39 @@ await describe({
           },
         },),
         it({
+          name: 'selects the ide of this checkout when the Containerfile of the terminal image it builds from changes, not for the terminal\'s sources',
+          fn: async () => {
+            /**
+             The crates of this checkout one changed path selects.
+
+             @param path - the changed path
+
+             @returns their folders
+
+             @example
+             ```ts
+             await selectedBy('package/terminal/app/Containerfile');
+             ```
+             */
+            async function selectedBy(path: string,): Promise<readonly string[]> {
+              return (await selectTestedCrates({
+                changed: {
+                  start: BASE,
+                  paths: new Set([path,],),
+                },
+                redPackages: [],
+                testable: TESTABLE,
+                headCommit: HEAD,
+                textAt: async function textAt() {
+                  return '';
+                },
+              },)).packages;
+            }
+            expect(await selectedBy('package/terminal/app/Containerfile',),).toContain('package/ide/app',);
+            expect(await selectedBy('package/terminal/app/src/main.rs',),).not.toContain('package/ide/app',);
+          },
+        },),
+        it({
           name: 'keeps a red crate selected, also one that lost its test target, and lets go one another check now runs',
           fn: async () => {
             expect((await selectionOf({

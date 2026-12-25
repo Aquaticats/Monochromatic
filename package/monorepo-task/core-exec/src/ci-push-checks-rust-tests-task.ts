@@ -266,6 +266,8 @@ export async function crateTestTaskIn({
 
  @param cwd - the checkout root
 
+ @param limitMilliseconds - how long it may run, where the usual limit of a task is too short
+
  @returns the task's status and output
 
  @example
@@ -276,9 +278,11 @@ export async function crateTestTaskIn({
 export async function runCrateTest({
   folder,
   cwd,
+  limitMilliseconds,
 }: {
   readonly folder: string;
   readonly cwd: string;
+  readonly limitMilliseconds?: number;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
@@ -287,6 +291,7 @@ export async function runCrateTest({
       cwd,
     },), },),
     cwd,
+    ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
   },);
 }
 
