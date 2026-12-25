@@ -318,6 +318,10 @@ fn look_through_one(
     if it_was_kept_already(clone) {
         return None;
     }
+    // A copy whose comparison could not be made a few times is left for doctor rather than read on every pass.
+    if it_was_looked_at_enough(clone) {
+        return None;
+    }
     return Some(prove_and_end(common_dir, clone, pool));
 }
 
