@@ -26,6 +26,7 @@ import { once, } from 'node:events';
 import {
   endEverythingOf,
   HAS_GROUPS,
+  HELD_OUTPUT_MILLISECONDS,
   signalIfThere,
 } from './end-a-process-and-everything-below-it.ts';
 import { passAStreamOnInWholeLines, } from './pass-a-stream-on-in-whole-lines.ts';
@@ -45,12 +46,6 @@ import { passAStreamOnInWholeLines, } from './pass-a-stream-on-in-whole-lines.ts
  starts later than 750 s into the task is still stopped with the task.
  */
 export const TEST_FILE_LIMIT_MILLISECONDS = 450_000;
-
-/**
- How long a file's output may stay open after the file and its group are gone. Nothing is left to write then, so it ends
- at once unless a process outside the group holds it, and this wait is what keeps that process from holding the run.
- */
-const HELD_OUTPUT_MILLISECONDS = 10_000;
 
 /**
  How many milliseconds one second holds.

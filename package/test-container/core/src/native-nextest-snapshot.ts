@@ -23,6 +23,8 @@ import {
   resolve,
 } from 'node:path';
 
+import { fetchDownloadWithRetries, } from '@monochromatic-dev/download-retry-core/ts';
+
 import {
   NativeVerificationError,
   runCommand,
@@ -114,7 +116,7 @@ export async function copyNextest({ context, }: {
     ? await readFile(archive)
     : undefined;
   if ((cached === undefined) || (sha256Of(cached) !== nextestSha256))
-    await downloadArchive(archive);
+    await downloadNextestArchive({ archive, },);
   await runCommand({
     command: 'tar',
     args: [
@@ -129,19 +131,62 @@ export async function copyNextest({ context, }: {
 }
 
 /**
+ Settings of one nextest archive download.
+ */
+export type NextestArchiveDownload = {
+  /**
+   Cache path to write.
+   */
+  readonly archive: string;
+  /**
+   Address to download, the pinned release asset by default.
+   */
+  readonly url?: string;
+  /**
+   SHA-256 the archive must have, the pinned release asset's by default.
+   */
+  readonly sha256?: string;
+  /**
+   Milliseconds to wait between attempts, the shared retry delay by default.
+   */
+  readonly retryDelayMilliseconds?: number;
+};
+
+/**
  Download the pinned archive into the cache after checking its checksum.
 
+ A failed connection tries again through the shared download retry policy, while a resolved HTTP error fails at once.
+
  @param archive - cache path to write
- 
+
+ @param url - address to download
+
+ @param sha256 - digest the archive must have
+
+ @param retryDelayMilliseconds - milliseconds to wait between attempts
+
  @throws NativeVerificationError when the download fails or its checksum differs from the pinned one
+
+ @example
+ ```ts
+ await downloadNextestArchive({ archive: 'target/verification/nextest-cache/archive.tgz', },);
+ ```
  */
-async function downloadArchive(archive: string): Promise<void> {
+export async function downloadNextestArchive({
+  archive,
+  url = nextestUrl,
+  sha256 = nextestSha256,
+  retryDelayMilliseconds,
+}: NextestArchiveDownload,): Promise<void> {
   /**
    The release asset's HTTP response.
    */
-  const response = await fetch(nextestUrl);
+  const response = await fetchDownloadWithRetries({
+    url,
+    ...(retryDelayMilliseconds === undefined ? {} : { retryDelayMilliseconds, }),
+  },);
   if (!response.ok)
-    throw new NativeVerificationError(`Downloading ${nextestUrl} failed with status ${String(response.status)}.`);
+    throw new NativeVerificationError(`Downloading ${url} failed with status ${String(response.status)}.`);
   /**
    The downloaded archive.
    */
@@ -150,9 +195,9 @@ async function downloadArchive(archive: string): Promise<void> {
    Digest of the downloaded archive, compared with the pinned one before anything is written.
    */
   const actual = sha256Of(bytes);
-  if (actual !== nextestSha256)
+  if (actual !== sha256)
     throw new NativeVerificationError(
-      `The cargo-nextest ${nextestVersion} archive has SHA-256 ${actual}, not the pinned ${nextestSha256}; nothing was extracted.`,
+      `The cargo-nextest ${nextestVersion} archive has SHA-256 ${actual}, not the pinned ${sha256}; nothing was extracted.`,
     );
   await writeFile(
     archive,

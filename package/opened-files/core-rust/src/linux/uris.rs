@@ -394,3 +394,16 @@ pub(crate) fn uris_of(paths: &[PathBuf]) -> Vec<String> {
 #[cfg(test)]
 #[path = "uris_tests.rs"]
 mod tests;
+
+/// Speed tests of the address reader,
+/// in the sidecar file `uris_speed_tests.rs`.
+/// Role of the module:
+/// `file:` addresses on the bus and the paths behind them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './uris_speed_tests';
+/// ```
+#[cfg(test)]
+#[path = "uris_speed_tests.rs"]
+mod speed_tests;

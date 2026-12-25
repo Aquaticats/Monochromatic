@@ -100,6 +100,7 @@ export type AwsCreateOffers = {
  ```
  */
 export async function readAwsCreateOffers({
+  awsMarket,
   image,
   location,
   memoryGiB,
@@ -108,6 +109,7 @@ export async function readAwsCreateOffers({
   serverType,
   vcpus,
 }: {
+  readonly awsMarket?: AwsMarket;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -178,6 +180,9 @@ export async function readAwsCreateOffers({
         request: floors.request,
         type: offer,
       },);
+    },)
+    .filter(function ofTheMarket(offer,) {
+      return (awsMarket === undefined) || (offer.market === awsMarket);
     },)
     .toSorted(byHourlyPrice<AwsOffer>({
       namesOf: offerNames,
