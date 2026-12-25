@@ -63,7 +63,7 @@ fn is_listed(
 
 /// Whether cargo-binstall's output says it stopped because compiling is disabled,
 /// however its error report wrapped the sentence.
-fn stopped_for_disabled_compile(text: &str) -> bool {
+pub fn stopped_for_disabled_compile(text: &str) -> bool {
     let words: Vec<&str> = text
         .split_whitespace()
         .filter(is_not_report_drawing)
@@ -73,7 +73,7 @@ fn stopped_for_disabled_compile(text: &str) -> bool {
 
 /// The distinct reason lines of cargo-binstall's output,
 /// in the order it printed them.
-fn reason_lines(text: &str) -> Vec<String> {
+pub fn reason_lines(text: &str) -> Vec<String> {
     let mut reasons: Vec<String> = Vec::new();
     for line in text.lines() {
         let trimmed: &str = line.trim();

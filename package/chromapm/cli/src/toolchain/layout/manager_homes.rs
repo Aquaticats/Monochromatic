@@ -51,6 +51,38 @@ pub fn cargo_bin_dir(
 }
 
 /// What:
+/// The directory `uv tool dir` names for uv's tool environments.
+/// Why:
+/// The uv route keeps the old environment safe while uv stages a replacement,
+/// and it needs the environment path uv itself would use.
+/// Match `uv-tool/src/lib.rs` `InstalledTools::from_settings`
+/// and `uv-dirs/src/lib.rs` `user_state_dir`:
+/// a nonempty `UV_TOOL_DIR` wins,
+/// then an absolute `XDG_DATA_HOME` gets `uv/tools`,
+/// then `$HOME/.local/share/uv/tools`.
+/// A relative `UV_TOOL_DIR` is made absolute from the command's working directory,
+/// as uv does with `std::path::absolute`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function uvToolDir(env: EnvMap, home: string): string
+/// ```
+pub fn uv_tool_dir(
+    env: &EnvMap,
+    home: &Path,
+) -> PathBuf {
+    if let Some(directory) = env.get("UV_TOOL_DIR") {
+        return std::path::absolute(directory).unwrap_or_else(|_| return PathBuf::from(directory));
+    }
+    if let Some(directory) = env.get("XDG_DATA_HOME")
+        && Path::new(directory).is_absolute()
+    {
+        return Path::new(directory).join("uv").join("tools");
+    }
+    return home.join(".local").join("share").join("uv").join("tools");
+}
+
+/// What:
 /// The directory `uv tool dir --bin` names for a tool's console scripts.
 /// Why:
 /// The uv route searches it for a tool's programs,

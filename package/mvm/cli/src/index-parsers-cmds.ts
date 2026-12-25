@@ -19,13 +19,11 @@ import {
   map,
   multiple,
   optional,
-  withDefault,
 } from '@optique/core/modifiers';
 // TODO: deprecate Optique
 import {
   argument,
   command,
-  flag,
   option,
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
@@ -41,6 +39,10 @@ import {
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
 import { deleteAfterOption, } from './index-parsers-delete-after.ts';
+import {
+  noRunReportOption,
+  standardInputOption,
+} from './index-parsers-run-options.ts';
 import type {
   MvmArgs,
   SubcommandParser,
@@ -246,22 +248,6 @@ const screenOption = optional(
  */
 const commandToken = string({ metavar: 'COMMAND', },);
 
-/**
- TODO: deprecate Optique
- Option parser for `--stdin`, which hands the guest's command this process's input.
- Absent unless given, and `false` when absent, so a caller reads one boolean.
- */
-const standardInputOption = withDefault(
-  flag(
-    '--stdin',
-    {
-      description:
-        message`Hand the guest's command this process's standard input, so a command that reads its input can be given one; without it the command reads an input that is already at its end, and a command that reads its input ends at once instead of waiting for input that never comes. Over ssh only: the libvirt backend reaches its guest through the QEMU guest agent, which passes a command no input this host could write to, so that backend refuses this flag`,
-    },
-  ),
-  false,
-);
-
 //endregion Shared value parsers
 
 //region Subcommand parsers
@@ -412,12 +398,14 @@ export const runCmd: SubcommandParser = command(
       screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
+      noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
     },),
     function toRunArgs(v,): MvmArgs {
       return {
         cmd: 'run',
         words: v.args,
+        ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         ...((v.needs
           .length
           === 0) ? {} : { needs: v.needs, }),

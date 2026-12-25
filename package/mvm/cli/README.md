@@ -93,8 +93,15 @@ serial console,
 and guest agent.
 
 - **aws**:
-  AWS through the `aws` command.
-  Only `sizes` is built:
+  AWS machines provisioned through the `aws` command.
+  `create`,
+  `exec`,
+  `push`,
+  `pull`,
+  `list`,
+  `destroy`,
+  `leftovers` and `sizes` are built,
+  and it spends real money:
   see [The AWS backend](#the-aws-backend).
 - **beam**:
    Beam virtual machines provisioned through the `beam` command.
@@ -368,8 +375,16 @@ OVHcloud's Serverless container documentation is marked coming soon and
 unopened to the public (read 2026-12-20),
 and the owner's standing word leaves OVHcloud unprovisioned;
 it has no container route.
-AWS has no container route yet;
-the rest of its backend is not built yet either.
+The AWS backend has no containers yet;
+its `create`,
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`leftovers` and `sizes` work,
+and its `run`,
+`run-commit` and clones are not built.
 
 Prices for container offers come from each host's own list:
 Beam's published CPU pricing tiers,
@@ -431,6 +446,17 @@ mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
    `mvm` opens `/dev/kvm` to the login account,
    and deletes a machine that has none and says so.
    Its `d2-4` was seen to have the device.
+- **AWS** offers nested virtualization,
+   per Amazon's EC2 API documentation of
+   `CpuOptions.NestedVirtualization`,
+   only on eighth-generation Intel types
+   (`c8i`,
+   `m8i`,
+   `r8i` and their flex variants):
+   a create asking for `kvm` offers only those types and enables nested
+   virtualization in its launch template,
+   and a request naming any other type is refused before anything is rented.
+   No machine at AWS was yet tried with `/dev/kvm`.
 - **Beam** and **Hetzner** have no `/dev/kvm` on any machine that was tried,
    so `--backend beam` and `--backend hetzner` refuse the job before anything is rented,
    and `--backend local-beam-gcloud` does not send it to Beam.
@@ -778,6 +804,14 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 The command runs on `beam`,
 `gcloud`,
 `libvirt` and `local-beam-gcloud`.
+After a measured run on `run` or `run-commit`,
+`mvm` prints one line on standard error naming the machine kind and size,
+setup and command time,
+cost at the create's hourly price,
+and average and highest processors used of the rented vCPUs,
+with an optional second line suggesting a larger or smaller size and saying one run is no proof.
+Pass `--no-run-report` to leave both lines off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
+the record shape is in [what a run record holds](doc/what-a-run-record-holds-and-how-a-backend-reads-it.md).
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;
@@ -1029,14 +1063,108 @@ the hidden backing link and the cleanup.
 
 ## The AWS backend
 
-One command is built,
-`mvm --backend aws sizes`,
-which prints which machines a request may get and what each costs an hour.
-Every other command of the backend is refused with a sentence saying it is not built yet.
-`sizes` was run against a real account on 2026-12-25 and renting nothing is all it does.
+A machine is made,
+reached,
+given files,
+listed and destroyed,
+and `sizes` prints which machines a request may get and what each costs an hour.
+`run`,
+`run-commit`,
+clones,
+a shell and images other than Ubuntu 24.04 are not built,
+and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
-(`src/backend/aws/fixture.aws-cli-stand-in.ts`),
-whose JSON shapes and error lines are those AWS CLI 2.37.9 printed when a server on the same computer answered it.
+(`src/backend/aws/fixture.aws-cli-stand-in.ts`)
+and stand-ins for `ssh` and `scp`.
+
+### A machine
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend aws create dev --location us-east-1 --vcpus 4
+mvm --backend aws exec dev -- 'uname -a'
+mvm --backend aws push dev ./input /home/ubuntu/input
+mvm --backend aws pull dev /home/ubuntu/output ./output
+mvm --backend aws list
+mvm --backend aws destroy dev
+```
+
+A name holds lowercase letters,
+digits and hyphens,
+at most 51 characters.
+
+`create` takes the offers `sizes` lists,
+cheapest first,
+and asks Amazon with one `CreateFleet` request of the type `instant` at a time:
+one region,
+spot or on demand,
+with up to ten types that cost no more than the cheapest offer elsewhere.
+A request Amazon cannot fill moves on to the next;
+a limit of the account takes that size off that market of that region.
+Without `--location` every enabled region is searched.
+
+A machine is reached as SSH inside a
+[Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html)
+connection,
+which the machine opens from its side,
+so no port of it is open inward.
+It has a public address for its own way out.
+This needs Amazon's
+[Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
+(on Arch Linux the AUR package `aws-session-manager-plugin`),
+and `create` refuses before renting anything when it is missing.
+The key pair `mvm` makes for these machines stays on the computer that made them,
+so a machine is reached from that computer only.
+
+Measured against Amazon on 2026-12-25 in `us-east-1`,
+on a computer with many builds at work,
+one machine of each:
+a `create` answered after 48 s,
+an `exec` that does nothing much after 8 to 19 s,
+a `destroy` after 39 s.
+Each call starts `aws` anew,
+which is most of it.
+
+Whether a command that says nothing for longer than Session Manager lets a session idle is cut
+was being measured with a command silent for 70 minutes when this was written;
+`ssh` sends a sign of life every 30 s.
+
+A firewall on this computer that asks before a program connects holds the plugin:
+the session opens,
+nothing comes through,
+and `ssh` says that the banner exchange timed out.
+`mvm` says so in one line.
+
+### When a machine ends by itself
+
+EC2 has no setting that deletes a machine after a time,
+so `mvm` sets the end twice:
+a timer inside the machine shuts it down,
+which its launch template makes a termination,
+and a one-time schedule at
+[Amazon's scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html)
+terminates it even when its system hangs.
+Every machine has such an end:
+`--delete-after` names it (`30m`,
+`1d2h3m4s`),
+and without it the machine is ended after 24 hours,
+the end a Google Cloud machine made for one command gets.
+
+### What stands in the account
+
+Made at first use,
+found again later,
+and free while nothing runs:
+the role `mvm-machine` with its instance profile,
+the role `mvm-scheduler`,
+each under the boundary policy `mvm-role-boundary`,
+which is made by hand;
+in each region used the group of network rules `mvm-no-inbound`;
+and Amazon's default network where a region has none.
+`mvm --backend aws leftovers` names them,
+together with what a create that did not finish left.
+`mvm` removes none of the standing things:
+the AWS console does.
 
 ### Signing in
 
@@ -5696,3 +5824,6 @@ see [Choosing a machine's size](#choosing-a-machines-size).
   the three definitions the bakes write in `src/template-definition.ts`,
   a rule for a rented machine (where `none` is refused) and for a clone (which takes the user-mode device),
   and these lines.
+bash-output-filter:
+  output passed the filter's 120000-byte bound,
+  forwarding 125406 bytes after it unfiltered

@@ -183,7 +183,17 @@ internal class PackedTracksBuilder {
     fun rowsAdded(): PackedRows = PackedRows(
         blocks = blocks.toTypedArray(),
         text = text.text(),
-        folders = folders.copyOf(folderNumbers.size),
+        // What:     `folders` is shared as the array it stands in, and `knownFolders` freezes how many entries the
+        //           answer reads; a filled slot is never written again, so an answer keeps reading what it was made
+        //           over while the builder adds folders past the frozen count.
+        // Why:      a batch then costs its own rows, not a copy of the growing folder table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folders: folders, knownFolders: folderNumbers.size,
+        // ```
+        folders = folders,
+        knownFolders = folderNumbers.size,
         stems = stems.toTypedArray(),
         units = units.toTypedArray(),
         count = count,
@@ -202,8 +212,26 @@ internal class PackedTracksBuilder {
             blocks[blocks.size - 1] = blocks.last().copy()
         }
         text.continueFrom(rows.text)
-        folders = rows.folders.copyOf(maxOf(rows.folders.size * 2, FIRST_FOLDERS))
-        for (number in rows.folders.indices) {
+        // What:     an `IntArray` is a fixed-length array of 32-bit whole numbers, unlike its sibling
+        //           `Array<Int>`, which makes one object for each number; this holds the grown folder table with room.
+        // Why:      `rows.folders` may carry spare room after the folders its rows know, and only those are copied
+        //           and numbered here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folders = new Int32Array(Math.max(rows.knownFolders * 2, FIRST_FOLDERS));
+        // rows.folders.copyInto(folders, 0, 0, rows.knownFolders);
+        // ```
+        folders = IntArray(maxOf(rows.knownFolders * 2, FIRST_FOLDERS))
+        rows.folders.copyInto(folders, 0, 0, rows.knownFolders)
+        // What:     `0 until rows.knownFolders` counts the folders the rows know, not the spare slots after them.
+        // Why:      a spare slot holds 0, which is the first folder's number, and must not be entered into the map.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let number = 0; number < rows.knownFolders; number += 1) folderNumbers.set(rows.folder(number), number);
+        // ```
+        for (number in 0 until rows.knownFolders) {
             folderNumbers[rows.folder(number)] = number
         }
         for (stem in rows.stems) {
@@ -256,18 +284,20 @@ internal class PackedTracksBuilder {
 
     /** The list of every row added so far. */
     fun snapshot(): PackedTracks {
-        // What:     `toTypedArray()` and `copyOf(n)` copy the lists of blocks and folders, not the rows.
-        // Why:      the list given out never sees them grow.
+        // What:     `toTypedArray()` copies the lists of blocks, stems and units, not the rows.
+        // Why:      the list given out never sees those lists grow; the folder table is shared with its frozen count,
+        //           because a filled slot is never written again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const rows = new PackedRows([...blocks], text.text(), folders.slice(), [...stems], [...units]);
+        // const rows = new PackedRows([...blocks], text.text(), folders, folderNumbers.size, [...stems], [...units]);
         // ```
         /** The columns as they stand now. */
         val rows = PackedRows(
             blocks = blocks.toTypedArray(),
             text = text.text(),
-            folders = folders.copyOf(folderNumbers.size),
+            folders = folders,
+            knownFolders = folderNumbers.size,
             stems = stems.toTypedArray(),
             units = units.toTypedArray(),
             count = count,
