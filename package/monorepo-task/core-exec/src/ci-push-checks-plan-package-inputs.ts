@@ -112,15 +112,28 @@ function tasksOfCheck(check: PushCheck,): readonly string[] {
 }
 
 /**
- The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name:
- the logger fuzz check and the toml-edit fuzz check.
+ The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name,
+ each with the check whose step runs it: the logger fuzz check and the toml-edit fuzz check. A publish to the private
+ registry asks that check's record whether the type check passed.
  */
-const TYPE_CHECKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
-  '//package/logger/core.fuzz:lint:types',
-  '//package/toml-edit/core:lint:types',
-  '//package/toml-edit/core.conformance:lint:types',
-  '//package/toml-edit/core.fuzz:lint:types',
-];
+export const CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS: ReadonlyMap<string, string> = new Map([
+  [
+    '//package/logger/core.fuzz:lint:types',
+    'logger-fuzz',
+  ],
+  [
+    '//package/toml-edit/core:lint:types',
+    'toml-edit-fuzz',
+  ],
+  [
+    '//package/toml-edit/core.conformance:lint:types',
+    'toml-edit-fuzz',
+  ],
+  [
+    '//package/toml-edit/core.fuzz:lint:types',
+    'toml-edit-fuzz',
+  ],
+],);
 
 /**
  The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the type checks
@@ -128,7 +141,7 @@ const TYPE_CHECKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
  */
 export const OTHER_CHECKS_TASKS: readonly string[] = [
   ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
-  ...TYPE_CHECKS_RUN_AMONG_OTHER_STEPS,
+  ...CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS.keys(),
   ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
     return hostCheck.task;
   },),
