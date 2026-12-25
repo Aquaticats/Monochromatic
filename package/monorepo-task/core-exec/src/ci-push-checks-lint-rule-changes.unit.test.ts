@@ -2,8 +2,9 @@
  When the lint check lints the whole tree for a commit range, because the range changed what the linter reports on files it
  did not change.
 
- The first cases answer Git's questions from literals. The last ones run real Git in a clone made as the quick job makes
- it, which holds no file of an older commit, so the lock of the range's start has to be fetched when it is read.
+ The first cases answer Git's questions from literals. The last ones run the step itself, with real Git, in a clone made as
+ the quick job makes it: it holds no file of an older commit, so the lock of the range's start has to be fetched when it is
+ read.
 
  @module
  */
@@ -13,9 +14,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
+  readFile,
   rename,
   rm,
   writeFile,
@@ -25,6 +28,7 @@ import {
   join,
 } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { gitIn, } from './ci-push-checks-plan-fixture.ts';
 import {
@@ -359,6 +363,33 @@ const CHANGED_FILES_CASES: readonly Case[] = [
 const RELEASES = ['1', '2',] as const;
 
 /**
+ The lint step as the workflow runs it, from the checked-in source.
+ */
+const STEP = join(import.meta.dirname, 'ci-push-checks-lint-changed.ts',);
+
+/**
+ A stand-in linter, which records the path arguments of each run in the file the environment names and reports nothing.
+ */
+const STAND_IN_LINTER = `#!${process.execPath}
+import { appendFileSync } from 'node:fs';
+appendFileSync(process.env.STAND_IN_LINTER_RUNS, JSON.stringify(process.argv.slice(2)) + '\\n');
+`;
+
+/**
+ What one run of the lint step did.
+ */
+type StepRun = {
+  /**
+   The step's exit status.
+   */
+  readonly status: number;
+  /**
+   The path arguments of each linter run.
+   */
+  readonly runs: readonly (readonly string[])[];
+};
+
+/**
  A source repository of two commits and a clone of it that holds no file of the first commit.
  */
 type Clone = AsyncDisposable & {
@@ -367,17 +398,13 @@ type Clone = AsyncDisposable & {
    */
   readonly source: string;
   /**
-   The clone.
+   Whether the clone lacks the lock of the first commit, asked without fetching it.
    */
-  readonly checkout: string;
+  readonly oldLockIsMissing: () => Promise<boolean>;
   /**
-   The first commit, where the range starts.
+   Runs the lint step in the clone over the range that starts at the first commit.
    */
-  readonly since: string;
-  /**
-   What runs Git in the clone.
-   */
-  readonly run: GitRunner;
+  readonly lint: () => Promise<StepRun>;
 };
 
 /**
@@ -387,7 +414,7 @@ type Clone = AsyncDisposable & {
 
  @returns the fixture; declare it with `await using`
 
- @throws Error when a Git command of the fixture fails, or the clone already holds the old lock
+ @throws Error when a Git command of the fixture fails
 
  @example
  ```ts
@@ -401,8 +428,13 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
   const folder = await mkdtemp(join(scratchRoot(), 'ci-lint-rule-changes-',),);
   const source = join(folder, 'source',);
   const checkout = join(folder, 'checkout',);
-  await mkdir(source,);
-  await mkdir(join(folder, 'home',),);
+  const home = join(folder, 'home',);
+  const standIn = join(folder, 'stand-in',);
+  const recorded = join(folder, 'linter-runs',);
+  await Promise.all([source, home, standIn,].map(async function make(path: string,): Promise<void> {
+    await mkdir(path,);
+  },),);
+  await writeFile(join(standIn, 'monochromatic-lint',), STAND_IN_LINTER, { mode: 0o755, },);
   /**
    Runs one Git command that must succeed, and answers what it printed.
    */
@@ -465,54 +497,55 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
     at: folder,
     args: ['clone', '--quiet', '--filter=blob:none', `file://${source}`, checkout,],
   },);
+  /**
+   The object name of the old lock, read in the source.
+   */
+  const oldLock = await git({
+    at: source,
+    args: ['rev-parse', `${since}:${LOCK}`,],
+  },);
   return {
     source,
-    checkout,
-    since,
-    run: async function run({ args, },): Promise<GitAnswer> {
-      return await gitIn({
-        folder,
-        checkout,
-        args,
-      },);
+    async oldLockIsMissing(): Promise<boolean> {
+      // Every object of the history is listed, a missing one marked with a question mark, and none is fetched.
+      return (await git({
+        at: checkout,
+        args: ['rev-list', '--objects', '--all', '--missing=print',],
+      },)).includes(`?${oldLock}`,);
+    },
+    async lint(): Promise<StepRun> {
+      /**
+       The step's process, with the stand-in linter first on the path it is given.
+       */
+      const done = spawnSync(
+        process.execPath,
+        [STEP,],
+        {
+          cwd: checkout,
+          encoding: 'utf8',
+          env: {
+            ...fixtureGitEnvironment({ leadingSearchDirectories: [standIn,], },),
+            HOME: home,
+            GIT_CONFIG_GLOBAL: join(folder, 'missing-global-config',),
+            SINCE: since,
+            STAND_IN_LINTER_RUNS: recorded,
+          },
+        },
+      );
+      return {
+        status: done.status ?? 1,
+        runs: (await readFile(recorded, 'utf8',))
+          .trim()
+          .split('\n',)
+          .map(function argumentsOf(line: string,): readonly string[] {
+            return JSON.parse(line,) as readonly string[];
+          },),
+      };
     },
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(folder, { recursive: true, force: true, },);
     },
   };
-}
-
-/**
- Whether the clone lacks the lock of the range's start, asked without fetching it.
-
- @param clone - the clone
-
- @returns whether Git lists that file among the missing ones
-
- @example
- ```ts
- await oldLockIsMissing({ clone });
- ```
- */
-async function oldLockIsMissing({ clone, }: { readonly clone: Clone; },): Promise<boolean> {
-  /**
-   The object name of the old lock, read in the source.
-   */
-  const name = (await clone.run({
-    file: 'git',
-    args: ['ls-tree', '--object-only', clone.since, '--', LOCK,],
-    cwd: clone.checkout,
-  },)).stdout
-    .trim();
-  /**
-   Every object of the history, a missing one marked with a question mark.
-   */
-  const listed = (await clone.run({
-    file: 'git',
-    args: ['rev-list', '--objects', '--all', '--missing=print',],
-    cwd: clone.checkout,
-  },)).stdout;
-  return (name !== '') && listed.includes(`?${name}`,);
 }
 
 //endregion A clone made as the quick job makes it
@@ -609,19 +642,18 @@ await describe({
       },
     },),
     describe({
-      name: 'in a clone that holds no file of an older commit',
+      name: 'in a clone that holds no file of an older commit, running the step as the workflow does',
       children: [
         it({
           name: 'fetches the lock of the range\'s start and lints the whole tree when the linter\'s release changed',
           fn: async () => {
             await using clone = await createClone({ second: { [LOCK]: lockOf({ linter: RELEASES[1], },), }, },);
-            expect(await oldLockIsMissing({ clone, },),).toBe(true,);
-            expect(await lintRunsOf({
-              run: clone.run,
-              since: clone.since,
-              cwd: clone.checkout,
-            },),).toStrictEqual(WHOLE_TREE,);
-            expect(await oldLockIsMissing({ clone, },),).toBe(false,);
+            expect(await clone.oldLockIsMissing(),).toBe(true,);
+            expect(await clone.lint(),).toStrictEqual({
+              status: OK_STATUS,
+              runs: WHOLE_TREE,
+            },);
+            expect(await clone.oldLockIsMissing(),).toBe(false,);
           },
         },),
         it({
@@ -633,11 +665,10 @@ await describe({
                 'doc/a.md': 'two\n',
               },
             },);
-            expect(await lintRunsOf({
-              run: clone.run,
-              since: clone.since,
-              cwd: clone.checkout,
-            },),).toStrictEqual([['doc/a.md',],],);
+            expect(await clone.lint(),).toStrictEqual({
+              status: OK_STATUS,
+              runs: [['doc/a.md',],],
+            },);
           },
         },),
         it({
@@ -651,11 +682,10 @@ await describe({
             },);
             // The source moves away, so the fetch on demand has nowhere to go.
             await rename(clone.source, `${clone.source}-gone`,);
-            expect(await lintRunsOf({
-              run: clone.run,
-              since: clone.since,
-              cwd: clone.checkout,
-            },),).toStrictEqual(WHOLE_TREE,);
+            expect(await clone.lint(),).toStrictEqual({
+              status: OK_STATUS,
+              runs: WHOLE_TREE,
+            },);
           },
         },),
       ],
