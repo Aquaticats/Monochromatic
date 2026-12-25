@@ -698,6 +698,72 @@ The old `mise-free-path.txt` expired with scratch.
 [handler]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [handler-steps]: ../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot
 
+### `mvm` at 2026-12-25T03:31:00-05:00
+
+Reports and run folders lie in the session's scratch
+(`~/temp/agent/resume-codex-session-01a295da-2026-12-22`,
+its `keep/` and `match-old-tests-with-rust-tests-run-folders/<name>/summary.json`).
+
+- **The Windows computer and the Mac as hosts**
+  ([the owner's answers](../decision/owner-answers-of-2026-12-25-on-the-windows-computer-and-the-mac-as-hosts-of-mvm.md)).
+  Trials that run:
+  `mvm-windows-sandbox-in-the-signed-in-session`,
+  `mvm-hyper-v-machines-on-the-windows-computer` (Linux),
+  `mvm-a-windows-machine-under-hyper-v`,
+  `mvm-a-macos-machine-through-utm` (the owner gave the Mac's permission at 03:28),
+  `mvm-a-windows-arm64-machine-through-utm`.
+  Linux through UTM works
+  (`keep/mvm-can-utm-do-it-on-the-mac-report-2026-12-25.md`).
+  Next:
+  one design for both computers,
+  a DeepSeek review of it,
+  the questions it leaves for the owner,
+  then writers.
+- **Amazon.**
+  The account is set up and `mvm --backend aws sizes` answers from it.
+  Spot limits at 03:19:
+  32 processors each in `us-east-1`,
+  `us-west-2` and `eu-west-3`;
+  64 are asked for in `eu-west-3`.
+  Two writers:
+  AW1 (`sizes` took eight minutes and lost two regions under load) and AW2 (make,
+  reach and end a machine;
+  `session-manager-plugin` is not installed here,
+  its source is `aws/session-manager-plugin`,
+  Apache-2.0).
+  Then `run-commit` there.
+- **An Android emulator on a rented graphics card** works at Google
+  (Tesla T4 with KVM;
+  `keep/one-android-emulator-on-a-google-graphics-card-report-2026-12-25.md`).
+  A second trial with two at once runs:
+  `two-android-emulators-on-one-google-graphics-card`.
+  Then an option for the card,
+  after the session "gcloud vs Beam for MVM" has landed its KVM and price rule.
+- **`local-beam-gcloud` becomes `auto`.**
+  The owner,
+  about 03:18:
+  "Rename local-beam-gcloud in a more generic way.",
+  and at 03:23:
+  "And auto is good."
+  It waits for the same session,
+  which says when its branch is on `main`.
+- **The size of a rented machine** follows the cost of the whole job (rule `CPF`).
+  `mvm` is to record size,
+  time and cost for each job and to pick the size itself.
+- **On `main` since tonight:**
+  a Google zone without room for the disk is passed over
+  ([issue 7312](https://github.com/Aquaticats/Monochromatic/issues/7312);
+  closes when a real run passed one),
+  waiting runs ask every 20 seconds,
+  the shared Gradle switch.
+- **Found and not begun:**
+  a clean-up that is itself cut off leaves its machine;
+  about 40 kept disks fill the disk limit of `asia-south2`,
+  two of them overdue;
+  a template whose disk is gone;
+  a merge of many files loses to small commits,
+  and a commit that lands before the checkout has taken it over left conflict markers in three `package.json` files.
+
 ### Older issue references
 
 The list includes other projects for historical context.

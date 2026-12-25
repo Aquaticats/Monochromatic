@@ -34,6 +34,9 @@ name = "monochromatic_file_enforcer"
 path = "src/lib.rs"
 
 [dependencies]
+# Posts the notice that a hand edit was put back, on a channel of its own. The crate is not on crates.io, so this crate
+# cannot go there while it names it (doc/decision/plain-notify-send-is-deprecated-everywhere.md).
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
 # Reads `file-enforcer.config.jsonc` (and the per-user config) with comments intact; the decoder is hand-written over its value model.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
 # Expands one glob segment at a time (`package/*/*/Cargo.toml`) without walking the whole tree.
