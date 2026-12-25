@@ -104,7 +104,14 @@ export function numberOfShown(answer: string,): number {
    The number, which reads back as the digits only when they are nothing but a whole number.
    */
   const number = Number(digits,);
-  if ((kind !== 'shown') || (more.length > 0) || (!Number.isSafeInteger(number,)) || (String(number,) !== digits)) {
+  /**
+   Whether the answer is the word and a whole number and nothing else.
+   */
+  const readable = (kind === 'shown')
+    && (more.length === 0)
+    && Number.isSafeInteger(number,)
+    && (String(number,) === digits);
+  if (!readable) {
     throw failureIn({
       answer,
       undone: 'shown',

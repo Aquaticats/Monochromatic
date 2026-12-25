@@ -10,6 +10,9 @@ use crate::kept_notifications::withdraw;
 use monochromatic_desktop_notification::linux::ChannelFolders;
 /// The bound the crate puts on a step of its own.
 use monochromatic_desktop_notification::linux::dbus_step_bound::DBUS_STEP_BOUND;
+/// How the recording service misbehaves,
+/// for one that does not.
+use monochromatic_desktop_notification::linux::recording_server::Behavior;
 /// What:
 ///     `PrivateBus` is a `dbus-daemon` of the test's own.
 /// Why:
@@ -20,9 +23,6 @@ use monochromatic_desktop_notification::linux::dbus_step_bound::DBUS_STEP_BOUND;
 /// import { PrivateBus } from 'monochromatic-desktop-notification';
 /// ```
 use monochromatic_desktop_notification::linux::recording_server::PrivateBus;
-/// How the recording service misbehaves,
-/// for one that does not.
-use monochromatic_desktop_notification::linux::recording_server::Behavior;
 /// What:
 ///     `PathBuf` is an owned path.
 /// Why:

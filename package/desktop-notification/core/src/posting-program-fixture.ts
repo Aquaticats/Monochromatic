@@ -308,6 +308,24 @@ async function outcomeOfWithdrawing(withdraw: () => Promise<void>,): Promise<str
 }
 
 /**
+ Looks for a file.
+
+ @param path - the file
+
+ @returns whether it is there
+ */
+async function isThere(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    console.error(`gone: ${caughtValueText(error,)}`,);
+    return false;
+  }
+}
+
+/**
  Waits until a file is gone.
 
  @param path - the file; nothing to wait for when left out
@@ -315,17 +333,10 @@ async function outcomeOfWithdrawing(withdraw: () => Promise<void>,): Promise<str
 async function untilGone(path?: string,): Promise<void> {
   if (path === undefined)
     return;
-  try {
-    while (true) {
-      // oxlint-disable-next-line no-await-in-loop -- each look has to wait for the pause after the one before it
-      await access(path,);
-      // oxlint-disable-next-line no-await-in-loop -- the pause between two looks
-      await wait(LOOK_AGAIN_MILLISECONDS,);
-    }
-  }
-  catch {
-    // `access` throws once there is nothing at the path, which is what this waits for.
-  }
+  // oxlint-disable-next-line no-await-in-loop -- each look comes after the pause that follows the one before it
+  while (await isThere(path,))
+    // oxlint-disable-next-line no-await-in-loop -- the pause between two looks
+    await wait(LOOK_AGAIN_MILLISECONDS,);
 }
 
 /**
