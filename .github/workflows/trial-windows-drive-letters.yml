@@ -148,11 +148,17 @@ jobs:
           $json = '{"source_root":"' + ($root -replace '\\','\\') + '","position_secs":0.0,"playback_mode":"InOrder","auto_play_on_select":true}'
           $json | Set-Content "$dir\session.json" -Encoding ascii
         }
-        function Start-Player([string[]]$arguments, [string]$log) {
+        function Start-Player {
+          param([AllowEmptyCollection()][string[]]$arguments = @(), [string]$log)
           Remove-Item -Force $log -ErrorAction SilentlyContinue
           Remove-Item -Force "$log.err" -ErrorAction SilentlyContinue
           $env:RUST_LOG = 'debug'
-          $proc = Start-Process -FilePath $bin -ArgumentList $arguments -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru
+          $common = @{ FilePath = $bin; RedirectStandardOutput = $log; RedirectStandardError = "$log.err"; PassThru = $true }
+          if ($arguments.Count -gt 0) {
+            $proc = Start-Process @common -ArgumentList $arguments
+          } else {
+            $proc = Start-Process @common
+          }
           Trace "player started pid=$($proc.Id) args=$($arguments -join ' ') log=$log"
           return $proc
         }
