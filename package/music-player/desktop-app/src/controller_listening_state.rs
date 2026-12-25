@@ -55,7 +55,6 @@ fn keep_the_place(
     (root, sealed_name, last_place): (std::path::PathBuf, Option<String>, crate::session::PlaceByHash),
 ) {
     session.source_root = Some(root);
-    session.selected = None;
     session.selected_sealed = sealed_name;
     session.position_secs = last_place.position_secs;
     session.position_written_at_nanos = Some(last_place.written_at_nanos);

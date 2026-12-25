@@ -5,7 +5,10 @@
  */
 
 export { createCallLine, } from './calls-in-line.ts';
-export { AWS_CALL_ATTEMPTS, } from './config.ts';
+export {
+  AWS_CALL_ATTEMPTS,
+  AWS_OWN_PROFILE,
+} from './config.ts';
 export {
   nextFleetTurn,
   offersAfterRefusal,
@@ -17,6 +20,7 @@ export {
   machineOfSchedule,
   scheduleNameOf,
 } from './machine-end.ts';
+export { AWS_DEFAULT_DELETE_AFTER, } from './machine-settings.ts';
 export { maskAwsText, } from './masking.ts';
 export {
   amazonCodeOf,
@@ -24,5 +28,14 @@ export {
   kindOfAwsCreateFailure,
   refusalKindOfCode,
 } from './refusal-kinds.ts';
+export {
+  kindOfAwsRunCommitFailure,
+  isRecoverableAwsRunCommitFailure,
+  type AwsRunCommitFailureKind,
+} from './run-commit-failure.ts';
+export {
+  awsRunCommitAttempt,
+  createAwsRunCommitPort,
+} from './run-commit-port.ts';
 export { awsProxyCommand, } from './session-manager-connection.ts';
 export { AwsSignInError, } from './failure.ts';

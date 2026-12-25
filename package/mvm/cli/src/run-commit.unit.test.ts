@@ -1883,6 +1883,9 @@ await describe({
             expect(execCall,).toBeDefined();
             expect(execCall?.join(' ',),).toContain(fixture.commit,);
             expect(execCall?.join(' ',),).toContain('https://example.invalid/owner/repo.git',);
+            expect(execCall?.join(' ',),).toContain('mount --bind',);
+            // The script stands quoted once more in the call, so its own quotes are not looked for.
+            expect(execCall?.join(' ',),).toContain('/root/mvm-run-commit/tmp',);
             /**
              Second run in the same worktree boots from the template and destroys its machine.
              */
@@ -2616,7 +2619,7 @@ await describe({
               },
             },);
             expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and auto backends',);
+            expect(result.stderr,).toContain('runs on the aws, beam, gcloud, libvirt and auto backends',);
           },
         },),
       ],
@@ -2720,6 +2723,8 @@ await describe({
             expect(command,).toContain('systemd-run',);
             expect(command,).toContain('--expand-environment=no',);
             expect(command,).toContain('--property=IOWeight=10',);
+            expect(command,).not.toContain('mount --bind',);
+            expect(command,).not.toContain('/root/mvm-run-commit/tmp',);
             expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'delete', },),)
               .toHaveLength(1,);
             const leftovers = await runCli({
