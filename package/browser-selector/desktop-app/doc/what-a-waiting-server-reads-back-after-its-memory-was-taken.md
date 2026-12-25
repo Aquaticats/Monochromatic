@@ -1,3 +1,542 @@
+# What a waiting picker server reads back after its memory was taken
+
+Status:
+unapproved and non-final.
+**Written by Claude** on 2026-12-25T04:37:04-05:00,
+from a measurement run on a rented machine.
+What is done:
+the real picker server ran in the headless nested Wayland session,
+alone in a cgroup of its own,
+for three trials of each of five arms.
+What is checked:
+the page sizes and fault counts below came from `/proc/<pid>/smaps`,
+`/proc/<pid>/stat` and `/proc/<pid>/io` around a second window,
+repeated three times per arm;
+the measuring scripts are in the appendix.
+What is open:
+nothing here was measured on the owner's machine,
+on the owner's kernel or fonts,
+or under real desktop load;
+no product code changed;
+the recommendation is unapproved.
+
+## The question
+
+A link asks a waiting picker server for one window.
+The server has waited up to three hours,
+and on the owner's machine an idle program's pages can be more than half swapped out,
+so the server's pages may have left memory before the link arrives.
+This page measures what the next window needs,
+what comes back from disk or swap when the server's memory has been taken,
+and how each proposed way of holding that memory behaves.
+
+## The machine and the run
+
+The run used a rented Beam machine at commit `bc335014aa3`,
+whose product source equals the branch's merge commit `6437875a545`.
+The machine had 4 vCPUs and 16 GiB of memory,
+Ubuntu 24.04.5 LTS on kernel 6.18.64 x86_64.
+
+The root filesystem was overlayfs.
+A direct `swapon` of a file on it failed with `Invalid argument`,
+so the 2 GiB swap file was attached through a loop device,
+`/dev/loop0`,
+over the same file.
+The guest had eight DejaVu font files from `fonts-dejavu-core`.
+`RLIMIT_MEMLOCK` was 8,388,608 bytes soft and hard,
+and `ulimit -l` printed `8192` (KiB).
+
+`/sys/fs/cgroup` was mounted as cgroup2 with options
+`rw,nosuid,nodev,noexec,relatime,nsdelegate`:
+it has no `memory_recursiveprot`.
+The memory controller was enabled in the root and in the
+`/sys/fs/cgroup/wq-picker-parent` group.
+The parent's `memory.low` was `0`.
+
+The runner built both release binaries with
+`cargo build --release --locked`:
+the server and client from `package/browser-selector/desktop-app`,
+and the compositor from `package/nested-wayland-session/cli`.
+It started the real server inside the compositor with
+`--headless --gpu software --color-scheme light --accessibility`,
+as the Wayland tests do,
+with a disposable home holding the same fixture browsers,
+a private runtime folder,
+and an empty `XDG_DATA_DIRS`.
+A wrapper script wrote the server's own process number into
+`cgroup.procs` before `exec`,
+so only the server belonged to the trial's cgroup,
+not the compositor,
+the client or the measuring script.
+The real client `monochromatic-browser-selector` opened each window.
+The script closed a window by sending `key esc` to the compositor's control socket.
+
+Before each trial the script ran `sync` and wrote `3` to
+`/proc/sys/vm/drop_caches`,
+so the first window loaded and charged the server's file pages to the trial's cgroup.
+Without that,
+later trials found the binary and libraries in another cgroup's page cache,
+and `memory.reclaim` of the server's cgroup could not evict them.
+This is a limit of the method as well as a control:
+on the owner's machine some library pages may already be in a page cache charged elsewhere.
+
+Each trial did this:
+1. Start the compositor and server,
+   with a fresh cgroup and empty page cache.
+2. Open the first link,
+   let its window show,
+   close it,
+   and wait 3.0 s without a window.
+3. For the control arm,
+   take no memory.
+   For the reclaim arm,
+   write `memory.current` to `memory.reclaim` until two writes
+   changed it by less than 32 kB.
+   The kernel answered `EAGAIN` after each partial reclaim,
+   so the loop counted that write as progress and repeated it;
+   every reclaim trial took three writes.
+   The `swapmax0` arm set `memory.swap.max` to `0` before the server started.
+   The `memlow` arm set `memory.low` to `1G` on the server's cgroup before reclaim.
+   The `touch_reclaim` arm touched every present page of the server through
+   `/proc/<pid>/pagemap` and `/proc/<pid>/mem` before reclaim.
+4. Write `1` to `/proc/<pid>/clear_refs`,
+   read `smaps`,
+   `stat` and `io`.
+5. Open the second link,
+   let its window show,
+   and read `smaps`,
+   `stat` and `io` while
+   that window is still open.
+6. Close the second window and stop the server and compositor.
+
+There were three trials per arm,
+fifteen trials together,
+with the arm order reversed in the middle round.
+Every size below is in kB as `smaps` reports them (1024 bytes each),
+or in bytes where `/proc/<pid>/io` reports bytes.
+Where a number is a median,
+the range in parentheses is the lowest to highest of its three trials.
+
+## What the second window touches
+
+The control arm opened the second window with no memory taken.
+Before it opened,
+all referenced bits were cleared;
+the sizes below are the `Referenced` sizes in `smaps` read while the window was open.
+
+- `shared_memory`:
+  7,200 kB (7,200 to 7,200).
+  This is the window's shared memory buffer,
+  newly created for the second window.
+  It was zero-filled and needed no disk read:
+  the control arm's
+  `read_bytes` was 0 and its major faults were 0.
+  The buffer is allocated when a window opens,
+  so it is not memory the idle server
+  must hold between links.
+- `program_file`:
+  4,528 kB (4,528 to 4,588).
+- `libraries`:
+  4,164 kB (4,020 to 4,172),
+  of which the separately measured files were:
+  - `/usr/lib/x86_64-linux-gnu/libc.so.6`:
+    1,600 kB (1,524 to 1,608)
+  - `/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0`:
+    828 kB (788 to 856)
+  - `/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.8000.0`:
+    592 kB (568 to 600)
+  - `/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.8000.0`:
+    352 kB (348 to 352)
+  - `/usr/lib/x86_64-linux-gnu/libm.so.6`:
+    284 kB (264 to 296)
+  - `/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2`:
+    228 kB (228 to 228)
+  - `/usr/lib/x86_64-linux-gnu/libz.so.1.3`:
+    72 kB (72 to 72)
+  - `/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.11.2`:
+    64 kB (48 to 64)
+  - `/usr/lib/x86_64-linux-gnu/libwayland-client.so.0.22.0`:
+    40 kB (40 to 40)
+  - `/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4`:
+    36 kB (36 to 36)
+  - `/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache`:
+    28 kB (28 to 28)
+  - `/usr/lib/x86_64-linux-gnu/libgmodule-2.0.so.0.8000.0`:
+    16 kB (16 to 16)
+  - `/usr/lib/x86_64-linux-gnu/libxkbcommon.so.0.0.0`:
+    12 kB (12 to 12)
+  - `/usr/lib/x86_64-linux-gnu/libgcc_s.so.1`:
+    4 kB (4 to 4)
+  - `/usr/lib/x86_64-linux-gnu/libselinux.so.1`:
+    4 kB (4 to 4)
+- `private_memory`:
+  940 kB (936 to 984).
+- `font_files`:
+  104 kB (104 to 104).
+- `caches`:
+  0 kB (0 to 0).
+- `kernel_special`:
+  4 kB (4 to 4).
+- `other_files`:
+  0 kB (0 to 0).
+- Total touched:
+  16,944 kB (16,796 to 17,044).
+- Total touched other than the new shared memory buffer:
+  9,744 kB (9,596 to 9,844).
+
+After the first window closed and before the second opened,
+the server held a median of 22,260 kB of resident memory (22,024 to 22,544):
+12,480 kB program file,
+7,140 kB libraries,
+1,816 kB private memory,
+492 kB font files,
+344 kB caches,
+and 4 kB kernel special.
+So the second window's hot old pages were about 9.5 MiB of a 22.3 MB resident set;
+the other pages were held from startup and the first window but not referenced by the second window.
+
+## What comes back after its memory was taken
+
+In the reclaim arm,
+`memory.current` began around 26.7 MB and ended around 1.1 to 1.4 MB,
+with `memory.swap.current` rising to 2.87 to 2.89 MB.
+
+The second window then did this,
+against the control arm:
+
+- Touched 22,116 kB (21,948 to 22,276),
+  which includes the same 7,200 kB new shared buffer.
+- Restored 18,272 kB (18,244 to 18,520) of resident memory,
+  of which 7,200 kB was the new shared buffer.
+  Restored other than the shared buffer:
+  11,072 kB (11,044 to 11,320).
+  By kind,
+  restored excluding the 7,200 kB shared buffer:
+  - `program_file`:
+    9,392 kB (9,312 to 9,576)
+  - `private_memory`:
+    944 kB (928 to 948)
+  - `font_files`:
+    480 kB (460 to 484)
+  - `libraries`:
+    316 kB (272 to 324)
+- Swapped in 1,288 kB (1,272 to 1,288):
+  - `private_memory`:
+    936 kB (920 to 936)
+  - `program_file`:
+    280 kB (280 to 280)
+  - `libraries`:
+    72 kB (72 to 72)
+- Took 383 major faults (376 to 390) and 2,042 minor faults (2,038 to 2,048).
+- Read 14,393,344 bytes from storage through `/proc/<pid>/io` `read_bytes`
+  (14,385,152 to 14,393,344 bytes).
+
+The control arm took 0 major faults and 0 `read_bytes` bytes,
+with 1,805 minor faults (1,805 to 1,807).
+Its restored memory was 7,212 kB (7,212 to 7,276),
+almost all the new 7,200 kB shared buffer.
+
+Major faults count fault events,
+not pages fetched:
+one fault can map a readahead cluster,
+so 383 major faults went with 14.39 MB of `read_bytes` and about 10.3 MB of restored
+file-backed and swapped pages.
+The cold second window also referenced 22,116 kB rather than the warm 16,944 kB:
+page faults mapped readahead pages into the program file and fonts that the warm window
+did not reference.
+
+The methods arms,
+each three trials,
+changed the result as follows:
+
+- `swapmax0`,
+  with `memory.swap.max` set to `0` before the server started:
+  - restored 17,044 kB (16,976 to 17,096),
+    of which 7,200 kB was the new shared buffer;
+  - swapped in 0 kB;
+  - `private_memory` restored 8 kB (8 to 12),
+    so private pages stayed resident;
+  - `program_file` restored 9,220 kB (9,116 to 9,220),
+    `libraries` 236 kB (208 to 284),
+    `font_files` 408 kB (384 to 412);
+  - took 196 major faults (196 to 196) and 1,910 minor faults (1,908 to 1,912);
+  - read 12,693,504 bytes (12,693,504 to 12,693,504).
+- `memlow`,
+  with `memory.low` set to `1G` on the server's own cgroup:
+  - restored 18,348 kB (18,280 to 18,416),
+    swapped in 1,292 kB (1,264 to 1,344);
+  - took 388 major faults (378 to 394) and 2,041 minor faults (2,036 to 2,049);
+  - read 14,385,152 bytes (14,381,056 to 14,458,880).
+- `touch_reclaim`,
+  after touching every present page through `/proc/<pid>/mem`:
+  - touched 5,618,
+    5,505 and 5,550 present pages (22.5 to 23.0 MB)
+    in 4.2,
+    3.9 and 3.8 ms;
+  - restored 18,284 kB (18,256 to 18,344),
+    swapped in 1,276 kB (1,272 to 1,276);
+  - took 378 major faults (365 to 391) and 2,048 minor faults (2,030 to 2,056);
+  - read 14,389,248 bytes (14,360,576 to 14,393,344).
+
+While idle for 3.0 s after the first window,
+the server had one voluntary context switch in every trial
+and no involuntary switch,
+so the waiting server itself wakes about once in 3 s at most.
+
+## Comparing the ways
+
+### mlock the needed pages
+
+Tried with a throwaway child process that dropped to uid 65534,
+set `RLIMIT_MEMLOCK` to 8 MiB soft and hard,
+allocated and touched memory,
+and called `mlock`:
+
+- 4 MiB locked successfully.
+- 8 MiB locked successfully.
+- 9 MiB failed with `ENOMEM`.
+- 32 MiB failed with `ENOMEM`.
+- 17,350,656 bytes failed with `ENOMEM`.
+  That last size was the measured warm touched set of the control arm.
+
+It covers any chosen 8 MiB of the 9,744 kB old working set,
+so about 84% of the pages the second window used before its new buffer.
+File-backed pages are a good choice for the lock,
+because the program file,
+libraries and fonts account for most of the 14.39 MB disk read.
+It costs no processor time while waiting,
+only 8 MiB of memory that cannot be swapped or reclaimed,
+which adds to pressure and can make out-of-memory situations worse.
+What rules out mlock alone is the 8 MiB limit:
+the measured old working set is 9.5 MiB,
+and the missing 1.5 MiB still comes from disk or swap.
+Nothing here needs an administrator at 8 MiB;
+locking more would need a higher limit or a privileged process.
+
+### memory.swap.max of 0 on the server's own scope
+
+Tried on the server under test for three trials.
+It kept private pages resident:
+private restore fell from 944 kB to 8 kB,
+swap-in fell from 1,288 kB to 0,
+and disk read fell from 14,393,344 bytes to 12,693,504 bytes,
+which is about 12% less.
+It covers the private anonymous memory and private dirty file pages,
+about 1.3 MB of what came back in the reclaim arm.
+It costs no processor time while waiting,
+but pins the server's anonymous memory in memory,
+and does not cover clean file-backed pages:
+the program file,
+libraries and fonts still restored 9,864 kB and still read 12.69 MB from disk.
+So it is not enough alone,
+but it is a cheap companion for the private pages that do not fit under an 8 MiB lock.
+
+### memory.low on the server's own scope
+
+Tried on the server under test for three trials,
+with `memory.low` set to `1G`.
+The result was identical to the reclaim arm within the spread:
+14,385,152 bytes read,
+388 major faults,
+1,292 kB swapped in.
+Here every group above had `memory.low` at `0`
+and the cgroup mount lacked `memory_recursiveprot`.
+It costs no processor time while waiting,
+but it covered nothing in the measured setting and is ruled out here.
+
+### Touching the needed pages at long intervals
+
+Tried by touching every present page of the server through `/proc/<pid>/mem`
+just before reclaim,
+which is a superset of the pages the next window needs.
+The touch pass took 3.8 to 4.2 ms for 5,505 to 5,618 pages (22.5 to 23.0 MB),
+and the following reclaim still read 14,389,248 bytes and restored 18,284 kB,
+the same as the reclaim arm.
+So one touch pass at a long interval did not protect the pages from reclaim.
+A server that woke to touch them often enough to beat heavy pressure
+would wake at least once per interval;
+waking every 10 s is already 6 times a minute,
+and the owner calls waking the processor many times a minute too much.
+The waiting server itself currently wakes about once in 3 s only at the start of its wait.
+This way is ruled out by both the measurement and the wakeup cost.
+
+### Drawing a window's content into memory without showing it
+
+Not tried:
+the server has no mode that draws without showing a window,
+and this run changed no product code.
+From the measured kinds,
+the window's own buffer is the 7,200 kB shared memory allocation,
+which the control arm shows is new for each window and is not read from disk (control `read_bytes` 0).
+Drawing it without showing it would not cover the 9,744 kB old working set of program,
+libraries,
+fonts and private memory,
+and would still need either a held offscreen window or periodic redraws,
+which wakes the processor.
+It is ruled out as the main answer,
+because it targets the part that is not read back and leaves the part that is.
+
+### Giving memory up after the first window
+
+Measured by comparing the resident set after the first window with the pages the second window used.
+After the first window the server held 22,260 kB resident (22,024 to 22,544),
+while the second window's old pages were 9,744 kB (9,596 to 9,844);
+about 12.5 MB of the resident set was not referenced by the second window.
+So a server that could identify and give up first-window-only pages
+would have to hold only about 9.5 MB between links instead of 22.3 MB.
+But this does not hold the needed 9.5 MB by itself;
+giving up the pages the next window does need costs the measured reclaim arm:
+14.39 MB of disk read and 1.29 MB from swap on the next link.
+It needs product code to know which pages to give up.
+It is useful as a way to shrink the set that another way holds,
+not as the holding way itself.
+
+## Ranking and recommendation
+
+1. **mlock of the needed pages,
+   with `memory.swap.max` set to 0 for the private remainder.**
+   It reaches the file-backed pages that dominate the 14.39 MB disk read,
+   holds 8 MiB without processor wakeups,
+   and its companion keeps the 940 kB private page from swap.
+   Together they cover about 9,140 of the 9,744 kB old working set,
+   leaving around 604 kB of library pages to read back.
+2. **`memory.swap.max` of 0 alone.**
+   It is simpler and keeps all private pages,
+   but it saves only about 1.3 MB of the 14.39 MB read,
+   leaving about 12.69 MB on disk.
+   So it ranks below mlock for the job of avoiding the disk wait.
+3. **Giving memory up after the first window.**
+   It can shrink what must be held from 22.3 MB to 9.5 MB without wakeups,
+   but on its own it holds nothing and pays the full reclaim cost on the next link.
+   It ranks below `memory.swap.max` 0 because that way actually keeps memory across the wait.
+4. **Touching the needed pages at long intervals.**
+   It wakes the processor,
+   needs many touches a minute under heavy pressure,
+   and the measured touch before reclaim protected nothing anyway.
+   It ranks below giving pages up because it neither shrinks the held set nor keeps it.
+5. **Drawing a window's content without showing it.**
+   It could at best hold the window buffer and renderer path,
+   not the 9.5 MB old working set,
+   and it needs new code and either a held window or redraw wakeups.
+   It ranks below touching because touching at least tries to protect the real pages.
+6. **`memory.low` on the server's own scope.**
+   It had no measurable effect here,
+   with `0` on every group above and no `memory_recursiveprot`,
+   and it costs nothing while waiting.
+   It ranks last because it holds nothing in the measured setting.
+
+Recommendation:
+have the server `mlock` the hot file-backed pages it can,
+choosing program file,
+libraries and fonts first up to the 8 MiB limit,
+and set `memory.swap.max` to 0 on the server's scope for the private remainder.
+This is the only measured combination within the rules
+that keeps almost all of the measured old working set without waking the processor,
+leaving only the small library remainder and the new per-window shared buffer.
+
+## Limits and what the run did not cover
+
+- Another kernel and other fonts:
+  the rented machine ran kernel 6.18.64 with eight DejaVu fonts,
+  while the owner's machine has another kernel and many more fonts
+  (the earlier [Slint cold start record](../../../../doc/troubleshooting/slint-cold-start-waits-for-system-font-discovery.md)
+  names 3,205 fonts).
+  Kernel version changes readahead and fault-around sizing,
+  so the number of major faults per byte read and the touched readahead pages will differ.
+  More fonts can enlarge the font config cache and font discovery pages,
+  though the second window's warm font touch here was only 104 kB.
+  The program file,
+  libraries and private working set sizes come from the same sources and version.
+- The guest root was overlayfs and swap was a loop device over a file there,
+  because direct `swapon` on overlayfs was refused.
+  The owner's machine has its own swap and filesystem,
+  so disk read timing and block-layer behavior differ;
+  byte counts from `read_bytes` and `smaps` do not depend on the device's speed.
+- The run read `smaps` while the second window was open,
+  which includes the 7,200 kB new shared memory buffer.
+  That buffer is not old memory the idle server must keep.
+- `memory.reclaim` was an explicit reclaim of the server's own cgroup,
+  not natural global memory pressure and not an ancestor's reclaim.
+  Pages of shared libraries charged to other cgroups may not be reclaimed this way on the owner's machine;
+  global pressure can evict them.
+  The run dropped the guest page cache before each trial to make the server charge its own file pages.
+- The measured idle wait was 3.0 s in each trial,
+  not the full three idle hours.
+- The run did not measure end-to-end link latency or the time from client call to shown frame;
+  it measured page touches,
+  major and minor faults,
+  and bytes read.
+- mlock was tested on a throwaway process,
+  not on the server's own mappings.
+  The lock cap was measured at 8 MiB,
+  but not tried on the real server binary.
+- `memory.low` was tested with reclaim of the server's own cgroup,
+  not with pressure from a sibling or an ancestor.
+- Drawing a window without showing it was not tried,
+  and no product change was made.
+- Only the headless nested compositor with software rendering was used,
+  not the owner's real compositor or a real desktop session.
+
+## Measuring scripts
+
+The runner and the Python program below were committed temporarily to run on the
+rented machine,
+then removed from the tree and their text kept here,
+because they are longer than a short script a test can reuse.
+
+```sh
+# package/browser-selector/desktop-app/doc/run_waiting_server_measurement.sh
+#!/bin/sh
+# Temporary runner for the waiting picker server measurement on a rented Ubuntu machine.
+set -eu
+
+echo "=== setup: apt packages"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get --option Acquire::Retries=2 --yes --no-install-recommends install \
+  libwayland-dev libxkbcommon-dev libdrm-dev libglvnd-dev libegl-dev libgles-dev \
+  libglib2.0-dev libfontconfig1-dev libfreetype-dev libsqlite3-dev \
+  dbus dbus-daemon at-spi2-core fonts-dejavu-core clang libclang-dev pkg-config util-linux procps
+
+echo "=== setup: build nested compositor and browser selector"
+(cd package/nested-wayland-session/cli && cargo build --release --locked)
+(cd package/browser-selector/desktop-app && cargo build --release --locked)
+
+echo "=== setup: filesystems"
+findmnt --noheadings --output FSTYPE,OPTIONS / || true
+lsblk --output NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS || true
+cat /proc/swaps
+
+echo "=== setup: swap"
+if [ -z "$(swapon --show --noheadings)" ]; then
+  rm --force /root/wq-swapfile
+  fallocate --length 2G /root/wq-swapfile
+  chmod 600 /root/wq-swapfile
+  mkswap /root/wq-swapfile
+  if ! swapon /root/wq-swapfile; then
+    echo "swapfile refused; trying a dd-written file"
+    rm --force /root/wq-swapfile
+    dd if=/dev/zero of=/root/wq-swapfile bs=1M count=2048 status=none
+    chmod 600 /root/wq-swapfile
+    mkswap /root/wq-swapfile
+    if ! swapon /root/wq-swapfile; then
+      echo "swapfile still refused; trying a loop device over it"
+      modprobe loop || true
+      loop_device=$(losetup --find --show /root/wq-swapfile)
+      mkswap "$loop_device"
+      swapon "$loop_device"
+    fi
+  fi
+fi
+swapon --show
+cat /proc/swaps
+
+echo "=== measure"
+python3 package/browser-selector/desktop-app/doc/measure_waiting_server.py --repo "$(pwd)"
+```
+
+```python
+# package/browser-selector/desktop-app/doc/measure_waiting_server.py
 #!/usr/bin/env python3
 """Measure what a waiting picker server reads back after its memory was taken.
 
@@ -976,3 +1515,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
