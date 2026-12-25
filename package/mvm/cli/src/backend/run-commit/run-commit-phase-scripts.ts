@@ -9,6 +9,7 @@
 
 import { dirname, } from 'node:path';
 
+import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
@@ -19,12 +20,12 @@ import type { CommitSource, } from './commit-source.ts';
 /**
  Folder of the per-run Git configuration file and setup markers.
  */
-export const RUN_COMMIT_MARKER_DIRECTORY = '/root/.mvm';
+export const RUN_COMMIT_PHASE_MARKER_DIRECTORY = '/root/.mvm';
 
 /**
  Path of the empty global Git configuration one run's command writes.
  */
-export const RUN_COMMIT_GIT_CONFIG_PATH = `${RUN_COMMIT_MARKER_DIRECTORY}/gitconfig`;
+export const RUN_COMMIT_GIT_CONFIG_PATH = `${RUN_COMMIT_PHASE_MARKER_DIRECTORY}/gitconfig`;
 
 /**
  Text in the setup phase script, which a stand-in command uses to tell setup
@@ -74,7 +75,7 @@ export function runCommitEnvironmentLinesOf(
   return [
     'export HOME=/root',
     'export CARGO_HOME=/root/.cargo',
-    'export RUSTUP_HOME=/opt/mvm-dev-tools/rustup',
+    `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
     `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:/root/.local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     `export GIT_CONFIG_GLOBAL=${phaseQuotedWord(gitConfigPath,)}`,
     'export GIT_CONFIG_NOSYSTEM=1',
