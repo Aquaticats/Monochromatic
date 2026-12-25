@@ -559,6 +559,15 @@ await describe({
         expect((await readFile(onHost,)).equals(EVERY_BYTE,),).toBe(true,);
         expect(result.stderr,).toContain('root writes it over SSH',);
         expect(result.stderr,).toContain('400 MB',);
+        /**
+         Lines saying the staging folder could not be removed, which a
+         failure here prints.
+         */
+        const removalWarnings = result.stderr.split('\n',)
+          .filter(function warns(line,) {
+            return line.includes('was not removed',);
+          },);
+        expect(removalWarnings,).toEqual([],);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
     },),

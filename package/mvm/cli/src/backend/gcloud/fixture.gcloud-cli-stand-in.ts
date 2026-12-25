@@ -2606,7 +2606,7 @@ async function computeSsh({
        */
       const chunks: Buffer[] = [];
       for await (const chunk of process.stdin) {
-        if (typeof chunk === 'string') {
+        if ((typeof chunk) === 'string') {
           chunks.push(Buffer.from(chunk,),);
           continue;
         }
