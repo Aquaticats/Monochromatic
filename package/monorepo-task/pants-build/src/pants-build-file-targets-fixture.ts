@@ -9,10 +9,8 @@
  @module
  */
 
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+import { readFile, } from 'node:fs/promises';
 import {
   join,
   posix,
@@ -377,58 +375,30 @@ function targetsOfFile({
 }
 
 /**
- Every target of every `BUILD` file of a checkout, the ones Pants reads: the root's and each under `package/`.
+ Every target of the `BUILD` files named.
 
  @param root - checkout's folder
+
+ @param buildFiles - paths of its `BUILD` files, relative to `root`
 
  @returns targets by address
 
  @example
  ```ts
- await targetsOfCheckout(process.cwd());
+ await targetsOfBuildFiles({ root, buildFiles: ['package/a/b/BUILD',], },);
  ```
  */
-export async function targetsOfCheckout(root: string,): Promise<ReadonlyMap<string, PantsTarget>> {
-  /**
-   Entries named `BUILD`, built, installed and linked folders left out, and the fixtures `build_ignore` names.
-   */
-  const entries = await Array.fromAsync(glob(
-    [
-      'BUILD',
-      'package/**/BUILD',
-    ],
-    {
-      cwd: root,
-      exclude: [
-        '**/.cache/**',
-        '**/dist/**',
-        '**/node_modules/**',
-        '**/target/**',
-        '**/uses/**',
-        'package/git-policy/cli.container-tests/fixtures/**',
-      ],
-      withFileTypes: true,
-    },
-  ),);
-  /**
-   Paths of the `BUILD` files; a folder of that name is not one.
-   */
-  const paths = entries.filter(function isFile(entry,) {
-    return entry.isFile();
-  },)
-    .map(function fromRoot(entry,) {
-      return posix.join(
-        posix.relative(
-          root,
-          entry.parentPath,
-        ),
-        entry.name,
-      );
-    },);
+export async function targetsOfBuildFiles({
+  root,
+  buildFiles,
+}: {
+  readonly root: string;
+  readonly buildFiles: readonly string[];
+},): Promise<ReadonlyMap<string, PantsTarget>> {
   /**
    The targets of each file.
    */
-  const perFile = await Promise.all(paths.toSorted()
+  const perFile = await Promise.all(buildFiles
     .map(async function targetsOfPath(path: string,) {
       return targetsOfFile({
         folder: path === 'BUILD' ? '' : path.slice(
@@ -451,6 +421,37 @@ export async function targetsOfCheckout(root: string,): Promise<ReadonlyMap<stri
         target,
       ] as const;
     },),);
+}
+
+/**
+ Every target of every `BUILD` file of a checkout, the ones Pants reads: the root's and each under `package/`.
+
+ The files are those Git tracks, so a new one counts once it is added. Git is
+ asked rather than the folders walked: a walk below `package/` lists every
+ source folder and every build output there.
+
+ @param root - checkout's folder
+
+ @returns targets by address
+
+ @example
+ ```ts
+ await targetsOfCheckout(process.cwd());
+ ```
+ */
+export async function targetsOfCheckout(root: string,): Promise<ReadonlyMap<string, PantsTarget>> {
+  return await targetsOfBuildFiles({
+    root,
+    buildFiles: await listFilesWithGit({
+      repositoryRoot: root,
+      filesAskedFor: 'tracked',
+      pathspecs: [
+        'BUILD',
+        ':(glob)package/**/BUILD',
+        ':(exclude,glob)package/git-policy/cli.container-tests/fixtures/**',
+      ],
+    },),
+  },);
 }
 
 //endregion Reading targets

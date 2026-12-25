@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 
 /**
- The heavy Linux job's task loop of `.github/workflows/push-checks.yml`: a step that runs the build and unit tasks the plan
- selected, in the catalogue's order, and publishes which of them passed.
+ The task loop of the heavy Linux jobs of `.github/workflows/push-checks.yml`: a step that runs the build and unit tasks the
+ catalogue gives its job and the plan selected, in the catalogue's order, and publishes which of them passed.
 
  The loop itself, and what a failure does to the rest of the list, is `ci-push-checks-heavy-linux-logic.ts` beside this
- file; this entry reads the two runner variables and gives the loop their answers. Imports only `node:` modules and
- sibling files that do, because the job runs it with the runner's Node before any dependency is installed.
+ file; this entry reads the runner's `GITHUB_JOB` and the step's two other variables and gives the loop their answers.
+ Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node before any
+ dependency is installed.
 
  @example
  ```bash
- CHECKS_RUN='unit-logger-core' node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
+ GITHUB_JOB=heavy-linux CHECKS_RUN='unit-logger-core' node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
  ```
  */
 
 import {
-  fastSubsetTasksOf,
+  loopTasksOfJob,
   outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
@@ -66,7 +67,7 @@ async function runOneTask(task: SubsetTask,): Promise<number> {
 }
 
 /**
- Every task the loop could run, which is every check of the catalogue that carries the fast-subset marker.
+ Runs the tasks of this job that the plan selected.
 
  @throws {@link StepExitError} With status 1 when any selected task failed
 
@@ -77,9 +78,13 @@ async function runOneTask(task: SubsetTask,): Promise<number> {
  */
 async function runHeavyLinuxStep(): Promise<void> {
   /**
-   Every task the loop could run.
+   The job this step is part of, which says whose tasks the loop runs.
    */
-  const tasks = fastSubsetTasksOf();
+  const job = requiredEnvironment('GITHUB_JOB',);
+  /**
+   Every task the loop could run in this job.
+   */
+  const tasks = loopTasksOfJob({ job, },);
   /**
    The tasks the plan selected, in the loop's own order.
    */
@@ -87,7 +92,7 @@ async function runHeavyLinuxStep(): Promise<void> {
     tasks,
     selected: requiredEnvironment('CHECKS_RUN',),
   },);
-  say(`heavy-linux: ${String(selected.length,)} of ${String(tasks.length,)} fast-subset tasks selected`,);
+  say(`${job}: ${String(selected.length,)} of ${String(tasks.length,)} fast-subset tasks selected`,);
   /**
    What each selected task gave.
    */

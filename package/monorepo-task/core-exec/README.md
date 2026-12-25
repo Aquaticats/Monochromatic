@@ -1766,14 +1766,19 @@ no reviewer from another vendor has read it.
 - every heavy job starts under an `if` that reads only `needs.quick.outputs.check-<id>-runs`
   and `!cancelled()`,
   so a red quick check never skips one.
-  `heavy-linux` runs the selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
-  as one loop,
+  The heavy Linux checks run in jobs of their own by what they compile:
+  `heavy-linux-scanner-and-linter` (the forbidden-strings scanner and the repository linter),
+  `heavy-linux-git-wrapper` (the Git wrapper's tools and the type check of its fuzz sidecar)
+  and `heavy-linux` (the rest,
+  the checks the publish to the private registry waits for among them).
+  Each runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
+  as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
   and the loop publishes one `<check id>-outcome` answer per task;
   the job's `outputs:` block,
   the task's own record step,
   and the last job's comparison all read that one name.
-  Then the frozen-lockfile check
+  The frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`,
   which starts each task as a Pants target and translates a forwarded usage word into the target's
   `usage_*` environment variable.
@@ -1783,7 +1788,7 @@ no reviewer from another vendor has read it.
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
-  the `cargo-shadow-suite` check gives the job a lingering user manager,
+  the `cargo-shadow-suite` check gives `heavy-linux` a lingering user manager,
   keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
   disables AppArmor's unprivileged user namespace restriction when the runner has that setting,
   and runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step,
@@ -1826,7 +1831,8 @@ no reviewer from another vendor has read it.
   the Rust toolchain with `rust-src` and `clippy`
   (the linter's semantic rule reads the standard library source,
   and the wrapper fuzz sidecar's type check is a Clippy run),
-  and the Rust trust cache are installed in the heavy Linux job alone,
+  and the Rust trust cache are installed in the heavy Linux jobs alone,
+  the trust cache in `heavy-linux`,
   and the trust cache is saved only from `main`.
 - the wrapper fuzz sidecar's build folder is restored before its compile and saved after it,
   from `main` alone and only when the restored entry was no exact hit.
@@ -1835,6 +1841,18 @@ no reviewer from another vendor has read it.
   "Amended on 2026-12-06:
   the wrapper fuzz sidecar's build folder is cached",
   holds the measurements and the key.
+- the Git wrapper's sidecar crates that its tests build are each a workspace of its own and each depend on the wrapper,
+  so `ci-push-checks-fetch-locked-crates.ts` gives them one Cargo build folder outside the checkout
+  and one optimization level of build scripts,
+  and what they share is compiled once.
+  The fuzz sidecar's steps stand before it in the job,
+  so that its build folder stays the one the cache holds.
+- the heavy Linux checks were one job until it took 38 to 61 minutes in runs of `main`
+  while every other job was done after about 30.
+  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of these jobs,
+  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds each job to the longest leg a sharded check aims for.
+  A check added to one of these jobs needs a time there.
+  A check that only got slower is noticed when somebody measures it again.
 - `status` needs every other job and runs with `if: always()`.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
   and gives the one status the finishing run's commit gets.
@@ -1878,9 +1896,9 @@ no reviewer from another vendor has read it.
   that every value naming a runner value is an expression,
   each heavy job's `if`,
   the status job's own inputs and that it has no annotation token.
-- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
+- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs each job's loop program and the comparison program
   on one set of outputs,
-  resolving the job's `outputs:` block the way the runner does,
+  resolving each job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
 
 ### What a red check shows
@@ -4118,7 +4136,7 @@ What the store reads is therefore a step that exists only to write the record:
 it carries no `continue-on-error`,
 and its own `if:` tests the check's outcome
 (`success() && steps.<id>.outcome == 'success'`,
-or the outcome of the loop that ran the heavy job's tasks),
+or the outcome of the loop that ran its job's tasks),
 so a run of a check that failed writes nothing at all,
 except the Oxlint package check,
 whose record step runs when the lint step wrote its state,

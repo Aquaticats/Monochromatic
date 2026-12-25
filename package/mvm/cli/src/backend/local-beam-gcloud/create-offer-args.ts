@@ -5,6 +5,7 @@
  @module
  */
 
+import type { BeamTier, } from '../beam/config.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
@@ -58,23 +59,28 @@ export function beamOfferArgs({
 
  @param memoryGiB - memory the sandbox is created with, in gibibytes
 
- @returns Beam container create arguments
+ @param tier - Beam capacity tier this offer asks for
+
+ @returns Beam container create arguments pinned to that tier
 
  @example
  ```ts
- const args = beamContainerOfferArgs({ args: { name: 'dev-01' }, memoryGiB: 8, vcpus: 4 });
+ const args = beamContainerOfferArgs({ args: { name: 'dev-01' }, memoryGiB: 8, tier: 'spot', vcpus: 4 });
  ```
  */
 export function beamContainerOfferArgs({
   args,
   memoryGiB,
+  tier,
   vcpus,
 }: {
   readonly args: VirtualCreateRequest;
   readonly memoryGiB: number;
+  readonly tier: BeamTier;
   readonly vcpus: number;
 },): VirtualCreateRequest {
   return {
+    cpuTier: tier,
     ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
     memoryGiB,
     name: args.name,
@@ -113,6 +119,7 @@ export function gcloudOfferArgs({
     ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
     location: offer.zone,
     name: args.name,
+    ...((args.needs === undefined) ? {} : { needs: args.needs, }),
     provisioningModel: offer.model,
     ...((offer.zoneTypes === undefined) ? {} : { gcloudZoneTypes: offer.zoneTypes, }),
     ...((offer.custom) ? {

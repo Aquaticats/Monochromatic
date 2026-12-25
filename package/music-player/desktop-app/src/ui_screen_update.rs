@@ -187,7 +187,6 @@ pub(crate) fn apply_update(
             app.set_playing(*on);
             crate::ui_state_log::emit(app, "playing");
         }
-        Update::Volume(volume) => app.set_volume(*volume),
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
             let shown_changed = {
                 let mut state = write_screen();
