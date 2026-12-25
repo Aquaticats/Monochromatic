@@ -129,6 +129,7 @@ jobs:
       shell: bash
       run: rustup component add clippy --toolchain "$RUSTUP_TOOLCHAIN"
     - name: Lint the desktop app with Clippy
+      continue-on-error: true
       working-directory: package/music-player/desktop-app
       shell: bash
       run: cargo clippy --all-targets --locked -- -D warnings

@@ -26,10 +26,9 @@ use music_player::command::Command;
 /// ```ts
 /// // Built in: a module-level `let focused = false` and `setTimeout`.
 /// ```
-use std::{
-    cell::Cell,
-    time::Duration,
-};
+use std::cell::Cell;
+#[cfg(not(windows))]
+use std::time::Duration;
 /// Imports Slint's one-shot timer for the focus wait.
 use slint::Timer;
 /// Imports the engine handle used to queue the command.
@@ -126,6 +125,7 @@ pub(crate) fn pointer_seen(
 /// ```ts
 /// type Way = { kind: 'withToken'; token: string } | { kind: 'attention' };
 /// ```
+#[cfg(any(not(windows), test))]
 pub(crate) enum Way {
     /// A usable token asks the compositor to activate the surface.
     WithToken(
@@ -151,6 +151,7 @@ pub(crate) enum Way {
 ///   return token !== undefined && token.trim() !== '' ? { kind: 'withToken', token } : { kind: 'attention' };
 /// }
 /// ```
+#[cfg(any(not(windows), test))]
 pub(crate) fn way_for_token(token: Option<&str>) -> Way {
     // `match` picks the arm by the shape of the option and whether the text is blank.
     return match token {
@@ -258,7 +259,7 @@ fn raised_on_wayland(
 }
 
 /// The other systems have no Wayland and take the window's own call.
-#[cfg(not(target_os = "linux"))]
+#[cfg(all(not(target_os = "linux"), not(windows)))]
 fn raised_on_wayland(
     _app: &AppWindow,
     _token: String,
@@ -273,6 +274,15 @@ fn raised_on_wayland(
 /// `Option<String>` is the caller's token,
 /// owned because it arrives on the bus thread.
 pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
+    // What:     Windows brings the window forward without a token.
+    // Why:      The parameter is kept for the other systems' activation call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Windows ignores the activation token.
+    // ```
+    #[cfg(windows)]
+    let _ = token;
     // A window already in front needs no activation and must not show an attention notice.
     if FOCUSED.get() {
         return;
