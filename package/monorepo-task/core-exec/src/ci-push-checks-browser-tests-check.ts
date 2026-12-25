@@ -7,6 +7,11 @@
  @module
  */
 
+import {
+  jobFilesOfRange,
+  sharedPatternsWithJobFiles,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   keptRedPackagesOf,
@@ -95,6 +100,7 @@ export async function decideBrowserTestsCheck({
   headCommit,
   textAt,
   rootImpactFrom,
+  jobFilesFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -105,6 +111,7 @@ export async function decideBrowserTestsCheck({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
   readonly rootImpactFrom?: RootBuildImpactReader;
+  readonly jobFilesFrom?: JobFilesReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -142,7 +149,13 @@ export async function decideBrowserTestsCheck({
           testable: suites,
           headCommit,
           textAt,
-          sharedInputPatterns: BROWSER_TESTS_SHARED_INPUT_PATTERNS,
+          sharedInputPatterns: sharedPatternsWithJobFiles({
+            patterns: BROWSER_TESTS_SHARED_INPUT_PATTERNS,
+            ...(await jobFilesOfRange({
+              changed,
+              ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
+            },)),
+          },),
           ...(await rootBuildOfRange({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),

@@ -51,7 +51,7 @@ const ACTIONS_FOLDER = '.github/actions/';
  A change here reaches every job, which is why the plan names this package a shared input rather than following each
  task's dependency on it.
  */
-const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
+export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
 
 /**
  The repository's root configuration and lock files: what a build, a lint, an install or the toolchain reads before it
