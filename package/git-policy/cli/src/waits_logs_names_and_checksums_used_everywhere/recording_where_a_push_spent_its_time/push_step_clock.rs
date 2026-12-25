@@ -158,9 +158,6 @@ pub(crate) enum GitLfsWord {
     UnreadableRefs,
     /// A ref being pushed could not be resolved to a commit from the files.
     UnreadableTip,
-    /// The scan used up its time before this word:
-    /// kept for lines recorded before the scan continued past its budget.
-    ScanOutOfTime,
     /// The scan stopped earlier than its time:
     /// an object it could not read or decide,
     /// or more commits than it visits.
