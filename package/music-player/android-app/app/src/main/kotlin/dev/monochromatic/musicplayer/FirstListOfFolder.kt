@@ -279,7 +279,16 @@ internal suspend fun firstListOfFolder(
 ): FirstListOfFolder {
     /** Guards the two values below. */
     val gate = Mutex()
-    /** What the walk has shown: of a walk that hands ranges of its growing list, the last range's rows hold them all. */
+    /**
+     * What:     the rows the walk has shown; of a walk that hands ranges of its growing list, the last range's rows
+     *           hold them all.
+     * Why:      the file's list is compared with them when it answers, and one view holds every row shown.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * let shown: Track[] = [];
+     * ```
+     */
     var shown: List<Track> = emptyList()
     /** Whether the file's list has taken over. */
     var fileShown = false
@@ -288,8 +297,8 @@ internal suspend fun firstListOfFolder(
         walk { batch ->
             gate.withLock {
                 if (!fileShown) {
-                    // What:     `(batch as? RowBatch)?.let { ... } ?: ...` uses the rows a row batch shares when it is one,
-                    //           otherwise joins the records shown so far with this batch.
+                    // What:     `(batch as? RowBatch)?.let { ... } ?: ...` uses the rows a row batch shares when it
+                    //           is one, otherwise joins the records shown so far with this batch.
                     // Why:      a row batch's rows hold every row before it, so one view of that snapshot says all a
                     //           hundred batches showed; keeping each batch kept a folder table copy per batch.
                     //
