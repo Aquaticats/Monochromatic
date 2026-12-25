@@ -197,6 +197,9 @@
 //! - `worktree_removal_the_checkout_a_landed_commit_is_compared_in.rs`:
 //!   where a landed worktree's ignored files have to stand,
 //!   and why that checkout.
+//! - `worktree_removal_the_second_a_clones_origin_snapshot_was_taken.rs`:
+//!   the second the add of a ZFS clone took its snapshot,
+//!   which dates the ignored files of the clone.
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
@@ -532,6 +535,11 @@ pub(crate) mod worktree_removal_the_checkout_a_landed_commit_is_compared_in;
 /// The proof that a removal may go,
 /// made again immediately before the destruction.
 pub mod worktree_removal_second_look;
+
+/// The second the add of a ZFS clone took its snapshot,
+/// which dates the ignored files of the clone.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_removal_the_second_a_clones_origin_snapshot_was_taken;
 
 /// Whether another worktree this repository registers stands inside the one a removal names,
 /// and the sentence a person reads when one does.

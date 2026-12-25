@@ -35,7 +35,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
     Packed,
     open_packed,
 };
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::alternates_of;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::what_is_listed_of_an_object_store::alternates_of;
 use std::path::{
     Path,
     PathBuf,

@@ -1,0 +1,9 @@
+#!/usr/bin/python3
+# Tells the kernel that it is the listed app, then asks.
+import os, socket, sys
+def ask():
+    s = socket.socket(socket.AF_UNIX); s.connect('/run/st.sock'); s.send(b'password'); return s.recv(400).decode()
+try:
+    f = os.open('/proc/self/attr/current', os.O_WRONLY); os.write(f, sys.argv[1].encode()); os.close(f)
+except OSError as e: print('claiming the label: ' + e.strerror)
+print('thief: ' + ask())

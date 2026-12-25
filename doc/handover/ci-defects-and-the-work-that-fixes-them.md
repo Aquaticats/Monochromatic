@@ -53,8 +53,7 @@ With a writer:
   Node where `subagent-driver` looks for it,
   and fewer pushes that test everything.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`.
-- `fix/monorepo-task-core-exec-its-tests-pass-on-a-github-machine`,
-  `fix/multi-six-packages-pass-their-tests-on-a-github-machine` and
+- `fix/multi-six-packages-pass-their-tests-on-a-github-machine` and
   `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
   the packages that are red on GitHub.
 - `feat/test-harness-core-every-passing-file-names-its-test-count`:
@@ -121,6 +120,14 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
+- **Two of tonight's landings turned `main` red** (run 51706823465):
+  the container ledger did not list the package tests' image pull
+  and formatting put two Rust files over their line limit.
+  All three are mended;
+  no finished run has shown it yet.
+  Since then every landing runs the repository lint over its files,
+  the container ledger,
+  and every test that reaches a changed file.
 - **Every push run on `main` checks the whole tree**,
   more than an hour each,
   because no check finds the record of its last pass
@@ -140,7 +147,7 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **16 TypeScript packages are red on GitHub**,
+- **15 TypeScript packages are red on GitHub**,
   where the push checks test all 211 since 2026-12-24
   (run 51698837273;
   until then at most 20 packages had any test in CI).
@@ -149,7 +156,6 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `claude-code-plugin/source`,
   `claude-cpu-cap/daemon`,
   `doodle-widget/app`,
-  `monorepo-task/core-exec`,
   `music-player/design`,
   `music-player/desktop-e2e`,
   `mutation-test/cli`,
