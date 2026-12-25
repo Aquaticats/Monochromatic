@@ -26,6 +26,7 @@ import dev.monochromatic.musicplayer.core.SweepLook
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.io.File
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -502,16 +503,37 @@ class PeakSweepServiceListTest {
     /** Both measuring jobs make their threads at the lowest priority, below what draws and what decodes. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theMeasuringThreadsRunAtTheLowestPriority() {
-        /** Priority Android gave the thread the service measures on. */
-        val foreground: Int = runBlocking {
-            withContext(foregroundSweepDispatcher) { Process.getThreadPriority(Process.myTid()) }
+        /** Class name of the thread the service measures on. */
+        val foregroundName: String = runBlocking {
+            withContext(foregroundSweepDispatcher) { Thread.currentThread()::class.java.name }
         }
-        /** Priority Android gave the thread the charging job measures on. */
-        val charging: Int = runBlocking {
-            withContext(chargingSweepDispatcher) { Process.getThreadPriority(Process.myTid()) }
+        /** Class name of the thread the charging job measures on. */
+        val chargingName: String = runBlocking {
+            withContext(chargingSweepDispatcher) { Thread.currentThread()::class.java.name }
         }
-        assertEquals(Process.THREAD_PRIORITY_LOWEST, foreground)
-        assertEquals(Process.THREAD_PRIORITY_LOWEST, charging)
+        assertEquals("both jobs measure on the one kind of measuring thread", foregroundName, chargingName)
+        // Robolectric clears what Process.setThreadPriority recorded between cases, so a thread made before this case
+        // reads as default; a thread made now records its own priority.
+        /** Priority the fresh measuring thread gave itself. */
+        val priority = AtomicInteger(-1)
+        /** Counted down once that thread has read its priority. */
+        val done = CountDownLatch(1)
+        /** The one kind of measuring thread, named only by its class name so the case compiles without it. */
+        val kind: Class<*> = Class.forName(foregroundName)
+        /** One fresh thread of that kind, which records its priority and ends. */
+        val made: Thread = kind.getDeclaredConstructor(Runnable::class.java, String::class.java)
+            .apply { isAccessible = true }
+            .newInstance(
+                Runnable {
+                    priority.set(Process.getThreadPriority(Process.myTid()))
+                    done.countDown()
+                },
+                "priority-test",
+            ) as Thread
+        made.start()
+        assertTrue("the fresh measuring thread ran", done.await(PATIENCE_SECONDS, TimeUnit.SECONDS))
+        made.join()
+        assertEquals(Process.THREAD_PRIORITY_LOWEST, priority.get())
     }
 
     /** The service measures with every worker in mild warmth and with one thread at moderate heat or above. */
