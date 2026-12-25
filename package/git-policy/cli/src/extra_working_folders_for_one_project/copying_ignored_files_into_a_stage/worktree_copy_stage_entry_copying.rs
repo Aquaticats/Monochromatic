@@ -29,7 +29,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     WorktreeCopyEntry,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::filesystem_path;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive_with;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive_with_choice;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_symlink_target::target_for_the_new_place;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_vanished_entry::lstat_or_absent;
 use std::path::{
@@ -80,11 +80,48 @@ pub fn copy_one_leaf(
     entry: &WorktreeCopyEntry,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
 ) -> Result<CopiedLeaf, WorktreeCopyError> {
+    return copy_one_leaf_with_decision(source_root, stage_path, entry, clone, always_clone);
+}
+
+/// What:
+///  Whether every file is offered to the clone request for callers that have no size decision.
+/// Why:
+///   Keeps the older entry-copy callers' behavior while the ZFS copy supplies its own decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const alwaysClone = (_size: bigint) => true;
+/// ```
+fn always_clone(_size_bytes: u64) -> bool {
+    return true;
+}
+
+/// What:
+///  `copy_one_leaf` with a decision on whether a source file of a measured size is cloned.
+/// Why:
+///   The ZFS copy fills small files by their bytes and clones larger ones,
+///  while every other caller keeps offering every file to its clone request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leaf = copyOneLeafWithDecision({ sourceRoot, stagePath, entry, clone, shouldClone: (size) => size > threshold });
+/// ```
+pub(crate) fn copy_one_leaf_with_decision(
+    source_root: &Path,
+    stage_path: &Path,
+    entry: &WorktreeCopyEntry,
+    clone: fn(&std::fs::File, &std::fs::File) -> bool,
+    should_clone: fn(u64) -> bool,
+) -> Result<CopiedLeaf, WorktreeCopyError> {
     let source_path: PathBuf = filesystem_path(source_root, entry.relative_path.as_slice())?;
     return match entry.kind {
         EntryKind::Directory => Ok(CopiedLeaf::Staged(None)),
-        EntryKind::File => match copy_file_exclusive_with(source_path.as_path(), stage_path, clone)
-        {
+        EntryKind::File => match copy_file_exclusive_with_choice(
+            source_path.as_path(),
+            stage_path,
+            clone,
+            should_clone,
+        ) {
             Ok(stamp) => Ok(CopiedLeaf::Staged(stamp)),
             Err(_no_longer_the_listed_entry)
                 if !still_holds_the_listed_kind(&source_path, EntryKind::File) =>

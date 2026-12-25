@@ -150,6 +150,13 @@
 //!   the exclusive creation that fills it,
 //!   and the change time that proves a clone's bytes.
 //!
+//! - `worktree_copy_zfs_clone_memory_bound.rs`:
+//!   the ZFS decisions that keep cloned blocks' table entries bounded per write round:
+//!   which files are cloned rather than filled by bytes,
+//!   how many blocks each adds,
+//!   where a portion ends,
+//!   and the fsync that ends its write round.
+//!
 //! - `worktree_copy_stage_entry_copying.rs`:
 //!   copying one manifest entry into the stage:
 //!   a file's bytes,
@@ -318,6 +325,12 @@ pub(crate) mod worktree_copy_amount;
 /// and the change time that proves a clone's bytes.
 #[cfg(unix)]
 pub mod worktree_copy_stage_file_copying;
+
+/// The ZFS clone decisions that keep a portion's new table entries at or below the bound,
+/// and the fsync that ends its write round.
+/// Untested on Windows as the ZFS copy lane is Unix-only;
+/// this module itself is pure arithmetic and a file sync.
+pub mod worktree_copy_zfs_clone_memory_bound;
 
 /// Copying one manifest entry into the stage:
 /// a file's bytes,

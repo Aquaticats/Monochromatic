@@ -50,7 +50,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_leaf_copying::{
     CopiedManifest,
-    copy_manifest_entries_with,
+    copy_manifest_entries_with_zfs_bound,
     copy_worker_count,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_left_out_paths::{
@@ -337,8 +337,13 @@ fn stage_into(
         );
     }
     let walked: std::time::Duration = started.elapsed();
-    let copied_manifest: CopiedManifest =
-        copy_manifest_entries_with(source_root, stage_root, entries.as_slice(), clone, ceiling)?;
+    let copied_manifest: CopiedManifest = copy_manifest_entries_with_zfs_bound(
+        source_root,
+        stage_root,
+        entries.as_slice(),
+        clone,
+        ceiling,
+    )?;
     let copied: std::time::Duration = started.elapsed();
     // The copy settles the stage against the source: what went away is dropped, what changed is copied again,
     //  and what will not hold still stays in its source and is named rather than failing an add Git already made.

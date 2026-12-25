@@ -40,5 +40,11 @@
     "folder": "copying_ignored_files_into_a_stage",
     "file": "worktree_copy_amount",
     "why": "Counts what a copy would take with the stage's own walk, so it stands beside the stage."
+  },
+  "native/worktree_copying/worktree_copy_zfs_clone_memory_bound.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_into_a_stage",
+    "file": "worktree_copy_zfs_clone_memory_bound",
+    "why": "It holds the ZFS copy's two pure decisions and its portion fsync, which the stage copy reads."
   }
 }

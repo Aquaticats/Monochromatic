@@ -1584,6 +1584,20 @@ and that listing runs real Git with `--no-literal-pathspecs`,
 so a global pathspec mode (`GIT_LITERAL_PATHSPECS`,
 `--literal-pathspecs`) cannot make the name match nothing and leave the file in the source uncopied.
 A bare repository has no source root and synchronizes an empty set.
+On ZFS each cloned block adds one entry to the pool's block reference table (its table of cloned blocks),
+and those entries wait in memory until the write round that holds them commits;
+one copy put hundreds of thousands of them into one round on 2026-12-25.
+The ZFS copy therefore bounds every write round in table entries as well as bytes:
+a file at or below `ZFS_CLONE_MINIMUM_FILE_BYTES` (32 KiB,
+the measured threshold)
+is filled by its bytes rather than cloned,
+a larger one is cloned and counts as one entry per 32 KiB record its size spans (`ZFS_BLOCK_BYTES`),
+and before adding a file that would take a portion past `ZFS_CLONE_PORTION_BLOCK_BOUND` (65,536 entries)
+the copy fsyncs one staged file of the portion,
+which makes the pool commit that write round before the next portion starts;
+a single file larger than the bound gets a portion of its own.
+The constants and the rented-guest measurement of the old and new copies are in
+`src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_zfs_clone_memory_bound.rs`.
 The copy settles itself against the source in bounded passes,
 because a live checkout removes and rewrites its ignored files while the copy runs:
 a source entry that is gone when its turn comes has nothing left to copy and leaves the manifest,

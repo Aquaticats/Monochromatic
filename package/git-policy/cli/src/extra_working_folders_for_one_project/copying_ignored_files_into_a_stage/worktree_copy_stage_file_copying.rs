@@ -257,6 +257,41 @@ pub fn copy_file_exclusive_with(
     destination: &Path,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
 ) -> Result<Option<FileStamp>, CopyFileFailure> {
+    return copy_file_exclusive_with_choice(source, destination, clone, always_clone);
+}
+
+/// What:
+///  Whether every file is offered to the clone request,
+///  as the copy did before ZFS added its measured size threshold.
+/// Why:
+///   Existing callers and controls that supply their own clone request keep seeing every file offered to it,
+///  while the ZFS path supplies its own size decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const alwaysClone = (_size: bigint) => true;
+/// ```
+fn always_clone(_size_bytes: u64) -> bool {
+    return true;
+}
+
+/// What:
+///  `copy_file_exclusive_with` with a decision on whether a source file of a measured size is cloned,
+///  so the ZFS copy can fill small files by their bytes without changing every other clone caller's view.
+/// Why:
+///  On ZFS a file at or below the measured threshold adds a table entry when cloned while saving one block at most,
+///  so the copy asks the decision before it requests the clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stamp = await copyFileExclusiveWithChoice({ sourcePath, stagePath, clone, shouldClone: (size) => size > threshold });
+/// ```
+pub(crate) fn copy_file_exclusive_with_choice(
+    source: &Path,
+    destination: &Path,
+    clone: fn(&std::fs::File, &std::fs::File) -> bool,
+    should_clone: fn(u64) -> bool,
+) -> Result<Option<FileStamp>, CopyFileFailure> {
     let opened_source: std::io::Result<std::fs::File> =
         crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
     let mut input: std::fs::File = match opened_source {
@@ -295,9 +330,14 @@ pub fn copy_file_exclusive_with(
             });
         }
     };
-    let before: Option<FileStamp> = input.metadata().ok().as_ref().and_then(stamp_of);
-    // A successful clone already holds every byte, so only a refused clone copies them.
-    if !clone(&input, &output) {
+    let source_metadata: Option<std::fs::Metadata> = input.metadata().ok();
+    let source_size: u64 = source_metadata
+        .as_ref()
+        .map(std::fs::Metadata::len)
+        .unwrap_or(0);
+    let before: Option<FileStamp> = source_metadata.as_ref().and_then(stamp_of);
+    // A successful clone already holds every byte, so only a refused clone or a file the decision keeps by bytes copies them.
+    if !should_clone(source_size) || !clone(&input, &output) {
         let copied: std::io::Result<u64> = std::io::copy(&mut input, &mut output);
         if let Err(error) = copied {
             // What: the bytes could not be copied after this call created the destination.
