@@ -175,4 +175,4 @@ and the owner saw the notice appear and go.
 In a container,
 a notice that crashes,
 never ends or is missing changed nothing about who gets through,
-and no program could use it to get in without an answer.
+and a request that nobody answered was refused while the notice ran.
