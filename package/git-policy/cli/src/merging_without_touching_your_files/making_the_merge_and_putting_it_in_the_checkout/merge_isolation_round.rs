@@ -188,6 +188,19 @@ pub(crate) fn attempt_round(
             step_record: CurrentStepRecord::nothing(),
         },
     };
+    if let Err(reason) =
+        crate::the_background_commit_helper::landing_commits::owed_index_settle_before_a_command::settle_owed_index_updates(
+            &session.context,
+            root,
+            git_dir,
+            git_dir.join("index").as_path(),
+        )
+    {
+        debug(
+            TAG,
+            format!("the landed commit's owed update was not settled first: {reason}").as_str(),
+        );
+    }
 
     let shape: MergeShape = match parse_merge_shape(input.command.region()) {
         ParsedMerge::Supported(found) => found,
@@ -360,6 +373,16 @@ pub(crate) fn attempt_round(
         root,
         touched.as_slice(),
     )?);
+    let candidates: Vec<Vec<u8>> =
+        overlapping_paths(dirty.as_slice(), touched.as_slice());
+    let stale: Vec<Vec<u8>> =
+        stale_branch_paths(&session, root, head, candidates.as_slice())?;
+    if !stale.is_empty() {
+        reset_stale_paths_to_branch(&session, head, stale.as_slice())?;
+        dirty.retain(|path| {
+            return !stale.contains(path);
+        });
+    }
     let in_the_way: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), touched.as_slice());
     let carrying: bool = !in_the_way.is_empty();
     // A merge that would open an editor is native Git's while the checkout holds nothing the merge would write over:
