@@ -6,10 +6,7 @@
 //! and its `kwriteconfig6` plays the person's choice.
 
 use std::collections::BTreeMap;
-use std::sync::{
-    Arc,
-    Barrier,
-};
+use std::sync::Barrier;
 
 use super::of_a_test::*;
 use crate::linux::recording_server::{
@@ -216,17 +213,27 @@ fn a_plasmanotifyrc_that_is_a_link_stays_a_link() {
 }
 
 #[test]
-fn a_desktop_that_is_not_plasma_gets_nothing_written() {
+fn a_desktop_that_is_not_plasma_gets_nothing_written_and_is_asked_once() {
     let person = APerson::new();
     let bus = PrivateBus::start();
     let channel = quiet("org.example.elsewhere");
-    let (_service, calls) = bus.serve_notifications(std::time::Duration::ZERO);
+    let (_service, calls, arrivals) = bus.serve_as_another_desktop(person.channel_file(&channel.name));
+    // One poster, as a program that goes on has it.
+    let mut poster = poster(&bus, person.folders());
 
-    post(&bus, person.folders(), &channel);
+    for _ in 0..2 {
+        poster.post(&notice(Some(channel.clone())), None).expect("the notification is posted");
+    }
 
     assert!(person.has_nothing(), "nothing was written");
+    let without_the_file = Arrived::Notify { watched_file_was_there: false };
+    assert_eq!(
+        since(&arrivals),
+        vec![Arrived::ServerInformationAsked, without_the_file.clone(), without_the_file]
+    );
     let recorded = calls.lock().expect("the recorded calls lock");
     assert_eq!(recorded[0].channel.as_deref(), Some("org.example.elsewhere"));
+    drop(recorded);
 
     // A file left by a Plasma session of the same person is not rewritten either.
     let file = person.channel_file(&channel.name);
@@ -289,19 +296,20 @@ fn two_programs_posting_at_once_leave_one_whole_file_and_one_switch() {
     let channel = quiet("org.example.twice-at-once");
     let file = person.channel_file(&channel.name);
     let (_service, calls, _arrivals) = bus.serve_as_plasma(file.clone());
-    let together = Arc::new(Barrier::new(4));
+    let together = Barrier::new(4);
+
+    // What each of the four does: its own poster, a wait until all four have one, then the post.
+    let post_together = || {
+        let mut poster = poster(&bus, person.folders());
+        together.wait();
+        poster
+            .post(&notice(Some(channel.clone())), None)
+            .expect("the notification is posted");
+    };
 
     std::thread::scope(|scope| {
         for _ in 0..4 {
-            let together = Arc::clone(&together);
-            let (bus, person, channel) = (&bus, &person, &channel);
-            scope.spawn(move || {
-                let mut poster = poster(bus, person.folders());
-                together.wait();
-                poster
-                    .post(&notice(Some(channel.clone())), None)
-                    .expect("the notification is posted");
-            });
+            scope.spawn(post_together);
         }
     });
 

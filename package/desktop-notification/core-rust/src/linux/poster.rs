@@ -299,10 +299,6 @@ impl Poster {
     ) -> Result<(), NotificationError> {
         // `.map_err(explain)` turns the library's error into the caller's reason; `?` returns it.
         let connection = self.connection().map_err(explain)?;
-        // The channel is there before the notification is, so the desktop has its switches for this one too.
-        if let Some(channel) = notice.channel.as_ref() {
-            create_channel(&connection, channel, self.folders.as_ref());
-        }
         let outcome = self.notify(&connection, shown, notice);
         // A failed call drops the connection, and with it what was learnt of its server.
         if outcome.is_err() {
@@ -343,6 +339,10 @@ impl Poster {
         notice: &Notice,
     ) -> zbus::Result<()> {
         let proxy = notification_proxy(connection)?;
+        // The channel is there before the notification is, so the desktop has its switches for this one too.
+        if let Some(channel) = notice.channel.as_ref() {
+            create_channel(&proxy, &mut self.server, channel, self.folders.as_ref());
+        }
         // `&&` is "and"; `!` is "not".
         let buttons_wanted = !notice.buttons.is_empty() && shown.on_press.is_some();
         let stays = notice.after_press == AfterPress::Stays;

@@ -8,13 +8,7 @@
 //! `Recorder` answers `Notify` and keeps every call,
 //! so a test can assert the exact arguments.
 
-/// Imports the map type of the hints that a recorded call carries,
-/// and the sorted one that a test compares a changed configuration with.
-use std::collections::{
-    BTreeMap,
-    HashMap,
-};
-/// Imports the path of the file a stand-in for Plasma looks for.
+/// Imports the path of the file a stand-in for a desktop looks for.
 use std::path::PathBuf;
 /// Imports the shared ownership and lock types that share the recorded calls.
 use std::sync::{
@@ -31,6 +25,26 @@ use std::time::Duration;
 
 /// Imports the stream extension that reads messages one at a time.
 use futures_util::StreamExt;
+/// Imports one recorded call,
+/// how a message becomes one,
+/// and offers the record beside the service.
+pub use crate::linux::recorded_call::Call;
+/// Imports the body of a `Notify` call and its reduction to a record.
+use crate::linux::recorded_call::{
+    NotifyBody,
+    record,
+};
+/// Imports what makes the service stand for a desktop.
+use crate::linux::recording_desktop::{
+    Desktop,
+    answered_about_the_desktop,
+    listen_for_changed_configuration,
+};
+/// Offers what such a service saw beside the service.
+pub use crate::linux::recording_desktop::{
+    Arrived,
+    Arrivals,
+};
 /// Imports the private bus that the service is served on,
 /// and offers it beside the service.
 pub use crate::linux::private_bus::PrivateBus;
@@ -39,45 +53,7 @@ pub use crate::linux::private_bus::PrivateBus;
 use zbus::{
     Connection,
     MessageStream,
-    OwnedVariant,
 };
-
-/// One recorded `Notify` call,
-/// reduced to what the tests assert.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Call {
-    /// Application name that the caller gave.
-    pub app_name: String,
-    /// Identifier of the notification that the call replaces,
-    /// zero for a new one.
-    pub replaces_id: u32,
-    /// Icon name or path.
-    pub app_icon: String,
-    /// Headline of the notification.
-    pub summary: String,
-    /// Body text of the notification.
-    pub body: String,
-    /// Action keys and labels,
-    /// alternating,
-    /// as the call sends them.
-    pub actions: Vec<String>,
-    /// The names of the hints that the call carried,
-    /// in sorted order.
-    pub hint_names: Vec<String>,
-    /// The urgency hint,
-    /// when the call carried one.
-    pub urgency: Option<u8>,
-    /// The desktop entry hint,
-    /// when the call carried one.
-    pub desktop_entry: Option<String>,
-    /// The `x-kde-appname` hint,
-    /// which names the notification's channel,
-    /// when the call carried one.
-    pub channel: Option<String>,
-    /// Milliseconds until the notification expires,
-    /// or the server default.
-    pub expire_timeout: i32,
-}
 
 /// The calls a recorder has seen,
 /// shared with the test.
@@ -87,133 +63,10 @@ pub type Calls = Arc<Mutex<Vec<Call>>>;
 /// shared with the test.
 pub type Closed = Arc<Mutex<Vec<u32>>>;
 
-/// What arrived at a service that stands for a desktop,
-/// in the order it arrived.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Arrived {
-    /// `GetServerInformation`,
-    /// by which a caller asks who serves notifications.
-    ServerInformationAsked,
-    /// KConfig's signal that a configuration file changed.
-    ConfigChanged {
-        /// The object path,
-        /// which names the file.
-        path: String,
-        /// Each changed group with its changed keys;
-        /// the byte `0x1d` separates a group from the groups inside it.
-        changes: BTreeMap<String, Vec<String>>,
-    },
-    /// A `Notify` call.
-    Notify {
-        /// Whether the watched file existed as the call arrived.
-        watched_file_was_there: bool,
-    },
-}
-
-/// What a service that stands for a desktop has seen,
-/// shared with the test.
-pub type Arrivals = Arc<Mutex<Vec<Arrived>>>;
-
-/// What a service that stands for a desktop keeps.
-#[derive(Clone)]
-struct Desktop {
-    /// Whether it says it is Plasma.
-    plasma: bool,
-    /// The file looked for as each notification arrives.
-    watched: PathBuf,
-    /// What arrived.
-    arrivals: Arrivals,
-}
-
-/// Methods of `Desktop`.
-impl Desktop {
-    /// Keeps one thing that arrived.
-    fn saw(
-        &self,
-        arrived: Arrived,
-    ) {
-        self.arrivals
-            .lock()
-            .expect("the arrivals lock is not poisoned")
-            .push(arrived);
-    }
-}
-
-/// What a service says of itself to `GetServerInformation`:
-/// name,
-/// vendor,
-/// version and specification version.
-/// Plasma's name,
-/// vendor and specification version are those of its source,
-/// `libnotificationmanager/server_p.cpp` of Plasma 6.8.4.
-fn server_information(plasma: bool) -> (&'static str, &'static str, &'static str, &'static str) {
-    if plasma {
-        return ("Plasma", "KDE", "6.8.4", "1.2");
-    }
-    return ("recording notification service", "tests", "0", "1.2");
-}
-
-/// The changed groups and keys of KConfig's signal,
-/// as a test compares them.
-fn changed_configuration(changes: HashMap<String, Vec<Vec<u8>>>) -> BTreeMap<String, Vec<String>> {
-    return changes
-        .into_iter()
-        .map(|(group, keys)| {
-            let named = keys
-                .iter()
-                .map(|key| return String::from_utf8_lossy(key).into_owned())
-                .collect();
-            return (group, named);
-        })
-        .collect();
-}
-
 /// How many times a recorder was asked what it can do (`GetCapabilities`),
 /// shared with the test.
 /// `AtomicUsize` is a whole number that the service's thread adds to while the test reads it.
 pub type Questions = Arc<AtomicUsize>;
-
-/// What the `Notify` call carries on the wire,
-/// in the order the specification gives.
-type NotifyBody = (
-    String,
-    u32,
-    String,
-    String,
-    String,
-    Vec<String>,
-    HashMap<String, OwnedVariant>,
-    i32,
-);
-
-/// Reduces a decoded `Notify` body to the fields the tests assert.
-fn record(body: NotifyBody) -> Call {
-    let (app_name, replaces_id, app_icon, summary, text, actions, hints, expire_timeout) = body;
-    let mut hint_names: Vec<String> = hints.keys().cloned().collect();
-    hint_names.sort();
-    let urgency = hints
-        .get("urgency")
-        .and_then(|value| return u8::try_from(value).ok());
-    let desktop_entry = hints
-        .get("desktop-entry")
-        .and_then(|value| return String::try_from(value.clone()).ok());
-    let channel = hints
-        .get("x-kde-appname")
-        .and_then(|value| return String::try_from(value.clone()).ok());
-    return Call {
-        app_name,
-        replaces_id,
-        app_icon,
-        summary,
-        body: text,
-        actions,
-        hint_names,
-        urgency,
-        desktop_entry,
-        channel,
-        expire_timeout,
-    };
-}
 
 /// How a recording service misbehaves:
 /// a delay before every reply (a wedged service when long),
@@ -293,30 +146,9 @@ async fn answer_notify_calls_async(
             }
             continue;
         }
-        if member.as_deref() == Some("GetServerInformation") {
-            if let Some(stand_in) = desktop.as_ref() {
-                stand_in.saw(Arrived::ServerInformationAsked);
-            }
-            let plasma = matches!(desktop, Some(Desktop { plasma: true, .. }));
-            if connection
-                .reply(&header, &server_information(plasma))
-                .await
-                .is_err()
-            {
+        if let Some(answered) = answered_about_the_desktop(connection, &message, desktop.as_ref()).await {
+            if answered.is_err() {
                 return;
-            }
-            continue;
-        }
-        // Only a stand-in for a desktop listens for this signal, so no other service is given one.
-        if member.as_deref() == Some("ConfigChanged") {
-            if let Some(stand_in) = desktop.as_ref()
-                && let Some(path) = header.path()
-                && let Ok(changes) = message.body().deserialize::<HashMap<String, Vec<Vec<u8>>>>()
-            {
-                stand_in.saw(Arrived::ConfigChanged {
-                    path: path.to_string(),
-                    changes: changed_configuration(changes),
-                });
             }
             continue;
         }
@@ -339,9 +171,7 @@ async fn answer_notify_calls_async(
             continue;
         };
         if let Some(stand_in) = desktop.as_ref() {
-            stand_in.saw(Arrived::Notify {
-                watched_file_was_there: stand_in.watched.exists(),
-            });
+            stand_in.notified();
         }
         std::thread::sleep(behavior.delay);
         // The second field of the body is the id of the notification to replace, zero for a new one.
@@ -386,24 +216,6 @@ async fn answer_notify_calls_async(
         }
     }
     tracing::debug!("the recording notification service stopped reading its connection");
-}
-
-/// Asks the bus to hand `connection` every `ConfigChanged` signal of KConfig,
-/// as a running Plasma does.
-fn listen_for_changed_configuration(connection: &Connection) {
-    let rule = zbus::MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .interface("org.kde.kconfig.notify")
-        .build()
-        .expect("a valid match rule");
-    zbus::block_on(async {
-        zbus::fdo::DBusProxy::new(connection)
-            .await
-            .expect("the bus daemon answers")
-            .add_match_rule(rule)
-            .await
-            .expect("the bus daemon takes the match rule");
-    });
 }
 
 /// Methods of `PrivateBus` that serve the notification service on it.
@@ -493,12 +305,7 @@ impl PrivateBus {
         plasma: bool,
         watched: PathBuf,
     ) -> (Connection, Calls, Arrivals) {
-        let arrivals: Arrivals = Arc::new(Mutex::new(Vec::new()));
-        let desktop = Desktop {
-            plasma,
-            watched,
-            arrivals: Arc::clone(&arrivals),
-        };
+        let (desktop, arrivals) = Desktop::new(plasma, watched);
         let (connection, calls, _closed, _questions) =
             self.serve(Behavior::default(), Some(&["actions"]), false, Some(desktop));
         return (connection, calls, arrivals);

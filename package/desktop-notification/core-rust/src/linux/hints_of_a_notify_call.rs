@@ -8,6 +8,9 @@ use std::collections::HashMap;
 /// Imports the variant type a hint's value travels in.
 use zbus::Variant;
 
+/// Imports whether a text may be the name of a channel.
+use crate::linux::channel_file::usable_name;
+
 /// Imports what the app says of itself and of one notification.
 use crate::what_every_system_shares::notice::{
     AfterPress,
@@ -78,7 +81,10 @@ pub(super) fn hints<'a>(
     // ```ts
     // if (notice.channel !== undefined) made.set("x-kde-appname", notice.channel.name);
     // ```
-    if let Some(channel) = notice.channel.as_ref() {
+    // `&&` after `if let` adds a condition: a name that is refused is not sent either.
+    if let Some(channel) = notice.channel.as_ref()
+        && usable_name(&channel.name)
+    {
         made.insert("x-kde-appname", Variant::from(channel.name.as_str()));
     }
     if notice.sound == Sound::Silent {

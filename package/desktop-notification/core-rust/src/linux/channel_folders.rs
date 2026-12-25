@@ -1,7 +1,7 @@
 //! Where the channels of the person who runs the program are kept,
 //! Linux only.
 
-/// The variables of the process
+/// The variables of the process.
 /// What:
 ///     `std::env` is the standard library's view of what the process was started with.
 ///     `var_os` reads one variable and gives nothing when it is not set,
@@ -14,7 +14,7 @@
 /// // Built in: `process.env`, and `value.split(path.delimiter)`.
 /// ```
 use std::env;
-/// An owned path
+/// An owned path.
 /// What:
 ///     `PathBuf` is a path this value owns (its sibling `&Path` only borrows one).
 /// Why:
@@ -25,7 +25,7 @@ use std::env;
 /// // A string; `node:path` has no type of its own for a path.
 /// ```
 use std::path::PathBuf;
-/// A length of time
+/// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit built in.
 /// Why:
@@ -107,32 +107,37 @@ impl ChannelFolders {
         // const home = absoluteFolder('HOME'); if (home === undefined) return undefined;
         // ```
         let home: PathBuf = absolute_folder("HOME")?;
-        // What:     `.unwrap_or_else(..)` takes the value, or calls the closure `|| ..` for one.
-        //           `.join(..)` appends to a path.
+        // What:     `match` takes the value, or gives another for "nothing"; `.join(..)` appends to a path.
         // Why:      The XDG specification gives these as the folders when the variable is not set.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const data = absoluteFolder('XDG_DATA_HOME') ?? join(home, '.local/share');
         // ```
-        let data: PathBuf =
-            absolute_folder("XDG_DATA_HOME").unwrap_or_else(|| return home.join(".local/share"));
-        let config: PathBuf =
-            absolute_folder("XDG_CONFIG_HOME").unwrap_or_else(|| return home.join(".config"));
-        // What:     `env::split_paths` walks the folders of the list, `.filter(..)` keeps the absolute ones,
-        //           and `.collect()` gathers them into the list. `&value` lends the text to be cut.
+        let data: PathBuf = match absolute_folder("XDG_DATA_HOME") {
+            Some(folder) => folder,
+            None => home.join(".local/share"),
+        };
+        let config: PathBuf = match absolute_folder("XDG_CONFIG_HOME") {
+            Some(folder) => folder,
+            None => home.join(".config"),
+        };
+        // What:     `env::split_paths` walks the folders of the list; `Vec::new()` is an empty list and
+        //           `.push` adds to it. `&value` lends the text to be cut.
         // Why:      Plasma reads defaults from these, among them the folder of its look-and-feel's defaults.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const listed = (process.env.XDG_CONFIG_DIRS ?? '').split(':').filter(isAbsolute);
         // ```
-        let listed: Vec<PathBuf> = match env::var_os("XDG_CONFIG_DIRS") {
-            Some(value) => env::split_paths(&value)
-                .filter(|folder| return folder.is_absolute())
-                .collect(),
-            None => Vec::new(),
-        };
+        let mut listed: Vec<PathBuf> = Vec::new();
+        if let Some(value) = env::var_os("XDG_CONFIG_DIRS") {
+            for folder in env::split_paths(&value) {
+                if folder.is_absolute() {
+                    listed.push(folder);
+                }
+            }
+        }
         // What:     `if` is a value here. `vec![..]` is a list written out.
         // Why:      The specification's default when the variable names no folder.
         //
@@ -168,15 +173,17 @@ impl ChannelFolders {
 /// const absoluteFolder = (name: string): string | undefined => isAbsolute(process.env[name] ?? '') ? process.env[name] : undefined;
 /// ```
 fn absolute_folder(name: &str) -> Option<PathBuf> {
-    // What:     `.map(PathBuf::from)` turns the value into a path when there is one, and
-    //           `.filter(..)` keeps it only when the closure says yes. `|path| ..` is an arrow function.
+    // What:     `?` leaves with "nothing" when the variable is not set, and `Some(..)` marks a value
+    //           as present. `PathBuf::from` makes a path of the text.
     // Why:      As the comment above says.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return value !== undefined && isAbsolute(value) ? value : undefined;
     // ```
-    return env::var_os(name)
-        .map(PathBuf::from)
-        .filter(|path| return path.is_absolute());
+    let folder = PathBuf::from(env::var_os(name)?);
+    if !folder.is_absolute() {
+        return None;
+    }
+    return Some(folder);
 }

@@ -20,7 +20,10 @@ use crate::linux::recording_server::{
     Arrived,
     PrivateBus,
 };
-use crate::what_every_system_shares::notice::Channel;
+use crate::what_every_system_shares::notice::{
+    Channel,
+    Notice,
+};
 
 #[test]
 fn a_name_that_would_leave_the_folder_or_break_the_file_is_refused_before_anything_is_written() {
@@ -125,24 +128,28 @@ fn still_runs_after(
 #[test]
 fn kde_waits_for_the_lock_the_crate_takes() {
     let person = APerson::new();
-    let write = || {
+    // Each write changes the value: KDE saves, and locks, only what differs.
+    let write = |value: &str| {
         return person
             .program("kwriteconfig6")
-            .args(["--file", "plasmanotifyrc", "--group", "Services", "--group", "x", "--key", "ShowPopups", "true"])
+            .args(["--file", "plasmanotifyrc", "--group", "Services", "--group", "x", "--key", "ShowPopups", value])
             .spawn()
             .expect("kwriteconfig6 is installed for the channel tests");
     };
     // How long one write takes with nobody in the way.
     let began = Instant::now();
-    assert!(write().wait().expect("it ends").success());
+    assert!(write("true").wait().expect("it ends").success());
     let unhindered = began.elapsed();
 
     let lock = ConfigLock::take(&person.folder().join("config/plasmanotifyrc"), Instant::now() + PATIENT)
         .expect("the lock is free");
-    let mut second = write();
+    let held = person.switches();
+    let mut second = write("false");
     assert!(still_runs_after(&mut second, unhindered * 5 + Duration::from_secs(1)), "KDE did not wait");
+    assert_eq!(person.switches(), held, "KDE wrote while the crate held the lock");
     drop(lock);
     assert!(second.wait().expect("it ends").success());
+    assert_ne!(person.switches(), held, "KDE wrote once the lock was free");
 }
 
 /// Closes `folder` for writing and opens it again around `work`.
@@ -198,20 +205,21 @@ fn a_channel_that_is_there_adds_little_to_a_post() {
     let mut poster = poster(&bus, person.folders());
     poster.post(&notice(Some(channel.clone())), None).expect("the channel is created");
     arrivals.lock().expect("the arrivals lock").clear();
-    let mut without = Vec::new();
-    let mut with = Vec::new();
+    let mut times_without = Vec::new();
+    let mut times_with = Vec::new();
+    let mut timed = |notice_of_one: &Notice| {
+        let began = Instant::now();
+        poster.post(notice_of_one, None).expect("posted");
+        return began.elapsed();
+    };
 
     // The two take turns, so a busy computer slows both alike.
     for _ in 0..40 {
-        let began = Instant::now();
-        poster.post(&notice(None), None).expect("posted without a channel");
-        without.push(began.elapsed());
-        let began = Instant::now();
-        poster.post(&notice(Some(channel.clone())), None).expect("posted with a channel");
-        with.push(began.elapsed());
+        times_without.push(timed(&notice(None)));
+        times_with.push(timed(&notice(Some(channel.clone()))));
     }
 
-    let (without, with) = (median(without), median(with));
+    let (without, with) = (median(times_without), median(times_with));
     println!("median of 40 turns: without a channel {without:?}, with one that is there {with:?}");
     assert!(with < without * 3, "without {without:?}, with {with:?}");
     let seen = arrivals.lock().expect("the arrivals lock");

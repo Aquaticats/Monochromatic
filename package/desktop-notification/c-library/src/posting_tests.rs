@@ -67,13 +67,11 @@ fn folder_of_the_test() -> PathBuf {
 /// Folders of the test's own for the channels of a poster.
 fn folders_of_the_test() -> ChannelFolders {
     let folder: PathBuf = folder_of_the_test();
-    // `.clone()` copies the path, because three folders are made of it.
+    // `vec![..]` is a list written out.
     return ChannelFolders {
-        home: folder.join("home"),
         data: folder.join("data"),
         config: folder.join("config"),
-        read_program: PathBuf::from("kreadconfig6"),
-        write_program: PathBuf::from("kwriteconfig6"),
+        system_configs: vec![folder.join("system")],
         longest_wait: DBUS_STEP_BOUND,
     };
 }
