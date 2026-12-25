@@ -1483,6 +1483,9 @@ On Linux and Windows the player shows what its deck shows in the system's media 
 and answers the media keys and buttons as its own buttons do (D160),
 through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
 and `src/media_controls_feed.rs`.
+The folder line of the controls is the folder around the song;
+for a song directly in the opened folder it is the opened folder's name,
+where the deck shows the letter of the page.
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
 and Windows calls the player "Unknown app":
