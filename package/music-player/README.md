@@ -73,6 +73,11 @@ In a short window,
 where the deck would leave less than two track rows in view above it,
 a round button stands in its place and opens the deck over the list.
 
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/96423806b5a9697dfc8c2956284ce311e3618d02f4dafec6c5e7a4a9e7866550/package/music-player/asset/readme/desktop-round-button-short-light.avif" width="370" alt="The round playback button in the short window in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/14424a19b3573445eaecae74607f24a327027789a0edeac1f5ce1b02c57d70db/package/music-player/asset/readme/desktop-round-button-short-dark.avif" width="370" alt="The round playback button in the short window in dark appearance, with a track playing">
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/ba4d8b58883028641aec3ba97a1384e61be6aa6f66c7d496503a626af7743343/package/music-player/asset/readme/desktop-deck-open-short-light.avif" width="370" alt="The open deck over the track list in the short window in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6f8e5ad6cf07cb138c786fa314bd15a3447e6b135b9e22a3e6040cf4679029cb/package/music-player/asset/readme/desktop-deck-open-short-dark.avif" width="370" alt="The open deck over the track list in the short window in dark appearance">
+
+
 #### The library window
 
 The playing track carries bold text,
@@ -126,9 +131,9 @@ and you can scroll the details while **Close** stays in reach.
 Press `Escape`,
 click outside the popup or choose **Close** to return to the list.
 
-![File details in the light desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/51de55a92a5253df07b33714ba8ef7cc534e5368a78aa0c9685e905e5ae84d51/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
+![File details in the light desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/4383155ac2b979d2e9a5d32e370486c22aa73bed656170ab51a2225c6dddeae2/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
 
-![File details in the dark desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/f2d49037b6024ef71dfae0e572f8875fe52fdf15772ee49eaa27cf1d19b346fc/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
+![File details in the dark desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/5ecb6a2435bdea468b0ead4ee6cdb793c6f5e63a07a0dd3ea6e8e31830d5e6d5/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
 
 Move to trash moves the file to the system's trash (the Trash on macOS,
 the Recycle Bin on Windows,
@@ -219,9 +224,15 @@ and choosing a size makes **Reset to Automatic** active.
 Select **Licenses** to read the notices in the right pane while keeping the settings list in view.
 The command `music-player --licenses` prints the same notices.
 
-![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/6e969660b774041662402cdeb3d1cab80c1db4f6dcac7daec5e9e6cac0eebef2/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+Select **Permissions** to see what the player may access in the right pane while keeping the settings list in view.
 
-![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/ab96fb4c90b20bac69a50dcdc021db5f09654380bf2d6ea9f375e88fc3faee6b/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
+![The Permissions page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/a7198fa5206531bbe2d383d30135c5da3b205c6dea4167c2794507cb4ed710db/package/music-player/asset/readme/desktop-permissions-two-pane-light.avif)
+
+![The Permissions page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/e5c29f6908e30bcabfa705514f3933480f9add75ed930cd0062f53b60c7157c2/package/music-player/asset/readme/desktop-permissions-two-pane-dark.avif)
+
+![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/a9ff0859a8f551084c57228058fef4492e950d6045c40ed59faba0b74c3e427d/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+
+![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/4b2d9f1b5f34b2aef427b7f0c3e22febb5fb2e416627b360776d9c655647adc1/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
 
 A window too narrow for two panes opens a template as a page of its own,
 with the same preview,

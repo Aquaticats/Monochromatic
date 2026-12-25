@@ -1,7 +1,7 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `6675560cdd5f` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `859ce2b5f466` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
 Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
@@ -28,6 +28,14 @@ the narrow window of the first gallery,
 443 by 900;
 no scale can widen it to the column,
 so the README shows it at a third of its pixel width
+
+### short
+
+370 by 427 logical pixels,
+captured at scale 3.
+
+the short window of D162 and the app's window tests;
+at this size the deck becomes a round button
 
 ### ultrawide
 
@@ -510,10 +518,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-light.png`,
-  369979 bytes
+  711400 bytes
 - AVIF:
-  98053 bytes,
-  SSIMULACRA 2 84.88025045 at `q60 s6 444 ssim`
+  218387 bytes,
+  SSIMULACRA 2 85.28090357 at `q60 s6 444 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -562,10 +570,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-light.png`,
-  210207 bytes
+  305834 bytes
 - AVIF:
-  44062 bytes,
-  SSIMULACRA 2 85.22 at `q60 s6 420 ssim`
+  61742 bytes,
+  SSIMULACRA 2 84.77315398 at `q60 s6 420 ssim`
 
 ### `desktop-mode-repeat-two-pane-light.avif`
 
@@ -894,10 +902,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-dark.png`,
-  375328 bytes
+  720592 bytes
 - AVIF:
-  96399 bytes,
-  SSIMULACRA 2 85.58749557 at `q60 s6 420 iq`
+  128379 bytes,
+  SSIMULACRA 2 84.05682534 at `q60 s6 420 iq`
 
 ### `desktop-copy-two-pane-dark.avif`
 
@@ -946,10 +954,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-dark.png`,
-  210930 bytes
+  311010 bytes
 - AVIF:
-  46731 bytes,
-  SSIMULACRA 2 85.19 at `q60 s6 420 ssim`
+  65521 bytes,
+  SSIMULACRA 2 83.09973469 at `q60 s6 420 ssim`
 
 ### `desktop-mode-repeat-two-pane-dark.avif`
 
@@ -3083,3 +3091,145 @@ and it always measures the lossless setting as its fallback.
 - The Android lock screen and notification shade as whole screens.
   The two captures crop to the media card the app feeds,
   which is the part of them the app draws.
+
+### `desktop-permissions-two-pane-light.avif`
+
+- View:
+  permissions-two
+- Window shape:
+  pane,
+  3036 by 2400 pixels
+- Colour scheme:
+  light
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  1012 CSS px,
+  the README column,
+  which the image fills without a width attribute
+- PNG capture:
+  `desktop-permissions-two-pane-light.png`,
+  229036 bytes
+- AVIF:
+  52622 bytes,
+  SSIMULACRA 2 85.44962600 at `q60 s6 444 ssim`
+
+### `desktop-permissions-two-pane-dark.avif`
+
+- View:
+  permissions-two
+- Window shape:
+  pane,
+  3036 by 2400 pixels
+- Colour scheme:
+  dark
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  1012 CSS px,
+  the README column,
+  which the image fills without a width attribute
+- PNG capture:
+  `desktop-permissions-two-pane-dark.png`,
+  232850 bytes
+- AVIF:
+  56502 bytes,
+  SSIMULACRA 2 87.02421546 at `q60 s6 420 iq`
+
+### `desktop-round-button-short-light.avif`
+
+- View:
+  the short window with its round playback button closed
+- Window shape:
+  short,
+  1110 by 1281 pixels
+- Colour scheme:
+  light
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  370 CSS px,
+  which the README gives the image as its width attribute,
+  because 1110 pixels cannot fill the column:
+  the ceiling scale cannot make it fill the column
+- PNG capture:
+  `desktop-round-button-short-light.png`,
+  87199 bytes
+- AVIF:
+  19539 bytes,
+  SSIMULACRA 2 86.67653258 at `q60 s6 444 ssim`
+
+### `desktop-round-button-short-dark.avif`
+
+- View:
+  the short window with its round playback button closed
+- Window shape:
+  short,
+  1110 by 1281 pixels
+- Colour scheme:
+  dark
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  370 CSS px,
+  which the README gives the image as its width attribute,
+  because 1110 pixels cannot fill the column:
+  the ceiling scale cannot make it fill the column
+- PNG capture:
+  `desktop-round-button-short-dark.png`,
+  81732 bytes
+- AVIF:
+  14373 bytes,
+  SSIMULACRA 2 88.46126753 at `q60 s6 420 iq`
+
+### `desktop-deck-open-short-light.avif`
+
+- View:
+  the short window with the deck open over the track list
+- Window shape:
+  short,
+  1110 by 1281 pixels
+- Colour scheme:
+  light
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  370 CSS px,
+  which the README gives the image as its width attribute,
+  because 1110 pixels cannot fill the column:
+  the ceiling scale cannot make it fill the column
+- PNG capture:
+  `desktop-deck-open-short-light.png`,
+  89034 bytes
+- AVIF:
+  14909 bytes,
+  SSIMULACRA 2 87.65132894 at `q60 s6 444 ssim`
+
+### `desktop-deck-open-short-dark.avif`
+
+- View:
+  the short window with the deck open over the track list
+- Window shape:
+  short,
+  1110 by 1281 pixels
+- Colour scheme:
+  dark
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  370 CSS px,
+  which the README gives the image as its width attribute,
+  because 1110 pixels cannot fill the column:
+  the ceiling scale cannot make it fill the column
+- PNG capture:
+  `desktop-deck-open-short-dark.png`,
+  88857 bytes
+- AVIF:
+  17930 bytes,
+  SSIMULACRA 2 89.04434175 at `q60 s6 420 iq`
