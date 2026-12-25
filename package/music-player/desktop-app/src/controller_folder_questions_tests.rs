@@ -133,7 +133,12 @@ impl Rig {
             if measured >= NAMES.len() && current_done {
                 return;
             }
-            assert!(Instant::now() < deadline, "the opening's measurements did not finish");
+            assert!(
+                Instant::now() < deadline,
+                "the opening's measurements did not finish: measured {measured}, current_done {current_done}, pending_peak {}, tracks {}",
+                self.controller.pending_peak.is_some(),
+                self.controller.queue.len()
+            );
             std::thread::sleep(Duration::from_millis(1));
         }
     }
