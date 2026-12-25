@@ -74,7 +74,7 @@ Failing:
 bash 5.3.9,
 the styled prompt of the symptom,
 18 typed characters in a window of 20 columns,
-observed in the test above.
+as the test run quoted under "Symptom" observed them.
 
 Clean:
 bash 5.3.20 with the same prompt,
@@ -84,7 +84,7 @@ in two parts,
 and before the prompt was drawn;
 the plain prompt on both versions.
 
-The harness below was run on 5.3.20 only,
+This harness was run on 5.3.20 only,
 where each arrival pattern prints `same`.
 No bash before patch 17 was available on the workstation,
 so the failing bytes come from the runner's test run and not from this harness.
