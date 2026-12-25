@@ -378,11 +378,10 @@ internal class MusicFolderOwner(
         synchronized(lock) { open }?.facade?.flush()
     }
 
-    /** Deletes the held list of [folder] after its folder turned to the private cache for its levels. */
+    /** Deletes the clear held list of [folder] after its folder turned to the private cache for its levels. */
     internal fun dropHeldList(folder: String) {
         heldWork.execute {
-            if (known.placeOf(folder) == MusicFolderPlace.PRIVATE) {
-                heldLists.delete(folder)
+            if (known.placeOf(folder) == MusicFolderPlace.PRIVATE && heldLists.deleteClear(folder)) {
                 heldNow = null
             }
         }

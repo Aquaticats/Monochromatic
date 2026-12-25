@@ -301,8 +301,11 @@ internal interface MusicFolderHeldLists {
      */
     fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean
 
-    /** Deletes the file held for [folder], since its folder now keeps levels in the private cache. */
-    fun delete(folder: String)
+    /**
+     * Deletes the list held for [folder] when it stands in clear text, and says whether it did. A sealed list stays: a
+     * folder that cannot be written is found out again at every start, and its list is what that start shows.
+     */
+    fun deleteClear(folder: String): Boolean
 
     /** Removes every held list but the one of [folder]; null removes all. */
     fun keepOnly(folder: String?)
@@ -320,7 +323,7 @@ internal object NoHeldLists : MusicFolderHeldLists {
     override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean = false
 
     /** Nothing to delete. */
-    override fun delete(folder: String) = Unit
+    override fun deleteClear(folder: String): Boolean = false
 
     /** Nothing to remove. `Unit` is TS's `void`. */
     override fun keepOnly(folder: String?) = Unit
@@ -596,13 +599,29 @@ internal class MusicFolderHeldListFiles(
         }
     }
 
-    /** Deletes the file held for [folder] when its folder turns to the private cache. */
-    override fun delete(folder: String) {
+    /** Deletes the file held for [folder] when it starts with the clear marker, or when it cannot be read at all. */
+    override fun deleteClear(folder: String): Boolean {
         /** The folder's file. */
         val file: File = fileOf(folder)
-        if (file.isFile && !file.delete()) {
-            Log.w(HELD_LOG_TAG, "a folder's held list could not be removed when its folder turned private")
+        if (!file.isFile) {
+            return false
         }
+        /** Whether names may stand in it: a file nobody can read is not worth keeping either. */
+        val clear: Boolean = try {
+            openInput(file).use { input ->
+                /** The file's first four bytes, or null when it is empty. */
+                val first: ByteArray? = readOrEnd(input, HELD_PIECE_LENGTH_BYTES)
+                first == null || ByteBuffer.wrap(first).getInt() == HELD_CLEAR_FILE_MAGIC
+            }
+        } catch (failure: IOException) {
+            Log.w(HELD_LOG_TAG, "a folder's held list could not be looked at when its folder turned private", failure)
+            true
+        }
+        if (clear && !file.delete()) {
+            Log.w(HELD_LOG_TAG, "a folder's held list could not be removed when its folder turned private")
+            return false
+        }
+        return clear
     }
 
     /** Removes the files of other folders. */

@@ -228,9 +228,7 @@ private class Memory : MusicFolderHeldLists {
         return true
     }
 
-    override fun delete(folder: String) {
-        lists.remove(folder)
-    }
+    override fun deleteClear(folder: String): Boolean = lists.remove(folder) != null
 
     override fun keepOnly(folder: String?) {
         lists.keys.retainAll(setOfNotNull(folder))
@@ -287,6 +285,31 @@ class MusicFolderHeldListTest {
     )
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    /** An owner over [lists] whose control and held work run on this thread; its facades are added to [opened]. */
+    private fun ownerOver(
+        lists: MusicFolderHeldLists,
+        known: MusicFolderKnownLevels,
+        opened: MutableList<Silent>,
+    ): MusicFolderOwner = MusicFolderOwner(
+        facadeFor = { _ -> Silent().also(opened::add) },
+        gains = object : MusicFolderGains {
+            override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+            override fun forget(uris: List<String>) = Unit
+        },
+        writes = object : MusicFolderWrites {
+            override fun switched(folder: String?) = Unit
+
+            override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+            override fun worked(folder: String) = Unit
+        },
+        control = { task -> task.run() },
+        known = known,
+        heldLists = lists,
+        heldWork = { task -> task.run() },
+    )
 
     private fun files(
         directory: File,
@@ -475,25 +498,7 @@ class MusicFolderHeldListTest {
         /** What the owner knows about the folder's file. */
         val known = MusicFolderKnownLevels(later = { action -> action() })
         /** Owner whose control and held work run on this thread. */
-        val live = MusicFolderOwner(
-            facadeFor = { _ -> Silent().also(opened::add) },
-            gains = object : MusicFolderGains {
-                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
-
-                override fun forget(uris: List<String>) = Unit
-            },
-            writes = object : MusicFolderWrites {
-                override fun switched(folder: String?) = Unit
-
-                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
-
-                override fun worked(folder: String) = Unit
-            },
-            control = { task -> task.run() },
-            known = known,
-            heldLists = lists,
-            heldWork = { task -> task.run() },
-        )
+        val live = ownerOver(lists = lists, known = known, opened = opened)
         live.follow { OTHER_FOLDER }
         live.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
         opened[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
@@ -501,7 +506,7 @@ class MusicFolderHeldListTest {
         assertEquals(0, cacheCalls)
     }
 
-    /** A folder that cannot be written keeps its list sealed, and deleting drops the file. */
+    /** A folder that cannot be written keeps its list sealed, and only a clear list is deleted. */
     @Test(timeout = 10_000L)
     fun aFolderThatCannotBeWrittenKeepsItsSealedList() {
         /** Folder of the app's own storage holding the list. */
@@ -514,8 +519,8 @@ class MusicFolderHeldListTest {
         assertFalse(disk.contains("a.flac"))
         assertTrue(lists.read(OTHER_FOLDER).sealed)
         assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
-        lists.delete(OTHER_FOLDER)
-        assertEquals(0, directory.listFiles()!!.size)
+        assertFalse(lists.deleteClear(OTHER_FOLDER))
+        assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
         /** A clear list records that it is not sealed. */
         val clearDirectory: File = scratch.newFolder()
         /** The list class over [clearDirectory]. */
@@ -523,6 +528,32 @@ class MusicFolderHeldListTest {
         assertTrue(clearLists.write(OTHER_FOLDER, HELD, sealed = false))
         assertFalse(clearLists.read(OTHER_FOLDER).sealed)
         assertEquals(HELD, clearLists.read(OTHER_FOLDER).tracks)
+        assertTrue(clearLists.deleteClear(OTHER_FOLDER))
+        assertEquals(0, clearDirectory.listFiles()!!.size)
+    }
+
+    /** That a folder cannot be written is found out at every start, and the list this start shows is needed again. */
+    @Test(timeout = 10_000L)
+    fun aStartOnAFolderThatCannotBeWrittenLeavesItsSealedList() {
+        /** Folder of the app's own storage holding the list. */
+        val directory: File = scratch.newFolder()
+        /** The list class with a stand-in key store. */
+        val lists = files(directory)
+        assertTrue(lists.write(OTHER_FOLDER, HELD, sealed = true))
+        /** What the owner knows about the folder's file. */
+        val known = MusicFolderKnownLevels(later = { action -> action() })
+        /** Owner whose control and held work run on this thread. */
+        val live = ownerOver(lists = lists, known = known, opened = mutableListOf())
+        /** How often the folder turned to the private cache. */
+        var turned: Int = 0
+        known.becamePrivate = { folder ->
+            turned += 1
+            live.dropHeldList(folder)
+        }
+        live.follow { OTHER_FOLDER }
+        known.answered(OTHER_FOLDER, emptyMap(), emptyList(), looked = true, failed = true, worked = false)
+        assertEquals(1, turned)
+        assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
     }
 
     /** A folder that turns to the private cache deletes its clear list. */
@@ -537,25 +568,7 @@ class MusicFolderHeldListTest {
         /** What the owner knows about the folder's file. */
         val known = MusicFolderKnownLevels(later = { action -> action() })
         /** Owner whose control and held work run on this thread. */
-        val live = MusicFolderOwner(
-            facadeFor = { _ -> Silent().also(opened::add) },
-            gains = object : MusicFolderGains {
-                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
-
-                override fun forget(uris: List<String>) = Unit
-            },
-            writes = object : MusicFolderWrites {
-                override fun switched(folder: String?) = Unit
-
-                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
-
-                override fun worked(folder: String) = Unit
-            },
-            control = { task -> task.run() },
-            known = known,
-            heldLists = lists,
-            heldWork = { task -> task.run() },
-        )
+        val live = ownerOver(lists = lists, known = known, opened = opened)
         known.becamePrivate = { folder -> live.dropHeldList(folder) }
         live.follow { OTHER_FOLDER }
         live.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
@@ -581,24 +594,10 @@ class MusicFolderHeldListTest {
         /** Facades the first start opens. */
         val firstOpened: MutableList<Silent> = mutableListOf()
         /** Owner whose control and held work run on this thread. */
-        val first = MusicFolderOwner(
-            facadeFor = { _ -> Silent().also(firstOpened::add) },
-            gains = object : MusicFolderGains {
-                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
-
-                override fun forget(uris: List<String>) = Unit
-            },
-            writes = object : MusicFolderWrites {
-                override fun switched(folder: String?) = Unit
-
-                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
-
-                override fun worked(folder: String) = Unit
-            },
-            control = { task -> task.run() },
+        val first = ownerOver(
+            lists = lists,
             known = MusicFolderKnownLevels(later = { action -> action() }),
-            heldLists = lists,
-            heldWork = { task -> task.run() },
+            opened = firstOpened,
         )
         first.follow { OTHER_FOLDER }
         first.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
@@ -607,24 +606,10 @@ class MusicFolderHeldListTest {
         /** Facades the second start opens. */
         val opened: MutableList<Silent> = mutableListOf()
         /** Owner whose control and held work run on this thread. */
-        val second = MusicFolderOwner(
-            facadeFor = { _ -> Silent().also(opened::add) },
-            gains = object : MusicFolderGains {
-                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
-
-                override fun forget(uris: List<String>) = Unit
-            },
-            writes = object : MusicFolderWrites {
-                override fun switched(folder: String?) = Unit
-
-                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
-
-                override fun worked(folder: String) = Unit
-            },
-            control = { task -> task.run() },
+        val second = ownerOver(
+            lists = lists,
             known = MusicFolderKnownLevels(later = { action -> action() }),
-            heldLists = lists,
-            heldWork = { task -> task.run() },
+            opened = opened,
         )
         second.follow { OTHER_FOLDER }
         /** The list the start asks for. */

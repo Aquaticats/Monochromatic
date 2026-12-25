@@ -48,7 +48,7 @@ private class KeptLists : MusicFolderHeldLists {
 
     override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean = false
 
-    override fun delete(folder: String) = Unit
+    override fun deleteClear(folder: String): Boolean = false
 
     override fun keepOnly(folder: String?) {
         kept.add(folder)
