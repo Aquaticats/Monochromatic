@@ -11,6 +11,16 @@
 /// In TS you'd write (pseudocode):
 /// import * from './controller_new_folder_tests';
 use super::*;
+/// Import the handle that watches a shared value without keeping it.
+/// What:
+///     `Weak` points at what an `Arc` holds and does not count as a holder.
+/// Why:
+///     A test sees by it when a worker has let its hooks go,
+/// which is when the worker has ended.
+///
+/// In TS you'd write (pseudocode):
+/// // Built in: `WeakRef`.
+use std::sync::Weak;
 /// Import the flag a test sets when the drive is to change its pace.
 /// What:
 ///     `AtomicBool` is a true or false that several threads read and write.
@@ -23,16 +33,6 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
-/// Import the handle that watches a shared value without keeping it.
-/// What:
-///     `Weak` points at what an `Arc` holds and does not count as a holder.
-/// Why:
-///     A test sees by it when a worker has let its hooks go,
-/// which is when the worker has ended.
-///
-/// In TS you'd write (pseudocode):
-/// // Built in: `WeakRef`.
-use std::sync::Weak;
 
 /// What:
 ///     `enum Drive` lists the three paces of a drive.
@@ -171,7 +171,11 @@ fn start_again_watched(
     let (mut again, _updates) = controller_of(tree);
     let worker: Weak<DesktopTestHooks> = Arc::downgrade(&held);
     again.music_folder_test_hooks = Some(held);
-    again.handle_command(Command::OpenRoot { root: tree.path("music"), select: None, play: false });
+    again.handle_command(Command::OpenRoot {
+        root: tree.path("music"),
+        select: None,
+        play: false,
+    });
     let deadline = Instant::now() + PROMPT;
     while !found(&again) {
         assert!(Instant::now() < deadline, "{what}");
@@ -366,7 +370,11 @@ fn a_place_still_on_its_way_to_the_folder_at_a_quit_is_in_the_session() {
     let song: PathBuf = rig.root().join(SONGS[1]);
     switch.quitting.store(true, Ordering::Release);
     rig.controller.handle_command(Command::SelectIndex(1));
-    let Rig { tree, controller, .. } = rig;
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
     quit(controller);
     let gate: Arc<Gate> = Arc::default();
     let held_new = Arc::clone(&gate);
@@ -390,7 +398,10 @@ fn a_place_still_on_its_way_to_the_folder_at_a_quit_is_in_the_session() {
     });
     quit(again);
     assert!(worker.strong_count() > 0, "the write is still on its way");
-    assert!(crate::session::Session::load().last_place.is_some(), "the session holds the place");
+    assert!(
+        crate::session::Session::load().last_place.is_some(),
+        "the session holds the place"
+    );
     gate.release();
     worker_ended(&worker);
     let _removed = std::fs::remove_file(crate::session::disposable_session_path());
@@ -411,7 +422,10 @@ fn a_place_still_on_its_way_to_the_folder_at_a_quit_is_in_the_session() {
 /// ```ts
 /// function startAndQuitBeforeTheFolderIsRead(tree: TempTree): [Gate, WeakRef<DesktopTestHooks>]
 /// ```
-fn start_and_quit_before_the_folder_is_read(tree: &TempTree, command: Command) -> (Arc<Gate>, Weak<DesktopTestHooks>) {
+fn start_and_quit_before_the_folder_is_read(
+    tree: &TempTree,
+    command: Command,
+) -> (Arc<Gate>, Weak<DesktopTestHooks>) {
     let (mut early, _updates) = controller_of(tree);
     let (held, gate) = held_after_the_lookup();
     let worker: Weak<DesktopTestHooks> = Arc::downgrade(&held);
@@ -424,7 +438,10 @@ fn start_and_quit_before_the_folder_is_read(tree: &TempTree, command: Command) -
         early.poll_folder_wait();
         std::thread::sleep(Duration::from_millis(1));
     }
-    assert!(early.queue.current_path().is_none(), "the folder is not read");
+    assert!(
+        early.queue.current_path().is_none(),
+        "the folder is not read"
+    );
     quit(early);
     return (gate, worker);
 }
@@ -475,7 +492,10 @@ fn a_quit_before_the_saved_folder_is_read_keeps_the_stored_place() {
     assert_eq!(kept.source_root, stored.source_root);
     assert_eq!(kept.selected_sealed, stored.selected_sealed);
     assert_eq!(kept.position_secs, stored.position_secs);
-    assert_eq!(kept.position_written_at_nanos, stored.position_written_at_nanos);
+    assert_eq!(
+        kept.position_written_at_nanos,
+        stored.position_written_at_nanos
+    );
     assert_eq!(kept.volume, stored.volume);
 }
 
@@ -485,9 +505,18 @@ fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
     let song: PathBuf = rig.root().join(SONGS[2]);
     rig.play_and_keep(2);
     rig.worker_done();
-    let first: Weak<DesktopTestHooks> = Arc::downgrade(rig.controller.music_folder_test_hooks.as_ref().expect("the drive"));
+    let first: Weak<DesktopTestHooks> = Arc::downgrade(
+        rig.controller
+            .music_folder_test_hooks
+            .as_ref()
+            .expect("the drive"),
+    );
     rig.controller.music_folder_test_hooks = None;
-    let Rig { tree, controller, .. } = rig;
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
     quit(controller);
     // A worker still running keeps its writer number, and the next start would read another copy's files.
     worker_ended(&first);
@@ -504,12 +533,19 @@ fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
     gate.release();
     worker_ended(&worker);
     let next = crate::session::Session::load();
-    assert_eq!(next.source_root, Some(tree.path("music")), "the named folder is the saved one");
+    assert_eq!(
+        next.source_root,
+        Some(tree.path("music")),
+        "the named folder is the saved one"
+    );
     let (mut again, _updates) = controller_of(&tree);
     again.handle_command(restore_of(&next));
     let deadline = Instant::now() + PROMPT;
     while again.queue.current_path() != Some(&song) {
-        assert!(Instant::now() < deadline, "the place this folder records did not come back");
+        assert!(
+            Instant::now() < deadline,
+            "the place this folder records did not come back"
+        );
         turn(&mut again);
     }
     quit(again);

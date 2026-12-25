@@ -511,6 +511,10 @@ fn a_named_folder_is_opened_with_the_saved_volume_and_mode() {
     wait_for(&updates, |update| return matches!(update, Update::Queue(_)));
     engine.quit();
     let saved = Session::load();
-    assert!((saved.volume - 0.25).abs() < f32::EPSILON, "the volume saved was {}", saved.volume);
+    assert!(
+        (saved.volume - 0.25).abs() < f32::EPSILON,
+        "the volume saved was {}",
+        saved.volume
+    );
     assert_eq!(saved.playback_mode, PlaybackMode::ShuffleAll);
 }
