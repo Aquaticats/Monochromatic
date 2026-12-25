@@ -268,3 +268,22 @@ fn an_untouched_page_keeps_no_graphs() {
     assert_eq!(page.graphs_to_keep(), []);
     assert_eq!(page.steps(), 2);
 }
+
+/// A graph and its copy have the same lines in the file,
+/// and still are two graphs with a name each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('copies from the file have names of their own', () => ...);
+/// ```
+#[test]
+fn copies_from_the_file_have_names_of_their_own() {
+    let mut page: Page = page_of(1);
+    let one: Graph = page.arrangement().graphs[0].clone();
+    page.use_graphs(vec![one.clone(), one.clone(), one]);
+    let first: Vec<i32> = order_of(&page);
+    assert_eq!(first, [0, 1, 2]);
+    // Reading the same file again keeps them.
+    page.use_graphs(page.arrangement().graphs.clone());
+    assert_eq!(order_of(&page), first);
+}

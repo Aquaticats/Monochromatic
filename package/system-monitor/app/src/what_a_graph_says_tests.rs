@@ -104,7 +104,6 @@ fn what_does_not_exist_is_a_dash() {
     assert_eq!(monitor.newest_number(9, 0), NOTHING);
     assert_eq!(monitor.newest_unit(9), "");
     assert_eq!(monitor.highest_line(9), 0);
-    assert_eq!(monitor.scale_text(9, 1.0, 100.0, 50.0), NOTHING);
     assert_eq!(monitor.text_under(9, 0, 1.0), NOTHING);
     assert_eq!(monitor.text_under(CLOCKS, 9, 1.0), NOTHING);
     assert_eq!(monitor.sum_text_under(9, 1.0), NOTHING);
@@ -215,19 +214,15 @@ fn the_highest_line_is_found() {
     assert_eq!(monitor.highest_line(0), 1);
 }
 
-/// A scale is written in shares of the number at its top.
+/// Every graph says how much time it shows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the scale is written in shares of its top', () => ...);
+/// test('a graph says how much time it shows', () => ...);
 /// ```
 #[test]
-fn the_scale_is_written_in_shares_of_its_top() {
-    let mut monitor: Monitor = after_two_seconds();
-    assert_eq!(monitor.scale_text(CLOCKS, 1.0, 100.0, 50.0), "3.00 GHz");
-    assert_eq!(monitor.scale_text(CLOCKS, 0.5, 100.0, 50.0), "1.50 GHz");
-    assert_eq!(monitor.scale_text(CLOCKS, 0.0, 100.0, 50.0), "0");
-    assert_eq!(monitor.scale_text(SPACE, 1.0, 100.0, 50.0), "100%");
+fn a_graph_says_how_much_time_it_shows() {
+    let monitor: Monitor = after_two_seconds();
     assert_eq!(monitor.span_text(CLOCKS), "5 min");
     assert_eq!(monitor.common_span_text(), "5 min");
 }

@@ -34,6 +34,10 @@ export global Theme {
 
     // The space between two graphs, and around all of them.
     out property <length> gap: 8px;
+    // Where the titles of the first graphs start, and with them every text at the left edge of the window.
+    out property <length> text-start: self.gap + 7px;
     out property <length> text-size: 12px;
     out property <length> small-text-size: 10.5px;
+    // The system's font whose signs are all equally wide, for the numbers of a scale. The program looks it up.
+    in-out property <string> scale-font;
 }

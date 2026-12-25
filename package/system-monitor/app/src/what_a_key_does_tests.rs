@@ -275,8 +275,11 @@ fn commands_have_keys() {
     press(&mut page, &[Key::Z], CONTROL_SHIFT);
     press(&mut page, &[Key::Y], CONTROL);
     assert!(page.places().is_empty());
+    press(&mut page, &[Key::Z], CONTROL);
+    press(&mut page, &[Key::A, Key::D], CONTROL);
+    assert_eq!((page.places().len(), page.selected().len()), (2, 1));
     // Without Control the letters mean nothing.
-    for key in [Key::A, Key::M, Key::Y, Key::Z] {
+    for key in [Key::A, Key::D, Key::M, Key::Y, Key::Z] {
         assert!(!page.press_key(key, NONE));
     }
 }

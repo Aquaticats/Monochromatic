@@ -64,7 +64,11 @@ fn what_cannot_be_added_up_has_a_reason() {
         let drawn: Vec<Drawn> = lines.iter().map(|one| return Drawn::single(one)).collect();
         return why_not_add_up(&drawn);
     };
-    assert_eq!(why(&[&user, &user]), None);
+    assert_eq!(why(&[&user, &thread(0, "System")]), None);
+    assert_eq!(
+        why(&[&user, &user]).as_deref(),
+        Some("has the same line twice")
+    );
     assert_eq!(why(&[&user]).as_deref(), Some("only one line"));
     assert_eq!(
         why(&[&heat, &heat]).as_deref(),

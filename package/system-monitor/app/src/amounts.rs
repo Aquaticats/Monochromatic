@@ -123,13 +123,51 @@ pub fn written(
         Unit::TimesPerSecond => format!("{}/s", with_commas(value)),
         Unit::Celsius => format!("{value:.0} °C"),
         Unit::Megahertz if value >= MEGAHERTZ_IN_A_GIGAHERTZ => {
-            format!("{:.2} GHz", value / MEGAHERTZ_IN_A_GIGAHERTZ)
+            format!("{} GHz", three_digits(value / MEGAHERTZ_IN_A_GIGAHERTZ))
         }
         Unit::Megahertz => format!("{value:.0} MHz"),
         Unit::Watts => format!("{} W", short(value)),
         Unit::TurnsPerMinute => format!("{} RPM", with_commas(value)),
         Unit::Tasks => three_digits(value),
     };
+}
+
+/// What:
+///     A text as long as a number of the scale usually gets at most.
+///     Only its length counts,
+///     because the scale has a font whose signs are all equally wide.
+/// Why:
+///     The drawing starts behind the room for this text.
+///     `500 MiB/s` turns into `1.00 GiB/s`,
+///     and the drawing must not move by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const roomOnAScale = (unit: Unit): string => ...;
+/// ```
+pub fn room_on_a_scale(unit: Unit) -> &'static str {
+    return match unit {
+        Unit::Percent => "100%",
+        Unit::Bytes => "0.00 MiB",
+        Unit::BytesPerSecond => "0.00 MiB/s",
+        Unit::TimesPerSecond => "10,000/s",
+        Unit::Celsius => "100 °C",
+        Unit::Megahertz => "0.00 GHz",
+        Unit::Watts => "100 W",
+        Unit::TurnsPerMinute => "1,000 RPM",
+        Unit::Tasks => "10.0",
+    };
+}
+
+/// What:
+///     Whether numbers of this kind can get longer than that.
+///     The others change to a larger unit first,
+///     or end at 100.
+pub fn can_outgrow_its_room(unit: Unit) -> bool {
+    return matches!(
+        unit,
+        Unit::TimesPerSecond | Unit::Watts | Unit::TurnsPerMinute | Unit::Tasks
+    );
 }
 
 /// What:

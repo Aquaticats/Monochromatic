@@ -12,6 +12,9 @@ export struct GraphLook {
     // All names behind each other, to measure them at once.
     joined-names: string,
     value-room: length,
+    // A text as long as a number of the scale usually gets, and whether one can get longer than that.
+    room-on-the-scale: string,
+    can-outgrow-its-room: bool,
     is-stacked: bool,
     // How many of the lines are parts of the sum. They come first when the graph is stacked.
     counted: int,
@@ -39,6 +42,8 @@ export global Readings {
     pure callback band-outline(graph: int, line: int, width: length, height: length, second: int) -> string;
     // `share` runs from 0 at the bottom of the scale to 1 at its top.
     pure callback scale-text(graph: int, share: float, width: length, height: length, second: int) -> string;
+    // A text as long as the longest number of the scale.
+    pure callback room-for-the-scale(graph: int, second: int) -> string;
     pure callback newest-text(graph: int, line: int, second: int) -> string;
     pure callback newest-sum-text(graph: int, second: int) -> string;
     // Numbers without their unit, all written in the one that `newest-unit` tells.

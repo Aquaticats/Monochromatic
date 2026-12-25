@@ -19,7 +19,7 @@ component BarText inherits Text {
 export component TopBar inherits Bar {
     HorizontalLayout {
         padding: 5px;
-        padding-left: 12px;
+        padding-left: Theme.text-start;
         spacing: 12px;
         BarText {
             text: "Click graphs to select them or take them out again.";
@@ -39,7 +39,7 @@ export component BottomBar inherits Bar {
 
     HorizontalLayout {
         padding: 5px;
-        padding-left: 12px;
+        padding-left: Theme.text-start;
         spacing: 6px;
         BarText {
             text: Arranging.choices.count == 0 ? "None selected"
@@ -62,10 +62,15 @@ export component BottomBar inherits Bar {
             enabled: Arranging.choices.why-not-stack == "";
             clicked => { Arranging.stack(!Arranging.choices.is-stacked); }
         }
-        if root.width > 580px: Button {
-            text: "Hide";
+        if root.width > 590px: Button {
+            text: "Duplicate";
             enabled: Arranging.choices.count > 0;
-            clicked => { Arranging.hide(); }
+            clicked => { Arranging.duplicate(); }
+        }
+        if root.width > 670px: Button {
+            text: Arranging.choices.count > 0 && Arranging.choices.count == Arranging.choices.spare ? "Remove" : "Hide";
+            enabled: Arranging.choices.count > 0;
+            clicked => { Arranging.put-away(); }
         }
         more := Button {
             text: "More…";

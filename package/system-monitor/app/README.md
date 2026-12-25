@@ -51,6 +51,15 @@ The page scrolls.
 - A graph that is too small for all of its text drops the scale first,
   then the names of the lines.
   The title and one value always stay.
+- The numbers of a scale are in the system's monospace font.
+  The longest starts under the title,
+  the others end where it ends,
+  and the lines start right after them.
+  Their room has a fixed length for each kind of number,
+  so the lines stay where they are when MiB turn into GiB.
+  Only a number that is longer than usual,
+  like 20,000 RPM,
+  takes more.
 - No number has only a colour to say which line it belongs to.
   Where one name fits,
   it is that of the highest line,
@@ -113,14 +122,26 @@ so those follow this program's own rules.
   and switching it off brings them back.
   Totals first and then a merge give one line for each thread;
   a merge first and then a total give one line for all of them.
+  Memory and swap have a total too.
 - Stack:
   in the menu too,
   for the same lines that can have a total.
   Several threads count as shares of the whole processor then,
   so the top of the graph is 100%.
+- Duplicate:
+  Ctrl+D.
+  Each copy stands right after its original,
+  with everything that was set for it,
+  and the copies are selected then.
+  So one graph can show the last minute beside one with the last hour.
+  A graph can be merged with its own copy,
+  but then it has no total and no stack,
+  because that would count each line twice.
 - Hide:
   Delete.
   The settings and the menu bring graphs back.
+  A graph that has a copy with the same lines is removed instead,
+  so copies do not pile up among the hidden graphs.
 - Undo and redo:
   Ctrl+Z and Ctrl+Shift+Z.
 
@@ -135,7 +156,7 @@ and Alt+Shift with an arrow key resizes.
 
 ## Settings
 
-Ctrl+Shift+comma opens them.
+Ctrl+Alt+S or Ctrl+Shift+comma opens them.
 They are kept in `~/.config/monochromatic-dev/system-monitor/settings.toml`
 (or below `$XDG_CONFIG_HOME`),
 which can be edited too:
@@ -177,6 +198,7 @@ total = true
   The window says in which line the mistake is.
 - Without any `[[graph]]`,
   the page is arranged as at the first start.
+- Several graphs can name the same line.
 - A line that no graph names gets its first graph,
   so a new disk always shows up.
 

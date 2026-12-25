@@ -25,9 +25,9 @@ rustix = { workspace = true, features = ["time"] }
 # The settings file is TOML. `toml_edit` keeps what a person wrote into it when the window saves.
 serde = { workspace = true, features = ["derive"] }
 # The renderer of the IDE: FemtoVG over wgpu 30. No `renderer-software`, which is in Slint's default features, so the
-# rest of that set is listed. `unstable-wgpu-30` and `unstable-winit-030` are the hooks for the graphics card and the
-# app id; both are left out of Slint's promise not to break, and add no package.
-slint = { workspace = true, default-features = false, features = ["std", "backend-default", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030", "accessibility", "compat-1-2"] }
+# rest of that set is listed. `unstable-wgpu-30`, `unstable-winit-030` and `unstable-fontique-012` are the hooks for the
+# graphics card, the app id and the installed fonts; they are left out of Slint's promise not to break, and add no package.
+slint = { workspace = true, default-features = false, features = ["std", "backend-default", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030", "unstable-fontique-012", "accessibility", "compat-1-2"] }
 tempfile = { workspace = true }
 toml_edit = { workspace = true, features = ["serde"] }
 tracing = { workspace = true }

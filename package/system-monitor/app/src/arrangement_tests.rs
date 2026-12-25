@@ -106,12 +106,12 @@ fn a_disk_found_later_joins_its_kind() {
     assert_eq!(ids, [0, 2, 1]);
 }
 
-/// A line that is found later joins the graph its kind is in,
-/// also inside a merged one.
+/// A graph of the settings file stands where the file has it,
+/// also while none of its lines was read yet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('a new line finds its kind inside a merged graph', () => ...);
+/// test('a graph of the file keeps its place until its lines are found', () => ...);
 /// ```
 #[test]
 fn a_graph_of_the_file_keeps_its_place_until_its_lines_are_found() {
@@ -135,6 +135,13 @@ fn a_graph_of_the_file_keeps_its_place_until_its_lines_are_found() {
     assert_eq!(order, ["a/one", "d/one", "b/one", "e/one"]);
 }
 
+/// A line that is found later joins the graph its kind is in,
+/// also inside a merged one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a new line finds its kind inside a merged graph', () => ...);
+/// ```
 #[test]
 fn a_new_line_finds_its_kind_inside_a_merged_graph() {
     let mut all: KnownLines = known(vec![
@@ -212,4 +219,64 @@ fn a_merged_graph_counts_one_thing_too() {
     assert!(arrangement.learn(&lines));
     assert_eq!(arrangement.graphs[0].merged.len(), 2);
     assert_eq!(arrangement.graphs[1].lines, ["memory/one"]);
+}
+
+/// A sensor that answers late belongs to the others of its chip.
+/// Copies of their graph take it in too,
+/// and a graph with only some of them does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a late line joins every copy', () => ...);
+/// ```
+#[test]
+fn a_late_line_joins_every_copy() {
+    let mut all: KnownLines = known(vec![
+        line("chip", "one", Unit::Celsius, 1),
+        line("chip", "two", Unit::Celsius, 1),
+        line("b", "one", Unit::Celsius, 2),
+    ]);
+    let whole: Graph = graph(0, &["chip/one", "chip/two"]);
+    let mut arrangement: Arrangement = Arrangement {
+        graphs: vec![
+            whole.clone(),
+            merged(1, vec![whole, graph(1, &["b/one"])]),
+            graph(2, &["chip/two"]),
+        ],
+        next_id: 3,
+    };
+    assert!(!arrangement.learn(&all));
+    all.add(line("chip", "three", Unit::Celsius, 1));
+    assert!(arrangement.learn(&all));
+    assert_eq!(arrangement.graphs.len(), 3);
+    let with_the_late_one: [&str; 3] = ["chip/one", "chip/two", "chip/three"];
+    assert_eq!(arrangement.graphs[0].lines, with_the_late_one);
+    assert_eq!(arrangement.graphs[1].merged[0].lines, with_the_late_one);
+    assert_eq!(arrangement.graphs[2].lines, ["chip/two"]);
+}
+
+/// When a person has split the others up,
+/// nobody can say where the late one belongs,
+/// so it gets a graph of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a late line of a split graph stands alone', () => ...);
+/// ```
+#[test]
+fn a_late_line_of_a_split_graph_stands_alone() {
+    let mut all: KnownLines = known(vec![
+        line("chip", "one", Unit::Celsius, 1),
+        line("chip", "two", Unit::Celsius, 1),
+    ]);
+    let mut arrangement: Arrangement = Arrangement {
+        graphs: vec![graph(0, &["chip/one"]), graph(1, &["chip/two"])],
+        next_id: 2,
+    };
+    all.add(line("chip", "three", Unit::Celsius, 1));
+    assert!(arrangement.learn(&all));
+    assert_eq!(
+        keys(&arrangement),
+        [vec!["chip/one"], vec!["chip/two"], vec!["chip/three"]]
+    );
 }

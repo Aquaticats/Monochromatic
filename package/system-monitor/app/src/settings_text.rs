@@ -143,6 +143,41 @@ fn keys_in(table: &Table) -> Vec<String> {
     return own.chain(merged).collect();
 }
 
+/// A number in a part of the file.
+fn number_in(
+    table: &Table,
+    name: &str,
+) -> Option<i64> {
+    return table.get(name).and_then(Item::as_integer);
+}
+
+/// Whether a part of the file says yes to something.
+/// What is left out is a no.
+fn is_so_in(
+    table: &Table,
+    name: &str,
+) -> bool {
+    return table.get(name).and_then(Item::as_bool).unwrap_or_default();
+}
+
+/// What:
+///     Whether a part of the file has everything a person set for a graph,
+///     apart from its lines.
+/// Why:
+///     A graph and its copy differ in nothing else,
+///     and a remark belongs to one of the two.
+fn says_the_same(
+    table: &Table,
+    graph: &Graph,
+) -> bool {
+    return number_in(table, "width_percent") == Some(i64::from(graph.width) * 10)
+        && number_in(table, "height_percent") == Some(i64::from(graph.height) * 10)
+        && number_in(table, "span_seconds") == graph.span.map(i64::from)
+        && is_so_in(table, "stacked") == graph.is_stacked
+        && is_so_in(table, "total") == graph.is_total
+        && is_so_in(table, "hidden") == graph.is_hidden;
+}
+
 /// What:
 ///     Writes one graph,
 ///     into the part of the file that had its lines before when there is one.
@@ -150,14 +185,24 @@ fn table_of(
     graph: &Graph,
     old: &mut Vec<Table>,
 ) -> Table {
-    let mut table: Table = Table::new();
+    let mut place: Option<usize> = None;
     for (position, part) in old.iter().enumerate() {
         // `eq` compares two rows of values one by one.
-        if keys_in(part).iter().eq(graph.keys()) {
-            table = old.remove(position);
+        if !keys_in(part).iter().eq(graph.keys()) {
+            continue;
+        }
+        // A copy has the same lines, so the part that also says the rest is the better one.
+        if says_the_same(part, graph) {
+            place = Some(position);
             break;
         }
+        // `or` keeps the first one that was found.
+        place = place.or(Some(position));
     }
+    let mut table: Table = match place {
+        Some(position) => old.remove(position),
+        None => Table::new(),
+    };
     // Without a place of its own, a part stands where the list of graphs says and not where it stood before.
     table.set_position(None);
     let mut before: Vec<Table> = take_graphs(&mut table, "merged");

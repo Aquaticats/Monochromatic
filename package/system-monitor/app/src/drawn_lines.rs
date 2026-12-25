@@ -35,6 +35,15 @@ use crate::known_lines::KnownLines;
 /// import { type Line } from '@monochromatic-dev/system-monitor';
 /// ```
 use monochromatic_system_monitor::Line;
+/// What:
+///     `HashSet` holds each value once,
+///     like a `Set`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Set<string>()`.
+/// ```
+use std::collections::HashSet;
 
 /// What:
 ///     One line as it is drawn.
@@ -73,8 +82,33 @@ impl<'a> Drawn<'a> {
 }
 
 /// What:
+///     Whether a line that would be added up is there more than once,
+///     alone or inside a total.
+/// Why:
+///     A person can merge a graph with its own copy.
+///     A sum would count that line twice and show a number that never was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const haveALineTwice = (lines: Drawn[]): boolean => ...;
+/// ```
+pub fn have_a_line_twice(lines: &[Drawn]) -> bool {
+    let mut seen: HashSet<&str> = HashSet::new();
+    for drawn in lines {
+        for line in &drawn.lines {
+            // `insert` answers `false` for a value that is there already.
+            if line.adds_up_to.is_some() && !seen.insert(&line.key) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/// What:
 ///     Whether these lines may be added up and drawn on top of each other:
-///     several of them add up to something with a name.
+///     several of them add up to something with a name,
+///     and none is there twice.
 ///     A line that adds up to nothing,
 ///     like the time the processor waits,
 ///     does not stand in the way and stays a line of its own.
@@ -96,7 +130,7 @@ pub fn add_up(lines: &[Drawn]) -> bool {
         }
         parts += 1;
     }
-    return parts > 1;
+    return parts > 1 && !have_a_line_twice(lines);
 }
 
 /// What:

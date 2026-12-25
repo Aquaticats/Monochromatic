@@ -77,6 +77,38 @@ component BareNumber inherits HorizontalLayout {
     }
 }
 
+component ScaleText inherits Text {
+    color: Theme.quiet-text;
+    font-family: Theme.scale-font;
+    font-size: Theme.small-text-size;
+}
+
+// The three numbers of the scale, each beside its line in the plot and as high as that.
+// The longest of them starts at the left edge, and the others end where it ends.
+component Scale inherits Rectangle {
+    in property <string> top;
+    in property <string> middle;
+    in property <string> bottom;
+
+    property <length> longest: max(top-text.preferred-width, middle-text.preferred-width, bottom-text.preferred-width);
+
+    top-text := ScaleText {
+        x: root.longest - self.width;
+        y: -self.height / 2;
+        text: root.top;
+    }
+    middle-text := ScaleText {
+        x: root.longest - self.width;
+        y: (root.height - self.height) / 2;
+        text: root.middle;
+    }
+    bottom-text := ScaleText {
+        x: root.longest - self.width;
+        y: root.height - self.height / 2;
+        text: root.bottom;
+    }
+}
+
 // One graph. What fits is decided by its size: the numbers at the side go first, then the names of the lines.
 // Its name and its newest value always stay.
 export component Graph inherits Rectangle {
@@ -99,9 +131,8 @@ export component Graph inherits Rectangle {
 
     property <length> between: 20px;
     // Names and values beside the title, when all of them fit there.
-    property <length> named-width: 124px;
+    property <length> named-width: max(124px, self.least-named-width);
     property <bool> has-names-beside: !self.is-single
-        && self.named-width >= self.least-named-width
         && self.inner-width >= title-text.preferred-width + self.span-width + (self.has-one-value ? 76px : 0px) + self.count * (self.named-width + self.between);
     // Otherwise they get rows of their own, while enough height is left for the lines.
     property <bool> has-room-below: !self.is-single && !self.has-names-beside && self.steady-height >= 88px;
@@ -143,10 +174,14 @@ export component Graph inherits Rectangle {
     property <length> span-width: self.look.own-span != "" ? span-text.preferred-width + 6px : 0px;
     property <length> title-height: 18px;
     property <length> values-height: self.is-narrow && (self.has-one-value || self.has-few-values) ? 16px : 0px;
-    property <length> plot-top: 3px + self.title-height + self.values-height + self.name-rows * 16px + 2px;
+    // In a narrow graph the names start under its newest value, which has a row of its own there.
+    property <length> names-top: 3px + self.title-height + self.values-height;
+    property <length> plot-top: self.names-top + self.name-rows * 16px + 2px;
     property <bool> has-scale: self.steady-width >= 300px && self.steady-height - self.plot-top >= 56px;
     property <bool> has-time: self.has-scale && self.steady-height - self.plot-top >= 110px;
-    property <length> scale-width: self.has-scale ? 63px : 0px;
+    // The lines start right behind the numbers of the scale. The room for those has a fixed length for each kind of number,
+    // so the lines stand still when MiB turn into GiB. Only a number that outgrows it makes it longer.
+    property <length> scale-width: self.has-scale ? scale-room.preferred-width + 6px : 0px;
 
     // The line the pointer is at gets thicker, and its name stands out beside the pointer.
     property <int> pointed-line: self.is-single || Pointer.graph != self.look.id ? -1
@@ -211,12 +246,14 @@ export component Graph inherits Rectangle {
         visible: root.has-one-value;
         x: root.is-narrow ? root.edge : root.width - root.edge - self.width;
         y: root.is-narrow ? 3px + root.title-height : 3px;
-        width: self.preferred-width;
+        // Cut by the edge, 100% would read as 10.
+        width: min(self.preferred-width, root.inner-width);
         height: root.is-narrow ? 16px : root.title-height;
         text: root.has-one-value ? Readings.newest-sum-text(root.look.id, Readings.second) : "";
         color: Theme.text;
         font-size: Theme.text-size;
         vertical-alignment: center;
+        overflow: elide;
     }
 
     for name[line] in root.has-names-beside ? root.look.line-names : []: LineLabel {
@@ -230,7 +267,7 @@ export component Graph inherits Rectangle {
 
     for line in root.names-shown: LineLabel {
         x: root.edge + mod(line, root.names-in-a-row) * (self.width + root.between);
-        y: 3px + root.title-height + floor(line / root.names-in-a-row) * 16px;
+        y: root.names-top + floor(line / root.names-in-a-row) * 16px;
         width: (root.inner-width + root.between) / root.names-in-a-row - root.between;
         line: line;
         name: root.look.line-names[line];
@@ -238,7 +275,7 @@ export component Graph inherits Rectangle {
     }
     if root.has-names-below && root.names-shown < root.count: Text {
         x: root.edge + mod(root.names-shown, root.names-in-a-row) * ((root.inner-width + root.between) / root.names-in-a-row);
-        y: 3px + root.title-height + floor(root.names-shown / root.names-in-a-row) * 16px;
+        y: root.names-top + floor(root.names-shown / root.names-in-a-row) * 16px;
         height: 16px;
         text: "+ " + (root.count - root.names-shown) + " more";
         color: Theme.quiet-text;
@@ -249,7 +286,7 @@ export component Graph inherits Rectangle {
     only-names := HorizontalLayout {
         visible: root.has-only-names;
         x: root.edge;
-        y: 3px + root.title-height;
+        y: root.names-top;
         width: self.preferred-width;
         height: 16px;
         spacing: 12px;
@@ -307,11 +344,13 @@ export component Graph inherits Rectangle {
     if root.has-main-line && !root.has-main-name: Text {
         x: root.is-narrow ? root.edge : root.width - root.edge - self.width;
         y: root.is-narrow ? 3px + root.title-height : 3px;
+        width: min(self.preferred-width, root.inner-width);
         height: root.is-narrow ? 16px : root.title-height;
         text: (root.look.headline < 0 ? "up to " : "") + Readings.newest-text(root.look.id, root.main-line, Readings.second);
         color: Theme.text;
         font-size: Theme.text-size;
         vertical-alignment: center;
+        overflow: elide;
     }
     more-text := Text {
         visible: root.has-more;
@@ -396,14 +435,25 @@ export component Graph inherits Rectangle {
         }
     }
 
-    for step in root.has-scale ? 3 : 0: Text {
-        x: root.edge;
-        y: plot.y + step * plot.height / 2 - self.height / 2;
-        width: root.scale-width - 6px;
-        text: Readings.scale-text(root.look.id, 1 - step / 2, plot.width, plot.height, Readings.second);
-        color: Theme.quiet-text;
+    scale-room := Text {
+        // With a place of its own it has no say in how large the graph has to be, which would go round in a circle.
+        x: 0px;
+        y: 0px;
+        visible: false;
+        text: !root.has-scale ? ""
+            : root.look.can-outgrow-its-room ? Readings.room-for-the-scale(root.look.id, Readings.second)
+            : root.look.room-on-the-scale;
+        font-family: Theme.scale-font;
         font-size: Theme.small-text-size;
-        horizontal-alignment: right;
+    }
+    if root.has-scale: Scale {
+        x: root.edge;
+        y: plot.y;
+        width: root.scale-width;
+        height: plot.height;
+        top: Readings.scale-text(root.look.id, 1, plot.width, plot.height, Readings.second);
+        middle: Readings.scale-text(root.look.id, 0.5, plot.width, plot.height, Readings.second);
+        bottom: Readings.scale-text(root.look.id, 0, plot.width, plot.height, Readings.second);
     }
     if root.has-time: Text {
         x: plot.x;
@@ -412,7 +462,8 @@ export component Graph inherits Rectangle {
         color: Theme.quiet-text;
         font-size: Theme.small-text-size;
     }
-    if root.has-time: Text {
+    // Under the pointer the corner that resizes stands here instead.
+    if root.has-time && !root.is-under-the-pointer: Text {
         x: plot.x + plot.width - self.width;
         y: plot.y + plot.height + 3px;
         text: "now";

@@ -106,23 +106,27 @@ impl Graph {
     }
 
     /// What:
-    ///     The first of those graphs whose lines start in the same graph as this one,
-    ///     ready to be changed.
-    fn leaf_beside(
+    ///     Adds a line to each of those graphs that holds all of these other lines.
+    ///     The answer says whether there was one.
+    fn take_in(
         &mut self,
-        line: &Line,
-        known: &KnownLines,
-    ) -> Option<&mut Self> {
+        key: &String,
+        companions: &[&String],
+    ) -> bool {
         if self.merged.is_empty() {
-            // `then_some` makes `Some` only when the condition holds.
-            return is_beside(self, line, known).then_some(self);
-        }
-        for part in &mut self.merged {
-            if let Some(leaf) = part.leaf_beside(line, known) {
-                return Some(leaf);
+            for companion in companions {
+                if !self.lines.contains(companion) {
+                    return false;
+                }
             }
+            self.lines.push(key.clone());
+            return true;
         }
-        return None;
+        let mut is_taken: bool = false;
+        for part in &mut self.merged {
+            is_taken |= part.take_in(key, companions);
+        }
+        return is_taken;
     }
 
     /// The keys of all its lines,
@@ -239,7 +243,8 @@ impl Arrangement {
     ///     Gives every line that has no graph yet its first one.
     ///     The answer says whether anything changed.
     ///     A line joins the graph that holds all lines it starts with,
-    ///     and otherwise gets a new graph after the last one that belongs before it.
+    ///     and each copy of that graph.
+    ///     Otherwise it gets a new graph after the last one that belongs before it.
     /// Why:
     ///     A disk that is plugged in while the program runs belongs beside the other disks,
     ///     also after a person moved graphs around.
@@ -258,8 +263,7 @@ impl Arrangement {
                 continue;
             }
             has_changed = true;
-            if let Some(only) = self.only_leaf_beside(line, known) {
-                only.lines.push(line.key.clone());
+            if self.join_companions(line, known) {
                 continue;
             }
             // Behind the last graph that belongs in front of it.
@@ -295,51 +299,35 @@ impl Arrangement {
     }
 
     /// What:
-    ///     The graph that holds the companions of a line,
-    ///     or `None` when they are in several graphs or in none.
+    ///     Puts a line into every graph that holds all of its companions,
+    ///     the lines that start in the same graph as this one.
+    ///     The answer says whether there was such a graph.
     /// Why:
-    ///     A sensor that answers later belongs to the others of its chip.
+    ///     A sensor that answers later belongs to the others of its chip,
+    ///     and a copy of their graph goes on showing the same as the original.
     ///     When a person has split those up,
     ///     nobody can say to which part it belongs.
-    fn only_leaf_beside(
+    fn join_companions(
         &mut self,
         line: &Line,
         known: &KnownLines,
-    ) -> Option<&mut Graph> {
-        let mut count: usize = 0;
-        for graph in &self.graphs {
-            for leaf in graph.leaves() {
-                if is_beside(leaf, line, known) {
-                    count += 1;
-                }
+    ) -> bool {
+        let mut companions: Vec<&String> = Vec::new();
+        for other in known.all() {
+            // A companion that has no graph yet either says nothing about where this one belongs.
+            if other.first_graph.key == line.first_graph.key && self.has(other) {
+                companions.push(&other.key);
             }
         }
-        if count != 1 {
-            return None;
+        if companions.is_empty() {
+            return false;
         }
+        let mut is_taken: bool = false;
         for graph in &mut self.graphs {
-            if let Some(leaf) = graph.leaf_beside(line, known) {
-                return Some(leaf);
-            }
+            is_taken |= graph.take_in(&line.key, &companions);
         }
-        return None;
+        return is_taken;
     }
-}
-
-/// Whether a graph has a line that starts in the same graph as this one.
-fn is_beside(
-    graph: &Graph,
-    line: &Line,
-    known: &KnownLines,
-) -> bool {
-    for key in &graph.lines {
-        if let Some(other) = known.get(key)
-            && other.first_graph.key == line.first_graph.key
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// What the first line of a graph counts that was found already.

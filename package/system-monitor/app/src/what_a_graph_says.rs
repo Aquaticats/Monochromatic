@@ -1,7 +1,6 @@
 //! What:
 //!     The texts of a graph:
-//!     its values,
-//!     its scale and what lies under the pointer.
+//!     its values and what lies under the pointer.
 //! Why:
 //!     All of them agree with the drawing,
 //!     because both ask the same functions for a value.
@@ -61,13 +60,6 @@ use crate::time_span::{
     age_text,
     span_text,
 };
-/// What a number counts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type Unit } from '@monochromatic-dev/system-monitor';
-/// ```
-use monochromatic_system_monitor::Unit;
 
 /// Whether a line stands on the ones before it.
 fn is_stacked(
@@ -208,29 +200,6 @@ impl Monitor {
             }
         }
         return 0;
-    }
-
-    /// A share of the number at the top of a graph,
-    /// with its unit.
-    /// The bottom is 0 in every unit.
-    pub fn scale_text(
-        &mut self,
-        graph: i32,
-        share: f32,
-        width: f32,
-        height: f32,
-    ) -> String {
-        let unit: Unit = match self.shown(graph) {
-            Some(lines) => lines.unit,
-            None => return NOTHING.to_string(),
-        };
-        if share <= 0.0 {
-            return "0".to_string();
-        }
-        return match self.drawing(graph, width, height) {
-            Some(drawing) => written(unit, drawing.top * f64::from(share)),
-            None => String::new(),
-        };
     }
 
     /// The span all graphs share as text.

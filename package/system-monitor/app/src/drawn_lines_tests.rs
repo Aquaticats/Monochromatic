@@ -212,3 +212,31 @@ fn only_what_adds_up_can_be_added_up() {
     assert!(!add(&[&user, &other, &pool]));
     assert!(!add(&[]));
 }
+
+/// A graph can be merged with its own copy,
+/// and with a total that has the same line in it.
+/// A sum would count that line twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('no line is added up twice', () => ...);
+/// ```
+#[test]
+fn no_line_is_added_up_twice() {
+    let all: KnownLines = everything();
+    let total: Graph = Graph {
+        is_total: true,
+        ..thread_graph(0)
+    };
+    for (first, count) in [(thread_graph(0), 4), (total, 3)] {
+        let both: Graph = Graph {
+            is_total: true,
+            ..merged(9, vec![first, thread_graph(0)])
+        };
+        let lines: Vec<Drawn> = drawn_lines(&both, &all);
+        assert!(have_a_line_twice(&lines) && !add_up(&lines));
+        // Both graphs keep their lines.
+        assert_eq!(lines.len(), count);
+    }
+    assert!(!have_a_line_twice(&drawn_lines(&thread_graph(0), &all)));
+}

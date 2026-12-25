@@ -365,6 +365,40 @@ fn draw_stacked(
 }
 
 /// What:
+///     The number at the top of the scale without drawing anything.
+///     It is the same one that a drawing of any width has.
+/// Why:
+///     How much room the scale needs decides how wide the drawing is,
+///     so this has to be known first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const topOfTheScale = ({ shown, history, span }: Args): number => ...;
+/// ```
+pub fn top_of_the_scale(
+    shown: &Shown,
+    history: &History,
+    span: u32,
+) -> f64 {
+    if let Some(natural) = shown.top {
+        return natural;
+    }
+    let mut largest: f32 = 0.0;
+    for moment in first_moment(history, span)..history.moments() {
+        if shown.is_stacked {
+            // `f32::max` leaves out `NaN`.
+            largest = largest.max(sum_at(shown, history, shown.lines.len(), moment) as f32);
+        }
+        for (line, one) in shown.lines.iter().enumerate() {
+            if !shown.is_stacked || !one.is_counted {
+                largest = largest.max(value_at(shown, history, line, moment) as f32);
+            }
+        }
+    }
+    return round_top(shown.unit, f64::from(largest));
+}
+
+/// What:
 ///     The outlines of a graph.
 ///
 /// In TS you'd write (pseudocode):

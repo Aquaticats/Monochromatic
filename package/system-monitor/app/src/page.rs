@@ -282,7 +282,8 @@ impl Page {
         for graph in graphs {
             let mut id: Option<i32> = None;
             for before in &old.graphs {
-                if before.keys() == graph.keys() {
+                // A copy has the same lines, and two graphs with one name could not be told apart.
+                if before.keys() == graph.keys() && self.arrangement.graph(before.id).is_none() {
                     id = Some(before.id);
                     break;
                 }

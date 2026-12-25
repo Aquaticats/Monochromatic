@@ -123,6 +123,7 @@ export component SettingsPanel inherits FocusScope {
             HorizontalLayout {
                 padding: 8px;
                 padding-left: 20px;
+                padding-right: 20px;
                 Text {
                     text: "Settings";
                     color: Theme.text;
@@ -201,17 +202,24 @@ export component SettingsPanel inherits FocusScope {
                     VerticalLayout {
                         spacing: 2px;
                         Heading { text: "Used space"; }
-                        RadioGroup {
-                            accessible-label: "Used space";
-                            // The marks of the buttons still change one after the other when this is called, so its answer counts.
-                            selected(choice) => { Settings.show-space-in-percent(choice == percent.text); }
-                            percent := RadioButton {
-                                text: "How full, in percent";
-                                checked <=> root.is-percent-checked;
-                            }
-                            RadioButton {
-                                text: "How much, like 120 GiB";
-                                checked <=> root.is-amount-checked;
+                        Rectangle {
+                            min-height: choice.min-height;
+                            choice := RadioGroup {
+                                // Slint leaves 6 dots around each button, and the marks belong under the heading.
+                                x: -6px;
+                                y: 0px;
+                                width: parent.width + 6px;
+                                accessible-label: "Used space";
+                                // The marks of the buttons still change one after the other when this is called, so its answer counts.
+                                selected(name) => { Settings.show-space-in-percent(name == percent.text); }
+                                percent := RadioButton {
+                                    text: "How full, in percent";
+                                    checked <=> root.is-percent-checked;
+                                }
+                                RadioButton {
+                                    text: "How much, like 120 GiB";
+                                    checked <=> root.is-amount-checked;
+                                }
                             }
                         }
                     }

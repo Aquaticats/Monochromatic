@@ -342,3 +342,36 @@ fn a_graph_can_have_one_headline() {
     let alone: (KnownLines, Vec<Option<f64>>) = everything(vec![(programs, None)]);
     assert_eq!(show(&alone, false, false).headline, None);
 }
+
+#[test]
+fn memory_and_swap_together_end_at_both_of_them() {
+    let mut programs: Line = line("memory", "Programs", Unit::Bytes, 1);
+    let mut cache: Line = line("memory", "File cache", Unit::Bytes, 1);
+    let mut swap: Line = line("swap", "In use", Unit::Bytes, 2);
+    for one in [&mut programs, &mut cache, &mut swap] {
+        one.adds_up_to = Some("memory in use");
+    }
+    let (all, tops): (KnownLines, Vec<Option<f64>>) = everything(vec![
+        (programs, Some(64.0)),
+        (cache, Some(64.0)),
+        (swap, Some(16.0)),
+    ]);
+    let memory: Graph = graph(0, &["memory/Programs", "memory/File cache"]);
+    let of_swap: Graph = graph(1, &["swap/In use"]);
+    // Alone, each ends at its own size.
+    for (one, end) in [(&memory, 64.0), (&of_swap, 16.0)] {
+        let alone: Shown = shown(one, &all, &tops, true).expect("the lines are known");
+        assert_eq!(alone.top, Some(end));
+    }
+    let both: Graph = merged(2, vec![memory, of_swap]);
+    for (is_total, is_stacked, count) in [(false, true, 3), (true, false, 1)] {
+        let asked: Graph = Graph {
+            is_total,
+            is_stacked,
+            ..both.clone()
+        };
+        let together: Shown = shown(&asked, &all, &tops, true).expect("the lines are known");
+        assert_eq!((together.top, together.lines.len()), (Some(80.0), count));
+        assert_eq!(together.is_stacked, is_stacked);
+    }
+}

@@ -183,15 +183,14 @@ struct WrittenSettings {
 }
 
 /// What:
-///     Refuses graphs without lines and lines that are in two graphs.
-///     `seen` holds the lines so far.
-///     `<'a>` says that they are borrowed from the graphs.
+///     Refuses graphs without lines,
+///     and a line that is twice in the list of one graph.
+///     The same line in several graphs is right,
+///     because a person can duplicate a graph.
 /// Why:
-///     Merging such graphs would draw one line twice.
-fn check_lines<'a>(
-    graphs: &'a [WrittenGraph],
-    seen: &mut HashSet<&'a str>,
-) -> Result<(), String> {
+///     The window never writes such a list,
+///     so it is a mistake of the hand.
+fn check_lines(graphs: &[WrittenGraph]) -> Result<(), String> {
     for graph in graphs {
         match (graph.lines.is_empty(), graph.merged.is_empty()) {
             (true, true) => return Err("A [[graph]] has no lines.".to_string()),
@@ -200,13 +199,14 @@ fn check_lines<'a>(
             }
             _ => {}
         }
+        let mut seen: HashSet<&str> = HashSet::new();
         for line in &graph.lines {
             // `insert` answers `false` for a value that is there already.
             if !seen.insert(line) {
-                return Err(format!("The line \"{line}\" is in the file twice."));
+                return Err(format!("A [[graph]] has the line \"{line}\" twice."));
             }
         }
-        check_lines(&graph.merged, seen)?;
+        check_lines(&graph.merged)?;
     }
     return Ok(());
 }
@@ -277,7 +277,7 @@ pub fn read_settings(text: &str) -> Result<Settings, String> {
         Ok(read) => read,
         Err(error) => return Err(sentence_for(&error, text)),
     };
-    check_lines(&written.graph, &mut HashSet::new())?;
+    check_lines(&written.graph)?;
     return Ok(Settings {
         span: match written.span_seconds {
             Some(seconds) => seconds.0,

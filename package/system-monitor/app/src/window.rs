@@ -13,12 +13,13 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { App, Readings, Settings as WindowSettings } from './generated/app.ts';
+/// import { App, Readings, Settings as WindowSettings, Theme } from './generated/app.ts';
 /// ```
 use crate::generated::{
     App,
     Readings,
     Settings as WindowSettings,
+    Theme,
 };
 /// The readings of one second.
 ///
@@ -27,6 +28,13 @@ use crate::generated::{
 /// import { type Moment } from './monitor.ts';
 /// ```
 use crate::monitor::Moment;
+/// The font of the numbers beside a graph.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { monospaceFont } from './scale_font.ts';
+/// ```
+use crate::scale_font::monospace_font;
 /// The settings file.
 ///
 /// In TS you'd write (pseudocode):
@@ -82,16 +90,18 @@ use crate::window_state::{
 /// What:
 ///     `ComponentHandle` is the trait with the methods of every window,
 ///     `ModelRc` a list the window follows,
-///     and `PlatformError` says why no window can be opened.
+///     `PlatformError` says why no window can be opened,
+///     and `shared_collection` hands out the fonts that Slint found.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ArrayModel } from 'slint';
+/// import { ArrayModel, sharedCollection } from 'slint';
 /// ```
 use slint::{
     ComponentHandle,
     ModelRc,
     PlatformError,
+    fontique_012::shared_collection,
 };
 /// What:
 ///     `RefCell` checks while the program runs that nobody reads what another one is changing.
@@ -138,6 +148,8 @@ pub fn open_window(
     let shared: Shared = Rc::new(RefCell::new(State::with_file(file)));
     // `ModelRc::from` hands the window the list itself, so it sees every row that changes.
     app.set_graphs(ModelRc::from(Rc::clone(&shared.borrow().rows)));
+    let font: String = monospace_font(&mut shared_collection());
+    app.global::<Theme>().set_scale_font(font.into());
     let readings: Readings = app.global::<Readings>();
     answer_for_drawing(&readings, &shared);
     answer_for_the_pointer(&readings, &shared);

@@ -46,6 +46,17 @@ use crate::drawn_lines::{
     drawn_lines,
     lines_before_a_total,
 };
+/// Copies of graphs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { duplicate, putAway, spare } from './duplicating.ts';
+/// ```
+use crate::duplicating::{
+    duplicate,
+    put_away,
+    spare,
+};
 /// Merging graphs and taking them apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -90,12 +101,15 @@ use std::collections::HashSet;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Choices = { count: number; whyNotMerge?: string; canTakeApart: boolean; ... };
+/// type Choices = { count: number; spare: number; whyNotMerge?: string; pieces: number; ... };
 /// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Choices {
     /// How many graphs are selected.
     pub count: usize,
+    /// How many of them are gone for good when they are put away,
+    /// because another graph has the same lines.
+    pub spare: usize,
     /// Why they cannot be merged,
     /// or `None` when they can.
     pub why_not_merge: Option<String>,
@@ -224,6 +238,7 @@ impl Page {
         };
         return Choices {
             count: graphs.len(),
+            spare: spare(&self.arrangement, &self.selected()).len(),
             why_not_merge: why_not_merge(&lines),
             pieces,
             why_not_stack: Self::why_none(&stackable, drawn),
@@ -334,11 +349,31 @@ impl Page {
         self.remember(old);
     }
 
-    /// Puts the selected graphs away.
-    pub fn hide_selected(&mut self) {
+    /// What:
+    ///     Puts a copy of each selected graph right behind it.
+    ///     As in Dolphin
+    ///     (`DolphinViewActionHandler::slotDuplicate` of commit 71e180d,
+    ///     read on 2026-12-25 and written anew here),
+    ///     the copies are selected afterwards and selecting by clicks ends.
+    ///     With nothing selected,
+    ///     selecting by clicks starts,
+    ///     so a person can say what to duplicate.
+    pub fn duplicate_selected(&mut self) {
+        let ids: Vec<i32> = self.selected();
+        self.is_selecting = ids.is_empty();
+        let old: Arrangement = self.arrangement.clone();
+        let copies: Vec<i32> = duplicate(&mut self.arrangement, &ids);
+        self.remember(old);
+        self.select_these(&copies);
+    }
+
+    /// Takes the selected graphs off the page.
+    /// A copy is gone,
+    /// and the last graph with its lines is only hidden.
+    pub fn put_selected_away(&mut self) {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
-        hide(&mut self.arrangement, &ids, true);
+        put_away(&mut self.arrangement, &ids);
         self.remember(old);
     }
 

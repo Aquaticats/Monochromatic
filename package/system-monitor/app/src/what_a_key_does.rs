@@ -91,6 +91,8 @@ pub enum Key {
     Delete,
     /// The letter A.
     A,
+    /// The letter D.
+    D,
     /// The letter M.
     M,
     /// The letter Y.
@@ -122,15 +124,16 @@ impl Page {
             Key::Space => self.switch_the_current_one(),
             Key::Enter if self.is_selecting => self.switch_the_current_one(),
             Key::Escape => return self.step_out(),
-            Key::Delete => self.hide_selected(),
+            Key::Delete => self.put_selected_away(),
             Key::A if held.control && held.shift => self.select_the_others(),
             Key::A if held.control => self.select_all(),
+            Key::D if held.control && !held.shift => self.duplicate_selected(),
             Key::M if held.control && held.shift => self.take_selected_apart(),
             Key::M if held.control => self.merge_selected(),
             Key::Z if held.control && held.shift => self.redo(),
             Key::Z if held.control => self.undo(),
             Key::Y if held.control => self.redo(),
-            Key::Enter | Key::A | Key::M | Key::Y | Key::Z => return false,
+            Key::Enter | Key::A | Key::D | Key::M | Key::Y | Key::Z => return false,
             _ => self.walk(key, held),
         }
         return true;

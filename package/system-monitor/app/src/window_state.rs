@@ -11,6 +11,16 @@
 //! export const showGraphs = (state: State): void => ...;
 //! ```
 
+/// Room for the numbers of a scale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { canOutgrowItsRoom, roomOnAScale } from './amounts.ts';
+/// ```
+use crate::amounts::{
+    can_outgrow_its_room,
+    room_on_a_scale,
+};
 /// One graph.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,6 +261,8 @@ fn look_of(facts: &Facts) -> GraphLook {
         longest_short_name: longest(&facts.short_names),
         joined_names: SharedString::from(facts.names.concat()),
         value_room: value_room(facts.unit),
+        room_on_the_scale: SharedString::from(room_on_a_scale(facts.unit)),
+        can_outgrow_its_room: can_outgrow_its_room(facts.unit),
         is_stacked: facts.is_stacked,
         // A graph never has two billion lines, so the number always fits.
         counted: facts.counted as i32,

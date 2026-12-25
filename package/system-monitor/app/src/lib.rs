@@ -40,6 +40,8 @@
 //!   moving,
 //!   resizing,
 //!   stacking and hiding graphs
+//! - `duplicating.rs`:
+//!   copies of graphs
 //! - `selection.rs`:
 //!   which graphs are selected
 //! - `placing.rs`:
@@ -70,12 +72,16 @@
 //!   the state of the program
 //! - `what_a_graph_says.rs`:
 //!   the texts of a graph
+//! - `what_a_scale_says.rs`:
+//!   the numbers beside it
 //! - `generated.rs`:
 //!   the window's own code
 //! - `window_state.rs`:
 //!   the state with the rows the window follows
 //! - `window_answers.rs`:
 //!   what the window asks for each second
+//! - `scale_font.rs`:
+//!   the font of the numbers beside a graph
 //! - `window_page.rs`:
 //!   what the window has to know about the page
 //! - `window_arranging.rs`:
@@ -113,6 +119,9 @@ mod doing;
 mod drawing;
 /// The lines a graph draws.
 mod drawn_lines;
+/// Copies of graphs,
+/// and what becomes of them.
+mod duplicating;
 /// The window's own code.
 /// `allow` turns rules of this repository off for code that Slint writes.
 #[allow(
@@ -154,6 +163,8 @@ mod program;
 mod reading_thread;
 /// The end of a scale.
 mod scale;
+/// The font of the numbers beside a graph.
+mod scale_font;
 /// Which graphs are selected.
 mod selection;
 /// What is kept between two starts.
@@ -174,6 +185,8 @@ mod under_the_pointer;
 mod what_a_graph_says;
 /// The keyboard.
 mod what_a_key_does;
+/// The numbers beside a graph.
+mod what_a_scale_says;
 /// What can be merged and stacked.
 mod what_fits_together;
 /// The commands for selected graphs.

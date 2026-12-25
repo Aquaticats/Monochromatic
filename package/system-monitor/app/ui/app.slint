@@ -113,6 +113,11 @@ export component App inherits Window {
         width: 100%;
         height: 100%;
         key-pressed(event) => {
+            // The key of IntelliJ IDEA for the settings. Everything else with Alt belongs to the graphs.
+            if event.modifiers.control && event.modifiers.alt && !event.modifiers.shift && (event.text == "s" || event.text == "S") {
+                Settings.is-open = true;
+                return accept;
+            }
             // The keys of KDE for the menu and for the settings. With Shift held down, the comma key writes another sign.
             if event.text == Key.F10 && !event.modifiers.shift {
                 root.open-menu-at-the-button();

@@ -124,6 +124,7 @@ fn key_of(text: &str) -> Option<Key> {
     return match letter.to_ascii_lowercase() {
         ' ' => Some(Key::Space),
         'a' => Some(Key::A),
+        'd' => Some(Key::D),
         'm' => Some(Key::M),
         'y' => Some(Key::Y),
         'z' => Some(Key::Z),
@@ -298,7 +299,8 @@ fn listen_to_commands(
         .resize_selected(None, Some(tenths(height))));
     connect!(app, shared, on_set_span, |page, seconds| page
         .set_span_of_selected(own_span(seconds)));
-    connect!(app, shared, on_hide, |page| page.hide_selected());
+    connect!(app, shared, on_duplicate, |page| page.duplicate_selected());
+    connect!(app, shared, on_put_away, |page| page.put_selected_away());
     connect!(app, shared, on_bring_back, |page, graph| {
         let ids: Vec<i32> = if graph < 0 {
             page.hidden()

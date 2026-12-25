@@ -265,3 +265,28 @@ fn a_total_adds_its_parts_up() {
     assert_eq!(value_at(&shown, &history, 0, 1), 10.0);
     assert!(value_at(&shown, &history, 0, 2).is_nan());
 }
+
+#[test]
+fn the_top_of_the_scale_is_known_before_anything_is_drawn() {
+    let mut history: History = History::new(1_000);
+    for second in 0..700_u32 {
+        // Numbers without an order, with a gap now and then.
+        let first: f64 = f64::from(second * 7_919 % 4_001);
+        let second_one: Option<f64> = (second % 9 != 0).then_some(first / 3.0);
+        history.push([Some(first), second_one]);
+    }
+    for (stacked, natural) in [(false, None), (true, None), (true, Some(9_000.0))] {
+        for span in [2, 60, 300, 900] {
+            let shown: Shown = lines(2, stacked, natural);
+            let top: f64 = top_of_the_scale(&shown, &history, span);
+            for width in [40.0, 333.0, 2_000.0] {
+                let frame: Frame = Frame {
+                    width,
+                    height: 90.0,
+                    span,
+                };
+                assert_eq!(draw(&shown, &history, frame).top, top, "{stacked} {span}");
+            }
+        }
+    }
+}

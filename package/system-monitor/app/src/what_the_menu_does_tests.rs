@@ -155,7 +155,7 @@ fn only_what_adds_up_is_stacked() {
 fn hidden_graphs_come_back_selected() {
     let mut page: Page = page_of(4);
     page.select_all();
-    page.hide_selected();
+    page.put_selected_away();
     assert_eq!(page.hidden(), [0, 1, 2, 3]);
     page.bring_back(&[1, 2]);
     assert_eq!((order_of(&page), page.selected()), (vec![1, 2], vec![1, 2]));
@@ -239,4 +239,91 @@ fn what_has_no_total_says_why() {
     page.show_total_of_selected(true);
     assert!(!page.arrangement().graphs[0].is_total);
     assert!(!page.can_undo());
+}
+
+/// The copies are selected instead of the originals,
+/// and one step back takes all of them away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('copies are selected and go in one step', () => ...);
+/// ```
+#[test]
+fn copies_are_selected_and_go_in_one_step() {
+    let mut page: Page = page_of(3);
+    page.select_these(&[0, 2]);
+    page.duplicate_selected();
+    assert_eq!(order_of(&page), [0, 3, 1, 2, 4]);
+    assert_eq!((page.selected(), page.current()), (vec![3, 4], Some(3)));
+    assert_eq!(page.choices().spare, 2);
+    page.undo();
+    assert_eq!(order_of(&page), [0, 1, 2]);
+    assert!(!page.can_undo());
+}
+
+/// As in Dolphin,
+/// duplicating nothing asks what to duplicate,
+/// and duplicating something ends that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('duplicating nothing starts selecting', () => ...);
+/// ```
+#[test]
+fn duplicating_nothing_starts_selecting() {
+    let mut page: Page = page_of(2);
+    page.duplicate_selected();
+    assert!(page.is_selecting() && !page.can_undo());
+    page.duplicate_selected();
+    assert!(page.is_selecting());
+    page.select_only(1);
+    page.duplicate_selected();
+    assert!(!page.is_selecting());
+    assert_eq!(page.places().len(), 3);
+}
+
+/// A copy is gone after Delete,
+/// and the last graph with its lines can be brought back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('copies do not pile up', () => ...);
+/// ```
+#[test]
+fn copies_do_not_pile_up_among_the_hidden_graphs() {
+    let mut page: Page = page_of(1);
+    page.select_all();
+    page.duplicate_selected();
+    page.put_selected_away();
+    assert_eq!((order_of(&page), page.hidden()), (vec![0], vec![]));
+    page.undo();
+    page.select_all();
+    assert_eq!((page.choices().count, page.choices().spare), (2, 1));
+    page.put_selected_away();
+    assert!(page.places().is_empty());
+    assert_eq!(page.hidden().len(), 1);
+}
+
+/// A graph and its copy can be merged,
+/// and their sum is refused with the reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a graph merged with its copy has no total', () => ...);
+/// ```
+#[test]
+fn a_graph_merged_with_its_copy_has_no_total() {
+    let mut page: Page = page_with(whole_thread(0));
+    page.select_all();
+    page.duplicate_selected();
+    page.select_all();
+    page.merge_selected();
+    let choices: Choices = page.choices();
+    assert_eq!(page.arrangement().graphs[0].keys().len(), 4);
+    assert!(!page.arrangement().graphs[0].is_stacked);
+    for reason in [choices.why_not_stack, choices.why_no_total] {
+        assert_eq!(reason.as_deref(), Some("has the same line twice"));
+    }
+    page.take_selected_apart();
+    assert_eq!(page.places().len(), 2);
 }

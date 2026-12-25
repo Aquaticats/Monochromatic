@@ -94,9 +94,21 @@ export component GraphMenu inherits Rectangle {
                 }
             }
             MenuItem {
-                title: Arranging.choices.count > 1 ? "Hide " + Arranging.choices.count + " graphs  (Delete)" : "Hide  (Delete)";
+                title: Arranging.choices.count == 0 ? "Duplicate…  (Ctrl+D)"
+                    : Arranging.choices.count == 1 ? "Duplicate  (Ctrl+D)"
+                    : "Duplicate " + Arranging.choices.count + " graphs  (Ctrl+D)";
+                activated => { Arranging.duplicate(); }
+            }
+            MenuItem {
+                property <int> hidden: Arranging.choices.count - Arranging.choices.spare;
+                title: (Arranging.choices.spare == 0 ? (Arranging.choices.count > 1 ? "Hide " + Arranging.choices.count + " graphs" : "Hide")
+                    : Arranging.choices.count == 1 ? "Remove this copy"
+                    : self.hidden == 0 ? "Remove " + Arranging.choices.spare + " copies"
+                    : "Hide " + self.hidden + (self.hidden == 1 ? " graph" : " graphs") + ", remove " + Arranging.choices.spare
+                    + (Arranging.choices.spare == 1 ? " copy" : " copies"))
+                    + "  (Delete)";
                 enabled: Arranging.choices.count > 0;
-                activated => { Arranging.hide(); }
+                activated => { Arranging.put-away(); }
             }
             MenuSeparator { }
             Menu {
@@ -146,7 +158,7 @@ export component GraphMenu inherits Rectangle {
             }
             MenuSeparator { }
             MenuItem {
-                title: "Settings…  (Ctrl+Shift+,)";
+                title: "Settings…  (Ctrl+Alt+S or Ctrl+Shift+,)";
                 activated => { Settings.is-open = true; }
             }
         }

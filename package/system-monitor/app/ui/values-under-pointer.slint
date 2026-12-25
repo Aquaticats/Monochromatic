@@ -37,12 +37,12 @@ export component ValuesUnderPointer inherits Rectangle {
     x: Pointer.x + 16px + self.width <= self.window-width ? Pointer.x + 16px : max(0px, Pointer.x - 16px - self.width);
     y: clamp(Pointer.y + 16px, 0px, max(0px, self.window-height - self.height - 4px));
 
+    // No shadow: without a graphics card the first one takes more than half a second to draw, and the first click in the
+    // window would seem lost for as long. On black it could not be seen anyway.
     background: Theme.raised;
     border-width: 1px;
     border-color: Theme.border;
     border-radius: 6px;
-    drop-shadow-blur: 10px;
-    drop-shadow-color: #00000055;
 
     longest-name := Text {
         visible: false;

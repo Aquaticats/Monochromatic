@@ -92,6 +92,14 @@ pub fn answer_for_drawing(
             .scale_text(graph, share, width, height)
             .into();
     });
+    let state_of_rooms: Shared = Rc::clone(shared);
+    readings.on_room_for_the_scale(move |graph, _second| {
+        return state_of_rooms
+            .borrow()
+            .monitor
+            .room_for_the_scale(graph)
+            .into();
+    });
     let state_of_texts: Shared = Rc::clone(shared);
     readings.on_newest_text(move |graph, line, _second| {
         return state_of_texts

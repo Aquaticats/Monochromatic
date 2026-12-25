@@ -213,3 +213,35 @@ height_percent = 10
 "#
     );
 }
+
+/// A graph and its copy have the same lines,
+/// so a remark goes with the one that has the other settings beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('remarks stay with their copy', () => ...);
+/// ```
+#[test]
+fn remarks_stay_with_the_copy_they_stand_beside() {
+    let small: Graph = graph(0, &["a"]);
+    let large: Graph = Graph {
+        width: 9,
+        is_stacked: true,
+        span: Some(60),
+        ..graph(1, &["a"])
+    };
+    let text: String = settings_text(&with(vec![small.clone(), large.clone()]), "").replacen(
+        "\n[[graph]]",
+        "\n# the small one\n[[graph]]",
+        1,
+    );
+    let turned: String = settings_text(&with(vec![large.clone(), small.clone()]), &text);
+    let (before, after): (&str, &str) = turned
+        .split_once("# the small one")
+        .expect("the remark is still there");
+    assert!(before.contains("width_percent = 90") && !after.contains("width_percent = 90"));
+    // A copy that was just made is written behind its original.
+    let with_a_third: String = settings_text(&with(vec![small.clone(), small, large]), &text);
+    assert_eq!(with_a_third.matches("lines = [\"a\"]").count(), 3);
+    assert_eq!(with_a_third.matches("# the small one").count(), 1);
+}

@@ -21,6 +21,8 @@ export struct HiddenGraph {
 // What can be done with the selected graphs.
 export struct Choices {
     count: int,
+    // How many of them are gone for good when they are put away, because another graph has the same lines.
+    spare: int,
     // Empty when they can be merged.
     why-not-merge: string,
     // How many graphs un-merging makes, or 0 when there is nothing to un-merge.
@@ -84,7 +86,10 @@ export global Arranging {
     callback resize-width(tenths: int);
     callback resize-height(tenths: int);
     callback set-span(seconds: int);
-    callback hide();
+    // With nothing selected, this starts selecting by clicks.
+    callback duplicate();
+    // Hides them. A graph whose lines another graph has too is gone.
+    callback put-away();
     // One graph, or with -1 all of them.
     callback bring-back(graph: int);
     callback start-over();

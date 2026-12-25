@@ -14,6 +14,13 @@
 /// import * as underTest from './amounts.ts';
 /// ```
 use super::*;
+/// The round number at the top of a scale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { roundTop } from './scale.ts';
+/// ```
+use crate::scale::round_top;
 
 /// `#[test]` marks a test.
 /// `assert_eq!` fails when the two differ,
@@ -125,6 +132,42 @@ fn numbers_beside_each_other_share_a_unit() {
         assert_eq!(unit_alike(unit, highest), unit_text);
         for (value, text) in values {
             assert_eq!(number_alike(unit, value, highest), text, "{unit:?}");
+        }
+    }
+}
+
+/// The numbers of a scale fit into the room for them,
+/// whatever its top is,
+/// unless their kind is known to outgrow it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the numbers of a scale fit into their room', () => ...);
+/// ```
+#[test]
+fn the_numbers_of_a_scale_fit_into_their_room() {
+    const HALF: f64 = 0.5;
+    for (unit, highest) in [
+        (Unit::Percent, 100.0),
+        (Unit::Bytes, 9e15),
+        (Unit::BytesPerSecond, 9e12),
+        (Unit::Celsius, 150.0),
+        (Unit::Megahertz, 9_000.0),
+        // The usual ones of the kinds that can get longer.
+        (Unit::TimesPerSecond, 80_000.0),
+        (Unit::Watts, 800.0),
+        (Unit::TurnsPerMinute, 8_000.0),
+        (Unit::Tasks, 900.0),
+    ] {
+        let room: usize = room_on_a_scale(unit).chars().count();
+        let mut value: f64 = 0.001;
+        while value < highest {
+            let top: f64 = round_top(unit, value);
+            for number in [top, top * HALF] {
+                let text: String = written(unit, number);
+                assert!(text.chars().count() <= room, "{unit:?}: {text}");
+            }
+            value *= 1.3;
         }
     }
 }

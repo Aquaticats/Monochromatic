@@ -106,6 +106,7 @@ fn choices_of(page: &Page) -> WindowChoices {
     return WindowChoices {
         // A page never has two billion graphs, so the numbers always fit.
         count: choices.count as i32,
+        spare: choices.spare as i32,
         why_not_merge: choices.why_not_merge.unwrap_or_default().into(),
         pieces: choices.pieces as i32,
         why_not_stack: choices.why_not_stack.unwrap_or_default().into(),

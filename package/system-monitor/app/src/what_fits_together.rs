@@ -15,11 +15,12 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { addUp, type Drawn } from './drawn_lines.ts';
+/// import { addUp, type Drawn, haveALineTwice } from './drawn_lines.ts';
 /// ```
 use crate::drawn_lines::{
     Drawn,
     add_up,
+    have_a_line_twice,
 };
 /// The description of a line and what a number counts.
 ///
@@ -87,6 +88,9 @@ pub fn why_not_merge(graphs: &[Vec<&Line>]) -> Option<String> {
 pub fn why_not_add_up(lines: &[Drawn]) -> Option<String> {
     if add_up(lines) {
         return None;
+    }
+    if have_a_line_twice(lines) {
+        return Some("has the same line twice".to_string());
     }
     let [first, _second, ..] = lines else {
         return Some("only one line".to_string());

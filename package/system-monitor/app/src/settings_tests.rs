@@ -130,11 +130,14 @@ fn a_mistake_is_named_with_its_line() {
 }
 
 #[test]
-fn a_line_is_in_one_graph_only() {
+fn a_line_can_be_in_several_graphs_but_once_in_each() {
     let graph: &str = "[[graph]]\nlines = [\"a\"]\nwidth_percent = 10\nheight_percent = 10\n";
+    let copies: Settings = read_settings(&graph.repeat(2)).expect("a graph can have a copy");
+    assert_eq!(copies.graphs.len(), 2);
+    assert_eq!(copies.graphs[0].lines, copies.graphs[1].lines);
     assert_eq!(
-        mistake_in(&graph.repeat(2)),
-        "The line \"a\" is in the file twice."
+        mistake_in(&graph.replace("\"a\"", "\"a\", \"a\"")),
+        "A [[graph]] has the line \"a\" twice."
     );
     assert_eq!(
         mistake_in(&graph.replace("\"a\"", "")),
@@ -150,9 +153,8 @@ fn a_graph_has_lines_or_merged_graphs() {
         mistake_in(&format!("[[graph]]\n{size}lines = [\"a\"]\n{part}")),
         "A [[graph]] has either lines or merged graphs."
     );
-    // The same line in two parts of one graph is a mistake too.
-    assert_eq!(
-        mistake_in(&format!("[[graph]]\n{size}{part}{part}")),
-        "The line \"b\" is in the file twice."
-    );
+    // A graph can be merged with its own copy.
+    let with_its_copy: Settings =
+        read_settings(&format!("[[graph]]\n{size}{part}{part}")).expect("this is allowed");
+    assert_eq!(with_its_copy.graphs[0].merged.len(), 2);
 }
