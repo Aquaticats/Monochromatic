@@ -194,8 +194,17 @@ await describe({
             const listener = await listenThatCloses(join(folder.path, 's',),);
             const client = connect(join(folder.path, 's',),);
             await once(client, 'connect',);
+            // Dropping a connection that holds unread data reaches the client as a reset.
+            client.on('error', (error: unknown,) => {
+              console.debug(`the listener dropped the client: ${String(error,)}`,);
+            },);
+            // The close is bridged by hand, because events.once rejects on that error.
+            const gone = new Promise<void>((resolve,) => {
+              client.once('close', () => {
+                resolve();
+              },);
+            },);
             client.end('sent',);
-            const gone = once(client, 'close',);
             client.resume();
             await listener.close();
             await gone;
