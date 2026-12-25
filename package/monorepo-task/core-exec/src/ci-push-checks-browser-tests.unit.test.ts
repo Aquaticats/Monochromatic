@@ -673,6 +673,10 @@ await describe({
               'playwright/test-harness.html',
               'playwright/harness-routes.json',
               'playwright.Dockerfile',
+              'playwright.browser.config.ts',
+              'package/monorepo-task/core-exec/src/ci-push-checks-browser-tests-run.ts',
+              'package/container-limit/core/src/index.ts',
+              'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
             ]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- one case of the same decision at a time.
               expect((await decisionFor({ paths: [path,], },)).packages

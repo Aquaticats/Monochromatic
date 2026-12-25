@@ -2802,6 +2802,9 @@ over the packages with browser tests:
 - Every package the record names red.
 - Every package when an input all suites share changes:
   what selects every package for the package tests check,
+  the job's programs under `package/monorepo-task/`,
+  `playwright.Dockerfile`,
+  `playwright.browser.config.ts`,
   `playwright/`,
   and the two files the root task `//:test.browser` loads to start its container,
   `package/container-limit/core/src/` and `package/test-harness/core-matrix/src/pnpm-store-mount.ts`.
