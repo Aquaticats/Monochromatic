@@ -373,10 +373,8 @@ pub(crate) fn attempt_round(
         root,
         touched.as_slice(),
     )?);
-    let candidates: Vec<Vec<u8>> =
-        overlapping_paths(dirty.as_slice(), touched.as_slice());
-    let stale: Vec<Vec<u8>> =
-        stale_branch_paths(&session, root, head, candidates.as_slice())?;
+    let candidates: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), touched.as_slice());
+    let stale: Vec<Vec<u8>> = stale_branch_paths(&session, root, head, candidates.as_slice())?;
     if !stale.is_empty() {
         reset_stale_paths_to_branch(&session, head, stale.as_slice())?;
         dirty.retain(|path| {

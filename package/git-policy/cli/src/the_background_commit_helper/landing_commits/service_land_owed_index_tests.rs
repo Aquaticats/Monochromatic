@@ -2810,7 +2810,10 @@ fn a_landed_correction_reaches_the_worktree_and_leaves_no_path_behind() {
     let world: World = world("service-land-worktree-stale");
     std::fs::write(world.repo.join("a.txt"), b"old bytes\n").expect("old bytes");
     git(world.repo.as_path(), &["add", "--", "a.txt"]);
-    git(world.repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
     let landed: CommitRequest = request(&world, "corrected", "a.txt", "new bytes\n");
     // The policy changed only the commit's private index; the person's worktree still holds the old bytes.
     std::fs::write(world.repo.join("a.txt"), b"old bytes\n").expect("restore old bytes");

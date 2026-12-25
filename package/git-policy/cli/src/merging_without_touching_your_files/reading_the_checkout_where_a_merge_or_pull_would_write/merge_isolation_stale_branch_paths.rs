@@ -191,8 +191,8 @@ pub(crate) fn stale_branch_paths(
         let worktree_entry: (String, String) = (mode, object);
         let head_entries = tree_entries(&session.context, root, head, std::slice::from_ref(path))
             .map_err(|code| {
-                return Bail::from(format!("the branch tree cannot be read ({code:?})"));
-            })?;
+            return Bail::from(format!("the branch tree cannot be read ({code:?})"));
+        })?;
         let head_entry: Option<(String, String)> = head_entries.get(path).cloned();
         let index_entry: Option<(String, String)> =
             index_entry_of(session, path.as_slice()).map_err(Bail::from)?;
@@ -206,11 +206,15 @@ pub(crate) fn stale_branch_paths(
             if commit == head {
                 continue;
             }
-            let entries =
-                tree_entries(&session.context, root, commit.as_str(), std::slice::from_ref(path))
-                    .map_err(|code| {
-                        return Bail::from(format!("an earlier tree cannot be read ({code:?})"));
-                    })?;
+            let entries = tree_entries(
+                &session.context,
+                root,
+                commit.as_str(),
+                std::slice::from_ref(path),
+            )
+            .map_err(|code| {
+                return Bail::from(format!("an earlier tree cannot be read ({code:?})"));
+            })?;
             if entries.get(path) == Some(&worktree_entry) {
                 stale.push(path.clone());
                 break;

@@ -73,10 +73,8 @@ fn branch_holds(
     repository: &Path,
     commit: &str,
 ) -> bool {
-    let request: GitRequest = GitRequest::new(
-        repository,
-        &["merge-base", "--is-ancestor", commit, "HEAD"],
-    );
+    let request: GitRequest =
+        GitRequest::new(repository, &["merge-base", "--is-ancestor", commit, "HEAD"]);
     return matches!(run_git(git, &request), Ok(answer) if answer.succeeded());
 }
 
@@ -97,9 +95,8 @@ fn names_of(
     if !owed.derived {
         return Ok(owed.paths.clone());
     }
-    let names: Vec<u8> =
-        derived_names(git, repository, owed.old.as_str(), owed.new.as_str())
-            .map_err(|code| format!("the paths of batch {} cannot be read ({code:?})", owed.seq))?;
+    let names: Vec<u8> = derived_names(git, repository, owed.old.as_str(), owed.new.as_str())
+        .map_err(|code| format!("the paths of batch {} cannot be read ({code:?})", owed.seq))?;
     return Ok(names_in(names.as_slice()));
 }
 
@@ -180,8 +177,7 @@ fn update_one_path(
     let Ok(metadata) = std::fs::symlink_metadata(location.as_path()) else {
         return Ok(false);
     };
-    let identity =
-        identity_of(&metadata);
+    let identity = identity_of(&metadata);
     let replaced: bool = replace_worktree_file(location.as_path(), bytes.as_slice(), &identity)
         .map_err(|error| format!("{} cannot be written: {}", location.display(), error.0))?;
     if !replaced {
@@ -190,10 +186,8 @@ fn update_one_path(
     #[cfg(unix)]
     if new_mode.as_str() == "100755" {
         use std::os::unix::fs::PermissionsExt as _;
-        let _set: std::io::Result<()> = std::fs::set_permissions(
-            location.as_path(),
-            std::fs::Permissions::from_mode(0o755),
-        );
+        let _set: std::io::Result<()> =
+            std::fs::set_permissions(location.as_path(), std::fs::Permissions::from_mode(0o755));
     }
     return Ok(true);
 }
@@ -218,8 +212,7 @@ fn update_worktree_paths(
     for name in names {
         let old: Option<(String, String)> = old_entries.get(name).cloned();
         let next: Option<(String, String)> = new_entries.get(name).cloned();
-        let _updated: bool =
-            update_one_path(git, repository, name.as_slice(), &old, &next)?;
+        let _updated: bool = update_one_path(git, repository, name.as_slice(), &old, &next)?;
     }
     return Ok(());
 }
@@ -240,12 +233,8 @@ pub(crate) fn update_the_worktree_after_a_landing(
     intent: &Intent,
 ) -> Result<(), FailureCode> {
     let names: Vec<Vec<u8>> = if intent.derived {
-        let listed: Vec<u8> = derived_names(
-            git,
-            repository,
-            intent.old.as_str(),
-            intent.new.as_str(),
-        )?;
+        let listed: Vec<u8> =
+            derived_names(git, repository, intent.old.as_str(), intent.new.as_str())?;
         names_in(listed.as_slice())
     } else {
         intent.paths.clone()
@@ -254,8 +243,14 @@ pub(crate) fn update_the_worktree_after_a_landing(
         .map_err(|_| FailureCode::Unavailable)?;
     let new_entries = tree_entries(git, repository, intent.new.as_str(), names.as_slice())
         .map_err(|_| FailureCode::Unavailable)?;
-    update_worktree_paths(git, repository, &old_entries, &new_entries, names.as_slice())
-        .map_err(|_| FailureCode::Unavailable)?;
+    update_worktree_paths(
+        git,
+        repository,
+        &old_entries,
+        &new_entries,
+        names.as_slice(),
+    )
+    .map_err(|_| FailureCode::Unavailable)?;
     return Ok(());
 }
 
@@ -291,14 +286,33 @@ pub(crate) fn settle_owed_index_updates(
             continue;
         }
         let old_entries = tree_entries(git, repository, owed.old.as_str(), names.as_slice())
-            .map_err(|code| format!("the old tree of batch {} cannot be read ({code:?})", owed.seq))?;
+            .map_err(|code| {
+                format!(
+                    "the old tree of batch {} cannot be read ({code:?})",
+                    owed.seq
+                )
+            })?;
         let new_entries = tree_entries(git, repository, owed.new.as_str(), names.as_slice())
-            .map_err(|code| format!("the new tree of batch {} cannot be read ({code:?})", owed.seq))?;
+            .map_err(|code| {
+                format!(
+                    "the new tree of batch {} cannot be read ({code:?})",
+                    owed.seq
+                )
+            })?;
         let live_entries =
             index_entries(git, repository, live_index, names.as_slice()).map_err(|code| {
-                format!("the live index of batch {} cannot be read ({code:?})", owed.seq)
+                format!(
+                    "the live index of batch {} cannot be read ({code:?})",
+                    owed.seq
+                )
             })?;
-        update_worktree_paths(git, repository, &old_entries, &new_entries, names.as_slice())?;
+        update_worktree_paths(
+            git,
+            repository,
+            &old_entries,
+            &new_entries,
+            names.as_slice(),
+        )?;
         let mut reset_names: Vec<Vec<u8>> = Vec::new();
         for name in &names {
             let old: Option<&Entry> = old_entries.get(name);

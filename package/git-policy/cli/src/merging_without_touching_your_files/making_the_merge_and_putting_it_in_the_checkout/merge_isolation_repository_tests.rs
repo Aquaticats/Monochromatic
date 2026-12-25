@@ -2587,7 +2587,8 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
         derived: false,
     };
     assert!(
-        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed).is_some(),
+        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
+            .is_some(),
         "the owed record stands before the merge reads the checkout"
     );
     let outcome: IsolatedMerge = attempted(
@@ -2597,12 +2598,20 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
-    let content: String =
-        std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
-    assert_eq!(content, "MAIN\ntwo\nTOPIC\n", "the merge's content, no markers");
-    assert!(!content.contains("<<<<<<<"), "no conflict markers: {content}");
+    let content: String = std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
+    assert_eq!(
+        content, "MAIN\ntwo\nTOPIC\n",
+        "the merge's content, no markers"
+    );
+    assert!(
+        !content.contains("<<<<<<<"),
+        "no conflict markers: {content}"
+    );
     let index: String = git_text(repo.as_path(), &["show", ":a.txt"]);
-    assert_eq!(index, "MAIN\ntwo\nTOPIC", "the index holds the merge's content");
+    assert_eq!(
+        index, "MAIN\ntwo\nTOPIC",
+        "the index holds the merge's content"
+    );
     assert_eq!(
         git_text(repo.as_path(), &["status", "--porcelain=v1"]),
         "",
@@ -2631,11 +2640,16 @@ fn a_merge_ignores_old_branch_bytes_with_no_owed_record() {
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
-    let content: String =
-        std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
-    assert_eq!(content, "MAIN\ntwo\nTOPIC\n", "the merge's content, no markers");
+    let content: String = std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
+    assert_eq!(
+        content, "MAIN\ntwo\nTOPIC\n",
+        "the merge's content, no markers"
+    );
     let index: String = git_text(repo.as_path(), &["show", ":a.txt"]);
-    assert_eq!(index, "MAIN\ntwo\nTOPIC", "the index holds the merge's content");
+    assert_eq!(
+        index, "MAIN\ntwo\nTOPIC",
+        "the index holds the merge's content"
+    );
     assert_eq!(
         git_text(repo.as_path(), &["status", "--porcelain=v1"]),
         "",
@@ -2660,12 +2674,16 @@ fn a_real_person_edit_still_gets_its_conflict_markers() {
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
-    let content: String =
-        std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
+    let content: String = std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
     assert!(
-        content.contains("<<<<<<<") && content.contains("your changes") && content.contains("the merge"),
+        content.contains("<<<<<<<")
+            && content.contains("your changes")
+            && content.contains("the merge"),
         "the person's edit keeps both sides between markers: {content}"
     );
-    assert!(content.contains("PERSON"), "the person's bytes are kept: {content}");
+    assert!(
+        content.contains("PERSON"),
+        "the person's bytes are kept: {content}"
+    );
     remove(parent.as_path());
 }
