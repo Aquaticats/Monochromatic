@@ -1046,6 +1046,7 @@ await describe({
                   'user-manager',
                   'user-namespaces',
                   'history',
+                  'system-node',
                   'tool:sops',
                   'tool:dprint',
                   'rust:rustfmt',
@@ -1074,6 +1075,7 @@ await describe({
               userManager: true,
               userNamespaces: true,
               history: true,
+              systemNode: true,
               tools: [
                 'age',
                 'dprint',
@@ -1089,6 +1091,7 @@ await describe({
               userManager: false,
               userNamespaces: false,
               history: false,
+              systemNode: false,
               tools: [],
               rustComponents: [],
               aptPackages: [],

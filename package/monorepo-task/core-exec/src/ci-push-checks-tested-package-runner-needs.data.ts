@@ -7,6 +7,7 @@
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `history`: the repository's whole history and a local `main` branch
+ - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
  - `rust:<component>`: the locked Rust toolchain with that component
  - `apt:<package>`: an Ubuntu package
@@ -47,11 +48,12 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'user-manager',
       'user-namespaces',
+      'system-node',
       'image:docker.io/library/node:26-slim',
       'tool:age',
       'tool:sops',
     ],
-    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start a container of an image no test pulls, and its test target runs age and sops',
+    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start stand-ins with `#!/usr/bin/env node` under a PATH of the system folders, start a container of an image no test pulls, and its test target runs age and sops',
   },
   {
     folder: 'package/pnpm-override/shim-proper-lockfile',

@@ -2524,6 +2524,7 @@ with its reason:
 a lingering user manager,
 unprivileged user namespaces,
 the repository's history,
+the job's Node on the system path,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,

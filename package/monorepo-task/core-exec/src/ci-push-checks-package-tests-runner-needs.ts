@@ -17,7 +17,7 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   One of `user-manager`, `user-namespaces`, `history`, `tool:<name>`, `rust:<component>`,
+   One of `user-manager`, `user-namespaces`, `history`, `system-node`, `tool:<name>`, `rust:<component>`,
    `apt:<package>`, `task:<Pants address>` or `image:<container image>`.
    */
   readonly needs: readonly string[];
@@ -44,6 +44,10 @@ export type LegNeeds = {
    */
   readonly history: boolean;
   /**
+   Whether one starts programs that look for Node under a `PATH` of the system folders alone.
+   */
+  readonly systemNode: boolean;
+  /**
    The repository tools to install with the workflow's own action.
    */
   readonly tools: readonly string[];
@@ -60,7 +64,7 @@ export type LegNeeds = {
 /**
  The needs that are a single word, each with the field that says it is needed.
  */
-const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'history'> = new Map([
+const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'history' | 'systemNode'> = new Map([
   [
     'user-manager',
     'userManager',
@@ -72,6 +76,10 @@ const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'histor
   [
     'history',
     'history',
+  ],
+  [
+    'system-node',
+    'systemNode',
   ],
 ] as const,);
 
@@ -222,6 +230,7 @@ export function legNeedsOf({
     userManager: false,
     userNamespaces: false,
     history: false,
+    systemNode: false,
   };
   /**
    The named needs found so far.
