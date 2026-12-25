@@ -17,6 +17,7 @@ import {
   type GcloudFamilyQuotaPass,
 } from './family-quota-pass.ts';
 import {
+  gcloudFailureText,
   isQuotaExceededRefusal,
   isUnknownPlaceOrTypeRefusal,
   isZoneCapacityRefusal,
@@ -28,8 +29,7 @@ import type {
   GcloudRunCommitCandidate,
   GcloudRunCommitOptionAnswer,
 } from './run-commit-machine-option-types.ts';
-import type {
-  GcloudLog, } from './machine-presence.ts';
+import type { GcloudLog, } from './machine-presence.ts';
 import {
   gcloudQuotaAcceptedLine,
   type GcloudQuotaWaitState,
@@ -45,6 +45,7 @@ import {
 import {
   runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
+import { requireTheMachineOfAnUnansweredCreate, } from './run-commit-machine-create-without-an-answer.ts';
 import { prepareGcloudRunCommitDisk, } from './run-commit-machine-option-disk.ts';
 import type { GcloudDisk, } from './types.ts';
 import {
@@ -170,6 +171,30 @@ export async function tryGcloudRunCommitOption({
     model: option.model,
   },);
   rl.info(line,);
+  /**
+   Words of this option's create command, the same for each time it is asked.
+   */
+  const createArgs = [
+    'compute',
+    'instances',
+    'create',
+    setup.fullName,
+    ...runCommitInstanceArgs({
+      attempt: option.attempt,
+      deleteAfter: gcloudOneCommandDeleteAfter(),
+      diskName,
+      labels: runCommitMachineLabels({
+        hostMark: setup.hostMark,
+        name: request.name,
+        runName: request.templateName,
+      },),
+      model: option.model,
+      projectArgs: setup.project
+        .projectArgs,
+      publicKey: setup.publicKey,
+      route: setup.route,
+    },),
+  ];
   for (;;) {
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
@@ -178,32 +203,26 @@ export async function tryGcloudRunCommitOption({
      */
     // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal retries the same request
     const answer = await runGcloud({
-      args: [
-        'compute',
-        'instances',
-        'create',
-        setup.fullName,
-        ...runCommitInstanceArgs({
-          attempt: option.attempt,
-          deleteAfter: gcloudOneCommandDeleteAfter(),
-          diskName,
-          labels: runCommitMachineLabels({
-            hostMark: setup.hostMark,
-            name: request.name,
-            runName: request.templateName,
-          },),
-          model: option.model,
-          projectArgs: setup.project
-            .projectArgs,
-          publicKey: setup.publicKey,
-          route: setup.route,
-        },),
-      ],
+      args: createArgs,
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
       signal: abort.signal,
     },);
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
+    if (answer.timedOut || (answer.status === undefined)) {
+      // oxlint-disable-next-line no-await-in-loop -- one question after the one create that ended without an answer
+      await requireTheMachineOfAnUnansweredCreate({
+        answer,
+        name: request.name,
+        removeDisk: dropCandidate,
+        rl,
+        setup,
+      },);
+      return {
+        kind: 'made',
+        line,
+      };
+    }
     if ((!answer.timedOut) && (answer.status === 0)) {
       /**
        What reading the create answer found.

@@ -389,6 +389,26 @@ pub mod shadow_notice;
 /// The steps the shadow runs around a cargo command.
 pub mod shadow_step;
 
+/// The steps before and after cargo:
+/// the install step and the catalog warning,
+/// split out of `shadow_step.rs`.
+pub(crate) mod shadow_step_before_and_after_cargo;
+
+/// The preparation of the shadow step:
+/// where cargo works,
+/// the catalog and toolchain,
+/// and the trust base,
+/// split out of `shadow_step.rs`.
+pub(crate) mod shadow_step_preparation;
+
+/// Snapshotting and restoring the lockfile and manifests around a command that edits them,
+/// split out of `shadow_step.rs`.
+pub(crate) mod shadow_step_manifest_change;
+
+/// The lockfile snapshot for a command that runs as typed after a failed install step,
+/// split out of `shadow_step.rs`.
+pub(crate) mod shadow_step_unchecked_run_lock;
+
 /// The offline and locked-argument helpers of the shadow step,
 /// split out of `shadow_step.rs`.
 pub(crate) mod shadow_step_offline_and_locked;
@@ -408,6 +428,14 @@ pub mod shadow_identity;
 /// launch,
 /// wait.
 pub mod shim;
+
+/// Starting the real program as a child and mapping its exit status,
+/// split out of `shim.rs`.
+pub(crate) mod shim_running_the_program;
+
+/// The command line written as POSIX shell words for a rerun message,
+/// split out of `shim.rs`.
+pub(crate) mod shim_rerun_command;
 
 /// Timestamps from the registry.
 pub mod time_text;

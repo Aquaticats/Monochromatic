@@ -1535,7 +1535,7 @@ so the repair for a check's refusal is chosen by what the check found;
 on the spawn path that value rides inside the error the start hands back,
 and the print reads it there instead of printing the check's sentence as the kernel's,
 which named the path twice
-(`src/shim.rs`,
+(`src/shim_running_the_program.rs`,
 `run_program`).
 
 ## Limits

@@ -546,7 +546,12 @@ await describe({
             ],
             project: 'blue-example-project',
             routers: [standingRouter(),],
-            sshExitCode: 125,
+            sshContainsReplies: [{
+              contains: 'mvm-run-commit-setup-phase',
+              exit_code: 125,
+              stderr: '',
+              stdout: '',
+            },],
             zones: [
               { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
             ],
