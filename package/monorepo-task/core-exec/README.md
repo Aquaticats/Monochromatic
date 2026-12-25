@@ -2594,12 +2594,14 @@ with `composite` off),
 so its status alone answers.
 The tests run whatever the type check answered,
 so one push names both.
-The check reads no `[PASS]` line:
-a test file whose top `describe` has the empty name prints nothing when it passes,
-by the harness's design
-(`package/test-harness/core/src/describe.ts`).
-So a pass does not show that a test case ran inside each file.
-The discovery program names each file it ran
+The check reads no `[PASS]` line,
+and needs none:
+a test file that ends with status 0 without having run or skipped a test fails its package,
+by the harness and by the preload the discovery program starts every file with
+([the line a test file ends with](../../test-harness/core/README.md#the-line-a-test-file-ends-with)).
+Each passing file ends with `[PASS] <file>: <n> tests`.
+The discovery program names each file as it ends,
+which the check quotes for a file that failed,
 and fails a package with no unit test file,
 except a package `unit_test_exempt_packages.json` names,
 which passes having run nothing and says so in a warning line.
