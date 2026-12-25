@@ -3221,7 +3221,7 @@ await describe({
               world: {
                 machineTypes: gcloudStandardMachineTypes(),
                 regionDiskQuotas: {
-                  northamerica-northeast1: {
+                  'northamerica-northeast1': {
                     [GCLOUD_HYPERDISK_QUOTA_METRIC]: { limit: NEAR_LIMIT_GB, usage: NEAR_USAGE_GB, },
                   },
                 },
