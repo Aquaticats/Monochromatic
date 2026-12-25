@@ -357,7 +357,7 @@ internal suspend fun walkOfOutsideFolder(context: Context, folder: OutsideFolder
 internal suspend fun relistVisit(
     context: Context,
     controller: PlayerController,
-    registerLevels: (List<Track>) -> Unit = { tracks -> TruePeakGain.registerViews(context, tracks) },
+    registerLevels: suspend (List<Track>) -> Unit = { tracks -> TruePeakGain.registerViews(context, tracks) },
 ): Boolean {
     /** The visit that is showing. */
     val visit: OutsideVisit = controller.visit ?: return false
