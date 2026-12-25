@@ -44,33 +44,21 @@ use std::path::{
 };
 use std::time::Duration;
 
+/// The ceiling its place and its job are given,
+/// so a control can reach the bound this step keeps in a moment (`service_round_tests.rs`).
 /// What:
 ///  Claim every pending record of `work_dir` of the kinds `kinds` names,
 ///  and answer what it left waiting for the programs of a command that still lives.
 /// Why:
 ///   The listing and the renames are storage,
 /// and the answer is the drain's first step of a round.
-/// The kinds are the drain's own:
-/// the round that holds the service claims the pushes alone,
-/// and the slow lane claims the rest
-///  (`the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
-/// A push record a merge or a pull left waits for the programs its command still owes it,
-///  and the drain is the caller that owes those records a later look.
-/// An error is the reason the directory could not be claimed,
-///  which ends the round where it is.
+/// A control uses this face to reach the bound the claim step keeps in a moment;
+///  the drain itself claims a small batch (`claim_batch_awaiting`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { claimed, waitingForPrograms } = await claimAllAwaiting(workDir, kinds)
+/// await claimAllWithinAwaiting(ceiling, workDir, kinds)
 /// ```
-pub(crate) async fn claim_all_awaiting(
-    work_dir: &Path,
-    kinds: &'static [WorkKind],
-) -> Result<ClaimsOfALook, String> {
-    return claim_all_within_awaiting(the_claim_steps_ceiling(), work_dir, kinds).await;
-}
-
-/// `claim_all_awaiting` with the ceiling its place and its job are given,
 /// so a control can reach the bound this step keeps in a moment (`service_round_tests.rs`).
 pub(crate) async fn claim_all_within_awaiting(
     ceiling: Duration,
