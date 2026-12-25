@@ -34,6 +34,8 @@ pub(crate) fn plan_of_a_look(
     fresh: &[PathBuf],
     unanswered: &[PathBuf],
 ) -> crate::change_plan::Plan {
+    // The comparison passes over both lists, so a test sees on which thread it happens.
+    crate::walked::note(old.len() + fresh.len());
     let old_set: HashSet<&PathBuf> = old.iter().collect();
     let fresh_set: HashSet<&PathBuf> = fresh.iter().collect();
     let mut added: Vec<PathBuf> = Vec::new();
