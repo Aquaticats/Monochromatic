@@ -369,9 +369,8 @@ jobs:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-# A partial clone: the quick checks read the file contents of this commit, and the fetch below brings the commits their
-# ranges are measured against. The one older file read is the lock at the start of the lint's range, when the range
-# changed it; Git fetches it on demand, and the lint reads the whole tree if it cannot.
+# A partial clone: the quick checks read file contents, never a blob of a commit they do not hold, and the fetch
+# below brings the commits their ranges are measured against.
           filter: blob:none
           fetch-depth: 1
           persist-credentials: false

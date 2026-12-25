@@ -2466,9 +2466,9 @@ so `rust/avoidable-closure` is skipped here with a warning per package,
 and `closure-rust` is the check that runs it.
 A new release of zizmor does not start it over unchanged workflows.
 
-The lock at the start of the range is the one older file the quick job reads:
-its clone holds no file of an older commit,
-so Git fetches that one on demand,
+The quick job's clone holds no file of an older commit,
+so Git fetches the lock of the range's start on demand,
+as it does for the plan,
 and a lock that cannot be read counts as a changed release.
 
 Measured 2026-12-25:
