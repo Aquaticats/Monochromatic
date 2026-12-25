@@ -343,11 +343,12 @@ class DeckButtonPlaceWiringTest {
         assertEquals(place, deckPlace())
     }
 
-    private fun insets(bottomBarPx: Int, keyboardPx: Int) {
+    private fun insets(bottomBarPx: Int, keyboardPx: Int, statusBarPx: Int = 0) {
         rule.runOnUiThread {
             ViewCompat.dispatchApplyWindowInsets(
                 view,
                 WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBarPx, 0, 0))
                     .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bottomBarPx))
                     .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboardPx))
                     .setVisible(WindowInsetsCompat.Type.ime(), keyboardPx > 0)
@@ -424,6 +425,17 @@ class DeckButtonPlaceWiringTest {
             bounds(DECK_BUTTON_TAG).bottom,
             0f,
         )
+    }
+
+    @Test
+    fun aDeckTallerThanTheWindowKeepsBelowTheStatusBar() {
+        /** A window lower than the deck of two panes is high. */
+        val low = 200
+        heightDp = low
+        show()
+        insets(bottomBarPx = 0, keyboardPx = 0, statusBarPx = BAR_PX)
+        openDeck()
+        assertEquals((low - BAR_PX).toFloat(), bounds(TRANSPORT_DECK_TAG).height, 0f)
     }
 
     private fun pixelAt(x: Float, y: Float): Int = rule.onRoot().captureToImage().toPixelMap()[x.toInt(), y.toInt()]
