@@ -370,7 +370,7 @@ async fn upload_and_push_awaiting(
                 let scan_commits: Option<Vec<String>> = commits;
                 // The scan has no end of its own and reads the object store, so it is a job of the blocking pool and
                 //  never the task that other work of the round shares.
-                let narrowed = run_blocking_job_within_the_budget(move || {
+                let narrowed_plan = run_blocking_job_within_the_budget(move || {
                     return narrow_plan_with_commits(
                         scan_plan,
                         scan_layout.as_ref(),
@@ -379,7 +379,7 @@ async fn upload_and_push_awaiting(
                 })
                 .await
                 .map_err(refused_job)?;
-                if let Some(narrowed) = narrowed {
+                if let Some(narrowed) = narrowed_plan {
                     enter(PushStep::LargeFileUpload);
                     let fixed =
                         pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
