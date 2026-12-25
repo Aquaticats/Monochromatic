@@ -185,6 +185,7 @@ export {
   runCommitEnvironmentLinesOf,
   runCommitSetupScriptOf,
 } from '../run-commit/run-commit-phase-scripts.ts';
+export { exportedNamesOf, } from '../run-commit/setup-exports-reach-the-command.ts';
 export {
   PODMAN_RELEASE,
   readToolchainPins,

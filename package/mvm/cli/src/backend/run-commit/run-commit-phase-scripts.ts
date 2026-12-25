@@ -14,6 +14,12 @@ import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
+import {
+  exportedNamesOf,
+  exportedValuesPathOf,
+  readExportedValuesLineOf,
+  recordExportedValuesLinesOf,
+} from './setup-exports-reach-the-command.ts';
 import type { CommitSource, } from './commit-source.ts';
 
 //region Constants
@@ -232,13 +238,18 @@ export function runCommitSetupScriptOf({
     String.raw`  printf '%s\n' "$mvm_metrics_checkout_up" 2>/dev/null > "$MVM_RUN_METRICS_CHECKOUT" || true`,
     'fi',
     ...preparation,
+    ...recordExportedValuesLinesOf({
+      names: exportedNamesOf(preparation,),
+      path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
+    },),
     'sync',
     '',
   ].join('\n',);
 }
 
 /**
- The command phase script: same environment and working folder as setup, then
+ The command phase script: same environment and working folder as setup, with
+ every value the setup exported, then
  only the caller's command line, which goes on after a failing step as any
  shell does.
 
@@ -280,6 +291,9 @@ export function runCommitCommandScriptOf({
   return [
     'set -eu',
     ...runCommitEnvironmentLinesOf(gitConfigPath,),
+    readExportedValuesLineOf(
+      phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
+    ),
     `cd ${dir}`,
     `if [ -n "\${MVM_RUN_METRICS_MARK:-}" ]; then`,
     '  mvm_metrics_mark_up=0.00',
