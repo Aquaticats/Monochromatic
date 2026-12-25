@@ -1528,7 +1528,7 @@ empty heap (the test's ceilings are `FolderStartHeapTest`'s provider ceilings,
   **0 bytes a song added** during the comparison.
 
 Before this change,
-on the same rented machine with the old code (),
+on the same rented machine with the old code (commit `3ecc27202a9`),
 a probe measured at 1,000,000 songs:
 all opening runs held while the kept list read waited 95 bytes a song;
 the kept list read with the opening runs still held **282 bytes a song** (282 MB,
