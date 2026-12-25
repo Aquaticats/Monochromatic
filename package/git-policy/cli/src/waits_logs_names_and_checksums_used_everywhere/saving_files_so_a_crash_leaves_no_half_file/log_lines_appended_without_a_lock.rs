@@ -113,7 +113,7 @@ pub fn append_line(
 ///
 /// # Errors
 /// The system's error when the file cannot be opened or moved aside.
-pub fn rotate_a_full_log(
+pub(crate) fn rotate_a_full_log(
     target: &Path,
     retention: &LogRetention,
 ) -> std::io::Result<bool> {

@@ -389,7 +389,7 @@ pub fn a_pass_is_running(target: &Path) -> bool {
 ///
 /// # Errors
 /// The system's error when the directory cannot be read or a file cannot be removed for another reason.
-pub fn remove_a_log_and_its_generations(target: &Path) -> std::io::Result<()> {
+pub(crate) fn remove_a_log_and_its_generations(target: &Path) -> std::io::Result<()> {
     for piece in list_pieces(target)? {
         match std::fs::remove_file(&piece.path) {
             Ok(()) => {}

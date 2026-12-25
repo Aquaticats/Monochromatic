@@ -177,7 +177,13 @@ const HOUSEKEEPING_NAMES_NAMED: usize = 5;
 /// What:
 ///  The last line said for each work directory of a deferring round.
 /// Why:
-///   The same deferral is said once while nothing changed,
+///  Lock kept:
+///  one process can serve more than one work directory and tests run several rounds at once,
+///  so the map that
+///  remembers each work directory's last line is read and written under one short lock that covers only the map lookup
+///  and insert;
+///  the line is logged outside it.
+///  The same deferral is said once while nothing changed,
 ///  so a look that finds the same slice spent and the same items left does not repeat a line nobody needs again.
 ///
 /// In TS you'd write (pseudocode):

@@ -445,7 +445,7 @@ fn names_update_ref(word: &OsString) -> bool {
 /// ```ts
 /// const COMMAND_WORDS_SHOWN = 12;
 /// ```
-pub const COMMAND_WORDS_SHOWN: usize = 12;
+pub(crate) const COMMAND_WORDS_SHOWN: usize = 12;
 
 /// What:
 ///  The arguments of a request as display text,
