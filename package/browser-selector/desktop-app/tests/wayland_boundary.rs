@@ -402,6 +402,15 @@ fn disposable_compositor(
          MimeType=x-scheme-handler/http;x-scheme-handler/https;\n",
     )
     .expect("write a fixture browser");
+    // The user's own associations, which a desktop reads beside the cache of the installed entries.
+    let configuration = home.join(".config");
+    fs::create_dir_all(&configuration).expect("make the configuration folder");
+    fs::write(
+        configuration.join("mimeapps.list"),
+        "[Added Associations]\nx-scheme-handler/http=fixture-browser.desktop;\n\
+         x-scheme-handler/https=fixture-browser.desktop;\n",
+    )
+    .expect("write the associations");
     // What:     `.env_clear()` drops every variable the test has; `.env(name, value)` sets one.
     // Why:      See above.
     //
@@ -669,7 +678,7 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
         .arg(env!("CARGO_BIN_EXE_monochromatic-browser-selector-server"))
         .spawn()
         .expect("spawn nested compositor hosting the picker server");
-    let compositor = KillOnDrop(spawned);
+    let mut compositor = KillOnDrop(spawned);
 
     let mut control = ControlSocket::connect(&control_socket);
     let display = control.ask("display");
@@ -765,8 +774,25 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
         .expect("read the answer")
         .expect("an answer");
     assert_eq!(Answer::from_fields(answered).expect("an answer"), Answer::Done);
+    // What:     After `quit` the compositor asks the server to close, ends it when it stays, and leaves. The loop
+    //           waits for that; `try_wait` answers the status of an ended process or nothing.
+    // Why:      Killing the compositor at once would leave the server running after the test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // control.send('quit'); await once(compositor, 'exit');
+    // ```
     control.expect_ok("quit");
-    drop(compositor);
+    let asked = Instant::now();
+    while compositor
+        .0
+        .try_wait()
+        .expect("ask whether the compositor ended")
+        .is_none()
+    {
+        assert!(asked.elapsed() < DEADLINE, "the compositor did not end");
+        std::thread::sleep(POLL_INTERVAL);
+    }
 
     let files = frame_files(&frames_dir);
     let shown_before_the_change: Vec<[u8; 3]> = files

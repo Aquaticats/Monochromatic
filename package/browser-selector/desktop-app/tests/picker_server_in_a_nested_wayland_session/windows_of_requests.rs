@@ -264,7 +264,7 @@ fn the_browser_list_is_read_for_each_request() {
         &server.folder.home(),
         "beta-browser.desktop",
         "Beta Browser",
-        "/usr/bin/true",
+        "/usr/bin/true %U",
     );
     let _second = server.send_link("https://example.test/after");
     server.wait_for_text("Beta Browser");

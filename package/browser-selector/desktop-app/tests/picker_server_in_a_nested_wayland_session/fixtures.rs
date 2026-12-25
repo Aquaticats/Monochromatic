@@ -43,7 +43,7 @@ use std::path::PathBuf;
 ///     into the file beside itself whose name ends in `.arguments`.
 ///     `&str` is borrowed text built into the test.
 /// Why:
-///     A test reads what a browser was started with.
+///     A test reads what a profile's browser was started with.
 ///     The file is moved into place,
 ///     so it is never read half written.
 ///
@@ -65,9 +65,11 @@ printf '%s\\0' \"$@\" > \"$0.writing\" && mv \"$0.writing\" \"$0.arguments\"\n";
 /// type Fixtures = { plainBrowser: string; heliumWrapper: string; heliumProfiles: string };
 /// ```
 pub struct Fixtures {
-    /// The program of the browser without profiles,
-    /// "Alpha Browser".
-    pub plain_browser: PathBuf,
+    /// Where the browser without profiles,
+    /// "Alpha Browser",
+    /// records the address it was opened with:
+    /// a symbolic link whose target is that address.
+    pub plain_record: PathBuf,
     /// The program of the wrapper "Helium" starts through.
     pub helium_wrapper: PathBuf,
     /// The folder of Helium's profiles.
@@ -102,10 +104,17 @@ pub fn write_program(
 }
 
 /// What:
-///     Writes a desktop entry that registers `program` for web links.
+///     Writes a desktop entry that registers a command for web links,
+///     and adds it to the home's `mimeapps.list`,
+///     the file in which a user's own associations stand.
+///     `command` is the whole `Exec` line,
+///     with its field for the address.
 ///     `&Path` and `&str` are lent.
 /// Why:
 ///     The picker lists what the desktop has registered.
+///     A desktop finds an entry's link types in a cache that `update-desktop-database` writes,
+///     or in this file,
+///     which a test can write itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,10 +137,38 @@ pub fn register(
     std::fs::create_dir_all(&applications).expect("make the applications folder");
     // `format!` builds the entry's text; the `!` marks a macro, code that writes code.
     let entry = format!(
-        "[Desktop Entry]\nType=Application\nName={name}\nExec={command} %U\n\
+        "[Desktop Entry]\nType=Application\nName={name}\nExec={command}\n\
          MimeType=x-scheme-handler/http;x-scheme-handler/https;\n"
     );
     std::fs::write(applications.join(file_name), entry).expect("write a desktop entry");
+    // What:     `read_dir` walks the folder's entries; `.filter_map(...)` keeps the names that end in `.desktop`,
+    //           each with a `;` after it, and `.collect()` joins them into one text. `|found| ...` is an arrow
+    //           function.
+    // Why:      The list names every registered entry, also those written before this one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = readdirSync(applications).filter((name) => name.endsWith('.desktop')).map((name) => `${name};`).join('');
+    // ```
+    let names: String = std::fs::read_dir(&applications)
+        .expect("list the applications folder")
+        .filter_map(|found| {
+            let name = found.expect("read an entry").file_name();
+            let name_text = name.to_str().expect("a UTF-8 file name");
+            return name_text
+                .ends_with(".desktop")
+                .then(|| return format!("{name_text};"));
+        })
+        .collect();
+    let configuration = home.join(".config");
+    std::fs::create_dir_all(&configuration).expect("make the configuration folder");
+    std::fs::write(
+        configuration.join("mimeapps.list"),
+        format!(
+            "[Added Associations]\nx-scheme-handler/http={names}\nx-scheme-handler/https={names}\n"
+        ),
+    )
+    .expect("write the associations");
 }
 
 /// What:
@@ -146,20 +183,25 @@ pub fn register(
 /// function makeFixtures(home: string): Fixtures;
 /// ```
 pub fn make(home: &Path) -> Fixtures {
-    let plain_browser = home.join("alpha-browser");
-    write_program(&plain_browser, RECORDING_BROWSER);
-    // What:     `.display()` is the path in printable form; the quotes are the desktop entry's own quoting.
-    // Why:      A desktop entry names the program by its full path.
+    let plain_record = home.join("alpha-browser.opened");
+    // What:     "Alpha Browser" is the installed program `ln`, told to make a symbolic link whose target is the
+    //           address (`%u`, the desktop entry's field for one address). `.display()` is the path in printable
+    //           form; the quotes are the desktop entry's own quoting.
+    // Why:      A desktop starts browsers through a helper that, on this machine, runs installed programs and no
+    //           script from a test's folder; a link's target keeps any address byte for byte, with no shell.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // register(home, 'alpha-browser.desktop', 'Alpha Browser', `"${plainBrowser}"`);
+    // register(home, 'alpha-browser.desktop', 'Alpha Browser', `/usr/bin/ln ... -- %u "${plainRecord}"`);
     // ```
     register(
         home,
         "alpha-browser.desktop",
         "Alpha Browser",
-        &format!("\"{}\"", plain_browser.display()),
+        &format!(
+            "/usr/bin/ln --symbolic --force --no-dereference -- %u \"{}\"",
+            plain_record.display()
+        ),
     );
     let helium_wrapper = home.join("helium-wrapper");
     write_program(&helium_wrapper, RECORDING_BROWSER);
@@ -167,7 +209,7 @@ pub fn make(home: &Path) -> Fixtures {
         home,
         "helium.desktop",
         "Helium",
-        &format!("\"{}\" \"fixed argument\"", helium_wrapper.display()),
+        &format!("\"{}\" \"fixed argument\" %U", helium_wrapper.display()),
     );
     // Helium's own list of profiles, with the folder of the one it names.
     let helium_data = home.join(".config/net.imput.helium");
@@ -180,7 +222,7 @@ pub fn make(home: &Path) -> Fixtures {
     .expect("write the profile list");
     // `Fixtures { ... }` builds the record; a field named alone is short for `field: field`.
     return Fixtures {
-        plain_browser,
+        plain_record,
         helium_wrapper,
         helium_data,
     };

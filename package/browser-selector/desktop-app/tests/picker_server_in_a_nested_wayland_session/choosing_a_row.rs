@@ -188,9 +188,7 @@ fn a_plain_row_is_opened_through_this_program_with_the_address_unchanged() {
         ]
     );
     server.start_as_a_client_would(how, &program, &arguments);
-    // `.clone()` copies the path, so the server can be changed while it is used.
-    let browser = server.fixtures.plain_browser.clone();
-    assert_eq!(server.started_with(&browser), [HOSTILE_LINK]);
+    assert_eq!(server.opened_by_the_plain_browser(), HOSTILE_LINK);
     report(&mut connection, &Report::Started);
     // `None` is the end of the connection.
     assert_eq!(answer(&mut connection), None);
@@ -248,6 +246,7 @@ fn a_profile_row_is_started_directly_with_a_relative_path_read_from_the_client_s
     ];
     assert_eq!(arguments, expected);
     server.start_as_a_client_would(how, &program, &arguments);
+    // `.clone()` copies the path, so the server can be changed while it is used.
     let browser = server.fixtures.helium_wrapper.clone();
     let got = server.started_with(&browser);
     assert_eq!(got.last(), Some(&address));

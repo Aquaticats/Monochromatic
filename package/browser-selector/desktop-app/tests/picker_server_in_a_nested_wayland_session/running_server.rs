@@ -538,15 +538,38 @@ impl RunningServer {
         return decoded_tree(&self.session);
     }
 
-    /// Waits until some window shows `text`.
+    /// What:
+    ///     Waits until some window shows `text`,
+    ///     and says what the windows do show when none does in time.
+    /// Why:
+    ///     A failed wait has to say why.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForText(text: string): void
+    /// ```
     pub fn wait_for_text(
-        &mut self,
+        &self,
         text: &str,
     ) {
-        self.session
-            .wait_until(&format!("the text {text:?}"), |session| {
-                return decoded_tree(session).contains(text);
-            });
+        let began = Instant::now();
+        // What:     `while !...contains(text)` repeats while the text is not there; `!` before a value is "not".
+        //           `std::thread::sleep` waits between two looks.
+        // Why:      A window shows its texts a moment after it is made.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (!this.texts().includes(text)) { /* check the limit, sleep */ }
+        // ```
+        while !self.texts().contains(text) {
+            assert!(
+                began.elapsed() < ANSWER_LIMIT,
+                "no window shows {text:?} within {ANSWER_LIMIT:?}; they show:\n{}\n{}",
+                self.texts(),
+                self.session.logs()
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
 
     /// What:
@@ -607,6 +630,37 @@ impl RunningServer {
         // `how` only says whether a client waits; a test waits either way and requires a good end.
         let status = ended_in_time(child);
         assert!(status.success(), "{how:?} {program:?} ended with {status}");
+    }
+
+    /// What:
+    ///     The address "Alpha Browser" was opened with,
+    ///     once it has recorded it.
+    /// Why:
+    ///     This is what reaches a browser through the desktop's own start,
+    ///     which does not wait for the browser.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// openedByPlainBrowser(): string
+    /// ```
+    pub fn opened_by_the_plain_browser(&mut self) -> String {
+        let record = self.fixtures.plain_record.clone();
+        // What:     `read_link` answers a symbolic link's target; `.is_ok()` is true once the link is there.
+        // Why:      The target is the address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitUntil(() => existsLink(record)); return readlinkSync(record);
+        // ```
+        self.session
+            .wait_until("the browser's record of its address", |_| {
+                return std::fs::read_link(&record).is_ok();
+            });
+        return std::fs::read_link(&record)
+            .expect("read the record")
+            .into_os_string()
+            .into_string()
+            .expect("a UTF-8 address");
     }
 
     /// What:
