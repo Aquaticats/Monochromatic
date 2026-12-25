@@ -262,6 +262,24 @@ pub enum Started {
 /// export { Holder } from './linux'; // or './not_linux'
 /// ```
 pub use platform::Holder;
+/// What:
+///     `DROP_TARGET_CLASS_ID` is the COM class id string Windows registers for the player's open verb;
+///     `EmbeddingStart` is what a `-Embedding` COM start became;
+///     `run_embedding_start` serves the class and waits for its first drop.
+/// Why:
+///     Only the Windows build has a COM drop target class;
+///     the player calls these while handling a Windows `-Embedding` start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { DROP_TARGET_CLASS_ID, type EmbeddingStart, runEmbeddingStart } from './windows';
+/// ```
+#[cfg(target_os = "windows")]
+pub use windows::{
+    DROP_TARGET_CLASS_ID,
+    EmbeddingStart,
+    run_embedding_start,
+};
 
 /// What:
 ///     `hand_over_or_serve` asks the session bus for `app_id`,

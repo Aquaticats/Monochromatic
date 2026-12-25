@@ -427,6 +427,7 @@ pub(crate) fn send_to_owner(
     handle: &OwnedHandle,
     paths: &[PathBuf],
     start_playing: bool,
+    complete: bool,
     deadline: Instant,
 ) -> bool {
     // What:     Gives the running player the right to come forward before sending.
@@ -475,7 +476,7 @@ pub(crate) fn send_to_owner(
     // ```ts
     // writeRequest(handle.raw(), event, paths, startPlaying, deadline, null);
     // ```
-    match write_request(handle.raw(), &event, paths, start_playing, deadline, None) {
+    match write_request(handle.raw(), &event, paths, start_playing, complete, deadline, None) {
         Ok(()) => {}
         Err(failure) => {
             // What:     Logs why the request did not reach the owner.
@@ -585,6 +586,7 @@ pub(crate) fn try_hand_over(
     address: &PipeAddress,
     paths: &[PathBuf],
     start_playing: bool,
+    complete: bool,
     deadline: Instant,
 ) -> OwnerAnswer {
     // What:     `outcome` is the result of opening the pipe before the deadline.
@@ -604,7 +606,7 @@ pub(crate) fn try_hand_over(
             // const taken = sendToOwner(handle, paths, startPlaying, deadline);
             // return taken ? { kind: 'handedOver' } : { kind: 'alone' };
             // ```
-            if send_to_owner(&handle, paths, start_playing, deadline) {
+            if send_to_owner(&handle, paths, start_playing, complete, deadline) {
                 // What:     Reports the accepted hand-over.
                 // Why:      The later start ends without becoming a program.
                 //

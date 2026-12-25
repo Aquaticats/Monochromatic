@@ -49,10 +49,7 @@ use std::sync::Arc;
 /// ```ts
 /// type Duration = number; type Instant = number;
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 /// Imports the shared delivery queue and callback.
 /// What:
 ///     `DeliveryState` stores opens before the program's callback exists,
@@ -108,14 +105,11 @@ use super::pipe_identity::PipeAddress;
 use super::pipe_io::{
     OwnedEvent,
     OwnedHandle,
-    PipeFailure,
     WaitResult,
     cancel_and_complete,
-    read_pipe,
     remaining_millis,
     wait_on_event_or_stop,
     win32_code,
-    write_all_pipe,
 };
 /// Imports the pending path gather.
 /// What:
@@ -128,21 +122,19 @@ use super::pipe_io::{
 /// import { Gather } from "./gather";
 /// ```
 use super::gather::Gather;
-/// Imports the request reader and its accepted byte.
+/// Imports the one-client serving routine.
 /// What:
-///     `read_request` reads one later start's paths;
-///     `ACCEPTED_BYTE` is the one-byte yes answer.
+///     `serve_connected` reads one client's request,
+///     feeds the gather or the delivery,
+///     and answers it before the bound.
 /// Why:
-///     The server reads each request and answers with the accepted byte.
+///     The pipe loop delegates each accepted connection to that file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ACCEPTED_BYTE, read_request } from './wire';
+/// import { serveConnected } from './serve_client';
 /// ```
-use super::wire::{
-    ACCEPTED_BYTE,
-    read_request,
-};
+use super::serve_client::serve_connected;
 /// Imports the Win32 handle and memory-freeing calls.
 /// What:
 ///     `HANDLE` is a Win32 handle;
@@ -695,7 +687,7 @@ pub(crate) fn serve(
                             // ```ts
                             // serveConnected(pipe, event, delivery, gather, bound, stopEvent);
                             // ```
-                            serve_connected(&pipe, &event, &mut gather, bound, stop_event);
+                            serve_connected(&pipe, &event, &mut gather, &delivery, bound, stop_event);
                         }
                         Err(error) => {
                             // What:     Logs a connect that completed with an error and resets the instance.
@@ -792,7 +784,7 @@ pub(crate) fn serve(
                     // ```ts
                     // serveConnected(pipe, event, delivery, gather, bound, stopEvent);
                     // ```
-                    serve_connected(&pipe, &event, &mut gather, bound, stop_event);
+                    serve_connected(&pipe, &event, &mut gather, &delivery, bound, stop_event);
                 }
                 Err(error) => {
                     // What:     `code` is the plain Win32 code of the failed connect start.
@@ -818,7 +810,7 @@ pub(crate) fn serve(
                         // ```ts
                         // serveConnected(pipe, event, delivery, gather, bound, stopEvent);
                         // ```
-                        serve_connected(&pipe, &event, &mut gather, bound, stop_event);
+                        serve_connected(&pipe, &event, &mut gather, &delivery, bound, stop_event);
                     } else if code == ERROR_IO_PENDING {
                         // What:     Keeps the pending connect for the wait above.
                         // Why:      A client will complete it later.
@@ -843,208 +835,6 @@ pub(crate) fn serve(
                     }
                 }
             }
-        }
-    }
-}
-
-/// What:
-///     `serve_connected` reads one client's request,
-///     adds its paths to `gather`,
-///     sends the one-byte answer and disconnects the client.
-/// Why:
-///     Each later start gets an answer promptly and its paths join the burst.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function serveConnected(pipe: OwnedHandle, event: OwnedEvent, delivery: DeliveryState, gather: Gather, bound: Duration, stopEvent: HANDLE): void
-/// ```
-fn serve_connected(
-    pipe: &OwnedHandle,
-    event: &OwnedEvent,
-    gather: &mut Gather,
-    bound: Duration,
-    stop_event: HANDLE,
-) {
-    // What:     `deadline` is the bound for reading this client's request and sending its answer.
-    // Why:      A half-connected client must not hold the server thread past the crate's bound.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const deadline = performance.now() + bound;
-    // ```
-    let deadline: Instant = Instant::now() + bound;
-    // What:     `request` reads and decodes the request before that deadline.
-    // Why:      The paths join the gather only when the whole request arrived.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const request = readRequest(pipe.raw(), event, deadline, stopEvent);
-    // ```
-    match read_request(pipe.raw(), event, deadline, stop_event) {
-        Ok(request) => {
-            // What:     `files` records the path count before the list moves into the gather.
-            // Why:      The log line names how many paths this client sent.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const files = request.paths.length;
-            // ```
-            let files: usize = request.paths.len();
-            // What:     Adds the paths and playing flag to the pending burst.
-            // Why:      The quiet window decides when the program receives them.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // gather.push(request.paths, request.startPlaying);
-            // ```
-            gather.push(request.paths, request.start_playing);
-            // What:     `answer` holds the accepted byte.
-            // Why:      The later start reads this one byte to learn the owner took its request.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const answer = new Uint8Array([ACCEPTED_BYTE]);
-            // ```
-            let answer: [u8; 1] = [ACCEPTED_BYTE];
-            // What:     Sends the accepted byte before the deadline.
-            // Why:      The client waits for this answer within its bound.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // writeAllPipe(pipe.raw(), event.raw(), answer, deadline, stopEvent);
-            // ```
-            if let Err(failure) = write_all_pipe(
-                pipe.raw(),
-                event.raw(),
-                &answer,
-                deadline,
-                Some(stop_event),
-            ) {
-                // What:     Logs that the answer did not reach the later start.
-                // Why:      The paths already joined the gather; the client will start alone.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // console.debug(`the answer did not reach the later start: ${failure}`);
-                // ```
-                tracing::debug!(%failure, "the answer did not reach the later start");
-            }
-            // What:     Logs the accepted request.
-            // Why:      The trial log names each hand-over.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.debug(`accepted ${files} files from a later start`);
-            // ```
-            tracing::debug!(files, "a later start handed its paths to the running player");
-        }
-        Err(PipeFailure::Failed(reason)) => {
-            // What:     Logs the malformed request.
-            // Why:      The server refuses it and goes on serving later starts.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.warn(reason);
-            // ```
-            tracing::warn!(%reason, "a later start sent a request this player refused");
-            // What:     Sends the zero byte refusal before the deadline.
-            // Why:      The later start ends alone rather than waiting for its full bound.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const refused = new Uint8Array([0]);
-            // writeAllPipe(pipe.raw(), event.raw(), refused, deadline, stopEvent);
-            // ```
-            let refused: [u8; 1] = [0u8; 1];
-            let _ = write_all_pipe(
-                pipe.raw(),
-                event.raw(),
-                &refused,
-                deadline,
-                Some(stop_event),
-            );
-        }
-        Err(failure) => {
-            // What:     Logs a client that closed, timed out or stopped before a whole request.
-            // Why:      The server keeps running for other starts.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // console.debug(`a later start ended before its request: ${failure}`);
-            // ```
-            tracing::debug!(%failure, "a later start ended before its request arrived");
-        }
-    }
-    // What:     Waits for the client to read its answer and close, then disconnects the instance.
-    // Why:      DisconnectNamedPipe discards unread bytes; the server keeps the instance connected until then.
-    wait_for_client_close(pipe, event, deadline, stop_event);
-    // What:     Disconnects the instance so the next client can connect.
-    // Why:      The pipe has one instance and is reused for every later start.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // disconnectNamedPipe(pipe.raw());
-    // ```
-    // SAFETY: the pipe handle is open and this call releases the connected instance.
-    let _ = unsafe { DisconnectNamedPipe(pipe.raw()) };
-    // What:     `let _ = ...` ignores the disconnect failure when the client already closed.
-    // Why:      The next connect starts a fresh state on the same handle.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // failure ignored; the next connect will report if the handle is unusable
-    // ```
-}
-
-/// What:
-///     `wait_for_client_close` reads until the client closes its end,
-///     its deadline passes or the owner stops.
-/// Why:
-///     `DisconnectNamedPipe` discards unread bytes,
-///     so the accepted answer must be read by the client first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForClientClose(pipe: OwnedHandle, event: OwnedEvent, deadline: Instant, stopEvent: HANDLE): void
-/// ```
-fn wait_for_client_close(
-    pipe: &OwnedHandle,
-    event: &OwnedEvent,
-    deadline: Instant,
-    stop_event: HANDLE,
-) {
-    // What:     `sink` absorbs any extra bytes the client sends.
-    // Why:      Only the close, timeout or stop ends this wait.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const sink = new Uint8Array(64);
-    // ```
-    let mut sink: [u8; 64] = [0u8; 64];
-    // What:     `loop` reads until the client closes the pipe.
-    // Why:      The answer stays in the pipe until the client reads it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (true) { ... }
-    // ```
-    loop {
-        // What:     `read_pipe` returns Ok for bytes, or Err for close, timeout, stop or failure.
-        // Why:      Any error ends this drain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (readPipe(pipe.raw(), event.raw(), sink, deadline, stopEvent) instanceof Error) return;
-        // ```
-        match read_pipe(
-            pipe.raw(),
-            event.raw(),
-            &mut sink,
-            deadline,
-            Some(stop_event),
-        ) {
-            Ok(_) => {}
-            Err(_) => return,
         }
     }
 }

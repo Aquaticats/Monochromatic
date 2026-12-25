@@ -53,13 +53,20 @@ objc2-foundation = { workspace = true, default-features = false, features = ["st
 # Microsoft's official Win32 bindings for the named pipe, security descriptor and foreground call.
 windows = { workspace = true, features = [
   "Win32_Foundation",
+  "Win32_Graphics_Gdi",
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
   "Win32_System_IO",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
   "Win32_System_Pipes",
   "Win32_System_RemoteDesktop",
+  "Win32_System_SystemServices",
   "Win32_System_Threading",
+  "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
 

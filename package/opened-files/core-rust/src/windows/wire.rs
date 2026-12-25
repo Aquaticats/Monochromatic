@@ -127,32 +127,41 @@ const MAX_PATH_CODE_UNITS: u32 = 32767;
 pub(crate) const ACCEPTED_BYTE: u8 = 1;
 
 /// What:
-///     `Request` is one later start's paths and whether it asked to start playing at once.
+///     `Request` is one later start's paths,
+///     whether it asked to start playing at once,
+///     and whether it is one complete list that must be delivered at once in its own order.
 /// Why:
 ///     The owner receives them together and turns them into an `Opened`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Request = { paths: string[]; startPlaying: boolean };
+/// type Request = { paths: string[]; startPlaying: boolean; complete: boolean };
 /// ```
 pub(crate) struct Request {
     /// The paths the later start named.
     pub(crate) paths: Vec<PathBuf>,
     /// Whether the later start named `--start-playing`.
     pub(crate) start_playing: bool,
+    /// Whether the paths are one already-complete dropped list that skips the gather and sort.
+    pub(crate) complete: bool,
 }
 
 /// What:
-///     `encode_request` turns `paths` and `start_playing` into the little-endian bytes of one request.
+///     `encode_request` turns `paths`,
+///     `start_playing` and `complete` into the little-endian bytes of one request.
 ///     `&[PathBuf]` is a borrowed slice of owned paths.
 /// Why:
 ///     A later start sends the named paths and the owner decodes the same bytes into paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function encodeRequest(paths: string[], startPlaying: boolean): Uint8Array
+/// function encodeRequest(paths: string[], startPlaying: boolean, complete: boolean): Uint8Array
 /// ```
-pub(crate) fn encode_request(paths: &[PathBuf], start_playing: bool) -> Vec<u8> {
+pub(crate) fn encode_request(
+    paths: &[PathBuf],
+    start_playing: bool,
+    complete: bool,
+) -> Vec<u8> {
     // What:     `bytes` is the growable output byte list.
     // Why:      Every field is appended as little-endian bytes.
     //
@@ -161,14 +170,20 @@ pub(crate) fn encode_request(paths: &[PathBuf], start_playing: bool) -> Vec<u8> 
     // const bytes: number[] = [];
     // ```
     let mut bytes: Vec<u8> = Vec::new();
-    // What:     `flags` is one byte with bit 0 set when the start named `--start-playing`.
-    // Why:      The owner needs that flag with the paths, also when no paths were named.
+    // What:     `flags` is one byte with bit 0 for `--start-playing` and bit 1 for a complete list.
+    // Why:      The owner needs both flags with the paths, also when no paths were named.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // bytes.push(startPlaying ? 1 : 0);
+    // bytes.push((startPlaying ? 1 : 0) | (complete ? 2 : 0));
     // ```
-    let flags: u8 = if start_playing { 1 } else { 0 };
+    let mut flags: u8 = 0;
+    if start_playing {
+        flags |= 1;
+    }
+    if complete {
+        flags |= 2;
+    }
     bytes.push(flags);
     // What:     `count` is the path count narrowed to the 32-bit field width.
     // Why:      The request header starts with this count.
@@ -371,6 +386,14 @@ pub(crate) fn decode_request(bytes: &[u8]) -> Result<Request, String> {
     // const startPlaying = (bytes[0] & 1) !== 0;
     // ```
     let start_playing: bool = bytes[0] & 1 != 0;
+    // What:     `complete` is true when bit 1 of the first byte is set.
+    // Why:      That bit marks one dropped list that skips the gather and sort.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const complete = (bytes[0] & 2) !== 0;
+    // ```
+    let complete: bool = bytes[0] & 2 != 0;
     // What:     `cursor` is the byte offset of the next unread field, starting after the flags byte.
     // Why:      The count field starts at byte 1 and every field read advances it.
     //
@@ -542,6 +565,7 @@ pub(crate) fn decode_request(bytes: &[u8]) -> Result<Request, String> {
     return Ok(Request {
         paths,
         start_playing,
+        complete,
     });
 }
 
@@ -739,17 +763,18 @@ pub(crate) fn write_request(
     event: &OwnedEvent,
     paths: &[PathBuf],
     start_playing: bool,
+    complete: bool,
     deadline: std::time::Instant,
     stop_event: Option<HANDLE>,
 ) -> Result<(), PipeFailure> {
-    // What:     `bytes` is the encoded request for `paths` and `start_playing`.
+    // What:     `bytes` is the encoded request for `paths`, `start_playing` and `complete`.
     // Why:      One buffer reaches `write_all_pipe`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const bytes = encodeRequest(paths, startPlaying);
+    // const bytes = encodeRequest(paths, startPlaying, complete);
     // ```
-    let bytes: Vec<u8> = encode_request(paths, start_playing);
+    let bytes: Vec<u8> = encode_request(paths, start_playing, complete);
     // What:     Sends every byte of the request before the deadline.
     // Why:      The owner reads the whole request before it answers.
     //

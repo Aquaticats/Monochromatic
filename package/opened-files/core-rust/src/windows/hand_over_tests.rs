@@ -840,6 +840,7 @@ fn a_client_that_waits_before_reading_its_answer_still_gets_it() {
         &event,
         &[PathBuf::from("C:\\Music\\late.flac")],
         false,
+        false,
         deadline,
         None,
     )

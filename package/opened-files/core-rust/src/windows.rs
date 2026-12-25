@@ -132,6 +132,14 @@ use windows::Win32::System::Threading::SetEvent;
 /// import * as server from './windows/server';
 /// ```
 mod client;
+/// The COM drop target Explorer calls for the player's open verb.
+mod drop_target;
+/// The drop data object path extraction.
+mod drop_target_paths;
+/// The dedicated COM apartment thread serving the drop target class.
+mod drop_target_server;
+/// What a -Embedding COM start does while it waits for its first drop.
+mod embedding_start;
 /// The pending path gather of one burst.
 mod gather;
 /// The pipe name and its per-person permission list.
@@ -142,8 +150,35 @@ mod pipe_io;
 /// The owner's listening pipe,
 /// its clients and path gathering.
 mod server;
+/// Serving one connected later-start client.
+mod serve_client;
 /// The UTF-16 request format and the gathered path order.
 mod wire;
+
+/// What:
+///     `DROP_TARGET_CLASS_ID` is the string class id the setup file registers under `LocalServer32`.
+/// Why:
+///     The report names the same setup lines this program serves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { DROP_TARGET_CLASS_ID } from './drop_target';
+/// ```
+pub use drop_target::DROP_TARGET_CLASS_ID;
+/// What:
+///     `EmbeddingStart` is what a `-Embedding` COM start became;
+///     `run_embedding_start` serves the class and waits for its first drop.
+/// Why:
+///     The player's main calls them only when Windows started the program with `-Embedding`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type EmbeddingStart, runEmbeddingStart } from './embedding_start';
+/// ```
+pub use embedding_start::{
+    EmbeddingStart,
+    run_embedding_start,
+};
 
 /// What:
 ///     `Holder` is the named pipe this start owns while it runs the program.
@@ -180,6 +215,9 @@ struct HolderState {
     /// Whether the name was already given up,
     /// under one lock so a second release waits for the first.
     released: Mutex<bool>,
+    /// The COM drop target class server for the running player,
+    /// absent until the player asks for it or when this holder had none.
+    drop_target: Mutex<Option<drop_target_server::DropTargetServer>>,
 }
 
 /// What:
@@ -237,6 +275,151 @@ impl Holder {
     }
 
     /// What:
+    ///     `serve_drop_target` registers this running player as the COM local server
+    ///     for the drop target class id,
+    ///     wiring every drop to this holder's delivery queue.
+    ///     A second call does nothing when the class is already served.
+    /// Why:
+    ///     Explorer reaches the running player directly when it serves the class,
+    ///     so a drop hands its whole selection to this holder's delivery in one call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// serveDropTarget(): void {
+    ///   if (this.state.dropTarget) return;
+    ///   const delivery = this.state.delivery;
+    ///   this.state.dropTarget = startDropTargetServer((paths) => {
+    ///     delivery.openReceived({ paths, activationToken: undefined, startPlaying: false });
+    ///   });
+    /// }
+    /// ```
+    pub fn serve_drop_target(&self) -> Result<(), String> {
+        // What:     `slot` guards the one drop-target server field.
+        // Why:      A running player serves the class once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = lockRecovering(this.state.dropTarget);
+        // ```
+        let mut slot: MutexGuard<'_, Option<drop_target_server::DropTargetServer>> =
+            lock_recovering(&self.state.drop_target);
+        if slot.is_some() {
+            // What:     Returns success when the class server already runs.
+            // Why:      Calling this twice must not register a second class object.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return Ok(());
+        }
+        // What:     `delivery` is the second shared owner of this holder's delivery queue.
+        // Why:      The COM thread calls into the delivery after this method returns.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const delivery = this.state.delivery;
+        // ```
+        let delivery: Arc<DeliveryState> = Arc::clone(&self.state.delivery);
+        // What:     `deliver` queues each dropped path list as one open with no token and no play flag.
+        // Why:      Explorer drops songs, and the existing callback brings the window forward and sends the visit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const deliver: DropDeliver = (paths) => delivery.openReceived({ paths, activationToken: undefined, startPlaying: false });
+        // ```
+        let deliver: drop_target::DropDeliver = Arc::new(move |paths: Vec<PathBuf>| {
+            delivery.open_received(Opened {
+                paths,
+                activation_token: None,
+                start_playing: false,
+            });
+        });
+        // What:     `server` is the running COM class server.
+        // Why:      The holder keeps it and stops it when releasing the name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const server = startDropTargetServer(deliver);
+        // ```
+        let server: drop_target_server::DropTargetServer =
+            drop_target_server::start_drop_target_server(deliver)?;
+        // What:     Stores the running class server in the holder.
+        // Why:      Quitting revokes the class object together with the pipe name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.state.dropTarget = server;
+        // ```
+        *slot = Some(server);
+        // What:     Returns success.
+        // Why:      The player now serves its drop target class.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return Ok(());
+    }
+
+    /// What:
+    ///     `attach_drop_target` stores an already-running class server on this holder,
+    ///     stopping any earlier one.
+    ///     `server` is the server to keep until `release_name`.
+    /// Why:
+    ///     A -Embedding start already serves the class when it becomes the holder;
+    ///     it must not open a second class object.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// attachDropTarget(server: DropTargetServer): void {
+    ///   const slot = lockRecovering(this.state.dropTarget);
+    ///   slot?.stop();
+    ///   this.state.dropTarget = server;
+    /// }
+    /// ```
+    pub(crate) fn attach_drop_target(
+        &self,
+        server: drop_target_server::DropTargetServer,
+    ) {
+        // What:     `slot` guards the drop-target server field.
+        // Why:      One holder owns one class server.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = lockRecovering(this.state.dropTarget);
+        // ```
+        let mut slot: MutexGuard<'_, Option<drop_target_server::DropTargetServer>> =
+            lock_recovering(&self.state.drop_target);
+        // What:     `previous` is any earlier server in the slot.
+        // Why:      It must stop before the new one is stored.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const previous = slot;
+        // ```
+        let previous: Option<drop_target_server::DropTargetServer> = slot.take();
+        if let Some(old_server) = previous {
+            // What:     Stops the earlier class server.
+            // Why:      Only the newly attached registration should remain.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // oldServer.stop();
+            // ```
+            old_server.stop();
+        }
+        // What:     Stores the adopted class server.
+        // Why:      `release_name` will stop it on quit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // slot = server;
+        // ```
+        *slot = Some(server);
+    }
+
+    /// What:
     ///     `release_name` stops serving later starts:
     ///     it signals the stop event and joins the pipe thread,
     ///     which closes the pipe and removes its name.
@@ -291,6 +474,28 @@ impl Holder {
         // *released = true;
         // ```
         *released = true;
+        // What:     `drop_target` takes the COM class server out of its slot.
+        // Why:      The running player stops answering the drop class before its pipe name goes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const dropTarget = lockRecovering(this.state.dropTarget).take();
+        // ```
+        let drop_target: Option<drop_target_server::DropTargetServer> = {
+            let mut slot: MutexGuard<'_, Option<drop_target_server::DropTargetServer>> =
+                lock_recovering(&self.state.drop_target);
+            slot.take()
+        };
+        if let Some(server) = drop_target {
+            // What:     Stops and joins the COM class server.
+            // Why:      Windows starts a new -Embedding process for the next drop instead of reaching a quitting player.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // server.stop();
+            // ```
+            server.stop();
+        }
         // What:     Signals the manual-reset stop event so the server loop leaves.
         // Why:      The pipe handle closes when the server thread drops it.
         //
@@ -417,6 +622,144 @@ pub fn install_macos_open_handler() {
 }
 
 /// What:
+///     `holder_from_pipe` starts the named pipe server thread around `delivery`
+///     and wraps it in a `Holder`.
+///     `pipe` is the created listening pipe;
+///     `delivery` is the queue and callback shared with the program;
+///     `initial` is the first start's own paths for the gather;
+///     `start_playing` is its start-playing flag;
+///     `bound` bounds one client's request.
+/// Why:
+///     Normal starts and a -Embedding start that becomes the holder both need the same pipe thread owner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holderFromPipe(pipe: OwnedHandle, delivery: DeliveryState, initial: string[], startPlaying: boolean, bound: Duration): Holder
+/// ```
+pub(crate) fn holder_from_pipe(
+    pipe: pipe_io::OwnedHandle,
+    delivery: Arc<DeliveryState>,
+    initial: Vec<PathBuf>,
+    start_playing: bool,
+    bound: Duration,
+) -> Result<Holder, String> {
+    // What:     `stop_event` is the manual-reset event that ends the server thread on quit.
+    // Why:      Releasing the name signals it and joins the thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopEvent = createStopEvent();
+    // ```
+    let stop_event: pipe_io::OwnedEvent = match pipe_io::create_stop_event() {
+        Ok(created) => created,
+        Err(reason) => {
+            // What:     Returns the stop-event creation failure.
+            // Why:      Without it the owner could not stop promptly on quit.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new Error(`the Windows pipe stop event could not be created: ${reason}`);
+            // ```
+            return Err(format!("the Windows pipe stop event could not be created: {reason}"));
+        }
+    };
+    // What:     `event` is the auto-reset event for the listening pipe's overlapped connects.
+    // Why:      The server waits on it for each client connection.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const event = createEvent();
+    // ```
+    let event: pipe_io::OwnedEvent = match pipe_io::create_event() {
+        Ok(created) => created,
+        Err(reason) => {
+            // What:     Returns the wait-event creation failure.
+            // Why:      Without it no connection can be waited on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new Error(`the Windows pipe wait event could not be created: ${reason}`);
+            // ```
+            return Err(format!("the Windows pipe wait event could not be created: {reason}"));
+        }
+    };
+    // What:     `stop_raw` is the stop-event handle as an integer the server thread can carry.
+    // Why:      The event stays owned here while the thread uses its handle, and a raw Win32
+    //           pointer cannot cross the thread boundary by itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopRaw = stopEvent.raw().value;
+    // ```
+    let stop_raw: usize = stop_event.raw().0 as usize;
+    // What:     `thread_delivery` is the second shared owner of the queue given to the server thread.
+    // Why:      The holder and the thread both reach the same delivery state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadDelivery = delivery;
+    // ```
+    let thread_delivery: Arc<DeliveryState> = Arc::clone(&delivery);
+    // What:     `spawned` starts the named pipe server thread.
+    // Why:      The player's own thread goes on building its window while later starts are served.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spawned = spawnThread('opened-files-pipe', () => serve(pipe, event, initial, threadDelivery, bound, stopRaw));
+    // ```
+    let spawned = thread::Builder::new()
+        .name("opened-files-pipe".to_string())
+        .spawn(move || {
+            server::serve(
+                pipe,
+                event,
+                initial,
+                start_playing,
+                thread_delivery,
+                bound,
+                windows::Win32::Foundation::HANDLE(stop_raw as _),
+            );
+        });
+    // What:     `thread` is the join handle or the spawn failure reason.
+    // Why:      A failed spawn closes the pipe and starts alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thread = spawned instanceof Error ? return new Error(...) : spawned;
+    // ```
+    let thread: JoinHandle<()> = match spawned {
+        Ok(handle) => handle,
+        Err(error) => {
+            // What:     Returns the pipe thread spawn failure.
+            // Why:      The caller logs it and continues without serving later starts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new Error(`cannot start the pipe server thread: ${error.message}`);
+            // ```
+            return Err(format!("cannot start the pipe server thread: {error}"));
+        }
+    };
+    // What:     Returns the holder around the delivery queue,
+    //           stop event and server thread.
+    // Why:      The program receives later opens through it and releases the name on quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new Holder({ delivery, stopEvent, join: thread, released: false, dropTarget: null });
+    // ```
+    return Ok(Holder {
+        state: Arc::new(HolderState {
+            delivery,
+            stop_event,
+            join: Mutex::new(Some(thread)),
+            released: Mutex::new(false),
+            drop_target: Mutex::new(None),
+        }),
+    });
+}
+
+/// What:
 ///     `hand_over_or_serve` is the platform entry point:
 ///     it connects to the running player's pipe and sends `paths` and `start_playing` (or none),
 ///     or creates the pipe and serves later starts,
@@ -471,7 +814,7 @@ pub(crate) fn hand_over_or_serve(
     // ```ts
     // const answer = tryHandOver(address, paths, startPlaying, deadline);
     // ```
-    match client::try_hand_over(&address, paths, start_playing, deadline) {
+    match client::try_hand_over(&address, paths, start_playing, false, deadline) {
         client::OwnerAnswer::HandedOver => {
             // What:     Logs that the running player took this start's request.
             // Why:      The log names the hand-over and its file count.
@@ -518,139 +861,33 @@ pub(crate) fn hand_over_or_serve(
             // const delivery = new DeliveryState();
             // ```
             let delivery: Arc<DeliveryState> = Arc::new(DeliveryState::new());
-            // What:     `stop_event` is the manual-reset event that ends the server thread on quit.
-            // Why:      Releasing the name signals it and joins the thread.
+            // What:     `holder` is the pipe owner around this start's delivery queue.
+            // Why:      Later opens and the first start's paths reach the program through it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const stopEvent = createStopEvent();
+            // const holder = holderFromPipe(pipe, delivery, paths, startPlaying, bound);
             // ```
-            let stop_event: pipe_io::OwnedEvent = match pipe_io::create_stop_event() {
+            let holder: Holder = match holder_from_pipe(
+                pipe,
+                delivery,
+                paths.to_vec(),
+                start_playing,
+                bound,
+            ) {
                 Ok(created) => created,
                 Err(reason) => {
-                    // What:     Logs why no stop event was made and starts alone.
-                    // Why:      Without it the owner could not stop promptly on quit.
+                    // What:     Logs why the pipe server could not start and starts alone.
+                    // Why:      The player still runs without serving later starts.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
                     // console.warn(reason);
                     // return { kind: 'alone' };
                     // ```
-                    tracing::warn!(%reason, "the Windows pipe stop event could not be created; this start is its own program");
+                    tracing::warn!(%reason, "the Windows pipe server could not start; this start is its own program");
                     return Started::Alone;
                 }
-            };
-            // What:     `event` is the auto-reset event for the listening pipe's overlapped connects.
-            // Why:      The server waits on it for each client connection.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const event = createEvent();
-            // ```
-            let event: pipe_io::OwnedEvent = match pipe_io::create_event() {
-                Ok(created) => created,
-                Err(reason) => {
-                    // What:     Logs why no wait event was made and starts alone.
-                    // Why:      Without it no connection can be waited on.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // console.warn(reason);
-                    // return { kind: 'alone' };
-                    // ```
-                    tracing::warn!(%reason, "the Windows pipe wait event could not be created; this start is its own program");
-                    return Started::Alone;
-                }
-            };
-            // What:     `initial` copies the first start's own named paths for the gather.
-            // Why:      They join later starts of the same burst into one opened list.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const initial = [...paths];
-            // ```
-            let initial: Vec<PathBuf> = paths.to_vec();
-            // What:     `initial_start_playing` is the first start's own start-playing flag.
-            // Why:      Its own paths are delivered through the gather, so their playing request rides with them.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const initialStartPlaying = startPlaying;
-            // ```
-            let initial_start_playing: bool = start_playing;
-            // What:     `stop_raw` is the stop-event handle as an integer the server thread can carry.
-            // Why:      The event stays owned here while the thread uses its handle, and a raw Win32
-            //           pointer cannot cross the thread boundary by itself.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const stopRaw = stopEvent.raw().value;
-            // ```
-            let stop_raw: usize = stop_event.raw().0 as usize;
-            // What:     `thread_delivery` is the second shared owner of the queue given to the server thread.
-            // Why:      The holder and the thread both reach the same delivery state.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const threadDelivery = delivery;
-            // ```
-            let thread_delivery: Arc<DeliveryState> = Arc::clone(&delivery);
-            // What:     `spawned` starts the named pipe server thread.
-            // Why:      The player's own thread goes on building its window while later starts are served.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const spawned = spawnThread('opened-files-pipe', () => serve(pipe, event, initial, threadDelivery, bound, stopRaw));
-            // ```
-            let spawned = thread::Builder::new()
-                .name("opened-files-pipe".to_string())
-                .spawn(move || {
-                    server::serve(
-                        pipe,
-                        event,
-                        initial,
-                        initial_start_playing,
-                        thread_delivery,
-                        bound,
-                        windows::Win32::Foundation::HANDLE(stop_raw as _),
-                    );
-                });
-            // What:     `thread` is the join handle or an early return when spawning failed.
-            // Why:      A failed spawn closes the pipe and starts alone.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const thread = spawned instanceof Error ? return alone : spawned;
-            // ```
-            let thread: JoinHandle<()> = match spawned {
-                Ok(handle) => handle,
-                Err(error) => {
-                    // What:     Logs why the server thread did not start and starts alone.
-                    // Why:      The pipe handle drops and the name is free again.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // console.warn(`cannot start the pipe server thread: ${error.message}`);
-                    // return { kind: 'alone' };
-                    // ```
-                    tracing::warn!(%error, "the Windows pipe server thread could not start; this start is its own program");
-                    return Started::Alone;
-                }
-            };
-            // What:     `holder` bundles the queue, stop event, thread and release state.
-            // Why:      The program receives later opens through it and releases the name first thing on quit.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const holder = new Holder({ delivery, stopEvent, join: thread, released: false });
-            // ```
-            let holder: Holder = Holder {
-                state: Arc::new(HolderState {
-                    delivery,
-                    stop_event,
-                    join: Mutex::new(Some(thread)),
-                    released: Mutex::new(false),
-                }),
             };
             // What:     Logs that this start owns the pipe and serves later starts.
             // Why:      The trial log names the owner and the pipe it holds.
@@ -676,7 +913,7 @@ pub(crate) fn hand_over_or_serve(
             // const retried = tryHandOver(address, paths, startPlaying, deadline);
             // return retried.kind === 'handedOver' ? { kind: 'handedOver' } : { kind: 'alone' };
             // ```
-            match client::try_hand_over(&address, paths, start_playing, deadline) {
+            match client::try_hand_over(&address, paths, start_playing, false, deadline) {
                 client::OwnerAnswer::HandedOver => {
                     // What:     Logs the successful raced hand-over.
                     // Why:      The other start won the name and took this one's request.
