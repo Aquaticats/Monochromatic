@@ -244,7 +244,7 @@ and with one thread it measured about 14 a minute.
 ### What the jobs do now
 
 - One thread for every core (`availableProcessors`),
-  all at the lowest priority,
+  all at nice 9 (`SEVERAL_MEASURE_PRIORITY`),
   while nobody uses the phone,
   with or without music.
 - The same while the player is in front and the only app visible.
@@ -363,13 +363,14 @@ beside `THREAD_PRIORITY_DEFAULT` 0 and
 - [Android 12.0.0 r1 `libutils/Threads.cpp` lines 305 to 321](https://android.googlesource.com/platform/system/core/+/refs/tags/android-12.0.0_r1/libutils/Threads.cpp#305):
   `pri >= ANDROID_PRIORITY_BACKGROUND` sets the task profile `SCHED_SP_BACKGROUND`,
   and `curr_pri >= ANDROID_PRIORITY_BACKGROUND` sets the process's foreground policy profile again;
-  [`task_profiles.json` lines 596 to 601 and 620 to 623](https://android.googlesource.com/platform/system/core/+/refs/tags/android-12.0.0_r1/libprocessgroup/profiles/task_profiles.json#596)
-  gives `SCHED_SP_BACKGROUND` the `HighEnergySaving` profile and `CPUSET_SP_BACKGROUND` the
-  `ProcessCapacityLow` profile,
-  which joins the `background` cpuset (lines 307 to 317 of that file).
+  [`task_profiles.json` lines 596 to 598 and 620 to 622](https://android.googlesource.com/platform/system/core/+/refs/tags/android-12.0.0_r1/libprocessgroup/profiles/task_profiles.json#596)
+  gives `SCHED_SP_BACKGROUND` the `HighEnergySaving` profile (which joins the `cpu` cgroup `background`,
+  lines 57 to
+  66) and `CPUSET_SP_BACKGROUND` the `ProcessCapacityLow` profile,
+  which joins the `background` cpuset (lines 307 to 318 of that file).
   Going back up is therefore a call out of that profile.
 - [Android 14.0.0 r1 `libutils/Threads.cpp` lines 299 to 315](https://android.googlesource.com/platform/system/core/+/refs/tags/android-14.0.0_r1/libutils/Threads.cpp#299),
-  [Android 16.0.0 r1 lines 313 to 323](https://android.googlesource.com/platform/system/core/+/refs/tags/android-16.0.0_r1/libutils/Threads.cpp#313)
+  [Android 16.0.0 r1 lines 313 to 322](https://android.googlesource.com/platform/system/core/+/refs/tags/android-16.0.0_r1/libutils/Threads.cpp#313)
   and
   [main lines 313 to 322](https://android.googlesource.com/platform/system/core/+/refs/heads/main/libutils/Threads.cpp#313):
   `androidSetThreadPriority` only calls `setpriority(PRIO_PROCESS, tid, pri)`;
