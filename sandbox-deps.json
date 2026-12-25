@@ -4849,10 +4849,6 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
-      "@oxlint/plugins": {
-        "kind": "store",
-        "version": "1.99.0"
-      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
