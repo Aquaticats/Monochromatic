@@ -272,16 +272,16 @@ function currentAnswerInPage(): ExpectedAnswer {
             ?.textContent
             ?? '')
             .replaceAll(
-              figureSpace,
-              '',
+            figureSpace,
+            '',
             )
             .trim(),
           percent: (row.querySelector<HTMLElement>('.freq-pct',)
             ?.textContent
             ?? '')
             .replaceAll(
-              figureSpace,
-              '',
+            figureSpace,
+            '',
             )
             .trim(),
         };
@@ -343,16 +343,16 @@ async function answerFirstUse(page: Page,): Promise<void> {
                 ?.textContent
                 ?? '')
                 .replaceAll(
-                  figureSpace,
-                  '',
+                figureSpace,
+                '',
                 )
                 .trim(),
               percent: (row.querySelector<HTMLElement>('.freq-pct',)
                 ?.textContent
                 ?? '')
                 .replaceAll(
-                  figureSpace,
-                  '',
+                figureSpace,
+                '',
                 )
                 .trim(),
             };

@@ -75,7 +75,29 @@ const IN_PAGE_PROTOCOLS: ReadonlySet<string> = new Set([
  */
 const loggerForPageSpeed = tagged({ tag: 'time-against-control-of-a-built-page', },);
 
+/**
+ Animation frames a page takes after its fonts settle, so a painted frame has happened before it is timed as drawn.
+ */
+const FRAMES_TO_DRAW = 2;
+
+/**
+ Attribute on the root element carrying the frame count while a turn waits for its first drawing.
+ */
+const FRAME_COUNTER_ATTRIBUTE = 'data-page-speed-draw-frames';
+
 //endregion Constants
+
+//region Shapes
+
+/**
+ What the page script needs to count the frames before a page counts as drawn.
+ */
+type DrawFrameCounting = Readonly<{
+  readonly attribute: string;
+  readonly frames: number;
+}>;
+
+//endregion Shapes
 
 //region Errors
 
@@ -147,19 +169,24 @@ function closeAtScopeEnd({ close, }: { readonly close: () => Promise<void>; },):
 //region Requests
 
 /**
+ Sentinel a file URL carries back when this system cannot decode its path.
+ */
+const FILE_URL_NOT_DECODABLE: unique symbol = Symbol('file URL could not be decoded',);
+
+/**
  Turns a file URL into its path on disk, logging a URL this system cannot decode.
 
  @param url - file URL to decode
 
- @returns path on disk, or nothing when the URL cannot be decoded
+ @returns path on disk, or the sentinel when the URL cannot be decoded
  */
-function filePathOf(url: URL,): string | undefined {
+function filePathOf(url: URL,): string | typeof FILE_URL_NOT_DECODABLE {
   try {
     return fileURLToPath(url,);
   }
   catch (error) {
     loggerForPageSpeed.debug(`file URL ${url.href} could not be decoded: ${String(error,)}`,);
-    return undefined;
+    return FILE_URL_NOT_DECODABLE;
   }
 }
 
@@ -198,7 +225,7 @@ function isInsideBuiltFiles({
    Path on disk the file URL names.
    */
   const path = filePathOf(parsed,);
-  if (path === undefined) return false;
+  if (path === FILE_URL_NOT_DECODABLE) return false;
   return allowedFolders.some(function holds(folder,): boolean {
     return (path === folder) || path.startsWith(`${folder}${sep}`);
   },);
@@ -300,20 +327,41 @@ async function blockRequestsElsewhere({
  ```
  */
 async function waitForFirstDraw(page: Page,): Promise<void> {
-  await page.evaluate(async function waitForFontsAndTwoFrames(): Promise<void> {
+  await page.evaluate(async function waitForFonts(): Promise<void> {
     /**
      Font set of the page, whose loading settles before the first real drawing.
      */
-    const fonts = document.fonts;
+    const { fonts, } = document;
     await fonts.ready;
-    await new Promise<void>(function afterTwoFrames(resolve,): void {
-      requestAnimationFrame(function firstFrame(): void {
-        requestAnimationFrame(function secondFrame(): void {
-          resolve();
-        },);
-      },);
-    },);
   },);
+  await page.evaluate(function startCountingFrames({ attribute, frames, }: DrawFrameCounting,): void {
+    /**
+     Root element carrying the count as an attribute so the next evaluation can read it.
+     */
+    const { documentElement, } = document;
+    documentElement.setAttribute(
+      attribute,
+      '0',
+    );
+    /**
+     Counts one animation frame and asks for the next until enough have been seen.
+     */
+    function countFrame(): void {
+      /**
+       Frames counted so far.
+       */
+      const seen = Number(documentElement.getAttribute(attribute,),) + 1;
+      documentElement.setAttribute(
+        attribute,
+        String(seen,),
+      );
+      if (seen < frames) requestAnimationFrame(countFrame,);
+    }
+    requestAnimationFrame(countFrame,);
+  }, { attribute: FRAME_COUNTER_ATTRIBUTE, frames: FRAMES_TO_DRAW, },);
+  await page.waitForFunction(function twoFramesCounted({ attribute, frames, }: DrawFrameCounting,): boolean {
+    return document.documentElement.getAttribute(attribute,) === String(frames,);
+  }, { attribute: FRAME_COUNTER_ATTRIBUTE, frames: FRAMES_TO_DRAW, }, { polling: 'raf', },);
 }
 
 /**
@@ -339,7 +387,10 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
    Main-thread task duration metric, present in Chromium builds.
    */
   const metric = metrics.find(function isTaskDuration(
-    one: Readonly<{ name: string; value: number }>,
+    one: Readonly<{
+      name: string;
+      value: number;
+    }>,
   ): boolean {
     return one.name === PAGE_PROCESSOR_METRIC;
   },);
@@ -391,7 +442,11 @@ async function pageTurnMs({
   /**
    Scope that closes the context when the turn ends, whether it answered or threw.
    */
-  await using contextClosed = closeAtScopeEnd({ close: () => context.close(), });
+  await using contextClosed = closeAtScopeEnd({
+    close: function closeContext(): Promise<void> {
+      return context.close();
+    },
+  },);
   /**
    URLs the turn requested outside its built files.
    */
@@ -413,7 +468,11 @@ async function pageTurnMs({
   /**
    Scope that detaches the CDP session when the turn ends.
    */
-  await using sessionDetached = closeAtScopeEnd({ close: () => session.detach(), });
+  await using sessionDetached = closeAtScopeEnd({
+    close: function detachSession(): Promise<void> {
+      return session.detach();
+    },
+  },);
   await session.send('Performance.enable',);
   /**
    Main-thread processor time before this navigation starts.
@@ -556,7 +615,11 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
   /**
    Scope that closes the browser server after the connected browser disconnects.
    */
-  await using serverClosed = closeAtScopeEnd({ close: () => server.close(), });
+  await using serverClosed = closeAtScopeEnd({
+    close: function closeServer(): Promise<void> {
+      return server.close();
+    },
+  },);
   /**
    Browser connected to that server, so both pages share one browser.
    */
@@ -564,7 +627,11 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
   /**
    Scope that disconnects the browser before the server closes.
    */
-  await using browserClosed = closeAtScopeEnd({ close: () => browser.close(), });
+  await using browserClosed = closeAtScopeEnd({
+    close: function closeBrowser(): Promise<void> {
+      return browser.close();
+    },
+  },);
   return await expectWithinTimesOfControl({
     what,
     mostTimes,
