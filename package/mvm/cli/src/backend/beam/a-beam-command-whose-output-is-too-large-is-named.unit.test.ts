@@ -98,7 +98,7 @@ await describe({
       children: [
         it({
           name: 'cuts a long text to its beginning and end and says how much is left out',
-          fn: () => {
+          fn: async () => {
             /**
              Long text with words at both ends.
              */
@@ -115,7 +115,7 @@ await describe({
         },),
         it({
           name: 'counts bytes left out rather than characters',
-          fn: () => {
+          fn: async () => {
             /**
              Long text of three times the two ends quoted, each character two bytes.
              */
@@ -136,7 +136,7 @@ await describe({
       children: [
         it({
           name: 'quotes a long failed answer by its beginning and end, not whole',
-          fn: () => {
+          fn: async () => {
             /**
              What reading the long failed answer threw.
              */
