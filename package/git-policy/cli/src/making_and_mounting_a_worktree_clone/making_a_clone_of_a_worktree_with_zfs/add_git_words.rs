@@ -18,6 +18,8 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::lock_words;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+/// Import the reader that says which option of `git worktree add` a long word names.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_option_table::resolve_long;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 
@@ -25,9 +27,10 @@ use std::os::unix::ffi::OsStrExt as _;
 /// in the order Git reads them.
 pub const ROUTE_OPTIONS: &[&str] = &["--no-checkout", "--lock"];
 
-/// The words a person may give that the route's own invocation takes for itself,
-/// as Git spells them before any `=<value>`.
-pub const PERSON_LOCK_WORDS: [&[u8]; 4] = [b"--lock", b"--reason", b"--checkout", b"--no-checkout"];
+/// The options of `git worktree add` that a person may give and the route's own invocation takes for itself,
+/// by the long names of the option table,
+/// each in its plain and its `--no-` form and in any unique prefix of either.
+pub const PERSON_LOCK_OPTIONS: &[&str] = &["lock", "reason", "checkout"];
 
 /// What:
 ///  The person's own words with the route's options inserted after `add`.
@@ -73,19 +76,39 @@ pub fn the_locked_add_words(
 ///  when the person gave one.
 /// Why:
 ///  A person's `--reason` would replace the sentence the wrapper's proof reads,
-///  and their `--checkout` would undo `--no-checkout`.
+///  their `--no-lock` would undo `--lock` and their `--checkout` would undo `--no-checkout`.
 pub fn person_lock_word(arguments: &[OsString]) -> Option<&OsString> {
     for word in arguments {
         let bytes: &[u8] = word.as_bytes();
-        for wanted in PERSON_LOCK_WORDS.iter() {
-            if bytes == *wanted {
-                return Some(word);
-            }
-            if let Some(rest) = bytes.strip_prefix(*wanted)
-                && rest.starts_with(b"=")
-            {
-                return Some(word);
-            }
+        // Git reads no option behind either of these, so a path spelled like one is a path.
+        if bytes == b"--" || bytes == b"--end-of-options" {
+            break;
+        }
+        // What: `strip_prefix` answers the text behind `--`, `std::str::from_utf8` reads it as text, and
+        //  `resolve_long` answers which option of `git worktree add` it names.
+        // Why: `--loc`, `--no-lock` and `--reason=x` say the same as the full words, and a `--no-lock` behind the
+        //  route's own `--lock` would leave the worktree unlocked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = word.startsWith('--') ? resolveLong(word.slice(2))?.option.long : undefined;
+        // ```
+        let Some(long) = bytes.strip_prefix(b"--") else {
+            continue;
+        };
+        let Ok(text) = std::str::from_utf8(long) else {
+            continue;
+        };
+        let Some(resolved) = resolve_long(text) else {
+            continue;
+        };
+        // `Option::is_some_and` is "there is a long name and it is one of the three".
+        if resolved
+            .option
+            .long
+            .is_some_and(|name| return PERSON_LOCK_OPTIONS.contains(&name))
+        {
+            return Some(word);
         }
     }
     return None;

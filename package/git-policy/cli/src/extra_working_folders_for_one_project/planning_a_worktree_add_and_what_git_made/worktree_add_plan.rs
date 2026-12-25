@@ -1,12 +1,13 @@
 //! What:
 //!  The plan for one `git worktree add` the cheap-worktree ladder may serve:
 //! where the new worktree goes and where in the argument list a rung inserts `--no-checkout`,
-//! or nothing when the invocation uses a form the ladder does not know.
+//! or nothing when the invocation asks for something a clone cannot give.
 //! Why:
 //!  The ladder runs real Git once with the person's arguments,
-//! so it only needs the destination path and a promise that every other word means what the table says.
-//! An option the table does not list,
-//! a bundled short flag,
+//! so it needs the destination path and that no word stops Git from checking a commit out there.
+//! Words Git refuses,
+//! `--no-checkout`,
+//! `--orphan`,
 //! a global option that changes how Git reads configuration,
 //! or a destination whose parent does not exist makes the whole invocation a plain Git run,
 //! which is always correct.
@@ -30,6 +31,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// The plan these questions fill in,
 /// which the forwarded run's facts carry.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
+/// Import the one reading of the words after `add`,
+/// with what each option asks for.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
+    AddRequest,
+    AddWords,
+    read_add_request,
+};
 use std::ffi::{
     OsStr,
     OsString,
@@ -38,19 +46,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The options of `add` that take no value and keep the checkout of a new worktree the ordinary one.
-const FLAG_OPTIONS: &[&[u8]] = &[
-    b"--detach",
-    b"-d",
-    b"--quiet",
-    b"-q",
-    b"--lock",
-    b"--checkout",
-];
-
-/// The options of `add` whose value is the next argument.
-const VALUE_OPTIONS: &[&[u8]] = &[b"-b", b"--reason"];
 
 /// The global options that cannot change how the ladder's own Git runs read the repository.
 const HARMLESS_GLOBALS: &[&[u8]] = &[
@@ -140,82 +135,29 @@ fn recorded_destination(
 }
 
 /// What:
-///  The words after `add`:
-/// its operands,
-/// whether `--quiet` was given,
-/// and the two options that decide what Git checks out.
+///  The words after `add` as Git reads them,
+///  or nothing when Git would refuse them or they only ask for usage.
+///  `Option<AddWords<'_>>` is the record or nothing,
+///  and `'_` says it borrows from `region`.
 /// Why:
-///   Every reading takes this one pass,
-/// so the plan,
-/// the quiet answer and the tree the add names cannot disagree about which words were written.
-///  `-b` and `--detach` are the only two options of the table that change what the new worktree's `HEAD` is
-///  (`builtin/worktree.c`,
-///  `add_worktree`),
-///  and `-B` never reaches this pass because the table does not read it.
+///   The plan and the quiet answer take the same one reading of the words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AddWords = { operands: string[]; quiet: boolean; newBranch: boolean; detach: boolean };
+/// const words = (region) => { const read = readAddRequest(region); return read === 'help' ? undefined : read; };
 /// ```
-struct AddWords<'a> {
-    /// The path and,
-    /// when the add names one,
-    /// the commit-ish.
-    operands: Vec<&'a OsString>,
-    /// Whether `--quiet` was written.
-    quiet: bool,
-    /// Whether `-b` was written,
-    /// which makes Git create a branch at the commit-ish and check that out.
-    new_branch: bool,
-    /// Whether `--detach` was written,
-    /// which makes Git detach at the commit-ish.
-    detach: bool,
-}
-
-/// What:
-///  Read the arguments after `add`,
-/// or nothing when any option is outside the table.
-/// Why:
-///   `--` ends the options.
-/// An operand count other than one or two is a usage error that Git words itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function addOperands(region: string[]): AddWords | undefined;
-/// ```
-fn add_operands(region: &[OsString]) -> Option<AddWords<'_>> {
-    let mut operands: Vec<&OsString> = Vec::new();
-    let mut quiet: bool = false;
-    let mut new_branch: bool = false;
-    let mut detach: bool = false;
-    let mut tokens = region.iter();
-    let mut options_ended: bool = false;
-    while let Some(token) = tokens.next() {
-        let bytes: &[u8] = token.as_encoded_bytes();
-        if options_ended || !bytes.starts_with(b"-") || bytes == b"-" {
-            operands.push(token);
-        } else if bytes == b"--" {
-            options_ended = true;
-        } else if VALUE_OPTIONS.contains(&bytes) {
-            new_branch = new_branch || bytes == b"-b";
-            tokens.next()?;
-        } else if bytes == b"-q" || bytes == b"--quiet" {
-            quiet = true;
-        } else if bytes == b"-d" || bytes == b"--detach" {
-            detach = true;
-        } else if !bytes.starts_with(b"--reason=") && !FLAG_OPTIONS.contains(&bytes) {
-            return None;
-        }
-    }
-    return if (1..=2).contains(&operands.len()) {
-        Some(AddWords {
-            operands,
-            quiet,
-            new_branch,
-            detach,
-        })
-    } else {
-        None
+fn add_words(region: &[OsString]) -> Option<AddWords<'_>> {
+    // What: `match` takes the two shapes of the request apart; `read_add_request(region)?` leaves with nothing when
+    //  Git would refuse the words.
+    // Why: a request for usage creates no worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return read === 'help' ? undefined : read;
+    // ```
+    return match read_add_request(region)? {
+        AddRequest::Help => None,
+        AddRequest::Create(words) => Some(words),
     };
 }
 
@@ -244,7 +186,20 @@ pub fn parse_add_plan(
     if arguments.get(word_index)?.as_encoded_bytes() != b"add" {
         return None;
     }
-    let words: AddWords<'_> = add_operands(&arguments[word_index + 1..])?;
+    let words: AddWords<'_> = add_words(&arguments[word_index + 1..])?;
+    // What: the two options that leave no checkout for a rung to stand in for.
+    // Why: `--no-checkout` asks Git to write no file (`add_worktree` of `builtin/worktree.c` calls `checkout_worktree` only
+    //  when `opts->checkout` is set), and `--orphan` starts a branch with no commit, so there is no tree to clone.
+    //  Every other option changes a ref, a message or how the link to the repository is written, and the files come from
+    //  the same commit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!words.checkout || words.orphan) return undefined;
+    // ```
+    if !words.checkout || words.orphan {
+        return None;
+    }
     let destination: PathBuf = recorded_destination(start, words.operands[0])?;
     let mut target: Option<OsString> = None;
     if let Some(named) = words.operands.get(1) {
@@ -255,7 +210,7 @@ pub fn parse_add_plan(
         insert_at: word_index + 1,
         quiet: words.quiet,
         target,
-        checks_out_a_branch: !words.new_branch && !words.detach,
+        checks_out_a_branch: words.new_branch.is_none() && !words.detach,
     });
 }
 
@@ -283,7 +238,64 @@ pub fn why_a_plain_add(destination: Option<&Path>) -> String {
             crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(parent.to_string_lossy().as_ref())
         );
     }
-    return String::from("because the command's form is not one the wrapper reads");
+    return String::from("because the command's form is not one the wrapper clones");
+}
+
+/// What:
+///  Why an add the ladder does not serve is not a clone,
+///  read from the whole list of words the person typed:
+///  the folder that is missing,
+///  the option that leaves nothing to clone,
+///  or the global option the ladder does not read.
+/// Why:
+///   The first line a plain add prints names the cause the person can change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whyAPlainAddByItsWords(args: string[], destination?: string): string;
+/// ```
+pub(crate) fn why_a_plain_add_by_its_words(
+    arguments: &[OsString],
+    destination: Option<&Path>,
+) -> String {
+    // What: `(0..arguments.len()).find(..)` answers the first index at which `worktree` stands before `add`, or nothing.
+    //  `|index| { .. }` is a closure, TypeScript's `(index) => { .. }`.
+    // Why: the words in front of it are Git's global options, and the words behind `add` are the add's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = args.findIndex((word, i) => word === 'worktree' && args[i + 1] === 'add');
+    // ```
+    let found: Option<usize> = (0..arguments.len()).find(|index| {
+        return word_is(arguments, *index, b"worktree") && word_is(arguments, index + 1, b"add");
+    });
+    if let Some(at) = found
+        && let Some(words) = add_words(&arguments[at + 2..])
+    {
+        if words.orphan {
+            return String::from(
+                "because `--orphan` starts a branch with no file, so there is no checkout to clone",
+            );
+        }
+        if !words.checkout {
+            return String::from(
+                "because `--no-checkout` asks for a worktree with no file checked out",
+            );
+        }
+    }
+    let by_the_folder: String = why_a_plain_add(destination);
+    if by_the_folder.contains("does not exist yet") {
+        return by_the_folder;
+    }
+    // `Path::new("/")` stands in for the current folder: only whether the options are read matters here.
+    if let Some(at) = found
+        && start_directory(&arguments[..at], Path::new("/")).is_none()
+    {
+        return String::from(
+            "because it has a global option in front of `worktree` that the wrapper does not clone under",
+        );
+    }
+    return by_the_folder;
 }
 
 /// What:
@@ -291,7 +303,7 @@ pub fn why_a_plain_add(destination: Option<&Path>) -> String {
 ///  whatever the ladder makes of the form.
 /// Why:
 ///   The words after `add` are read once,
-/// by [`add_operands`],
+/// by [`add_words`],
 /// and the plan carries the answer only for a form the ladder serves:
 /// an add whose destination the ladder refuses still has a person who may have asked for no lines,
 /// so the answer is taken from the same reading.
@@ -311,7 +323,7 @@ pub fn add_is_quiet(
     if !word_is(arguments, word_index, b"add") {
         return false;
     }
-    return match add_operands(&arguments[word_index + 1..]) {
+    return match add_words(&arguments[word_index + 1..]) {
         Some(words) => words.quiet,
         None => false,
     };
