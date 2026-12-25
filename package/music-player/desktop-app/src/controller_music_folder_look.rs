@@ -195,10 +195,10 @@ impl Controller {
         // `Arc::ptr_eq` asks whether both names still point at one and the same list, as `===` does in TypeScript.
         // The queue makes a new list for every edit, so the same one means the plan's positions still fit.
         let same_list: bool = Arc::ptr_eq(&listed, &self.queue.shared_tracks());
-        // Given up before the list is edited, so that the edit need not copy it.
-        drop(listed);
         let the_list_changed: bool;
         if same_list {
+            // Given up before the list is edited, so that the edit need not copy it; the queue still owns the list.
+            drop(listed);
             the_list_changed = list.is_some();
             self.apply_look_plan(&root, &plan, list);
             // A million paths take a while to free, which a thread of its own does.
@@ -206,13 +206,13 @@ impl Controller {
         } else if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
             // The list changed while the folder was walked: the look is made again.
             self.music_folder_start.look_retry = Some((root, self.music_folder_start.rescan_generation));
-            crate::prepared_track_list::free_elsewhere((tracks, list, observed));
+            crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
             return;
         } else {
             // The list kept changing under the look: the last result is planned against the list
             // as it stands on a thread of its own, so no turn of the controller walks the library.
-            // What the look thread made for the older list is freed elsewhere too.
-            crate::prepared_track_list::free_elsewhere((plan, list));
+            // What the look thread made for the older list, and the older list itself, are freed elsewhere too.
+            crate::prepared_track_list::free_elsewhere((listed, plan, list));
             self.music_folder_start.look_id = self.music_folder_start.look_id.wrapping_add(1);
             let plan_id: u64 = self.music_folder_start.look_id;
             let (tx, rx) = mpsc::channel::<LookEvent>();
