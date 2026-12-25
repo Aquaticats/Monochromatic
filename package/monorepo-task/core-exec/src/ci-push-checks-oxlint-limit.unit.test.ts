@@ -26,6 +26,7 @@ import {
   runOxlintTask,
   type OxlintProgramAnswer,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { waitUntilProcessIsGone, } from './wait-until-a-process-is-gone-for-tests.ts';
 
 //region Fixtures
 
@@ -144,13 +145,8 @@ await describe({
           expect(answer.stoppedAfterMilliseconds,).toBeGreaterThan(0,);
           expect(answer.status,).toBe(1,);
           // The process it started in a group of its own is gone as well.
-          expect(function askForIt() {
-            process.kill(
-              Number(answer.stdout
-                .split(HOLDER_MARK,)[1],),
-              0,
-            );
-          },).toThrow('ESRCH',);
+          expect(await waitUntilProcessIsGone(Number(answer.stdout
+            .split(HOLDER_MARK,)[1],),),).toBe(true,);
           expect(await runOxlintTask({
             folder: ENDING_PACKAGE,
             cwd: folder.path,

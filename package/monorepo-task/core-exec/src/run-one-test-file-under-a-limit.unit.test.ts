@@ -28,6 +28,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import { waitUntilProcessIsGone, } from './wait-until-a-process-is-gone-for-tests.ts';
+
 /**
  The program under test.
  */
@@ -277,32 +279,6 @@ async function run({
 }
 
 /**
- Waits for a process to be gone.
-
- @param pid - its number
-
- @returns whether it went before the last resort
- */
-async function goes(pid: number,): Promise<boolean> {
-  /**
-   When this wait gives up.
-   */
-  const deadline = Date.now() + LAST_RESORT_MILLISECONDS;
-  while (Date.now() < deadline) {
-    try {
-      process.kill(pid, 0,);
-    }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return true;
-      throw error;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- one look after another
-    await delay(LOOK_INTERVAL_MILLISECONDS,);
-  }
-  return false;
-}
-
-/**
  Ends a process this case's fixture file started and the runner is meant to leave.
 
  @param pid - its number
@@ -352,7 +328,7 @@ await describe({
         expect(ran.status,).toBe(1,);
         // The file was given its whole limit before it was ended.
         expect(ran.milliseconds,).toBeGreaterThanOrEqual(ran.limit,);
-        expect(await goes(ran.left ?? 0,),).toBe(true,);
+        expect(await waitUntilProcessIsGone(ran.left ?? 0,),).toBe(true,);
       },
     },),
     it({
@@ -363,7 +339,7 @@ await describe({
           endWith: 'SIGTERM',
         },);
         expect(ran.left,).toBeDefined();
-        expect(await goes(ran.left ?? 0,),).toBe(true,);
+        expect(await waitUntilProcessIsGone(ran.left ?? 0,),).toBe(true,);
       },
     },),
     it({
@@ -373,7 +349,7 @@ await describe({
         expect(ran.output,).toContain('unit test file src/leaves.unit.test.ts ended with processes of its own still running',);
         expect(ran.output,).toContain('unit test file passed: src/leaves.unit.test.ts',);
         expect(ran.status,).toBe(0,);
-        expect(await goes(ran.left ?? 0,),).toBe(true,);
+        expect(await waitUntilProcessIsGone(ran.left ?? 0,),).toBe(true,);
       },
     },),
     it({
