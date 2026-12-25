@@ -1,35 +1,30 @@
 name: crate-release
 
-# Releases a Rust crate on a GitHub runner instead of a developer machine
-# (doc/decision/releases-run-in-ci.md): bumps the version and the exact pins of
-# it, checks the crate, dry-runs the publish, commits the bump to main, and
-# starts cargo-publish.yml, which publishes. Start it with
-# `node package/crate-release/cli/bin/dispatch-release.ts --crate <name> <from> <to> <note>`, which dispatches
-# this workflow; the arguments of each crate come from
-# package/crate-release/cli/releasable-crates.json, and the `crate` choices
-# below must list exactly its crates (a unit test compares them).
+# Releases one commit of a Rust crate on a GitHub runner instead of a developer machine
+# (doc/decision/releases-run-in-ci.md): puts the version bump and the exact pins of it on the branch
+# release/<crate>-<version>, which starts at the commit, checks the crate, dry-runs the publish, commits the bump there
+# and starts cargo-publish.yml on that branch, which publishes and then merges the bump into main. Start it with
+# `node package/crate-release/cli/bin/dispatch-release.ts --crate <name> [--commit <sha>] <from> <to> <note>`, which
+# dispatches this workflow; the arguments of each crate come from package/crate-release/cli/releasable-crates.json, and
+# the `crate` choices below must list exactly its crates (a unit test compares them).
 #
-# - The bump is committed through the GraphQL API (crate-release-push), not
-#   `git push`: main requires signed commits, GitHub signs a commit made through
-#   that mutation, and a runner has no signing key. main moves every few minutes
-#   and a release takes a long while, so a refusal for a moved main is settled by
-#   comparing the new head with the checkout over every path the release depends
-#   on (its files, the crate and lock directories, the path dependencies that
-#   cargo metadata reports): the commit is sent again on the new head when none
-#   changed, and nothing is pushed when one did.
+# - What is released is the named commit plus the bump, whatever main holds meanwhile. Nobody holds back a commit or a
+#   merge for a release, and no release is refused because main moved.
+# - The release checks run from the ref the workflow is dispatched on, before the named commit is checked out, so an old
+#   commit cannot skip one. The bump, the check and the publish workflow run as the named commit holds them, which is why
+#   a commit older than a gate of the release is refused (release-machinery-generation.json of the package).
+# - The token of a job can make no branch at a commit whose files under .github/workflows differ from main's, so the
+#   dispatch command makes the release branch with the token of the person; the job here makes it only where GitHub lets
+#   it, and otherwise says to use the command.
+# - The bump is committed through the GraphQL API (crate-release-push), not `git push`: main requires signed commits,
+#   which it gets this one from by a merge, GitHub signs a commit made through that mutation, and a runner has no signing
+#   key.
 # - Events caused by the repository's GITHUB_TOKEN do not start other workflows,
 #   except workflow_dispatch and repository_dispatch
 #   (https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#:~:text=events%20triggered%20by%20the%20GITHUB_TOKEN%20will%20not%20create%20a%20new%20workflow%20run).
-#   So the push of the bump does not start cargo-publish.yml or any other
-#   workflow, and the publish job below dispatches cargo-publish.yml explicitly.
-# - cargo-publish.yml publishes the crate named by a dispatch whatever changed,
-#   reading its version from the commit the dispatch runs on, so the dispatch
-#   names main after the bump is there. It also receives the release commit the
-#   push created as its `release-commit` input, and refuses to publish when a
-#   path the release depends on differs between that commit and the commit the
-#   publish run is built from; a commit that changed only other paths is
-#   harmless and the publish runs on from main. Its `dry-run` input defaults to
-#   true, so it is set to false here.
+#   So the push of the bump starts no workflow, and the publish job below dispatches cargo-publish.yml explicitly.
+# - A dry run does the same on the branch release/dry-run-<crate>-<version> and starts a rehearsal of the publish, which
+#   uploads, attests, tags and merges nothing into main; it merges into a throwaway branch instead and deletes both.
 
 on:
   workflow_dispatch:
@@ -72,22 +67,25 @@ on:
         description: 'One-line summary that ends the commit subject (at most 200 characters)'
         type: string
         required: true
+      commit:
+        description: 'Commit to release, a full hash on the dispatched branch; empty takes its head at the dispatch'
+        type: string
+        required: false
       dry-run:
-        description: 'Do everything except push the bump and start the publish'
+        description: 'Rehearse: a trial branch, a publish rehearsal, a merge into a throwaway branch; nothing published'
         type: boolean
         required: false
         default: false
 
 permissions: {}
 
-# One real release at a time: two would bump and push over each other's main.
-# cancel-in-progress=false lets a running release finish, and `queue: max` keeps every waiting dispatch in the queue
-# instead of letting an arriving one replace a pending run
-# (doc/troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md).
-# A dry run makes no release and pushes nothing, so each crate's dry run waits in a group of its own and dry runs of
-# different crates run together; those names stay apart from every group cargo-publish.yml uses.
+# One release of a crate at a time: two of one crate would check and move the same branches. Releases of different crates
+# share no branch, so they run together. cancel-in-progress=false lets a running release finish, and `queue: max` keeps
+# every waiting dispatch in the queue instead of letting an arriving one replace a pending run
+# (doc/troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md). A dry run waits in a
+# group of its own; those names stay apart from every group cargo-publish.yml uses.
 concurrency:
-  group: ${{ inputs.dry-run && format('crate-release-rehearsal-{0}', inputs.crate) || 'crate-release' }}
+  group: ${{ inputs.dry-run && format('crate-release-rehearsal-{0}', inputs.crate) || format('crate-release-{0}', inputs.crate) }}
   cancel-in-progress: false
   queue: max
 
@@ -97,20 +95,46 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: write
+      actions: read
+    env:
+      RELEASE_SOURCE: ${{ inputs.commit || github.sha }}
     outputs:
+      release_branch: ${{ steps.prepare.outputs.release_branch }}
       release_commit: ${{ steps.push.outputs.release_commit }}
     steps:
-    # The bump lands on main and cargo-publish.yml publishes what main holds, so a
-    # run on any other ref fails loudly instead of ending as a skipped, green run.
-    - name: Refuse a ref other than main
-      if: ${{ github.ref != 'refs/heads/main' }}
+    # A release reaches main, so it is dispatched there and runs main's checks; only a rehearsal of a branch's release
+    # steps runs elsewhere.
+    - name: Refuse a release dispatched on a ref other than main
+      if: ${{ github.ref != 'refs/heads/main' && !inputs.dry-run }}
       run: |
-        echo "::error::crate-release pushes to main, so dispatch it on main, not on $GITHUB_REF"
+        echo "::error::crate-release merges into main, so dispatch it on main, not on $GITHUB_REF"
         exit 1
 
-    - name: Checkout
+    - name: Checkout the release checks of the dispatched ref
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Install Node and the workspace packages the release checks import
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/crate-release-cli...'
+
+    - name: Check the commit can be released and make its release branch
+      id: prepare
+      env:
+        GH_TOKEN: ${{ github.token }}
+        CRATE: ${{ inputs.crate }}
+        TO: ${{ inputs.to }}
+        DRY_RUN: ${{ inputs.dry-run }}
+      run: node package/crate-release/cli/bin/prepare-release.ts --crate "$CRATE" --to "$TO" --commit "$RELEASE_SOURCE" --branch "$GITHUB_REF_NAME" --branch-head "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --output "$GITHUB_OUTPUT"
+
+    - name: Checkout the commit to release
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        ref: ${{ env.RELEASE_SOURCE }}
         fetch-depth: 1
         persist-credentials: false
 
@@ -141,26 +165,26 @@ jobs:
         NOTE: ${{ inputs.note }}
       run: node package/crate-release/cli/bin/release.ts --crate "$CRATE" --host runner -- "$FROM" "$TO" "$NOTE"
 
-    - name: Push the bump to main as a signed commit
+    - name: Put the bump on the release branch as a signed commit
       id: push
-      if: ${{ !inputs.dry-run }}
       env:
         GH_TOKEN: ${{ github.token }}
-        CRATE: ${{ inputs.crate }}
-      run: node package/crate-release/cli/bin/push-release.ts --crate "$CRATE" --repo "$GITHUB_REPOSITORY" --branch main --scratch-dir "$RUNNER_TEMP" --commit-output "$GITHUB_OUTPUT"
+        BRANCH: ${{ steps.prepare.outputs.release_branch }}
+      run: node package/crate-release/cli/bin/push-release.ts --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" --scratch-dir "$RUNNER_TEMP" --commit-output "$GITHUB_OUTPUT"
 
   publish:
     needs: release
-    if: ${{ !inputs.dry-run }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       actions: write
       contents: read
     steps:
-    - name: Start cargo-publish for the crate on main
+    - name: Start cargo-publish for the crate on its release branch
       env:
         GH_TOKEN: ${{ github.token }}
         CRATE: ${{ inputs.crate }}
+        DRY_RUN: ${{ inputs.dry-run }}
+        BRANCH: ${{ needs.release.outputs.release_branch }}
         RELEASE_COMMIT: ${{ needs.release.outputs.release_commit }}
-      run: gh workflow run cargo-publish.yml --repo "$GITHUB_REPOSITORY" --ref main --raw-field "crate=$CRATE" --raw-field dry-run=false --raw-field "release-commit=${RELEASE_COMMIT:?the release job named no commit}"
+      run: gh workflow run cargo-publish.yml --repo "$GITHUB_REPOSITORY" --ref "${BRANCH:?the release job named no branch}" --raw-field "crate=$CRATE" --raw-field "dry-run=$DRY_RUN" --raw-field "release-commit=${RELEASE_COMMIT:?the release job named no commit}"

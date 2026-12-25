@@ -632,4 +632,18 @@ class TrackFileOpsTest {
         copyPath = "/cache/trash/r1/a.mp3",
         sizeBytes = sizeBytes,
     )
+
+    /**
+     * What:     A media song that was only lent by another app has no trash.
+     * Why:      D171: a trashed lent song could not be brought back.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * expect(trashRouteFor(MEDIA_TRACK, null, false, true)).toBe("UNAVAILABLE");
+     * ```
+     */
+    @Test
+    fun aLentSongHasNoTrash() {
+        assertEquals(TrashRoute.UNAVAILABLE, trashRouteFor(MEDIA_TRACK, null, writableGrant = false, visitWithoutFolder = true))
+    }
 }

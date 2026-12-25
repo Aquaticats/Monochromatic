@@ -21,6 +21,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-matrix": "workspace:*",
     "@types/node": "catalog:"
   },
   "dependencies": {

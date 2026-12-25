@@ -37,6 +37,7 @@ import {
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -509,34 +510,36 @@ await describe({
               machineTypes: TYPES,
             },);
             // A child that ends nonzero rejects, carrying what it printed.
-            await spawn(
-              process.execPath,
-              [join(
-                import.meta.dirname,
-                'fixture.gcloud-create-from-offer.ts',
-              ),],
-              {
-                env: {
-                  ...made.env,
-                  HOME: made.sandbox.home,
-                  PATH: made.sandbox.bin,
-                  XDG_CACHE_HOME: join(
-                    made.sandbox.home,
-                    '.cache',
-                  ),
-                  XDG_DATA_HOME: join(
-                    made.sandbox.home,
-                    '.local',
-                    'share',
-                  ),
-                  XDG_STATE_HOME: join(
-                    made.sandbox.home,
-                    '.local',
-                    'state',
-                  ),
+            await finishedInTime({
+              running: spawn(
+                process.execPath,
+                [join(
+                  import.meta.dirname,
+                  'fixture.gcloud-create-from-offer.ts',
+                ),],
+                {
+                  env: {
+                    ...made.env,
+                    HOME: made.sandbox.home,
+                    PATH: made.sandbox.bin,
+                    XDG_CACHE_HOME: join(
+                      made.sandbox.home,
+                      '.cache',
+                    ),
+                    XDG_DATA_HOME: join(
+                      made.sandbox.home,
+                      '.local',
+                      'share',
+                    ),
+                    XDG_STATE_HOME: join(
+                      made.sandbox.home,
+                      '.local',
+                      'state',
+                    ),
+                  },
                 },
-              },
-            );
+              ),
+            },);
             /**
              Calls for machine types.
              */

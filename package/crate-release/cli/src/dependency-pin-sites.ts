@@ -123,36 +123,40 @@ function significantBefore(text: string): readonly string[] {
 }
 
 /**
- Find the quoted `version` value inside the inline table of a dependency line.
+ Find one quoted value inside the inline table of a dependency line.
 
  @param body - line body that starts a dependency of the wanted crate
 
  @param tableStart - index of the opening brace
 
- @returns the version location, or a miss when the inline table has no quoted `version` key
+ @param key - key whose quoted value is wanted
+
+ @returns the value's location, or a miss when the inline table has no such quoted key
 
  @example
  ```ts
- findInlineVersion({ body: 'a = { version = "=1" }', tableStart: 4 });
+ findInlineValue({ body: 'a = { version = "=1" }', tableStart: 4, key: 'version' });
  ```
  */
-function findInlineVersion({
+export function findInlineValue({
   body,
   tableStart,
+  key,
 }: {
   readonly body: string;
   readonly tableStart: number;
+  readonly key: string;
 }): Lookup<ValueLocation> {
   /**
    Closest meaningful character before each position, so a key is only taken right after `{` or `,`.
    */
   const before = significantBefore(body);
   /**
-   Places inside the table where a complete quoted `version` key stands.
+   Places inside the table where a complete quoted key stands.
    */
   const keys = occurrencesOf({
     text: body,
-    needle: versionKey
+    needle: key
   })
     .filter(function isInTable(index) {
       return index > tableStart;
@@ -170,7 +174,7 @@ function findInlineVersion({
       const location = locateValue({
         line: body,
         from: index,
-        key: versionKey
+        key
       });
       return location.found ? [location.value] : [];
     });
@@ -178,7 +182,7 @@ function findInlineVersion({
    The first complete key.
    */
   const [first] = keys;
-  return first === undefined ? missingValue('The inline table has no quoted version key.') : foundValue(first);
+  return first === undefined ? missingValue(`The inline table has no quoted ${key} key.`) : foundValue(first);
 }
 
 /**
@@ -196,7 +200,7 @@ function findInlineVersion({
  findDependencyTable({ body: 'a = { path = "x" }', crateName: 'a' });
  ```
  */
-function findDependencyTable({
+export function findDependencyTable({
   body,
   crateName,
 }: {
@@ -273,9 +277,10 @@ export function inlinePinSites({
     /**
      The version requirement of the dependency.
      */
-    const location = findInlineVersion({
+    const location = findInlineValue({
       body,
-      tableStart: table.value
+      tableStart: table.value,
+      key: versionKey
     });
     if (!location.found)
       throw new CrateReleaseError(
@@ -304,7 +309,7 @@ export function inlinePinSites({
  isTableHeader('[package]');
  ```
  */
-function isTableHeader(body: string): boolean {
+export function isTableHeader(body: string): boolean {
   return body.charAt(skipBlanks({
     line: body,
     from: 0
@@ -328,7 +333,7 @@ function isTableHeader(body: string): boolean {
  isDependencyTableHeader({ body: '[dependencies.a]', crateName: 'a' });
  ```
  */
-function isDependencyTableHeader({
+export function isDependencyTableHeader({
   body,
   crateName,
 }: {

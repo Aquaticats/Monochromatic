@@ -7,13 +7,15 @@ import {
   defaultMemoryMax,
   defaultTasksMax,
   defaultPollIntervalSeconds,
-  defaultPushAttempts,
   defaultReleaseHost,
   defaultRunListLimit,
   defaultTagTemplate,
   defaultUserAgent,
   defaultWorkflow,
   registryFileName,
+  rehearsalBranchMarker,
+  releaseBranchNamespace,
+  releaseBranchOutput,
   releaseCommitOutput,
   releaseHosts,
   releaseWorkflow,
@@ -61,50 +63,80 @@ Options:
  */
 export const dispatchUsage: string = `Usage: crate-release-dispatch --crate <name> [options] <from> <to> <note>
 
-Starts the ${releaseWorkflow} workflow for a crate on GitHub and prints the URL of its run. Nothing runs on this machine
-except gh: the workflow bumps the version, checks it, dry-runs the publish, commits and pushes the bump to the default
-branch, and starts the publish workflow. Follow it with crate-release-await. Quote a <note> that has spaces; put a lone
--- before a <note> that starts with a hyphen.
+Releases one commit of a crate: the one --commit names, or else the head of origin's default branch at this moment. The
+commit has to be on that branch; what the branch gains afterwards changes nothing. Makes the branch
+${releaseBranchNamespace}<crate>-<to> at the commit with your own GitHub token, starts the ${releaseWorkflow} workflow and
+prints the URL of its run. Nothing is compiled here: the workflow bumps the version on that branch, checks it, dry-runs
+the publish, commits the bump there and starts the publish workflow, which publishes from the branch and merges the bump
+into the default branch afterwards. Follow it with crate-release-await. Quote a <note> that has spaces; put a lone --
+before a <note> that starts with a hyphen.
+
+Refused before anything is started: a commit the default branch does not hold or that is older than its release steps, a
+version that is released already, a crate that goes to crates.io on top of a dependency that does not, and, for a crate
+with a release gate of its own, a checkout that does not hold exactly the released commit. Without --commit it is also
+refused while the local default branch holds commits that origin lacks.
 
 Required:
   --crate <name>        crate name on crates.io, as ${registryFileName} lists it
 
 Options:
-  --dry-run             run everything except the push of the bump and the start of the publish; follow it with
-                        gh run watch, since no publish run follows
+  --commit <sha>        commit to release, by 7 to 40 hexadecimal digits (default: the head of the default branch)
+  --dry-run             run everything except the publish and the change to the default branch: the bump goes to the
+                        branch ${releaseBranchNamespace}${rehearsalBranchMarker}<crate>-<to>, the publish run is a rehearsal that
+                        also merges into a throwaway branch, and the branches it used are deleted when it passes
+  --ref <branch>        with --dry-run: start the release workflow of this branch, and release a commit of it
   --repo <owner/name>   repository for gh (default: read from the working directory)
   --root <dir>          repository root, where gh runs (default: the checkout that holds this package)
   --help                print this text
 `;
 
 /**
- Usage text of the push command, written from the defaults so the text and the behavior cannot drift.
+ Usage text of the command that prepares a release on a runner.
  */
-export const pushUsage: string = `Usage: crate-release-push --crate <name> --repo <owner/name> --branch <branch> --scratch-dir <dir> [options]
+export const prepareUsage: string = `Usage: crate-release-prepare --crate <name> --to <version> --commit <sha> --branch <name> --branch-head <sha> --repo <owner/name> --output <file>
 
-Appends the head commit of this checkout to <branch> on GitHub through the GraphQL API, so that GitHub signs it: a branch
-that requires signed commits refuses the unsigned commit a plain git push would send from a runner. The commit is built
-on the head's parent, which must be the commit that was checked out, from the head's subject and the whole contents of
-the files it changes.
-
-GitHub refuses the commit when the branch has moved since the checkout, which a busy branch does during a release. Before
-sending, the command records every path the release depends on: the files of the commit, the directory of the crate, the
-directories whose lockfile the release refreshed, and the path dependencies in the closure that cargo metadata reports
-for them. After a refusal for a moved branch it reads the new head and compares it with the checkout. When none of those
-paths changed, it sends the same commit again on the new head; when one did, it pushes nothing, names the paths and says
-to dispatch the release again. A branch that moves before every allowed send ends the push the same way.
+Asks whether <sha> can be released as <version>: the branch the release is dispatched on holds it, it carries the release
+steps of that branch's generation, and the version is not released already. Then makes the branch
+${releaseBranchNamespace}<crate>-<version> at the commit, or for a dry run (DRY_RUN=true) the branch
+${releaseBranchNamespace}${rehearsalBranchMarker}<crate>-<version> and a throwaway branch to merge into, and appends the release
+branch's name as ${releaseBranchOutput} to <file>. The release workflow runs it before it checks out the commit.
 The environment must hold GH_TOKEN, a token that may write the repository's contents.
 
 Required:
-  --crate <name>        crate that was released, as releasable-crates.json lists it
-  --repo <owner/name>   repository to push to
-  --branch <branch>     branch to append the commit to
-  --scratch-dir <dir>   absolute directory for the request files, outside the checkout
+  --crate <name>        crate name, as ${registryFileName} lists it
+  --to <version>        version being released
+  --commit <sha>        commit to release, a full object name
+  --branch <name>       branch the release is dispatched on
+  --branch-head <sha>   commit that branch pointed to at the dispatch
+  --repo <owner/name>   repository
+  --output <file>       workflow step output file
 
 Options:
-  --max-attempts <n>    most sends, the first included (default ${String(defaultPushAttempts)})
+  --root <dir>          repository root (default: the checkout that holds this package)
+  --help                print this text
+`;
+
+/**
+ Usage text of the push command, written from the defaults so the text and the behavior cannot drift.
+ */
+export const pushUsage: string = `Usage: crate-release-push --repo <owner/name> --branch <branch> --scratch-dir <dir> [options]
+
+Puts the head commit of this checkout on a release branch on GitHub through the GraphQL API, so that GitHub signs it: the
+default branch requires signed commits, which it gets this one from by a merge, and a runner has no signing key. The
+commit is built on the head's parent, which must be the commit that was checked out and the one <branch> points to, from
+the head's subject and the whole contents of the files it changes. GitHub refuses it when something else wrote to the
+branch meanwhile, and then nothing is sent again. The default branch is not read: a release publishes the commit it was
+given, whatever the default branch holds.
+The environment must hold GH_TOKEN, a token that may write the repository's contents.
+
+Required:
+  --repo <owner/name>   repository to push to
+  --branch <branch>     release branch to put the commit on; it starts with ${releaseBranchNamespace}
+  --scratch-dir <dir>   absolute directory for the request file, outside the checkout
+
+Options:
   --commit-output <file> append the created commit's object name as ${releaseCommitOutput} to this workflow output
-                        file, so the release workflow can hand the checked commit to the publish job
+                        file, so the release workflow can hand the commit to the publish job
   --root <dir>          checkout that holds the commit (default: the checkout that holds this package)
   --help                print this text
 `;
