@@ -282,11 +282,42 @@ async function bench(): Promise<void> {
   console.log('BENCH DONE');
 }
 
+async function cause(): Promise<void> {
+  rmSync(LIBRARY, { recursive: true, force: true });
+  tree(`${LIBRARY}/small`, 16, 5);
+  tree(`${LIBRARY}/capture`, 4, 5);
+  const programs = { node: process.execPath, rclone: 'rclone' };
+  const list16 = '/var/tmp/probe-16.txt';
+  folderList(`${LIBRARY}/small`, 16, list16);
+
+  async function once(label: string, cifsOptions: string | undefined): Promise<void> {
+    if (cifsOptions === undefined)
+      delete process.env.MP_CIFS_OPTIONS;
+    else
+      process.env.MP_CIFS_OPTIONS = cifsOptions;
+    const share = await mountStorage({ storage: { family: 'network', protocol: 'smb', roundTripMs: 90 }, library: LIBRARY, programs });
+    folderList(`${share.library}/small`, 16, list16);
+    console.log(`MOUNT ${label}`);
+    for (const atOnce of [1, 2, 3, 4, 8])
+      console.log(`PROBE ${label} at_once=${atOnce} ${probe(`${share.library}/small`, list16, atOnce)}`);
+    await capture(`${share.library}/capture`, 'fixed2', `${label}-fixed2`);
+    await capture(`${share.library}/capture`, 'fixed2', `${label}-fixed2-request-only`);
+    await share.unmount();
+  }
+
+  await once('normal', undefined);
+  await once('tcpnodelay', 'tcpnodelay');
+  delete process.env.MP_CIFS_OPTIONS;
+  console.log('CAUSE DONE');
+}
+
 async function main(): Promise<void> {
   if (mode === 'diagnose')
     await diagnose();
   else if (mode === 'bench')
     await bench();
+  else if (mode === 'cause')
+    await cause();
   else
     throw new Error(`unknown mode ${mode}`);
 }
