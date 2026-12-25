@@ -75,10 +75,6 @@ impl NvList {
                 self.rebuild_pair_positions();
             }
         }
-        // Planted cost: walking every earlier pair on each push must turn the growth test red.
-        for pair in &self.pairs {
-            std::hint::black_box(pair.name.len());
-        }
         let position: usize = self.pairs.len();
         self.pairs.push(NvPair {
             name: pair_name.clone(),
