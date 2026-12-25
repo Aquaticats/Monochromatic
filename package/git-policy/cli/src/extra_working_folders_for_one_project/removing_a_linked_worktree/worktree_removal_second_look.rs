@@ -32,7 +32,10 @@
 
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::ignored_entries_alone_here;
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::{
+    TheAddsSnapshot,
+    ignored_entries_alone_here,
+};
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,
@@ -47,6 +50,18 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     Landed,
     compared_checkout,
 };
+/// Import the cell that keeps an answer once asked.
+/// What:
+///  `OnceCell` holds nothing until the first question fills it,
+///  and answers the same value afterwards.
+/// Why:
+///  Several differing files of one worktree ask the pool once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let cached: number | undefined; const once = () => (cached ??= ask());
+/// ```
+use std::cell::OnceCell;
 use std::path::{
     Path,
     PathBuf,
@@ -291,9 +306,21 @@ pub(crate) fn why_the_worktree_stays(
             }
         },
     };
-    // What: `as_deref` lends the folder inside the optional value, if there is one.
-    // Why:  with none, every ignored file and link is listed as one the removal would lose.
-    match ignored_entries_alone_here(look.context, worktree, admin, source.as_deref()) {
+    // What: a struct value holding what the question needs, with `OnceCell::new()` as its still empty answer.
+    // Why:  nothing is asked until a file differs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const snapshot = new SnapshotOfTheAdd(creation, admin);
+    // ```
+    let snapshot: SnapshotOfTheAdd<'_> = SnapshotOfTheAdd {
+        creation,
+        admin,
+        asked: OnceCell::new(),
+    };
+    // What: `as_deref` lends the folder inside the optional value, and `&snapshot` lends the value above.
+    // Why:  with no folder, every ignored file and link is listed as one the removal would lose.
+    match ignored_entries_alone_here(look.context, worktree, admin, source.as_deref(), &snapshot) {
         Ok(alone) if alone.is_empty() => {}
         // What: `if source.is_none()` asks whether there was a folder to compare with.
         // Why:  the sentence must not say that a folder lacks the files when no folder was read.
@@ -327,6 +354,81 @@ pub(crate) fn why_the_worktree_stays(
         ));
     }
     return None;
+}
+
+/// What:
+///  What one look needs to date the add of a worktree,
+///  and the answer once asked.
+///  `'a` says the two borrowed values live as long as the struct.
+/// Why:
+///  Several differing files of one worktree ask the pool once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SnapshotOfTheAdd { asked?: number | undefined; constructor(creation, admin) {} }
+/// ```
+struct SnapshotOfTheAdd<'a> {
+    /// How the worktree was made.
+    creation: &'a Creation,
+    /// The worktree's registration folder.
+    admin: &'a Path,
+    /// The answer,
+    /// empty until the first question.
+    asked: OnceCell<Option<i64>>,
+}
+
+impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
+    fn second(&self) -> Option<i64> {
+        // What: `if let Some(..)` runs when an answer is already kept; `*` copies it out.
+        // Why:  the pool is asked once.
+        if let Some(kept) = self.asked.get() {
+            return *kept;
+        }
+        let answered: Option<i64> = the_snapshot_second_of(self.creation, self.admin);
+        // What: `set` fills the cell, and `let _` drops the answer that says it was already full.
+        // Why:  the next file reads the kept value.
+        let _already_full = self.asked.set(answered);
+        return answered;
+    }
+}
+
+/// What:
+///  The second the add's snapshot was taken,
+///  for a worktree that is a ZFS clone and whose pool answers,
+///  or nothing.
+/// Why:
+///  A worktree without that second keeps every ignored file that differs,
+///  and the log says why a clone had none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theSnapshotSecondOf(creation, admin) // number | undefined
+/// ```
+fn the_snapshot_second_of(
+    creation: &Creation,
+    admin: &Path,
+) -> Option<i64> {
+    // What: `match` takes the two kinds of creation apart; `#[cfg(..)]` compiles the clone's arm on Linux alone.
+    // Why:  an ordinary worktree has no snapshot.
+    return match creation {
+        // `None` is "nothing".
+        Creation::Ordinary => None,
+        #[cfg(target_os = "linux")]
+        Creation::Clone(binding) => {
+            match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_second_a_clones_origin_snapshot_was_taken::second_the_add_took_its_snapshot(binding, admin) {
+                // `Some(..)` is "present".
+                Ok(second) => Some(second),
+                Err(reason) => {
+                    log(format!(
+                        "no ignored file of the worktree whose registration is {} can be shown unchanged since the add: {reason}",
+                        admin.display()
+                    )
+                    .as_str());
+                    None
+                }
+            }
+        }
+    };
 }
 
 /// What:
