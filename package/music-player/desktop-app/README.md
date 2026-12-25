@@ -439,7 +439,21 @@ and `music-player` takes any number of songs and folders there.
   and playback mode,
   and gives the bus name up as the first step of its quit.
   A start without songs is still a player of its own.
-  The caller's activation token is passed to the running player and not used yet.
+  When songs arrive from a later start,
+  the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
+  on a second `wayland-client` connection over winit's display),
+  and on X11 with winit's `focus_window` after unminimizing.
+  A token that is absent,
+  empty or only whitespace is not sent;
+  after one second without a focus event the window calls `request_user_attention` so a person sees something happen,
+  and a focus event cancels that wait (Written by Claude,
+  2026-12-25,
+  not approved;
+  the token path on GNOME was measured with the prototype in the plan,
+  not with the real player in this run).
+  `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
+  it wraps winit's window and one standing-window request,
+  and no other package consumes it.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,

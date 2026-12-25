@@ -280,8 +280,6 @@ search-core = { path = "../search-core", version = "=0.1.0", features = ["testin
 # A connection of the test's own, both ends in one process, for the motion setting's test.
 zbus = { workspace = true, features = ["p2p"] }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
-# Starts the built player in the repository's nested Wayland compositor for the activation test.
-monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
 # Must match the `slint` release family used for this crate's slint and

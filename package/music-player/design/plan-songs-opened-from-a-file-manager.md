@@ -348,6 +348,37 @@ read from the pinned sources and confirmed by the prototype:
   On Plasma the tested menu-entry Activate arrives with an empty `activation-token`,
   so the player cannot raise itself there either.
 
+What the player does now (**Written by Claude**,
+2026-12-25,
+not approved):
+
+- `src/wayland_activation.rs` opens a second `wayland-client` connection on winit's own display,
+  names winit's `wl_surface` by its raw handle,
+  binds `xdg_activation_v1` and sends `activate(token, surface)` and a flush.
+  It stays in `desktop-app/src` beside `src/ui_window_focus.rs`:
+  it takes winit's window and serves one standing-window request in this one program,
+  while a package of its own would need its own crate,
+  lock,
+  README and tests and no other caller exists.
+- `ui_window_focus::way_for_token` sends a non-empty token after trimming to that path;
+  an absent,
+  empty or whitespace-only token chooses attention instead.
+  On X11 the window is unminimized and `focus_window()` is called with no startup id,
+  because winit 0.30 accepts a startup id only in `WindowAttributes` at window creation.
+- After either raise attempt the window waits one second (`FRONT_WAIT`) for a `Focused(true)` event
+  (`front_came` stops the timer);
+  if none comes it calls `request_user_attention(Informational)`.
+  An already focused window skips both and shows no attention notice.
+- A window closed while music plays is not a separate state in the player:
+  closing ends `app.run()`,
+  the window is hidden and destroyed through `main_window_leaving::let_the_window_go`,
+  then `engine.quit()` stops the sound and saves the session as the first step of quitting (see the quit paragraph under "Songs and folders opened from outside").
+  There is no hidden-window state while music keeps playing.
+- Not shown in this run:
+  a nested-compositor test (Smithay has `wayland::xdg_activation` with `XdgActivationState` and `XdgActivationHandler`,
+  but the nested compositor does not wire it yet) and the real-player GNOME trial with Files;
+  the token path on GNOME rests on the earlier prototype trial recorded above.
+
 ### Flatpak
 
 Tried,
