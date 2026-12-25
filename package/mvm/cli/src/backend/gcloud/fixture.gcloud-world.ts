@@ -222,6 +222,12 @@ export type GcloudWorld = {
   readonly sshTransientNoiseCharacters?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
+  /**
+   Folder of a pretend guest (`./fixture.gcloud-guest-files.ts`), whose command
+   lines and copies are then really carried out.
+   */
+  readonly guestFolder?: string;
+  readonly guestVanishesWithTheCommand?: boolean;
 };
 
 /**

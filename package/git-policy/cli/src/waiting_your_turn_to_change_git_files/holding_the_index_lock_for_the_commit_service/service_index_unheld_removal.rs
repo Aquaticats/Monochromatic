@@ -1,7 +1,8 @@
 //! What:
 //!  The removal of an empty `index.lock` that no process holds and no Git lock PID file stands behind,
-//! by the one service that is waiting for it,
-//! with the proof it acted on written to the service journal and told to the person.
+//! by the service that is waiting for it or by a forwarded command it stands in the way of
+//!  (`removing_a_dead_lock_before_a_command_begins.rs`),
+//! with the proof it acted on written to the journal and told to the person.
 //! Why:
 //!  On 2026-11-07 four commits stopped after up to twenty minutes behind one empty `index.lock`
 //! (no Git lock PID file,
@@ -32,7 +33,7 @@
 //! A non-empty lock stays as before:
 //! waited for to the ceiling,
 //! then refused with the way to clear it.
-//! The removal is one action with one owner:
+//! The removal is one action:
 //! the file is opened first and judged through that descriptor (its device,
 //! inode and size are the identity the proof names),
 //! the scan is of that identity,

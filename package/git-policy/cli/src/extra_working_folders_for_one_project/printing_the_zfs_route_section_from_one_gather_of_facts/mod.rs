@@ -19,6 +19,10 @@
 //!   one value of every fact above,
 //!   the checks a failed read leaves unproven,
 //!   and the one entry a report calls.
+//! - `the_lines_of_the_route_section.rs`:
+//!   the lines both forms of the section are built from.
+//! - `the_short_route_section.rs`:
+//!   the same facts with only what needs a person in full.
 //! - `the_route_section.rs`:
 //!   the `doctor` section the checks print from that one value,
 //!   one line per check,
@@ -44,8 +48,14 @@ mod the_owed_destruction_notes;
 /// gathered once from the live system.
 pub mod the_machines_route_facts;
 
+/// What both forms of the section are built from.
+mod the_lines_of_the_route_section;
+
 /// The `doctor` section the checks print from one gather.
 pub(crate) mod the_route_section;
+
+/// The same section with what needs nobody counted instead of printed.
+mod the_short_route_section;
 
 /// This machine's route facts,
 /// the checks a failed read leaves unproven,
@@ -63,7 +73,6 @@ pub(crate) use the_route_section::the_machines_route_section;
 /// The section's marker and the section a control builds from its own facts,
 /// which only controls read.
 #[cfg(test)]
-pub(crate) use the_route_section::{
-    ROUTE_SECTION_MARKER,
-    the_route_section,
-};
+pub(crate) use the_lines_of_the_route_section::ROUTE_SECTION_MARKER;
+#[cfg(test)]
+pub(crate) use the_route_section::the_route_section;

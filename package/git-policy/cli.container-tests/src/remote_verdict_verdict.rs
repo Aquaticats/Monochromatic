@@ -3,10 +3,17 @@
 //! for each of the checks,
 //! read from the checks' own log marks.
 
+/// Import the shortener that names a check's mark,
+/// so the reader and the script that writes the mark spell it the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkSourceNameOf } from './remote_prepare_gate_script_words.ts';
+/// ```
+use crate::remote_prepare_gate_script_words::check_source_name_of;
 /// Import the check mark constants and the task names the check lines are read from.
 use crate::remote_verdict_script_constants::{
     CHECK_END_MARK,
-    CHECK_TASK_PACKAGE_PREFIX,
     RENTED_GATE_CHECK_TASKS,
 };
 /// Import the JavaScript-compatible number printer and trimmer for the printed check lines.
@@ -55,12 +62,6 @@ fn is_status_word(word: &str) -> bool {
         }
     }
     return true;
-}
-
-/// The name one check's mark carries:
-/// the task without its package prefix.
-fn check_source_name_of(task: &str) -> String {
-    return task.replace(CHECK_TASK_PACKAGE_PREFIX, "");
 }
 
 /// Every answer one run's checks left,
@@ -149,8 +150,79 @@ pub struct ChecksAnswerLines {
     pub every_check_passed: bool,
 }
 
-/// Every check's answer as the call prints it,
-/// in the order the script starts them.
+/// The name of the answer that sums up the checks which run the package's tests and format check.
+///
+/// What:
+///  `&str` borrows text built into the program
+///  (not `String`,
+///  which would allocate it on each call).
+/// Why:
+///  the release step reads a `check test.unit:` line,
+///  and `test.unit` is no longer one check of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST_UNIT_NAME = 'test.unit';
+/// ```
+const TEST_UNIT_NAME: &str = "test.unit";
+
+/// The name of the one check that is no part of `test.unit`.
+const TYPE_CHECK_NAME: &str = "lint.types";
+
+/// The last status a check's mark carries.
+///
+/// What:
+///  `&[CheckMark]` borrows the list (a `Vec` would hand it over);
+///  `Option<&str>` is the borrowed status word or `None`,
+///  TS's `string | undefined`;
+///  `<'a>` says the answer is borrowed from `marks` and not from `name`.
+/// Why:
+///  a check that ran twice answers with its last run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lastStatusOf(marks: CheckMark[], name: string): string | undefined {
+///   return marks.findLast((mark) => mark.name === name)?.status;
+/// }
+/// ```
+fn last_status_of<'a>(
+    marks: &'a [CheckMark],
+    name: &str,
+) -> Option<&'a str> {
+    // What:     `.iter().rev()` walks the borrowed list from its end.
+    // Why:      the first match from the end is the last mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const mark of [...marks].reverse()) { if (mark.name === name) return mark.status; }
+    // ```
+    for mark in marks.iter().rev() {
+        if mark.name == name {
+            // What:     `.as_deref()` lends the owned `Option<String>` as `Option<&str>`.
+            // Why:      the caller only reads the word.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return mark.status;
+            // ```
+            return mark.status.as_deref();
+        }
+    }
+    // What:     `None` is `undefined`.
+    // Why:      no mark means the check left no answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
+}
+
+/// Every check's answer as the call prints it:
+/// `test.unit` first,
+/// then each check in the order the script starts them.
+/// `test.unit` carries the first status among its checks that is not zero,
+/// and no answer while none is red and one left no mark.
 pub fn checks_answer_lines_of(
     checks_text: &str,
     checks_deadline_seconds: f64,
@@ -158,31 +230,55 @@ pub fn checks_answer_lines_of(
     let marks: Vec<CheckMark> = check_marks_of(checks_text);
     let mut lines: Vec<String> = Vec::new();
     let mut every_check_passed: bool = true;
-    for task in RENTED_GATE_CHECK_TASKS {
+    // What:     `Some("0")` wraps the word as "present"; `None` would be "no answer".
+    //           `let mut` lets the loop replace it.
+    // Why:      `test.unit` starts as passed and each of its checks may take that away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let testUnitStatus: string | undefined = '0';
+    // ```
+    let mut test_unit_status: Option<&str> = Some("0");
+    // What:     `for &task in …` takes each borrowed name out of the list of borrowed names.
+    // Why:      every check gets a line, also one that left no mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const task of RENTED_GATE_CHECK_TASKS) {
+    // ```
+    for &task in RENTED_GATE_CHECK_TASKS {
         let name: String = check_source_name_of(task);
-        // What: `last_status` holds the last status written for this check name.
-        // Why:
-        //  the loop scans the marks backwards without a closure capturing the name.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let lastStatus = undefined;
-        // for (const mark of [...marks].reverse()) { if (mark.name === name) { lastStatus = mark.status; break; } }
-        // ```
-        let mut last_status: Option<&str> = None;
-        for mark in marks.iter().rev() {
-            if mark.name == name {
-                last_status = mark.status.as_deref();
-                break;
+        let last_status: Option<&str> = last_status_of(&marks, &name);
+        // A red status stays once taken; a missing one gives way to a red one.
+        if name != TYPE_CHECK_NAME && matches!(test_unit_status, None | Some("0")) {
+            // What:     `matches!` asks whether a value has one of the listed shapes; `|` is "or".
+            // Why:      a passing part must not turn a missing answer back into a passed one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (lastStatus !== '0') testUnitStatus = lastStatus;
+            // ```
+            if !matches!(last_status, Some("0")) {
+                test_unit_status = last_status;
             }
         }
-        let answer: AnswerLine =
-            answer_line_of(name.as_str(), last_status, checks_deadline_seconds);
+        let answer: AnswerLine = answer_line_of(&name, last_status, checks_deadline_seconds);
         if !answer.passed {
             every_check_passed = false;
         }
         lines.push(answer.line);
     }
+    // What:     `.insert(0, …)` is `unshift`.
+    // Why:      `test.unit` is printed first, where it always was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lines.unshift(answerLineOf(TEST_UNIT_NAME, testUnitStatus, deadline).line);
+    // ```
+    lines.insert(
+        0,
+        answer_line_of(TEST_UNIT_NAME, test_unit_status, checks_deadline_seconds).line,
+    );
     return ChecksAnswerLines {
         lines,
         every_check_passed,

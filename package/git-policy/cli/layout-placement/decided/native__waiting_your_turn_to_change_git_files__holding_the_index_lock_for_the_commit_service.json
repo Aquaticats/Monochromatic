@@ -1,0 +1,8 @@
+{
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/removing_a_dead_lock_before_a_command_begins.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "removing_a_dead_lock_before_a_command_begins",
+    "why": "It is the one look a forwarded command takes at an index lock that stands before it begins, with the proof of disuse the commit service's own index lock in this folder uses."
+  }
+}

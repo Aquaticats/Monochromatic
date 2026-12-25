@@ -1148,12 +1148,15 @@ fn a_nested_worktree_whose_head_names_no_branch_keeps_the_outer_one() {
 }
 
 /// What:
-///  A registration this program cannot read keeps the outer worktree.
+///  A registration this program cannot read is passed over by this look,
+///  whose answer is then about the other things it asks.
 /// Why:
-///  A `gitdir` record that is not UTF-8 may name a worktree inside the one being removed,
-///  and a reading that passes it over answers "nothing inside" for a tree that holds a worktree.
+///  Whether its folder lies inside is asked of the tree that is to go,
+///  by the `.git` files the removal's walk meets
+///  (`worktree_removal_an_untold_registration_a_pointer_below_names_tests.rs`):
+///  a look that kept the worktree here kept every worktree of the repository (issue 7294).
 #[test]
-fn a_registration_that_cannot_be_read_keeps_the_outer_worktree() {
+fn a_registration_that_cannot_be_read_is_passed_over_here() {
     let fixture: Fixture =
         a_repository_with_a_worktree("second-look-unreadable-registration", ".claude/\n");
     let inside: PathBuf = fixture.worktree.join(".claude/worktrees/b");
@@ -1171,10 +1174,10 @@ fn a_registration_that_cannot_be_read_keeps_the_outer_worktree() {
     let admin: PathBuf = fixture.common.join("worktrees/b");
     std::fs::write(admin.join("gitdir").as_path(), b"\xff\xfe not text\n")
         .expect("a record no program can read");
-    let said: String = the_second_look_names(&fixture)
-        .expect("a registration that cannot be read keeps the outer worktree");
+    let said: Option<String> = the_second_look_names(&fixture);
     assert!(
-        said.contains("nothing proves no other worktree lies inside this one"),
-        "{said}"
+        said.as_deref()
+            .is_none_or(|words| return !words.contains("lies inside this one")),
+        "{said:?}"
     );
 }

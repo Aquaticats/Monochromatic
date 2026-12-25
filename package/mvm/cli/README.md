@@ -846,6 +846,20 @@ The guest command runs under
 `sudo --non-interactive -- systemd-run --scope --expand-environment=no --slice=workload.slice --property=IOWeight=10 --`,
 the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
+So on Google Cloud the command is root and its checkout lies below `/root`,
+which the login account `ubuntu` may not enter.
+`--pull` therefore reads as root:
+root copies the named file into a folder of `ubuntu`,
+`scp` fetches that copy,
+and the copy is removed.
+When that fails,
+root reads the file over SSH as base64,
+which needs neither `scp` nor room on the machine for a copy.
+When both ways fail,
+the message holds what each answered and what stands at the path on the machine
+(`namei --long` and `ls -l`,
+read as root),
+and the machine is destroyed only after that.
 `mvm --backend gcloud leftovers` names kept template disks,
 and `mvm --backend gcloud destroy --all` reports them as kept templates.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that

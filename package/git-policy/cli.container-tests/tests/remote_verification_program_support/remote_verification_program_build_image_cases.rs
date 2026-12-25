@@ -6,7 +6,7 @@ use std::path::{
     PathBuf,
 };
 
-use git_policy_cli_container_tests::container_image_containerfile::wrapper_crates;
+use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
 use git_policy_cli_container_tests::remote_verdict_program_operations::BuiltImage;
 use git_policy_cli_container_tests::remote_verdict_program_operations::RemoteGateProgramOperations;
@@ -43,7 +43,7 @@ fn replay_build_image(
     link_stand_in(bin_dir.as_path(), "cargo");
     link_stand_in(bin_dir.as_path(), "podman");
     let mut cargo_answers: Vec<Value> = Vec::new();
-    for _crate in wrapper_crates() {
+    for _crate in wrapper_crates_of(&repo_root.join("package")) {
         cargo_answers.push(object_value(vec![(
             "kind",
             Value::String(String::from("cargo-metadata")),
