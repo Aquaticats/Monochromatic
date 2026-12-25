@@ -188,7 +188,6 @@ pub(crate) fn work(
     requests: Receiver<Request>,
     deliver: Box<dyn Fn(SearchAnswer) + Send>,
 ) {
-    eprintln!("DBG work start");
     let mut current: Option<(u64, String)> = None;
     let mut refresh_due: Option<Instant> = None;
     let mut last_answer: Instant = Instant::now();
@@ -200,15 +199,11 @@ pub(crate) fn work(
         let mut inbox: Vec<Request> = Vec::new();
         match requests.recv_timeout(wait) {
             Ok(first) => {
-                eprintln!("DBG work got request");
                 inbox.push(first);
                 inbox.extend(requests.try_iter());
             }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => {
-                eprintln!("DBG work disconnected");
-                return;
-            }
+            Err(RecvTimeoutError::Disconnected) => return,
         }
         let mut new_query: Option<(u64, String)> = None;
         for request in inbox {
@@ -217,10 +212,7 @@ pub(crate) fn work(
                 Request::Refresh => {
                     refresh_due.get_or_insert(last_answer + REFRESH_INTERVAL);
                 }
-                Request::Stop => {
-                    eprintln!("DBG work stop");
-                    return;
-                }
+                Request::Stop => return,
             }
         }
         if let Some((sequence, text)) = new_query {

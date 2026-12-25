@@ -329,9 +329,7 @@ impl SearchService {
         &self,
         names: &[String],
     ) -> bool {
-        eprintln!("DBG adopt before flush");
         self.stream_flush();
-        eprintln!("DBG adopt after flush");
         if names.is_empty() {
             return false;
         }
@@ -371,17 +369,13 @@ impl SearchService {
     /// then an abort with exit code 0xC0000409).
     /// `main` calls this while every thread is still alive.
     pub fn shutdown(&self) {
-        eprintln!("DBG shutdown start");
         let _worker_stop = self.shared.requests.send(Request::Stop);
         let _streamer_stop = self.shared.stream.send(StreamRequest::Stop);
         let running: Vec<JoinHandle<()>> =
             std::mem::take(&mut *self.threads.lock().unwrap_or_else(PoisonError::into_inner));
         for handle in running {
-            eprintln!("DBG shutdown joining");
             let _joined = handle.join();
-            eprintln!("DBG shutdown joined one");
         }
-        eprintln!("DBG shutdown end");
     }
 }
 
@@ -393,7 +387,6 @@ impl Drop for SearchService {
     /// Why:
     /// none of the threads may outlive the callback target.
     fn drop(&mut self) {
-        eprintln!("DBG SearchService drop");
         self.shutdown();
     }
 }
