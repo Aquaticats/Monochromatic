@@ -179,7 +179,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
-        ...(v.noRunReport ? { quietReport: true, } : {}),
+        ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
       };
     },

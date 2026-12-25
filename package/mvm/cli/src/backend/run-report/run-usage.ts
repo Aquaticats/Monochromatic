@@ -148,6 +148,15 @@ export type RunUsage = {
 
 /**
  Reads one key=value line set into a map, ignoring blank lines and unknown keys.
+
+ @param text - metrics file contents
+
+ @returns values keyed by field name
+
+ @example
+ ```ts
+ metricsMapOf('version=1');
+ ```
  */
 function metricsMapOf(text: string,): ReadonlyMap<string, string> {
   /**
@@ -175,7 +184,18 @@ function metricsMapOf(text: string,): ReadonlyMap<string, string> {
 }
 
 /**
- Reads one decimal field, answering undefined for an absent or non-numeric one.
+ Reads one decimal field, answering an empty object for an absent or non-numeric one.
+
+ @param map - parsed fields
+
+ @param name - field name to read
+
+ @returns parsed value when present and numeric
+
+ @example
+ ```ts
+ decimalField({ map: metricsMapOf('a=1'), name: 'a' });
+ ```
  */
 function decimalField({
   map,
@@ -198,7 +218,18 @@ function decimalField({
 }
 
 /**
- Reads one whole-number field, answering undefined for an absent or invalid one.
+ Reads one whole-number field, answering an empty object for an absent or invalid one.
+
+ @param map - parsed fields
+
+ @param name - field name to read
+
+ @returns parsed value when present and an integer
+
+ @example
+ ```ts
+ wholeField({ map: metricsMapOf('a=1'), name: 'a' });
+ ```
  */
 function wholeField({
   map,

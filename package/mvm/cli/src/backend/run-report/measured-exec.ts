@@ -24,7 +24,7 @@ const l = tagged({ tag: 'mvm', },);
  Shell line that reads the metrics file the wrapper wrote, printing nothing
  when the guest kept none.
  */
-export const RUN_METRICS_READ_COMMAND = 'cat "${HOME:-/tmp}/.mvm-run-metrics" 2>/dev/null || true';
+export const RUN_METRICS_READ_COMMAND = `cat "\${HOME:-/tmp}/.mvm-run-metrics" 2>/dev/null || true`;
 
 //endregion Constants
 

@@ -58,6 +58,11 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
+ Milliseconds in one second, the unit host create timings are measured in.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  Number of random bytes used to generate the ephemeral VM name suffix.
  */
 const NAME_RANDOM_BYTES = 4;
@@ -463,7 +468,7 @@ export async function ephemeralRun(
   const usage = (reading === NO_GUEST_METRICS) || (machineCreateMilliseconds === undefined)
     ? undefined
     : runUsageFromGuestMetrics({
-      machineCreateSeconds: machineCreateMilliseconds / 1_000,
+      machineCreateSeconds: machineCreateMilliseconds / MILLISECONDS_PER_SECOND,
       reading,
     },);
   // The teardown runs here rather than only at scope exit, so this answer can say

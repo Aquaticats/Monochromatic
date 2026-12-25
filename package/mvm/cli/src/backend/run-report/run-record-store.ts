@@ -18,8 +18,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { DATA_DIR, } from '../../config.ts';
 import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
 import type { RunMachineHourlyPrice, } from './machine-facts.ts';
-import type { RunJob, } from './job.ts';
-import { jobKeyOf, } from './job.ts';
+import {
+  jobKeyOf,
+  type RunJob,
+} from './job.ts';
 import type { RunUsage, } from './run-usage.ts';
 
 /**

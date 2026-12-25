@@ -8,8 +8,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { RunJob, } from '../run-report/job.ts';
-import { jobOfRun, } from '../run-report/job.ts';
+import {
+  jobOfRun,
+  type RunJob,
+} from '../run-report/job.ts';
 import { RUN_COMMIT_METRICS_PATH, } from '../run-report/guest-metrics.ts';
 import {
   buildRunReportFromUsage,
@@ -27,6 +29,11 @@ import type { CreatedMachine, } from '../types.ts';
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Milliseconds in one second, the unit host create timings are measured in.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
 
 //region Job identity
 
@@ -197,7 +204,7 @@ export async function reportRunCommit({
       provider,
       status,
       usage: runUsageFromGuestMetrics({
-        machineCreateSeconds: machineCreateMilliseconds / 1_000,
+        machineCreateSeconds: machineCreateMilliseconds / MILLISECONDS_PER_SECOND,
         reading,
       },),
     },),

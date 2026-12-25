@@ -131,9 +131,9 @@ export function runCommitGuestScript({
 export function runOneShotGuestScript(commandLine: string,): string {
   return [
     ...metricsShellPreamble({
-      checkoutMarkPath: '"${HOME:-/tmp}/.mvm-run-checkout"',
-      markPath: '"${HOME:-/tmp}/.mvm-run-command-start"',
-      metricsPath: '"${HOME:-/tmp}/.mvm-run-metrics"',
+      checkoutMarkPath: `"\${HOME:-/tmp}/.mvm-run-checkout"`,
+      markPath: `"\${HOME:-/tmp}/.mvm-run-command-start"`,
+      metricsPath: `"\${HOME:-/tmp}/.mvm-run-metrics"`,
     },),
     'mvm_metrics_finish() {',
     '  mvm_metrics_status=$1',

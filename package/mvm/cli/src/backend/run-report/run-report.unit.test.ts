@@ -134,7 +134,7 @@ function syntheticUsage(overrides: {
  ```
  */
 function guestReadingOf(reading: GuestMetricsReading | typeof NO_GUEST_METRICS,): GuestMetricsReading {
-  if (typeof reading === 'symbol')
+  if ((typeof reading) === 'symbol')
     throw new Error('expected a version-one guest metrics reading',);
   return reading;
 }
@@ -322,10 +322,11 @@ await describe({
               },
             );
             expect(ran.status,).toBe(0,);
-            const reading = guestReadingOf(parseGuestMetrics(await readFile(
+            const metrics = await readFile(
               metricsPath,
               'utf8',
-            ),),);
+            );
+            const reading = guestReadingOf(parseGuestMetrics(metrics,),);
             if ((reading.checkoutUptimeSeconds !== undefined) && (reading.markUptimeSeconds !== undefined)) {
               expect(reading.checkoutUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
               expect(reading.checkoutUptimeSeconds,).toBeLessThan(reading.markUptimeSeconds,);
@@ -390,10 +391,11 @@ await describe({
             /**
              Metrics text the wrapper wrote.
              */
-            const reading = guestReadingOf(parseGuestMetrics(await readFile(
+            const metrics = await readFile(
               metricsPath,
               'utf8',
-            ),),);
+            );
+            const reading = guestReadingOf(parseGuestMetrics(metrics,),);
             if (reading.markUptimeSeconds !== undefined)
               expect(reading.markUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
           },
@@ -434,12 +436,13 @@ await describe({
             /**
              Reading without cgroup usage whose processor seconds come from proc ticks.
              */
-            const procReading = guestReadingOf(parseGuestMetrics(SYNTHETIC_METRICS
+            const withoutCgroup = SYNTHETIC_METRICS
               .split('\n',)
               .filter(function withoutCgroupUsage(line,): boolean {
                 return !line.startsWith('cpu_usage_usec_',);
               },)
-              .join('\n',),),);
+              .join('\n',);
+            const procReading = guestReadingOf(parseGuestMetrics(withoutCgroup,),);
             const procOnly = runUsageFromGuestMetrics({
               machineCreateSeconds: 0,
               reading: procReading,

@@ -83,6 +83,15 @@ export type RunJob = {
 
 /**
  Escapes one literal for use inside a regular expression.
+
+ @param literal - text to escape
+
+ @returns text with every regex metacharacter escaped
+
+ @example
+ ```ts
+ regexEscaped('a.b'); // 'a\.b'
+ ```
  */
 function regexEscaped(literal: string,): string {
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- escaping every regex metacharacter needs the character class; one scan over the short token
@@ -94,6 +103,19 @@ function regexEscaped(literal: string,): string {
 
 /**
  Replaces every whole-token occurrence of one literal with a placeholder.
+
+ @param placeholder - text to put where the token stood
+
+ @param text - text to change
+
+ @param token - literal token to replace
+
+ @returns changed text
+
+ @example
+ ```ts
+ replaceToken({ placeholder: '<machine>', text: 'mvm-wt-1', token: 'wt-1' });
+ ```
  */
 function replaceToken({
   placeholder,

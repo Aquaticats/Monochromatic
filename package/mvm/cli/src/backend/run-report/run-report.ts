@@ -8,10 +8,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { RunJob, } from './job.ts';
-import type { RunRecord, } from './run-record-store.ts';
 import {
   RUN_RECORD_VERSION,
   saveRunRecord,
+  type RunRecord,
 } from './run-record-store.ts';
 import {
   buildRunSizeAdviceLine,
@@ -40,6 +40,11 @@ export {
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Milliseconds in one second, the unit host create timings are measured in.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
 
 //region Constants
 
@@ -147,7 +152,7 @@ export function buildRunReport({
    Measured usage after combining guest metrics and host create time.
    */
   const usage = runUsageFromGuestMetrics({
-    machineCreateSeconds: machineCreateMilliseconds / 1_000,
+    machineCreateSeconds: machineCreateMilliseconds / MILLISECONDS_PER_SECOND,
     reading,
   },);
   return {

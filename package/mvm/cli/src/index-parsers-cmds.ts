@@ -405,7 +405,7 @@ export const runCmd: SubcommandParser = command(
       return {
         cmd: 'run',
         words: v.args,
-        ...(v.noRunReport ? { quietReport: true, } : {}),
+        ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         ...((v.needs
           .length
           === 0) ? {} : { needs: v.needs, }),

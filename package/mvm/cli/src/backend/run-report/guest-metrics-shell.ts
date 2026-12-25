@@ -62,9 +62,9 @@ export function metricsShellPreamble({
     `mvm_metrics_file=${metricsPath}`,
     `mvm_metrics_mark_file=${markPath}`,
     `mvm_metrics_checkout_file=${checkoutMarkPath}`,
-    'mvm_metrics_peak_file="${mvm_metrics_file}.peak"',
-    'mvm_metrics_proc="${MVM_RUN_METRICS_PROC:-/proc}"',
-    'mvm_metrics_cgroup_root="${MVM_RUN_METRICS_CGROUP:-/sys/fs/cgroup}"',
+    `mvm_metrics_peak_file="\${mvm_metrics_file}.peak"`,
+    `mvm_metrics_proc="\${MVM_RUN_METRICS_PROC:-/proc}"`,
+    `mvm_metrics_cgroup_root="\${MVM_RUN_METRICS_CGROUP:-/sys/fs/cgroup}"`,
     'mvm_metrics_cgroup_dir=""',
     'if [ -r "$mvm_metrics_proc/self/cgroup" ]; then',
     '  while IFS=: read -r mvm_cg_h mvm_cg_c mvm_cg_p; do',
@@ -82,10 +82,10 @@ export function metricsShellPreamble({
     '  mvm_up=0.00',
     '  read -r mvm_up mvm_up_rest 2>/dev/null < "$mvm_metrics_proc/uptime" || true',
     '  case "$mvm_up" in',
-    '    *.*) mvm_up_s=${mvm_up%%.*}; mvm_up_f=${mvm_up#*.};;',
+    `    *.*) mvm_up_s=\${mvm_up%%.*}; mvm_up_f=\${mvm_up#*.};;`,
     '    *) mvm_up_s=$mvm_up; mvm_up_f=00;;',
     '  esac',
-    '  mvm_up_f=${mvm_up_f#0}',
+    `  mvm_up_f=\${mvm_up_f#0}`,
     '  [ -n "$mvm_up_f" ] || mvm_up_f=0',
     '  case "$mvm_up_s" in \'\'|*[!0-9]*) mvm_up_s=0;; esac',
     '  case "$mvm_up_f" in *[!0-9]*) mvm_up_f=0;; esac',
@@ -100,8 +100,8 @@ export function metricsShellPreamble({
     '      case "$mvm_cpu_key" in',
     '        cpu)',
     '          set -- $mvm_cpu_rest',
-    '          mvm_cpu_busy=$(( ${1:-0} + ${2:-0} + ${3:-0} + ${6:-0} + ${7:-0} + ${8:-0} ))',
-    '          mvm_cpu_total=$(( mvm_cpu_busy + ${4:-0} + ${5:-0} ))',
+    `          mvm_cpu_busy=$(( \${1:-0} + \${2:-0} + \${3:-0} + \${6:-0} + \${7:-0} + \${8:-0} ))`,
+    `          mvm_cpu_total=$(( mvm_cpu_busy + \${4:-0} + \${5:-0} ))`,
     '          ;;',
     '        cpu[0-9]*) mvm_cpu_count=$(( mvm_cpu_count + 1 ));;',
     '      esac',
@@ -189,8 +189,8 @@ export function metricsShellPreamble({
     '        case "$mvm_cpu_key" in',
     '          cpu)',
     '            set -- $mvm_cpu_rest',
-    '            mvm_cpu_busy=$(( ${1:-0} + ${2:-0} + ${3:-0} + ${6:-0} + ${7:-0} + ${8:-0} ))',
-    '            mvm_cpu_total=$(( mvm_cpu_busy + ${4:-0} + ${5:-0} ))',
+    `            mvm_cpu_busy=$(( \${1:-0} + \${2:-0} + \${3:-0} + \${6:-0} + \${7:-0} + \${8:-0} ))`,
+    `            mvm_cpu_total=$(( mvm_cpu_busy + \${4:-0} + \${5:-0} ))`,
     '            ;;',
     '        esac',
     '      done < "$mvm_metrics_proc/stat"',
@@ -247,6 +247,11 @@ export function metricsShellPreamble({
  @param innerStatus - shell expression holding the command's exit status
 
  @returns shell lines
+
+ @example
+ ```ts
+ const lines = metricsShellEpilogue('$status');
+ ```
  */
 export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
   return [
@@ -255,7 +260,7 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     '  wait "$mvm_sampler_pid" 2>/dev/null || true',
     '  mvm_sampler_pid=""',
     'fi',
-    'mvm_metrics_start_uptime=${mvm_metrics_start_uptime:-0.00}',
+    `mvm_metrics_start_uptime=\${mvm_metrics_start_uptime:-0.00}`,
     `mvm_metrics_status=${innerStatus}`,
     'mvm_metrics_end_uptime=$(mvm_metrics_uptime)',
     'mvm_metrics_mark_uptime=""',
