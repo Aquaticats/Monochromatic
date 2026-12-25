@@ -50,6 +50,25 @@ export class NoProcessGroupProcessorTimeError extends Error {
 //region Reading the group's processor time
 
 /**
+ Whether a read failed because the process or thread it named ended first, an absence `/proc` reports as `ENOENT`
+ or `ESRCH`.
+
+ @param error - caught value of a `/proc` read
+
+ @returns whether the named process or thread is gone
+
+ @example
+ ```ts
+ isProcessDisappearedError({ error: Object.assign(new Error('gone'), { code: 'ESRCH' }) }); // true
+ ```
+ */
+function isProcessDisappearedError({ error, }: { readonly error: unknown; },): boolean {
+  return Error.isError(error,)
+    && ('code' in error)
+    && ((error.code === 'ENOENT') || (error.code === 'ESRCH'));
+}
+
+/**
  Parses the process group id out of one process's `/proc/<pid>/stat` text.
 
  The command name sits in parentheses and may hold spaces or parentheses, so the fields after the last closing
@@ -127,8 +146,9 @@ async function processNumbersOfGroup({ pgid, }: { readonly pgid: number; },): Pr
       );
       return (processGroupOfStat({ stat, },) === pgid) ? pid : undefined;
     }
-    catch {
+    catch (error: unknown) {
       // A process can end between the folder listing and this read.
+      if (!isProcessDisappearedError({ error, },)) throw error;
       return undefined;
     }
   },),);
@@ -180,8 +200,9 @@ async function nanosecondsOfProcess({ pid, }: { readonly pid: number; },): Promi
         ),);
         return Number.isFinite(nanoseconds,) ? nanoseconds : 0;
       }
-      catch {
+      catch (error: unknown) {
         // A thread can end between the folder listing and this read.
+        if (!isProcessDisappearedError({ error, },)) throw error;
         return 0;
       }
     },),);
@@ -195,8 +216,9 @@ async function nanosecondsOfProcess({ pid, }: { readonly pid: number; },): Promi
       0,
     );
   }
-  catch {
+  catch (error: unknown) {
     // The process can end between the group listing and this read.
+    if (!isProcessDisappearedError({ error, },)) throw error;
     return 0;
   }
 }
