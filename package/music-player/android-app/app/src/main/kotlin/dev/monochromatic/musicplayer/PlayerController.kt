@@ -181,7 +181,6 @@ import dev.monochromatic.musicplayer.core.trackFileNameOf
 // ```ts
 // import { trackTitleFor } from "./core/TrackListEntries";
 // ```
-import dev.monochromatic.musicplayer.core.trackFolderNameFor
 import dev.monochromatic.musicplayer.core.trackTitleFor
 
 // What:     `class PlayerController(private val engine: AudioEngine) { ... }` declares a
@@ -2923,7 +2922,6 @@ class PlayerController(private val engine: AudioEngine) {
             loadIndex = RESUMED_LOAD_INDEX,
             entryId = RESUMED_ENTRY_ID,
             artist = trackArtists[uri],
-            folder = trackFolderNameFor(displayPath).ifEmpty { null },
         )
     }
 
@@ -3024,11 +3022,21 @@ class PlayerController(private val engine: AudioEngine) {
         //   ? [detached]
         //   : this.snapshotItems.itemsFor({ order, display, uris: this.uris, artists: this.trackArtists, part });
         // ```
+        /** The visit showing as the snapshot is built, or null for the person's own library. */
+        val showingVisit: OutsideVisit? = visit
+        /** Folder line beside the artist: the virtual folder's name while one shows, else null. */
+        val folderLine: String? = if (showingVisit != null && showingVisit.folder == null) OPENED_SONGS_NAME else null
         /** Timeline rows: the one shown song, or the part of the library's playback order. */
         val items: List<SnapshotItem> = if (detached != null) {
             listOf(detached)
         } else if (held != null && heldPosition < 0) {
-            snapshotItems.itemsFor(order = listOf(held), display = display, uris = uris, artists = trackArtists)
+            snapshotItems.itemsFor(
+                order = listOf(held),
+                display = display,
+                uris = uris,
+                artists = trackArtists,
+                folderLine = folderLine,
+            )
         } else {
             snapshotItems.itemsFor(
                 order = order,
@@ -3036,6 +3044,7 @@ class PlayerController(private val engine: AudioEngine) {
                 uris = uris,
                 artists = trackArtists,
                 part = part,
+                folderLine = folderLine,
             )
         }
         // What:     `return PlaybackSnapshot( ... )` constructs and returns the snapshot with

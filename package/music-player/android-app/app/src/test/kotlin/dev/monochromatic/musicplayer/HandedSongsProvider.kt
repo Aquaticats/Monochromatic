@@ -82,6 +82,22 @@ import android.provider.DocumentsContract
 // const DISPLAY_NAME = "_display_name";
 // ```
 import android.provider.OpenableColumns
+// What:     `CountDownLatch` is a gate one thread opens and another waits on.
+// Why:      the virtual-folder case holds a later song's provider question until the first song plays.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: a Promise resolved elsewhere.
+// ```
+import java.util.concurrent.CountDownLatch
+// What:     `TimeUnit` gives the unit of a bounded wait.
+// Why:      a held question gives up after five seconds so a failed case ends.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: milliseconds.
+// ```
+import java.util.concurrent.TimeUnit
 
 /**
  * What:     Serves a tree of documents. `files` maps each document id to its type; folders are the ids other ids start with. `var` fields are set by the test.
@@ -108,6 +124,15 @@ class HandedSongsProvider : ContentProvider() {
     /** How long a type question stays unanswered; 0 answers at once. */
     var silentMs: Long = 0L
 
+    /** Document id whose question is held, or null when no question is held. */
+    var heldId: String? = null
+
+    /** Counted down when a held question arrives. */
+    var arrived: CountDownLatch? = null
+
+    /** The held question waits until this gate opens, or five seconds pass. */
+    var released: CountDownLatch? = null
+
     /** Nothing to set up. */
     override fun onCreate(): Boolean = true
 
@@ -125,6 +150,12 @@ class HandedSongsProvider : ContentProvider() {
         val rows = MatrixCursor(columns)
         val segments: List<String> = uri.pathSegments
         val id: String = segments[segments.indexOf("document") + 1]
+        /** The id whose question is held now. */
+        val hold: String? = heldId
+        if (hold != null && id == hold) {
+            arrived?.countDown()
+            released?.await(5, TimeUnit.SECONDS)
+        }
         if (segments.first() == "tree" && id != segments[1] && !id.startsWith(segments[1] + "/")) {
             throw SecurityException("Document $id is not a descendant of ${segments[1]}")
         }

@@ -1472,8 +1472,8 @@ class PlaybackService : MediaSessionService() {
         // this.libraryLoaded = true;
         // ```
         libraryLoaded = true
-        // The person's own folder is the library again, so its level rules apply.
-        MusicFolderMeasuring.levelsGoToPrivateCacheOnly = false
+        // The person's own folder is the library again, so no opened visit's cache stays beside it.
+        OpenedSongsCache.clear()
         // What:     `PeakSweepScheduler.enqueue(this)` schedules the background true-peak
         //           sweep (idempotent: enqueuing twice is a no-op).
         // Why:      A library exists now, so the charging-plus-idle sweep can be queued.
@@ -2063,7 +2063,7 @@ class PlaybackService : MediaSessionService() {
         // ```
         outsideOpening?.cancel()
         controller.visit = null
-        MusicFolderMeasuring.levelsGoToPrivateCacheOnly = false
+        OpenedSongsCache.clear()
         /** The app's own storage before the other folder's load can change it. */
         val read: StoredSessionRead = SessionStore.read(this)
         lastPlaces.awaiting = true

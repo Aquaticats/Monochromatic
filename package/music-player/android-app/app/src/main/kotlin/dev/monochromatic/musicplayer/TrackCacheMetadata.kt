@@ -20,7 +20,6 @@ object TrackCacheMetadata {
     /** Forgets every held list and every metadata read for a track no list held; tests use this between cases. */
     fun clear() {
         HeldTrackFacts.clear()
-        TrackFingerprint.clearRemembered()
-        OpenedSongCacheMeta.clear()
+        OpenedSongsCache.clear()
     }
 }

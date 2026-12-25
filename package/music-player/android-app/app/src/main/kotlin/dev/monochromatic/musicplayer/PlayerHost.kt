@@ -139,8 +139,6 @@ import dev.monochromatic.musicplayer.core.mimeTypeFor
 import dev.monochromatic.musicplayer.core.trackActionFailureMessage
 import dev.monochromatic.musicplayer.core.trackLoadFailureMessage
 import dev.monochromatic.musicplayer.core.trackMenuActionsFor
-import dev.monochromatic.musicplayer.core.trashRouteFor
-import dev.monochromatic.musicplayer.core.writableTreeHolding
 import dev.monochromatic.musicplayer.core.offeredUndoId
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.core.RailSection
@@ -1505,26 +1503,14 @@ fun playerHost(
         val name: String = trackFileNameOf(target.track.displayPath)
         /** Whether a virtual folder of opened songs is showing. */
         val virtual: Boolean = controller.visit?.let { visit -> visit.folder == null } == true
-        /** Tree of the held folder grant, or the song's own writable given tree in a virtual folder. */
-        val heldTree: Uri? = if (virtual) {
-            writableTreeHolding(target.track.uri, writableTreeAddresses(context))?.let { address -> Uri.parse(address) }
-        } else {
-            controller.visit?.folder?.tree ?: LibraryRoot.heldRoot(context)
-        }
-        /** Whether the held grant can still change files. */
-        val writable: Boolean = if (virtual) heldTree != null else writableGrantCovers(context, heldTree)
-        /** Route chosen for this track from its URI and the grant. */
-        val route: TrashRoute = if (virtual) {
-            if (heldTree == null) {
-                TrashRoute.UNAVAILABLE
-            } else {
-                trashRouteFor(trackUri = target.track.uri, treeUri = heldTree.toString(), writableGrant = true)
-            }
-        } else {
-            trashRouteFor(trackUri = target.track.uri, treeUri = heldTree?.toString(), writableGrant = writable)
-        }
-        Log.i(LOG_TAG, "player host trash route=${route.name} index=${target.indexInLibrary}")
-        when (route) {
+        /** The one choice of route and tree for this track. */
+        val choice: TrashChoice = trashChoiceFor(
+            context = context,
+            controller = controller,
+            trackUri = target.track.uri,
+        )
+        Log.i(LOG_TAG, "player host trash route=${choice.route.name} index=${target.indexInLibrary}")
+        when (choice.route) {
             TrashRoute.UNAVAILABLE -> if (virtual) {
                 // The menu hides trash for a lent song, and no message is needed.
                 Log.i(LOG_TAG, "no trash is offered for this opened song")
@@ -1532,11 +1518,12 @@ fun playerHost(
                 showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
             }
             TrashRoute.SAF_DELETE_WITH_COPY_BACK -> {
-                if (heldTree == null) {
+                if (choice.tree == null) {
                     showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
                     return
                 }
-                scope.launch { trashWithCopy(target = target, treeUri = heldTree) }
+                val tree: Uri = choice.tree
+                scope.launch { trashWithCopy(target = target, treeUri = tree) }
             }
             TrashRoute.MEDIASTORE_TRASH_REQUEST -> trashInMediaStore(target)
         }
@@ -1693,13 +1680,7 @@ fun playerHost(
             TrackMenuAction.SHOW_IN_FILE_MANAGER ->
                 attempt(name) { showInFileManager(context = context, track = target.track) }
             TrackMenuAction.COPY_FILENAME -> attempt(name) { copyFilename(context = context, track = target.track) }
-            TrackMenuAction.MOVE_TO_TRASH -> if (
-                trashOfferedInVisit(context = context, controller = controller, trackUri = target.track.uri)
-            ) {
-                moveToTrash(target)
-            } else {
-                Log.i(LOG_TAG, "trash is not offered for this song; nothing is done")
-            }
+            TrackMenuAction.MOVE_TO_TRASH -> moveToTrash(target)
         }
     }
 

@@ -140,13 +140,6 @@ fun trackTitleFor(displayPath: String): String {
     return fileName.substring(0, dotIndex)
 }
 
-/** Folder directly holding a display path's file, or an empty text when the path has no folder part. */
-fun trackFolderNameFor(displayPath: String): String {
-    /** Display path without its file name. */
-    val parentPath: String = displayPath.substringBeforeLast(TRACK_PATH_SEPARATOR, "")
-    return parentPath.substringAfterLast(TRACK_PATH_SEPARATOR)
-}
-
 // What:     `private fun extensionOf(fileName: String): String` returns the text after the last dot of a file name.
 // Why:      The template's `ext` field shows the extension without its dot, and a name without one has none.
 //

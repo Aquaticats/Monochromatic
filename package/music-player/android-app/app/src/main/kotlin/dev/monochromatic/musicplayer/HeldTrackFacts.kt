@@ -143,7 +143,7 @@ internal fun cacheMetasOf(tracks: List<Track>): (Int) -> TrackFingerprint.CacheM
     }
     return { index ->
         val uri: String = tracks[index].uri
-        TrackCacheMetadata.of(uri) ?: TrackFingerprint.rememberedMetaOf(uri)
+        TrackCacheMetadata.of(uri) ?: OpenedSongsCache.metaOf(uri)
     }
 }
 

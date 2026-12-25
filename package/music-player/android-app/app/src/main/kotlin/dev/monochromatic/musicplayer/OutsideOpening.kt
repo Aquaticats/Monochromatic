@@ -215,13 +215,20 @@ internal class OutsideOpening(
         val allListed: Boolean = !controller.uiState.loading &&
             tracks.all { track -> controller.indexOfUri(track.uri) >= 0 }
         leaveOwnFolder()
-        MusicFolderMeasuring.levelsGoToPrivateCacheOnly = false
+        OpenedSongsCache.clear()
         controller.visit = OutsideVisit(name = controller.visit?.name ?: OPENED_SONGS_NAME)
         /** The person's "Auto-play on select". */
         val autoPlay: Boolean = SessionStore.loadAutoPlayOnSelect(context)
         // Songs of two trees or of none make a virtual folder without asking a provider about a common folder.
         if (OutsideSongs.commonTreeOf(placed) == null) {
-            showVirtualFolder(placed = placed, tracks = tracks, autoPlay = autoPlay, first = first)
+            showVirtualFolder(
+                placed = placed,
+                tracks = tracks,
+                autoPlay = autoPlay,
+                first = first,
+                listShown = false,
+                selected = false,
+            )
             return true
         }
         if (!allListed) {
@@ -231,10 +238,14 @@ internal class OutsideOpening(
         /** The one real folder of the songs, when there is one. */
         val folder: OutsideFolder? = withContext(Dispatchers.IO) { OutsideSongs.folderOf(context, placed) }
         if (folder == null) {
-            if (allListed) {
-                showAlone(tracks)
-            }
-            withoutARealFolder(placed = placed, tracks = tracks)
+            showVirtualFolder(
+                placed = placed,
+                tracks = tracks,
+                autoPlay = autoPlay,
+                first = first,
+                listShown = !allListed,
+                selected = true,
+            )
             return true
         }
         controller.visit = OutsideVisit(name = folder.name, folder = folder)
@@ -247,32 +258,38 @@ internal class OutsideOpening(
     }
 
     /**
-     * What:     Opens songs that lie in no one given folder as the virtual folder named "Opened songs", with the
-     *           folder names providers told for repeated names, and levels in the private cache only.
-     * Why:      The virtual folder is one page and one list; nothing is written into any song's folder.
+     * What:     Opens songs that lie in no one given folder as the virtual folder named "Opened songs": the list
+     *           and the selected song come first, then the folder names providers tell and the songs' levels.
+     * Why:      The first song sounds without waiting for the provider of later songs, and nothing is written into
+     *           any song's folder.
      */
     private suspend fun showVirtualFolder(
         placed: List<OutsideSong>,
         tracks: List<Track>,
         autoPlay: Boolean,
         first: String,
+        listShown: Boolean,
+        selected: Boolean,
     ) {
-        // The given-folder level rules do not apply while a virtual folder shows.
-        MusicFolderMeasuring.levelsGoToPrivateCacheOnly = true
+        OpenedSongsCache.show(songs = placed, tracks = tracks)
+        controller.visit = OutsideVisit(name = OPENED_SONGS_NAME, folder = null, opened = placed)
+        if (!listShown) {
+            showAlone(tracks)
+        }
+        if (!selected) {
+            controller.selectOpened(first, autoPlay)
+        }
         /** The songs with the folder names their providers told for repeated names. */
         val named: List<OutsideSong> = withContext(Dispatchers.IO) { OutsideSongs.withFolderNames(context, placed) }
         /** Folder names the providers told, by the shown address of each song. */
         val folderNames: Map<String, String> = folderNamesOf(named, tracks)
-        rememberOpenedNames(songs = named, tracks = tracks)
-        registerLevels(tracks)
-        showAlone(tracks)
         controller.visit = OutsideVisit(
             name = OPENED_SONGS_NAME,
             folder = null,
             opened = named,
             folderNames = folderNames,
         )
-        controller.selectOpened(first, autoPlay)
+        registerLevels(tracks)
         Log.i(TAG, "${tracks.size} opened songs lie in no one given folder; the virtual folder shows them")
     }
 
@@ -295,33 +312,6 @@ internal class OutsideOpening(
         }
         // The folder all of them lie in would be left out of an ordinary build, and letter pages would return.
         controller.openBuilt(buildLibrary(inOneFolder, keepFolders = true), feedSearch = true)
-    }
-
-    /**
-     * What:     What happens to songs that cannot be placed in one real folder: songs of two granted folders,
-     *           or of none. They are shown as the virtual folder named "Opened songs".
-     * Why:      The plan's step 10 makes them a virtual folder here.
-     *
-     * In TS you'd write (pseudocode):
-     * ```ts
-     * function withoutARealFolder(placed: OutsideSong[], tracks: Track[]): void
-     * ```
-     */
-    private suspend fun withoutARealFolder(placed: List<OutsideSong>, tracks: List<Track>) {
-        MusicFolderMeasuring.levelsGoToPrivateCacheOnly = true
-        /** The songs with the folder names their providers told for repeated names. */
-        val named: List<OutsideSong> = withContext(Dispatchers.IO) { OutsideSongs.withFolderNames(context, placed) }
-        /** Folder names the providers told, by the shown address of each song. */
-        val folderNames: Map<String, String> = folderNamesOf(named, tracks)
-        rememberOpenedNames(songs = named, tracks = tracks)
-        registerLevels(tracks)
-        controller.visit = OutsideVisit(
-            name = OPENED_SONGS_NAME,
-            folder = null,
-            opened = named,
-            folderNames = folderNames,
-        )
-        Log.i(TAG, "${tracks.size} opened songs lie in no one given folder; they are listed alone")
     }
 
     /**
@@ -353,16 +343,6 @@ internal class OutsideOpening(
         Log.i(TAG, "the folder of the opened songs holds ${whole.size} tracks: ${folder.key}")
     }
 
-}
-
-/** Remembers each opened song's provider display name under its play address and its shown address. */
-private fun rememberOpenedNames(songs: List<OutsideSong>, tracks: List<Track>) {
-    for (index in songs.indices) {
-        OpenedSongCacheMeta.remember(songs[index].playAddress.toString(), songs[index].name)
-        if (index < tracks.size) {
-            OpenedSongCacheMeta.remember(tracks[index].uri, songs[index].name)
-        }
-    }
 }
 
 /** Folder names providers told for [songs], keyed by the shown address each song has in [tracks]. */
@@ -476,7 +456,6 @@ internal suspend fun refreshOpenedSongs(
             displayPath = "$OPENED_SONGS_NAME/${song.name.replace('/', '_')}",
         )
     }
-    rememberOpenedNames(songs = present, tracks = tracks)
     controller.visit = visit.copy(folderNames = folderNamesOf(present, tracks))
     controller.reconcileFromScan(tracks, since = since, keepFolders = true)
     Log.i(TAG, "the opened songs were asked again: ${tracks.size} of ${visit.opened.size} remain")
@@ -505,7 +484,6 @@ internal suspend fun relistVisit(
     /** Its real folder, when it has one. */
     val folder: OutsideFolder? = visit.folder
     if (folder == null) {
-        MusicFolderMeasuring.levelsGoToPrivateCacheOnly = true
         return refreshOpenedSongs(context = context, controller = controller, visit = visit)
     }
     /** The library as the listing begins: what leaves it while the listing is read stays gone. */

@@ -117,6 +117,13 @@ import dev.monochromatic.musicplayer.core.isHandedSong
 // import { mayBeAskedAbout } from "./core/OutsideSongRules";
 // ```
 import dev.monochromatic.musicplayer.core.mayBeAskedAbout
+// What:     `FileNotFoundException` is the exception a provider throws for a document that is gone.
+// Why:      a refresh drops only a song whose query answers empty or throws this, never a provider that died.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: an Error with a code.
+// ```
 import java.io.FileNotFoundException
 
 /**
@@ -447,15 +454,20 @@ internal object OutsideSongs {
     }
 
     /**
-     * Whether [address] still answers with a row, using one provider question. A provider that does not answer keeps
-     * the song; a row the provider answered absent drops it.
+     * Whether [address] still answers with a row, using one provider question. A provider that does not answer, or
+     * whose query returns no cursor at all, keeps the song; only an empty answer or a missing document drops it.
      */
     fun stillThere(context: Context, address: Uri): Boolean = try {
         LimitedProviderCalls.call(address.toString()) {
             try {
-                context.contentResolver
+                /** The provider's answer, or null when the provider died or refused without a row. */
+                val answer: android.database.Cursor? = context.contentResolver
                     .query(address, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { row -> row.moveToFirst() } ?: false
+                if (answer == null) {
+                    true
+                } else {
+                    answer.use { row -> row.moveToFirst() }
+                }
             } catch (missing: FileNotFoundException) {
                 Log.i(TAG, "an opened song is gone: $address")
                 false

@@ -168,30 +168,6 @@ import kotlinx.coroutines.withContext
 internal const val PRIVATE_CACHE_UNIT: String = "private-cache"
 
 /**
- * The provider display name of each song opened from outside, so the private cache names it the same under every
- * address. `ConcurrentHashMap` lets the playback and page threads read names the opening thread put down.
- */
-internal object OpenedSongCacheMeta {
-    /** Display name by the address the song was opened with. */
-    private val names: ConcurrentHashMap<String, String> = ConcurrentHashMap()
-
-    /** Remembers the provider display name of the song at [uri], so its level is found under any address. */
-    fun remember(uri: String, name: String) {
-        if (uri.isNotEmpty() && name.isNotBlank()) {
-            names[uri] = name
-        }
-    }
-
-    /** Returns the provider display name remembered for [uri], or null when it is no opened song. */
-    fun nameOf(uri: String): String? = names[uri]
-
-    /** Forgets every opened song's display name; tests call this between cases. */
-    fun clear() {
-        names.clear()
-    }
-}
-
-/**
  * Defines track fingerprint object for this music-player component; the TypeScript-oriented notes above explain
  * its shared role.
  */
@@ -288,27 +264,20 @@ object TrackFingerprint {
         val unit: String = "",
     )
 
-    /** Metadata read for tracks that no packed list holds, reused by view registration and page lookups. */
-    private val remembered: ConcurrentHashMap<String, CacheMeta> = ConcurrentHashMap()
-
-    /** Returns the metadata remembered for [uri], or null when none was read in this process. */
-    internal fun rememberedMetaOf(uri: String): CacheMeta? = remembered[uri]
-
-    /** Forgets every remembered metadata record; tests call this between cases. */
-    internal fun clearRemembered() {
-        remembered.clear()
-    }
-
     /**
      * Reads `(folder, name, size, mtimeNs, unit)` for one track URI, or null when size cannot be read.
      * An opened song is keyed by the provider's display name with no folder key, so its level is found again under
      * any address for the same file.
      */
     suspend fun metaOf(context: Context, uri: Uri): CacheMeta? = withContext(Dispatchers.IO) {
+        /** Metadata already read for this URI during the shown visit, when any. */
+        val visited: CacheMeta? = OpenedSongsCache.metaOf(uri.toString())
+        if (visited != null) {
+            return@withContext visited
+        }
         /** Metadata the active scan already read for this URI, when one has. */
-        val recorded: CacheMeta? = TrackCacheMetadata.of(uri.toString()) ?: remembered[uri.toString()]
+        val recorded: CacheMeta? = TrackCacheMetadata.of(uri.toString())
         if (recorded != null) {
-            remembered[uri.toString()] = recorded
             return@withContext recorded
         }
         /** File size in bytes reported by the provider, or null when the provider cannot answer. */
@@ -321,8 +290,8 @@ object TrackFingerprint {
         val slash: Int = rawPath.lastIndexOf('/')
         /** File name the URI address gives after the last slash. */
         val pathName: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
-        /** Provider display name when the song was opened from outside, else null. */
-        val openedName: String? = OpenedSongCacheMeta.nameOf(uri.toString())
+        /** Provider display name when the song belongs to the shown virtual folder, else null. */
+        val openedName: String? = OpenedSongsCache.nameOf(uri.toString())
         /** File name the cache names the track by: the provider's display name for an opened song. */
         val name: String = openedName ?: pathName
         /** Folder name one level above the file, or the URI authority at the root. */
@@ -345,7 +314,9 @@ object TrackFingerprint {
             mtimeNs = wholeSecondNanos(modifiedMs),
             unit = if (openedName != null) PRIVATE_CACHE_UNIT else uri.authority ?: "",
         )
-        remembered[uri.toString()] = meta
+        if (openedName != null) {
+            OpenedSongsCache.rememberMeta(uri.toString(), meta)
+        }
         return@withContext meta
     }
 

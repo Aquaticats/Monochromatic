@@ -3,34 +3,256 @@
 // trash only where Undo can bring the song back, levels in the private cache, and the folder rules that do not apply.
 package dev.monochromatic.musicplayer
 
+// What:     `Application` is the running app.
+// Why:      providers, grants and settings belong to it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the process
+// ```
 import android.app.Application
+// What:     `ContentProvider` is the base class of a data provider.
+// Why:      the counting provider answers refresh questions.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // an HTTP server that answers content: addresses
+// ```
 import android.content.ContentProvider
+// What:     `ContentValues` is the record the provider base class asks for.
+// Why:      the base class declares insert and update with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Record<string, unknown>
+// ```
 import android.content.ContentValues
+// What:     `Intent` carries grant flags.
+// Why:      a folder grant is taken with its read and write flags.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // const READ = 1;
+// ```
 import android.content.Intent
+// What:     `ProviderInfo` names one provider to the package manager.
+// Why:      the stand-in is made known as a documents provider.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // type ProviderInfo = { authority: string };
+// ```
 import android.content.pm.ProviderInfo
+// What:     `ResolveInfo` is one answer to who handles an intent.
+// Why:      Android asks it to tell a document address.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // type ResolveInfo = { providerInfo: ProviderInfo };
+// ```
 import android.content.pm.ResolveInfo
+// What:     `Cursor` is a table of rows a provider answers with.
+// Why:      the counting provider returns one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // type Cursor = unknown[][];
+// ```
 import android.database.Cursor
+// What:     `MatrixCursor` is a cursor built from arrays in memory.
+// Why:      the answers are made of it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // const rows: unknown[][] = [];
+// ```
 import android.database.MatrixCursor
+// What:     `Uri` is a parsed address.
+// Why:      songs and folders are named by addresses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // URL
+// ```
 import android.net.Uri
+// What:     `DocumentsContract` builds and reads document addresses.
+// Why:      tree and document addresses are built with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // const url = build(authority, id);
+// ```
 import android.provider.DocumentsContract
+// What:     `OpenableColumns` names the display-name column.
+// Why:      the counting provider answers that column.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // const DISPLAY_NAME = "_display_name";
+// ```
 import android.provider.OpenableColumns
+// What:     `ApplicationProvider` gives a test the running app.
+// Why:      the code under test takes it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // const app = getApp();
+// ```
 import androidx.test.core.app.ApplicationProvider
+// What:     `DEFAULT_TRACK_TEMPLATE` is the default supporting line.
+// Why:      the supporting-line case draws rows with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import { DEFAULT_TRACK_TEMPLATE } from "./core/TrackTemplate";
+// ```
 import dev.monochromatic.musicplayer.core.DEFAULT_TRACK_TEMPLATE
+// What:     `TrackRowLineSource` computes each row's supporting line on demand.
+// Why:      the opened rows' folder names are read through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import { TrackRowLineSource } from "./core/TrackRowLineSource";
+// ```
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
+// What:     `runBlocking` waits for async code in a test.
+// Why:      an opening and a refresh are async.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // await opening.open(addresses);
+// ```
 import kotlinx.coroutines.runBlocking
+// What:     `CoroutineScope` starts background work.
+// Why:      the first-song case runs an opening while a provider question is held.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // void someAsync()
+// ```
+import kotlinx.coroutines.CoroutineScope
+// What:     `Dispatchers` names the thread pools a coroutine runs on.
+// Why:      the held opening runs off the test's main thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // // Built in: a worker pool.
+// ```
+import kotlinx.coroutines.Dispatchers
+// What:     `launch` starts a coroutine without waiting for it.
+// Why:      the test releases the provider question after seeing the first song play.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // void someAsync()
+// ```
+import kotlinx.coroutines.launch
+// What:     `After` marks cleanup after a test.
+// Why:      process-wide test state is put back.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // afterEach(() => {});
+// ```
 import org.junit.After
+// What:     `assertEquals` fails when two values differ.
+// Why:      expected answers are compared with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(a).toEqual(b);
+// ```
 import org.junit.Assert.assertEquals
+// What:     `assertFalse` fails when a value is true.
+// Why:      absent offers are checked with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(x).toBe(false);
+// ```
 import org.junit.Assert.assertFalse
+// What:     `assertNull` fails when a value is not null.
+// Why:      absent folders are checked with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(x).toBeNull();
+// ```
 import org.junit.Assert.assertNull
+// What:     `assertTrue` fails when a value is false.
+// Why:      what must hold is checked with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(x).toBe(true);
+// ```
 import org.junit.Assert.assertTrue
+// What:     `Before` marks setup before each test.
+// Why:      each test starts from the same providers and grants.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // beforeEach(() => {});
+// ```
 import org.junit.Before
+// What:     `Test` marks a test.
+// Why:      the runner finds tests by it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // it("...", () => {});
+// ```
 import org.junit.Test
+// What:     `RunWith` names the runner of a test class.
+// Why:      Android classes need Robolectric.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // vitest environment
+// ```
 import org.junit.runner.RunWith
+// What:     `CountDownLatch` is a gate one thread opens and another waits on.
+// Why:      the first-song case waits for the held provider question and releases it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // // Built in: a Promise resolved elsewhere.
+// ```
+import java.util.concurrent.CountDownLatch
+// What:     `TimeUnit` gives the unit of a bounded wait.
+// Why:      the wait for the held question has a limit.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // // Built in: milliseconds.
+// ```
+import java.util.concurrent.TimeUnit
+// What:     `Robolectric` sets up Android providers on the JVM.
+// Why:      the stand-in provider is registered through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // // jsdom, for Android
+// ```
 import org.robolectric.Robolectric
+// What:     `RobolectricTestRunner` runs Android code on the computer.
+// Why:      named in `@RunWith`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // // vitest environment
+// ```
 import org.robolectric.RobolectricTestRunner
+// What:     `Shadows` reaches Robolectric's stand-ins.
+// Why:      the provider is made known to the package manager through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // vi.mocked(x)
+// ```
 import org.robolectric.Shadows
 
-private const val AUTHORITY: String = "test.virtual.documents"
+private const val AUTHORITY: String = "com.android.externalstorage.documents"
 private const val COUNT_AUTHORITY: String = "test.counting.documents"
 private const val QUESTION_LIMIT_MS: Long = 50L
 private val REFRESH_COUNTS: List<Int> = listOf(1, 100, 5_000)
@@ -46,6 +268,9 @@ internal class VirtualFolderCountingProvider : ContentProvider() {
     /** How long each answer takes; zero answers at once. */
     var answerDelayMs: Long = 0L
 
+    /** Whether the provider answers no cursor at all, as one that died or refused. */
+    var answerNull: Boolean = false
+
     override fun onCreate(): Boolean = true
 
     override fun query(
@@ -58,6 +283,9 @@ internal class VirtualFolderCountingProvider : ContentProvider() {
         queries += 1
         if (answerDelayMs > 0L) {
             Thread.sleep(answerDelayMs)
+        }
+        if (answerNull) {
+            return null
         }
         val columns: Array<String> = projection?.map { column -> column }?.toTypedArray()
             ?: arrayOf(OpenableColumns.DISPLAY_NAME)
@@ -300,6 +528,44 @@ class VirtualFolderTest {
     }
 
     @Test(timeout = 20_000L)
+    fun aProviderThatReturnsNoCursorAtAllDropsNothing() {
+        counting.present.add("null-answer")
+        counting.answerNull = true
+        val song = OutsideSong(
+            playAddress = Uri.parse("content://$COUNT_AUTHORITY/document/null-answer"),
+            name = "null-answer.flac",
+            trees = emptyList(),
+            documentId = null,
+        )
+        controller.visit = OutsideVisit(name = OPENED_SONGS_NAME, opened = listOf(song))
+        assertTrue(runBlocking { relistVisit(app, controller) {} })
+        assertEquals(listOf("$OPENED_SONGS_NAME/null-answer.flac"), shownPaths())
+    }
+
+    @Test(timeout = 20_000L)
+    fun theFirstSongPlaysWhileALaterSongsProviderQuestionIsHeld() {
+        provider.files["primary:Music/A/same.flac"] = "audio/flac"
+        provider.files["primary:Books/B/same.flac"] = "audio/flac"
+        grant("primary:Music")
+        grant("primary:Books")
+        SessionStore.saveAutoPlayOnSelect(app, true)
+        val arrived = CountDownLatch(1)
+        val released = CountDownLatch(1)
+        provider.heldId = "primary:Books/B"
+        provider.arrived = arrived
+        provider.released = released
+        val job = CoroutineScope(Dispatchers.Default).launch {
+            opening.open(listOf(document("primary:Music/A/same.flac"), document("primary:Books/B/same.flac")))
+        }
+        assertTrue("the later provider question is reached", arrived.await(5, TimeUnit.SECONDS))
+        assertTrue("the first song already plays", engine.loadedUri?.contains("Music") == true)
+        assertTrue(engine.playWhenReadyValue)
+        released.countDown()
+        runBlocking { job.join() }
+        assertTrue("the later folder name still arrives", controller.visit?.folderNames?.values?.contains("B") == true)
+    }
+
+    @Test(timeout = 20_000L)
     fun levelsAreKeyedByNameAndFoundUnderAnotherAddressAndTheChosenFolderIsUntouched() {
         provider.files["primary:Music/A/same.flac"] = "audio/flac"
         provider.files["primary:Books/B/same.flac"] = "audio/flac"
@@ -322,8 +588,14 @@ class VirtualFolderTest {
             "the given folder rule does not apply during a visit",
             MusicFolderMeasuring.folderOf(app, controller.uriAt(0)!!),
         )
-        assertTrue("a virtual folder's levels register privately", MusicFolderMeasuring.levelsGoToPrivateCacheOnly)
         assertFalse(MusicFolderPrivateViews.holdBack(app, controller.libraryTracks()))
+        /** A song of the person's own chosen folder that is not an opened song. */
+        val normal: String = "${tree("primary:Music")}/document/primary%3AMusic%2FA%2Fnormal.flac"
+        assertEquals(
+            "the person's own folder still answers for its own songs",
+            tree("primary:Music").toString(),
+            MusicFolderMeasuring.folderOf(app, normal),
+        )
         assertEquals(tree("primary:Music"), LibraryRoot.rememberedRoot(app))
     }
 }

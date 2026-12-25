@@ -3,10 +3,45 @@
 // and a writable tree matches only its own provider and tree id.
 package dev.monochromatic.musicplayer.core
 
+// What:     `assertEquals` fails when two values differ.
+// Why:      expected lines and trees are compared with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(a).toEqual(b);
+// ```
 import org.junit.Assert.assertEquals
+// What:     `assertFalse` fails when a value is true.
+// Why:      the menu without trash is checked not to offer it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(x).toBe(false);
+// ```
 import org.junit.Assert.assertFalse
+// What:     `assertNull` fails when a value is not null.
+// Why:      an unknown folder and a non-matching tree are checked with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(x).toBeNull();
+// ```
 import org.junit.Assert.assertNull
+// What:     `assertTrue` fails when a value is false.
+// Why:      what must hold is checked with it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // expect(x).toBe(true);
+// ```
 import org.junit.Assert.assertTrue
+// What:     `Test` marks a test.
+// Why:      the runner finds tests by it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // it("", () => {});
+// ```
 import org.junit.Test
 
 /** Cases of the virtual folder's pure rules. */
