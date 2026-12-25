@@ -2,14 +2,18 @@
  For each check that reads the root `BUILD` by its content, what its job runs, and a reader of what a change of the file
  reaches in it.
 
- The checks are the ones whose shared inputs held the root `BUILD`: the package tests, the Oxlint package check and the
- closure rule check. A check without a reader here keeps the file as a shared input that selects everything.
+ The checks are the ones whose shared inputs held the root `BUILD`: the package tests, the browser tests, the Oxlint
+ package check and the closure rule check. A check without a reader here keeps the file as a shared input that selects
+ everything.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
  @module
  */
 
+import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
+import { buildTargetNamesOf, } from './ci-push-checks-browser-tests-suite-needs.ts';
+import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import {
@@ -350,6 +354,20 @@ export function rootImpactReadersOf({
           return packageTestStartsOf({
             folder,
             testable,
+          },);
+        },
+      },),
+    ],
+    [
+      BROWSER_TESTS_CHECK_ID,
+      readerOf({
+        job: BROWSER_TESTS_CHECK_ID,
+        startsOf: function startsOfSuite(folder: string,): readonly string[] {
+          return addressesOf({
+            folder,
+            names: buildTargetNamesOf(
+              targetsIn(buildTextOf(folder,),),
+            ),
           },);
         },
       },),

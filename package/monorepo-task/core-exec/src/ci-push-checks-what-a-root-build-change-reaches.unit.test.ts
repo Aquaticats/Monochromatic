@@ -300,6 +300,18 @@ async function plannedRun({
       otherChecksTasks: [],
       exemptions: [],
     },),
+    browserSuites: testedPackagesOf({
+      buildFiles: new Map([
+        [
+          'package/a/core',
+          'adhoc_tool(\n    name="test.unit",\n)\n',
+        ],
+      ],),
+      tsconfigTexts: new Map(),
+      rootBuildText: '',
+      otherChecksTasks: [],
+      exemptions: [],
+    },),
     recordOf: function recordOf() {
       return {
         kind: 'found',
@@ -1070,6 +1082,7 @@ await describe({
           fn: async () => {
             for (const id of [
               'package-tests',
+              'browser-tests',
               'oxlint-packages',
               'closure-rust',
             ]) {
@@ -1142,6 +1155,34 @@ await describe({
           },
         },),
         it({
+          name: 'runs every browser suite when what starts them changes, and only a package\'s when its list does',
+          fn: async () => {
+            for (const name of [
+              'test.browser',
+              'prepare.pnpm',
+              'node',
+              'sandbox_root_inputs',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each target is its own case, and one at a time keeps a failure readable
+              expect((await realImpactOf({
+                check: 'browser-tests',
+                name,
+              },)).all,).toBe(true,);
+            }
+            expect(await realImpactOf({
+              check: 'browser-tests',
+              name: 'workspace_sources_package_or-throw_core',
+            },),).toStrictEqual({
+              ...NOTHING,
+              listed: ['package/or-throw/core',],
+            },);
+            expect(await realImpactOf({
+              check: 'browser-tests',
+              name: 'check.files',
+            },),).toStrictEqual(NOTHING,);
+          },
+        },),
+        it({
           name: 'checks no crate for the closure rule on a change of a target, because its job runs no Pants',
           fn: async () => {
             for (const name of [
@@ -1196,6 +1237,7 @@ await describe({
             expect([...inputs.rootImpactReaders
               .keys(),],).toStrictEqual([
                 'package-tests',
+                'browser-tests',
                 'oxlint-packages',
                 'closure-rust',
               ],);

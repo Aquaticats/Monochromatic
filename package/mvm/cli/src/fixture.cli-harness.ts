@@ -43,6 +43,10 @@ import {
   fixtureUnitProperties,
   listenForFixtureGuest,
 } from './fixture.session-listener.ts';
+import {
+  STAND_IN_PAUSE_PRELUDE,
+  standInPauseEnvironment,
+} from './fixture.stand-in-pause.ts';
 
 //region Paths
 
@@ -135,7 +139,7 @@ export async function writeExecutable({
   );
   await writeFile(
     path,
-    `#!${process.execPath}\n${body}\n`,
+    `#!${process.execPath}\n${STAND_IN_PAUSE_PRELUDE}\n${body}\n`,
   );
   await chmod(
     path,
@@ -590,6 +594,7 @@ export function checkedSandboxEnvironment({
       '.local',
       'state',
     ),
+    ...standInPauseEnvironment(),
     ...env,
   };
   /**

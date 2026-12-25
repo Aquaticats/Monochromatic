@@ -10,8 +10,14 @@ import {
   legNeedsOf,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
+import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 
 /**
  The mark of a need that names another crate whose locked dependencies a crate's tests read.
@@ -157,4 +163,49 @@ export function crateLegNeedsOf({
       ...testNeeds.aptPackages,
     ],),],
   };
+}
+
+/**
+ What one crate needs before its targets, when it is one of those that need more than every crate gets.
+
+ @param folder - the crate folder
+
+ @param prerequisites - what some crates need, by folder
+
+ @returns the crate's entry, or nothing
+
+ @example
+ ```ts
+ prerequisiteOf({ folder: 'package/ide/app', prerequisites: RUST_JOB_PREREQUISITES });
+ ```
+ */
+export function prerequisiteOf({
+  folder,
+  prerequisites,
+}: {
+  readonly folder: string;
+  readonly prerequisites: Readonly<Record<string, RustJobPrerequisite>>;
+},): Absence<RustJobPrerequisite> {
+  /**
+   The entry of this folder, when the data holds one.
+   */
+  const entry = prerequisites[folder];
+  return entry === undefined ? NOTHING_FOUND : present(entry,);
+}
+
+/**
+ The time limit a crate's prerequisite gives its tasks, as the request of a runner takes it.
+
+ @param prerequisite - the crate's prerequisite, when it has one
+
+ @returns the limit, or nothing for the usual limit of a task
+
+ @example
+ ```ts
+ limitOf(NOTHING_FOUND); // {}
+ ```
+ */
+export function limitOf(prerequisite: Absence<RustJobPrerequisite>,): { readonly limitMilliseconds?: number; } {
+  return prerequisite.present ? { limitMilliseconds: prerequisite.value
+    .limitMilliseconds, } : {};
 }

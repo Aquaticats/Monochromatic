@@ -73,6 +73,10 @@ and `icon_file` where a system wants a file.
   which says whether the person asked to pause or resume,
   or dismissed the indicator.
 
+A TypeScript program posts through [`package/desktop-notification/core`](../core/README.md),
+and a program in another language through the shared library [`package/desktop-notification/c-library`](../c-library/README.md).
+Both offer posting alone.
+
 Every failure is a `NotificationError`:
 `NoService`,
 `Refused`,
@@ -80,6 +84,65 @@ Every failure is a `NotificationError`:
 `NoAnswer`,
 `NotBuilt` or `Other`,
 with the system's words for the log where it has any.
+
+### Title and body
+
+Callers give plain text on every system,
+and encode nothing themselves.
+macOS takes it as it is,
+and Windows encodes it for the toast's XML.
+
+Linux sends the title as it is given,
+because the [notification specification](https://specifications.freedesktop.org/notification-spec/latest/markup.html)
+allows markup in the body only,
+and Plasma 6.8.4 shows the title as plain text
+(`applets/notifications/components/Summary.qml:24`).
+
+The body goes by what the server lists in answer to `GetCapabilities`:
+
+- With `body-markup`,
+  which Plasma lists,
+  `&`,
+  `<` and `>` are written as entities,
+  so the body shows as given.
+  Line breaks and quotes stay as they are.
+  The characters XML cannot hold
+  (control characters other than tab and the line breaks,
+  U+FFFE and U+FFFF) are left out.
+- Without it,
+  the body is sent as it is given,
+  because such a server would show the entities.
+  A server that refuses or does not answer the question counts as one without it,
+  and still gets the text.
+
+The server is asked once for each connection,
+the first time the answer changes what is sent:
+for a button,
+for a click,
+or for a body with one of those characters.
+A server that never answers holds that one notification up for the time of one bus step.
+
+A progress notification's text,
+and why a job failed where that is a notification of its own,
+are encoded the same way.
+
+Sent as given,
+Plasma 6.8.4 would drop what it takes for a tag (`cp <file> /tmp` shows as `cp /tmp`,
+and nothing after `Vec<` in `Vec<Vec<u8>> mismatch` is left),
+and would cut the body off at a control character
+(`libnotificationmanager/notification.cpp:62-159`,
+`applets/notifications/components/Body.qml:32`).
+Encoded or not,
+it shows a run of spaces as one and drops blank lines.
+This was seen by running that function on Qt 6.12.1 and reading the text back from a `QTextDocument`,
+not on a running desktop.
+
+Not encoded:
+the count and the error message of a Plasma job view,
+which are sent as given.
+Plasma 6.8.4 reads markup there too
+(`libnotificationmanager/jobsmodel.cpp:102`),
+so a `<` before a letter can lose words in a job's message.
 
 ### Channels and critical urgency
 
