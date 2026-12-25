@@ -112,6 +112,7 @@ async fn answer_calls(
             return;
         }
     }
+    tracing::debug!("the stand-in job server stopped reading its connection");
 }
 
 /// Answers one message,

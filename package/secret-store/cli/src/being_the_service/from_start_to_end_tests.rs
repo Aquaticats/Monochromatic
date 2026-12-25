@@ -13,7 +13,7 @@
 /// Opening a folder and its number in this process.
 /// Why:
 /// The path to a socket may not be long,
-and by that number it is short.
+/// and by that number it is short.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

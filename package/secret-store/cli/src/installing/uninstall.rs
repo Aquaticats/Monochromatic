@@ -129,8 +129,10 @@ pub fn uninstall() -> Result<i32, String> {
         remove_what_all_share()?;
     }
     say(&format!("secret is uninstalled for {}.", person.name));
-    say(&format!("Your secrets, the rules and the key are still in {}.",
-        folder_of(&person).display()));
+    say(&format!(
+        "Your secrets, the rules and the key are still in {}.",
+        folder_of(&person).display()
+    ));
     return Ok(0);
 }
 

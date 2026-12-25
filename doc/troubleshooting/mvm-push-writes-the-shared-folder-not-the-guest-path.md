@@ -108,10 +108,8 @@ A guest script that reads a pushed file waits for something pushed **after** it 
   until the stamp's text holds that digest,
 - the guest copies the archive and runs `sha256sum --check --strict` against the digest before it unpacks anything.
 
-`build_in_guest` in `package/git-policy/cli.e2e/src/check_guest_zfs_step_21_arm_steps.rs`
-does exactly this,
-and `STAMP_NAME` in `package/git-policy/cli.e2e/src/check_guest_zfs_step_21_constants.rs`
-holds the stamp's name.
+`build_in_guest` in `package/git-policy/cli.e2e/src/check_guest_zfs_step_21_arm_steps.rs` does exactly this,
+and `STAMP_NAME` in `package/git-policy/cli.e2e/src/check_guest_zfs_step_21_constants.rs` holds the stamp's name.
 A driver that pushes one file only has nothing to order it after,
 so its guest script must at least wait for the file's own digest to change,
 and a driver whose input never changes needs none of this.
