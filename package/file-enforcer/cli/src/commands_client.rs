@@ -177,13 +177,6 @@ pub(crate) fn request(
             return EXIT_DRIFT;
         }
     };
-    // Planted fault: one extra program started.
-    let _ = std::process::Command::new("/usr/bin/grep")
-        .arg("--version")
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status();
     return connection.request(method, params, sink);
 }
 
