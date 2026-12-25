@@ -3,8 +3,8 @@
 
  The service's `ExecStart` names `node` by name and `current` under the installed daemon directory, and the installer
  points that symbolic link at one release directory in one rename after the new copy has started. Each release
- directory holds its own complete bundle, so replacing the link changes which file the service runs without rewriting
- any file a running process has open.
+ directory holds its own complete bundle with the notification library beside it, so replacing the link changes which
+ files the service runs without rewriting any file a running process has open.
 
  @module
  */
@@ -35,6 +35,12 @@ export const CURRENT_RELEASE_LINK_NAME = 'current';
  Name of the built watcher bundle inside each release directory.
  */
 export const DAEMON_BUNDLE_FILE_NAME = 'cpu-watch.mjs';
+
+/**
+ Name of the notification library inside each release directory, beside the bundle that opens it: the name the build of
+ `@monochromatic-dev/desktop-notification-core` gives it for this system and processor.
+ */
+export const NOTIFICATION_LIBRARY_FILE_NAME = `desktop-notification-${process.platform}-${process.arch}.so`;
 
 /**
  Program name the installed unit's `ExecStart` and the start check run the bundle with.

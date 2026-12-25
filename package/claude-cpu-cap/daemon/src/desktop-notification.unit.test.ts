@@ -159,6 +159,7 @@ await describe({
          */
         const posted: PostNotificationOptions[] = [];
         await openNotificationLibrary({
+          l: recordingLogger(),
           libraryFile: '/releases/one/library.so',
           post: async function refuseAsTheLibraryDoes(options: PostNotificationOptions,): Promise<void> {
             posted.push(options,);
@@ -184,6 +185,7 @@ await describe({
          */
         const refusal = await refusalOf(async function open(): Promise<void> {
           await openNotificationLibrary({
+            l: recordingLogger(),
             libraryFile: '/releases/one/library.so',
             post: async function cannotOpen(): Promise<void> {
               throw new DesktopNotificationError({
@@ -204,6 +206,7 @@ await describe({
          */
         const refusal = await refusalOf(async function open(): Promise<void> {
           await openNotificationLibrary({
+            l: recordingLogger(),
             libraryFile: '/releases/one/library.so',
             post: async function accept(): Promise<void> {},
           },);
