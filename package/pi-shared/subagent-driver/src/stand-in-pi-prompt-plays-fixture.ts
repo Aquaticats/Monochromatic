@@ -42,6 +42,7 @@ import {
 } from './stand-in-pi-records-fixture.ts';
 import { scenarioPlays, } from './stand-in-pi-scenario-plays-fixture.ts';
 import { workPlays, } from './stand-in-pi-work-plays-fixture.ts';
+import { playLastStretchPrompt, } from './stand-in-pi-last-stretch-plays-fixture.ts';
 
 /**
  Status the crashing scenarios exit with.
@@ -184,6 +185,9 @@ const waitingPromptPlays: ReadonlyMap<string, (id: unknown,) => Promise<void>> =
  ```
  */
 export async function playPrompt(command: PiRecord,): Promise<void> {
+  if (await playLastStretchPrompt(command,)) {
+    return;
+  }
   /**
    The command's identifier, which most plays are played by.
    */

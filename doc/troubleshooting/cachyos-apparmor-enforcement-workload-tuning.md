@@ -7434,3 +7434,39 @@ owner @{HOME}/temp/agent/** rwkl,
   put back `/etc/apparmor.d/local/ssh.before-the-amazon-key-2026-12-25`
   and `/etc/apparmor.d/local/ssh-keygen.before-the-amazon-key-2026-12-25`,
   and reload both profiles.
+
+## `ssh-keygen` and `ssh` may use `mvm`'s Hetzner key, loaded 2026-12-25T06:34:59-05:00
+
+The first real `mvm --backend hetzner run` on this computer ended with
+"Saving key failed:
+Permission denied" for `~/.local/share/mvm/hetzner/id_ed25519`,
+before any server was rented.
+`/var/log/audit/audit.log` held the record
+(`profile="ssh-keygen"`,
+`operation="mknod"`,
+`requested_mask="c"`).
+The twentieth batch had left this folder out,
+because no run had met the denial.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 these lines were appended and both profiles reloaded;
+the next run made its key,
+reached the server and removed it:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.local/share/mvm/hetzner/ rw,
+owner @{HOME}/.local/share/mvm/hetzner/* rw,
+
+# /etc/apparmor.d/local/ssh
+owner @{HOME}/.local/share/mvm/hetzner/{,*} r,
+```
+
+- **What it opens:**
+  `ssh-keygen` may write and `ssh` may read the account's own files in that one folder.
+  `ssh` needs no write there,
+  because the backend keeps no host keys (`UserKnownHostsFile=/dev/null`).
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-the-hetzner-key-2026-12-25`
+  and `/etc/apparmor.d/local/ssh-keygen.before-the-hetzner-key-2026-12-25`,
+  and reload both profiles.

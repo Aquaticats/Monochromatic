@@ -494,9 +494,9 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   ...DRIFT_CHECKS,
   {
     // Every package is judged, so a change anywhere under `package/` starts it: a new package is what it exists for.
-    // It reads the root `BUILD` and the list of excused packages too, which are shared inputs.
+    // It reads the root `BUILD`, the workflows and the list of excused packages too, which are shared inputs.
     id: 'package-test-kinds',
-    title: 'check that every package has the tests its kind needs',
+    title: 'check that every package has the tests its kind needs, every test task is run or listed, and Pants reads every BUILD file',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',

@@ -5,6 +5,7 @@
  */
 
 import {
+  isProviderName,
   NO_PROVIDER_RECORD,
   type ProviderRecord,
 } from '../provider-records.ts';
@@ -63,9 +64,15 @@ export async function removeRecordsWithoutAMachine({
           return vm.name === record.name;
         },);
     },);
+    /**
+     Provider the record names, when the chain reaches it.
+     */
+    const recordProvider = record.provider;
+    if (!isProviderName(recordProvider,))
+      return;
     if (listed || mayStandUnread({
       listings,
-      provider: record.provider,
+      provider: recordProvider,
       ...(record.zone === undefined ? {} : { place: record.zone, }),
     },))
       return;
