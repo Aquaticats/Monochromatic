@@ -1775,6 +1775,98 @@ impl Fixture {
         return command;
     }
 
+    /// What:
+    ///  Make the commit service's one try for each unfinished add of the repository,
+    ///  in this process,
+    ///  while the built root handler serves what the try asks for.
+    /// Why:
+    ///  A command in another worktree makes no try,
+    ///  and these fixtures start no service.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function settleAsTheServiceDoes(): string[];
+    /// ```
+    fn settle_as_the_service_does(&self) -> Vec<String> {
+        // What: `Arc<AtomicBool>` is a flag two threads share; the handler thread runs until it is set.
+        // Why:  The try waits for the handler's answers, so the handler is served beside it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stop = { value: false }; const handler = startWorker(() => { while (!stop.value) serve(); });
+        // ```
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop_thread = std::sync::Arc::clone(&stop);
+        let serving: Fixture = <Fixture as std::clone::Clone>::clone(self);
+        let handler = std::thread::spawn(move || {
+            while !stop_thread.load(std::sync::atomic::Ordering::SeqCst) {
+                serving.run_the_real_handler();
+                std::thread::sleep(POLL);
+            }
+        });
+        let lines: Vec<String> =
+            git_policy_cli::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for(
+                self.common().as_path(),
+                Path::new("/usr/bin/git"),
+            );
+        stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        handler.join().expect("the handler serving thread joins");
+        println!("unfinished add settle: {lines:?}");
+        return lines;
+    }
+
+    /// The service's try,
+    /// then the next command in the main checkout,
+    /// which says what the try came to.
+    fn run_the_next_command(&self) -> Output {
+        let _lines: Vec<String> = self.settle_as_the_service_does();
+        return self.run_wrapper_at_with_handler(self.root.as_path(), &["status", "--porcelain"]);
+    }
+
+    /// One command of the main checkout that can reach a commit service of its own,
+    /// which tries to settle and holds at `step` until `release` stands.
+    fn a_command_that_wakes_the_service(
+        &self,
+        step: &str,
+        release: &Path,
+    ) -> Output {
+        let mut command: Command =
+            self.wrapper_command_at(self.root.as_path(), &["status", "--porcelain"]);
+        command
+            .env(
+                "CLI_GIT_TEST_ONLY_SESSION_RUNTIME_DIRECTORY",
+                self.runtime_folder(),
+            )
+            .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", step)
+            .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release);
+        let child: Child = spawn_owned(&mut command).expect("the command starts");
+        self.serve_the_real_handler_until_end(&child);
+        return output_of_the_started_child(child);
+    }
+
+    /// Serve the built root handler until `met` answers true.
+    fn serve_the_real_handler_until(
+        &self,
+        what: &str,
+        met: &dyn Fn() -> bool,
+    ) {
+        let started: Instant = Instant::now();
+        while !met() {
+            assert!(started.elapsed() < WAIT, "{what} did not happen");
+            self.run_the_real_handler();
+            std::thread::sleep(POLL);
+        }
+    }
+
+    /// What the record of the service's try says about one slot's add.
+    fn the_try_of(
+        &self,
+        name: &str,
+    ) -> String {
+        return std::fs::read_to_string(self.home().join(format!("{name}.attempt")))
+            .unwrap_or_default();
+    }
+
     /// Run one wrapper command in a chosen directory without serving the handler.
     fn run_wrapper_at_without_handler(
         &self,
@@ -1901,8 +1993,7 @@ fn the_next_command_settles_an_add_ended_at(
     }
     // The recovery mounts a clone that was never mounted before it judges it (issue 7138), so it needs the root handler at
     // every step, also after an add whose own mount request nobody answered.
-    let next: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command();
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(
         next.status.success(),
@@ -2541,8 +2632,7 @@ fn a_changed_clone_identity_survives_a_recovery() {
         std::fs::Permissions::from_mode(0o600),
     )
     .expect("the binding mode");
-    let refused: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let refused: Output = fixture.run_the_next_command();
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert!(
         refused.status.success(),
@@ -2605,8 +2695,7 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     let slot: PathBuf = fixture.slot(name);
     let note: PathBuf = slot.join("person-note.txt");
     std::fs::write(note.as_path(), b"kept\n").expect("the person's file");
-    let refused: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let refused: Output = fixture.run_the_next_command();
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert!(
         refused.status.success(),
@@ -2625,8 +2714,7 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     assert!(fixture.common().join("worktrees").join(name).exists());
     assert!(fixture.mounted_at(slot.as_path()));
     std::fs::remove_file(note.as_path()).expect("the person removes the file");
-    let next: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command();
     let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(
         next.status.success(),
@@ -2708,7 +2796,7 @@ fn a_draft_between_fill_steps(
             );
         }
     }
-    let refused = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
+    let refused = fixture.run_the_next_command();
     let said = String::from_utf8_lossy(&refused.stderr);
     assert!(
         refused.status.success(),
@@ -2724,7 +2812,7 @@ fn a_draft_between_fill_steps(
     assert!(fixture.mounted_at(&slot));
     assert_eq!(std::fs::read(&draft).expect("the draft is kept"), contents);
     std::fs::remove_file(&draft).expect("the owner took the draft away");
-    let next = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
+    let next = fixture.run_the_next_command();
     let after = String::from_utf8_lossy(&next.stderr);
     assert!(next.status.success(), "{after}");
     assert!(
@@ -2778,8 +2866,7 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
         "the overwrite has the same length as the fill's file"
     );
     std::fs::write(tracked.as_path(), replacement.as_slice()).expect("the same-sized overwrite");
-    let refused: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let refused: Output = fixture.run_the_next_command();
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert!(
         refused.status.success(),
@@ -2803,8 +2890,7 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     assert!(fixture.mounted_at(slot.as_path()));
     std::fs::write(tracked.as_path(), original.as_slice())
         .expect("the person writes the old bytes back");
-    let still_refused: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let still_refused: Output = fixture.run_the_next_command();
     let still_said: String = String::from_utf8_lossy(still_refused.stderr.as_slice()).into_owned();
     assert!(
         still_refused.status.success(),
@@ -4768,8 +4854,7 @@ fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
                     String::from_utf8_lossy(unmounted.stderr.as_slice())
                 );
             }
-            let next: Output = fixture
-                .run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+            let next: Output = fixture.run_the_next_command();
             let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
             assert!(
                 next.status.success(),
@@ -5100,8 +5185,7 @@ fn log_draft_power_after(fixture: &Fixture) {
         !fixture.mounted_at(slot.as_path()),
         "the reboot left the clone unmounted"
     );
-    let next: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command();
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(
         next.status.success(),
@@ -5330,6 +5414,11 @@ mod grants;
 /// and of the writes that keep one.
 #[path = "binary_zfs_add_untouched_clone_guest_tests.rs"]
 mod untouched_clone;
+
+/// An add cut off after its clean step that settles by itself,
+/// and a typed removal that wins over a held try.
+#[path = "binary_zfs_add_unfinished_guest_tests.rs"]
+mod unfinished_add;
 
 /// A service that died while it proved a gone clone at its private slot.
 #[path = "binary_zfs_add_settle_death_guest_tests.rs"]
@@ -5943,8 +6032,7 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
         );
         fixture.select_recovery_program();
         let slot: PathBuf = fixture.slot(name.as_str());
-        let next: Output =
-            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        let next: Output = fixture.run_the_next_command();
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(
             next.status.success(),
@@ -6008,8 +6096,7 @@ fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
         fixture.select_recovery_program();
         let slot: PathBuf = fixture.slot(name.as_str());
         let (draft_path, draft_bytes) = write_the_draft(slot.as_path(), kind);
-        let next: Output =
-            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        let next: Output = fixture.run_the_next_command();
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(
             next.status.success(),
@@ -6105,8 +6192,7 @@ fn a_draft_in_an_unmounted_clone_survives_the_next_command() {
             !fixture.mounted_at(slot.as_path()),
             "the clone is unmounted before the next command"
         );
-        let next: Output =
-            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        let next: Output = fixture.run_the_next_command();
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(next.status.success(), "the next command succeeds: {said}");
         if with_draft {
@@ -6162,8 +6248,7 @@ fn two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record() {
             String::from_utf8_lossy(killed.stderr.as_slice())
         );
         fixture.select_recovery_program();
-        let next: Output =
-            fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        let next: Output = fixture.run_the_next_command();
         let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
         assert!(
             next.status.success()
@@ -6205,8 +6290,7 @@ fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
     let draft: PathBuf = slot.join("draft.txt");
     let draft_bytes: &[u8] = b"a draft that keeps the tree\n";
     std::fs::write(draft.as_path(), draft_bytes).expect("the draft is written");
-    let first: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let first: Output = fixture.run_the_next_command();
     let first_said: String = String::from_utf8_lossy(first.stderr.as_slice()).into_owned();
     assert!(
         first.status.success()
@@ -6222,8 +6306,7 @@ fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
     let temp_slot: String = format!("cli-git-recovery-{hex}");
     let blocking_clone: String = format!("{}/{temp_slot}", fixture.container());
     fixture.zfs_ok(&["create", blocking_clone.as_str()]);
-    let second: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let second: Output = fixture.run_the_next_command();
     let second_said: String = String::from_utf8_lossy(second.stderr.as_slice()).into_owned();
     assert!(
         second.status.success()
@@ -6279,22 +6362,27 @@ fn a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tr
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    let mut recovery: Command =
-        fixture.wrapper_command_at(fixture.root.as_path(), &["status", "--porcelain"]);
-    recovery
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "recovery-comparison")
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
-    let recovery_child: Child = spawn_owned(&mut recovery).expect("the recovery starts");
-    let _held: String =
-        fixture.serve_the_real_handler_until_the_next_hold(&recovery_child, release.as_path(), "");
+    let asked: Output =
+        fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
+    assert!(
+        asked.status.success(),
+        "the command succeeds: {}",
+        String::from_utf8_lossy(asked.stderr.as_slice())
+    );
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
     let saved: PathBuf = slot.join("saved-after-comparison.txt");
     let saved_bytes: &[u8] = b"saved after the comparison began\n";
     std::fs::write(saved.as_path(), saved_bytes).expect("the person saves the file");
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the recovery");
-    fixture.serve_the_real_handler_until_end(&recovery_child);
-    let output: Output = output_of_the_started_child(recovery_child);
+    fixture.serve_the_real_handler_until("the end of the try", &|| {
+        return fixture.the_try_of(name).contains("state=stays");
+    });
+    let output: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(output.status.success(), "the recovery succeeds: {said}");
+    assert!(output.status.success(), "the next command succeeds: {said}");
     assert!(
         said.contains("cannot prove that the worktree"),
         "the late save keeps the tree: {said}"
