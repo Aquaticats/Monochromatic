@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.AnalysisControl
 import dev.monochromatic.musicplayer.AnalysisNotificationPermission
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.MusicPlayerApplication
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -177,7 +178,9 @@ class NotificationQuestionAskerTest {
         assertFalse(NotificationQuestion.waiting)
     }
 
+    /** Under the app's own application class, which is what writes down that a measuring began. */
     @Test
+    @Config(application = MusicPlayerApplication::class)
     fun aMeasuringNoWindowSawIsFollowedByTheQuestionWhenAWindowOpens() {
         val window = created()
         measure()
