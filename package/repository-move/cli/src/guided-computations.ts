@@ -116,6 +116,9 @@ export function footprintOf(text: string,): number {
 
  @param config - the configuration
  
+ @param freeBytesOf - reads the free bytes of the filesystem holding a path; a test states them here instead of
+ taking those of the computer it runs on
+ 
  @returns the lines to show, ending in `pre-flight passed`
  
  @throws Error with the REFUSED line when a rule fails
@@ -124,10 +127,18 @@ export function footprintOf(text: string,): number {
  ```ts
  import { preflight, } from '\@monochromatic-dev/repository-move-cli';
  
- const result = await preflight(config,);
+ const result = await preflight({ config, },);
  ```
  */
-export async function preflight(config: GuidedConfig,): Promise<string> {
+export async function preflight(
+  {
+    config,
+    freeBytesOf = freeBytes,
+  }: {
+    readonly config: GuidedConfig;
+    readonly freeBytesOf?: (path: string,) => Promise<number>;
+  },
+): Promise<string> {
   /**
    The footprint of the nested checkout in bytes.
    */
@@ -169,11 +180,11 @@ export async function preflight(config: GuidedConfig,): Promise<string> {
   /**
    Free bytes on the 860.
    */
-  const driveFree = await freeBytes(config.drive,);
+  const driveFree = await freeBytesOf(config.drive,);
   /**
    Free bytes on the NVMe.
    */
-  const nvmeFree = await freeBytes(config.homeDir,);
+  const nvmeFree = await freeBytesOf(config.homeDir,);
   /**
    The lines of text this step works on.
    */
