@@ -11260,8 +11260,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   which writes a lockfile before it checks again.
   It exits nonzero when any locked check failed.
 - `native.ts-checks` runs this package's checks:
-  `test.unit` (the Rust tests of `cli.container-tests`,
-  `cli.e2e` and `cli.mutation`) and its type check `lint.types`,
+  the format check `format.rust.check`,
+  the `test` task of `cli.container-tests`,
+  of `cli.e2e` and of `cli.mutation`,
+  and the type check `lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -11448,8 +11450,8 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   or `GIT_POLICY_GATE_WORKTREE`) at the commit `main` points at now,
   then starts a gate there labelled `<worktree name minus gate->-on-<sha>`,
   so the log names the commit it tested,
-  and starts the package's two checks on that same worktree,
-  `test.unit` and `lint.types`,
+  and starts the package's checks on that same worktree,
+  the ones `native.ts-checks` runs,
   which is the owner's answer of 2026-11-30
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Where the wrapper package's TypeScript checks start").
@@ -11458,7 +11460,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   capped at 200 per cent CPU,
   1G of memory,
   256 tasks and disk weight 1,
-  and each of the three runs in a capped scope of its own inside it,
+  and each check runs in a capped scope of its own,
   so the checks take about a minute beside a gate that takes the better part of an hour.
   What the gate itself runs is unchanged.
   The checks' log is `<gate unit>-ts-checks.log` beside the gate's,
@@ -12086,14 +12088,24 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   A check that passed prints its status alone;
   a check that failed prints its status and then the lines that name the failure and the tail of its output,
   which is what a person reads.
-  The tasks are this package's two checks when the command line names none:
-  `test.unit` (the Rust tests of `cli.container-tests`,
-  `cli.e2e` and `cli.mutation`) and `lint.types`,
-  which are the two a batch gate's launcher starts beside the gate.
+  The tasks are this package's checks when the command line names none:
+  `format.rust.check`,
+  the `test` task of `cli.container-tests`,
+  of `cli.e2e` and of `cli.mutation`,
+  and `lint.types`,
+  which are the ones a batch gate's launcher starts beside the gate.
+  Each is a Pants command of its own,
+  because one command over several targets cancels the others as soon as one fails:
+  `test.unit` is such a command over every one of these but `lint.types`,
+  so the gate does not start it.
+  A rented gate also prints a `check test.unit:` line,
+  which carries the first status among those checks that is not zero.
+  A sidecar's `test` task that exits zero and prints no nextest summary does not count as passed
+  where `native.ts-checks` reads its output.
   Every positional argument is a task to run instead,
   so the same run serves any package a change touched.
   `--results-directory <path>` makes the run leave its answer where a workstation gate's verdict reads it:
-  a rented gate reads the same two answers out of the marks the checks write into their own log,
+  a rented gate reads the same answers out of the marks the checks write into their own log,
   because a rented machine has no user manager for these scopes,
   which `checks_answer_lines_of` in `package/git-policy/cli.container-tests/src/remote_verdict_verdict.rs` reads,
   and what it makes of them is in `doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`:
