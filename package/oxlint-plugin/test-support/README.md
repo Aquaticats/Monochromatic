@@ -35,6 +35,20 @@ It is private because the helpers support this monorepo's tests rather than a pu
   exported so its tests can hand it the failure values a real process never rejects with.
 - `OxlintProcessOutput`:
   what `outputFromSpawnError` returns.
+- `captureLintSource`:
+  parses one source through Oxlint's parser and copies the AST,
+  tokens,
+  comments,
+  locations,
+  and scopes into plain data before Oxlint resets them.
+- `runPluginRule` and `runPluginRules`:
+  run one rule or every rule of a shipped plugin over a captured source,
+  reproducing `createOnce`/`create` dispatch,
+  `before`/`after` hooks,
+  enter/exit visitors,
+  and report counting without invoking fixes.
+- `CapturedLintSource` and `RuleOptionsByRule`:
+  the captured-source and per-rule option shapes those helpers accept.
 
 ## `runOxlintFixture`
 
@@ -139,6 +153,24 @@ When oxlint does not finish within `timeoutMs`,
 the run kills its process and throws an `Error` naming the target,
 the config and the limit,
 with the cancellation failure as `cause`.
+
+## Timing a rule over captured source
+
+Growth tests need the rule's own work separated from parsing and from host
+buffer resets.
+`captureLintSource` runs a capture visitor inside one
+`RuleTester` parse,
+materializes every host value a rule reads,
+and returns a
+source object reusable across timed rounds.
+`runPluginRules` then walks the
+captured tree with the plugin artifact's visitors and reports.
+
+```ts
+// timing.unit.test.ts
+const source = captureLintSource({ sourceText, filename, });
+const reports = runPluginRules({ source, plugin, optionsByRule: { 'rule-name': ['always'], }, });
+```
 
 ## Probe plugins
 

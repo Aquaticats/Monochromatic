@@ -19,7 +19,8 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@monochromatic-dev/oxlint-plugin-test-support": "workspace:*",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*"
   },
   "type": "module",
   "files": [

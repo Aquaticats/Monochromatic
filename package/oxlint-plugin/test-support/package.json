@@ -13,7 +13,9 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "@oxlint/plugins": "catalog:",
+    "oxlint": "catalog:"
   },
   "files": [
     "dist/final",

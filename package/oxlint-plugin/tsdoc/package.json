@@ -19,7 +19,8 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "type-fest": "catalog:"
+    "type-fest": "catalog:",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*"
   },
   "type": "module",
   "files": [

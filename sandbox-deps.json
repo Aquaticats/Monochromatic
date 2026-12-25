@@ -4561,6 +4561,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@oxlint/plugins": {
         "kind": "store",
         "version": "1.99.0"
@@ -4703,6 +4707,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@oxlint/plugins": {
         "kind": "store",
         "version": "1.99.0"
@@ -4741,6 +4749,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@monochromatic-dev/type-guard-core": {
         "kind": "workspace",
         "path": "package/type-guard/core"
@@ -4771,6 +4783,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@oxlint/plugins": {
+        "kind": "store",
+        "version": "1.99.0"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -4778,6 +4794,10 @@
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
+      },
+      "oxlint": {
+        "kind": "store",
+        "version": "1.99.0"
       },
       "string-dedent": {
         "kind": "store",
@@ -4808,6 +4828,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@oxlint/plugins": {
         "kind": "store",
