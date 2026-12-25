@@ -32,6 +32,10 @@ use truepeak_core::{
     KeystoreNoticeDecider,
     KeystoreNoticeEvent,
 };
+use ringbuf::traits::{
+    Consumer,
+    Split,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -1104,4 +1108,81 @@ fn a_saved_track_whose_name_opens_late_is_listed_when_the_drive_was_silent_about
         let expected = if silent { vec![listed, saved] } else { vec![listed] };
         assert_eq!(controller.queue.tracks(), expected.as_slice(), "silent: {silent}");
     }
+}
+
+/// A session file that still holds the removed volume field is read as if the field were not there:
+/// the music is not quieter,
+/// and the next save no longer holds the field.
+#[test]
+fn an_old_volume_field_is_ignored_by_playback_and_dropped_by_the_next_save() {
+    crate::session::disposable_session_path();
+    let root = test_root("old-volume");
+    let track = put_track(&root, "track.flac");
+    let cache_path = test_root("old-volume-cache");
+    let cache = CacheHandle::open_at(cache_path.clone());
+    let track_gain: f32 = 0.5;
+    cache.seed_gain_for_test(&track, track_gain);
+    let stored = crate::session::Session {
+        source_root: Some(root.clone()),
+        selected: Some(track.clone()),
+        position_secs: 0.0,
+        playback_mode: PlaybackMode::InOrder,
+        ..crate::session::Session::default()
+    };
+    let mut value = serde_json::to_value(&stored).expect("the test session serializes");
+    value
+        .as_object_mut()
+        .expect("the session is an object")
+        .insert(
+            "volume".to_string(),
+            serde_json::Number::from_f64(0.3).expect("0.3 is finite").into(),
+        );
+    std::fs::write(
+        crate::session::disposable_session_path(),
+        serde_json::to_vec(&value).expect("the test session writes as JSON"),
+    )
+    .expect("the old session file is written");
+    let loaded = crate::session::Session::load();
+    let (mut controller, _log) = recording_controller(cache);
+    controller.handle_command(Command::Restore {
+        root: loaded.source_root.clone().expect("the file names a folder"),
+        selected: loaded.selected.clone(),
+        position: loaded.position_secs,
+        volume: loaded.volume,
+        playback_mode: loaded.playback_mode,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.current_path(), Some(&track), "the saved track was restored");
+    controller.set_playing(true);
+    let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(1 << 20).split();
+    controller.producer = Some(producer);
+    assert!(controller.pump_audio(), "the restored track gave samples");
+    let mut played: Vec<f32> = Vec::new();
+    while let Some(sample) = consumer.try_pop() {
+        played.push(sample);
+    }
+    let mut source = crate::decode::open(&track).expect("the fixture opens");
+    let reference = source.next_chunk().expect("the fixture decodes");
+    assert!(!played.is_empty(), "the pump buffered samples");
+    for (index, sample) in played.iter().enumerate() {
+        let expected = crate::playback::process_sample(reference[index], track_gain);
+        assert!(
+            (sample - expected).abs() < 1e-5,
+            "sample {index} was {sample}, expected {expected} at the track gain"
+        );
+    }
+    controller.save_session();
+    let text = std::fs::read_to_string(crate::session::disposable_session_path())
+        .expect("the saved session is readable");
+    let written: serde_json::Value = serde_json::from_str(&text).expect("the saved session is JSON");
+    assert!(
+        !written
+            .as_object()
+            .expect("the saved session is an object")
+            .contains_key("volume"),
+        "the next save drops the old field: {text}"
+    );
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
 }
