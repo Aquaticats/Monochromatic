@@ -179,6 +179,34 @@ impl Scan {
     }
 }
 
+/// Temporary probe:
+/// join a thread that has already exited.
+#[test]
+fn probe_join_exited_thread() {
+    trace("probe:start");
+    let handle = std::thread::spawn(|| {
+        trace("probe:thread");
+    });
+    std::thread::sleep(Duration::from_millis(300));
+    trace("probe:after-sleep-before-join");
+    let _ = handle.join();
+    trace("probe:after-join");
+}
+
+/// Temporary probe:
+/// join a thread that is still running.
+#[test]
+fn probe_join_running_thread() {
+    trace("probe2:start");
+    let handle = std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(300));
+        trace("probe2:thread");
+    });
+    trace("probe2:before-join");
+    let _ = handle.join();
+    trace("probe2:after-join");
+}
+
 /// What:
 /// `library` builds `batches` batches of `per_batch` tracks named `Artist/Trk NNNN.flac`,
 /// with a track named plainly `Trk` placed in batch index `best_in`.
