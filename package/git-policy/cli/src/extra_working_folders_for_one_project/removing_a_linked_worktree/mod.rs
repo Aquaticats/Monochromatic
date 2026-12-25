@@ -24,9 +24,6 @@
 //!   whether another worktree this repository registers stands inside the one a removal names,
 //!   the reading that finds those registrations,
 //!   and the two sentences a person reads when one does.
-//! - `worktree_removal_an_untold_registration_a_pointer_below_names.rs`:
-//!   the same question for a worktree whose registration names no folder,
-//!   asked of the `.git` files below the one that is to go.
 //! - `worktree_removal_around_begun.rs`:
 //!   the record a removal writes before its pass empties a worktree around a volume,
 //!   so a command killed in that pass leaves a state the same command finishes.
@@ -186,10 +183,6 @@
 //!   queueing a look only when main moved or the blocker changed or went.
 //! - `worktree_removal_leftover_folder.rs`:
 //!   the service's removal of a leftover folder when the comparison finds no reason to keep it.
-//! - `worktree_removal_git_work_it_would_destroy.rs`:
-//!   the one question a removal asks about the Git work its destroy would destroy,
-//!   in the words a person reads,
-//!   asked by every route at the moment it decides.
 //! - `worktree_removal_holds_the_worktree.rs`:
 //!   the directories one removal holds open,
 //!   the last look at them before the destroy,
@@ -203,9 +196,6 @@
 //! - `worktree_removal_the_second_a_clones_origin_snapshot_was_taken.rs`:
 //!   the second the add of a ZFS clone took its snapshot,
 //!   which dates the ignored files of the clone.
-//! - `worktree_removal_second_look.rs`:
-//!   the proof that a removal may go,
-//!   made again immediately before the destruction.
 //! - `worktree_removal_takes_its_pending_deletions.rs`:
 //!   the subvolumes this program left inside a worktree for its commit service to delete,
 //!   moved out of that tree before its removal hands anything to the kernel or to Git.
@@ -264,6 +254,16 @@
 //! - `worktree_removal_goes_around_a_foreign_volume.rs`:
 //!   the removal that goes around a subvolume or a mount point it did not make,
 //!   and the words it says about what it left.
+//! - `worktree_removal_an_untold_registration_a_pointer_below_names.rs`:
+//!   the same question for a worktree whose registration names no folder,
+//!   asked of the `.git` files below the one that is to go.
+//! - `worktree_removal_git_work_it_would_destroy.rs`:
+//!   the one question a removal asks about the Git work its destroy would destroy,
+//!   in the words a person reads,
+//!   asked by every route at the moment it decides.
+//! - `worktree_removal_second_look.rs`:
+//!   the proof that a removal may go,
+//!   made again immediately before the destruction.
 //! - `worktree_removal_leavings_a_command_queues_again.rs`:
 //!   the look every command makes at those records:
 //!   the delete of a leaving no queue record owes is queued again,

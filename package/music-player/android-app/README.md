@@ -43,6 +43,35 @@ then places both shared libraries under `app/src/main/jniLibs` for Gradle packag
 [`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module and its debug and
 release variants.
 
+## Songs opened from another app
+
+A file manager or another app can hand one song or several to the player
+([D171](../design/decisions.md),
+[the plan](../design/plan-songs-opened-from-a-file-manager.md)):
+`ACTION_VIEW`,
+`ACTION_SEND` and `ACTION_SEND_MULTIPLE` with `content:` addresses of audio.
+`MainActivity` is `singleTask`,
+so a running player takes them.
+
+- The first song is selected at once,
+  and "Auto-play on select" decides whether it plays.
+  The song that is current already goes on.
+- Songs that lie in one folder the player was given open the deepest folder below that grant
+  which holds them all.
+- Songs of two given folders,
+  or of none,
+  are listed alone under "Opened songs".
+  Songs listed alone have no trash.
+- It is a visit:
+  the chosen folder,
+  the track and the position saved in it stay as they were,
+  and the next ordinary start shows them.
+  Only the volume and the playback mode are stored meanwhile.
+- A `file:` address,
+  an address of the app's own providers and anything that is not audio are left out.
+  When nothing is left,
+  nothing changes and nothing is told.
+
 ## Shared Search and folder order
 
 `SearchService.kt` sends display paths to [the shared index](../search-core/README.md)
@@ -2424,6 +2453,7 @@ which made timings measure the collector.
 
 ## Test documents provider
 
+[`tools/invented-library-provider`](tools/invented-library-provider/README.md) serves up to millions of invented songs.
 [`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
 with roots that refuse creation,
 take files and later refuse,

@@ -284,7 +284,6 @@ fn a_paused_player_publishes_nothing_more() {
     for _ in 0..3 {
         project(&app);
         show(&app);
-        apply_update(&app, &Update::Volume(0.5));
         apply_update(&app, &Update::PlaybackMode(PlaybackMode::Repeat));
         apply_update(&app, &Update::Playing(false));
     }

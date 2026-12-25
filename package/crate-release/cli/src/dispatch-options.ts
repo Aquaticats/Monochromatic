@@ -16,8 +16,10 @@ import {
 } from './option-parsing.ts';
 import type { ProgramCall } from './run-program.ts';
 import {
+  parseBranchName,
   parseCrateName,
   parseRepository,
+  parseSha,
 } from './validate.ts';
 import { assertReleaseVersion } from './version.ts';
 
@@ -46,9 +48,21 @@ export type DispatchOptions = {
    */
   readonly note: string;
   /**
-   True to run everything except the push of the bump and the start of the publish.
+   True for a rehearsal, which publishes nothing and changes no default branch.
    */
   readonly dryRun: boolean;
+  /**
+   Commit to release, as named; absent to release the head of origin's default branch at the dispatch.
+   */
+  readonly commit?: string;
+  /**
+   Branch whose release workflow a dry run is started on; absent for origin's default branch.
+   */
+  readonly ref?: string;
+  /**
+   Whether a release of the crate makes a GitHub release, whose tag says a version is out.
+   */
+  readonly hasGithubRelease: boolean;
   /**
    `owner/name` passed to `gh`; absent to let `gh` read the repository from the working directory.
    */
@@ -68,6 +82,8 @@ const dispatchOptionDefinitions = {
   'crate': { type: 'string' },
   'repo': { type: 'string' },
   'dry-run': { type: 'boolean' },
+  'commit': { type: 'string' },
+  'ref': { type: 'string' },
 } as const;
 
 /**
@@ -126,7 +142,7 @@ function gateCall({
 
  @example
  ```ts
- parseDispatchArguments({ argv: ['--crate', 'c', '0.1.0', '0.1.1', 'n'], root: '/r', registry });
+ parseDispatchArguments({ argv: ['--crate', 'c', '--commit', 'abc1234', '0.1.0', '0.1.1', 'n'], root: '/r', registry });
  ```
  */
 export function parseDispatchArguments({
@@ -204,16 +220,51 @@ export function parseDispatchArguments({
     raw,
     root
   }));
+  /**
+   Whether the dispatch is a rehearsal.
+   */
+  const dryRun = switchGiven({
+    raw,
+    name: 'dry-run'
+  });
+  /**
+   The commit named, when one was.
+   */
+  const commit = optionValue({
+    raw,
+    name: 'commit'
+  });
+  /**
+   The branch to dispatch on, when one was named.
+   */
+  const ref = optionValue({
+    raw,
+    name: 'ref'
+  });
+  if (ref.found && (!dryRun))
+    throw new CrateReleaseError('--ref starts the release workflow of another branch, which only a --dry-run may do: a release is dispatched on the default branch.');
   return {
     root: rootPath,
     crate,
     from,
     to,
     note,
-    dryRun: switchGiven({
-      raw,
-      name: 'dry-run'
-    }),
+    dryRun,
+    hasGithubRelease: entry.publishSettings
+      .githubRelease
+      !== undefined,
+    ...(commit.found ? {
+      commit: parseSha({
+        option: '--commit',
+        value: commit.value
+      })
+    } : {}),
+    ...(ref.found ? {
+      ref: parseBranchName({
+        option: '--ref',
+        value: ref.value
+      })
+    } : {}),
     ...(repo.found ? {
       repo: parseRepository({
         option: '--repo',
