@@ -407,7 +407,7 @@ pub enum Command {
         /// ```
         root: PathBuf,
         /// What:
-        ///      `selected: Option<PathBuf>` the saved Selected Track's path,
+        ///      `selected: Option<PathBuf>` an optional track path to restore,
         ///  or `None`.
         ///           `Option<T>` is `Some(value)` or `None` (Rust's no-`null` "maybe").
         /// Why:
@@ -476,13 +476,11 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "restoreWhenThere"; root: string; selected?: string; position: number; playbackMode: PlaybackMode }
+    /// { kind: "restoreWhenThere"; root: string; position: number; playbackMode: PlaybackMode }
     /// ```
     RestoreWhenThere {
         /// The saved folder.
         root: std::path::PathBuf,
-        /// Saved selected track.
-        selected: Option<std::path::PathBuf>,
         /// Saved position in seconds.
         position: f64,
         /// Saved playback mode.

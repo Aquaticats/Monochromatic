@@ -257,7 +257,7 @@ impl Run {
         let root: PathBuf = session.source_root.expect("a stored folder");
         self.controller.handle_command(Command::Restore {
             root,
-            selected: session.selected,
+            selected: None,
             position: session.position_secs,
             playback_mode: session.playback_mode,
         });
@@ -275,7 +275,6 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     // The folder's answer about that write makes the controller store the session.
     first.until("the stored place", |_| return crate::session::Session::load().source_root.is_some());
     let written: crate::session::Session = crate::session::Session::load();
-    assert_eq!(written.selected, None, "no name stays readable after a write");
     assert_eq!(written.selected_sealed, None, "no name was sealed after a write");
     rig.assert_untouched(&first, "first opening");
 
@@ -294,7 +293,6 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
 
     first.controller.save_session();
     let stored = crate::session::Session::load();
-    assert_eq!(stored.selected, None, "no name stays readable in the session file");
     assert_eq!(stored.selected_sealed, None, "no name was sealed");
     rig.assert_untouched(&first, "quit");
     // The cache saves on its own thread: a launch right after must find what this one stored.
@@ -442,7 +440,6 @@ fn a_quit_that_cannot_seal_keeps_the_stored_place_whole() {
         ..crate::session::Session::default()
     };
     let after = run.controller.session_over(before);
-    assert_eq!(after.selected, None);
     assert_eq!(after.selected_sealed.as_deref(), Some("0011"), "the name from before");
     assert_eq!(after.position_secs, 42.0, "with its own position");
     assert_eq!(after.position_written_at_nanos, Some(7), "and its own time");

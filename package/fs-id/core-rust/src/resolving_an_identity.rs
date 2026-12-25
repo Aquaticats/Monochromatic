@@ -382,13 +382,13 @@ fn resolve_target(
 /// ```
 fn linux_zfs_dataset(kernel: Option<&KernelFilesystem>) -> Option<FsId> {
     // `?` gives the borrowed answer, or returns `None` at once when the kernel gave none.
-    let kernel: &KernelFilesystem = kernel?;
+    let answer: &KernelFilesystem = kernel?;
     // OpenZFS never hands out zero, so a zero is no number of a dataset.
-    if !kernel.is_zfs || kernel.f_fsid == "0" {
+    if !answer.is_zfs || answer.f_fsid == "0" {
         return None;
     }
     // A refused text becomes `None` the same way.
-    return FsId::from_output(FsIdSource::ZfsFsid, &kernel.f_fsid).ok();
+    return FsId::from_output(FsIdSource::ZfsFsid, &answer.f_fsid).ok();
 }
 
 /// What:
@@ -518,7 +518,7 @@ fn runtime_identity(
         // const f_fsid: string = kernel !== undefined ? kernel.f_fsid : computer.kernelFilesystem(target).f_fsid;
         // ```
         let f_fsid: String = match kernel {
-            Some(kernel) => kernel.f_fsid.clone(),
+            Some(answer) => answer.f_fsid.clone(),
             None => computer.kernel_filesystem(target)?.f_fsid,
         };
         if f_fsid != "0" {

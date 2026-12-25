@@ -115,7 +115,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OnceThere = { restore: { selected?: string; position: number } } | { open: { play: boolean } };
+/// type OnceThere = { restore: { position: number } } | { open: { play: boolean } };
 /// ```
 enum OnceThere {
     /// Go back to the saved track and position,
@@ -125,8 +125,6 @@ enum OnceThere {
         /// when a player had one:
         /// the drive may bring it back under another path.
         saved_root: Option<PathBuf>,
-        /// Saved selected track.
-        selected: Option<PathBuf>,
         /// Saved position in seconds.
         position: f64,
     },
@@ -163,23 +161,6 @@ pub(crate) struct FolderWait {
     then: OnceThere,
 }
 
-/// Put the folder before a track saved below it;
-/// a whole path stays as it is.
-/// The restore without a music-folder cache matches whole paths.
-fn track_in_folder(
-    root: &std::path::Path,
-    track: Option<PathBuf>,
-) -> Option<PathBuf> {
-    // What:     `?` leaves with `None` when no track is saved; `root.join(..)` puts the folder before it.
-    // Why:      A session stores the track below its folder.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return track && path.resolve(root, track);
-    // ```
-    let below: PathBuf = track?;
-    return Some(root.join(below));
-}
-
 /// What a look at a folder to be opened finds:
 /// the folder,
 /// unless the system refuses to let the player list it.
@@ -209,23 +190,21 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// restoreWhenThere(root: string, selected: string | undefined, position: number): void
+    /// restoreWhenThere(root: string, position: number): void
     /// ```
     pub(crate) fn restore_when_there(
         &mut self,
         root: PathBuf,
-        selected: Option<PathBuf>,
         position: f64,
     ) {
-        // What:     `is_some()` asks whether a track is saved.
+        // What:     `position > 0.0` asks whether a saved place might exist.
         // Why:      Only a folder with a saved place is taken as away when it is empty.
         // In TS you'd write (pseudocode):
         // ```ts
-        // const holdsAPlace = selected !== undefined || position > 0;
+        // const holdsAPlace = position > 0;
         // ```
-        let holds_a_place: bool = selected.is_some() || position > 0.0;
+        let holds_a_place: bool = position > 0.0;
         let name: String = crate::controller_measures::display_name_of(&root);
-        let whole_path: Option<PathBuf> = track_in_folder(&root, selected);
         // What:     `if let Some(app) = ...` runs the block when the player's folder is known.
         // Why:      A record in the player's own folder says which drive the folder was on; reading it asks no drive.
         // In TS you'd write (pseudocode):
@@ -238,7 +217,6 @@ impl Controller {
         }
         let then = OnceThere::Restore {
             saved_root: Some(root.clone()),
-            selected: whole_path,
             position,
         };
         match record {
@@ -268,7 +246,6 @@ impl Controller {
             "Music".to_string(),
             OnceThere::Restore {
                 saved_root: None,
-                selected: None,
                 position: 0.0,
             },
             move || match find() {
@@ -439,16 +416,15 @@ impl Controller {
                 match finished.then {
                     OnceThere::Restore {
                         saved_root,
-                        mut selected,
                         position,
                     } => {
                         if let Some(before) = saved_root
                             && before != root
                         {
-                            selected = self.follow_the_folder(&before, &root, selected);
+                            let _ = self.follow_the_folder(&before, &root, None);
                         }
                         let mode: PlaybackMode = self.queue.playback_mode();
-                        self.start_restore(root, selected, position, mode);
+                        self.start_restore(root, None, position, mode);
                     }
                     OnceThere::Rejoin => self.rejoin_or_follow(root),
                     OnceThere::Visit { start_playing, auto_play } => {
@@ -506,8 +482,7 @@ impl Controller {
         let no_track_in_the_saved_folder: bool =
             self.queue.current_path().is_none() && stored.source_root == self.source_root;
         if no_folder {
-            // A readable name the file still holds leaves it here too, with its hash kept in its place.
-            next.last_place = crate::session::place_by_hash_of(&stored);
+            next.last_place = stored.last_place.clone();
             next.source_root = stored.source_root;
         }
         if no_folder || no_track_in_the_saved_folder {

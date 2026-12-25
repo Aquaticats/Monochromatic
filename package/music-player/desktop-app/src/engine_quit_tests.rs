@@ -214,7 +214,6 @@ fn a_process_that_does_not_finish_closing_is_ended() {
 fn a_place_with_no_folder_leaves_the_saved_folder_and_position() {
     let stored = Session {
         source_root: Some(PathBuf::from("/away")),
-        selected: Some(PathBuf::from("a.flac")),
         position_secs: 41.0,
         ..Session::default()
     };
@@ -240,7 +239,6 @@ fn a_place_with_no_folder_leaves_the_saved_folder_and_position() {
 fn a_name_that_cannot_be_sealed_in_time_keeps_the_stored_place_together() {
     let stored = Session {
         source_root: Some(PathBuf::from("/before")),
-        selected: Some(PathBuf::from("a.flac")),
         position_secs: 41.0,
         ..Session::default()
     };
