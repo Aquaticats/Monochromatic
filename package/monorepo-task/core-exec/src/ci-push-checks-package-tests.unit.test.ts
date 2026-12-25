@@ -528,6 +528,35 @@ await describe({
           },
         },),
         it({
+          name: 'selects the Electron packages on a change to the compositor their window tests start',
+          fn: async () => {
+            // Only `test.wayland` of these two runs the compositor's build, and no manifest of theirs names it.
+            /**
+             What a change of the compositor's program selects.
+             */
+            const { packages, } = await selectionOf({ paths: ['package/nested-wayland-session/cli/src/main.rs',], },);
+            expect(packages,).toContain('package/electron-infra/app-counter',);
+            expect(packages,).toContain('package/file-manager/variant-electron',);
+          },
+        },),
+        it({
+          name: 'starts the test of the library-site switch on a change to either build\'s Gradle version, to the script and to the test',
+          fn: async () => {
+            // A Gradle update is the day this test is for: the script reaches into Gradle's insides, and no generic case of this file
+            // notices a `BUILD` file that stops declaring another package's wrapper.
+            for (const path of [
+              'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties',
+              'package/linter/kotlin/gradle/wrapper/gradle-wrapper.properties',
+              'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
+              'package/gradle/switch-library-sites/src/switch-library-sites.unit.test.ts',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each selection is its own case, and one at a time keeps a failure readable
+              expect({ path, started: (await selectionOf({ paths: [path,], },)).packages
+                .includes('package/gradle/switch-library-sites',), },).toStrictEqual({ path, started: true, },);
+            }
+          },
+        },),
+        it({
           name: 'selects the changed package and the packages that depend on it, not the rest',
           fn: async () => {
             /**
@@ -709,6 +738,44 @@ await describe({
     describe({
       name: typeCheckTargetOf.name,
       children: [
+        it({
+          name: 'runs the window test of a package whose TypeScript tests declare one, and of no crate',
+          fn: async () => {
+            /**
+             The packages of this checkout with a window test this check runs.
+             */
+            const withWindowTest = [...BUILD_FILES,].filter(function hasOne([folder, text,],): boolean {
+              return packageTasksOf({
+                folder,
+                targets: targetsIn(text,),
+                leftOutAddresses: new Set(),
+              },)
+                .windowTestTask
+                !== '';
+            },)
+              .map(function folderOfEntry([folder,],): string {
+                return folder;
+              },);
+            expect(withWindowTest,).toStrictEqual([
+              'package/electron-infra/app-counter',
+              'package/file-manager/variant-electron',
+            ],);
+            /**
+             A package with both targets, the window test left out by an exemption.
+             */
+            const leftOut = packageTasksOf({
+              folder: 'package/a/app',
+              targets: targetsIn('adhoc_tool(\n    name="test.unit",\n)\nadhoc_tool(\n    name="test.wayland",\n)\n',),
+              leftOutAddresses: leftOutAddressesOf({
+                otherChecksTasks: ['//package/a/app:test:wayland',],
+                exemptions: [],
+              },),
+            },);
+            expect(leftOut.windowTestTask,).toBe('',);
+            expect(leftOut.unitTestTask,).toBe('//package/a/app:test:unit',);
+            expect(leftOut.leftOut,).toBe(true,);
+          },
+        },),
         it({
           name: 'gives a type check to each package whose lint.types names the compiler anywhere it reaches, however it runs it',
           fn: async () => {
@@ -1062,6 +1129,23 @@ await describe({
           },
         },),
         it({
+          name: 'lints only the named crates in a run that names the Rust lint check, and records nothing',
+          fn: async () => {
+            const decisions = await namedRun({
+              namedChecks: ['rust-lint',],
+              namedPackages: ['package/fy/cli-rust',],
+            },);
+            expect(decisions.find(function isRustLint(decision: CheckDecision,): boolean {
+              return decision.id === 'rust-lint';
+            },),).toMatchObject({
+              run: true,
+              packages: 'package/fy/cli-rust',
+              record: 'never',
+              matrix: '[{"shard":1,"shards":1}]',
+            },);
+          },
+        },),
+        it({
           name: 'fails the plan for a folder no named check can check, for names without a check, and for a check that decides as one',
           fn: async () => {
             for (const [namedChecks, namedPackages, word,] of [
@@ -1227,6 +1311,7 @@ await describe({
                 'dprint',
                 'sops',
               ],
+              rustToolchain: true,
               rustComponents: ['rustfmt',],
               aptPackages: ['ffmpeg',],
             },);
@@ -1239,8 +1324,23 @@ await describe({
               history: false,
               systemNode: false,
               tools: [],
+              rustToolchain: false,
               rustComponents: [],
               aptPackages: [],
+            },);
+            // The toolchain can be needed without a component of it.
+            expect(legNeedsOf({
+              folders: ['package/bare/core',],
+              needs: [
+                {
+                  folder: 'package/bare/core',
+                  needs: ['rust',],
+                  reason: 'its tests build a crate',
+                },
+              ],
+            },),).toMatchObject({
+              rustToolchain: true,
+              rustComponents: [],
             },);
             expect(stepsNeededBy({
               folder: 'package/one/core',

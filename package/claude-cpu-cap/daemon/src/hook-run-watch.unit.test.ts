@@ -136,7 +136,7 @@ type Fixture = Readonly<{
   /**
    Notifications the pass sent.
    */
-  sent: Readonly<{ title: string; body: string }>[];
+  sent: ReturnType<typeof notificationRecorder>['sent'];
   /**
    Channel to hand the pass.
    */

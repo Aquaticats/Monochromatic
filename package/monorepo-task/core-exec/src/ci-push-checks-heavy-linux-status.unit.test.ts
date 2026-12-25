@@ -1,6 +1,6 @@
 /**
- The heavy Linux job's loop and the last job's comparison, run as the workflow runs them and joined by the job's own
- `outputs:` block.
+ The loop of the heavy Linux jobs and the last job's comparison, run as the workflow runs them and joined by each job's
+ own `outputs:` block.
 
  The join is where `.github/workflows/push-checks.yml` run 47671949236 (2026-12-06) lost every one of the ten fast-subset
  tasks: the job's `outputs:` block published `steps.<id>.outcome` for ten step ids no step of the job carried, so the last
@@ -38,6 +38,7 @@ import {
   allJobs,
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
+  HEAVY_LINUX_JOBS,
   jobVariableOf,
   pantsTargetAddressOf,
   type PushCheck,
@@ -52,7 +53,7 @@ import {
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
 /**
- The workflow whose heavy Linux job and last job meet here.
+ The workflow whose heavy Linux jobs and last job meet here.
  */
 const WORKFLOW_PATH = join(
   REPOSITORY_ROOT,
@@ -70,16 +71,6 @@ const LOOP_PROGRAM = join(import.meta.dirname, 'ci-push-checks-heavy-linux.ts',)
  The comparison program, run as the workflow starts it.
  */
 const STATUS_PROGRAM = join(import.meta.dirname, 'ci-push-checks-status.ts',);
-
-/**
- The job that runs the loop, as `jobs.<id>` spells it.
- */
-const LOOP_JOB = 'heavy-linux';
-
-/**
- The step of that job that runs the loop, which is the step whose `outputs` the job publishes.
- */
-const LOOP_STEP = 'tasks';
 
 /**
  The tasks the loop runs, read out of the catalogue once because every case compares against them.
@@ -130,9 +121,34 @@ const WORKFLOW_LINES: readonly string[] = (await readFile(
   'utf8',
 )).split('\n',);
 
+/**
+ The job the catalogue gives one task of the loop.
+
+ @param id - the task's check id
+
+ @returns the job's id
+
+ @throws {@link Error} When the catalogue names no such check
+
+ @example
+ ```ts
+ jobOfTask({ id: 'unit-logger-core' }); // 'heavy-linux'
+ ```
+ */
+function jobOfTask({ id, }: { readonly id: string; },): string {
+  /**
+   The check of that id.
+   */
+  const check = CHECK_CATALOGUE.find(function isCheck(candidate: PushCheck,): boolean {
+    return candidate.id === id;
+  },);
+  if (check === undefined) throw new Error(`the catalogue names no check ${id}`,);
+  return check.job;
+}
+
 //endregion The two programs, the workflow, and the tasks this suite joins
 
-//region Reading the heavy Linux job out of the workflow
+//region Reading the heavy Linux jobs out of the workflow
 
 /**
  How many spaces start a line.
@@ -329,7 +345,9 @@ function fieldsAt({
 }
 
 /**
- The heavy Linux job's own lines, without its key.
+ One heavy Linux job's own lines, without its key.
+
+ @param job - the job's id
 
  @throws {@link Error} When the workflow declares no such job, which would make every case below vacuous
 
@@ -337,15 +355,15 @@ function fieldsAt({
 
  @example
  ```ts
- heavyLinuxJobLines();
+ jobLinesOf({ job: 'heavy-linux' });
  ```
  */
-function heavyLinuxJobLines(): readonly string[] {
+function jobLinesOf({ job, }: { readonly job: string; },): readonly string[] {
   /**
    Where the job's own key stands.
    */
-  const keyAt = WORKFLOW_LINES.indexOf(`  ${LOOP_JOB}:`,);
-  if (keyAt === (-1)) throw new Error(`${WORKFLOW_PATH} declares no job named ${LOOP_JOB}`,);
+  const keyAt = WORKFLOW_LINES.indexOf(`  ${job}:`,);
+  if (keyAt === (-1)) throw new Error(`${WORKFLOW_PATH} declares no job named ${job}`,);
   return blockBelow({
     lines: WORKFLOW_LINES,
     at: keyAt,
@@ -353,7 +371,9 @@ function heavyLinuxJobLines(): readonly string[] {
 }
 
 /**
- One entry of the job's `outputs:` block: the name the job publishes, and the expression it reads.
+ One entry of a job's `outputs:` block: the name the job publishes, and the expression it reads.
+
+ @param job - the job's id
 
  @returns each entry, in the order the block declares them
 
@@ -361,21 +381,21 @@ function heavyLinuxJobLines(): readonly string[] {
 
  @example
  ```ts
- jobOutputs();
+ jobOutputs({ job: 'heavy-linux' });
  ```
  */
-function jobOutputs(): ReadonlyMap<string, string> {
+function jobOutputs({ job, }: { readonly job: string; },): ReadonlyMap<string, string> {
   /**
    The job's own lines.
    */
-  const jobLines = heavyLinuxJobLines();
+  const jobLines = jobLinesOf({ job, },);
   /**
    Where the outputs key stands among them.
    */
   const keyAt = jobLines.findIndex(function isOutputs(line: string,): boolean {
     return line.trim() === 'outputs:';
   },);
-  if (keyAt === (-1)) throw new Error(`the ${LOOP_JOB} job declares no outputs`,);
+  if (keyAt === (-1)) throw new Error(`the ${job} job declares no outputs`,);
   /**
    Each entry's name and the expression it reads.
    */
@@ -399,7 +419,7 @@ function jobOutputs(): ReadonlyMap<string, string> {
 
  @example
  ```ts
- stepIdsOf({ jobLines: heavyLinuxJobLines() });
+ stepIdsOf({ jobLines: jobLinesOf({ job: 'heavy-linux' }) });
  ```
  */
 function stepIdsOf({ jobLines, }: { readonly jobLines: readonly string[]; },): ReadonlySet<string> {
@@ -417,7 +437,7 @@ function stepIdsOf({ jobLines, }: { readonly jobLines: readonly string[]; },): R
 }
 
 /**
- The guard of one check's record step in the heavy Linux job, which is the condition the record is written under.
+ The guard of one check's record step in its job, which is the condition the record is written under.
 
  @param options - the job's lines and the check whose record step is read
 
@@ -470,7 +490,7 @@ function recordGuardOf({
   return '';
 }
 
-//endregion Reading the heavy Linux job out of the workflow
+//endregion Reading the heavy Linux jobs out of the workflow
 
 //region A fixture that runs the loop and the comparison
 
@@ -487,18 +507,13 @@ process.exit(task === process.env.STAND_IN_TASK_RUN_FAILING ? 1 : 0);
 `;
 
 /**
- One fixture: its own folder, its own `home` and runtime directories, the stand-in task runner, and the file the loop
- appends its answers to.
+ One fixture: its own folder, its own `home` and runtime directories and the stand-in task runner.
  */
 type Fixture = AsyncDisposable & {
   /**
    The fixture's own folder.
    */
   readonly folder: string;
-  /**
-   The file the loop program appends its answers to.
-   */
-  readonly loopOutput: string;
   /**
    Where every task the stand-in runner was given is recorded.
    */
@@ -531,18 +546,12 @@ async function createFixture(): Promise<Fixture> {
   await mkdir(join(folder, 'home',),);
   await mkdir(join(folder, 'runtime',),);
   /**
-   The file the loop appends its answers to, which starts empty as a fresh step's does.
-   */
-  const loopOutput = join(folder, 'loop-output',);
-  await writeFile(loopOutput, '',);
-  /**
    Where every task the stand-in runner was given is recorded.
    */
   const taskCalls = join(folder, 'task-calls',);
   await writeFile(taskCalls, '',);
   return {
     folder,
-    loopOutput,
     taskCalls,
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(folder, { recursive: true, force: true, },);
@@ -568,29 +577,30 @@ function environmentOf({ fixture, }: { readonly fixture: Fixture; },): Readonly<
     PATH: `${join(fixture.folder, 'stand-in',)}:${process.env.PATH ?? '/usr/bin:/bin'}`,
     HOME: join(fixture.folder, 'home',),
     XDG_RUNTIME_DIR: join(fixture.folder, 'runtime',),
-    GITHUB_OUTPUT: fixture.loopOutput,
     STAND_IN_TASK_RUN_CALLS: fixture.taskCalls,
   };
 }
 
 /**
- One run of the loop program, as the workflow starts it.
+ One run of the loop program in one job, as the workflow starts it, with a fresh output file as each step has.
 
- @param options - the fixture, the tasks the plan selected, and the one task whose run fails
+ @param options - the fixture, the job, the tasks the plan selected, and the one task whose run fails
 
  @returns its status, its own output, and the answers it appended
 
  @example
  ```ts
- await runLoop({ fixture, selected, failingTask: '' });
+ await runLoop({ fixture, job: 'heavy-linux', selected, failingTask: '' });
  ```
  */
 async function runLoop({
   fixture,
+  job,
   selected,
   failingTask,
 }: {
   readonly fixture: Fixture;
+  readonly job: string;
   readonly selected: readonly string[];
   readonly failingTask: string;
 },): Promise<{
@@ -598,6 +608,11 @@ async function runLoop({
   readonly stdout: string;
   readonly output: ReadonlyMap<string, string>;
 }> {
+  /**
+   The file this job's loop appends its answers to, which starts empty.
+   */
+  const loopOutput = join(fixture.folder, `loop-output-${job}`,);
+  await writeFile(loopOutput, '',);
   /**
    What the step answered.
    */
@@ -610,6 +625,8 @@ async function runLoop({
       env: {
         ...environmentOf({ fixture, },),
         CHECKS_RUN: selected.join(' ',),
+        GITHUB_JOB: job,
+        GITHUB_OUTPUT: loopOutput,
         STAND_IN_TASK_RUN_FAILING: failingTask,
       },
     },
@@ -617,7 +634,7 @@ async function runLoop({
   return {
     status: done.status ?? 1,
     stdout: done.stdout,
-    output: answersOf({ text: await readFile(fixture.loopOutput, 'utf8',), },),
+    output: answersOf({ text: await readFile(loopOutput, 'utf8',), },),
   };
 }
 
@@ -662,21 +679,21 @@ function answersOf({ text, }: { readonly text: string; },): ReadonlyMap<string, 
  outcome takes that outcome. A name no step of the job carries resolves to nothing, which is the state that made every
  task read as "unreported" on the 2026-12-06 run, so it is collected instead of silently dropped.
 
- @param options - one run's answers, and the job's lines
+ @param options - one run's answers, and the job
 
  @returns the job's outputs, and every entry that reads a name the job does not give
 
  @example
  ```ts
- resolvedOutputsOf({ answers, jobLines });
+ resolvedOutputsOf({ answers, job: 'heavy-linux' });
  ```
  */
 function resolvedOutputsOf({
   answers,
-  jobLines,
+  job,
 }: {
   readonly answers: ReadonlyMap<string, string>;
-  readonly jobLines: readonly string[];
+  readonly job: string;
 },): {
   readonly outputs: Readonly<Record<string, string>>;
   readonly unresolved: readonly string[];
@@ -684,7 +701,7 @@ function resolvedOutputsOf({
   /**
    The ids of the steps the job declares.
    */
-  const stepIds = stepIdsOf({ jobLines, },);
+  const stepIds = stepIdsOf({ jobLines: jobLinesOf({ job, },), },);
   /**
    The job's outputs, as the runner hands them to the next job.
    */
@@ -693,7 +710,7 @@ function resolvedOutputsOf({
    Every entry whose expression names something the job does not give.
    */
   const unresolved: string[] = [];
-  for (const [name, expression,] of jobOutputs()) {
+  for (const [name, expression,] of jobOutputs({ job, },)) {
     /**
      The loop's own answer the entry republishes.
      */
@@ -719,7 +736,7 @@ function resolvedOutputsOf({
       continue;
     }
     if (!stepIds.has(id,)) {
-      unresolved.push(`${name} reads steps.${id}.outcome, and no step of ${LOOP_JOB} carries that id`,);
+      unresolved.push(`${name} reads steps.${id}.outcome, and no step of ${job} carries that id`,);
       continue;
     }
     outputs[name] = NOT_RUN_OUTCOME;
@@ -731,30 +748,100 @@ function resolvedOutputsOf({
 }
 
 /**
+ The loop of every heavy Linux job, each run as its job runs it, with each job's outputs resolved.
+
+ @param options - the fixture, the tasks the plan selected, and the one task whose run fails
+
+ @returns each job's run and outputs, by job id, and every output entry that reads a name its job does not give
+
+ @example
+ ```ts
+ await runLoops({ fixture, selected, failingTask: '' });
+ ```
+ */
+async function runLoops({
+  fixture,
+  selected,
+  failingTask,
+}: {
+  readonly fixture: Fixture;
+  readonly selected: readonly string[];
+  readonly failingTask: string;
+},): Promise<{
+  readonly statusByJob: ReadonlyMap<string, number>;
+  readonly stdoutByJob: ReadonlyMap<string, string>;
+  readonly answers: ReadonlyMap<string, string>;
+  readonly outputsByJob: ReadonlyMap<string, Readonly<Record<string, string>>>;
+  readonly unresolved: readonly string[];
+}> {
+  /**
+   Every job's run, the jobs side by side as the runner runs them.
+   */
+  const runs = await Promise.all(HEAVY_LINUX_JOBS.map(async function runJob(job: string,) {
+    /**
+     This job's loop.
+     */
+    const loop = await runLoop({
+      fixture,
+      job,
+      selected,
+      failingTask,
+    },);
+    return {
+      job,
+      loop,
+      resolved: resolvedOutputsOf({
+        answers: loop.output,
+        job,
+      },),
+    };
+  },),);
+  return {
+    statusByJob: new Map(runs.map(function statusOf(run,) {
+      return [run.job, run.loop.status,] as const;
+    },),),
+    stdoutByJob: new Map(runs.map(function stdoutOf(run,) {
+      return [run.job, run.loop.stdout,] as const;
+    },),),
+    answers: new Map(runs.flatMap(function answersOfJob(run,) {
+      return [...run.loop.output,];
+    },),),
+    outputsByJob: new Map(runs.map(function outputsOf(run,) {
+      return [run.job, run.resolved.outputs,] as const;
+    },),),
+    unresolved: runs.flatMap(function unresolvedOf(run,) {
+      return run.resolved.unresolved;
+    },),
+  };
+}
+
+/**
  One run of the comparison program, given what the plan answered and what the jobs gave.
 
- @param options - the fixture, the plan's answers, the heavy Linux job's outputs, and the conclusions of the quick job
-   and the heavy Linux job
+ @param options - the fixture, the plan's answers, each heavy Linux job's outputs, and the conclusions of the quick job
+   and of the heavy Linux jobs, `success` for a job none is given for
 
  @returns the program's status, its standard output and its standard error
 
  @example
  ```ts
- await runStatus({ fixture, plan, loopOutputs, quickResult: 'success' });
+ await runStatus({ fixture, plan, outputsByJob, quickResult: 'success' });
  ```
  */
 async function runStatus({
   fixture,
   plan,
-  loopOutputs,
+  outputsByJob,
   quickResult,
-  loopResult = 'success',
+  resultByJob = new Map(),
+  extraEnvironment = {},
 }: {
   readonly fixture: Fixture;
   readonly plan: Readonly<Record<string, string>>;
-  readonly loopOutputs: Readonly<Record<string, string>>;
+  readonly outputsByJob: ReadonlyMap<string, Readonly<Record<string, string>>>;
   readonly quickResult: string;
-  readonly loopResult?: string;
+  readonly resultByJob?: ReadonlyMap<string, string>;
+  readonly extraEnvironment?: Readonly<Record<string, string>>;
 },): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -765,9 +852,17 @@ async function runStatus({
    */
   const otherJobs: Record<string, string> = {};
   for (const job of allJobs()) {
-    if (job === LOOP_JOB) continue;
+    if (HEAVY_LINUX_JOBS.includes(job,)) continue;
     otherJobs[jobVariableOf({ job, suffix: '_RESULT', },)] = NOT_RUN_OUTCOME;
     otherJobs[jobVariableOf({ job, suffix: '_OUTPUTS', },)] = '{}';
+  }
+  /**
+   What the heavy Linux jobs gave.
+   */
+  const heavyJobs: Record<string, string> = {};
+  for (const job of HEAVY_LINUX_JOBS) {
+    heavyJobs[jobVariableOf({ job, suffix: '_RESULT', },)] = resultByJob.get(job,) ?? 'success';
+    heavyJobs[jobVariableOf({ job, suffix: '_OUTPUTS', },)] = JSON.stringify(outputsByJob.get(job,) ?? {},);
   }
   /**
    What the step answered.
@@ -782,9 +877,9 @@ async function runStatus({
         ...environmentOf({ fixture, },),
         PLAN: JSON.stringify(plan,),
         QUICK_RESULT: quickResult,
-        [jobVariableOf({ job: LOOP_JOB, suffix: '_RESULT', },)]: loopResult,
-        [jobVariableOf({ job: LOOP_JOB, suffix: '_OUTPUTS', },)]: JSON.stringify(loopOutputs,),
+        ...heavyJobs,
         ...otherJobs,
+        ...extraEnvironment,
       },
     },
   );
@@ -826,7 +921,7 @@ function planOf({ selected, }: { readonly selected: readonly string[]; },): Read
 //endregion A fixture that runs the loop and the comparison
 
 await describe({
-  name: 'the heavy Linux loop and the last job meet on the job\'s own outputs',
+  name: 'the loop of the heavy Linux jobs and the last job meet on each job\'s own outputs',
   children: [
     //region The seam itself
     it({
@@ -841,36 +936,37 @@ await describe({
         },);
         expect(selected.length,).toBeGreaterThan(1,);
         /**
-         One run of the loop, with every task passing.
+         Each job's loop, with every task passing.
          */
-        const loop = await runLoop({
+        const loops = await runLoops({
           fixture,
           selected,
           failingTask: '',
         },);
-        expect(loop.status,).toBe(0,);
-        // The control: a loop that ran nothing would leave every assertion below true for the wrong reason.
-        expect(loop.stdout,).toContain(`heavy-linux: ${String(selected.length,)} of ${String(TASKS.length,)} fast-subset tasks selected`,);
-        /**
-         The job's outputs, resolved the way the runner resolves them.
-         */
-        const resolved = resolvedOutputsOf({
-          answers: loop.output,
-          jobLines: heavyLinuxJobLines(),
-        },);
-        expect(resolved.unresolved,).toEqual([],);
-        for (const id of selected) {
-          expect(resolved.outputs[`${id}-outcome`],).toBe(SUCCEEDED,);
+        for (const job of HEAVY_LINUX_JOBS) {
+          expect(loops.statusByJob.get(job,),).toBe(0,);
+          /**
+           How many tasks the catalogue gives the job.
+           */
+          const inJob = fastSubsetTasksOf({ job, },).length;
+          // The control: a loop that ran nothing would leave every assertion below true for the wrong reason.
+          expect(inJob,).toBeGreaterThan(0,);
+          expect(loops.stdoutByJob.get(job,),).toContain(`${job}: ${String(inJob,)} of ${String(inJob,)} fast-subset tasks selected`,);
+        }
+        expect(loops.unresolved,).toEqual([],);
+        for (const task of TASKS) {
+          /**
+           The job the catalogue gives the task, whose outputs the last job reads it from.
+           */
+          const job = jobOfTask({ id: task.id, },);
+          expect(loops.outputsByJob.get(job,)
+            ?.[`${task.id}-outcome`],).toBe(SUCCEEDED,);
         }
       },
     },),
     it({
       name: 'guards every task\'s record by the same outcome the loop writes, so the record and the status judge one value',
       fn: async () => {
-        /**
-         The heavy Linux job's lines, which hold every record step of the loop.
-         */
-        const jobLines = heavyLinuxJobLines();
         /**
          Every task whose record step does not read the outcome the loop writes.
          */
@@ -880,10 +976,10 @@ await describe({
             return task.id === check.id;
           },)) continue;
           /**
-           The condition the check's record step runs under.
+           The condition the check's record step runs under, in the job the catalogue gives the check.
            */
           const guard = recordGuardOf({
-            jobLines,
+            jobLines: jobLinesOf({ job: check.job, },),
             check,
           },);
           if (!guard.includes(`steps.tasks.outputs.${check.id}-outcome == '${SUCCEEDED}'`,)) {
@@ -906,20 +1002,12 @@ await describe({
           return task.id;
         },);
         /**
-         One run of the loop, with every task passing.
+         Each job's loop, with every task passing.
          */
-        const loop = await runLoop({
+        const loops = await runLoops({
           fixture,
           selected,
           failingTask: '',
-        },);
-        expect(loop.status,).toBe(0,);
-        /**
-         The job's outputs, as the runner hands them to the last job.
-         */
-        const resolved = resolvedOutputsOf({
-          answers: loop.output,
-          jobLines: heavyLinuxJobLines(),
         },);
         /**
          The last job's own answer.
@@ -927,7 +1015,7 @@ await describe({
         const status = await runStatus({
           fixture,
           plan: planOf({ selected, },),
-          loopOutputs: resolved.outputs,
+          outputsByJob: loops.outputsByJob,
           quickResult: 'success',
         },);
         expect(status.status,).toBe(0,);
@@ -959,15 +1047,21 @@ await describe({
         if (failedTask === undefined) throw new Error('the catalogue names no fast-subset task',);
         const failed = failedTask.id;
         /**
-         One run of the loop, with that task failing and every other one passing.
+         The job that runs it.
          */
-        const loop = await runLoop({
+        const failedJob = jobOfTask({ id: failed, },);
+        /**
+         Each job's loop, with that task failing and every other one passing.
+         */
+        const loops = await runLoops({
           fixture,
           selected,
           failingTask: pantsTargetAddressOf({ task: failedTask.task, },),
         },);
-        expect(loop.status,).toBe(1,);
-        expect(loop.output.get(`${failed}-outcome`,),).toBe(FAILED,);
+        for (const job of HEAVY_LINUX_JOBS) {
+          expect(loops.statusByJob.get(job,),).toBe(job === failedJob ? 1 : 0,);
+        }
+        expect(loops.answers.get(`${failed}-outcome`,),).toBe(FAILED,);
         /**
          The tasks the loop recorded as passed, which is every selected task but the failed one.
          */
@@ -975,35 +1069,28 @@ await describe({
           return id !== failed;
         },);
         for (const id of passed) {
-          expect(loop.output.get(`${id}-outcome`,),).toBe(SUCCEEDED,);
+          expect(loops.answers.get(`${id}-outcome`,),).toBe(SUCCEEDED,);
         }
-        /**
-         The job's outputs, as the runner hands them to the last job.
-         */
-        const resolved = resolvedOutputsOf({
-          answers: loop.output,
-          jobLines: heavyLinuxJobLines(),
-        },);
         /**
          The last job's own answer.
          */
         const status = await runStatus({
           fixture,
           plan: planOf({ selected, },),
-          loopOutputs: resolved.outputs,
+          outputsByJob: loops.outputsByJob,
           quickResult: 'success',
           // The job's last step turns it red for the one failed task, which must not turn its siblings failed.
-          loopResult: FAILED,
+          resultByJob: new Map([[failedJob, FAILED,],],),
         },);
         expect(status.status,).toBe(1,);
         // The log starts with what did not pass and the job to read it in.
-        expect(status.stdout.startsWith(`1 check(s) did not pass: ${failed} (job ${LOOP_JOB})\n  ${failed}, in the job "${LOOP_JOB}": `,),).toBe(true,);
+        expect(status.stdout.startsWith(`1 check(s) did not pass: ${failed} (job ${failedJob})\n  ${failed}, in the job "${failedJob}": `,),).toBe(true,);
         expect(status.stdout,).toContain(`failed     ${failed}:`,);
         expect(status.stdout,).toContain(`Its own step ended "${FAILED}"`,);
         for (const id of passed) {
           expect(status.stdout,).toContain(`passed     ${id}:`,);
         }
-        expect(status.stderr,).toContain(`::error title=Checks that did not pass::${failed} (job ${LOOP_JOB}). This commit's status is red.`,);
+        expect(status.stderr,).toContain(`::error title=Checks that did not pass::${failed} (job ${failedJob}). This commit's status is red.`,);
       },
     },),
     it({
@@ -1017,20 +1104,12 @@ await describe({
           return task.id;
         },);
         /**
-         One run of the loop, with every task passing.
+         Each job's loop, with every task passing.
          */
-        const loop = await runLoop({
+        const loops = await runLoops({
           fixture,
           selected,
           failingTask: '',
-        },);
-        expect(loop.status,).toBe(0,);
-        /**
-         The job's outputs, as the runner hands them to the last job.
-         */
-        const resolved = resolvedOutputsOf({
-          answers: loop.output,
-          jobLines: heavyLinuxJobLines(),
         },);
         /**
          The last job's own answer, with the quick job red and every check green.
@@ -1038,7 +1117,7 @@ await describe({
         const status = await runStatus({
           fixture,
           plan: planOf({ selected, },),
-          loopOutputs: resolved.outputs,
+          outputsByJob: loops.outputsByJob,
           quickResult: FAILED,
         },);
         expect(status.status,).toBe(1,);
@@ -1048,6 +1127,34 @@ await describe({
         for (const id of selected) {
           expect(status.stdout,).toContain(`passed     ${id}:`,);
         }
+      },
+    },),
+    it({
+      name: 'calls the commit red when a job that starts the registry publish failed, though no check did',
+      fn: async () => {
+        await using fixture = await createFixture();
+        const selected = TASKS.map(function idOf(task: SubsetTask,): string {
+          return task.id;
+        },);
+        const loops = await runLoops({
+          fixture,
+          selected,
+          failingTask: '',
+        },);
+        const status = await runStatus({
+          fixture,
+          plan: planOf({ selected, },),
+          outputsByJob: loops.outputsByJob,
+          quickResult: 'success',
+          extraEnvironment: {
+            START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: FAILED,
+            START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: 'skipped',
+          },
+        },);
+        expect(status.status,).toBe(1,);
+        expect(status.stderr,).toContain(`::error::start-publish-after-package-tests ended "${FAILED}"`,);
+        expect(status.stderr,).not
+          .toContain('start-publish-after-the-other-package-checks',);
       },
     },),
     //endregion What the comparison makes of the loop's answers

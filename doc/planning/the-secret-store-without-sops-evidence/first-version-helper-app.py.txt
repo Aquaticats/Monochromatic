@@ -1,0 +1,3 @@
+# An app that keeps its own app password and asks for one secret.
+import subprocess, sys
+r = subprocess.run(['/usr/local/bin/secret', 'get', 'PRINT_KEY', '--with', sys.argv[2]], stdin=open(sys.argv[1]), capture_output=True, text=True); print(repr(r.stdout), r.stderr.strip()[:200])

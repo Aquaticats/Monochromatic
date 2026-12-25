@@ -20,7 +20,10 @@ read and pressed from a second process.
 On macOS 27.2.1 (Apple Silicon) the tests pass,
 and the desktop player's commands and Now Playing entry were read from inside its process
 ([how](../../music-player/desktop-app/README.md#call-the-macs-commands-without-pressing-a-key)).
-No desktop's panel was looked at.
+With the desktop player,
+Windows' panel and lock screen were looked at in a Windows Server 2025 guest
+([what they show](../../../doc/audit/music-player-desktop-media-controls-in-a-windows-guest-2026-12-25.md));
+no other desktop's panel was looked at.
 
 ## Use
 
@@ -67,6 +70,9 @@ controls.publish(None);
   give the window's handle:
   make the thread at the first publication that has one,
   because without it the controls do not start.
+  Windows names the panel's entry only through a Start menu shortcut
+  that carries the process's AppUserModelID;
+  this package writes none.
 - `app_id` is part of the bus name:
   letters,
   digits,

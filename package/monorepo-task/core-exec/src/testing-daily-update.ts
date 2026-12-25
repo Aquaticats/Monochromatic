@@ -1,6 +1,6 @@
 /**
- Built testing seam for the daily update and its package checks: the plan, the run, the record and hold readers, and
- the check comparisons.
+ Built testing seam for the daily update and its report of GitHub's checks: the plan, the run, the record and hold readers, and
+ the report of GitHub's checks.
 
  This sub-entry exists only so this package's tests exercise bundled code. Every re-exported declaration is internal and
  carries no compatibility promise. It sits beside `testing.ts` because that seam reached the file's line limit.
@@ -112,64 +112,56 @@ export {
   FILE_NOT_THERE,
   type FileText,
 } from './daily-update-file-absence.ts';
-export {
-  keepFirstError,
-  MAXIMUM_LINE_CHARACTERS,
-  runCheckBounded,
-} from './daily-update-check-command.ts';
-export {
-  CHECK_PASS_DEADLINE_MS,
-  LINTER_MOVE_PASS_DEADLINE_MS,
-  MOVED_ORIGINAL_TEST_PARALLEL,
-  MOVED_ORIGINAL_TEST_PASS_DEADLINE_MS,
-  MOVED_ORIGINAL_TEST_TIMEOUT_MS,
-  RUST_CHECK_PARALLEL,
-  RUST_CHECK_TIMEOUT_MS,
-  TYPESCRIPT_CHECK_PARALLEL,
-  TYPESCRIPT_CHECK_TIMEOUT_MS,
-} from './daily-update-check-bounds.ts';
-export {
-  compareChecks,
-  resultIsRed,
-  resultOutcomeOf,
-} from './daily-update-check-comparison.ts';
-export { compareAfterUpdate, } from './daily-update-check-failed-packages.ts';
+export { GH_CALL_TIMEOUT_MS, } from './daily-update-check-bounds.ts';
 export {
   type CheckState,
   decodeCheckState,
   encodeCheckState,
   readCheckState,
-  RUST_FULL_PASS_INTERVAL_DAYS,
-  RUST_FULL_PASS_INTERVAL_MS,
-  type WrittenCheckState,
+  type Waiting,
   writeCheckState,
 } from './daily-update-check-state.ts';
 export {
-  isTypeScriptCompilerName,
-  type CheckSelection,
-  type SelectionFacts,
-  selectChecksFromFacts,
-  selectChecksForUpdate,
-} from './daily-update-check-selection.ts';
-export {
-  changedPathsBetweenCommits,
-  readManifestsAtCommit,
-} from './daily-update-workspace-manifests.ts';
-export { runChecks, } from './daily-update-check-run.ts';
-export {
-  FAILED_PACKAGES_PATH,
+  GITHUB_CHECKS_STATE_PATH,
   readPending,
+  GH_ENVIRONMENT,
+  isAncestorCommit,
   realCheckEffects,
+  runGh,
 } from './daily-update-check-effects.ts';
+export {
+  GITHUB_CHECK_IDS,
+  KEPT_LINE_CHARACTERS,
+  KEPT_LOG_LINES,
+  packageLinesOf,
+  PUSH_CHECKS_WORKFLOW,
+} from './daily-update-github-checks.ts';
+export {
+  reportGithubChecks,
+  WHERE_CHECKS_RUN,
+} from './daily-update-github-report.ts';
+export { RUNS_READ_LIMIT, } from './ci-push-checks-records.ts';
+export {
+  CHECKSUM_WRITER,
+  type DueBuild,
+  dueBuildsIn,
+  guestLineOf,
+  type ProgramRequest,
+  PUSH_WAIT,
+  writeDueGradleChecksums,
+} from './daily-update-gradle-checksums.ts';
 export {
   runUpdateWithChecks,
   type UpdateWithChecksResult,
 } from './daily-update-check-phase.ts';
 export {
+  fenceAround,
   issueMarker,
   landedCommitsText,
+  LISTED_LANDED_COMMITS,
   MAXIMUM_MOVE_LINES,
   renderIssue,
+  rerunCommand,
 } from './daily-update-issue-text.ts';
 export { publishIssues, } from './daily-update-issue-publish.ts';
 export { heldToolMarker, } from './daily-update-held-tool-issue.ts';
@@ -181,75 +173,27 @@ export {
   THE_UPDATE_HELD_TOOLS_EXIT_CODE,
 } from './daily-update-update-report.ts';
 export {
-  causeOf,
-  firstErrorOf,
-  firstErrorScan,
-  type FirstErrorScan,
-  NO_ERROR_IN_OUTPUT,
-  storeFailureLineOf,
-  storeFailureTextOf,
-} from './daily-update-first-error.ts';
-export {
   cargoLockMoves,
   PNPM_LOCK_FILE,
   pnpmImporterMoves,
   toolchainLockMoves,
 } from './daily-update-lock-moves.ts';
-export {
-  checksFromTasks,
-  OXLINT_TASK,
-  packageDirectoriesWithTask,
-  UNIT_TEST_TASK,
-} from './daily-update-package-check-discovery.ts';
-export {
-  linterMoveChecks,
-  linterMoveComparison,
-  linterMoveComparisons,
-  linterMovesOf,
-} from './daily-update-linter-move.ts';
-export {
-  KNOWN_RED_OXLINT_PACKAGES,
-  knownRedOxlintPackageOf,
-  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
-} from './known-red-oxlint-packages.ts';
-export {
-  forkOriginalsOf,
-  forkTestPackages,
-  movedForkTests,
-  runMovedForkTests,
-} from './daily-update-fork-test-packages.ts';
-export { taskCommandOf, } from './daily-update-pants-tasks.ts';
 export { FETCH_RUST_DEPENDENCIES_PROGRAM, } from './daily-update-fetch-changed-cargo-locks.ts';
 export type {
-  CheckComparison,
   CheckEffects,
-  CheckOutcome,
   CheckReport,
-  CheckResult,
-  FirstError,
   GhRequest,
   GhResult,
+  GithubCheckId,
   LockMove,
   MoveSource,
-  ListedTask,
-  PackageCheck,
   PublishOutcome,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
-export { LISTED_ISSUE_LINES, } from './daily-update-check-after-update.ts';
+export { LISTED_ISSUE_LINES, } from './daily-update-check-outcome-words.ts';
 export {
-  LISTED_SELECTED_CHECKS,
-  LISTED_SKIPPED_CHECKS,
-  selectionNotice,
-} from './daily-update-check-selection-notice.ts';
-export {
-  forkTestComparison,
-  forkTestComparisons,
-} from './daily-update-fork-test-issues.ts';
-export {
-  NOTIFIER_VARIABLE,
-  notifierEnvironment,
-  notifierProgram,
+  NOTIFICATION_BODY_CHARACTERS,
+  notifyOwner,
   realEffects,
 } from './daily-update-effects.ts';
 export {

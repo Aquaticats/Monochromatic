@@ -57,6 +57,7 @@ import {
   UNDECIDING_QUOTA_WAIT_SECONDS,
   boundLongEnough,
 } from '../../fixture.test-limits.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -260,6 +261,10 @@ async function startInterruptedCreate({
     },
   );
   /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
+  /**
    Both streams collected as the child writes them.
    */
   const stdout: Buffer[] = [];
@@ -387,6 +392,7 @@ async function startInterruptedCreate({
      Exit status and signal the child ended with.
      */
     const closedResult: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     const [status, signal,] = closedResult;
     return {
       signal,
@@ -1171,6 +1177,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Beam',);
+        expect(result.stdout,).toContain('use --backend local-beam-gcloud',);
         expect(result.stdout,).toContain('the account holds 30 vCPUs',);
         expect(result.stdout,).toContain('this request needs 2 vCPUs',);
         expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);

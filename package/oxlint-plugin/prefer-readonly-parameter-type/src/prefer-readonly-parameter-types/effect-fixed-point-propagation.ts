@@ -10,6 +10,7 @@ import { EffectPropagationError, } from './effect-propagation-error.ts';
 import { propagateElementApplications, } from './effect-element-application.ts';
 import { propagateInvokedCapabilities, } from './effect-invoked-capability.ts';
 import { propagateCalleeIndexes, } from './effect-propagation-indexes.ts';
+import { calleesBeforeCallers, } from './effect-propagation-order.ts';
 import {
   propagateResultApplications,
   seedReturnedSlots,
@@ -77,10 +78,14 @@ export function propagateEffects(
     changed: true,
     pass: 0,
   };
+  /**
+   Summaries in the order each pass visits them.
+   */
+  const ordered = calleesBeforeCallers(summaries,);
   while (state.changed && (state.pass <= effectBitCount)) {
     state.changed = false;
     state.pass++;
-    summaries.forEach(
+    ordered.forEach(
       /**
        Propagates every owned call edge from one caller summary.
        

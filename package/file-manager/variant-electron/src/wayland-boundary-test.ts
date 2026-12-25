@@ -18,7 +18,6 @@ import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
@@ -166,27 +165,12 @@ async function runFileManagerWaylandBoundaryTest(): Promise<void> {
    */
   await using fixture = await createFixtureTree();
 
-  // The nested compositor and /usr/bin/env inherit this process's environment,
-  // so the fixture root and debug tint reach the Electron main process for the
-  // duration of the boundary test and are restored afterwards.
-  /**
-   Environment overrides that expose the fixture root and debug tint to the
-   spawned host.
-   */
-  using _environment = withEnvironmentVariables({
-    changes: [
-      {
-        name: ROOT_DIRECTORY_ENVIRONMENT_VARIABLE,
-        value: fixture.rootPath,
-      },
-      {
-        name: DEBUG_TINT_ENVIRONMENT_VARIABLE,
-        value: '1',
-      },
-    ],
-  },);
-
   await runWaylandElectronBoundaryTest({
+    // The fixture root and the debug tint, which the Electron main process reads.
+    appEnvironment: {
+      [ROOT_DIRECTORY_ENVIRONMENT_VARIABLE]: fixture.rootPath,
+      [DEBUG_TINT_ENVIRONMENT_VARIABLE]: '1',
+    },
     packageRoot: process.cwd(),
     screenshotName: 'sticky-rails.png',
     statePathEnvironmentVariable: STATE_PATH_ENVIRONMENT_VARIABLE,

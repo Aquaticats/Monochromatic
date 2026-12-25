@@ -172,6 +172,27 @@ fn a_chosen_track_is_published_as_the_deck_shows_it() {
 }
 
 #[test]
+fn a_track_directly_in_the_opened_folder_is_published_with_that_folders_name() {
+    let (app, _host, told) = fed_window();
+    apply_update(&app, &Update::SourceRoot(Some("Music".to_owned())));
+    choose(&app, &["Loose.flac"], 0);
+    assert_eq!(last(&told).artist_line, "Music");
+    assert_eq!(
+        app.get_deck_folder().as_str(),
+        "L",
+        "the deck keeps the letter of the page"
+    );
+}
+
+#[test]
+fn a_track_in_a_folder_keeps_its_folder_when_the_opened_folder_has_a_name() {
+    let (app, _host, told) = fed_window();
+    apply_update(&app, &Update::SourceRoot(Some("Music".to_owned())));
+    choose(&app, &[TRACK], 0);
+    assert_eq!(last(&told).artist_line, "Album");
+}
+
+#[test]
 fn a_track_of_unknown_length_is_published_without_one() {
     let (app, _host, told) = fed_window();
     apply_update(
@@ -263,7 +284,6 @@ fn a_paused_player_publishes_nothing_more() {
     for _ in 0..3 {
         project(&app);
         show(&app);
-        apply_update(&app, &Update::Volume(0.5));
         apply_update(&app, &Update::PlaybackMode(PlaybackMode::Repeat));
         apply_update(&app, &Update::Playing(false));
     }

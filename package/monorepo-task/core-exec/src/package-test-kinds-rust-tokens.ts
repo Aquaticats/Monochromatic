@@ -19,6 +19,10 @@ export type RustToken = {
    Identifier name, string value, or punctuation character.
    */
   readonly text: string;
+  /**
+   Where the token starts in the source, so a reader can name its line.
+   */
+  readonly at: number;
 };
 
 /**
@@ -266,6 +270,7 @@ export function rustTokensOf({ sourceText, }: { readonly sourceText: string; },)
         .push({
           kind: 'string',
           text: literal.value,
+          at: state.at,
         },);
       state.at = literal.end;
     }
@@ -305,6 +310,7 @@ export function rustTokensOf({ sourceText, }: { readonly sourceText: string; },)
           .push({
             kind: 'string',
             text: literal.value,
+            at: state.at,
           },);
         state.at = literal.end;
       }
@@ -313,6 +319,7 @@ export function rustTokensOf({ sourceText, }: { readonly sourceText: string; },)
           .push({
             kind: 'identifier',
             text: name,
+            at: state.at,
           },);
         state.at = word.end;
       }
@@ -322,6 +329,7 @@ export function rustTokensOf({ sourceText, }: { readonly sourceText: string; },)
         .push({
           kind: 'punctuation',
           text: character,
+          at: state.at,
         },);
       state.at += 1;
     }

@@ -39,6 +39,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region The package this control reads
 
@@ -200,14 +201,16 @@ async function runDeclaredEntry(args: readonly string[],): Promise<{
     /**
      What the started command printed before it ended.
      */
-    const ended = await spawn(
-      process.execPath,
-      [entryOf(await manifestBin(),), ...args,],
-      {
-        cwd: PACKAGE_FOLDER,
-        timeout: LAST_RESORT_MS,
-      },
-    );
+    const ended = await finishedInTime({
+      running: spawn(
+        process.execPath,
+        [entryOf(await manifestBin(),), ...args,],
+        {
+          cwd: PACKAGE_FOLDER,
+          timeout: LAST_RESORT_MS,
+        },
+      ),
+    },);
     return {
       exitCode: 0,
       stderr: ended.stderr,

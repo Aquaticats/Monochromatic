@@ -1049,19 +1049,6 @@ pub mod list_focus;
 pub mod first_run;
 
 /// What:
-///      `pub mod even_line_break;` breaks a headline into lines of about equal length (`src/even_line_break.rs`).
-/// Why:
-///       Slint breaks greedily (D150),
-///      and the rule is pure,
-///      so it is unit-tested without a font.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as evenLineBreak from "./even_line_break";
-/// ```
-pub mod even_line_break;
-
-/// What:
 ///      `pub mod system_trash_name;` what each system calls the trash (`src/system_trash_name.rs`).
 /// Why:
 ///      The menu and the messages take the word from one place.
@@ -1217,6 +1204,14 @@ pub(crate) mod controller_waiting_for_the_folder;
 
 /// The controller method that saves a chosen folder at once inside a Flatpak.
 pub(crate) mod controller_chosen_folder;
+
+/// The controller methods for a visit:
+/// what is opened from outside (D171).
+pub(crate) mod controller_visit;
+
+/// What the paths named from outside come to:
+/// one folder and one song.
+pub(crate) mod named_paths;
 
 /// What is remembered about the music folder's drive,
 /// and the mark in the hidden folder.

@@ -38,7 +38,6 @@ import {
   withoutDebugLines,
 } from './kept-ssh-connection-client.ts';
 import type { GcloudSshWay, } from './kept-ssh-connection-way.ts';
-import { maskGcloudText, } from './masking.ts';
 import {
   GCLOUD_SSH_READY_TIMEOUT_MS,
   gcloudSshReadyPollMs,
@@ -325,13 +324,11 @@ async function runConnectionOpener({
 
  @param name - VM name without the mvm- prefix
 
- @param project - project id to mask
-
  @returns the last attempt's answer
 
  @example
  ```ts
- const answer = await openKeptConnection({ folder, socket, way, name: 'dev-01', project: '' });
+ const answer = await openKeptConnection({ folder, socket, way, name: 'dev-01' });
  ```
  */
 export async function openKeptConnection({
@@ -339,13 +336,11 @@ export async function openKeptConnection({
   socket,
   way,
   name,
-  project,
 }: {
   readonly folder: string;
   readonly socket: string;
   readonly way: GcloudSshWay;
   readonly name: string;
-  readonly project: string;
 },): Promise<GcloudAnswer> {
   /**
    Logger scoped to this wait.
@@ -399,13 +394,11 @@ export async function openKeptConnection({
     if (answer.timedOut || (answer.status === 0))
       return answer;
     /**
-     The attempt's words, masked before matching.
+     The attempt's words, read only here and never quoted.
      */
-    const said = maskGcloudText({
-      project,
-      text: answer.stderr,
-    },);
-    if ((!isIapNotReadyFailure(said.toLowerCase(),))
+    const words = answer.stderr
+      .toLowerCase();
+    if ((!isIapNotReadyFailure(words,))
       || ((Date.now() - startedAt) >= GCLOUD_SSH_READY_TIMEOUT_MS)) {
       return answer;
     }

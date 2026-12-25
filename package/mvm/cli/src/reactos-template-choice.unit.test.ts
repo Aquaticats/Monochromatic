@@ -24,6 +24,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { it, } from './fixture.test-limits.ts';
+import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
 
 /**
  The newest build the stand-in lists.
@@ -88,17 +89,20 @@ async function choose({ bake = 'all-fail', failed, listsAnswer, templates, }: Ca
   const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port,)}`;
   // execFile is a callback API, bridged once
   const stdout = await new Promise<string>((resolve, reject,) => {
-    execFile(
-      process.execPath,
-      [join(import.meta.dirname, 'fixture.reactos-template-choice.ts',), `${base}/commits`, `${base}/service`, bake,],
-      { env: { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, 'cache',), }, },
-      (error, out,) => {
-        if (error === null)
-          resolve(out,);
-        else
-          reject(new Error('the fixture failed', { cause: error, },),);
-      },
-    );
+    // Ends the program should it never close.
+    endAtTheLastResort({
+      child: execFile(
+        process.execPath,
+        [join(import.meta.dirname, 'fixture.reactos-template-choice.ts',), `${base}/commits`, `${base}/service`, bake,],
+        { env: { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, 'cache',), }, },
+        (error, out,) => {
+          if (error === null)
+            resolve(out,);
+          else
+            reject(new Error('the fixture failed', { cause: error, },),);
+        },
+      ),
+    },);
   },);
   const answer = stdout.split('\n',).find((line,) => line.startsWith('CHOICE ',),) ?? 'CHOICE {}';
   return JSON.parse(answer.slice('CHOICE '.length,),) as Outcome;

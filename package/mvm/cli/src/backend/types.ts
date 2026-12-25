@@ -32,7 +32,8 @@ import type {
  ```
  */
 export type BackendKind =
-  | 'beam'
+  | 'aws'
+    | 'beam'
     | 'beam-container'
     | 'gcloud'
     | 'gcloud-run'
@@ -314,6 +315,13 @@ export type Backend = {
      */
     readonly deleteAfter?: string;
     /**
+     Set for a machine made for one command, which `run` and `run-commit` destroy
+     when the command ends. A backend whose provider can end a machine by itself
+     gives such a machine an end no command still running meets, so a maker that
+     dies without its teardown leaves no machine for good.
+     */
+    readonly forOneCommand?: boolean;
+    /**
      The Google Cloud provisioning model pinned by the virtual provider when it
      chose a priced offer, or omitted to try every priced option.
      */
@@ -402,6 +410,10 @@ export type Backend = {
      backend ignores it, as it ignores `--server-type` on every command.
      */
     readonly serverType?: string;
+    /**
+     Set for a clone made for one command, as {@link Backend.create} takes it.
+     */
+    readonly forOneCommand?: boolean;
   },) => Promise<void>;
 
   /**

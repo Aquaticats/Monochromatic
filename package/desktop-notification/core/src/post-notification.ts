@@ -35,7 +35,7 @@ const l = tagged({ tag: 'desktop-notification', },);
 
  @param urgency - how much it asks for attention
 
- @param channel - name of the kind of notification
+ @param channel - kind of notification this is, created where it is missing
 
  @param stays - whether it stays until the person dismisses it
 
@@ -63,7 +63,7 @@ export async function postNotification({
 }: PostNotificationOptions,): Promise<void> {
   try {
     // The title and the body are the person's own and stay out of the log.
-    l.debug(`posting a ${urgency} notification of ${appName} on the channel ${channel ?? '(none)'}`,);
+    l.debug(`posting a ${urgency} notification of ${appName} on the channel ${channel?.name ?? '(none)'}`,);
     /**
      What the library reads. `JSON.stringify` leaves out a channel that is not there.
      */

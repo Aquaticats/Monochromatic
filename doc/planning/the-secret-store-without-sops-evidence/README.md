@@ -2,8 +2,7 @@
 
 Throwaway trials of 2026-12-24,
 kept so the results on
-[the planning page](../the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md)
-can be checked.
+[the planning page](../the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md) can be checked.
 Every key in them is made up.
 None of this is code to ship.
 
@@ -40,8 +39,17 @@ None of this is code to ship.
 - The files that begin with `macos-service-` and `windows-` are the service started when needed,
   tried on a real Mac and a real Windows computer on 2026-12-24.
   `macos-and-windows-go-between.mjs.txt` is the go-between both used.
-- The files that begin with `recordings-` made the recordings on
-  [the page that shows the prototype in use](../the-secret-store-without-sops-recorded-in-use.html).
+- The files that begin with `recordings-`,
+  `situations-` and `protocols-` made the recordings of the prototype on 2026-12-24.
+  [The page](../the-secret-store-without-sops-recorded-in-use.html) showed them until 2026-12-25.
+- The files that begin with `crates-that-moved-` compare four crates with the Git of their projects,
+  because the check of the lockfile refused them.
+- The files that begin with `real-program-recorded-` made the recordings that the page shows now,
+  with the finished program on rented machines with Fedora 45 and Ubuntu 24.04.
+  `checks` are the trials that the page mentions without a recording.
+  `labels-output` has the thief who takes a label of AppArmor:
+  it gets the key with one setting of Linux at 0,
+  and not with the setting at 1 or with SELinux.
 - The files that begin with `labels-` try AppArmor on Ubuntu 24.04 and SELinux on Fedora 43,
   in virtual machines.
   `that-only-names` gives an app a label,
@@ -62,6 +70,34 @@ None of this is code to ship.
 - The files that begin with `group-proof-` show that Linux itself says
   whether the installed `secret` command is asking,
   and that nobody can take control of it.
+- The files that begin with `first-version-` are the real program,
+  installed,
+  used and removed.
+  `installed` ran in a virtual machine with CachyOS on 2026-12-24 and 25,
+  `real-programs` there as well,
+  `on-fedora` on Fedora 43 with SELinux,
+  `on-fedora-45` on Fedora 45 with the finished program,
+  and `on-ubuntu` on Ubuntu 24.04 with AppArmor,
+  on a machine of GitHub.
+  `folder-check` makes the same attack twice:
+  with a program whose check of the folder was taken out,
+  where the made-up key reached the wrong site,
+  and with the real one,
+  which refused it.
+  `apparmor-label` and `selinux-label` are an app that is known by its label,
+  and other scripts in the same Python that are refused.
+  On Fedora `/usr/bin/wget` leads to `wget2`,
+  so the rule for `wget` did not count there,
+  as `secret check` says in the output.
+  On Fedora 45 `systemd-run` could not start its job ("Bad message"),
+  so an app that systemd starts was seen on CachyOS and Ubuntu only.
+  `stops-by-itself` is the same program with a wait of six seconds in the place of three hours:
+  it stops when nobody needs it,
+  starts again when somebody asks,
+  and does not cut off a slow answer.
+  `helper` files are used by the steps.
+  In `real-programs-steps` one made-up key is replaced by a description of it,
+  because this repository refuses every text in the shape of a key from GitHub.
 - The files that begin with `remaining-checks-` try certificates,
   keys in a file,
   containers and one real website.

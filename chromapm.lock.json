@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-24",
+      "version": "nightly-2026-12-25",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-24",
+      "packageId": "nightly-2026-12-25",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-24"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-25"
       },
       "options": {
         "rustComponents": [
@@ -700,7 +700,7 @@
     },
     "cargo:monochromatic-git-policy-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.6.1-alpha.143",
+      "version": "0.6.1-alpha.144",
       "route": "archive",
       "bins": [
         "monochromatic-git-policy-cli"
@@ -722,12 +722,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.143/monochromatic-git-policy-cli-0.6.1-alpha.143-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "17814bb712ce6db780e11aa025511dbd2debd54c7a00d3ae6a0a34a7273827ff"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.144/monochromatic-git-policy-cli-0.6.1-alpha.144-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "3d992b5684356748c4b8ef1f5959b62482e72bf7eb9770d8ceb5ae173a98d2de"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.143/monochromatic-git-policy-cli-0.6.1-alpha.143-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "ce8fd9daee7734dfd41ca0541822f28a1f65870c5de5582909d84c1379c9d1b6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.144/monochromatic-git-policy-cli-0.6.1-alpha.144-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "2a1dd05ad6e679d0ac38ec896283f9ee3968c0e55dd2474e6cbe5f7aee75664a"
         }
       }
     },
@@ -929,7 +929,7 @@
     },
     "cargo:monochromatic-file-enforcer-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.4-alpha.11",
+      "version": "0.1.4-alpha.12",
       "route": "archive",
       "bins": [
         "file-enforcer"
@@ -943,12 +943,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.11/monochromatic-file-enforcer-cli-0.1.4-alpha.11-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "09538ca38438f1fe5d256c8850bb5eeff56a6ea88968dbb3f5519dd7eb4a6b03"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.12/monochromatic-file-enforcer-cli-0.1.4-alpha.12-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "cbc2ff4e904325aa037185ece695b81b238f22fcaec5e7dfce0f556cd4a8e392"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.11/monochromatic-file-enforcer-cli-0.1.4-alpha.11-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "aafb5df0c6fbbeb5fc30f9f34edc2129f529e0e13004501fadebd4f490f0d1d6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.12/monochromatic-file-enforcer-cli-0.1.4-alpha.12-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "ce6e39cce23f1382b25710689ab784e69a0a7947310f22b478049678c538e406"
         }
       }
     },
@@ -1132,7 +1132,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.4",
+      "version": "1.12.6",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1143,24 +1143,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "97cb219250e6d98ccc39f370c1a1df09efbb7599e8d76eb47a051bccf394033d"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "ed7922c2b435a6c45b31d8b10342134f8fcc02a0047f5cafd160d986f42c14ec"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "97cb219250e6d98ccc39f370c1a1df09efbb7599e8d76eb47a051bccf394033d"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "ed7922c2b435a6c45b31d8b10342134f8fcc02a0047f5cafd160d986f42c14ec"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "29fd93753c61cef4cbf001b3fceab524087985ed320631dc486797063f142b53"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5448404fc0e09107037bd8ad5e2e25a5ffdccd0a4f1c1480b48d6b4d16bc3c9c"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "29fd93753c61cef4cbf001b3fceab524087985ed320631dc486797063f142b53"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5448404fc0e09107037bd8ad5e2e25a5ffdccd0a4f1c1480b48d6b4d16bc3c9c"
         },
         "macos-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-apple-darwin.tar.gz",
-          "sha256": "c8cabc5ee14bb8ad8d69f7ae6d0b02fd06da12f13a5255dacd473a53d79d52f8"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-apple-darwin.tar.gz",
+          "sha256": "9d4075fefe2357db5920e6b753f2a836ac6820c2eda135b246f0e956b66c9939"
         }
       }
     },
@@ -1785,5 +1785,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:7f0f7355df6c1d04eee46432263f7e28789d04e88c935c14ed665df7ea3b86e9"
+  "digest": "sha256:13db7759d5333b3c1c042a1862f4d06c4b299af744fd770df13d9cffa2b48e4c"
 }

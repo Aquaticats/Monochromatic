@@ -29,7 +29,10 @@ import {
   podmanCreate,
 } from './create.ts';
 import { podmanExec, } from './exec.ts';
-import { runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
@@ -143,7 +146,7 @@ export async function podmanList(): Promise<readonly VmInfo[]> {
   if (answer.status !== 0) {
     throw new Error(
       `podman ps failed with status ${String(answer.status ?? 'none',)}: ${
-        `${answer.stderr}${answer.stdout}`.trim()
+        podmanOutputExcerpt(answer,)
       }`,
     );
   }
@@ -202,7 +205,7 @@ async function podmanStillStanding(fullName: string,): Promise<boolean> {
   },);
   if (answer.status !== 0) {
     throw new Error(
-      `podman ps failed while confirming ${fullName} gone: ${`${answer.stderr}${answer.stdout}`.trim()}`,
+      `podman ps failed while confirming ${fullName} gone: ${podmanOutputExcerpt(answer,)}`,
     );
   }
   return listedContainerNames(answer.stdout,)
@@ -256,7 +259,7 @@ export async function podmanDestroy(target: DestroyTarget,): Promise<void> {
       .includes('no such container',))) {
     throw new Error(
       `podman rm --force ${fullName} failed with status ${String(removed.status ?? 'none',)}: ${
-        `${removed.stderr}${removed.stdout}`.trim()
+        podmanOutputExcerpt(removed,)
       }`,
     );
   }

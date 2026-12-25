@@ -13,6 +13,13 @@ import { browserTestsShardMatrixOf, } from './ci-push-checks-browser-tests-shard
 import { decideClosureRustCheck, } from './ci-push-checks-closure-check-decision.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { closureShardMatrixOf, } from './ci-push-checks-closure-shards.ts';
+import {
+  CONTAINER_TESTS_CHECK_ID,
+  decideContainerTestsCheck,
+  namedContainerTestsDecisionOf,
+} from './ci-push-checks-container-tests-check.ts';
+import { containerTestsShardMatrixOf, } from './ci-push-checks-container-tests-shards.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
@@ -39,7 +46,9 @@ import {
   WINDOWS_FIREWALL_CHECK_ID,
 } from './ci-push-checks-windows-firewall-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
+import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import { shardMatrixOf, } from './ci-push-checks-per-package-shards.ts';
 import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
@@ -111,6 +120,20 @@ export function nothingTestable(): TestablePackages {
 }
 
 /**
+ No container task, for a plan that was given none.
+
+ @returns no task
+
+ @example
+ ```ts
+ noContainerTasks();
+ ```
+ */
+export function noContainerTasks(): TestableContainerTasks {
+  return { tested: new Map(), };
+}
+
+/**
  Reads no file, for a plan that was given no reader.
 
  @returns an empty text
@@ -150,6 +173,11 @@ export type PackagePlanner = {
    The matrix of shards one package list needs.
    */
   readonly matrixOf: (request: { readonly packages: string; },) => string;
+  /**
+   Makes the decision of a manual run that names packages, for a check whose list holds something else than the named
+   folders.
+   */
+  readonly namedDecision?: (request: { readonly named: readonly string[]; },) => PackageDecision;
 };
 
 /**
@@ -177,9 +205,17 @@ export type PackagePlanner = {
 
  @param crates - what the Rust tests check can test
 
+ @param containerTasks - what the container tests check can run
+
+ @param isNamed - whether a manual run names this check
+
  @param headCommit - the commit under test
 
  @param textAt - reads one file at one commit
+
+ @param rootImpactReaders - for each check that reads the root `BUILD` by its content, by its id
+
+ @param jobFilesReaders - for each check that took all of the task folder as a shared input, by its id
 
  @returns the planner, or nothing
 
@@ -200,8 +236,12 @@ export function packagePlannerOf({
   browserSuites,
   lintedFolders,
   crates,
+  containerTasks,
+  isNamed,
   headCommit,
   textAt,
+  rootImpactReaders,
+  jobFilesReaders,
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -214,9 +254,29 @@ export function packagePlannerOf({
   readonly browserSuites: TestablePackages;
   readonly lintedFolders?: ReadonlySet<string>;
   readonly crates: TestableCrates;
+  readonly containerTasks: TestableContainerTasks;
+  readonly isNamed: boolean;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
+  readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
 },): Absence<PackagePlanner> {
+  /**
+   This check's reader of the root `BUILD`, when it reads that file by its content.
+   */
+  const rootReader = rootImpactReaders?.get(id,);
+  /**
+   It as each decision takes it.
+   */
+  const rootImpact = rootReader === undefined ? {} : { rootImpactFrom: rootReader, };
+  /**
+   This check's reader of the files its job runs, when all of the task folder was a shared input of it.
+   */
+  const jobReader = jobFilesReaders?.get(id,);
+  /**
+   It as each decision takes it.
+   */
+  const jobFiles = jobReader === undefined ? {} : { jobFilesFrom: jobReader, };
   /**
    What every per-package decision reads of this run.
    */
@@ -232,6 +292,8 @@ export function packagePlannerOf({
       decision: async function decideLint(): Promise<PackageDecision> {
         return await decideOxlintCheck({
           ...run,
+          ...rootImpact,
+          ...jobFiles,
           ...(lintedFolders === undefined
             ? {}
             : {
@@ -254,6 +316,8 @@ export function packagePlannerOf({
       decision: async function decideClosure(): Promise<PackageDecision> {
         return await decideClosureRustCheck({
           ...run,
+          ...rootImpact,
+          ...jobFiles,
           cargoFolders,
         },);
       },
@@ -265,6 +329,7 @@ export function packagePlannerOf({
       decision: async function decideTests(): Promise<PackageDecision> {
         return await decidePackageTestsCheck({
           ...run,
+          ...rootImpact,
           testable,
           headCommit,
           textAt,
@@ -278,6 +343,8 @@ export function packagePlannerOf({
       decision: async function decideBrowserTests(): Promise<PackageDecision> {
         return await decideBrowserTestsCheck({
           ...run,
+          ...rootImpact,
+          ...jobFiles,
           suites: browserSuites,
           headCommit,
           textAt,
@@ -323,6 +390,26 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: rustTestsShardMatrixOf,
+    },);
+  }
+  if (id === CONTAINER_TESTS_CHECK_ID) {
+    return present({
+      decision: async function decideContainerTasks(): Promise<PackageDecision> {
+        return await decideContainerTestsCheck({
+          ...run,
+          isNamed,
+          testable: containerTasks,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: containerTestsShardMatrixOf,
+      namedDecision: function decideNamedContainerTasks({ named, }: { readonly named: readonly string[]; },): PackageDecision {
+        return namedContainerTestsDecisionOf({
+          named,
+          testable: containerTasks,
+        },);
+      },
     },);
   }
   return NOTHING_FOUND;

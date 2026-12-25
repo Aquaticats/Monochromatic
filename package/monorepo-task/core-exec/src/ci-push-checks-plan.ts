@@ -18,13 +18,17 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
   noTestableCrates,
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
 import {
+  noContainerTasks,
   nothingTestable,
   nothingToRead,
   packagePlannerOf,
@@ -155,6 +159,10 @@ export type PlanInput = {
    */
   readonly testableCrates?: TestableCrates;
   /**
+   What the container tests check can run, nothing when left out.
+   */
+  readonly testableContainerTasks?: TestableContainerTasks;
+  /**
    Reads one file's text at one commit, which is how a lock file's change is read.
    */
   readonly textAt?: CommitTextReader;
@@ -170,6 +178,16 @@ export type PlanInput = {
    The folders whose `BUILD` file declares an Oxlint task, which a manual run may name for the Oxlint check.
    */
   readonly lintedFolders?: ReadonlySet<string>;
+  /**
+   For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
+   a check without one keeps the file as a shared input.
+   */
+  readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
+  /**
+   For each check that took all of the task folder as a shared input, by its id, a reader of the files its job runs; a
+   check without one keeps the whole folder.
+   */
+  readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
 };
 
 /**
@@ -249,6 +267,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ?.tested
       .keys()
       ?? [],
+    containerTasks: input.testableContainerTasks ?? noContainerTasks(),
   },);
   requireNameablePackages({
     namedPackages,
@@ -272,9 +291,12 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       continue;
     }
     /**
-     The record the store holds for this check on a push to main, and no record for any other run.
+     The record the store holds for this check, which a push to main reads for every check and the daily run for the
+     checks that run at night; no record for any other run.
      */
-    const stored = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+    const stored = (input.kind === 'push-main') || ((input.kind === 'schedule') && (check.nightly === true))
+      ? input.recordOf(check.id,)
+      : NO_RECORD;
     /**
      The planner of this check, when it decides package by package.
      */
@@ -290,8 +312,12 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       browserSuites: input.browserSuites ?? nothingTestable(),
       ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
       crates: input.testableCrates ?? noTestableCrates(),
+      containerTasks: input.testableContainerTasks ?? noContainerTasks(),
+      isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
+      ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
+      ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
     },);
     if (planner.present) {
       /**
@@ -299,11 +325,14 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
        is carried in its own output line.
        */
       const decided = namedPackages.length > 0
-        ? namedPackagesDecisionOf({
-          id: check.id,
-          namedPackages,
-          checkable: nameable.get(check.id,) ?? new Set<string>(),
-        },)
+        ? planner.value
+          .namedDecision
+          ?.({ named: namedPackages, },)
+          ?? namedPackagesDecisionOf({
+            id: check.id,
+            namedPackages,
+            checkable: nameable.get(check.id,) ?? new Set<string>(),
+          },)
         : await planner.value
           .decision();
       /**

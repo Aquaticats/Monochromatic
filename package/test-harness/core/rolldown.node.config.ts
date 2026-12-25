@@ -8,15 +8,20 @@ import {
  `scratch-root` subpath that gives tests disposable fixture directories, the
  `process-state` subpath that restores process-global state for a scope,
  the `fuzz-run-count` subpath that reads one fuzz run budget from the
- environment, the `time-a-program-run` subpath that times one run of a program for a speed test,
- and the `node-v8-coverage-child-environment` subpath that hands a
- coverage child the inspector grant its session's permission flag withholds.
+ environment, the `count-disk-work-of-a-run` and `expect-disk-work-of-a-run` subpaths that count the files and
+ programs one run touches for a test of its disk work, the `time-a-program-run` subpath that times one run of a program for a speed test,
+ the `node-v8-coverage-child-environment` subpath that hands a
+ coverage child the inspector grant its session's permission flag withholds,
+ and the `list-files-with-git` subpath that answers which files a repository holds without walking its folders.
  */
 const config: NodeFlavorConfig = nodeConfig({
   input: {
     index: './src/index.ts',
     'scratch-root': './src/scratch-root.ts',
+    'list-files-with-git': './src/list-files-with-git.ts',
     'time-a-program-run': './src/time-a-program-run.ts',
+    'count-disk-work-of-a-run': './src/count-disk-work-of-a-run.ts',
+    'expect-disk-work-of-a-run': './src/expect-disk-work-of-a-run.ts',
     'process-state': './src/process-state.ts',
     'fuzz-run-count': './src/fuzz-run-count.ts',
     'node-v8-coverage-child-environment': './src/node-v8-coverage-child-environment.ts',

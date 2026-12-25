@@ -223,11 +223,8 @@ await describe({
           .split(' ',);
         for (const needed of ['bash', 'coreutils', 'git', 'util-linux', 'curl', 'tar',])
           expect(installed,).toContain(needed,);
-        const create = ran.calls
-          .find(function isCreate(call,) {
-            return (call[0] === 'container') && (call[1] === 'create');
-          },);
-        expect(create?.[(create.indexOf('--image-id',)) + 1],).toBe(`image-standin-${
+        expect(ran.world
+          .containerAsks?.[0]?.image_id,).toBe(`image-standin-${
           createHash('sha256',)
             .update(build?.text ?? '',)
             .digest('hex',)
@@ -383,11 +380,29 @@ await describe({
         expect(ran.results[0]?.exitCode,).toBe(0,);
         expect(ran.world
           .imageBuilds,).toBeUndefined();
-        expect(ran.calls
-          .some(function namesAnImage(call,) {
-            return call.includes('--image-id',);
-          },),).toBe(false,);
+        expect(ran.world
+          .containerAsks?.[0]?.image_id,).toBe('',);
       },
+    },),
+    ...([
+      { command: ['create', 'dev-01',], made: 'create', seconds: '900', },
+      { command: ['run', '--', 'true',], made: 'run', seconds: '4500', },
+    ] as const).map(function lifetimeOf({
+      command,
+      made,
+      seconds,
+    },) {
+      return it({
+        name: `gives a container made by ${made} a lifetime of ${seconds} seconds`,
+        fn: async () => {
+          const ran = await runAtBeam({
+            commands: [['--backend', 'beam-container', ...command,],],
+          },);
+          expect(ran.results[0]?.exitCode,).toBe(0,);
+          expect(ran.world
+            .containerAsks?.[0]?.ttl_seconds,).toBe(Number(seconds,),);
+        },
+      },);
     },),
     ...['cachyos', 'cachyos-plain',].map(function refusedOnAVirtualMachine(image,) {
       return it({

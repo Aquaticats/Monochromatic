@@ -27,11 +27,12 @@ import {
   vcpusArgument,
   type SizeRequest,
 } from '../size-request.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { CreatedMachine, } from '../types.ts';
+import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
   GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_MACHINE_TYPE_ENV,
-  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
   validateGcloudName,
@@ -47,6 +48,7 @@ import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
 import { gcloudCachyosDevToolsImageForCreate, } from './cachyos-dev-tools-image-for-create.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
+import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
@@ -85,6 +87,9 @@ const l = tagged({ tag: 'mvm', },);
 
  @param deleteAfter - how long Google Cloud lets the machine run before deleting it, or omitted
 
+ @param forOneCommand - whether the machine is made for one command, which then gets
+ an end also when `deleteAfter` names none
+
  @param gcloudZoneTypes - machine types the named zone offers, already read by the virtual provider's offers, or
  omitted to ask Google Cloud
 
@@ -95,6 +100,9 @@ const l = tagged({ tag: 'mvm', },);
  @param memoryGiB - least memory requested, in gibibytes, or omitted
 
  @param name - VM name without the mvm- prefix
+
+ @param needs - needs the job declared; `kvm` picks a machine type whose guest has `/dev/kvm` and opens it to the
+ login account
 
  @param network - whether the guest gets a network device; a Google Cloud machine
  always has the provider's network interface, so `none` is refused here
@@ -124,10 +132,12 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function gcloudCreate({
   deleteAfter,
+  forOneCommand,
   image,
   location,
   memoryGiB,
   name,
+  needs,
   network,
   gcloudZoneTypes,
   overrideFlag,
@@ -138,10 +148,12 @@ export async function gcloudCreate({
 }: {
   readonly name: string;
   readonly deleteAfter?: string;
+  readonly forOneCommand?: boolean;
   readonly gcloudZoneTypes?: readonly GcloudMachineType[];
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly provisioningModel?: GcloudProvisioningModel;
@@ -160,10 +172,12 @@ export async function gcloudCreate({
     );
   }
   /**
-   How long Google Cloud lets the machine run before deleting it, trimmed, or
-   omitted when the caller named none.
+   How long Google Cloud lets the machine run before deleting it: what the
+   caller named, else the end every machine made for one command gets, else
+   omitted.
    */
-  const deleteAfterValue = deleteAfter?.trim();
+  const deleteAfterValue = deleteAfter?.trim()
+    ?? ((forOneCommand === true) ? gcloudOneCommandDeleteAfter() : undefined);
   /**
    Logger scoped to this create so its steps are namespaced.
    */
@@ -242,8 +256,9 @@ export async function gcloudCreate({
         zones,
       },);
       return await chooseGcloudCreatePlan({
-        architecture: gcloudImageArchitectureOf(image,),
+        architecture: imageArchitectureOf(image,),
         named,
+        ...((needs === undefined) ? {} : { needs, }),
         ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
         overrideOptions,
         prices: await readGcloudPriceList(),

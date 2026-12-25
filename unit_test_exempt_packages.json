@@ -1,6 +1,21 @@
 {
+  "package/async-prompt/cli": {
+    "rust-macos-clippy": "released for Linux and Windows, not for macOS, and it does not compile for macOS: it calls rustix's pidfd_open, which Linux alone has"
+  },
+  "package/before-enter/cli": {
+    "rust-windows-clippy": "released for Linux only: its dependencies tree-sitter, tree-sitter-bash and tree-sitter-zsh compile C with a Windows compiler the Linux runner lacks; its own code for other systems is one time limit",
+    "rust-macos-clippy": "released for Linux only: tree-sitter compiles C with Apple's compiler, which the Linux runner lacks; its own code for other systems is one time limit"
+  },
   "package/browser-selector/desktop-app": {
     "rust-format-check": "branch feat/browser-selector-desktop-app-client-and-server is changing the crate"
+  },
+  "package/cargo-shadow/cli": {
+    "rust-windows-clippy": "released for Linux only: its dependency old-leftover-removal does not compile for Windows, and aws-lc-sys compiles C with a compiler the Linux runner lacks; its own code for other systems is a few lines",
+    "rust-macos-clippy": "released for Linux only: aws-lc-sys and libsqlite3-sys compile C with Apple's compiler, which the Linux runner lacks; its own code for other systems is a few lines"
+  },
+  "package/chromapm/cli": {
+    "rust-windows-clippy": "no Windows release, and aws-lc-sys compiles C with a Windows compiler the Linux runner lacks",
+    "rust-macos-clippy": "aws-lc-sys compiles C with Apple's compiler, so Clippy for macOS takes a macOS runner; its own macOS code is a few lines, which the macOS release build compiles"
   },
   "package/claude-code-plugin/hook-type": {
     "own-tests": "the package is type declarations only, which lint.types checks"
@@ -8,17 +23,32 @@
   "package/desktop-notification/core-rust": {
     "rust-format-check": "branch feat/desktop-notification-core-loads-the-rust-crate-into-node is working on the crate"
   },
-  "package/file-manager/variant-qt": {
-    "starts-the-command": {
-      "monochromatic-file-manager-qt": "open gap found on 2026-12-24, no branch closes it: no test starts the Qt window program"
-    },
-    "rust-format-check": "branch feat/monorepo-task-core-exec-push-checks-start-the-window-programs has uncommitted changes to the crate"
+  "package/disposable-test-folders/core-rust": {
+    "rust-windows-clippy": "a helper of tests that run on Linux: it does not compile for Windows (std::os::unix), and nothing released for Windows uses it",
+    "rust-macos-clippy": "a helper of tests that run on Linux: it does not compile for macOS (libc::prctl), and nothing released for macOS uses it"
+  },
+  "package/file-manager/app": {
+    "rust-windows-clippy": "its dependency glib-sys needs GTK built for Windows, which the Linux runner lacks, so Clippy for Windows takes a Windows runner; nothing lints src/win_drag.rs until one does",
+    "rust-macos-clippy": "its dependency glib-sys needs GTK built for macOS, which the Linux runner lacks, so Clippy for macOS takes a macOS runner; nothing lints src/mac_drag.rs until one does"
+  },
+  "package/fix-packages-after-copying-a-folder/core-rust": {
+    "rust-windows-clippy": "used on Linux only: it depends on parallel-work-within-a-budget and disposable-test-folders, which do not compile for Windows",
+    "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs and disposable-test-folders, which do not compile for macOS"
+  },
+  "package/git-policy/cli": {
+    "rust-windows-clippy": "another session is changing the Git wrapper, which is released for Linux only; psm and aws-lc-sys compile C and assembly with a Windows compiler the Linux runner lacks",
+    "rust-macos-clippy": "another session is changing the Git wrapper, which is released for Linux only; aws-lc-sys compiles C with Apple's compiler, which the Linux runner lacks"
+  },
+  "package/linter/monochromatic-lint": {
+    "rust-windows-clippy": "its dependency psm assembles with Microsoft's assembler, which the Linux runner lacks, so Clippy for Windows takes a Windows runner; its own Windows code is a few lines, which the Windows release build compiles"
   },
   "package/music-player/android-app/rust": {
     "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
   },
   "package/music-player/desktop-app": {
-    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates, on several unmerged branches"
+    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates, on several unmerged branches",
+    "rust-windows-clippy": "another session is changing the music player; Clippy for Windows runs from Linux and finds hold_the_count never used in the test build (src/files_on_the_drive.rs): remove this entry once that is mended",
+    "rust-macos-clippy": "another session is changing the music player; opusic-sys compiles C with Apple's compiler, so Clippy for macOS takes a macOS runner; nothing lints the macOS code until one does"
   },
   "package/music-player/search-core": {
     "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
@@ -46,5 +76,15 @@
       "check-a-start-after-a-merge-to-the-drivers-source": "open gap found on 2026-12-24, no branch closes it: no test starts it",
       "hold-the-write-and-sync-probe": "open gap found on 2026-12-24, no branch closes it: its test reads the unit that would start it"
     }
+  },
+  "package/pnpm-shadow/cli": {
+    "rust-windows-clippy": "Unix only by design: src/lib.rs stops a Windows build with compile_error!"
+  },
+  "package/starting-and-watching-programs/core-rust": {
+    "rust-windows-clippy": "another session is changing the crate; its tests and its test-only switches need disposable-test-folders, which does not compile for Windows",
+    "rust-macos-clippy": "another session is changing the crate; its own macOS code does not compile, and its tests need disposable-test-folders, which does not either"
+  },
+  "package/terminal/app": {
+    "rust-windows-clippy": "a Linux program with a few lines for other systems (src/stderr_filter.rs); its dependency libghostty-vt-sys compiles C++ against Windows headers the Linux runner lacks"
   }
 }

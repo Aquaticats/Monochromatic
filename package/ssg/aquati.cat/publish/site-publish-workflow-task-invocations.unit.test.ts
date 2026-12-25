@@ -1296,7 +1296,13 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
     const close = source.indexOf(closeMarker, open + openMarker.length,);
     if (close === (-1)) break;
     const block = source.slice(open, close + closeMarker.length,);
-    const lines = block.split('\n',);
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    const lines = block
+      .replaceAll(',\n    ]', ']',)
+      .replaceAll('\n    ]', ']',)
+      .replaceAll('\n        "', ' "',)
+      .replaceAll("\n        '", " '",)
+      .split('\n',);
     let name = '';
     let runnable = '';
     let argsText = '';
@@ -1393,6 +1399,34 @@ const invocations = invocationsOf({
 },);
 
 /**
+ The script of the whole-site build, which starts the scripts of other tasks rather than depending on them.
+ */
+const WHOLE_SITE_BUILD = 'src/build/build-the-site.ts';
+
+/**
+ Text of the whole-site build.
+ */
+const wholeSiteBuildText = await readFile(
+  join(
+    PACKAGE_FOLDER,
+    WHOLE_SITE_BUILD,
+  ),
+  'utf8',
+);
+
+/**
+ The tasks whose scripts the whole-site build starts, read from its calls, so that a removed call takes its task and
+ the programs that task's code starts out of the build's reach.
+ */
+const tasksStartedByTheWholeSiteBuild: readonly string[] = [...scriptTasks,]
+  .filter(function isStarted([script,],) {
+    return wholeSiteBuildText.includes(`script('${script}',)`,);
+  },)
+  .map(function taskOf([, task,],) {
+    return task;
+  },);
+
+/**
  Every task one workflow call starts: the task itself, then every task its `depends` names, in order.
 
  A package target hands its work to other targets through `execution_dependencies` (`BUILD`, `build`), so a target whose own body starts
@@ -1420,6 +1454,7 @@ function tasksRunBy(task: string,): readonly string[] {
     reached.push(name,);
     for (const dependency of declaredTasks[name]?.depends ?? []) pending.push(dependency,);
     const run = declaredTasks[name]?.run;
+    if (run === `${NODE_SCRIPT_PREFIX}${WHOLE_SITE_BUILD}`) pending.push(...tasksStartedByTheWholeSiteBuild,);
     if (run !== undefined) {
       for (const [other, declaration,] of Object.entries(declaredTasks,)) {
         if ((other !== name) && (declaration.run === run)) pending.push(other,);

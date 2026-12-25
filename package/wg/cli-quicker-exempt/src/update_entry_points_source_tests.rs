@@ -156,7 +156,13 @@ fn parse_build_targets(
     let mut name: Option<String> = None;
     let mut body = String::new();
     let mut dependencies: Vec<String> = Vec::new();
-    for line in text.lines() {
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    let joined: String = text
+        .replace(",\n    ]", "]")
+        .replace("\n    ]", "]")
+        .replace("\n        \"", " \"")
+        .replace("\n        '", " '");
+    for line in joined.lines() {
         let trimmed = line.trim();
         if !inside_target {
             if trimmed == "adhoc_tool(" || trimmed == "run_shell_command(" {
@@ -195,42 +201,42 @@ fn parse_build_targets(
     return targets;
 }
 
-/// Collects `BUILD` files below a directory,
-/// leaving out build output and installed dependencies.
-fn collect_build_files(
-    directory: &Path,
-    found: &mut Vec<PathBuf>,
-) {
-    let Ok(entries) = std::fs::read_dir(directory) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let entry_name = entry.file_name();
-        // A package's uses/ links can point to modules that link back to it.
-        // Inspect the entry itself so the scan never follows a directory link.
-        let kind = entry.file_type().expect("read the package entry type");
-        if kind.is_dir() {
-            if entry_name != "node_modules"
-                && entry_name != "target"
-                && entry_name != "dist"
-                && entry_name != ".git"
-            {
-                collect_build_files(&path, found);
-            }
-        } else if kind.is_file() && entry_name == "BUILD" {
-            found.push(path);
-        }
-    }
+/// The `BUILD` files below `package/` that Git tracks.
+/// Git is asked rather than the folders walked:
+/// a walk below `package/` lists every source folder of the repository.
+/// A file counts once it is added.
+fn package_build_files(root: &Path) -> Vec<PathBuf> {
+    let listing = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args([
+            "ls-files",
+            "-z",
+            "--cached",
+            "--",
+            ":(glob)package/**/BUILD",
+        ])
+        .output()
+        .expect("git starts");
+    assert!(
+        listing.status.success(),
+        "git ls-files failed: {}",
+        String::from_utf8_lossy(&listing.stderr)
+    );
+    return String::from_utf8(listing.stdout)
+        .expect("the paths of this repository are UTF-8")
+        .split_terminator('\0')
+        .map(|relative| return root.join(relative))
+        // A file deleted from the working folder and not yet from the index is gone.
+        .filter(|path| return path.is_file())
+        .collect();
 }
 
 /// Every target of the root `BUILD` and of every package `BUILD`.
 fn all_targets() -> Vec<Target> {
     let root = repository_root();
     let mut targets = parse_build_targets(&read_repository_file("BUILD"), "//");
-    let mut files: Vec<PathBuf> = Vec::new();
-    collect_build_files(&root.join("package"), &mut files);
-    for file in files {
+    for file in package_build_files(&root) {
         let directory = file
             .parent()
             .expect("a file has a parent")

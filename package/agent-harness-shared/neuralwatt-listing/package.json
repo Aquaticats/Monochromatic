@@ -4,7 +4,7 @@
   "description": "Harness-neutral NeuralWatt listing core: listing-to-facts mapping, thinking-level expansion, the checked-in snapshot, and the bounded listing fetch shared by the DSH and pi NeuralWatt plugins",
   "type": "module",
   "private": true,
-  "version": "0.0.75",
+  "version": "0.0.77",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

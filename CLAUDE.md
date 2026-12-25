@@ -458,13 +458,28 @@ note a decided few-sentence change in its plan by hand and build it,
 with no planning round or page of its own.
 
 LXO:
-Use local resources first.
-Once 60% or more of any one is in use,
-or when work cannot run locally,
-prefer external ones;
-if none can do it,
-run it locally anyway:
-work never waits for room.
+Local resources first.
+Prefer external once processor,
+memory,
+GPU,
+disk space or disk `busy` hits 50%,
+work would push one over 75%,
+or can't run here.
+None can:
+run here anyway,
+never wait for room.
+
+SNB:
+Work never stops for a loaded computer.
+Start subagents:
+they think in the cloud.
+Send heavy commands (builds,
+tests,
+emulators,
+big searches) out by `mvm`:
+it runs anything.
+One cloud full:
+next.
 
 RNT:
 Destroy anything rented (machine,
@@ -473,6 +488,14 @@ cloud service) as soon as it is idle,
 and rent again when work is ready:
 idle time is billed,
 and a spot machine's reclaim risk rises with time.
+
+CPF:
+Rent the size at which the whole job costs least:
+price times time,
+setup included;
+at equal cost the faster.
+A compile that fills 16 processors gets 16,
+a job that mostly waits the smallest.
 
 BG1:
 Conserve every resource,

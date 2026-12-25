@@ -426,7 +426,7 @@ unsafe fn sheng_line_neon(
         let masks = vqtbl4q_u8(accept, state);
         let end = vdupq_n_u8(tables.end_bit);
         acc = vorrq_u8(acc, vandq_u8(masks, end));
-        vmaxvq_u8(acc) != 0
+        return vmaxvq_u8(acc) != 0;
     }
 }
 

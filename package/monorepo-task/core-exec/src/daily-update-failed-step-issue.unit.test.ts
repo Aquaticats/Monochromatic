@@ -106,7 +106,6 @@ function failedNight(options: {
       'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
       [LANDED_FILE]: 'before',
     },
-    checks: {},
     ...options.gh === undefined ? {} : { gh: options.gh, },
   },);
   return {

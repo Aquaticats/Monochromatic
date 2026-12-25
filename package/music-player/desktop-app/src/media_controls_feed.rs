@@ -111,6 +111,48 @@ use music_player::command::Command;
 /// import * as identity from './identity';
 /// ```
 use music_player::identity;
+/// Import the quit that a thread other than the window's can run,
+/// and how long the window has for one.
+/// What:
+///     `EngineQuit` is the engine's quit apart from the window;
+///     `WINDOW_LEAVE_WAIT` is how long the window has to leave its event loop.
+/// Why:
+///     The quit of a media control must end the app even when the window cannot close.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EngineQuit, WINDOW_LEAVE_WAIT } from './engine';
+/// ```
+use music_player::engine::{
+    EngineQuit,
+    WINDOW_LEAVE_WAIT,
+};
+/// Import the flag two threads read and write without taking turns.
+/// What:
+///     `AtomicBool` is a `bool` that several threads may read and write at once;
+///     `Ordering` says what else a reader of it is sure to see.
+/// Why:
+///     The thread of a media control's quit asks whether the window left its event loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: there is one thread, so a plain boolean does.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// What:
+///     `deck_folder_label` names the folder around a track,
+///     or the label given for a track with none.
+/// Why:
+///     The system's controls name the opened folder where the deck names a letter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deckFolderLabel } from "./track_entries";
+/// ```
+use music_player::track_entries::deck_folder_label;
 /// Import the trait that gives a window its `as_weak` handle.
 /// What:
 ///     `ComponentHandle` is Slint's set of methods every generated window type has.
@@ -137,6 +179,16 @@ use crate::AppWindow;
 /// import type { Host } from './ui_host';
 /// ```
 use crate::ui_host::Host;
+/// What:
+///     `read_screen` lends the window thread's screen state for reading.
+/// Why:
+///     The opened folder's name is kept there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readScreen } from "./ui_screen";
+/// ```
+use crate::ui_screen::read_screen;
 
 /// What:
 ///     `trait Publisher` is an interface with one method.
@@ -213,6 +265,18 @@ struct Feed {
     track_number: u64,
 }
 
+/// Whether the window has left its event loop.
+/// What:
+///     `static` is one value for the whole program.
+/// Why:
+///     The window's thread sets it and the thread of a press reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let windowLeft = false;
+/// ```
+static WINDOW_LEFT: AtomicBool = AtomicBool::new(false);
+
 // What:     `thread_local!` gives each thread its own copy of a global variable. `const { ... }` is its starting
 //           value, known while the program is built: no feed.
 // Why:      The window and `Rc` may only be used on the window's thread, and a window test that installs none
@@ -246,6 +310,7 @@ thread_local! {
 pub(crate) fn start(
     app: &AppWindow,
     host: Rc<dyn Host>,
+    quit: EngineQuit,
 ) {
     // `as_weak` is a handle that does not keep the window alive; the arrow function below takes it along.
     #[cfg(windows)]
@@ -258,27 +323,34 @@ pub(crate) fn start(
     // ```ts
     // const controls = new ControlsFromTheFirstWindowHandle(
     //   () => { const app = window.deref(); return app && windowHandle(app); },
-    //   (handle) => MediaControlsThread.spawn(whoWeAre(handle), hear));
+    //   (handle) => MediaControlsThread.spawn(whoWeAre(handle), (request) => hearAndWatchAQuit(quit, request)));
     // ```
     #[cfg(windows)]
     let controls = crate::media_controls_start::ControlsFromTheFirstWindowHandle::new(
         Box::new(move || {
             return crate::ui_progress::window_handle(&window.upgrade()?);
         }),
-        Box::new(|handle: u64| {
-            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), hear));
+        Box::new(move |handle: u64| {
+            // `clone()` gives this thread a handle of its own on the quit;
+            // `move |request|` is an arrow function that keeps it.
+            let quit = quit.clone();
+            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), move |request: Request| {
+                return hear_and_watch_a_quit(&quit, request);
+            }));
         }),
     );
-    // What:     `hear`, named without parentheses, hands the function itself over; the crate calls it on its thread.
+    // What:     `move |request| ..` is an arrow function that keeps `quit`; the crate calls it on its thread for each press.
     //           `None` is "no window handle".
     // Why:      Each press is handed to the window's thread; Linux and macOS need no handle.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const controls = MediaControlsThread.spawn(whoWeAre(undefined), hear);
+    // const controls = MediaControlsThread.spawn(whoWeAre(undefined), (request) => hearAndWatchAQuit(quit, request));
     // ```
     #[cfg(not(windows))]
-    let controls = MediaControlsThread::spawn(who_we_are(None), hear);
+    let controls = MediaControlsThread::spawn(who_we_are(None), move |request: Request| {
+        return hear_and_watch_a_quit(&quit, request);
+    });
     // `Box::new` here too, as `dyn Publisher` needs.
     install(app, host, Box::new(controls));
 }
@@ -312,6 +384,49 @@ fn who_we_are(window_handle: Option<u64>) -> Identity {
         windows_app_user_model_id: identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
         windows_window_handle: window_handle,
     };
+}
+
+/// What:
+///     What the media controls' thread does with each press:
+///     watch a quit,
+///     and hand every press to the window.
+///     `&EngineQuit` lends the quit;
+///     its owner is the function the crate keeps.
+/// Why:
+///     A window whose compositor stopped answering never gets out of its event loop's last wait,
+///     and the app still has to end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hearAndWatchAQuit(quit: EngineQuit, request: Request): void
+/// ```
+fn hear_and_watch_a_quit(quit: &EngineQuit, request: Request) {
+    // What:     `matches!` asks whether a value has a given shape.
+    // Why:      Only a quit ends the app without the window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (request === 'quit') quit.endUnlessTheWindowLeaves(wait, windowLeft, endTheApp);
+    // ```
+    if matches!(request, Request::Quit) {
+        // `&WINDOW_LEFT` lends the program-wide flag; `end_the_app`, without parentheses, hands the function over.
+        quit.end_unless_the_window_leaves(WINDOW_LEAVE_WAIT, &WINDOW_LEFT, end_the_app);
+    }
+    hear(request);
+}
+
+/// What:
+///     `std::process::exit(0)` ends the process with success,
+///     whatever its threads do.
+/// Why:
+///     It is what a quit ends with when the window cannot close.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endTheApp(): never { process.exit(0); }
+/// ```
+fn end_the_app() {
+    std::process::exit(0);
 }
 
 /// What:
@@ -389,6 +504,9 @@ pub(crate) fn install(
 /// function stop(): void { feed = undefined; }
 /// ```
 pub(crate) fn stop() {
+    // What:     `store` writes the flag; `Ordering::Release` makes everything done before it visible to the reader.
+    // Why:      The window left its event loop, so the rest of the close is bounded and no other thread need end the app.
+    WINDOW_LEFT.store(true, Ordering::Release);
     // What:     `FEED.take()` moves the value out and leaves `None`; `drop` frees it here.
     // Why:      The controls are let go now, not at the thread's end.
     drop(FEED.take());
@@ -477,11 +595,30 @@ fn what_the_deck_shows(
     return Some(NowPlaying {
         track_number: feed.track_number,
         title: title.to_string(),
-        artist_line: app.get_deck_folder().to_string(),
+        artist_line: folder_the_system_shows(&track_name),
         duration,
         position: seconds(app.get_position()),
         playing: app.get_playing(),
     });
+}
+
+/// What:
+///     The folder line of the system's controls for the track at `track_name`,
+///     a path below the opened folder.
+///     `Option` (a value or `None`) holds the opened folder's name,
+///     and `unwrap_or_default` puts empty text for none.
+/// Why:
+///     D160 asks for the song's folder.
+///     A song directly in the opened folder lies in that folder,
+///     while the deck names the letter page it is listed under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderTheSystemShows = (path: string) => deckFolderLabel(path, openedFolderName ?? "");
+/// ```
+fn folder_the_system_shows(track_name: &str) -> String {
+    let opened: String = read_screen().source_root_name.clone().unwrap_or_default();
+    return deck_folder_label(track_name, &opened);
 }
 
 /// What:

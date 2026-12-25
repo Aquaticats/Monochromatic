@@ -193,6 +193,10 @@ tasks.withType<Test>().configureEach {
     // run that share was 10 MB: a walk's answer read as 186 bytes a song where it holds 87, and a queue as 61 bytes a
     // track where it holds 4 (2026-12-24, FolderWalkPackedListTest and QueueNumbersTest).
     jvmArgs("-XX:+UseSerialGC", "-XX:MarkSweepDeadRatio=0")
+    // Test classes run side by side, each process with a heap of its own. Rented machines, 2026-12-25: with 8
+    // processors the suite took 304 s in 1 process, 195 s in 2 and 165 s in 4; with 4 processors 185 s in 2 and 191 s
+    // in 4. More than 4 were never measured to the end, so 4 is the most.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
 }
 
 // Robolectric runs each wiring test on a real Android framework jar for API 36. By default it downloads that jar
@@ -401,6 +405,8 @@ dependencies {
     // worker's real doWork against the installed library and cache file (see
     // PeakSweepWorkerTest), the same way the engine is verified on a device.
     androidTestImplementation("androidx.work:work-testing:2.12.0")
+    // The charging job's tests on the JVM drive it through WorkManager's test driver.
+    testImplementation("androidx.work:work-testing:2.12.0")
 }
 
 // region Third-party license notices

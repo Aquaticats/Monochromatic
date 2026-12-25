@@ -9,10 +9,15 @@ export {
   DEFAULT_BROWSER_SUITE_MILLISECONDS,
 } from './ci-push-checks-browser-tests-times.data.ts';
 export {
-  BROWSER_PROJECTS,
   browserRunRedReasonOf,
   browserRunReportOf,
 } from './ci-push-checks-browser-tests-report.ts';
+export {
+  BROWSER_TEST_KIND,
+  END_TO_END_TEST_KIND,
+  PLAYWRIGHT_TEST_KINDS,
+  playwrightTestRunsOf,
+} from './ci-push-checks-browser-tests-kinds.ts';
 export {
   BROWSER_TESTS_CHECK_ID,
   BROWSER_TESTS_SHARED_INPUT_PATTERNS,
@@ -34,3 +39,4 @@ export {
   harnessRoutesOf,
   pageFoldersOf,
 } from './ci-push-checks-browser-tests-suite-needs.ts';
+export { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';

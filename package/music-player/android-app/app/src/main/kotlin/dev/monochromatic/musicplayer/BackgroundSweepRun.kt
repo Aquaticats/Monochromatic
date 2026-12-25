@@ -102,6 +102,24 @@ import dev.monochromatic.musicplayer.core.WalkedFile
 // ```
 import androidx.core.net.toUri
 
+// What:     `CoroutineDispatcher` decides which thread a suspended function runs on.
+// Why:      the run is handed the threads it measures on, and tests hand it others.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: there is one event loop and nothing to choose.
+// ```
+import kotlinx.coroutines.CoroutineDispatcher
+
+// What:     `AtomicBoolean` is a true-or-false value that threads change without a lock.
+// Why:      several measuring threads note a song passed over.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // One thread, so a plain boolean.
+// ```
+import java.util.concurrent.atomic.AtomicBoolean
+
 // What:     `import dev.monochromatic.musicplayer.core.MediaStoreMark` is the media index version and generation pair.
 // Why:      the run compares the pair read now with the pair stored by the last complete look.
 //
@@ -282,6 +300,9 @@ internal enum class BackgroundSweepResult {
 
     /** The run stopped or visited only part of its planned tracks; no new mark was recorded. */
     SWEPT_PARTIAL,
+
+    /** The foreground service measures or waits to, so this run did nothing. */
+    SERVICE_MEASURES,
 }
 
 // What:     `class BackgroundSweepRun(context, ...)` is the injectable body of the background sweep.
@@ -303,7 +324,8 @@ internal enum class BackgroundSweepResult {
  * @param stopped answers whether WorkManager stopped this run before it finished
  * @param folderOf reads the held folder tree URI; defaults to the persisted library root
  * @param markOf reads the media index mark of a folder; defaults to MediaStore's version and generation
- * @param listIndex lists the held folder from the media index; defaults to the one index query
+ * @param listIndex lists the held folder from the media index, comparing with the list it is given; defaults to the
+ *   one index query
  * @param heldList the list the app holds for the folder, or null; the run reads it in place of its own listing when
  *   both name the same files with the same sizes and times
  * @param readLedger reads the stored sweep ledger; defaults to the sealed ledger file
@@ -315,14 +337,19 @@ internal enum class BackgroundSweepResult {
  * @param viewLookupsDone tells the peak cache the run's view lookups finished
  * @param reportFailures posts the analysis failure notification for new failures
  * @param needCache tells the process-start warm-up that this run needs the peak cache
+ * @param dispatcher runs the measuring; defaults to the charging job's lowest-priority thread on every core
+ * @param workers how many songs may be measured at once while [several] says so; else one
+ * @param several answers, again before each song, whether several may measure now
+ * @param turn the turn shared with the foreground service
  */
 internal class BackgroundSweepRun(
     private val context: Context,
     private val maxTracks: Int = Int.MAX_VALUE,
     private val stopped: () -> Boolean = { false },
+    private val dispatcher: CoroutineDispatcher = chargingSweepDispatcher,
     private val folderOf: (Context) -> Uri? = LibraryRoot::heldRoot,
     private val markOf: (Context, Uri) -> MediaStoreMark? = FolderIndexSource::mediaStoreMarkOf,
-    private val listIndex: suspend (Context, Uri) -> List<Track>? = FolderIndexSource::query,
+    private val listIndex: suspend (Context, Uri, PackedTracks?) -> List<Track>? = FolderIndexSource::query,
     private val heldList: (Context) -> PackedTracks? = { appContext ->
         MusicFolderProcessOwner.of(appContext).known.listHeld()
     },
@@ -339,7 +366,7 @@ internal class BackgroundSweepRun(
     },
     private val exactPeaks: suspend (Context, List<Track>, Set<String>) -> Set<String> = ::exactPeaksByPage,
     private val measure: suspend (Context, Track, Set<String>) -> SweepOutcome = { appContext, track, exact ->
-        if (track.uri in exact) SweepOutcome.CACHED else measureAndCache(appContext, track.uri.toUri())
+        if (track.uri in exact) SweepOutcome.CACHED else measureAndCache(appContext, track.uri.toUri(), dispatcher)
     },
     private val viewLookupsDone: suspend (Context, List<Track>) -> Unit = { _, tracks ->
         TruePeakGain.viewLookupsDone(tracks)
@@ -350,20 +377,36 @@ internal class BackgroundSweepRun(
     private val needCache: () -> Unit = ProcessStartCacheGate::needCache,
     private val accessTaken: (Context) -> Boolean = { appContext -> LibraryRoot.folderAccessTaken(appContext) != null },
     private val withdrawNotice: (Context) -> Unit = AnalysisFailures::withdraw,
+    private val workers: Int = CHARGING_SWEEP_WORKERS,
+    private val several: () -> Boolean = { severalMayMeasure(context) },
+    private val turn: SweepTurn = SweepTurn.shared,
 ) {
     /** Runs the decision, index listing, ledger planning and the sweep of the planned tracks. */
     suspend fun run(): BackgroundSweepResult =
-        try {
-            runHoldingTheList()
-        } finally {
-            HeldTrackFacts.release(this)
+        // What:     `?: run { ... }` takes the block's value when the left side is null.
+        // Why:      null means the service has the turn.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return (await turn.forCharging(sweep)) ?? "SERVICE_MEASURES";
+        // ```
+        turn.forCharging {
+            try {
+                runHoldingTheList()
+            } finally {
+                HeldTrackFacts.release(this)
+            }
+        } ?: run {
+            Log.i(BACKGROUND_TAG, "PeakSweepWorker skipped: the foreground service measures")
+            BackgroundSweepResult.SERVICE_MEASURES
         }
 
     /**
      * The folder's songs as the media index lists them now, read from the app's own list when that is the same. A
      * function of its own, so that the fresh listing is let go of with its frame.
      */
-    private suspend fun listFolder(root: Uri): List<Track>? = listIndex(context, root)?.let(::theAppsCopyOf)
+    private suspend fun listFolder(root: Uri): List<Track>? =
+        listIndex(context, root, heldList(context))?.let(::theAppsCopyOf)
 
     /** The list the app holds when it equals [fresh], so that the run does not keep a second one beside it. */
     private fun theAppsCopyOf(fresh: List<Track>): List<Track> {
@@ -371,6 +414,10 @@ internal class BackgroundSweepRun(
         val listing: PackedTracks = fresh.packedRows() ?: return fresh
         /** The app's rows. */
         val held: PackedTracks = heldList(context) ?: return fresh
+        // A listing that was compared row for row is the app's list already.
+        if (listing === held) {
+            return fresh
+        }
         return if (held.holdsTheSameSignedFiles(listing)) LibraryRows(held) else fresh
     }
 
@@ -487,28 +534,38 @@ internal class BackgroundSweepRun(
         registerViews(context, indexed)
         /** Planned URIs the cache already holds an exact peak for. */
         val exact: Set<String> = if (inFile) emptySet() else exactPeaks(context, indexed, wanted)
+        // What:     `AtomicBoolean` is a true-or-false value that threads change without a lock.
+        // Why:      several songs are measured at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let passedOver = false;
+        // ```
         /** Whether a track was passed over, which leaves this look unfinished. */
-        var passedOver = false
+        val passedOver = AtomicBoolean(false)
         /** How the measuring of each planned song ended. */
         val marks = SweepMarks(listed) { at -> rows?.signatureAt(at) ?: TrackSignatures.of(listed[at]) }
         /** Outcome tally of this run's planned tracks. */
         val tally = sweepTracksInParallel(
             items = planned,
-            workers = 1,
-            dispatcher = sweepDecodeDispatcher,
+            workers = workers,
+            dispatcher = dispatcher,
             notifyEvery = Int.MAX_VALUE,
             maxTracks = maxTracks,
             process = { track ->
                 /** Outcome of this planned track. */
                 val outcome: SweepOutcome = measure(context, track, exact)
                 if (outcome == SweepOutcome.SKIPPED) {
-                    passedOver = true
+                    passedOver.set(true)
                 }
                 marks.note(places.of(track.uri), outcome)
                 outcome
             },
             onFlush = { flushFolder(context) },
             onProgress = { _, _ -> },
+            // The first worker is the one thread there always was; the others work while several may.
+            seatOpen = { worker -> worker == 0 || several() },
+            givesUp = { turn.serviceWants },
         )
         /** Ledger with this run's results and the failures that are new. */
         // While the folder may not be read, nothing is held against a file of it.
@@ -543,7 +600,7 @@ internal class BackgroundSweepRun(
             return BackgroundSweepResult.SWEPT_PARTIAL
         }
         // A track passed over for a leaving card is still unmeasured: not noting the look makes the next run take it.
-        if (passedOver) {
+        if (passedOver.get()) {
             Log.i(BACKGROUND_TAG, "PeakSweepWorker passed tracks over; the look is not noted")
             return BackgroundSweepResult.SWEPT_PARTIAL
         }

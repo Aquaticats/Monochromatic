@@ -11,15 +11,16 @@
  */
 
 import {
-  chmod,
   mkdtemp,
-  readFile,
   rm,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  DesktopNotificationError,
+  type DesktopNotification,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
@@ -31,6 +32,7 @@ import {
   allProvidersFullBody,
   BeamCreateFailureError,
   classifyBeamAnswer,
+  ContainerRouteFailureError,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   GcloudCreateFailureError,
@@ -38,7 +40,8 @@ import {
   NO_PROVIDER_RECORD,
   notifyOwnerAllFull,
   isSharedSizeRefusal,
-  ownerNotificationArguments,
+  LXO_JOB_THRESHOLD_PERCENT,
+  LXO_THRESHOLD_PERCENT,
   OWNER_NOTIFICATION_TITLE,
   printListing,
   type Backend,
@@ -47,6 +50,7 @@ import {
   type LocalResourceProbe,
   type LocalToolchainCheck,
   type OwnerNotice,
+  type OwnerNotificationOutcome,
   type CloudRunPricedOffer,
   type CloudRunPriceListRead,
   type GcloudPricedOffer,
@@ -58,6 +62,7 @@ import {
   sayGcloudZoneFailure,
   UnreadPlacesListingError,
 } from '../../../dist/final/node/index.mjs';
+import { UNREACHABLE_BUS_ADDRESS, } from '../../fixture.cli-harness.ts';
 import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
@@ -290,7 +295,12 @@ function admittedProbe(): LocalResourceProbe {
 }
 
 /**
- The probe answer of a machine whose CPU is at 61 percent.
+ A share above the `LXO` threshold, in percent.
+ */
+const OVER_PERCENT = LXO_THRESHOLD_PERCENT + 1;
+
+/**
+ The probe answer of a machine whose CPU is above the threshold.
 
  @returns a probe over the threshold
 
@@ -301,22 +311,37 @@ function admittedProbe(): LocalResourceProbe {
  */
 function thresholdProbe(): LocalResourceProbe {
   /**
-   The CPU reading at 61%.
+   The CPU reading above the threshold.
    */
   const reading = {
     atOrAboveThreshold: true,
-    fraction: 0.61,
+    fraction: OVER_PERCENT / 100,
     resource: 'cpu',
     source: '/fixture/stat',
     status: 'measured' as const,
     total: 100,
-    used: 61,
+    used: OVER_PERCENT,
   };
   return {
     atOrAboveThreshold: true,
     readings: [reading,],
     thresholdResource: reading,
   };
+}
+
+/**
+ Leaves this workstation without room for the last try it gets after every other
+ place, the way libvirt says it.
+
+ @param world - the case's stand-ins
+
+ @example
+ ```ts
+ noRoomHere(world,);
+ ```
+ */
+function noRoomHere(world: World,): void {
+  world.local.scenario.createError = new Error('failed to start the session daemon: /dev/kvm unusable',);
 }
 
 /**
@@ -438,6 +463,10 @@ async function buildWorld({
   gcloudOffers,
   gcloudPrices,
   isLocalCustomTemplate,
+  ownerOutcome = {
+    failure: '',
+    sent: true,
+  },
   probe = admittedProbe(),
   toolchain = usableToolchain(),
 }: {
@@ -454,6 +483,7 @@ async function buildWorld({
   },) => Promise<readonly GcloudPricedOffer[]>;
   readonly gcloudPrices?: () => Promise<GcloudPriceListRead>;
   readonly isLocalCustomTemplate?: (image?: string,) => Promise<boolean>;
+  readonly ownerOutcome?: OwnerNotificationOutcome;
   readonly probe?: LocalResourceProbe;
   readonly toolchain?: LocalToolchainCheck;
 } = {},): Promise<World> {
@@ -540,11 +570,13 @@ async function buildWorld({
       return [{
         custom: false,
         machineType: 'n4-highcpu-4',
+        memoryGiB: 8,
         model: 'SPOT',
         priceReadOn: FIXTURE_PRICE_READ_ON,
         priceStatus: 'current',
         priceUsdPerHour: 0.05,
         region: 'stand-in-region',
+        vcpus: 4,
         zone: 'stand-in-zone-a',
       },];
     },
@@ -557,10 +589,7 @@ async function buildWorld({
     },
     notifyOwner: async function notify(notice: OwnerNotice,) {
       notifications.push(notice,);
-      return {
-        failure: '',
-        sent: true,
-      };
+      return ownerOutcome;
     },
     now: function fixedNow(): Date {
       return new Date('2026-12-19T18:00:00Z',);
@@ -977,24 +1006,22 @@ await describe({
       },
     ]).map(function localOnlyCase(testCase,) {
       return it({
-        name: `refuses ${testCase.label} at the threshold, naming the resource and fraction, without asking a cloud`,
+        name: `runs ${testCase.label} here at the threshold, because no other place can take it`,
         fn: async () => {
           await using world = await buildWorld({ probe: thresholdProbe(), },);
           /**
-           What the create refused with.
+           What the create answered.
            */
-          const said = await thrownBy(() => world.backend.create(testCase.args,),);
-          expect(said,).toContain('cpu',);
-          expect(said,).toContain('0.61',);
-          expect(world.local.calls.create.length,).toBe(0,);
+          const made = await world.backend.create(testCase.args,);
+          expect(made.provider,).toBe('libvirt',);
+          expect(world.local.calls.create.length,).toBe(1,);
           expect(world.beam.calls.create.length,).toBe(0,);
           expect(world.gcloud.calls.create.length,).toBe(0,);
-          expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
         },
       },);
     },),
     it({
-      name: 'refuses a local custom template at the threshold without asking a cloud',
+      name: 'runs a local custom template here at the threshold without asking a cloud',
       fn: async () => {
         await using world = await buildWorld({
           isLocalCustomTemplate: async function custom(image,) {
@@ -1003,14 +1030,13 @@ await describe({
           probe: thresholdProbe(),
         },);
         /**
-         What the create refused with.
+         What the create answered.
          */
-        const said = await thrownBy(() => world.backend.create({
+        const made = await world.backend.create({
           image: 'my-custom',
           name: 'dev-01',
-        },),);
-        expect(said,).toContain('local custom template',);
-        expect(said,).toContain('cpu',);
+        },);
+        expect(made.provider,).toBe('libvirt',);
         expect(world.beam.calls.create.length,).toBe(0,);
         expect(world.gcloud.calls.create.length,).toBe(0,);
       },
@@ -1079,6 +1105,185 @@ await describe({
 
 //endregion Local step and LXO
 
+//region The job line and no other place
+
+/**
+ Kibibytes per gibibyte, the step between `/proc/meminfo`'s unit and a job's.
+ */
+const KIBIBYTES_PER_GIBIBYTE = 1_048_576;
+
+/**
+ An idle computer with one processor and one gibibyte for each percent, so that
+ a job's numbers are their own percentages.
+
+ @returns a probe below every line for what is in use
+
+ @example
+ ```ts
+ const probe = idleProbe();
+ ```
+ */
+function idleProbe(): LocalResourceProbe {
+  return {
+    atOrAboveThreshold: false,
+    readings: [
+      {
+        atOrAboveThreshold: false,
+        processors: 100,
+        resource: 'cpu',
+        source: '/fixture/stat',
+        status: 'measured',
+        total: 100,
+        used: 0,
+      },
+      {
+        atOrAboveThreshold: false,
+        resource: 'memory',
+        source: '/fixture/meminfo',
+        status: 'measured',
+        total: 100 * KIBIBYTES_PER_GIBIBYTE,
+        used: 0,
+      },
+    ],
+  };
+}
+
+await describe({
+  name: 'the LXO line for what a job asks, and a job no other place takes',
+  concurrency: 1,
+  children: [
+    ...([
+      {
+        args: { vcpus: LXO_JOB_THRESHOLD_PERCENT, },
+        here: true,
+        label: 'processors on the line',
+      },
+      {
+        args: { vcpus: LXO_JOB_THRESHOLD_PERCENT + 1, },
+        here: false,
+        label: 'processors past the line',
+      },
+      {
+        args: { memoryGiB: LXO_JOB_THRESHOLD_PERCENT, },
+        here: true,
+        label: 'memory on the line',
+      },
+      {
+        args: { memoryGiB: LXO_JOB_THRESHOLD_PERCENT + 1, },
+        here: false,
+        label: 'memory past the line',
+      },
+    ]).map(function jobCase({ args, here, label, },): ReturnType<typeof it> {
+      return it({
+        name: `makes a guest asking for ${label} ${here ? 'on this workstation' : 'in a cloud'}`,
+        fn: async () => {
+          await using world = await buildWorld({ probe: idleProbe(), },);
+          /**
+           What the create answered.
+           */
+          const made = await world.backend.create({ ...args, name: 'dev-01', needs: ['own-kernel'], },);
+          // Which cloud takes it is the price order's business.
+          expect(made.provider === 'libvirt',).toBe(here,);
+          expect(world.local.calls.create.length,).toBe(here ? 1 : 0,);
+        },
+      },);
+    },),
+    it({
+      name: 'runs a job past the line here when every cloud offer is full, having waited for none',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'capacity', message: 'full', },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({ kind: 'capacity', message: 'full', },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({
+          name: 'dev-01',
+          needs: ['own-kernel'],
+          quotaWaitSeconds: 600,
+        },);
+        expect(made.provider,).toBe('libvirt',);
+        expect(world.beam.calls.create.length,).toBeGreaterThan(0,);
+        for (const call of [...world.beam.calls.create, ...world.gcloud.calls.create,])
+          expect(call.quotaWaitSeconds,).toBe(0,);
+        expect(world.notifications.length,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'makes a container here past the line when every cloud offer of either kind is full',
+      fn: async () => {
+        await using world = await buildWorld({ containerToolchain: usableContainerToolchain(), probe: thresholdProbe(), },);
+        world.beamContainer.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
+        world.gcloudRun.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'capacity', message: 'full', },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({ kind: 'capacity', message: 'full', },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('podman',);
+        expect(world.beamContainer.calls.create.length,).toBeGreaterThan(0,);
+        expect(world.beam.calls.create.length,).toBeGreaterThan(0,);
+        expect(world.gcloud.calls.create.length,).toBeGreaterThan(0,);
+        expect(world.podman.calls.create.length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'runs it here when a cloud refuses for a reason that is not room',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'malformed-config', message: 'no token', },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
+        expect(made.provider,).toBe('libvirt',);
+        expect((made.notes ?? []).join(' ',),).toContain('not room',);
+        expect((made.notes ?? []).join(' ',),).toContain('no token',);
+      },
+    },),
+    it({
+      name: 'names every cloud refusal and this workstation when the last try here fails too',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'capacity', message: 'beam is full', },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({ kind: 'capacity', message: 'gcloud is full', },);
+        world.local.scenario.createError = new Error('VM dev-01 already exists: its folder holds a machine',);
+        /**
+         What the create refused with.
+         */
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
+        expect(said,).toContain('beam is full',);
+        expect(said,).toContain('then this workstation',);
+        expect(said,).toContain('already exists',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'sizes under the LXO line for what a job asks',
+  concurrency: 1,
+  children: [
+    { share: LXO_JOB_THRESHOLD_PERCENT, stays: true, },
+    { share: LXO_JOB_THRESHOLD_PERCENT + 1, stays: false, },
+  ].map(function sizesCase({ share, stays, },): ReturnType<typeof it> {
+    return it({
+      name: `lists ${stays ? 'this workstation' : 'the cloud offers'} for ${String(share,)}% of its processors`,
+      fn: async () => {
+        await using world = await buildWorld({ probe: idleProbe(), },);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({ needs: ['own-kernel'], vcpus: share, },);
+        expect(answer.lines.includes('libvirt sizes',),).toBe(stays,);
+      },
+    },);
+  },),
+},);
+
+//endregion The job line and no other place
+
 //region Beam refusals and overflow
 
 await describe({
@@ -1102,7 +1307,8 @@ await describe({
       return it({
         name: `overflows to Google Cloud on a Beam ${testCase.label} refusal and passes zero quota wait to Beam`,
         fn: async () => {
-          await using world = await buildWorld({ probe: thresholdProbe(), },);
+          // A workstation that cannot run the guest is no fallback, so Google Cloud keeps the caller's quota wait.
+          await using world = await buildWorld({ toolchain: unusableToolchain(), },);
           world.beam.scenario.createError = new BeamCreateFailureError({
             kind: testCase.kind,
             message: `Beam refused for ${testCase.label}`,
@@ -1239,6 +1445,7 @@ await describe({
       name: 'tells the owner and writes the refusal line in the provider record when all three are full',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'capacity',
           message: 'Beam had no capacity',
@@ -1270,6 +1477,7 @@ await describe({
       name: 'treats a full Google Cloud quota with local and Beam full as all three full',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'account-quota',
           message: 'Beam account quota full',
@@ -1287,6 +1495,7 @@ await describe({
       name: 'does not tell the owner when Beam failed from an outage rather than being full',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'outage',
           message: 'Beam API timed out',
@@ -1301,110 +1510,137 @@ await describe({
       },
     },),
     it({
-      name: 'names the machine, the three providers and the AWS lineup in the desktop payload',
+      name: 'writes in the record that the owner was told',
       fn: async () => {
-        /**
-         Body of the all-full notification.
-         */
-        const body = allProvidersFullBody({
-          name: 'dev-01',
-          refusals: ['local: cpu 61%', 'Beam: no capacity', 'Google Cloud: no zone capacity',],
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
+        world.beam.scenario.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam had no capacity',
         },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({
+          kind: 'capacity',
+          message: 'Google Cloud had no zone capacity',
+        },);
+        await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         /**
-         Arguments handed to notify-send.
+         Record left with the refusal line.
          */
-        const args = ownerNotificationArguments({ body, },);
-        expect(args[0],).toBe('--app-name=mvm',);
-        expect(args[1],).toBe(OWNER_NOTIFICATION_TITLE,);
-        expect(args.join(' '),).toContain('dev-01',);
-        expect(args.join(' '),).toContain('AWS joins the lineup',);
+        const record = recordOf(await world.records.read('dev-01',));
+        expect(record.note,).toContain('The owner was told by a desktop notification.',);
+        expect(record.note,).not.toContain('not told',);
       },
     },),
     it({
-      name: 'sends the all-full notification through notify-send and reports a missing notifier',
+      name: 'writes in the record that the owner was not told, and why',
       fn: async () => {
-        /**
-         Disposable folder holding the stand-in notifier.
-         */
-        const bin = await mkdtemp(join(
-          scratchRoot(),
-          'mvm-notify-send-',
-        ),);
-        await using _removeBin = {
-          async [Symbol.asyncDispose](): Promise<void> {
-            await rm(
-              bin,
-              { force: true, recursive: true, },
-            );
+        await using world = await buildWorld({
+          ownerOutcome: {
+            failure: 'the stand-in could not show it',
+            sent: false,
           },
-        };
+          probe: thresholdProbe(),
+        },);
+        noRoomHere(world,);
+        world.beam.scenario.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam had no capacity',
+        },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({
+          kind: 'capacity',
+          message: 'Google Cloud had no zone capacity',
+        },);
         /**
-         File the stand-in notifier records its arguments in.
+         What the create refused with.
          */
-        const logPath = join(bin, 'calls.jsonl',);
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         /**
-         Path of the stand-in notify-send executable.
+         Record left with the refusal line.
          */
-        const notifierPath = join(bin, 'notify-send',);
-        await writeFile(
-          notifierPath,
-          `#!${process.execPath}\nconst { appendFileSync } = require('node:fs');\nappendFileSync(${JSON.stringify(logPath,)}, JSON.stringify(process.argv.slice(2)) + '\\n');\n`,
-        );
-        await chmod(
-          notifierPath,
-          0o755,
-        );
-        using _path = withEnv({
-          name: 'PATH',
-          value: bin,
+        const record = recordOf(await world.records.read('dev-01',));
+        expect(record.note,).toContain('AWS joins the lineup',);
+        expect(record.note,).toContain('The owner was not told: the stand-in could not show it',);
+        // The refusal is the create's own, whatever became of the notification.
+        expect(said,).toContain('every machine offer refused',);
+      },
+    },),
+    it({
+      name: 'posts the all-full notification on its own channel, with the words it always had',
+      fn: async () => {
+        using _bus = withEnv({
+          name: 'DBUS_SESSION_BUS_ADDRESS',
+          value: UNREACHABLE_BUS_ADDRESS,
+        },);
+        /**
+         Notifications handed to the stand-in.
+         */
+        const posted: DesktopNotification[] = [];
+        /**
+         One sentence per refusal, as the chain hands them over.
+         */
+        const refusals = [`local: cpu ${String(OVER_PERCENT,)}%`, 'Beam: no capacity', 'Google Cloud: no zone capacity',];
+        /**
+         What the delivery answered.
+         */
+        const outcome = await notifyOwnerAllFull({
+          name: 'dev-01',
+          post: async function record(notification,): Promise<void> {
+            posted.push(notification,);
+          },
+          refusals,
+        },);
+        expect(outcome,).toEqual({
+          failure: '',
+          sent: true,
+        },);
+        /**
+         Body the owner reads.
+         */
+        const body = allProvidersFullBody({
+          name: 'dev-01',
+          refusals,
+        },);
+        expect(body,).toContain('dev-01',);
+        expect(body,).toContain('AWS joins the lineup',);
+        // No urgency, expiry, sound or icon of its own: it pops up as it did.
+        expect(posted,).toEqual([{
+          appName: 'mvm',
+          body,
+          channel: {
+            description: 'Local, Beam and Google Cloud all refused a machine',
+            icon: '',
+            name: 'monochromatic-mvm-no-room-left',
+            startsWithoutPopUp: false,
+            title: 'No room for a machine',
+          },
+          title: OWNER_NOTIFICATION_TITLE,
+        },],);
+      },
+    },),
+    it({
+      name: 'answers why a notification could not be shown, without failing',
+      fn: async () => {
+        using _bus = withEnv({
+          name: 'DBUS_SESSION_BUS_ADDRESS',
+          value: UNREACHABLE_BUS_ADDRESS,
         },);
         /**
          What the delivery answered.
          */
-        const sentOutcome = await notifyOwnerAllFull({
+        const outcome = await notifyOwnerAllFull({
           name: 'dev-01',
-          refusals: ['local: cpu 61%',],
-        },);
-        expect(sentOutcome.sent,).toBe(true,);
-        /**
-         Arguments the stand-in notifier recorded.
-         */
-        const calls = (await readFile(
-          logPath,
-          'utf8',
-        )).trim()
-          .split('\n',);
-        expect(calls.length,).toBe(1,);
-        expect(calls[0],).toContain('--app-name=mvm',);
-        expect(calls[0],).toContain('AWS joins the lineup',);
-        /**
-         Empty folder with no notifier, showing the failure report.
-         */
-        const emptyBin = await mkdtemp(join(
-          scratchRoot(),
-          'mvm-no-notify-send-',
-        ),);
-        await using _removeEmpty = {
-          async [Symbol.asyncDispose](): Promise<void> {
-            await rm(
-              emptyBin,
-              { force: true, recursive: true, },
-            );
+          post: async function refuse(): Promise<void> {
+            throw new DesktopNotificationError({
+              reason: 'no-service',
+              words: 'the stand-in has no notification service',
+            },);
           },
-        };
-        using _emptyPath = withEnv({
-          name: 'PATH',
-          value: emptyBin,
+          refusals: [`local: cpu ${String(OVER_PERCENT,)}%`,],
         },);
-        /**
-         What the missing-notifier delivery answered.
-         */
-        const missingOutcome = await notifyOwnerAllFull({
-          name: 'dev-01',
-          refusals: ['local: cpu 61%',],
+        expect(outcome,).toEqual({
+          failure: 'the desktop notification was not shown: the stand-in has no notification service',
+          sent: false,
         },);
-        expect(missingOutcome.sent,).toBe(false,);
-        expect(missingOutcome.failure,).not.toBe('',);
       },
     },),
   ],
@@ -1843,12 +2079,14 @@ function offerFromPrices({
   return {
     custom: false,
     machineType: 'n4-highcpu-4',
+    memoryGiB: 8,
     model: 'SPOT',
     ...((priceUsdPerHour === undefined) ? {} : { priceUsdPerHour, }),
     ...((prices.readOn === undefined) ? {} : { priceReadOn: prices.readOn, }),
     ...((prices.reason === undefined) ? {} : { priceReason: prices.reason, }),
     priceStatus: prices.status,
     region: 'northamerica-northeast1',
+    vcpus: 4,
     zone: 'northamerica-northeast1-a',
   };
 }
@@ -2008,6 +2246,7 @@ await describe({
       name: 'fires the all-full notification only after every cloud offer refused for capacity',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'capacity',
           message: 'Beam had no capacity',

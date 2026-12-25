@@ -66,7 +66,8 @@ fn the_recorded_checks_are_the_targets_of_test_unit_and_the_type_check() {
     let (list, _) = after.split_once(']').expect("the list closes");
     // What:     `.filter_map` keeps the items the closure answers `Some` for;
     //           `:name` is a target of the wrapper itself, `//package/…` one of another package.
-    // Why:      `:sources` and `//:gitignore` are files a task reads, not checks.
+    // Why:      `:sources` and `//:gitignore` are files a task reads, not checks,
+    //           and a list with one item per line ends in a comma, after which nothing stands.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -75,7 +76,9 @@ fn the_recorded_checks_are_the_targets_of_test_unit_and_the_type_check() {
     let mut expected: Vec<String> = list
         .split(',')
         .map(|item| return item.trim().trim_matches('"'))
-        .filter(|item| return *item != ":sources" && *item != "//:gitignore")
+        .filter(|item| {
+            return !item.is_empty() && *item != ":sources" && *item != "//:gitignore";
+        })
         .map(|item| {
             if item.starts_with(':') {
                 return format!("//package/git-policy/cli{item}");

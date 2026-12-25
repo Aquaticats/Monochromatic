@@ -46,7 +46,6 @@ impl Controller {
             PendingOpenKind::Restore {
                 selected,
                 position,
-                volume,
                 playback_mode,
                 place,
             } => {
@@ -64,7 +63,6 @@ impl Controller {
                 self.music_folder_start.first_restore = Some(FirstRestore {
                     selected: chosen,
                     position: chosen_position,
-                    volume,
                     playback_mode,
                     sealed,
                 });
@@ -135,7 +133,6 @@ impl Controller {
                 list,
                 restore.selected,
                 restore.position,
-                restore.volume,
                 restore.playback_mode,
             );
             if restore.sealed {

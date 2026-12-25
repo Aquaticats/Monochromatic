@@ -1303,6 +1303,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/find-many-included-strings-core": {
+        "kind": "workspace",
+        "path": "package/find-many-included-strings/core"
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
@@ -1368,6 +1372,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
@@ -1500,6 +1508,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
@@ -2132,6 +2144,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-matrix": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-matrix"
       },
       "@types/node": {
         "kind": "store",
@@ -2808,6 +2824,28 @@
         "version": "1.5.1"
       }
     },
+    "package/find-many-included-strings/core": {
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/firewall/ivpn-ipv6-rule-repair": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -3051,6 +3089,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -3170,10 +3212,50 @@
         "path": "package/terminal-recording/recorder"
       }
     },
+    "package/gradle/switch-library-sites": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
+    "package/gradle/write-library-checksums": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/gradle-switch-library-sites": {
+        "kind": "workspace",
+        "path": "package/gradle/switch-library-sites"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/hardware-error/watch": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
@@ -3813,6 +3895,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
+      },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"
@@ -4129,6 +4215,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
+      },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
         "path": "package/env-local-json/core"
@@ -4136,6 +4226,10 @@
       "@monochromatic-dev/fs-path-core": {
         "kind": "workspace",
         "path": "package/fs-path/core"
+      },
+      "@monochromatic-dev/gradle-switch-library-sites": {
+        "kind": "workspace",
+        "path": "package/gradle/switch-library-sites"
       },
       "@monochromatic-dev/hyperscript-core": {
         "kind": "workspace",
@@ -4757,6 +4851,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
@@ -5286,6 +5384,52 @@
         "version": "1.4.12"
       }
     },
+    "package/pi-plugin/openference": {
+      "@earendil-works/pi-ai": {
+        "kind": "store",
+        "version": "1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+      },
+      "@earendil-works/pi-coding-agent": {
+        "kind": "store",
+        "version": "1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/const-core": {
+        "kind": "workspace",
+        "path": "package/const/core"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
+        "kind": "workspace",
+        "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/pi-shared-extension-verification": {
+        "kind": "workspace",
+        "path": "package/pi-shared/extension-verification"
+      },
+      "@monochromatic-dev/pi-shared-model-pool": {
+        "kind": "workspace",
+        "path": "package/pi-shared/model-pool"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/pi-plugin/qwen-token-plan-individual": {
       "@earendil-works/pi-ai": {
         "kind": "store",
@@ -5700,6 +5844,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",

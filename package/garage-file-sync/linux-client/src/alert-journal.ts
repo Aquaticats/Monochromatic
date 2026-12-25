@@ -17,8 +17,8 @@ import {
 /**
  How long the journal read may take, in milliseconds.
 
- GLib waits up to 25 s for a notification server reply and the alert unit allows 90 s
- in all, so the journal gets the same 30 s the notification does.
+ The alert units allow 75 s in all (`TimeoutStartSec=`), of which showing the notice takes
+ 15 s at the most, so the journal read has 30 s.
  */
 export const JOURNAL_TIMEOUT_MS = 30_000;
 

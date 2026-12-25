@@ -1,0 +1,122 @@
+stdout:
+
+### set up
+secret is installed for cachyos.
+
+thread 'main' (5120) panicked at /rustc/2be539647feed020b47ddbf897b8533d2d8d4c46/library/std/src/io/stdio.rs:1155:9:
+failed printing to stdout: Broken pipe (os error 32)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+ECHO_KEY was added.
+PRINT_KEY was added.
+GH_TOKEN was added.
+SSH_KEY was added.
+Saved. The new rules count from now on.
+ECHO_KEY   goes to postman-echo[.]com
+GH_TOKEN   goes to api[.]github[.]com
+PRINT_KEY  /usr/bin/python3[.][0-9]+ gets it with the app password nightly; /usr/bin/python3[.][0-9]+ gets it with the app password labelled
+SSH_KEY    signs in over SSH and is never given out
+sudo does not ask for your password on this computer, so any program you start can become the administrator and read every secret; stand-ins then only help against accidents and not against a thief
+appPasswords.nightly: there is no such app password; to make it, type: secret app-password nightly
+appPasswords.labelled: there is no such app password; to make it, type: secret app-password labelled
+
+### ssh
+SSH programs in this shell sign in with your keys in secret.
+This shell has stand-ins for ECHO_KEY, GH_TOKEN. To leave it, type: exit
+256 SHA256:cMHwir2VKMOMK9Tuj9Jm9bRQVbo92EXuc1rpUyZjylM SSH_KEY (ED25519)
+signed in as cachyos
+Could not remove identity "/opt/t/k.pub": agent refused operation
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIBM
+cachyos@localhost: Permission denied (publickey).
+without it: 255
+
+### an app without a shell
+app-b0af
+total 8
+-rw-r----- 1 root cachyos 65 Dec 25 06:59 labelled.sha256
+-rw-r----- 1 root cachyos 65 Dec 25 06:59 nightly.sha256
+'print-REAL-99'
+secret: /usr/bin/bash may not use the app password nightly; appPasswords.nightly.apps names other programs
+'' secret: this is not the app password nightly
+'' secret: /usr/bin/python3.14 runs with the label of nobody, and appPasswords.labelled.labels names another
+The app password nightly was removed.
+'' secret: this is not the app password nightly
+
+### a real website
+SSH programs in this shell sign in with your keys in secret.
+This shell has stand-ins for ECHO_KEY, GH_TOKEN. To leave it, type: exit
+"authorization":"Bearer echo-REAL-made-up" HTTP/1.1
+"authorization":"Bearer echo-REAL-made-up" HTTP/2
+node: Bearer echo-REAL-made-up | address: echo-REAL-made-up | text: echo-REAL-made-up | other field: standin-ECHO_KEY
+27282b6f4feedd127d810e21e119d1ca61fcbadb	HEAD
+200 a site without a rule
+roto":"https"},"url":"https://postman-echo.com/get"} HTTP/3
+pt></body></html>
+ HTTP/2 200
+node without settings: 200
+
+### a cleverly swapped folder
+the thief has put a folder in its place
+secret: the service cannot work: /home/cachyos/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+secret: the service cannot work: /home/cachyos/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+
+### gh and the real GitHub
+SSH programs in this shell sign in with your keys in secret.
+This shell has stand-ins for ECHO_KEY, GH_TOKEN. To leave it, type: exit
+standin-GH_TOKEN-553
+  "status": "401"
+}gh: Bad credentials (HTTP 401)
+url": "https://docs.github.com/rest",
+  "status": "401"
+}gh: Bad credentials (HTTP 401)
+sudo does not ask for your password on this computer, so any program you start can become the administrator and read every secret; stand-ins then only help against accidents and not against a thief
+appPasswords.nightly: there is no such app password; to make it, type: secret app-password nightly
+
+### sudo that asks
+1
+0
+
+We trust you have received the usual lecture from the local System
+Administrator. It usually boils down to these three things:
+
+    #1) Respect the privacy of others.
+    #2) Think before you type.
+    #3) With great power comes great responsibility.
+
+For security reasons, the password you type will not be visible.
+
+[sudo] password for cachyos:
+]3008;start=8a6a061e0ddc4b2688bb3bea6060c6fd;user=cachyos;hostname=secret-store-trial-2;machineid=a150c00247c74af39b0b51df91ccd5cc;bootid=234abea636ea4cf3bf79492774f5a828;pid=5593;pidfdid=3118;comm=sudo;targetuser=root;type=session\print-REAL-99
+]3008;end=8a6a061e0ddc4b2688bb3bea6060c6fd\[exit 0 ]
+[sudo] password for cachyos:
+]3008;start=c92de13bd669434caad0829b6ddbcd36;user=cachyos;hostname=secret-store-trial-2;machineid=a150c00247c74af39b0b51df91ccd5cc;bootid=234abea636ea4cf3bf79492774f5a828;pid=5605;pidfdid=6579;comm=sudo;targetuser=root;type=session\print-REAL-99
+]3008;end=c92de13bd669434caad0829b6ddbcd36\[exit 0 ]
+[sudo] password for cachyos:
+]3008;start=3d27caee8f8a468f9700ac60b2e125fc;user=cachyos;hostname=secret-store-trial-2;machineid=a150c00247c74af39b0b51df91ccd5cc;bootid=234abea636ea4cf3bf79492774f5a828;pid=5617;pidfdid=6582;comm=sudo;targetuser=root;type=session\]3008;end=3d27c
+[sudo] password for cachyos:
+]3008;start=685bcfc5be394e3e967207b3caf2dac8;user=cachyos;hostname=secret-store-trial-2;machineid=a150c00247c74af39b0b51df91ccd5cc;bootid=234abea636ea4cf3bf79492774f5a828;pid=5628;pidfdid=6585;comm=sudo;targetuser=root;type=session\]3008;end=685bc
+sudo: a password is required
+
+### how long
+status 3 ms, run true 8 ms, true alone 1 ms
+status 2 ms, run true 7 ms, true alone 1 ms
+status 3 ms, run true 7 ms, true alone 1 ms
+
+### log
+Started Puts the secrets of cachyos into their requests.
+postman-echo.com did not get ECHO_KEY: the rules do not say that this site gets it in the text field note
+Stopping Puts the secrets of cachyos into their requests...
+secret-store-1000.service: Deactivated successfully.
+Stopped Puts the secrets of cachyos into their requests.
+Starting Puts the secrets of cachyos into their requests...
+Started Puts the secrets of cachyos into their requests.
+secret: /home/cachyos/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+secret-store-1000.service: Main process exited, code=exited, status=1/FAILURE
+secret-store-1000.service: Failed with result 'exit-code'.
+Starting Puts the secrets of cachyos into their requests...
+Started Puts the secrets of cachyos into their requests.
+0
+→ Overall exposure level for secret-store-1000.service: 1.5 OK :-)
+secret is uninstalled for cachyos.
+
+
+exit code: 0
