@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/null-record-core",
   "description": "Build a record with no prototype, so keys from untrusted input stay own properties and cannot reach Object.prototype.",
   "type": "module",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

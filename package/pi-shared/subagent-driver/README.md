@@ -3899,8 +3899,8 @@ and `--arcstats-file`.
 
 It starts each waiting brief of a folder's queue as soon as it is queued,
 with no agent count:
-where work runs follows `AGENTS.md` rule `LXO`,
-and work never waits for room.
+a loaded computer holds back no start of an agent,
+only heavy commands here (`AGENTS.md` rules `LXO` and `SNB`).
 Each start stands for itself so a slow start holds up no other.
 It is the scratch script `fill-each-place.py` as a command of this package,
 so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.

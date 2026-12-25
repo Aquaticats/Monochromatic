@@ -14,9 +14,12 @@
 //! - `starting_a_shell.rs`
 //! - `running_a_program.rs`
 //! - `looking_at_the_store.rs`
+//! - `checking_the_store.rs`
 //! - `reading_a_hidden_value.rs`
 //! - `changing_a_secret.rs`
 //! - `changing_the_rules.rs`
+//! - `who_started_this.rs`
+//! - `secrets_for_apps.rs`
 //! - `command_line.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -29,9 +32,12 @@
 //! export * from './starting_a_shell';
 //! export * from './running_a_program';
 //! export * from './looking_at_the_store';
+//! export * from './checking_the_store';
 //! export * from './reading_a_hidden_value';
 //! export * from './changing_a_secret';
 //! export * from './changing_the_rules';
+//! export * from './who_started_this';
+//! export * from './secrets_for_apps';
 //! export * from './command_line';
 //! ```
 
@@ -55,9 +61,11 @@ pub mod starting_a_shell;
 /// `secret run`.
 pub mod running_a_program;
 
-/// `secret list`,
-/// `secret status` and `secret check`.
+/// `secret list` and `secret status`.
 pub mod looking_at_the_store;
+
+/// `secret check`.
+pub mod checking_the_store;
 
 /// Reads a value from the terminal without showing it.
 pub mod reading_a_hidden_value;
@@ -68,6 +76,12 @@ pub mod changing_a_secret;
 
 /// `secret rules`.
 pub mod changing_the_rules;
+
+/// Which program started this command.
+pub mod who_started_this;
+
+/// `secret get` and `secret app-password`.
+pub mod secrets_for_apps;
 
 /// Reads what was typed and starts the right part.
 pub mod command_line;

@@ -9,6 +9,9 @@
     "config",
     "LICENSES"
   ],
+  "dependencies": {
+    "@monochromatic-dev/desktop-notification-core": "workspace:*"
+  },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

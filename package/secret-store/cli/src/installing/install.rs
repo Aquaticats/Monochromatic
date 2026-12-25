@@ -32,6 +32,17 @@ use std::fs;
 use std::path::Path;
 
 /// What:
+/// Writes a line of the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::say;
+
+/// What:
 /// The other parts of the installation.
 /// Why:
 /// This file puts them in order.
@@ -53,6 +64,10 @@ use crate::installing::{
         for_apparmor,
         for_sudo,
         service_for,
+    },
+    whether_sudo_asks::{
+        IT_NEVER_ASKS,
+        sudo_never_asks,
     },
 };
 
@@ -161,15 +176,19 @@ pub fn install(program: &Path) -> Result<i32, String> {
     tell_sudo()?;
     tell_apparmor()?;
     start_the_service(&person, group, port)?;
-    println!("secret is installed for {}.", person.name);
-    println!();
-    println!("  secret set NAME   adds a secret");
-    println!("  secret rules      says which programs and sites get it");
-    println!("  secret shell      starts a shell with stand-ins");
-    println!();
-    println!("Your backup copies the secrets, but it cannot copy the key that opens them.");
-    println!("Without the key they are lost. To see it and keep a copy elsewhere, type:");
-    println!("  sudo cat ~/.config/secret/key");
+    say(&format!("secret is installed for {}.", person.name));
+    say("");
+    say("  secret set NAME   adds a secret");
+    say("  secret rules      says which programs and sites get it");
+    say("  secret shell      starts a shell with stand-ins");
+    say("");
+    say("Your backup copies the secrets, but it cannot copy the key that opens them.");
+    say("Without the key they are lost. To see it and keep a copy elsewhere, type:");
+    say("  sudo cat ~/.config/secret/key");
+    if sudo_never_asks(Some(&person.name)) {
+        say("");
+        say(&format!("Please note: {IT_NEVER_ASKS}."));
+    }
     return Ok(0);
 }
 

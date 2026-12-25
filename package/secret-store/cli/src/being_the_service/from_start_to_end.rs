@@ -98,6 +98,28 @@ use tokio::net::{
 };
 
 /// What:
+/// A group of tasks that can be waited for together.
+/// Why:
+/// Answers that are still on their way are not cut off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Promise.allSettled(answering)`.
+/// ```
+use tokio::task::JoinSet;
+
+/// What:
+/// A point in time on the clock of `tokio`.
+/// Why:
+/// A test can turn that clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `performance.now()`.
+/// ```
+use tokio::time::Instant;
+
+/// What:
 /// A wrapper that overwrites its contents when they are no longer needed.
 /// Why:
 /// The text of the key is read here.
@@ -107,6 +129,17 @@ use tokio::net::{
 /// // Nothing alike: call `buffer.fill(0)` by hand on a Uint8Array.
 /// ```
 use zeroize::Zeroizing;
+
+/// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
 
 /// What:
 /// Answering the command.
@@ -129,9 +162,9 @@ use crate::being_the_service::answering_the_command::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Around } from './answers.ts';
+/// import type { Around } from './who_asks.ts';
 /// ```
-use crate::being_the_service::answers::Around;
+use crate::being_the_service::who_asks::Around;
 
 /// What:
 /// Making certificates.
@@ -154,6 +187,7 @@ use crate::certificates_for_sites::the_authority::SiteCertificates;
 /// import { FolderOfSecrets } from '../keeping_secrets_in_files/one_file_for_each_secret.ts';
 /// ```
 use crate::keeping_secrets_in_files::{
+    app_passwords::FolderOfAppPasswords,
     one_file_for_each_secret::FolderOfSecrets,
     the_key::TheKey,
 };
@@ -219,6 +253,17 @@ use crate::places_on_this_computer::{
 use crate::reading_the_rules::rules_on_disk::RulesOnDisk;
 
 /// What:
+/// Answering SSH programs.
+/// Why:
+/// They have a place of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerSsh } from '../signing_in_with_ssh/the_agent.ts';
+/// ```
+use crate::signing_in_with_ssh::the_agent::answer_ssh;
+
+/// What:
 /// How long the service stays without any work.
 /// Why:
 /// It is the time that the server of Bazel waits,
@@ -233,7 +278,8 @@ const QUIET: Duration = Duration::from_secs(3 * 60 * 60);
 /// What:
 /// How long a service that cannot work goes on explaining why.
 /// Why:
-/// It is long enough for a person who tries it a second time right away.
+/// systemd gives up after five starts in ten seconds,
+/// and with this there are never that many.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -315,13 +361,13 @@ pub struct Start {
 }
 
 /// What:
-/// The three places where the service can be reached.
+/// The places where the service can be reached.
 /// Why:
 /// systemd opened them before the service was started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Doors = { forTheCommand: Server; forPrograms: Server; forHttp3: Socket };
+/// type Doors = { forTheCommand: Server; forPrograms: Server; forHttp3: Socket; forSsh: Server };
 /// ```
 struct Doors {
     /// For questions.
@@ -330,6 +376,8 @@ struct Doors {
     for_programs: TcpListener,
     /// For packets of HTTP/3.
     for_http3: UdpSocket,
+    /// For SSH programs.
+    for_ssh: UnixListener,
 }
 
 /// What:
@@ -366,11 +414,12 @@ async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
         group_of_the_command: start.group_of_the_command,
         go_between: doors.for_programs.local_addr()?.to_string(),
         for_http3: doors.for_http3.local_addr()?.to_string(),
+        for_ssh: place_of(&doors.for_ssh)?,
     });
     let held: Arc<Held> = match gather(start) {
         Ok(held) => Arc::new(held),
         Err(problem) => {
-            explain_until_quiet(&doors, &with_causes(problem.as_ref())).await;
+            explain_for_a_moment(&doors, &with_causes(problem.as_ref())).await;
             return Err(problem);
         }
     };
@@ -390,6 +439,7 @@ async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
         () = held.work.nothing_for(QUIET) => return Ok(()),
         () = take_questions(&held, &around, &doors.for_the_command) => {},
         () = take_connections(&held, &doors.for_programs) => {},
+        () = take_ssh_programs(&held, start.person, &doors.for_ssh) => {}
         ended = http3 => ended?,
     }
     return Err(Problem::from("the service stopped answering"));
@@ -397,30 +447,40 @@ async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
 
 /// What:
 /// Tells everyone who asks why the service cannot work,
-/// until nobody asks for a moment.
+/// for a moment and not longer,
+/// also when they keep asking.
 /// Why:
 /// If it ended at once,
 /// systemd would see that somebody is still waiting and start it again and again.
+/// If every question made it stay longer,
+/// a person who has repaired something would go on hearing about the old problem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function explainUntilQuiet(doors: Doors, why: string): Promise<void>
+/// async function explainForAMoment(doors: Doors, why: string): Promise<void>
 /// ```
-async fn explain_until_quiet(
+async fn explain_for_a_moment(
     doors: &Doors,
     why: &str,
 ) {
+    let end: Instant = Instant::now() + A_MOMENT;
+    let mut answering: JoinSet<()> = JoinSet::new();
     loop {
         tokio::select! {
             asked = doors.for_the_command.accept() => {
                 if let Ok((connection, _)) = asked {
-                    tokio::spawn(refuse(connection, format!("the service cannot work: {why}")));
+                    answering.spawn(refuse(connection, format!("the service cannot work: {why}")));
                 }
             }
             // Taking a connection and letting it go closes it.
             _program = doors.for_programs.accept() => {}
-            () = tokio::time::sleep(A_MOMENT) => break,
+            _ssh = doors.for_ssh.accept() => {}
+            () = tokio::time::sleep_until(end) => break,
         }
+    }
+    // Whoever asked at the last moment still gets the answer.
+    if tokio::time::timeout(A_MOMENT, answering.join_all()).await.is_err() {
+        remark("somebody began a question and did not finish it");
     }
     let mut packet: [u8; 1] = [0];
     loop {
@@ -431,7 +491,7 @@ async fn explain_until_quiet(
 }
 
 /// What:
-/// Takes the three places over from systemd.
+/// Takes these places over from systemd.
 /// Why:
 /// Their order is the one in the settings that the installation writes.
 ///
@@ -444,7 +504,9 @@ fn take_doors() -> Result<Doors, Problem> {
     let command = handed_over.take_unix_listener(0)?;
     let programs = handed_over.take_tcp_listener(1)?;
     let packets = handed_over.take_udp_socket(2)?;
-    let (Some(for_the_command), Some(for_programs), Some(for_http3)) = (command, programs, packets)
+    let ssh = handed_over.take_unix_listener(3)?;
+    let (Some(for_the_command), Some(for_programs), Some(for_http3), Some(for_ssh)) =
+        (command, programs, packets, ssh)
     else {
         return Err(Problem::from(
             "the service is started by systemd and not by hand; to see how it is doing, type: secret status",
@@ -453,10 +515,12 @@ fn take_doors() -> Result<Doors, Problem> {
     for_the_command.set_nonblocking(true)?;
     for_programs.set_nonblocking(true)?;
     for_http3.set_nonblocking(true)?;
+    for_ssh.set_nonblocking(true)?;
     return Ok(Doors {
         for_the_command: UnixListener::from_std(for_the_command)?,
         for_programs: TcpListener::from_std(for_programs)?,
         for_http3,
+        for_ssh: UnixListener::from_std(for_ssh)?,
     });
 }
 
@@ -502,6 +566,7 @@ fn gather(start: &Start) -> Result<Held, Problem> {
         rules: RulesOnDisk::new(start.files.join(folder_files::RULES), start.home.clone()),
         stand_ins: StandIns::new(&key, this_start.trim()),
         secrets: FolderOfSecrets::at(start.files.join(folder_files::SECRETS)),
+        app_passwords: FolderOfAppPasswords::at(start.files.join(folder_files::APP_PASSWORDS)),
         key,
         certificates: SiteCertificates::from_text(&certificate, &authority_key)?,
         outside: Outside::trusting_this_computer()?,
@@ -559,6 +624,49 @@ async fn take_questions(
 }
 
 /// What:
+/// Answers SSH programs,
+/// one task for each.
+/// Why:
+/// It never ends by itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// server.on('connection', connection => answerSsh(held, person, connection));
+/// ```
+async fn take_ssh_programs(
+    held: &Arc<Held>,
+    person: u32,
+    door: &UnixListener,
+) {
+    loop {
+        match door.accept().await {
+            Ok((connection, _)) => {
+                tokio::spawn(answer_ssh(Arc::clone(held), person, connection));
+            }
+            Err(problem) => take_a_breather(&problem).await,
+        }
+    }
+}
+
+/// What:
+/// The path of a place where connections are taken.
+/// Why:
+/// systemd opened it,
+/// so only the place itself knows where it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeOf = (door: Server) => door.address();
+/// ```
+fn place_of(door: &UnixListener) -> Result<String, Problem> {
+    let address = door.local_addr()?;
+    return match address.as_pathname() {
+        Some(path) => Ok(path.display().to_string()),
+        None => Err(Problem::from("the place for SSH programs has no path")),
+    };
+}
+
+/// What:
 /// Answers connections of programs,
 /// one task for each.
 /// Why:
@@ -593,6 +701,20 @@ async fn take_connections(
 /// const takeABreather = (problem: Error) => { console.error(problem); return wait(BREATHER); };
 /// ```
 async fn take_a_breather(problem: &std::io::Error) {
-    eprintln!("a connection has to wait: {problem}");
+    remark(&format!("a connection has to wait: {problem}"));
     tokio::time::sleep(BREATHER).await;
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from_start_to_end.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "from_start_to_end_tests.rs"]
+mod tests;

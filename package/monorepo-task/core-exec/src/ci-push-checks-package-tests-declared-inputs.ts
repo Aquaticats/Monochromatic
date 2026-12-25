@@ -7,18 +7,14 @@
  the package's own closure. So what one package's test reads beyond its closure is what it declares itself, and what its
  invalidation list holds beyond the blocks every test is given.
 
- This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only and reads the
- one-line `files` targets of the generated layout.
+ This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
  @module
  */
 
-//region Constants
+import { targetsIn, } from './ci-push-checks-build-targets.ts';
 
-/**
- How a `files` target of one line begins.
- */
-const FILES_TARGET_PREFIX = 'files(name="';
+//region Constants
 
 /**
  The name prefix of the target that declares one package's inputs outside it.
@@ -63,29 +59,6 @@ export type RootDeclarations = {
 };
 
 /**
- The name and sources of one line that declares a `files` target.
-
- @param line - one line of the root `BUILD`
-
- @returns the quoted texts of the line, the name first, or nothing for any other line
-
- @example
- ```ts
- filesTargetOf('files(name="gitignore", sources=[".gitignore"])'); // ['gitignore', '.gitignore']
- ```
- */
-function filesTargetOf(line: string,): readonly string[] {
-  if (!line.startsWith(FILES_TARGET_PREFIX,)) return [];
-  return line.split('"',)
-    .filter(function isQuoted(
-      _part: string,
-      at: number,
-    ): boolean {
-      return (at % 2) === 1;
-    },);
-}
-
-/**
  What the root `BUILD` declares about the files tests read outside their packages.
 
  @param rootBuildText - the root `BUILD` file's text
@@ -99,33 +72,27 @@ function filesTargetOf(line: string,): readonly string[] {
  */
 export function rootDeclarationsOf({ rootBuildText, }: { readonly rootBuildText: string; },): RootDeclarations {
   /**
-   Each `files` target's sources, by its name.
+   Every target of the file, by its name.
    */
-  const targets = new Map<string, readonly string[]>();
-  for (const line of rootBuildText.split('\n',)) {
-    /**
-     The line's quoted texts, the target's name first.
-     */
-    const [name, ...sources] = filesTargetOf(line,);
-    if (name !== undefined) targets.set(
-      name,
-      sources,
-    );
-  }
+  const targets = targetsIn(rootBuildText,);
   /**
    Each package's declarations, by the package's part of the target name.
    */
   const external = new Map<string, readonly string[]>();
-  for (const [name, sources,] of targets) {
+  for (const [name, { inputs, },] of targets) {
     if (name.startsWith(EXTERNAL_INPUTS_PREFIX,)) external.set(
       name.slice(EXTERNAL_INPUTS_PREFIX.length,),
-      sources,
+      inputs,
     );
   }
   return {
     external,
-    rootInputs: targets.get(ROOT_INPUTS_TARGET,) ?? [],
-    toolInputs: targets.get(TOOLS_TARGET,) ?? [],
+    rootInputs: targets.get(ROOT_INPUTS_TARGET,)
+      ?.inputs
+      ?? [],
+    toolInputs: targets.get(TOOLS_TARGET,)
+      ?.inputs
+      ?? [],
   };
 }
 

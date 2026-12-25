@@ -31,6 +31,17 @@ use std::sync::Arc;
 use crate::certificates_for_sites::the_authority::SiteCertificates;
 
 /// What:
+/// The hashes of app passwords.
+/// Why:
+/// An app proves with its password that it may have a secret.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FolderOfAppPasswords } from '../keeping_secrets_in_files/app_passwords.ts';
+/// ```
+use crate::keeping_secrets_in_files::app_passwords::FolderOfAppPasswords;
+
+/// What:
 /// The folder with the secrets.
 /// Why:
 /// A secret is read when a request needs it.
@@ -113,7 +124,9 @@ pub struct Held {
     pub stand_ins: StandIns,
     /// The encrypted secrets.
     pub secrets: FolderOfSecrets,
-    /// What opens them.
+    /// The hashes of the app passwords.
+    pub app_passwords: FolderOfAppPasswords,
+    /// What opens the secrets.
     pub key: TheKey,
     /// Makes certificates for the sites in the rules.
     pub certificates: SiteCertificates,
