@@ -179,11 +179,15 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
     // Why:  the line stands in the log before the image's first test is started.
     //
     // In TS you'd write (pseudocode):
-    // console.log(gateGitLineOf({ image, answer: await ask(gitReleaseQuestionOf(image)) }));
+    // console.log(gateGitLineOf({ image, answer: await ask(gitReleaseQuestionOf({ image, limits })) }));
+    // The Git question's container starts under the suite's memory, processor and process bounds. Whether this machine
+    // takes the disk weight is asked only after the image has answered, so the question goes without it.
+    let question_bounds: ProgramContainerBounds =
+        operations.container_bounds(false, &syscall_profile);
     let answer: ProgramCommandOutcome = operations
         .run_command_for_answer(&ProgramCommandRequest {
             program: String::from("podman"),
-            args: git_release_question_of(image.as_str()),
+            args: git_release_question_of(image.as_str(), question_bounds.suite.as_slice()),
             deadline_milliseconds: None,
             capture: true,
             allow_failure: true,

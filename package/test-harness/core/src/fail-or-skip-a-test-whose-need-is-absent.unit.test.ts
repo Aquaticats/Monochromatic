@@ -1,5 +1,5 @@
 /**
- The rule of the live billed tests under test: a need that is absent fails the test unless the run states the absence, and then it is a skip that
+ The rule of a test that lacks what it needs: the absence fails the test unless the run states it, and then it is a skip that
  names the reason and the variable. Without it a test whose need is absent is counted as passed after checking nothing.
 
  @module
@@ -9,11 +9,9 @@ import {
   describe,
   expect,
   it,
-} from '@monochromatic-dev/test-harness-core/ts';
-import {
   NeedAbsentError,
   testWithItsNeeds,
-} from './fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
+} from '@monochromatic-dev/test-harness-core';
 
 /**
  A variable only this file sets, so no other test's environment changes.
@@ -27,6 +25,22 @@ const LACK = {
   reason: 'the stand-in need is not there',
   variable: VARIABLE,
 };
+
+/**
+ A caller's part of the failure, made up for these cases.
+
+ @param variable - the variable the lack names
+
+ @returns a sentence holding the variable
+
+ @example
+ ```ts
+ howToGoOn('A_VARIABLE',); // 'Do the stand-in thing, or set A_VARIABLE=1'
+ ```
+ */
+function howToGoOn(variable: string,): string {
+  return `Do the stand-in thing, or set ${variable}=1`;
+}
 
 /**
  Runs a body and returns what it threw.
@@ -60,7 +74,7 @@ await describe({
       fn: async () => {
         process.env[VARIABLE] = '1';
         async function body(): Promise<void> {}
-        const made = testWithItsNeeds({ fn: body, },);
+        const made = testWithItsNeeds({ howToGoOn, fn: body, },);
         expect(made.skip,).toBe(false,);
         expect(made.fn,).toBe(body,);
         Reflect.deleteProperty(process.env, VARIABLE,);
@@ -82,6 +96,7 @@ await describe({
           const ran: string[] = [];
           const made = testWithItsNeeds({
             lack: LACK,
+            howToGoOn,
             fn: async function body(): Promise<void> {
               ran.push('body',);
             },
@@ -90,7 +105,7 @@ await describe({
           const caught = await thrownBy(made.fn,);
           expect(caught,).toBeInstanceOf(NeedAbsentError,);
           expect(String(caught,),).toContain(LACK.reason,);
-          expect(String(caught,),).toContain(VARIABLE,);
+          expect(String(caught,),).toContain(howToGoOn(VARIABLE,),);
           expect(ran,).toEqual([],);
           Reflect.deleteProperty(process.env, VARIABLE,);
         },
@@ -102,6 +117,7 @@ await describe({
         process.env[VARIABLE] = '1';
         const made = testWithItsNeeds({
           lack: LACK,
+          howToGoOn,
           fn: async function body(): Promise<void> {},
         },);
         expect(made.skip,).toContain(LACK.reason,);

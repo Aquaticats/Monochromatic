@@ -5027,9 +5027,9 @@ fails too,
 and passes a test over only when it states that it knows of the absence,
 by setting that variable to anything but the empty text.
 The harness then prints a `[SKIP]` line naming the test,
-the reason and the variable.
-Its suite line still lists the skipped test's name under `[PASS]`,
-so read the `[SKIP]` lines.
+the reason and the variable,
+and the suite lists the test on a `[SKIP]` line of its own,
+never on its `[PASS]` line.
 
 - `MVM_HCLOUD_TOKEN_ABSENT_ACKNOWLEDGED`:
   there is no `HCLOUD_TOKEN`.
