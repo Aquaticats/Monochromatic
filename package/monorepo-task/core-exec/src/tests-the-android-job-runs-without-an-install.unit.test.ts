@@ -13,7 +13,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import { createStepFixture, } from './github-actions-step-fixture.ts';
@@ -62,9 +65,13 @@ await describe({
           RESOLVES_NOTHING_INSTALLED,
         );
         /**
-         Inherited by every Node process the program starts.
+         Inherited by every Node process the program starts. It starts `node` by name, and the Node that runs this need
+         not be one of the fixture's folders, so its own folder leads.
          */
-        const env = { NODE_OPTIONS: `--import=${hooks}`, };
+        const env = {
+          NODE_OPTIONS: `--import=${hooks}`,
+          PATH: `${dirname(process.execPath,)}:/usr/bin:/bin`,
+        };
         /**
          A package asked for by name, to show that the module refuses one.
          */
