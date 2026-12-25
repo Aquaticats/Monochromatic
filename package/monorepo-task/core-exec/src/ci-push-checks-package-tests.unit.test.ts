@@ -366,21 +366,16 @@ function firstReadableTrackedMatching(pattern: string,): string | undefined {
    The text every matching path starts with.
    */
   const prefix = literalPrefixOf(pattern,);
-  /**
-   The position being read.
-   */
-  const walk = { at: lowerBoundOf(READABLE_TRACKED, prefix,), };
-  while (walk.at < READABLE_TRACKED.length) {
+  for (let at = lowerBoundOf(READABLE_TRACKED, prefix,); at < READABLE_TRACKED.length; at += 1) {
     /**
      The path at this position.
      */
-    const path = READABLE_TRACKED[walk.at] ?? '';
+    const path = READABLE_TRACKED[at] ?? '';
     if (prefix !== '' && !path.startsWith(prefix,)) break;
     if (pathMatches({
       path,
       pattern,
     },)) return path;
-    walk.at += 1;
   }
   return undefined;
 }
