@@ -200,7 +200,12 @@ export async function readGcloudOverHttps({
     /**
      Parsed machine type names, or that the filter is not understood.
      */
-    const parsedNames = parseMachineTypeFilter(filter,);
+    const parsedNames = (resource === 'machine-types')
+      ? parseMachineTypeFilter(filter,)
+      : {
+        kind: 'ok' as const,
+        value: [],
+      };
     if (parsedNames.kind === 'not-understood')
       return {
         kind: 'fallback',
