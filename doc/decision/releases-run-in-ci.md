@@ -291,11 +291,18 @@ because the repository rule is to use `GITHUB_TOKEN` and the existing secrets on
   the signed bump on it,
   the publish run that refuses anything else,
   its tests and dry publish,
-  and a signed merge into a throwaway branch,
-  for the head of the dispatched branch
-  (runs `51725156951` and `51725406124`)
-  and for a commit behind it
-  (runs `51726956504` and `51727223636`).
+  the merge commit made through the git data API with the job's token,
+  signed,
+  into a throwaway branch
+  (runs `51746406591` and `51746636709`),
+  and the reference the release job tries before a release that creates a tag
+  (run `51746409845`,
+  whose branch `release/tag-check-monochromatic-search-shadow-0.2.3-alpha.19`
+  the repository's activity log shows `github-actions[bot]` creating and deleting).
+  The runs before the merge call was replaced
+  (`51725406124`,
+  `51727223636`)
+  also released a commit behind the head of the dispatched branch.
 - Seen in a real release on 2026-12-25:
   `monochromatic-git-policy-cli` 0.6.1-alpha.143 was published by run `51730315635` from
   `release/git-policy-cli-0.6.1-alpha.143`,
@@ -306,8 +313,9 @@ because the repository rule is to use `GITHUB_TOKEN` and the existing secrets on
   and `gh attestation verify --repo` passed it.
   The workflow files of the tagged commit were those of `main`,
   so the run says nothing about a tag where they differ.
-- No dry run can prove the merge into `main` under its branch protection,
-  a tag where the workflow files differ from those of `main`,
+- No dry run can prove the update of `main` under its branch protection,
+  a tag where the workflow files differ from those of `main`
+  (the release job tries a branch in its place),
   or crates.io's trusted publishing from a release branch.
   The first real releases do.
   A GitHub-only alpha of a crate is the cheapest first one,

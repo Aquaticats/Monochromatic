@@ -328,6 +328,10 @@ and publishing `main`'s tree under it would publish source nobody named.
 - Before the bump is on the release branch,
   nothing changed but the branch at the named commit.
   The next release of the version makes it anew.
+- The release job refuses a commit at which GitHub would refuse its token the release tag,
+  which happens for a commit whose files under `.github/workflows` are much older than those of `main`.
+  Nothing is published;
+  name a newer commit.
 - A publish run that failed leaves `main` as it was.
   Run its failed jobs again with `gh run rerun <run id> --failed`,
   or start a new run of it with
@@ -368,6 +372,12 @@ real and rehearsed.
 Two releases of one crate wait for each other,
 because they would move the same branch.
 Both keep every waiting dispatch in the queue instead of letting an arriving one replace a pending run.
+Dispatching one version twice does not publish it twice,
+but the later dispatch moves the release branch while no publish run on it is unfinished,
+also while the first release run is still under way:
+the first run then stops at its push,
+or its publish run refuses itself,
+and the later release goes on.
 
 A release publish saves no build cache:
 the publish action saves one only on `main`
