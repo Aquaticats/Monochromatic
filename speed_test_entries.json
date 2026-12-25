@@ -191,9 +191,6 @@
   "package/dependency-catalog/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/deps-update/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/desktop-notification/c-library": {
     "covered-by": {
       "package": "package/desktop-notification/core",
@@ -297,7 +294,7 @@
     "test-still-to-be-written": "a Git wrapper in front of every command a person runs; only ignored measurements exist, so its automatic speed test is still to be written."
   },
   "package/gradle/switch-library-sites": {
-    "test-still-to-be-written": "a Gradle settings script that runs inside the Android app and Kotlin linter builds; its speed test is still to be written."
+    "test-still-to-be-written": "it is a Gradle settings and init script, not a command: it runs only inside Gradle builds, and its own test downloads a Gradle distribution and builds against local stand-in sites, so no command of it starts to time in a job."
   },
   "package/hardware-error/watch": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
@@ -383,9 +380,6 @@
   "package/music-player/design": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/music-player/desktop-e2e": {
-    "test-still-to-be-written": "a command that runs the desktop music player's end-to-end suite and that a person waits for; its speed test is still to be written."
-  },
   "package/music-player/help": {
     "nothing-takes-time": "it holds help markdown only, so nothing in it takes time."
   },
@@ -394,9 +388,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/music-player/readme-gallery": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/music-player/search-core": {
     "test-still-to-be-written": "a function over large input; its speed test is still to be written."
@@ -644,15 +635,6 @@
   "package/terminal-recording/player-page": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/terminal-recording/readme-images": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/terminal-recording/recorder": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/terminal-recording/windows-desktop-video": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/test-container/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -706,9 +688,6 @@
   },
   "package/upstream-fork/pify": {
     "nothing-takes-time": "it returns one proxy around a function or module, and each member read checks the selection rules and each call forwards once to the wrapped function and settles one promise with its callback, so no work of its own grows with an input's size."
-  },
-  "package/vm-builder/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/vmsync/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
