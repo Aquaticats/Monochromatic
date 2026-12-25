@@ -122,12 +122,6 @@
       "reason": "its cost is the caller's: the desktop music player's scale tests run the app that calls it."
     }
   },
-  "package/disk-stored-names/core-rust": {
-    "covered-by": {
-      "package": "package/music-player/desktop-app",
-      "reason": "its cost is the caller's: the desktop music player asks for a named path's stored names once when it opens a named path."
-    }
-  },
   "package/computer-load/core": {
     "test-still-to-be-written": "it reads files under /proc in front of every heavy command of an agent; a count of those reads is still to be written."
   },
@@ -216,6 +210,12 @@
     "covered-by": {
       "package": "package/desktop-notification/core",
       "reason": "its cost is the caller's: desktop-notification/core's posting speed test posts through the c-library that calls this crate."
+    }
+  },
+  "package/disk-stored-names/core-rust": {
+    "covered-by": {
+      "package": "package/music-player/desktop-app",
+      "reason": "its cost is the caller's: the desktop music player asks for a named path's stored names once when it opens a named path."
     }
   },
   "package/disposable-test-folders/core-rust": {
