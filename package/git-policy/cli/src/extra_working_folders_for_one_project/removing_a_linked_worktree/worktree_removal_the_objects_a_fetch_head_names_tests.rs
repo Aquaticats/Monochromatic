@@ -230,12 +230,22 @@ fn several_lines_keep_the_landed_worktree_when_one_is_local() {
 fn an_unreadable_line_keeps_the_landed_worktree() {
     let object: String = an_object_name();
     let userinfo: String = format!("{}:{}", "user", "secret-password");
+    let password_network: String = format!(
+        "{object}\t\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"
+    );
+    assert_eq!(
+        objects_a_fetch_head_names(password_network.as_bytes(), true),
+        Ok(Vec::new()),
+        "a network address with a password is read as a network address"
+    );
     let cases: Vec<String> = vec![
         String::from("not a line Git wrote\n"),
         format!("{object}\tnot-a-marker\tbranch 'main' of https://example.invalid/repo.git\n"),
         format!("short\t\tbranch 'main' of https://example.invalid/repo.git\n"),
         format!("{object}\t\tbranch 'main' of\n"),
-        format!("{object}\t\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"),
+        format!(
+            "{object}\tnot-a-marker\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"
+        ),
         format!("{object}\t\tbranch 'main' of ext::sh -c secret-password\n"),
     ];
     for text in cases {

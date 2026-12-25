@@ -254,9 +254,7 @@ fn address_after_note(note_and_address: &str) -> Option<&str> {
     const NOTE_PREFIXES: &[&str] = &["remote-tracking branch '", "branch '", "tag '", "'"];
     for prefix in NOTE_PREFIXES {
         if let Some(after_quote) = note_and_address.strip_prefix(prefix) {
-            let Some((_, address)) = after_quote.split_once("' of ") else {
-                return None;
-            };
+            let (_, address) = after_quote.split_once("' of ")?;
             if address.is_empty() {
                 return None;
             }
