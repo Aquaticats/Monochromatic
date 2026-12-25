@@ -357,7 +357,7 @@ await describe({
           ['pants --no-pantsd export-codegen //:lint', 'build-or-test',],
           ['pants --no-pantsd export-codegen //package/crate:lint', 'build-or-test',],
           ['pants --no-pantsd export-codegen //package/crate:lint.monochromatic-lint', 'build-or-test',],
-          ['pants --no-pantsd export-codegen //:lint.monochromatic-lint', 'build-or-test',],
+          ['pants --no-pantsd run //:lint.monochromatic-lint', 'build-or-test',],
           ['pants --no-pantsd export-codegen //package/x:lint.clippy', 'build-or-test',],
           ['monochromatic-lint src/a.rs', 'build-or-test',],
           ['monochromatic-lint package/crate', 'build-or-test',],
