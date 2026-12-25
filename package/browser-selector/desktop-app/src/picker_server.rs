@@ -240,6 +240,15 @@ mod picker_server_open_requests;
 /// ```
 #[path = "client_file_kept_in_memory_on_linux.rs"]
 mod client_file_kept_in_memory;
+/// The bounded log lines about changes to the browser list.
+#[path = "lines_about_changes_to_the_browser_list_on_linux.rs"]
+mod lines_about_changes_to_the_browser_list;
+/// What a changed path means and why a change wakes the reading thread.
+#[path = "changes_waking_the_browser_list_reading_thread_on_linux.rs"]
+mod changes_waking_the_browser_list_reading_thread;
+/// The thread that hears GIO's monitor.
+#[path = "gio_monitor_thread_of_the_browser_list_on_linux.rs"]
+mod gio_monitor_thread_of_the_browser_list;
 /// The browser list kept in memory and read again only after a folder it comes from changes.
 #[path = "browser_list_kept_in_memory_on_linux.rs"]
 mod browser_list_kept_in_memory;
