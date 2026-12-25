@@ -98,10 +98,105 @@ so they do not rest on the review that was thrown away.
 - `waiting_removal_notices` in `worktree_waiting_removal_notices.rs` renames a notice before reading it,
   and never gives back one it cannot read.
 
+## Bringing the open issues up to date
+
+- One native Sonnet subagent writes the new text of one issue to
+  `~/temp/agent/slopo-report-snapshot-2026-12-24/issues/issue-<number>-new-body.md`.
+  The session then checks each claim at the source and posts the text with `gh issue edit`.
+- Checked and posted on 2026-12-24:
+  #613,
+  #615,
+  #622,
+  #623,
+  #624,
+  #636,
+  #637,
+  #638,
+  #639,
+  #642,
+  #643,
+  #644,
+  #647,
+  #651,
+  #670.
+  Two texts held a false claim,
+  which was corrected first:
+  in #624 a private function had the name of the shared one,
+  and #651 said no copy of the notification runner was left.
+- Still to do:
+  #611,
+  #616,
+  #617,
+  #618,
+  #619,
+  #646,
+  #648,
+  #649,
+  #652,
+  #653,
+  #654,
+  #660,
+  #665,
+  #666,
+  #667,
+  #668,
+  #669,
+  #671.
+  A text that lies in that folder and is not posted has not been checked.
+- Titles whose count or package name is out of date:
+  #613,
+  #622,
+  #642,
+  #643,
+  #644,
+  #647 and #670.
+- Claude Code runs 16 subagents at a time.
+
+## Problems met beside the issues
+
+Reproduced by Claude:
+
+- `tomlSet` of `package/toml-edit/core` writes a wrong table for a path such as `['a', 0, 'b']`.
+  With two `[[a.b]]` tables it keeps both and adds `[[a.0.b]]`,
+  because `doAotReplace` in `src/set-aot.ts` turns the index into text.
+
+Found again by Claude in the report or the source:
+
+- The runner for one desktop notification stands three times,
+  about 130 lines each:
+  `package/pi-plugin/agent-settled-notification`,
+  `package/pi-shared/subagent-driver` and `package/claude-cpu-cap/daemon`.
+  No open issue covers it.
+- `runDisposableHost` is the same in `package/pi-plugin/model-retirement`
+  and `package/pi-plugin/qwen-token-plan-individual`.
+- The key `5678f2672a8c` in `slopo.ignore.txt` matches nothing in the report of 2026-12-24,
+  which lists that pair as `fe8df3e29e5c`.
+
+Reported by a writer and not checked:
+
+- `runDisposableHost` hands `spawn` a time limit with no `error` listener,
+  so running into the limit would end the verifier.
+- `package/fuzz/coverage-gate/README.md` calls a session's own choice an owner decision,
+  and its line gate names the old `fuzz:coverage --write` task.
+- `package/file-manager/variant-gtk-sticky/README.md` is out of date,
+  and `doc/audit/file-manager-sticky-flow.md` says both prototypes' tests hold the same behaviour.
+- `doc/troubleshooting/slopo-threshold-tuning.md` and `package/music-player/design/HANDOFF.md`
+  still give a `mise run` command.
+- `doc/planning/git-wrapper-open-issues-against-main.md` repeats the withdrawn claim about routes from #643.
+- The triage comments of 2026-10-20 on #642 and #643 are about another issue's subject.
+- #666 proposes a package for named errors,
+  and `package/named-error/core` exists.
+- `MainActivity.kt` of the Android player has an unused import and a stale comment.
+
 ## Next steps
 
-1.  Review every cluster and keep one ledger row for each.
-2.  Bring the open issues of the October review up to date with current paths and counts.
-3.  File issues for groups that have none.
-4.  After any later `slopo analyze`,
-    review the clusters whose hash has no ledger row.
+1.  Check and post each text that comes in,
+    then correct the titles.
+2.  File issues for the groups that have none:
+    the cost-dismissal log lock,
+    the test and error code of the Git wrapper and cargo-mutants,
+    the notification runner,
+    and what the two disposable hosts share.
+3.  Fix `tomlSet`,
+    with a test that fails before it.
+4.  Check the reported problems and fix those that hold.

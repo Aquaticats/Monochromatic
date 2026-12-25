@@ -186,6 +186,22 @@
       "package/xml-edit/core-rust.fuzz"
     ]
   },
+  "monochromatic-podman-lean": {
+    "crateDir": "package/podman/lean",
+    "scope": "podman/lean",
+    "pinFiles": [],
+    "checkBins": ["podman-lean"],
+    "lockDirs": [],
+    "githubRelease": {
+      "builds": {
+        "x86_64-unknown-linux-gnu": "ubuntu-24.04",
+        "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm",
+        "x86_64-unknown-linux-musl": "ubuntu-latest",
+        "aarch64-unknown-linux-musl": "ubuntu-24.04-arm"
+      },
+      "platforms": "Linux only (x86_64 and aarch64, gnu and static musl)."
+    }
+  },
   "monochromatic-search-shadow": {
     "crateDir": "package/search-shadow/cli",
     "scope": "search-shadow/cli",

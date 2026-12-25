@@ -1,0 +1,12 @@
+// Throwaway go-between: opens only connections to hosts that own a secret, and passes every other one through untouched.
+import http from 'node:http'; import https from 'node:https'; import net from 'node:net'; import tls from 'node:tls'; import { readFileSync, statSync } from 'node:fs';
+const file = process.argv[1], born = statSync(file).mtimeMs, IDLE = Number(process.env.IDLE_MS); let open = 0, last = Date.now();
+console.log('started, ' + readFileSync(file, 'utf8').match(/version (\d+)/)[0]);
+setInterval(() => { if (open > 0) return; if (statSync(file).mtimeMs !== born) { console.log('stopped: a new version is there'); process.exit(0); } if (Date.now() - last > IDLE) { console.log('stopped: nobody asked for a while'); process.exit(0); } }, 200);
+const S = '/home/you/.config/secret/secrets/', real = n => readFileSync(S + n, 'utf8').trim(), owner = { 'api.exa.ai': 'EXA_API_KEY', 'api.github.com': 'GH_TOKEN', 'api.hetzner.cloud': 'HCLOUD_TOKEN' };
+const inner = http.createServer((q, s) => { const host = q.socket.wantedHost, headers = { ...q.headers }; for (const k of Object.keys(headers)) headers[k] = String(headers[k]).replaceAll('stand-in-for-' + owner[host], () => real(owner[host]));
+  const up = https.request({ host, port: 443, method: q.method, path: q.url, headers, ca: readFileSync('/tmp/c/real-ca.crt') }, r => { s.writeHead(r.statusCode, r.headers); r.pipe(s); }); up.on('error', e => { s.writeHead(502); s.end(e.message); }); q.pipe(up); });
+http.createServer().on('connect', (q, sock, head) => { const [host, port] = q.url.split(':'); open++; sock.on('close', () => { open--; last = Date.now(); }); sock.on('error', () => {}); sock.write('HTTP/1.1 200 OK\r\n\r\n');
+  if (!owner[host]) { const up = net.connect(port, host, () => { up.write(head); sock.pipe(up).pipe(sock); }); up.on('error', () => sock.destroy()); return; }
+  sock.unshift(head); const t = new tls.TLSSocket(sock, { isServer: true, key: readFileSync('/tmp/c/local-' + host + '.key'), cert: readFileSync('/tmp/c/local-' + host + '.crt'), ALPNProtocols: ['http/1.1'] }); t.wantedHost = host; t.on('error', () => {}); inner.emit('connection', t); }).listen({ fd: 3 });
+// version 1

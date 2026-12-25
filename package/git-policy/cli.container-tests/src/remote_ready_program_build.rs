@@ -35,20 +35,6 @@ use std::path::{
 /// ```
 use std::time::Instant;
 
-/// Import the gate's limits at a stated processor count.
-///
-/// What:
-///     `gate_limits_for_cpus` answers the bounds of the gate's three kinds of container
-///     for a number of processors.
-/// Why:
-///     This build takes the gate's image-build memory bound and process floor,
-///     so it invents no bound of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gateLimitsForCpus } from './container_image_gate_limits.ts';
-/// ```
-use crate::container_image_gate_limits::gate_limits_for_cpus;
 /// Import the reader of the last lines of a command's output.
 use crate::guest_script_step_ending::last_lines;
 /// Import the bounded command runner and its request and answer.
@@ -59,6 +45,11 @@ use crate::remote_prepare_gate_command::{
 };
 /// Import the folder the machine keeps the repository in.
 use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+/// Import the bounds of this build's containers and the reader of a kill for memory.
+use crate::remote_ready_program_build_bounds::{
+    build_bounds,
+    memory_kill_sign,
+};
 /// Import the Git question and its answer.
 use crate::rented_commit_git_query::{
     GitQueries,
@@ -78,7 +69,7 @@ use crate::rented_commit_git_query::{
 /// import type { DiskWeightOptions } from '@monochromatic-dev/container-limit-core/ts';
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
-/// Import the limit values and the two writers of their Podman words.
+/// Import the two writers of the limits' Podman words.
 ///
 /// What:
 ///     `ContainerLimits` is memory,
@@ -95,7 +86,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight
 /// import { buildLimitArguments, runLimitArguments } from './container-limits.ts';
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
-    ContainerLimits,
     build_limit_arguments,
     run_limit_arguments,
 };
@@ -127,34 +117,6 @@ const BUILD_CONTAINERFILE: &str = "FROM docker.io/library/ubuntu:24.04\nRUN apt-
 /// 2026-12-24),
 /// and past this the machine builds it itself.
 const BUILD_DEADLINE_MILLISECONDS: u64 = 1_200_000;
-
-/// The processors the image build and the program build may use.
-///
-/// Measured on 2026-12-24 on the workstation (32 processors seen by the container,
-/// a load average far above them),
-/// one cold build each of the program at commit `fe410a4c917`.
-/// Without bounds:
-/// 133 s,
-/// memory peak 8,474,652,672 bytes,
-/// 305 processes.
-/// With 8 processors and the memory and process bounds of `build_bounds`:
-/// 168 s,
-/// memory peak 4,689,813,504 bytes,
-/// 149 processes,
-/// and no memory or process bound was met.
-/// The image build,
-/// with no cached layer:
-/// 466,116,608 bytes and 11 processes without bounds,
-/// 467,140,608 bytes and 11 processes with them.
-const PROGRAM_BUILD_CPUS: u32 = 8;
-
-/// The bounds of both containers of this build:
-/// the gate's image-build memory and its process floor at `PROGRAM_BUILD_CPUS`.
-/// A build one of them ends answers `ReadyProgram::NotBuilt`,
-/// and the rented machine compiles the program itself.
-pub fn build_bounds() -> ContainerLimits {
-    return gate_limits_for_cpus(PROGRAM_BUILD_CPUS).build_limits;
-}
 
 /// What the program's build came to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -221,6 +183,16 @@ fn run_of(
     }
     if ran.status != 0 {
         let said: String = format!("{}\n{}", ran.stdout, ran.stderr);
+        // Only the Podman commands run under a memory bound.
+        if program == "podman"
+            && let Some(sign) = memory_kill_sign(ran.status, said.as_str())
+        {
+            return Err(format!(
+                "{what} ended because {sign} (status {}): it met its memory bound of {}, or this computer ran out of memory",
+                ran.status,
+                build_bounds().memory
+            ));
+        }
         return Err(format!(
             "{what} failed with status {}: {}",
             ran.status,

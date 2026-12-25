@@ -50,19 +50,24 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   this page.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
   `test.unit` of every TypeScript package.
-- `refactor/cargo-publish-every-crate-shares-the-same-jobs`,
-  `refactor/music-player-release-steps-are-tested-programs`:
+- `refactor/music-player-release-steps-are-tested-programs`:
   shell into tested programs.
-  The first is finished and lands with one more test.
+  Finished;
+  it lands without a second copy of one of the IDE's programs.
+- `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`.
+- `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests`:
+  the first piece of the speed tests.
+- `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
+  [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
+  and a Gradle cache entry of its own for the Android checks.
+- `ci/codeql-reads-the-rust-crates-on-two-machines`:
+  a trial.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`,
   `feat/monorepo-task-core-exec-push-checks-lint-every-changed-rust-crate`,
   `feat/monorepo-task-core-exec-push-checks-test-the-windows-firewall-on-windows`:
   the Rust crates,
   all three on top of the TypeScript branch,
   so they land after it.
-- `test/multi-two-window-programs-are-started-by-a-test`:
-  the terminal and the file manager.
-  No job runs their `test.wayland` tasks yet.
 - `feat/config-pnpr-a-package-is-tested-before-it-is-published`:
   finished,
   and waits for the TypeScript branch,
@@ -76,8 +81,6 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   the owner has not been asked about this one.
 - `feat/monorepo-task-core-exec-push-checks-type-check-every-changed-package`:
   `lint.types` of every TypeScript package.
-- `feat/linter-kotlin-tests-run-on-every-change`:
-  the Kotlin linter's tests in the push checks.
 - `feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`:
   [the owner's decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 
@@ -91,17 +94,13 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   "Line,
   and the runner checks it (Recommended)".
 
-Being investigated:
-why CodeQL loses its machine on the Rust crates.
-
 Next,
 not begun:
-tests before a crate is published
-(after `cargo-publish.yml` has landed),
-a Gradle cache entry of its own for the Android checks
-(after the Kotlin linter's push checks have landed),
-a job that runs the `test.wayland` tasks
+a job that runs the `test.wayland` tasks of the terminal,
+the file manager and `package/nested-wayland-session/starting-a-program-in-a-test-rust`
 (after the Rust tests have landed),
+Gradle builds that check a recorded checksum of every library
+(after they switch library sites by themselves),
 and the Flatpak in the music player's release files
 (after `music-player-release.yml` has landed;
 [what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
@@ -160,8 +159,6 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   To build,
   after the Kotlin linter's push checks have landed.
   Issue 1024.
-- **The Kotlin linter's tests run before a publish and not on a push.**
-  Open.
 - **`core-exec`'s own tests never run in CI**,
   and they are what pins the workflows.
   In work,
@@ -218,12 +215,11 @@ so each gap is confirmed before a test is written.
 
 ## Security
 
-- **29 checkouts left their token for every later step.**
-  12 of them are in the small workflows,
-  and 11 of those are changed;
-  `npm-release.yml` keeps its token because it pushes.
-  17 are in `cargo-publish.yml`,
-  in work.
+- **One checkout leaves its token for every later step**,
+  the one in `npm-release.yml`,
+  because that job pushes.
+  Not a defect;
+  28 others were repaired on 2026-12-24.
 - **No workflow runs zizmor**,
   though it is in the lock file.
   In work.
@@ -231,22 +227,20 @@ so each gap is confirmed before a test is written.
   though the repository holds 71 crates.
   Two attempts (run 51677196341) lost their runner at the same place,
   while the crates were still being read.
-  Under investigation.
+  [The investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md) suspects `package/git-policy/cli`,
+  which alone has 1.7 million lines,
+  and has not proved it.
+  A trial with a machine of its own for `package/git-policy` runs.
 
 ## Workflows that break the repository's own rules
 
-- **75 jobs had no time limit**,
-  so one that hangs holds a runner for GitHub's six hours:
-  51 in `cargo-publish.yml`,
-  15 in the small workflows,
-  6 in `music-player-release.yml`,
-  3 in `ide-release.yml`.
-  The small ones and `ide-release.yml` have limits now,
-  sized from measured runs;
-  the rest in work.
-- **104 shell steps are over two lines**
+- **6 jobs have no time limit**,
+  all in `music-player-release.yml`,
+  so one that hangs holds a runner for GitHub's six hours.
+  75 had none on the afternoon of 2026-12-24.
+  In work.
+- **18 shell steps are over two lines**
   ([the limit](../planning/workflow-shell-line-limit.md)):
-  86 in `cargo-publish.yml`,
   17 in `music-player-release.yml`,
   1 in `kotlin-linter-publish.yml`.
   In work,
@@ -259,10 +253,8 @@ so each gap is confirmed before a test is written.
   `site-publish.yml`.
   In work,
   except `pnpr-publish.yml`.
-- **`cargo-publish.yml` repeats its jobs for each of 19 crates**:
-  57 jobs in 4,352 lines.
-  In work.
-- **64 steps use short options** (rule `LFF`).
+- **10 steps use short options** (rule `LFF`),
+  8 of them in `music-player-release.yml`.
   In work.
 - **Two music player steps install a floating nightly toolchain**
   instead of the locked one.
@@ -273,10 +265,14 @@ so each gap is confirmed before a test is written.
 Found by a review on 2026-12-24 and confirmed at the source.
 
 - **No crate's tests run before it is published.**
-  `cargo-publish.yml` and `crate-release.yml` only compile;
-  an alpha version skips even `cargo check`
+  An alpha version skips even `cargo check`
   (`package/crate-release/cli/src/release-steps.ts:350`).
-  Open.
+  In work.
+- **The music player cannot be released today**:
+  tests of the app fail on Windows and Alpine
+  (runs 51679834933,
+  51685083114 and 51688408322).
+  With the session that owns the app.
 - **The pnpr registry gets every package version after a build alone**
   (`package/config/pnpr/src/publish-planned-package.ts`).
   In work.
@@ -292,12 +288,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
 - **`npm-publish.yml` offers two packages**,
   so any other public package can only be published around it.
   Open.
-- **Ten of eleven build jobs compile released binaries with the runner's own Rust**,
-  not the locked toolchain
-  ([owner decision of 2026-11-15](../../.github/actions/rust-toolchain-setup/action.yml)).
-  In work.
-- **The archives of `forbidden-strings` and `monochromatic-lint` are never started or inspected** before their release.
-  In work.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
@@ -331,10 +321,6 @@ and names each one it left out.
   as the README of `package/test-harness/core` advises,
   so a pass looks like a run that never started.
   In work.
-- **A second run of the Kotlin linter's tests runs none**:
-  Gradle calls them up to date and the task ends with success.
-  In work,
-  with its push checks.
 
 - **`pants export-codegen` on a `run_shell_command` target does nothing and exits 0.**
   `//package/monorepo-task/core-exec:lint.oxlint` is one:
@@ -348,11 +334,8 @@ and names each one it left out.
 ## Left over
 
 - **Maven Central refuses GitHub's runners now and then** (HTTP 429),
-  which failed a Kotlin run on 2026-12-24;
-  a rerun passed.
-  [What is known](../troubleshooting/gradle-compose-plugin-rate-limit.md).
-  Google's mirror of it is not tried on a runner yet.
-  Open.
+  and Gradle then stops the build.
+  In work.
 
 - **Six workflows that no longer exist on `main` are still active on GitHub**:
   `can-a-github-runner-boot-a-virtual-machine.yml`,

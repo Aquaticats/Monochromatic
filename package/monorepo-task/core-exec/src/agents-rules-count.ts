@@ -1,5 +1,5 @@
 /**
- Counts the words and grapheme clusters `RLM` counts in one rule block, skipping link destinations and indentation.
+ Counts the grapheme clusters `RLM` counts in one rule block, skipping link destinations and indentation.
  */
 
 import {
@@ -355,21 +355,18 @@ function withoutLeadingIndentation(line: string,): string {
 }
 
 /**
- Counts the words and grapheme clusters `RLM` counts in one rule block.
+ Counts the grapheme clusters `RLM` counts in one rule block.
 
  @param lines - rule header and continuation lines
 
- @returns the word and grapheme counts of the rule body
+ @returns the grapheme count of the rule body
 
  @example
  ```ts
  countRuleBody({ lines: ['TST:', 'one two'] });
  ```
  */
-export function countRuleBody({ lines, }: { readonly lines: readonly string[]; },): {
-  readonly words: number;
-  readonly graphemes: number;
-} {
+export function countRuleBody({ lines, }: { readonly lines: readonly string[]; },): { readonly graphemes: number; } {
   /**
    Rule header line.
    */
@@ -399,23 +396,6 @@ export function countRuleBody({ lines, }: { readonly lines: readonly string[]; }
    */
   const body = stripLinkDestinations({ text: separated, },);
   /**
-   Word count and whether the scan is inside a word.
-   */
-  const state = {
-    words: 0,
-    inWord: false,
-  };
-  for (const character of body) {
-    if (isWhitespace(character,)) {
-      state.inWord = false;
-      continue;
-    }
-    if (!state.inWord) {
-      state.words += 1;
-      state.inWord = true;
-    }
-  }
-  /**
    Grapheme segmenter that counts clusters as Unicode extended grapheme clusters.
    */
   const segmenter = new Intl.Segmenter(
@@ -423,7 +403,6 @@ export function countRuleBody({ lines, }: { readonly lines: readonly string[]; }
     { granularity: 'grapheme', },
   );
   return {
-    words: state.words,
     graphemes: Array.from(segmenter.segment(body,),)
       .length,
   };
