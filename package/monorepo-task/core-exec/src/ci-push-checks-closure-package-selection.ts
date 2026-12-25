@@ -12,13 +12,19 @@ import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
 import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
+import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
+  orderedCrateFoldersOf,
   reachedCratesOf,
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import type { ChangedPaths, } from './ci-push-checks-types.ts';
+import {
+  pathsForSharedInputsOf,
+  type RootBuildImpact,
+} from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 //region Constants
 
@@ -123,6 +129,10 @@ export type ClosureSelection = {
    The selected package folders, ordered.
    */
   readonly packages: readonly string[];
+  /**
+   Why every package is selected, when it is not a changed shared input.
+   */
+  readonly reason?: string;
 };
 
 /**
@@ -163,6 +173,12 @@ export function allClosurePackages({ cargoFolders, }: {
 
  @param redPackages - packages the last record said were red
 
+ @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
+   leaves that file a shared input
+
+ @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
+   a shared input
+
  @returns every Rust package, or the selected package folders ordered
 
  @example
@@ -175,11 +191,15 @@ export function selectClosurePackages({
   graph,
   cargoFolders,
   redPackages,
+  rootBuild,
+  jobFiles,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
   readonly redPackages: readonly string[];
+  readonly rootBuild?: RootBuildImpact;
+  readonly jobFiles?: readonly string[];
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -191,28 +211,71 @@ export function selectClosurePackages({
    The changed paths, in the order the range listed them.
    */
   const paths = [...changed.paths,];
-  if (paths.some(function isShared(path: string,): boolean {
-    return isClosureSharedReadPath(path,);
-  },)) {
+  /**
+   The inputs that select every package.
+   */
+  const shared = sharedPatternsWithJobFiles({
+    patterns: CLOSURE_SHARED_READ_PATTERNS,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+  },);
+  if (pathsForSharedInputsOf({
+    paths,
+    rootBuildWasRead: rootBuild !== undefined,
+  },)
+    .some(function isShared(path: string,): boolean {
+      return isAmongSharedPaths({
+        path,
+        patterns: shared,
+      },);
+    },)) {
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
     };
   }
+  if (rootBuild?.all === true) return {
+    all: true,
+    packages: allClosurePackages({ cargoFolders, },),
+    reason: `${rootBuild.reason}, so it checks every Rust package`,
+  };
+  /**
+   The packages the changed files and the red ones select, a package whose run reaches a changed target of the root
+   counted as one whose manifest changed.
+   */
+  const selected = reachedCratesOf({
+    changed: {
+      start: changed.start,
+      paths: new Set([
+        ...paths,
+        ...(rootBuild?.reached ?? []).map(function manifestOf(folder: string,): string {
+          return `${folder}/Cargo.toml`;
+        },),
+      ],),
+    },
+    graph,
+    cargoFolders,
+    // A red package the tree no longer holds a crate in is let go: there is nothing left to check, and the step could
+    // only fail on it for ever.
+    redPackages: redPackages.filter(function holdsACrate(folder: string,): boolean {
+      return cargoFolders.has(folder,);
+    },),
+    isOwnCrate: isClosurePackageFolder,
+    reachOf: closureReachOf,
+  },);
+  /**
+   The packages a changed list of the root is for.
+   */
+  const listed = (rootBuild?.listed ?? []).filter(function isOwn(folder: string,): boolean {
+    return cargoFolders.has(folder,) && isClosurePackageFolder(folder,);
+  },);
   return {
     all: false,
-    packages: reachedCratesOf({
-      changed,
-      graph,
-      cargoFolders,
-      // A red package the tree no longer holds a crate in is let go: there is nothing left to check, and the step could
-      // only fail on it for ever.
-      redPackages: redPackages.filter(function holdsACrate(folder: string,): boolean {
-        return cargoFolders.has(folder,);
-      },),
-      isOwnCrate: isClosurePackageFolder,
-      reachOf: closureReachOf,
-    },),
+    packages: orderedCrateFoldersOf([
+      ...new Set([
+        ...selected,
+        ...listed,
+      ],),
+    ],),
   };
 }
 

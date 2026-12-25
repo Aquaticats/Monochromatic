@@ -8,6 +8,53 @@ Click a browser or profile to open the target.
 Use the arrow keys and Enter to choose with the keyboard,
 or Escape to close.
 
+## How a link travels
+
+The desktop starts `monochromatic-browser-selector`,
+a small client that loads nothing beyond the C library.
+
+1. The client sends the picker server its arguments,
+   its current folder,
+   the desktop session
+   and the permission to take the focus (`XDG_ACTIVATION_TOKEN`,
+   else `DESKTOP_STARTUP_ID`).
+2. When no server answers,
+   the client starts `monochromatic-browser-selector-server`,
+   the program beside its own file,
+   through the session's service manager where there is one,
+   and waits until it listens.
+3. The server opens a window.
+   When the user chooses,
+   it tells the client what to start.
+4. The client starts it with its own environment and folder,
+   without `XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID`,
+   which the picker's window used up,
+   so the browser belongs to the call that opened the link and never to the server:
+   a profile row's browser is left running,
+   and a plain row is opened by the server program's `--open-with-registered-application`,
+   which the client waits for.
+   What cannot be started is shown in the window,
+   where the user can choose again.
+5. A cancelled window ends the client with success,
+   and a client that ends takes its window with it.
+
+A link always opens a picker.
+The client makes the server program the picker on its own (`--picker-on-its-own`,
+followed by the arguments)
+in its own place,
+and says why in one line on standard error,
+when:
+
+- the server shows its windows in another desktop session;
+- the server on the address belongs to another user;
+- no server can be started,
+  or a started one does not answer within 10 seconds;
+- the server ends the conversation three times before it answers.
+
+The first link after a login,
+or after the server ended,
+waits for the server to start.
+
 ## Fonts of the first window
 
 Slint by itself loads every system font before it shows its first window.
@@ -36,27 +83,27 @@ The measurements and the tradeoffs are in
 
 ## Picker server
 
-`monochromatic-browser-selector-server` is the same picker as a program that stays running,
+The server is the same picker as a program that stays running,
 so that a later link does not pay for starting Slint and loading fonts.
-Its client is not written yet,
-and the install task does not install it.
 The design and the owner's decisions are under "Startup budget for issue 6449"
 in [the browser selector plan](../../../doc/planning/browser-selector.md).
-
-The server opens one window for each request on its socket and answers with what the user chose.
-It never starts a browser itself:
-it tells the client what to start,
-so a browser never belongs to the server.
-For a named profile that is the browser with its profile arguments,
-which the client leaves running.
-For a plain browser row it is the server program with `--open-with-registered-application`,
-which opens one address through the desktop's own start and ends,
-and which the client waits for.
 
 The socket is an abstract Unix socket named from `XDG_RUNTIME_DIR`,
 so each login has its own server and nothing is left behind when a server dies.
 Both ends refuse a peer of another user.
 A second server in the same runtime folder ends at once with success.
+
+### Where the log is
+
+`$XDG_RUNTIME_DIR/monochromatic-browser-selector/picker-server.log`,
+in a folder only this user can open,
+removed with the login's runtime folder.
+It holds what the server says about each request,
+and why a server ended.
+The client's own lines go where the desktop keeps the output of the programs it starts.
+
+### How the server ends
+
 The server ends on its own:
 
 - after `--idle-seconds` without a window,
@@ -64,32 +111,36 @@ The server ends on its own:
   as Bazel's `--max_idle_secs`),
   and never with `0`;
 - after a client of another build,
-  once its open windows are closed.
+  once its open windows are closed
+  (an install of a newer build is met this way);
+- when its compositor goes away.
 
-### What a client has to know
+Ending it never ends a browser.
 
-[The messages](src/messages_between_client_and_server.rs) are lists of byte fields,
-and [the requests and answers](src/requests_and_answers_of_client_and_server.rs) name each field and answer;
-a client uses both through the package's library.
+### What the two programs say to each other
 
-- The server compares the build identity and the desktop session,
+[The messages](../shared-by-client-and-server/src/messages_between_client_and_server.rs) are lists of byte fields,
+and [the requests and answers](../shared-by-client-and-server/src/requests_and_answers_of_client_and_server.rs)
+name each field and answer;
+both programs use them through [the crate they share](../shared-by-client-and-server/README.md).
+
+- The server compares the build identity,
+  which the build script makes from the sources,
+  and the desktop session,
   which on Linux is the full path of the Wayland socket.
-- A connection that ends before the first answer means the server left;
-  start a server and ask again.
+- A connection that ends before the first answer means the server left.
 - "done" can arrive after "start",
   when the user cancels while the client is still starting.
-- Wait for the program of a "wait" answer to exit,
+- The client waits for the program of a "wait" answer to exit,
   not for its error output to close:
-  the browser it starts inherits that output.
-  Its status 0 means the desktop accepted the launch.
+  the browser it starts would keep that output open.
+  The open mode therefore gives the browser its standard output in the place of its standard error,
+  which the client reads as the words of a failure.
+  Status 0 means the desktop accepted the launch.
   Where AppArmor does not let GIO's launch helper run the browser's program,
   nothing starts and the status is still 0,
   as with the picker on its own
   ([the record](../../../doc/troubleshooting/glib-2-90-launch-succeeds-while-apparmor-refuses-the-application-program.md)).
-- Start the server with an error output that does not break when the client exits,
-  such as a file or `/dev/null`:
-  the server's own lines are dropped when they cannot be written,
-  and lines that Slint prints itself are not guarded that way.
 
 ## Install and set the defaults
 
@@ -103,6 +154,15 @@ Installation uses `update-desktop-database` from `desktop-file-utils`.
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:install
 ```
 
+The install task copies the server program and then the client to `~/.local/bin`,
+each replaced in one step,
+and registers `monochromatic.browser-selector.desktop` under the XDG applications directory.
+A server of the previous build that still runs is replaced by the next link.
+The client accepts one HTTP URL,
+HTTPS URL,
+native file URI,
+or local path.
+
 The install task also makes **Browser Selector** the default handler for every type its desktop entry declares
 (`x-scheme-handler/http`,
 `x-scheme-handler/https`,
@@ -114,13 +174,6 @@ KDE opened a local `.html` file in Calibre,
 which declares that type too.
 Uninstalling leaves those defaults in place;
 pick another handler in KDE System Settings (**Default Applications** and **File Associations**) afterwards.
-
-The install task copies the executable to `~/.local/bin/monochromatic-browser-selector` and
-registers `monochromatic.browser-selector.desktop` under the XDG applications directory.
-The executable accepts one HTTP URL,
-HTTPS URL,
-native file URI,
-or local path.
 
 ## Browser profiles
 
@@ -144,24 +197,32 @@ Only Linux is built.
 What a macOS or Windows version has to provide stands in the files named for Linux or Unix,
 each behind a module name that names no system:
 
-- the connection (`connection_between_client_and_server_on_linux.rs`):
-  an address for one login,
+- in [the shared crate](../shared-by-client-and-server/README.md):
+  the connection (an address for one login,
   listening,
   accepting,
-  connecting and the check of the other end's user;
-- the desktop session (`desktop_session_on_linux.rs`);
-- finding browsers and profiles (`browser_discovery_on_linux.rs`);
-  the readers of profile lists (`profiles.rs`) are shared;
-- opening with a registered application (`registered_applications_through_gio_on_linux.rs`);
-- which files the desktop's interface font is
+  connecting and the check of the other end's user),
+  the desktop session,
+  and paths and arguments as bytes,
+  which macOS can use as it is;
+- in the client:
+  the permission to take the focus as the desktop hands it over,
+  starting the chosen program (the file of memory for a failure's words),
+  and the server program (its log's folder,
+  the service manager and becoming the picker on its own);
+- in the server:
+  finding browsers and profiles (`browser_discovery_on_linux.rs`;
+  the readers of profile lists,
+  `profiles.rs`,
+  are shared),
+  opening with a registered application (`registered_applications_through_gio_on_linux.rs`),
+  the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`;
+  following later changes is Slint's own on Linux),
+  which files the desktop's interface font is
   (`interface_font_through_fontconfig_on_linux.rs`,
-  over `fontconfig_calls_on_linux.rs`);
-  the rest of `fonts_of_picker_windows.rs` is shared;
-- the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`);
-  following later changes is Slint's own on Linux;
-- the permission to take the focus (`focus_permission_through_winit_on_linux.rs`);
-- paths and arguments as bytes (`native_text_as_bytes_on_unix.rs`),
-  which macOS can use as it is.
+  over `fontconfig_calls_on_linux.rs`;
+  the rest of `fonts_of_picker_windows.rs` is shared),
+  and the permission to take the focus (`focus_permission_through_winit_on_linux.rs`).
 
 The message format and the request fields are the same everywhere:
 a request names the desktop session it came from and the permission to take the focus,
@@ -176,12 +237,15 @@ pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.way
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
 ```
 
-`test` runs the unit tests and the tests of what the programs do without a window.
+`test` runs the unit tests and the tests of what the programs do without a window,
+among them that the built client names no library beyond the C library's own.
 The unit tests of the fonts compare the interface font with every system font of the machine,
 and name each script that has no font there.
 `test.wayland` builds the repository's nested compositor and runs both programs inside it,
 headless,
-each with a home and a runtime folder of its own.
+each test with a home,
+a runtime folder and a cache folder of its own,
+and no service manager.
 It needs what that compositor needs,
 `dbus-daemon`,
 `/usr/bin/ln` as a fixture browser,
@@ -190,7 +254,8 @@ and `at-spi2-registryd` for reading a window's text.
 ## Uninstall
 
 Choose replacement defaults in KDE System Settings,
-then remove the installed files.
+then remove the installed files,
+both programs among them.
 
 ```sh
 # From the repository root.

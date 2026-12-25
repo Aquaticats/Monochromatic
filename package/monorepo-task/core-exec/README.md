@@ -2471,6 +2471,10 @@ the shared configuration package,
 a rule plugin
 or a TypeScript configuration package changed,
 and every package the record says was red.
+The root `BUILD`,
+a shared input of the plan,
+is read by its content instead,
+as "A change of the root `BUILD`" says.
 Of the changed packages and their dependents,
 only those whose `BUILD` file declares a `lint.oxlint` task are listed.
 A red package that no longer declares it stays listed and stays red;
@@ -2610,6 +2614,25 @@ and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names 
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
 and when a type check left to a step of the workflow is no longer run by one.
 
+#### Window tests
+
+A package with TypeScript unit tests that also declares a `test.wayland` target has that run after them,
+in the same job,
+where its build output is made already.
+The window test starts the nested compositor itself,
+headless,
+through `package/electron-infra/core`,
+and it counts as passed only when it prints the harness's line that says so
+(`ci-push-checks-package-tests-window.ts`).
+The runner needs of such a package name what the compositor and Electron need,
+and the locked Rust toolchain that builds the compositor
+(`ci-push-checks-tested-package-runner-needs.data.ts`).
+The compositor's build is among what the target runs after,
+so a change to the compositor selects these packages.
+A red run uploads a picture of the screen from each window test that failed,
+as the artifact `window-test-evidence-package-tests-<shard>-of-<shards>`.
+A crate's window test runs in the Rust tests check instead.
+
 #### What a push selects
 
 - The packages whose files changed,
@@ -2632,8 +2655,6 @@ and when a type check left to a step of the workflow is no longer run by one.
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
   a file the job itself runs,
-  the root `BUILD`,
-  whose targets the job runs,
   the compiler options of `package/config/typescript/`,
   which some packages take without declaring the dependency,
   the root files `sandbox_root_inputs` names,
@@ -2654,7 +2675,9 @@ is tested like any other package.
 This check does not use the plan's other shared inputs:
 a change to one selects the packages that depend on it or declare they read it.
 
-Two inputs that change many times a day are read more closely:
+The root `BUILD` is read by its content,
+as "A change of the root `BUILD`" says.
+Two other inputs that change many times a day are read more closely:
 
 - `.github/workflows/` and `.github/actions/` select only the packages that declare they read them,
   by the project's choice:
@@ -2810,21 +2833,28 @@ unapproved and non-final,
 written by Claude on 2026-12-24,
 no review by another vendor has read it.
 
-`browser-tests` runs the `*.browser.test.ts` files of every package a push can have changed,
-in Chromium,
-Firefox and WebKit,
+`browser-tests` runs the browser and end-to-end test files of every package a push can have changed,
 in its own job,
 `browser-tests`,
 which needs only `quick`.
 It is a job of its own because it pulls the Playwright image,
 which the unit tests must not wait for.
-No list names the packages:
-a package is one with tracked browser test files.
+A file's name says what it is
+(`src/ci-push-checks-browser-tests-kinds.ts`):
+
+- `*.browser.test.ts` runs by `//:test.browser` (`playwright.browser.config.ts`),
+  in Chromium,
+  Firefox and WebKit;
+- `*.e2e.test.ts` runs by `//:test.e2e` (`playwright.e2e.config.ts`),
+  in Chromium and Firefox.
+
+No list names the packages or the files:
+a package is one with a tracked test file of either name.
 
 #### What a push selects
 
 The selection is the one the package tests check uses,
-over the packages with browser tests:
+over the packages with browser or end-to-end tests:
 
 - A package whose files changed,
   or that depends on a changed package,
@@ -2836,12 +2866,18 @@ over the packages with browser tests:
 - Every package the record names red.
 - Every package when an input all suites share changes:
   what selects every package for the package tests check,
-  the job's programs under `package/monorepo-task/`,
+  the programs the job runs under `package/monorepo-task/`,
+  as "A change under `package/monorepo-task/`" says,
   `playwright.Dockerfile`,
   `playwright.browser.config.ts`,
+  `playwright.e2e.config.ts`,
   `playwright/`,
-  and the two files the root task `//:test.browser` loads to start its container,
+  and the two files the root tasks `//:test.browser` and `//:test.e2e` load to start their container,
   `package/container-limit/core/src/` and `package/test-harness/core-matrix/src/pnpm-store-mount.ts`.
+
+The root `BUILD` is read by its content,
+as "A change of the root `BUILD`" says,
+rather than selecting every package as it does for the plan's other checks.
 
 #### What is built
 
@@ -2859,20 +2895,26 @@ What the harness server gives a suite's pages is read from `playwright/harness-r
 the table of URL prefixes to built folders that `playwright/serve.ts` reads too.
 A suite whose test opens `/` gets the packages `playwright/test-harness.html` imports,
 and a suite whose test names a prefix of the table gets that package.
-Only the browser test files are read for this,
+Only the test files themselves are read for this,
 not the files they import.
+An end-to-end file opens its page from disk,
+so it gets what its own package's build writes
+(`package/dom/core`'s `build` target makes the neutral bundle its page loads).
 
 #### What runs and what passes
 
 One package after another,
-`pants --no-pantsd run //:test.browser -- --reporter=list --retries=0 <files>`,
+and for each kind of file it holds
+`pants --no-pantsd run <task> -- --reporter=list --retries=0 <files>`,
+with that kind's task,
 so a test that fails once is red and no second attempt hides it.
 The job sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
 because a hosted runner refuses a container with a disk weight.
 
-A package passes when the task ends with status 0,
-every one of its files has a test the reporter listed,
-each of the three browsers has one,
+A package passes when each of its runs passes:
+the task ends with status 0,
+every one of the run's files has a test the reporter listed,
+each browser of that kind has one,
 at least one test passed and none failed.
 The reporter's line shapes are Playwright's own
 (`src/ci-push-checks-browser-tests-report.ts`);
@@ -2888,7 +2930,7 @@ and the job's last step prints the command that runs its files again.
 As the package tests check's:
 `state=0` or `state=<count>:<folder>,...`,
 with `part=<index>/<total>` when the matrix has more than one leg.
-A selected package that holds no browser test file any more is red,
+A selected package that holds no test file of either kind any more is red,
 and stays red until it holds one again or leaves the tree.
 
 #### Naming packages in a manual run
@@ -2917,12 +2959,17 @@ in runs 51713914393 and 51718066724 of 2026-12-25 UTC:
 
 One passing run of each suite does not show that none is flaky.
 
+In run 51729054385 of 2026-12-25 UTC,
+`package/dom/core`'s 48 end-to-end cases and its build took 18 s,
+the slowest case 3.1 s,
+and the job that held only that suite took 2 min 9 s.
+On a developer machine at load average 127,
+each worker's first Chromium context once passed Playwright's default of 30 s,
+so `playwright.e2e.config.ts` allows a case 90 s.
+
 #### What it does not run
 
-`//:test.e2e` is tagged manual and no job runs it.
-Its suites under `package/dom/core` need only that package's `build.js.browser` and open files,
-and passed in the same image on a developer machine on 2026-12-24;
-its other suites sit in `package-paused/`,
+End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
 
 ### The Rust lint check
@@ -3026,6 +3073,8 @@ and when it declares no target that runs Clippy.
   `.cargo/config.toml` or `.slint` files changed,
   that crate alone.
 - Every crate the record names red.
+  A red crate the tree no longer holds is let go,
+  because its step could only fail on it for ever.
 - Every crate when a change reaches them all:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
@@ -4495,6 +4544,93 @@ and the id in the step's name is what tells their records apart:
   the crates the plan selected,
   and the state token the record step carries.
 
+### A change of the root `BUILD`
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+no review by another vendor has read it.
+
+The root `BUILD` is generated and changes many times a day,
+mostly in lists that name one package's files.
+The package tests,
+the browser tests,
+the Oxlint package check and the closure rule check read what a change of it reaches instead of selecting everything,
+in `src/ci-push-checks-what-a-root-build-change-reaches.ts`:
+
+- Every package when a target the job itself runs changed,
+  directly or through another target of the root:
+  the targets its steps,
+  composite actions and their programs name,
+  the environment `pants.toml` names,
+  and `sandbox_root_inputs`.
+  A job that puts no Pants on the runner runs none of them,
+  which is so for the closure rule check.
+- The packages whose own run names a changed target,
+  through their targets or another package's,
+  and what depends on them.
+- For a changed `workspace_sources_` or `external_inputs_` list,
+  the package the list is for and those whose run names it.
+- Otherwise nothing:
+  a task someone runs by hand,
+  a new target nothing names,
+  a comment or a layout.
+- Every package when either end of the range cannot be read as targets:
+  no file,
+  a text the reader cannot follow,
+  a name given twice,
+  or a changed declaration with no name.
+  A package whose own `BUILD` file cannot be followed counts as naming every changed target.
+
+`src/ci-push-checks-build-file-declarations.ts` reads the file as Python does as far as strings,
+comments and brackets need,
+because the root holds scripts of many lines that a reader of line starts would cut.
+`src/ci-push-checks-root-build-reading-of-each-check.ts` says what each check's job runs.
+`src/ci-push-checks-what-a-root-build-change-reaches.unit.test.ts` holds each way a change reaches a package,
+on an invented file and on this repository's own.
+
+A wrong answer of nothing passes the change without a look,
+until the daily run,
+which checks everything.
+The Rust tests and Rust lint checks never took the root `BUILD` as a shared input,
+so a change of a target their crates run selects no crate until the daily run.
+A check added with the root `BUILD` in its shared inputs and no reader keeps selecting everything.
+
+### A change under `package/monorepo-task/`
+
+Status:
+unapproved and non-final,
+written on 2026-12-25,
+no review by another vendor has read it.
+
+`package/monorepo-task/` is a shared input of the plan.
+The closure rule,
+Oxlint package and browser tests checks judge it more closely,
+because most changes there touch a program their jobs never run,
+a release or a publication among them,
+and a check that selects everything holds several runners for an hour:
+
+- A file of the folder that the job runs still selects everything:
+  the programs of its steps and composite actions,
+  those the targets it runs start,
+  the program the link on its search path points to,
+  and everything those import.
+  They are read from the commit under test,
+  only for a range that changed the folder
+  (`src/ci-push-checks-job-files-of-the-other-checks.ts`).
+- Any other file of the folder is judged like a file of any package.
+  What a job imports from outside the folder is judged as before,
+  through the dependency graph.
+- A job that cannot be read keeps the whole folder
+  (`src/ci-push-checks-job-files-as-shared-inputs.ts`).
+
+The package tests check reads its own job the same way,
+as "What a push selects" under "The package tests check" says.
+A wrong answer passes a change to a job without trying the job,
+until the daily run,
+which checks everything.
+`src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts` holds each job's programs to be among its files.
+
 ### What selects a check
 
 A check runs when anything it reads changed in its range.
@@ -4607,6 +4743,3 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
-bash-output-filter:
-  output passed the filter's 120000-byte bound,
-  forwarding 40694 bytes after it unfiltered

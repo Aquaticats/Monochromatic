@@ -1485,8 +1485,10 @@ through [`package/media-controls/core-rust`](../../media-controls/core-rust/READ
 and `src/media_controls_feed.rs`.
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
-and the system knows the player only by its program's file name:
-[the plan](../design/plan-the-media-controls-of-the-desktop.md) says what a name and icon would take.
+and Windows calls the player "Unknown app":
+a name and icon take a Start menu shortcut,
+which the player does not write (D160;
+[tried in a guest](../../../doc/audit/music-player-desktop-media-controls-in-a-windows-guest-2026-12-25.md)).
 On macOS the same code publishes to Now Playing and answers its commands,
 tried from inside the player's process (step 6);
 no key was pressed and no panel looked at.
@@ -2488,6 +2490,60 @@ Rejected alternatives:
 - Text-link index:
    rejected because it weakens the button affordance.
 
+## The controls in a short window
+
+A window is short when the transport deck,
+at its own measured height,
+would leave less than two track rows (144 px) in view under the 56 px top row or header.
+The rule is the same in the narrow and the wide form,
+where the deck stands under the folders.
+A short window that grows comes back to the deck only with 8 px to spare,
+so resizing to and fro at the limit does not change its form each time.
+
+In a short window a round button of 56 px stands where the deck was,
+16 px from the foot and the right edge of its list:
+the track list in the narrow form,
+the folder list in the wide one.
+Its quarters show the first character of the folder and of the title,
+whether it plays,
+and the mode.
+Pressing it opens the deck where it stands in a tall window,
+as wide and as high and with the same shape:
+across the bottom of the narrow window,
+or across the bottom of the left column in the wide form,
+over the list and taking no room from it.
+The button stands in the lower right corner of that area.
+The deck travels and grows from the button's centre to its own middle;
+resizing across the limit takes the deck over by the same motion.
+
+A press,
+a touch or a turn of the wheel anywhere outside the open deck closes it and does there what it always does.
+Slint markup cannot see a press and let it pass,
+so the window's one winit event filter (`src/ui_window_focus.rs`) tells the deck about each.
+Escape closes it too.
+Opened,
+the keyboard is on Play and Tab goes round the deck;
+closed,
+nothing in the deck can be reached,
+and every shortcut works without opening it.
+A screen reader hears the button as what plays,
+whether it plays,
+the mode,
+and that it opens the controls.
+
+The list under the button gets scroll room so its last row comes clear of it,
+and messages stand above the button.
+The open deck is at most as high as the window less the 56 px of the top row or header,
+which stay in view,
+so a press there closes it too;
+a deck taller than that scrolls inside,
+following the keyboard down to the selected mode.
+With reduced motion the deck appears and goes at once:
+Windows drops animations in Slint itself,
+on Linux the player reads and follows the settings portal (`src/system_motion.rs`),
+and on macOS nothing is read yet.
+The motion's parts and times are in `ui/deck_as_a_button.slint`.
+
 ## How the heading fits
 
 The folder and title share the width between the clock edges.
@@ -2535,7 +2591,7 @@ There is at most one button,
 and none while a folder is being read or waited for.
 A headline that needs more than one line is broken so that its lines are about equally long,
 with no line ending in a word of one or two letters;
-the player measures it with the font it draws (`src/even_line_break.rs`,
+the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
 In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
 the headline and the sentence stand in the controls' empty title lines instead,
@@ -2958,14 +3014,13 @@ and every further line makes the card higher by one line,
 upwards from where it sits.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
-In a window as small as 360 by 360 the deck leaves no room above itself,
-so the card stops 8 px under the window's top edge and lies over the header and the deck's title lines,
-above the playback buttons.
+In a short window the round button stands for the deck and a message stands above it.
+A message too high for that room stops 8 px under the window's top edge.
 A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote
 are cut in the middle with `…` (`src/shortened_in_the_middle.rs`),
 so the end of the sentence stays;
 the log keeps the whole text.
-Several messages stacked in that smallest window can reach over the playback buttons.
+Several messages stacked in that smallest window can reach over the button.
 `src/ui_message_fit_window_tests.rs` draws the longest messages with the software renderer at 900 by 600,
 480 by 600 and 360 by 360,
 and compares each drawn text box with the height its words take.

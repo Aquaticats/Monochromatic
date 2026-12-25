@@ -737,6 +737,22 @@ pub(crate) struct Rendered {
 /// class Rendered { /* the methods of the impl block */ }
 /// ```
 impl Rendered {
+    /// Moves the clock on by `milliseconds`,
+    /// and draws a frame only if the window asks for one.
+    /// True means a frame was drawn,
+    /// so a test can count what something costs.
+    pub(crate) fn frame_after(
+        &self,
+        milliseconds: u64,
+    ) -> bool {
+        CLOCK.set(CLOCK.get() + std::time::Duration::from_millis(milliseconds));
+        slint::platform::update_timers_and_animations();
+        let mut pixels = vec![Rgb8Pixel::default(); self.width * self.height];
+        return self.window.draw_if_needed(|renderer| {
+            renderer.render(&mut pixels, self.width);
+        });
+    }
+
     /// What:
     /// `pub(crate) fn new(width: usize, height: usize) -> Self` builds the window at a size,
     /// in the light scheme,

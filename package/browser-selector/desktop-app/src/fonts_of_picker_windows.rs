@@ -24,19 +24,19 @@
 /// import * as interfaceFont from './interface_font_through_fontconfig_on_linux.ts';
 /// ```
 use crate::interface_font;
-/// A program's own lines,
-/// from this crate.
+/// A program's own lines.
 /// What:
 ///     `write_line` writes to standard error and never ends the program over it.
+///     `browser_selector_shared_by_client_and_server::` is the library the server and its client share.
 /// Why:
 ///     The lines say which fonts a window had,
-/// which the tests read.
+///     which the tests read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { writeLine } from './lines_written_to_standard_error.ts';
+/// import { writeLine } from '@monochromatic-dev/browser-selector-shared-by-client-and-server/lines';
 /// ```
-use crate::lines_written_to_standard_error::write_line;
+use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
 
 /// The font library under Slint.
 /// What:

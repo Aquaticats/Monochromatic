@@ -61,6 +61,7 @@ export function containerRunCommitPort({
   return {
     async createMachine(request,): Promise<CreatedMachine> {
       return await backend.create({
+        forOneCommand: true,
         ...((image === undefined) ? {} : { image, }),
         ...(request.cpuTier === undefined ? {} : { cpuTier: request.cpuTier, }),
         ...(request.location === undefined ? {} : { location: request.location, }),

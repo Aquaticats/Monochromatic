@@ -58,7 +58,7 @@ use crate::running_server::SERVER_PROGRAM;
 /// ```ts
 /// import * as connection from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server as connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
 /// The answers.
 /// What:
 ///     `Answer` of the library's shared module.
@@ -69,7 +69,7 @@ use browser_selector::connection_between_client_and_server as connection;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// A started process.
 /// What:
 ///     `Command` describes a process before it starts.

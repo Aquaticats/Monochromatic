@@ -6,14 +6,16 @@ license = "LGPL-3.0-or-later"
 publish = false
 description = "A Slint picker for browsers and browser profiles on Linux"
 
-# What the picker, the server and the server's client share.
+# What the server and the picker on its own share: finding browsers and showing the window. It links GIO, SQLite and
+# Slint, so the client's program never uses it.
 [lib]
 name = "browser_selector"
 path = "src/lib.rs"
 
+# The client the desktop starts. It must load nothing beyond the C library (src/picker_client.rs).
 [[bin]]
 name = "monochromatic-browser-selector"
-path = "src/main.rs"
+path = "src/picker_client.rs"
 
 [[bin]]
 name = "monochromatic-browser-selector-server"
@@ -21,12 +23,13 @@ path = "src/picker_server.rs"
 
 [dependencies]
 anyhow = { workspace = true }
+browser-selector-shared-by-client-and-server = { version = "=0.1.0", path = "../shared-by-client-and-server" }
 clap = { workspace = true, features = ["derive"] }
 gio = { workspace = true, features = ["v2_66"] }
+monochromatic-starting-and-watching-programs = { version = "=0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
 rusqlite = { workspace = true }
-rustix = { workspace = true, features = ["net", "process"] }
+rustix = { workspace = true, features = ["fs", "stdio"] }
 serde_json = { workspace = true }
-sha2 = { workspace = true }
 slint = { workspace = true, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "unstable-fontique-012", "unstable-winit-030"], default-features = false }
 # The C calls that find the desktop's interface font; the font library under Slint links the same crate.
 yeslogic-fontconfig-sys = { workspace = true }
@@ -36,6 +39,7 @@ sha2 = { workspace = true }
 slint-build = { workspace = true }
 
 [dev-dependencies]
+# The tests run the programs in the nested compositor, and one takes a picture of its window when it fails.
 monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 tempfile = { workspace = true }
 

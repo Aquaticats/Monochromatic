@@ -68,7 +68,7 @@ use gio::prelude::FileExt;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// Whether to wait.
 /// What:
 ///     `HowToStart` of the shared module.
@@ -79,7 +79,7 @@ use browser_selector::requests_and_answers_of_client_and_server::Answer;
 /// ```ts
 /// import type { HowToStart } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::HowToStart;
 /// The client's reports.
 /// What:
 ///     `Report` of the shared module.
@@ -90,7 +90,7 @@ use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
 /// ```ts
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Report;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// Text of the operating system,
 /// owned.
 /// What:

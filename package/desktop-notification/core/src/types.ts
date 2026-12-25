@@ -25,6 +25,50 @@ export type NotificationUrgency = 'low' | 'normal' | 'critical';
 export type NotificationSound = 'allowed' | 'silent';
 
 /**
+ One kind of a program's notifications, as the person meets it in System Settings. Posting on a channel creates
+ it where it is missing. Linux only, and only Plasma has anything to create.
+
+ @example
+ ```ts
+ const channel: NotificationChannel = {
+   name: 'org.example.disk-errors',
+   title: 'Disk errors',
+   description: 'A disk could not be read or written',
+   icon: 'drive-harddisk',
+   startsWithoutPopUp: false,
+ };
+ ```
+ */
+export type NotificationChannel = {
+  /**
+   Which kind it is, never shown: the name of its `<name>.notifyrc` file and of the person's switches. ASCII
+   letters, digits, `.`, `-` and `_`, beginning with a letter or a digit; any other name is refused, and the
+   notification is posted without a channel.
+   */
+  readonly name: string;
+
+  /**
+   The words System Settings lists the channel by.
+   */
+  readonly title: string;
+
+  /**
+   The sentence that says what the channel is for.
+   */
+  readonly description: string;
+
+  /**
+   Icon name System Settings shows beside the title, empty for none.
+   */
+  readonly icon: string;
+
+  /**
+   Whether its notifications go to the history without a pop-up, until the person switches the pop-up on.
+   */
+  readonly startsWithoutPopUp: boolean;
+};
+
+/**
  One notification and the program that posts it.
 
  @example
@@ -54,10 +98,10 @@ export type DesktopNotification = {
   readonly urgency?: NotificationUrgency;
 
   /**
-   Name of the kind of notification, so the person can set that kind apart from the program's others.
-   Plasma reads it as the name of a `<channel>.notifyrc` file. None when left out.
+   Kind of notification this is, so the person can set that kind apart from the program's others. None when
+   left out.
    */
-  readonly channel?: string;
+  readonly channel?: NotificationChannel;
 
   /**
    Whether it stays until the person dismisses it; when left out the desktop takes it away by its own rule.

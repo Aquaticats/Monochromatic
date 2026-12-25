@@ -37,7 +37,7 @@ use crate::fixtures::Fixtures;
 /// ```ts
 /// import * as connection from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server as connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
 /// One end of a conversation.
 /// What:
 ///     `Connection` of the library.
@@ -48,7 +48,7 @@ use browser_selector::connection_between_client_and_server as connection;
 /// ```ts
 /// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
 /// Read one message.
 /// What:
 ///     `read_message` of the message format.
@@ -59,7 +59,7 @@ use browser_selector::connection_between_client_and_server::Connection;
 /// ```ts
 /// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::read_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
 /// Write one message.
 /// What:
 ///     `write_message` of the message format.
@@ -70,7 +70,7 @@ use browser_selector::messages_between_client_and_server::read_message;
 /// ```ts
 /// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The server's answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -81,7 +81,7 @@ use browser_selector::messages_between_client_and_server::write_message;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// Whether a client waits for a program.
 /// What:
 ///     `HowToStart` of the shared module.
@@ -92,7 +92,7 @@ use browser_selector::requests_and_answers_of_client_and_server::Answer;
 /// ```ts
 /// import type { HowToStart } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::HowToStart;
 /// The client's reports.
 /// What:
 ///     `Report` of the shared module.
@@ -103,7 +103,7 @@ use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
 /// ```ts
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Report;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// A request.
 /// What:
 ///     `Request` of the shared module.
@@ -114,18 +114,29 @@ use browser_selector::requests_and_answers_of_client_and_server::Report;
 /// ```ts
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Request;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
 /// The identity of this build.
 /// What:
-///     `BUILD_ID` of the shared module.
+///     `BUILD_ID` of the package's library.
 /// Why:
 ///     A request of this build carries it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::BUILD_ID;
+use browser_selector::identity_of_this_build::BUILD_ID;
+/// The argument that makes the server program the picker on its own.
+/// What:
+///     A fixed text of the crate the client and the server share.
+/// Why:
+///     Two ways of starting run the picker without a server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// The crate that starts a program in the nested compositor for a test.
 /// What:
 ///     `use ... as headless;` brings the whole crate in under a shorter name.
@@ -300,7 +311,12 @@ pub fn start_the_picker_on_its_own(
     name: &str,
     argument: &str,
 ) -> RunningServer {
-    return start_hosting(name, "exec \"$PICKER\" \"$ARGUMENT\"", "0", argument);
+    return start_hosting(
+        name,
+        "exec \"$PICKER_SERVER\" \"$ON_ITS_OWN\" \"$ARGUMENT\"",
+        "0",
+        argument,
+    );
 }
 
 /// What:
@@ -320,7 +336,7 @@ pub fn start_the_picker_on_its_own_with_a_page(
     // The script writes the page in its own current folder, the home, and then becomes the picker.
     return start_hosting(
         name,
-        "printf '<title>Fixture</title>' > \"$ARGUMENT\" && exec \"$PICKER\" \"$ARGUMENT\"",
+        "printf '<title>Fixture</title>' > \"$ARGUMENT\" && exec \"$PICKER_SERVER\" \"$ON_ITS_OWN\" \"$ARGUMENT\"",
         "0",
         file_name,
     );
@@ -396,6 +412,8 @@ fn start_hosting(
         &program,
         &format!(
             "#!/bin/sh\n\
+             printf '%s' \"$AT_SPI_BUS_ADDRESS\" > \"$RUNTIME_RECORD.accessibility\"\n\
+             printf '%s' \"$DBUS_SESSION_BUS_ADDRESS\" > \"$RUNTIME_RECORD.session\"\n\
              printf '%s' \"$XDG_RUNTIME_DIR\" > \"$RUNTIME_RECORD.writing\" && mv \"$RUNTIME_RECORD.writing\" \"$RUNTIME_RECORD\"\n\
              export XDG_DATA_DIRS=\"$NO_SYSTEM_DATA\"\n\
              printf '%s' \"$$\" > \"$RUNTIME_RECORD.process\"\n\
@@ -421,10 +439,7 @@ fn start_hosting(
             ("IDLE_SECONDS", OsStr::new(idle)),
             ("RUNTIME_RECORD", runtime_record.as_os_str()),
             ("NO_SYSTEM_DATA", no_system_data.as_os_str()),
-            (
-                "PICKER",
-                OsStr::new(env!("CARGO_BIN_EXE_monochromatic-browser-selector")),
-            ),
+            ("ON_ITS_OWN", OsStr::new(PICKER_ON_ITS_OWN_ARGUMENT)),
             ("ARGUMENT", OsStr::new(argument)),
         ],
     );
@@ -533,6 +548,43 @@ impl RunningServer {
     /// ```ts
     /// openFilesAndThreads(): [number, number]
     /// ```
+    /// What:
+    ///     The address of the compositor's private accessibility bus,
+    ///     as the hosted script recorded it.
+    /// Why:
+    ///     A server the test's client starts puts its window's texts there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// accessibilityBus(): string
+    /// ```
+    pub fn accessibility_bus(&self) -> OsString {
+        let record = format!("{}/runtime-folder.accessibility", self.folder.path.display());
+        return std::fs::read_to_string(record)
+            .expect("read the accessibility bus's address")
+            .into();
+    }
+
+    /// What:
+    ///     The address of the compositor's private session bus,
+    ///     as the hosted script recorded it.
+    /// Why:
+    ///     A window's accessibility and its color scheme are reached through a session bus.
+    ///     This one belongs to the test's compositor alone,
+    ///     and its socket stands in a folder inside the runtime folder,
+    ///     so no program takes it for the bus of a session with a service manager.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sessionBus(): string
+    /// ```
+    pub fn session_bus(&self) -> OsString {
+        let record = format!("{}/runtime-folder.session", self.folder.path.display());
+        return std::fs::read_to_string(record)
+            .expect("read the session bus's address")
+            .into();
+    }
+
     pub fn open_files_and_threads(&self) -> (usize, usize) {
         let record = format!("{}/runtime-folder.process", self.folder.path.display());
         let process = std::fs::read_to_string(record).expect("read the process number");

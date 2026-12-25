@@ -16,6 +16,7 @@
  @module
  */
 
+import { QUOTA_WAIT_WAY_OUT, } from '../quota-wait-way-out.ts';
 import { discardFailedGcloudCreate, } from './create-cleanup.ts';
 import {
   GcloudCreateFailureError,
@@ -31,10 +32,11 @@ import type {
 //region Constants
 
 /**
- Delay between two tries at a full quota, in milliseconds, the same one-second
- interval Beam's quota wait and the destroy reads use.
+ Delay between two tries at a full quota, in milliseconds: as long as Beam's
+ quota wait (`QUOTA_RETRY_INTERVAL_MS` in `../beam/quota-wait.ts`), for the
+ reason and the measurement written there.
  */
-export const GCLOUD_QUOTA_RETRY_INTERVAL_MS = 1_000;
+export const GCLOUD_QUOTA_RETRY_INTERVAL_MS = 20_000;
 
 /**
  Environment variable overriding {@link GCLOUD_QUOTA_RETRY_INTERVAL_MS}, in
@@ -51,7 +53,7 @@ export const GCLOUD_QUOTA_RETRY_INTERVAL_ENV = 'MVM_GCLOUD_QUOTA_RETRY_MS';
 
  @example
  ```ts
- gcloudQuotaRetryIntervalMs(); // 1_000 without the variable
+ gcloudQuotaRetryIntervalMs(); // GCLOUD_QUOTA_RETRY_INTERVAL_MS without the variable
  ```
  */
 export function gcloudQuotaRetryIntervalMs(): number {
@@ -141,7 +143,7 @@ export function gcloudQuotaWaitStartLine({
   const otherOptionsClause = (otherOptionsHadNoPlace === true)
     ? '; other options had no place'
     : '';
-  return `waiting for room on Google Cloud for ${fullName} in ${zone} on the ${model} model: Google Cloud's project quota refused a request for ${String(requestVcpus,)} vCPUs (${reason})${otherOptionsClause}; retrying until Google Cloud accepts it or ${until}`;
+  return `waiting for room on Google Cloud for ${fullName} in ${zone} on the ${model} model: Google Cloud's project quota refused a request for ${String(requestVcpus,)} vCPUs (${reason})${otherOptionsClause}; retrying until Google Cloud accepts it or ${until}; ${QUOTA_WAIT_WAY_OUT}`;
 }
 
 /**

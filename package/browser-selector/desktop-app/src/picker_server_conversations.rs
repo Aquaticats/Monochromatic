@@ -26,7 +26,7 @@ use std::ffi::OsString;
 /// ```ts
 /// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
 /// The server's listening socket.
 /// What:
 ///     `Listener` of the connection module.
@@ -37,7 +37,7 @@ use browser_selector::connection_between_client_and_server::Connection;
 /// ```ts
 /// import type { Listener } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Listener;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Listener;
 /// The handle that stops the accepting.
 /// What:
 ///     `Stop` of the connection module.
@@ -48,7 +48,7 @@ use browser_selector::connection_between_client_and_server::Listener;
 /// ```ts
 /// import type { Stop } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Stop;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Stop;
 /// A program's own lines.
 /// What:
 ///     `write_line` writes to standard error.
@@ -59,7 +59,7 @@ use browser_selector::connection_between_client_and_server::Stop;
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
 /// ```
-use browser_selector::lines_written_to_standard_error::write_line;
+use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
 /// Read one message.
 /// What:
 ///     `read_message` of the message format.
@@ -70,7 +70,7 @@ use browser_selector::lines_written_to_standard_error::write_line;
 /// ```ts
 /// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::read_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
 /// Write one message.
 /// What:
 ///     `write_message` of the message format.
@@ -81,7 +81,7 @@ use browser_selector::messages_between_client_and_server::read_message;
 /// ```ts
 /// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -92,7 +92,7 @@ use browser_selector::messages_between_client_and_server::write_message;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// The client's reports.
 /// What:
 ///     `Report` of the shared module.
@@ -103,7 +103,7 @@ use browser_selector::requests_and_answers_of_client_and_server::Answer;
 /// ```ts
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Report;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// A request.
 /// What:
 ///     `Request` of the shared module.
@@ -114,18 +114,30 @@ use browser_selector::requests_and_answers_of_client_and_server::Report;
 /// ```ts
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Request;
-/// Ask whether a request comes from this build.
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// Ask whether a request comes from a program of one build.
 /// What:
-///     `is_of_this_build` reads the first field.
+///     `is_of_build` reads the first field and compares it with the identity it is given.
 /// Why:
 ///     Another build's request is answered without reading further.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isOfThisBuild } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// import { isOfBuild } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::is_of_this_build;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::is_of_build;
+/// The identity of this program's build,
+/// from the library.
+/// What:
+///     A fixed text the build script made from the sources.
+/// Why:
+///     A request from a program of this build starts with the same text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
+/// ```
+use browser_selector::identity_of_this_build::BUILD_ID;
 
 /// The events of the windows,
 /// from the file beside this one.
@@ -259,8 +271,8 @@ fn converse(
     let Some(fields) = read_message(&mut connection)? else {
         return Ok(());
     };
-    // `!` before a value is "not"; `&fields` lends the list.
-    if !is_of_this_build(&fields) {
+    // `!` before a value is "not"; `&fields` lends the list and `.as_bytes()` views the identity as bytes.
+    if !is_of_build(&fields, BUILD_ID.as_bytes()) {
         write_line(&format!(
             "picker server: request {number}: from another build: accepting no more requests"
         ));

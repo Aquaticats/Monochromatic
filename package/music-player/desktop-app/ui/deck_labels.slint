@@ -36,6 +36,8 @@ export struct HeadingPlan {
 export global DeckLabels {
     // Map a formatted time to the bundled Inter font's tabular glyphs for drawing only.
     pure callback inter-clock(string) -> string;
+    // The first character of a name as a reader counts characters, for the round button that stands for the deck (D162).
+    pure callback first-character(string) -> string;
     // Keep ordinary text in previews without the Rust callback and for any other font.
     public pure function clock-face(value: string, family: string) -> string {
         if family != "Inter Variable" {

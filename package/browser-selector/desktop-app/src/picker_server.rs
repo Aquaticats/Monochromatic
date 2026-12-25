@@ -4,6 +4,11 @@
 //! A client starts it when none runs;
 //! it ends on its own after a time without windows.
 //!
+//! Started with `--picker-on-its-own` as its first argument,
+//! it is instead the picker for one link or file,
+//! in this process and without a server:
+//! the client runs it that way where it cannot use a server.
+//!
 //! Started with `--open-with-registered-application`,
 //! it is instead a short program that opens one address with one registered application and ends:
 //! the client runs it that way,
@@ -91,7 +96,7 @@ use browser_selector::color_scheme;
 /// ```ts
 /// import * as connection from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server as connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
 /// The desktop session this program runs in.
 /// What:
 ///     The library's module that names it.
@@ -102,7 +107,7 @@ use browser_selector::connection_between_client_and_server as connection;
 /// ```ts
 /// import * as desktopSession from '@monochromatic-dev/browser-selector/desktop-session';
 /// ```
-use browser_selector::desktop_session;
+use browser_selector_shared_by_client_and_server::desktop_session;
 /// The fonts of the picker's windows.
 /// What:
 ///     The library's module for them.
@@ -135,7 +140,7 @@ use browser_selector::focus_permission;
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
 /// ```
-use browser_selector::lines_written_to_standard_error::write_line;
+use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
 /// The desktop's registered browsers.
 /// What:
 ///     The library's module for them.
@@ -147,6 +152,58 @@ use browser_selector::lines_written_to_standard_error::write_line;
 /// import * as registeredApplications from '@monochromatic-dev/browser-selector/registered-applications';
 /// ```
 use browser_selector::registered_applications;
+/// The picker that runs in a process of its own,
+/// from the library.
+/// What:
+///     The library's module with the picker that needs no server.
+/// Why:
+///     This program is that picker when its first argument says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pickerOnItsOwn from '@monochromatic-dev/browser-selector/picker-on-its-own';
+/// ```
+use browser_selector::picker_on_its_own;
+/// The argument that makes this program the picker on its own,
+/// from the crate shared with the client.
+/// What:
+///     A fixed text,
+///     `--picker-on-its-own`.
+/// Why:
+///     The client passes it and this program looks for it,
+///     so one constant keeps them the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
+/// The method that lends a stream's number.
+/// What:
+///     `AsFd` is the standard trait (a set of methods,
+///     like a TS interface) with `as_fd`,
+///     which lends the number the kernel knows an open stream by.
+/// Why:
+///     A method of a trait can be called only where the trait is imported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `process.stderr.fd`.
+/// ```
+use std::os::fd::AsFd;
+/// An owned number of an open stream.
+/// What:
+///     `OwnedFd` is the kernel's number of an open stream,
+///     closed when the value goes out of use.
+///     Its sibling `BorrowedFd` only lends it.
+/// Why:
+///     The copy of standard error is kept while standard error names something else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FileHandle } from 'node:fs/promises';
+/// ```
+use std::os::fd::OwnedFd;
 
 /// What:
 ///     `mod name;` makes the file of that name part of this program.
@@ -208,7 +265,8 @@ pub(crate) const OPEN_WITH_OPTION: &str = "open-with-registered-application";
 #[derive(Parser)]
 #[command(
     name = "monochromatic-browser-selector-server",
-    about = "Opens a browser picker window for each request of its client"
+    about = "Opens a browser picker window for each request of its client",
+    after_help = "With --picker-on-its-own as the first argument, this program is instead the picker for the one link or file that follows, in this process, without a server."
 )]
 struct Options {
     /// Seconds without a window after which the server ends.
@@ -252,8 +310,32 @@ fn open_with_registered_application(
     let application = registered_applications::with_identifier(identifier).ok_or_else(|| {
         return anyhow::anyhow!("The application {identifier} is no longer registered.");
     })?;
-    // The desktop's own start, whose failure is passed on.
-    return application.open(address);
+    // What:     `std::io::stderr().as_fd()` lends this program's standard error as the number the kernel knows it by,
+    //           and `.try_clone_to_owned()` makes a second such number for the same stream. The copy is closed by
+    //           itself in any program this one starts. `OwnedFd` closes it when it goes out of use.
+    // Why:      The client reads this program's standard error as the reason a start failed, in a file of its own.
+    //           The browser started below inherits this program's streams, so without the next step it would write
+    //           into that file for as long as it runs, where nobody reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownErrors = dup(process.stderr.fd);
+    // ```
+    let own_errors: OwnedFd = std::io::stderr().as_fd().try_clone_to_owned()?;
+    // What:     `rustix::stdio::dup2_stderr` makes standard error name the same stream as the one lent to it, here
+    //           `rustix::stdio::stdout()`, this program's standard output.
+    // Why:      The browser gets two streams that stay open: the client's standard output, twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // dup2(process.stdout.fd, process.stderr.fd);
+    // ```
+    rustix::stdio::dup2_stderr(rustix::stdio::stdout())?;
+    // The desktop's own start. Its failure is kept until standard error is this program's own again.
+    let outcome = application.open(address);
+    // `&own_errors` lends the kept copy, which becomes standard error again.
+    rustix::stdio::dup2_stderr(&own_errors)?;
+    return outcome;
 }
 
 /// What:
@@ -375,6 +457,40 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
 /// function main(): 0 | 1;
 /// ```
 fn main() -> ExitCode {
+    // What:     `std::env::args_os()` walks the command line as the operating system holds it; `.skip(1)` leaves out
+    //           the program's own name and `.next()` takes the first argument as an `Option`, "a value or nothing".
+    //           `.is_some_and(|first| ...)` is true when there is one and the test holds; `|first| ...` is an arrow
+    //           function with its parameter between the bars. `let mut` declares a local that may change: walking
+    //           the arguments moves it on.
+    // Why:      The picker on its own is told apart before the command line parser sees anything, so every argument
+    //           after the first reaches it exactly as given, also one that starts with a hyphen or is not UTF-8.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [first, ...rest] = process.argv.slice(2);
+    // if (first === PICKER_ON_ITS_OWN_ARGUMENT) return runThePickerOnItsOwn(rest);
+    // ```
+    let mut arguments = std::env::args_os().skip(1);
+    if arguments
+        .next()
+        .is_some_and(|first| return first == PICKER_ON_ITS_OWN_ARGUMENT)
+    {
+        // What:     `.collect()` gathers what is left into a list; `match` picks the branch for success or failure
+        //           of the picker, and `{error:#}` prints the failure with each of its causes on one line.
+        // Why:      A failure to show the window is said where the desktop keeps this program's output.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { run(rest); return 0; } catch (error) { console.error(String(error)); return 1; }
+        // ```
+        match picker_on_its_own::run(arguments.collect()) {
+            Ok(()) => return ExitCode::SUCCESS,
+            Err(error) => {
+                write_line(&format!("{error:#}"));
+                return ExitCode::FAILURE;
+            }
+        }
+    }
     // What:     `Options::parse()` reads the command line, printing help or an error and ending by itself where
     //           that is what the line asks for.
     // Why:      See the import of `Parser`.

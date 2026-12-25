@@ -1,6 +1,6 @@
-//! Tests of the picker server and of the picker on its own,
-//! each running the real program inside the headless nested compositor with a runtime folder and a home of its own,
-//! and playing the server's client over its socket.
+//! Tests of the picker server,
+//! its client and the picker on its own,
+//! each running the real programs inside the headless nested compositor with a runtime folder and a home of its own.
 //! Run through `pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland`,
 //! which builds the compositor first;
 //! the tests that need no compositor run with the `test` task.
@@ -11,7 +11,10 @@
 //! - `fixtures.rs`:
 //!   the fixture browsers of a disposable home.
 //! - `running_server.rs`:
-//!   a server in its compositor and the client's side.
+//!   a compositor hosting a program,
+//!   and a client's side of the server played by the test.
+//! - `running_client.rs`:
+//!   a desktop for the real client.
 //! - `first_window_fonts.rs`:
 //!   the fonts of the first window,
 //!   and how it looks.
@@ -26,9 +29,13 @@
 //!   the idle stop,
 //!   a second server and a lost compositor.
 //! - `the_picker_on_its_own.rs`:
-//!   the program the desktop runs today.
+//!   the picker without a server.
 //! - `without_a_compositor.rs`:
 //!   what needs no window.
+//! - `the_client.rs`:
+//!   how a link travels through the real client and server.
+//! - `server_replacements.rs`:
+//!   what the client does when it cannot use the server it meets.
 
 /// What:
 ///     `mod name;` makes the file of that name part of this test program.
@@ -46,6 +53,12 @@ mod first_window_fonts;
 mod fixtures;
 /// A server in its compositor.
 mod running_server;
+/// A desktop for the real client.
+mod running_client;
+/// What the client does when it cannot use a server.
+mod server_replacements;
+/// The real client with the real server.
+mod the_client;
 /// The server's life.
 mod server_lifetime;
 /// The picker that runs on its own.

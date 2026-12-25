@@ -53,17 +53,32 @@ use sha2::Digest;
 /// What:
 ///     The places whose contents make the identity,
 ///     relative to the package's folder.
-///     `[&str; 5]` is a list of exactly five borrowed texts.
+///     `[&str; 7]` is a list of exactly seven borrowed texts.
+///     `..` in a path means "the folder above".
 /// Why:
 ///     The sources,
 ///     the markup and the locked dependencies are what a program is built from;
 ///     the manifest and this script say how.
+///     The crate the server and the client share is a path dependency,
+///     whose sources `Cargo.lock` does not record,
+///     so they are listed here.
+///     The library that starts the server is not listed:
+///     the server does not link it,
+///     so a change in it gives the server nothing to restart for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CONTENTS_OF_THE_BUILD = ['src', 'ui', 'Cargo.lock', 'Cargo.toml', 'build.rs'];
+/// const CONTENTS_OF_THE_BUILD = ['src', 'ui', 'Cargo.lock', 'Cargo.toml', 'build.rs', '../shared/src', '../shared/Cargo.toml'];
 /// ```
-const CONTENTS_OF_THE_BUILD: [&str; 5] = ["src", "ui", "Cargo.lock", "Cargo.toml", "build.rs"];
+const CONTENTS_OF_THE_BUILD: [&str; 7] = [
+    "src",
+    "ui",
+    "Cargo.lock",
+    "Cargo.toml",
+    "build.rs",
+    "../shared-by-client-and-server/src",
+    "../shared-by-client-and-server/Cargo.toml",
+];
 
 /// What:
 ///     Cargo runs this entry point before compiling the programs.

@@ -10,7 +10,10 @@
 //!
 //! - `bodies_on_the_way.rs`
 //! - `the_outside.rs`
+//! - `how_busy_it_is.rs`
 //! - `what_the_service_holds.rs`
+//! - `a_site.rs`
+//! - `putting_in_the_secrets.rs`
 //! - `one_request.rs`
 //! - `secure_connections.rs`
 //! - `http3_connections.rs`
@@ -21,7 +24,10 @@
 //! // index.ts
 //! export * from './bodies_on_the_way';
 //! export * from './the_outside';
+//! export * from './how_busy_it_is';
 //! export * from './what_the_service_holds';
+//! export * from './a_site';
+//! export * from './putting_in_the_secrets';
 //! export * from './one_request';
 //! export * from './secure_connections';
 //! export * from './http3_connections';
@@ -34,8 +40,18 @@ pub mod bodies_on_the_way;
 /// Sends requests to the real sites.
 pub mod the_outside;
 
+/// Counts the open connections,
+/// so the service knows when it can stop.
+pub mod how_busy_it_is;
+
 /// Everything that a connection needs from the service.
 pub mod what_the_service_holds;
+
+/// The site that a connection was opened for.
+pub mod a_site;
+
+/// Puts the secrets into one request.
+pub mod putting_in_the_secrets;
 
 /// Passes one request on and brings back its answer.
 pub mod one_request;

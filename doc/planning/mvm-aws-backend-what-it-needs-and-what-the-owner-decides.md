@@ -203,6 +203,20 @@ Asked through the question tool between 00:26 and 00:36-05:00;
     the limit as the ceiling,
     leftovers listed and deleted.
 
+At about 02:28 the limit was asked again,
+because every session had begun to send its builds to the clouds:
+"A:
+Ask for 64 spot processors (Recommended)".
+Its text:
+in one region,
+the cheapest one for these jobs;
+ordinary machines and graphics cards stay as they are;
+where the account already has 64 or more,
+nothing is asked.
+So answer 2 holds for what `mvm` reads,
+and the one request is made by hand after the first sign-in
+([the steps](../runbook/let-mvm-rent-machines-at-amazon.md)).
+
 So the backend may be built.
 What was chosen and why stands in the decision file once the backend is on `main`.
 

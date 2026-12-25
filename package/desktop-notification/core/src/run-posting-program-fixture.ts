@@ -42,6 +42,9 @@ function isReport(value: unknown,): value is PostingReport {
 
  @param address - bus the program posts on, never the session's
 
+ @param personFolder - folder that holds the home, data and config folders the program is given, for a test that
+ reads what was written there; a folder of the run's own when left out
+
  @returns how the process ended, as `exit 0` or the name of a signal, what it reported and what it wrote
  to standard error
 
@@ -53,9 +56,11 @@ function isReport(value: unknown,): value is PostingReport {
 export async function runPostingProgram({
   job,
   address,
+  personFolder,
 }: {
   readonly job: PostingJob;
   readonly address: string;
+  readonly personFolder?: string;
 },): Promise<{
   readonly ending: string;
   readonly report: PostingReport;
@@ -65,6 +70,11 @@ export async function runPostingProgram({
    An empty runtime folder, so that nothing here leads to the session bus even without the address.
    */
   await using runtimeFolder = await usingTempDirectory({ prefix: 'desktop-notification-test-', },);
+  /**
+   Home, data and config folders of the program's own: a notification on a channel writes there, never into the
+   person's folders.
+   */
+  const person = personFolder ?? runtimeFolder.path;
   /**
    This process's environment.
    */
@@ -86,7 +96,18 @@ export async function runPostingProgram({
       ],
       env: {
         PATH: env.PATH,
-        HOME: env.HOME,
+        HOME: join(
+          person,
+          'home',
+        ),
+        XDG_DATA_HOME: join(
+          person,
+          'data',
+        ),
+        XDG_CONFIG_HOME: join(
+          person,
+          'config',
+        ),
         XDG_RUNTIME_DIR: runtimeFolder.path,
         DBUS_SESSION_BUS_ADDRESS: address,
       },

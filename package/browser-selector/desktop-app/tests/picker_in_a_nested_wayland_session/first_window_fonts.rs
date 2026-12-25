@@ -60,9 +60,9 @@ use crate::running_server::report;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// import type { Answer } from '@monochromatic-dev/browser-selector-shared-by-client-and-server/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// The client's reports.
 /// What:
 ///     `Report` of the library.
@@ -71,9 +71,9 @@ use browser_selector::requests_and_answers_of_client_and_server::Answer;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// import type { Report } from '@monochromatic-dev/browser-selector-shared-by-client-and-server/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Report;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// The font library under Slint.
 /// What:
 ///     `fontique` as Slint re-exports it.
