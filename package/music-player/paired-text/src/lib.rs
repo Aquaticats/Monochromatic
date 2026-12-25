@@ -117,11 +117,3 @@ pub struct Space {
 /// Deterministic layout checks over fixed advances and asymmetric side bearings.
 #[cfg(test)]
 mod tests;
-
-/// BROKEN ON PURPOSE to prove the push checks turn red;
-/// reverted next.
-#[cfg(test)]
-#[test]
-fn broken_on_purpose() {
-    assert_eq!(1, 2, "broken on purpose: the push checks must name this crate");
-}
