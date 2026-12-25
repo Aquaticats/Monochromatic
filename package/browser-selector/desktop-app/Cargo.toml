@@ -28,7 +28,7 @@ clap = { workspace = true, features = ["derive"] }
 gio = { workspace = true, features = ["v2_66"] }
 monochromatic-starting-and-watching-programs = { version = "=0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
 rusqlite = { workspace = true }
-rustix = { workspace = true, features = ["fs", "mm", "param", "process", "stdio"] }
+rustix = { workspace = true, features = ["fs", "mm", "param", "stdio"] }
 serde_json = { workspace = true }
 slint = { workspace = true, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "unstable-winit-030"], default-features = false }
 
