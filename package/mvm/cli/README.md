@@ -1388,12 +1388,25 @@ region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
 When this workstation and every Beam and Google Cloud offer refuse for capacity or full quota,
 for a `create` or a `run-commit`,
-the provider sends one desktop notification through `notify-send`
+the provider posts one desktop notification
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
+The notification goes through
+[`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+on the channel `monochromatic-mvm-no-room-left`,
+which System Settings lists as "No room for a machine";
+it pops up until the person switches its pop-up off there.
+The record also says whether the owner was told,
+and why not.
+A notification that cannot be shown is logged and changes nothing else about the command.
+Posting needs that package's native library,
+which `pants --no-pantsd export-codegen //package/desktop-notification/core:build` compiles with Cargo,
+and which this package's `build` and `watch:build` tasks build too.
+Where the library is missing,
+`mvm` does its work all the same and says why nothing was shown.
 An image one of the three cannot make,
 such as CachyOS on a Beam virtual machine,
 never sends it,
