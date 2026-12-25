@@ -22,7 +22,9 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  dirname,
   join,
+  sep,
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
@@ -55,11 +57,6 @@ const COMMAND_PATH = fileURLToPath(
  Folder of the package, whose built command and source modules one start reads.
  */
 const PACKAGE_FOLDER = fileURLToPath(new URL('../', import.meta.url,),);
-
-/**
- Folder of the package's TypeScript sources, each of which the built command's stale-copy guard reads once.
- */
-const SOURCE_FOLDER = fileURLToPath(new URL('../src/', import.meta.url,),);
 
 /**
  Text of the marker the check compares with the recorded root commit; a stand-in value, not a commit hash.
@@ -167,6 +164,26 @@ await describe({
          Built command under the name the kernel gives it.
          */
         const command = await realpath(COMMAND_PATH,);
+        /**
+         Package folder under the name the kernel gives it.
+         */
+        const packageFolder = await realpath(PACKAGE_FOLDER,);
+        /**
+         Folder holding the built command and the chunks it imports, each of which Node reads once to start.
+         */
+        const builtFolder = join(
+          packageFolder,
+          'dist',
+          'final',
+          'node',
+        );
+        /**
+         Folder holding the source modules the built command's stale-copy guard reads once.
+         */
+        const sourceFolder = join(
+          packageFolder,
+          'src',
+        );
 
         /**
          What one start of the check may do to one path.
@@ -181,18 +198,12 @@ await describe({
          ```
          */
         async function allowed(path: string,): Promise<WorkAllowed> {
-          // Node looks for a `package.json` beside a file it loads, where none is.
-          if (path.endsWith('/package.json',)) {
-            return {
-              failedOpens: 1,
-              stats: ANY_NUMBER,
-            };
-          }
-          // The identity, the marker, the built command and each source module beside it are read whole once.
+          // The identity and the marker are read whole once, the built command and its chunks are read once to start,
+          // and the stale-copy guard reads each source module once.
           if ((path === identityFile)
             || (path === markerFile)
-            || (path === command)
-            || path.startsWith(SOURCE_FOLDER,)) {
+            || (dirname(path,) === builtFolder)
+            || path.startsWith(`${sourceFolder}${sep}`,)) {
             return {
               ...await readingEachFileOnce(path,),
               stats: ANY_NUMBER,
@@ -213,7 +224,7 @@ await describe({
           },
           cwd: home,
           folders: [
-            await realpath(PACKAGE_FOLDER,),
+            packageFolder,
             root,
           ],
           allowed,
