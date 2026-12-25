@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:25-05:00.
+as of 2026-12-25T15:28-05:00.
 
 With a writer:
 
@@ -151,10 +151,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 - **What is red on `main`**,
   by its run 51838050167 (started 2026-12-25T14:41-05:00),
   each told to the session that owns it:
-  - the lock check,
-    for four crates of the secret store whose publisher or repository changed
-    (reviewed;
-    the exceptions wait for the owner);
+  - the lock check:
+    the owner approved the four crates of the secret store whose repository moved
+    (on `main` since 2026-12-25T15:25-05:00),
+    and what is left are `js-sys` and the `wasm-bindgen` family,
+    younger than the minimum release age until 2026-12-25T16:22-05:00;
   - the browser picker:
     two tests of its desktop entry,
     three files over 300 lines of code,
@@ -166,12 +167,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   - `mvm/cli`:
     six test files,
     and 1,188 of the 1,200 seconds its suite may take;
-  - the ledger of container starts,
-    for three files of `mvm` and the ZFS device tests;
   - two files of the Git wrapper over 300 lines of code.
-  Two causes that were ours are mended on `main`:
-  the test of the `cargo-shadow` suite's stop signal (15:19)
-  and the comparison program of the start-time tests (15:22).
+  Mended on `main` since that run started:
+  the test of the `cargo-shadow` suite's stop signal (15:19),
+  the comparison program of the start-time tests (15:22)
+  and the ledger of container starts (15:25).
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
