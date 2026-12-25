@@ -14,7 +14,6 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     fixture,
-    fixture_root,
     git_context,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
@@ -39,6 +38,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     record_naming,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    ChildTest,
+    passed,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
@@ -379,18 +382,11 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     remove(root.as_path());
 }
 
-/// The variable the child test support sets in the child process of one control.
-const CHILD_MARKER: &str = "TEST_ONLY_PROCESS_WIDE_STATE_CHILD";
+/// The variable in which one control hands another the fixture it planted.
+const FIXTURE_OF_THE_STOPPED_SERVICE: &str = "TEST_ONLY_FIXTURE_OF_THE_STOPPED_SERVICE";
 
-/// The fixture root the stop control's parent and child both find.
-fn stop_fixture_root() -> PathBuf {
-    let owner: u32 = if std::env::var_os(CHILD_MARKER).is_some() {
-        std::os::unix::process::parent_id()
-    } else {
-        std::process::id()
-    };
-    return fixture_root().join(format!("looks-stop-taken-up-{owner}"));
-}
+/// The name of the control that stands in for the service before.
+const THE_CONTROL_THAT_IS_STOPPED: &str = "a_stop_of_the_service_ends_a_look_and_keeps_its_work";
 
 /// Plant one unfinished add that no pool can settle,
 /// so its try ends with words.
@@ -426,72 +422,88 @@ fn wait_until_within(
 }
 
 /// What:
-///  A stop of the service ends a look that is held open,
-///  leaves its work for the next service,
-///  and the next service takes it up.
+///  A stop of the service ends a look that is held open and leaves its work for the next service.
 /// Why:
 ///  The look is work the service started,
 ///  so a stop ends it cleanly and nothing it had not done is lost.
+///  The stop is a state of the whole process,
+///  so the body runs in a child of its own.
+///  `the_next_service_takes_up_what_a_stopped_look_left` hands it the fixture whose work the next service then takes up.
 #[test]
-fn a_stop_of_the_service_ends_a_look_and_the_next_takes_it_up() {
-    let is_child: bool = std::env::var_os(CHILD_MARKER).is_some();
-    let root: PathBuf = stop_fixture_root();
-    let common: PathBuf = if is_child {
-        root.join(".git")
-    } else {
-        std::fs::create_dir_all(root.as_path()).expect("the shared fixture root");
-        plant_an_unfinished_add(root.as_path())
-    };
-    run_the_body_in_a_child_of_its_own(
-        module_path!(),
-        "a_stop_of_the_service_ends_a_look_and_the_next_takes_it_up",
-        || {
-            let child_root: PathBuf = stop_fixture_root();
-            let common: PathBuf = child_root.join(".git");
-            prepare_to_notice().expect("the stop can be noticed");
-            let point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
-            let (arrived, let_go, _left) = hold_the_look(point.as_str());
-            let (_release, _released): (ReleaseTheHold, Arc<AtomicBool>) =
-                ReleaseTheHold::keeping(let_go);
-            let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-            start_the_looks_beside_the_service(
-                common.as_path(),
-                Path::new("/nonexistent-real-git"),
-                Some(Arc::clone(&busy)),
-            );
-            assert!(
-                arrived.recv_timeout(Duration::from_secs(30)).is_ok(),
-                "the held look reached its start"
-            );
-            wait_until_within(
-                Duration::from_secs(30),
-                "the other look to finish while the held look keeps the service alive",
-                &|| return busy.load(Ordering::SeqCst) == 1,
-            );
-            assert_eq!(
-                busy.load(Ordering::SeqCst),
-                1,
-                "the held look keeps the service alive after the other look ended"
-            );
-            assert!(
-                record_from_a_signal_handler(libc::SIGTERM),
-                "the stop is recorded"
-            );
-            wait_until_within(
-                Duration::from_secs(30),
-                "the stopped look to let go",
-                &|| return busy.load(Ordering::SeqCst) == 0,
-            );
-            let home: PathBuf = home_folder(common.as_path());
-            assert!(
-                read_attempt(home.as_path(), "topic", Some(NONCE)).is_none(),
-                "the stopped look wrote nothing of the add it did not reach"
-            );
-        },
-    );
-    if is_child {
-        return;
-    }
+fn a_stop_of_the_service_ends_a_look_and_keeps_its_work() {
+    run_the_body_in_a_child_of_its_own(module_path!(), THE_CONTROL_THAT_IS_STOPPED, || {
+        let handed: Option<PathBuf> =
+            std::env::var_os(FIXTURE_OF_THE_STOPPED_SERVICE).map(PathBuf::from);
+        let common: PathBuf = match handed.as_ref() {
+            Some(root) => root.join(".git"),
+            None => plant_an_unfinished_add(fixture("looks-stop-ends-a-look").as_path()),
+        };
+        prepare_to_notice().expect("the stop can be noticed");
+        let point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
+        let (arrived, let_go, _left) = hold_the_look(point.as_str());
+        let (_release, _released): (ReleaseTheHold, Arc<AtomicBool>) =
+            ReleaseTheHold::keeping(let_go);
+        let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+        start_the_looks_beside_the_service(
+            common.as_path(),
+            Path::new("/nonexistent-real-git"),
+            Some(Arc::clone(&busy)),
+        );
+        assert!(
+            arrived.recv_timeout(Duration::from_secs(30)).is_ok(),
+            "the held look reached its start"
+        );
+        wait_until_within(
+            Duration::from_secs(30),
+            "the other look to finish while the held look keeps the service alive",
+            &|| return busy.load(Ordering::SeqCst) == 1,
+        );
+        assert_eq!(
+            busy.load(Ordering::SeqCst),
+            1,
+            "the held look keeps the service alive after the other look ended"
+        );
+        assert!(
+            record_from_a_signal_handler(libc::SIGTERM),
+            "the stop is recorded"
+        );
+        wait_until_within(
+            Duration::from_secs(30),
+            "the stopped look to let go",
+            &|| return busy.load(Ordering::SeqCst) == 0,
+        );
+        let home: PathBuf = home_folder(common.as_path());
+        assert!(
+            read_attempt(home.as_path(), "topic", Some(NONCE)).is_none(),
+            "the stopped look wrote nothing of the add it did not reach"
+        );
+        if handed.is_none() {
+            remove(common.parent().expect("the fixture root"));
+        }
+    });
+}
+
+/// What:
+///  The next service takes up the add whose look ended with the stop of another service.
+/// Why:
+///  A stopped look writes no record,
+///  so nothing tells the next service to leave the add alone.
+///  The stopped service is a run of `a_stop_of_the_service_ends_a_look_and_keeps_its_work` in a process of its own,
+///  because a stop recorded here would stop the looks of this process too.
+#[test]
+fn the_next_service_takes_up_what_a_stopped_look_left() {
+    let root: PathBuf = fixture("looks-stop-taken-up");
+    let common: PathBuf = plant_an_unfinished_add(root.as_path());
+    let module: &str = module_path!()
+        .split_once("::")
+        .expect("a module below the crate")
+        .1;
+    let stopped: String = format!("{module}::{THE_CONTROL_THAT_IS_STOPPED}");
+    let _ended = passed(ChildTest {
+        exact_test: stopped.as_str(),
+        environment: &[(FIXTURE_OF_THE_STOPPED_SERVICE, root.as_os_str())],
+        ..ChildTest::default()
+    });
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     start_the_looks_beside_the_service(
         common.as_path(),
