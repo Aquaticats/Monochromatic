@@ -5389,3 +5389,60 @@ which did the same for the container tests.
   the wrapper's gate counts these lines.
 - **Rounds:**
   None.
+
+### podman-lean installs its own hourly timer, 2026-12-24
+
+- **Asked:**
+  A command that writes and enables a service and an hourly timer without ever reloading the user manager,
+  with the steps `cargo-shadow` already had taken into a package both use,
+  and an answer from a real guest on whether a pass ends Podman's pause process.
+- **Time:**
+  80 minutes,
+  516 tool calls:
+  over the hour one task is meant to take.
+- **Done:**
+  Nine commits,
+  a new package,
+  17 guards each with the test that fails without it,
+  the units tried in a rented guest with real Podman.
+- **Report against diff:**
+  They agree.
+  It names what a second install cannot do,
+  what was not tried and one existing fault it did not touch.
+- **Found by the session:**
+  One entry of the container list stood twice,
+  because another writer had added the same file on `main` meanwhile;
+  the test for it stopped the landing.
+- **What to watch:**
+  Its first unit file doubled a `$` as the manual says,
+  and the run in the guest showed that this breaks the program's path.
+  Reading alone would have shipped it.
+- **Rounds:**
+  None.
+
+### Two cargo-shadow tests hold on a busy computer, 2026-12-24
+
+- **Asked:**
+  Repair two tests that failed when the drive was slow,
+  without load made for it and without losing what they guard.
+- **Time:**
+  80 minutes,
+  303 tool calls.
+- **Done:**
+  Three commits in one file;
+  two more tests of the same file repaired,
+  because the delayed syncs showed that they fail too.
+- **Report against diff:**
+  They agree.
+  It says that none of the four repaired tests ran at Google and why,
+  and names one pair of runs it could not explain.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  It delayed each sync with `strace` in place of making load,
+  and broke the program on purpose for every guard.
+  On the way it met a fault of `mvm`
+  (a folder nobody makes on a fresh machine),
+  went round it and reported it.
+- **Rounds:**
+  None.
