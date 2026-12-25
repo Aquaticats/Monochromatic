@@ -38,7 +38,6 @@ import {
   withoutDebugLines,
 } from './kept-ssh-connection-client.ts';
 import type { GcloudSshWay, } from './kept-ssh-connection-way.ts';
-import { maskGcloudText, } from './masking.ts';
 import {
   GCLOUD_SSH_READY_TIMEOUT_MS,
   gcloudSshReadyPollMs,
@@ -399,13 +398,11 @@ export async function openKeptConnection({
     if (answer.timedOut || (answer.status === 0))
       return answer;
     /**
-     The attempt's words, masked before matching.
+     The attempt's words, read only here and never quoted.
      */
-    const said = maskGcloudText({
-      project,
-      text: answer.stderr,
-    },);
-    if ((!isIapNotReadyFailure(said.toLowerCase(),))
+    const words = answer.stderr
+      .toLowerCase();
+    if ((!isIapNotReadyFailure(words,))
       || ((Date.now() - startedAt) >= GCLOUD_SSH_READY_TIMEOUT_MS)) {
       return answer;
     }

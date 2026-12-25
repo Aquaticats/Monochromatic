@@ -1209,8 +1209,16 @@ A create,
 `run-commit` and `sizes` keep the machine types each zone offers for a day
 under mvm's cache folder,
 in `gcloud-machine-types/`,
-so only the first of them in a day waits for them;
+so only the first of them in a day waits for them,
+whichever worktree's build of mvm reads them;
 delete that folder to have the types read anew.
+A list of types that did not arrive whole
+(the command was ended,
+at its deadline of three minutes or by a signal,
+or its JSON stops in the middle)
+is asked for once more before the listing is given up,
+and a message that quotes `gcloud` shows the beginning,
+the end and the length of a long output.
 Under `local-beam-gcloud` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for

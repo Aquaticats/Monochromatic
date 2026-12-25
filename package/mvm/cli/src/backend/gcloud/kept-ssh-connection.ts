@@ -221,8 +221,10 @@ function unopened({
     text: opened.stderr,
   },)
     .trim();
-  // The connection has been waited for as long as `gcloud` would be.
-  if (isIapNotReadyFailure(said.toLowerCase(),)) {
+  // The connection has been waited for as long as `gcloud` would be. The words are matched in the stream itself:
+  // `said` leaves the middle of a long one out.
+  if (isIapNotReadyFailure(opened.stderr
+    .toLowerCase(),)) {
     return {
       answer: opened,
       kind: 'answer',

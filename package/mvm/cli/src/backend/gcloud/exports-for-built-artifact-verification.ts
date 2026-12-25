@@ -35,6 +35,7 @@ export {
   gcloudProjectOverride,
   gcloudZonesOverride,
   LIST_TIMEOUT_MS,
+  MACHINE_TYPES_LIST_TIMEOUT_MS,
   NO_PRICE_ROW,
   parseGcloudZoneList,
   SETTLED_GONE_READS as GCLOUD_SETTLED_GONE_READS,
