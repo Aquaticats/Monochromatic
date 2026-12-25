@@ -69,7 +69,7 @@ const GRAPHICS_CARD_BY_SERIES: ReadonlyMap<string, string> = new Map([
  Cards attached to one machine that needs a graphics card: one, because the
  account holds one card at a time.
  */
-const GRAPHICS_CARDS_PER_MACHINE: number = 1;
+export const GRAPHICS_CARDS_PER_MACHINE: number = 1;
 
 /**
  The accelerator type one machine type can attach.

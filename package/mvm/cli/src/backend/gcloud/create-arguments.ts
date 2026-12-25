@@ -423,6 +423,35 @@ export function gcloudBoundedProvisioningArgs({
 }
 
 /**
+ The host-maintenance flag a compatible machine needs: a machine with a graphics
+ card cannot live-migrate, so Google Cloud's default `MIGRATE` is refused and
+ standard machines must say `TERMINATE` (Google's host-maintenance-policy guide,
+ read 2026-12-25; spot machines already default to and only allow `TERMINATE`).
+
+ @param attempt - attempt whose machine may carry a graphics card
+
+ @param model - provisioning model being asked for
+
+ @returns the maintenance policy flag, or none when the default fits
+
+ @example
+ ```ts
+ gcloudMaintenanceArgs({ attempt, model: 'STANDARD' }); // ['--maintenance-policy=TERMINATE'] for a card
+ ```
+ */
+export function gcloudMaintenanceArgs({
+  attempt,
+  model,
+}: {
+  readonly attempt: GcloudCreateAttempt;
+  readonly model: GcloudProvisioningModel;
+},): readonly string[] {
+  if ((attempt.graphicsCard === undefined) || (model !== 'STANDARD'))
+    return [];
+  return ['--maintenance-policy=TERMINATE',];
+}
+
+/**
  The complete `gcloud compute instances create` command after `gcloud`: the full
  machine name, which the guest also calls itself, machine type, image or snapshot, boot disk, credential-less service
  account, network route, labels, metadata, provisioning model, zone and project.
@@ -511,6 +540,10 @@ export function gcloudCreateArgs({
         deleteAfter,
         model,
       },)),
+    ...gcloudMaintenanceArgs({
+      attempt,
+      model,
+    },),
     `--zone=${attempt.zone}`,
     ...projectArgs,
   ];

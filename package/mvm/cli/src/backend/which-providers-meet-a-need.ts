@@ -79,14 +79,16 @@ const WHY_A_PROVIDER_LACKS_A_NEED: ReadonlyMap<VirtualMachineNeed, ReadonlyMap<B
  The providers whose machines meet each need, in the words a refusal lists them.
 
  `local-beam-gcloud` routes a virtual machine job to Google Cloud's offers, so it
- meets both needs Google Cloud does. Amazon's own EC2 API sells graphics-card
- instances and Beam's own command takes `--gpu`, but mvm's backends for both
- have not built them.
+ meets both needs Google Cloud does. Amazon's backend enables nested
+ virtualization on c8i, m8i and r8i types and their flex variants
+ (`backend/aws/instance-type-kinds.ts`), so it meets `kvm`. Amazon's own EC2 API
+ sells graphics-card instances and Beam's own command takes `--gpu`, but mvm's
+ backends for both have not built them.
  */
 const PROVIDERS_THAT_MEET_A_NEED: ReadonlyMap<VirtualMachineNeed, string> = new Map([
   [
     'kvm',
-    '--backend gcloud, --backend libvirt, --backend ovh and --backend local-beam-gcloud',
+    '--backend gcloud, --backend libvirt, --backend ovh, --backend aws and --backend local-beam-gcloud',
   ],
   [
     'graphics-card',

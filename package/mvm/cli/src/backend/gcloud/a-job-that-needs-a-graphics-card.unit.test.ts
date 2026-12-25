@@ -28,8 +28,11 @@ import {
   describeGcloudCreate,
   GCLOUD_DATA_DIR_ENV,
   gcloudCreateArgs,
+  gcloudGraphicsCardHourUsd,
+  gcloudPriceEntriesFromSkus,
   providersWithoutTheNeed,
   refuseANeedTheProviderLacks,
+  runCommitInstanceArgs,
   type GcloudCreatePlan,
   type GcloudMachineType,
   type GcloudPriceListRead,
@@ -40,6 +43,13 @@ import {
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import { it as itWithLimits, } from '../../fixture.test-limits.ts';
+import {
+  REAL_GRAPHICS_CARD_SKU_ROWS,
+  REAL_L4_ON_DEMAND_USD,
+  REAL_L4_SPOT_USD,
+  REAL_T4_ON_DEMAND_USD,
+  REAL_T4_SPOT_USD,
+} from '../price-lists/a-graphics-card-price-list.fixture.ts';
 import { FIXTURE_PRICE_READ_ON, } from '../price-lists/fixture.price-lists.ts';
 import {
   gcloudCalls,
@@ -480,6 +490,114 @@ await describe({
             provider: 'beam',
           },);
         },).toThrow('--backend gcloud',);
+        expect(() => {
+          refuseANeedTheProviderLacks({
+            needs: ['kvm',],
+            provider: 'beam',
+          },);
+        },).toThrow('--backend aws',);
+      },
+    },),
+    it({
+      name: 'reads the real T4 and L4 catalog rows, spot and on demand, into GPU rates',
+      fn: async () => {
+        /**
+         Rates parsed from the real catalog rows kept as this suit's fixture.
+         */
+        const entries = gcloudPriceEntriesFromSkus(REAL_GRAPHICS_CARD_SKU_ROWS,);
+        expect(entries,).toContainEqual({
+          family: T4,
+          region: 'us-central1',
+          resource: 'GPU',
+          usage: 'Preemptible',
+          usdPerHour: REAL_T4_SPOT_USD,
+        },);
+        expect(entries,).toContainEqual({
+          family: T4,
+          region: 'us-central1',
+          resource: 'GPU',
+          usage: 'OnDemand',
+          usdPerHour: REAL_T4_ON_DEMAND_USD,
+        },);
+        expect(entries,).toContainEqual({
+          family: L4,
+          region: 'us-central1',
+          resource: 'GPU',
+          usage: 'Preemptible',
+          usdPerHour: REAL_L4_SPOT_USD,
+        },);
+        expect(entries,).toContainEqual({
+          family: L4,
+          region: 'us-central1',
+          resource: 'GPU',
+          usage: 'OnDemand',
+          usdPerHour: REAL_L4_ON_DEMAND_USD,
+        },);
+        /**
+         Price list carrying only those real rates.
+         */
+        const prices: GcloudPriceListRead = {
+          entries,
+          readOn: FIXTURE_PRICE_READ_ON,
+          source: 'dated-copy',
+          status: 'current',
+        };
+        expect(gcloudGraphicsCardHourUsd({
+          accelerator: T4,
+          prices,
+          region: 'us-central1',
+          usage: 'Preemptible',
+        },),).toBe(REAL_T4_SPOT_USD,);
+      },
+    },),
+    it({
+      name: 'asks a standard machine with a card for maintenance policy TERMINATE and leaves spot alone',
+      fn: async () => {
+        const plan = await planFor({
+          memoryGiB: 8,
+          needs: ['graphics-card',],
+          vcpus: 4,
+        },);
+        const [first,] = plan.options;
+        if (first === undefined)
+          throw new Error('the plan holds no option',);
+        /**
+         Shared create arguments of this attempt.
+         */
+        const base = {
+          attempt: first.attempt,
+          fullName: 'mvm-gv-maintenance',
+          labels: 'mvm=true',
+          projectArgs: [],
+          publicKey: 'ssh-ed25519 AAAA mvm',
+          route: 'iap-nat' as const,
+        };
+        expect(gcloudCreateArgs({
+          ...base,
+          model: 'STANDARD',
+        },),).toContain('--maintenance-policy=TERMINATE',);
+        expect(gcloudCreateArgs({
+          ...base,
+          model: 'SPOT',
+        },),).not.toContain('--maintenance-policy=TERMINATE',);
+        expect(runCommitInstanceArgs({
+          ...base,
+          deleteAfter: '24h',
+          diskName: 'mvm-wt-0123456789ab',
+          model: 'STANDARD',
+        },),).toContain('--maintenance-policy=TERMINATE',);
+        /**
+         The same attempt without a card.
+         */
+        const noCard = {
+          ...first.attempt,
+          graphicsCard: undefined,
+        };
+        expect(gcloudCreateArgs({
+          ...base,
+          attempt: noCard,
+          model: 'STANDARD',
+        },),).not.toContain('--maintenance-policy=TERMINATE',);
       },
     },),
     itWithLimits({

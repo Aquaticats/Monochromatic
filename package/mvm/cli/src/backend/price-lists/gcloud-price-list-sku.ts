@@ -221,10 +221,18 @@ function hourlyRateOfSku({
 }
 
 /**
- Description marker a graphics-card SKU carries between the card name and the
- region.
+ Description marker an on-demand graphics-card SKU carries between the card name
+ and the region, as the live catalog read on 2026-12-25 wrote it: `Nvidia Tesla
+ T4 GPU running in Americas`.
  */
-const GPU_DESCRIPTION_MARKER = ' GPU running in ';
+const GPU_ON_DEMAND_DESCRIPTION_MARKER = ' GPU running in ';
+
+/**
+ Description marker a spot graphics-card SKU carries between the card name and
+ the region, as the live catalog read on 2026-12-25 wrote it: `Nvidia Tesla T4
+ GPU attached to Spot Preemptible VMs running in Americas`.
+ */
+const GPU_SPOT_DESCRIPTION_MARKER = ' GPU attached to Spot Preemptible VMs running in ';
 
 /**
  Reads the accelerator type name from one graphics-card SKU description, such as
@@ -248,26 +256,26 @@ function acceleratorOfDescription({
   readonly description: string;
   readonly usage: 'OnDemand' | 'Preemptible';
 },): string | typeof NO_PRICE_RATE {
-  /**
-   Description with its spot prefix removed when this is a spot row.
-   */
-  const text = (usage === 'Preemptible')
-    ? (description.startsWith(SPOT_DESCRIPTION_PREFIX,)
-      ? description.slice(SPOT_DESCRIPTION_PREFIX.length,)
-      : '')
-    : description;
-  if (text === '')
+  if (description.startsWith('Commitment',))
     return NO_PRICE_RATE;
+  /**
+   Marker that ends the card name for this usage type: the spot rows say the GPU
+   is attached to Spot Preemptible VMs, and the on-demand rows name the GPU
+   directly.
+   */
+  const marker = (usage === 'Preemptible')
+    ? GPU_SPOT_DESCRIPTION_MARKER
+    : GPU_ON_DEMAND_DESCRIPTION_MARKER;
   /**
    Where the card name ends in the description.
    */
-  const end = text.indexOf(GPU_DESCRIPTION_MARKER,);
+  const end = description.indexOf(marker,);
   if (end <= 0)
     return NO_PRICE_RATE;
   /**
    Lower-case card name with its spaces as hyphens, fit for `--accelerator=type=`.
    */
-  const name = text.slice(
+  const name = description.slice(
     0,
     end,
   )
