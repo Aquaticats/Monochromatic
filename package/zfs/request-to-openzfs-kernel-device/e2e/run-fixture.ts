@@ -113,6 +113,7 @@ import {
   type Options,
   parseFixtureOptions,
 } from './the-options-a-guest-run-names.ts';
+import { worktreeAddModuleStep, } from './which-loaded-module-a-worktree-add-checks.ts';
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 import {
@@ -649,20 +650,6 @@ function step3Environment(options: Options): string {
     `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`;
 }
 
-/**
- Check the module selected by `prepare` before a worktree test touches its pool.
- A template installs the module as a package and has no files from a guest build under `extra/`.
- On a guest that builds its own module, a plain `modprobe` could load the distribution's version.
-
- @param options - use the same image choice that determined how the guest was prepared
-
- @returns shell lines checking the expected module before the first pool command
- */
-function worktreeAddModuleStep(options: Options, label: string = 'step 10',): readonly string[] {
-  if (options.image !== undefined)
-    return loadTheTemplateModuleStep({ label, release: OPENZFS_RELEASE, },);
-  return loadTheBuiltModuleStep({ label, },);
-}
 
 /** The OpenZFS userspace's library and program paths, as shell assignments. */
 const STEP3_OPENZFS = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=/root/.cargo/bin:${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
@@ -1752,7 +1739,7 @@ function step10Pool(options: Options): void {
     'set -eu',
     `export ${step10OpenZfsOf(options,)}`,
     ...removeGuestPool(addPool,),
-    ...worktreeAddModuleStep(options,),
+    ...worktreeAddModuleStep({ options, },),
     `mkdir --parents ${STEP10_FIXTURE_ROOT}`,
     `chmod 0755 ${STEP10_FIXTURE_ROOT}`,
     `truncate --size 1G ${STEP10_FIXTURE_ROOT}/pool.img`,
@@ -2572,7 +2559,7 @@ function sweepGuestPool(options: Options): void {
   const script = [
     'set -eu',
     `export ${STEP10_OPENZFS_PREBUILT}`,
-    ...worktreeAddModuleStep(options, 'step 8 sweep',),
+    ...worktreeAddModuleStep({ options, label: 'step 8 sweep', },),
     ...removeGuestPool(sweepPool,),
     `mkdir --parents ${sweepPool.root}`,
     `chmod 0755 ${sweepPool.root}`,
