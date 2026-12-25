@@ -17,18 +17,36 @@ and [its ledger](../artifact/slopo-cluster-review-ledger.md).
 
 - `slopo.conf.yaml` leaves `.git` out since `2fbee66f8b0`,
   and the index was rebuilt after it.
-- The report in `.slopo.local.dir/` is still the one generated at 2026-12-24 18:07:48.
-  In it,
-  233 of 3632 clusters exist only because of discarded copies
-  under `.git/monochromatic-git-policy-cli/discarded/`.
-- `slopo embed` fails:
-  Voyage answers "Provided API key is invalid."
-  to the stored `SLOPO_EMBEDDING_API_KEY`.
-  The key reaches slopo with the length and prefix of a Voyage key.
-  Only the owner can replace it.
-- 332 of 85471 code units have no embedding,
-  so `slopo analyze` refuses the rebuilt index.
-- The review reads a report made from a copy of the index without those units.
+- The report in `.slopo.local.dir/` is the one generated at 2026-12-24 18:42:36.
+  It has 3400 clusters,
+  none with a file under `.git/`.
+  The report before it,
+  of 18:07:48,
+  had 3632,
+  and 3365 of the hashes are in both.
+- 3017 clusters go to reviewers in 64 batches.
+  A script checks the other 383,
+  which are copies of a kind it can prove,
+  and any of those whose copies differ is read instead.
+- The batches,
+  their briefs and the runs' ledgers are scratch until they are copied to `doc/artifact/`:
+  `~/temp/agent/slopo-report-snapshot-2026-12-24/batches/`,
+  and `keep/ledger.jsonl` in each run's own scratch folder.
+- The runs are named `slopo-clusters-of-2026-12-24-batch-<number>-of-64`,
+  and `slopo-clusters-of-2026-12-24-done-pairs-that-differ` for the 38 pairs of `package/done` whose copies differ.
+- Batches 01 and 23 were trials.
+  Every cluster in them has a row,
+  and the seven claims checked against the source were right.
+- The other runs start from the user unit `slopo-cluster-review-queue`,
+  20 at a time.
+  It reads `queue.txt` and writes `queue-finished.log`,
+  both in `~/temp/agent/slopo-report-snapshot-2026-12-24/`.
+  Starting `queue.sh` there again skips every run that has a `summary.json`.
+- The rows proved by script are in `ledger-by-script.jsonl` in the same folder.
+- Every code unit has an embedding since the owner ran `slopo embed` with a working key on 2026-12-24.
+- Voyage refused the key stored as `SLOPO_EMBEDDING_API_KEY` in `.env.local.json` that evening:
+  "Provided API key is invalid."
+  Whether the working key has been stored since is not known here.
 
 ## Running slopo with its key
 
@@ -52,13 +70,18 @@ pants --no-pantsd export-codegen //:slopo.analyze
 - `shadow_identity` in the Cargo,
   pnpm and search shadows is copied on purpose,
   and `tests/shadow_identity_copies.rs` keeps the copies identical.
+  The owner said on 2026-12-24:
+  "We're designing and migrating to our mise+sops+age alternative which would hopefully make it cleaner."
+  So the 60 clusters stay as they are now and are judged again when that design is settled.
+  [The design page](../planning/the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md)
+  named no shadow when read that day.
+  What the copied code does is find the real program behind a shadow and stop shadows from starting each other,
+  which is not about secrets.
 
 ## Next steps
 
 1.  Review every cluster and keep one ledger row for each.
 2.  Bring the open issues of the October review up to date with current paths and counts.
 3.  File issues for groups that have none.
-4.  When the key works,
-    embed,
-    analyze,
-    and review the clusters whose hash changed.
+4.  After any later `slopo analyze`,
+    review the clusters whose hash has no ledger row.

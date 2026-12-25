@@ -159,6 +159,11 @@ export type PushCheck = {
    The Pants task the heavy job runs for this check, or no task for a check whose job runs its own steps.
    */
   readonly task?: string;
+  /**
+   The patterns that replace the shared inputs for this check, for one whose job costs too much to start on every change
+   to a workflow, a composite action, the task package or a root file. Absent means the shared inputs.
+   */
+  readonly sharedInputs?: readonly string[];
 };
 
 //endregion The words one check is described in

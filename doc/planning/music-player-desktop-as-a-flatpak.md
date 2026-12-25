@@ -1697,6 +1697,16 @@ not built here):
   and the submission pull request must be opened by a person.
   Who authors the manifest and who submits it?
 
+## Tried in GNOME and Plasma sessions on Wayland
+
+On 2026-12-24 the Flatpak of the task `build.flatpak` was used in GNOME 49 and Plasma 6.7.6 on Fedora 43:
+[what was seen](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md).
+Of the trials in "Trials still owed",
+this answers `Trial T11` for the manifest's `--socket=x11` only:
+"copy file name" reaches another program in both sessions.
+The player offers no MPRIS service,
+so media keys do nothing with or without Flatpak.
+
 ## Trials still owed
 
 Each line states the steps;

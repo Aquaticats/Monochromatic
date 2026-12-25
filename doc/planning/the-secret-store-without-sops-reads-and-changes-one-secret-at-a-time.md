@@ -2,15 +2,141 @@
 
 ## Status
 
-Under discussion since 2026-12-24.
-The owner chose that day to write our own tool in Rust,
-with one file per secret.
-The rest is still being worked out,
-and no code,
+Under discussion since 2026-12-24,
+and not settled:
+"We're not confident enough to settle on the design now."
+The answers on this page are what the owner has said so far,
+not a decision to build.
+No code,
 dependency or store has changed.
 The accepted design is still
 [`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
 The research and the leanings on this page are **Written by Claude**.
+
+## The foundation the owner drew
+
+Drawn on 2026-12-24,
+after the page of four designs,
+and the base for everything explored next.
+
+- A key file at the user profile location,
+  which only `secret` can read.
+- A folder of secrets at the user profile location,
+  holding every secret,
+  each in its own file that the key file decrypts.
+- A rules file at the user profile location that controls everything,
+  for example which app passwords apply to which apps,
+  and which app passwords have which privileges.
+- A folder of encrypted app passwords at the user profile location,
+  which the key file decrypts.
+- Working without a system keystore is paramount.
+- Working without a person having to act,
+  in normal use,
+  is paramount too.
+- "Not allowlisted = blocked."
+- "And we support regex matching in a lot of places."
+- App passwords are the top level of the rules file,
+  and each one declares the apps that may use it.
+  Claude had first put apps at the top,
+  against the drawing.
+- "My impression:
+  apps should always be full paths."
+  "Paths can also begin with ~/".
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "appPasswords": {
+    "search": {
+      "apps": ["/usr/local/bin/web-search"],
+      "read": ["EXA_API_KEY", "LINKUP_API_KEY"]
+    },
+    "models": {
+      "apps": ["/usr/bin/(pi|claude)"],
+      "read": ["OPENAI_.*"]
+    }
+  }
+}
+```
+
+Every entry is a regular expression that must match the whole text:
+"It's better to make everything regex and no way to opt-out.
+It would reduce potential user errors."
+
+One error that leaves,
+found in a trial:
+a bare dot matches any character,
+so `~/.local/bin/tool` also allowed `~/xlocal/bin/tool`,
+which another program could create.
+So `secret` refuses a dot that is not written `[.]`,
+unless a quantifier follows it,
+as in `OPENAI_.*`.
+This check is Claude's addition.
+The message for a blocked app suggests an entry written as such a pattern,
+with `~/` for the home folder.
+In the trial that line,
+pasted as it was,
+allowed exactly that app.
+
+It has no secrets or rules kept inside a project,
+which replaces the earlier split between a personal store and projects.
+
+Tried the same day in a container,
+with no terminal,
+keystore or session bus:
+
+- An app listed in the rules worked,
+  because `secret` started it and gave it its app password,
+  so the app stored nothing.
+  This corrects Claude's earlier claim that app passwords protect no better than keeping the secret in the app.
+- An app that is not listed,
+  a missing or made-up app password,
+  and an app password used for a secret outside its privileges were refused.
+- Another program that started the listed app was not given the password or the secret.
+- Reading the key file and editing the protected rules file were refused.
+- A settings folder swapped in by another program was refused
+  only because `secret` checked who wrote the rules.
+- A listed app that sits in a folder the owner's programs can write to was rewritten,
+  and the rewritten app got the secret.
+- A program of the same short name placed first on the search path was refused,
+  because the rules are compared with the full path after links are followed.
+- An app listed by two app passwords was given both.
+- `~/` worked in a plain path and in a pattern.
+  It has to mean the home folder recorded for the account:
+  a program that changed `HOME` to point at a folder of its own was refused.
+- A Node.js tool has to be listed by its own file:
+  listing `/usr/bin/node` would allow every Node.js program.
+
+### What the layout leaves open
+
+Shown with recorded trials and a rules editor in
+[a page of choices](the-secret-store-without-sops-choices-the-drawn-layout-leaves-open.html);
+the trials are in
+[the evidence folder](the-secret-store-without-sops-evidence/README.md).
+None is decided.
+
+- How an app gets its app password:
+  `secret` starts it and hands it over,
+  recognises it,
+  or the app keeps a copy.
+- How the rules change:
+  edited freely and approved with `sudo`,
+  edited only with `sudo`,
+  or edited freely.
+- What a pattern must match:
+  the whole name,
+  or any part of it.
+- Apps that only look for a variable:
+  the real value in their environment,
+  a stand-in,
+  or not supported.
+- Listed apps in folders the owner's programs can write to:
+  allowed,
+  checked by fingerprint,
+  or run from a protected copy.
+- What a blocked app is told.
+- How the owner reads one secret by hand,
+  which no trial covers yet.
 
 ## What the owner asked for
 
@@ -414,6 +540,45 @@ The reason under all three:
 programs of one person look the same to Linux,
 so a tool cannot give one of them a secret and reliably keep it from another.
 
+### Stand-ins: ruling where a secret may go
+
+Proposed by Claude on 2026-12-24,
+not yet accepted.
+Programs hold a stand-in value.
+A go-between on the same computer replaces it with the real one,
+only in requests to the service that secret belongs to.
+fnox (`fnox proxy run`) and symvault (`symvault broker`) have the same idea for a single command.
+
+Tried that day with throwaway keys and pretend services,
+in a `bwrap` box without network:
+
+- `curl`,
+  Node.js,
+  Python and `gh` each completed a request holding only a stand-in.
+- Node.js needed `NODE_USE_ENV_PROXY=1`;
+  without it the service refused the stand-in.
+- `gh` was shown to work with the go-between's certificate in the system's trusted list.
+- A host that owns no secret was passed through without being opened.
+- A stand-in sent to another site was useless from outside.
+- A replaced secret reached a program that was already running.
+- A tool that signs with the secret itself failed,
+  so such tools need the real value.
+- With the go-between stopped,
+  programs using secrets failed.
+
+- A streamed answer arrived piece by piece.
+- A container worked,
+  given the go-between's port and certificate.
+- The trial go-between,
+  written in Node.js,
+  took 8.6 ms for a request on a new connection where a direct one took 4.8 ms
+  (middle of 60 tries taken in turns,
+  with the service on the same computer).
+- `curl` told to trust only the real authority refused the go-between,
+  as any program with its own fixed list of certificates would.
+- A go-between certificate limited to the listed services was accepted for one of them
+  and refused for another site.
+
 ### Who may ask for a secret, in other tools
 
 Read on 2026-12-24.
@@ -483,10 +648,11 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- What the tool promises:
-  handing secrets out only where a rule says,
-  or keeping them from programs altogether.
-- Which present secret goes to which store.
+- The choices under "What the layout leaves open".
+  They replace the question of
+  [four designs](the-secret-store-without-sops-four-ways-secret-could-work.html),
+  which the owner did not answer,
+  drawing the layout instead.
 - A review of this page by another vendor's model,
   before the owner is asked to confirm the whole.
 - After that:

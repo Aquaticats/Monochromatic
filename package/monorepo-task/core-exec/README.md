@@ -2211,6 +2211,93 @@ The red packages are written into the record step's state token so the next push
 the judgement cases,
 and the system-library mapping.
 
+### The Android app check
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24 for issue 1024,
+no review by another vendor has read it.
+
+`music-player-android-app` is one check in a job of its own,
+`music-player-android-app`,
+which needs only `quick`.
+It runs every host check of `package/music-player/android-app`,
+each through its own task of that package's `BUILD`:
+
+- `test:native`,
+  the Rust tests of the native library on the host.
+- `lint:clippy`,
+  Clippy for both ABIs.
+- `test:unit:app`,
+  the app's own suite:
+  `:app:testDebugUnitTest` with no `--tests` filter.
+- `test:unit`,
+  the TypeScript tests of the device test runner.
+- `lint:detekt` and `lint:android`,
+  detekt and Android Lint.
+- `test:instrumented:build`,
+  the app's debug APK and the APK of the device tests.
+  They are built and not run:
+  no job here has a device or an emulator,
+  and every line that names an APK says so.
+
+`src/ci-push-checks-android-app-toolchain.ts` installs the locked JDK,
+Android SDK components,
+Rust toolchain,
+cargo-ndk,
+cargo-nextest and CMake through `chromapm`,
+from a plan narrowed to those tools beside a copy of the committed lock.
+`src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
+runs every task whatever the ones before it came to,
+and writes a summary to the run's page.
+A task passes when it exits 0 and also shows that it did its work
+(`src/ci-push-checks-android-app-tasks.ts` names what each one shows).
+The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
+so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
+
+A task that ended because a repository did not serve a download is printed as `DOWNLOAD REFUSED`,
+with the address,
+the status and
+[the record of the Maven Central refusal](../../../doc/troubleshooting/gradle-compose-plugin-rate-limit.md),
+and not as a failing test.
+The job restores the Gradle download cache of the release's Android job under the same key and saves none
+([the caching policy](../../../doc/decision/ci-caching.md),
+"Gradle downloads for the player").
+What it would save is larger than that policy allows for one entry:
+the two Gradle paths held 1,201,623,933 bytes compressed after run 51681402680,
+against the 474,961,951 bytes of the release's entry and the policy's 650 MB,
+because the tests,
+Android Lint and detekt need artifacts a release does not.
+Every run therefore downloads those artifacts again.
+
+Measured on a GitHub runner in run 51681402680 (2026-12-24),
+with the crates built cold:
+the toolchain step took 63 s
+(the whole plan took 262 s in the release job of run 50713146799),
+and the checks took 19 minutes,
+of them the app's suite 549 s and the instrumented build 250 s.
+Its suite reported 2,379 tests in 301 classes for 298 `*Test.kt` files.
+
+The job asks for much more than any other quick or heavy check,
+so it does not start on every shared input.
+It starts on the app;
+on each crate its native library is built from,
+which the dependency graph finds through `rust/Cargo.toml`;
+on the desktop player's `Cargo.toml`,
+whose version the app's build takes;
+on detekt's rules;
+on the toolchain plan and lock,
+`pants.toml`,
+and the root `clippy.toml` and `.cargo/config.toml`,
+which Cargo and Clippy read for the native crate;
+and on the workflow,
+the setup actions and the programs its own steps run.
+A change to any other shared input is caught by the daily run,
+which starts the check whatever changed.
+The narrowing is the decision of the round that wrote it,
+not the owner's.
+`src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
 ### The workflow permission check the lint step runs
 
 Status:
@@ -2774,6 +2861,186 @@ the plugin,
 file and command in a red line,
 and the workflow's step order and record.
 
+### The package test kinds check
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+citing no owner acceptance of its design;
+no review by another vendor has read it.
+
+`package-test-kinds` is one quick check.
+It fails for a package without a kind of test it needs,
+for an entry of the excuse list that no longer holds,
+and for a test file no task runs.
+Its program is `src/package-test-kinds.ts`,
+and its parts are the `src/package-test-kinds-*.ts` siblings.
+It imports Node builtins only,
+so the step runs before any dependency is installed.
+Run it on a checkout with:
+
+```sh
+# from the repository root
+node package/monorepo-task/core-exec/src/package-test-kinds.ts
+```
+
+It judges the files a commit of everything would hold:
+tracked files still on disk,
+and untracked files Git does not ignore,
+so a new package is judged before it is added.
+
+#### Which packages are judged
+
+Every folder `package/<category>/<name>`,
+except `test-fixture` packages and sidecars.
+A sidecar is `<name>` with `.bench`,
+`.conformance`,
+`.container-tests`,
+`.e2e`,
+`.fixture`,
+`.fuzz`,
+`.matrix` or `.mutation` beside a package `<name>`;
+its tests count toward its sibling where the kind says so.
+
+#### What a package needs and what supplies it
+
+A test file counts only when some task runs it.
+A comment never counts.
+
+- A package with code needs a test of its own (`PKG`).
+  A folder with code and no manifest is refused,
+  because the check cannot tell what it is.
+- Each command needs a test that starts it (`VB1`):
+  each `bin` of `package.json`,
+  each `[[bin]]`,
+  `src/main.rs` and `src/bin/`.
+  A Rust test starts one with `CARGO_BIN_EXE_<name>`,
+  `cargo_bin`,
+  or `Command` on a `target/release/` or `target/debug/` path.
+  A TypeScript test starts one by naming its entry in a string literal and being able to start a process;
+  `index`,
+  `main` entries and built binaries have to be named with their folder.
+  A string an assertion compares with,
+  and an import of the module,
+  do not count.
+- A plugin or a server needs a test that uses the built file its users get (`VB1`,
+  `VUB`):
+  an import or a string under `dist/` or `bundle/`,
+  the source file the manifest ships as it is,
+  `CARGO_BIN_EXE_`,
+  or a hook run as its manifest runs it.
+  A package is one by `pi.extensions`,
+  a plugin manifest,
+  a dependency on `@oxlint/plugins` or on a server library,
+  a `codex-plugin` folder,
+  or a folder named `mcp` or ending `-mcp`.
+- A web page needs a test in a browser (`VB5`):
+  a `*.browser.test.ts` or `*.e2e.test.ts` a task runs,
+  a test that imports Playwright or the Wayland window test,
+  or one that starts `agent-browser`.
+  A package is one by `index.html` at its root or in `src/`,
+  a `rolldown.client.config.ts`,
+  or component sources.
+- A package that reads text of any length needs a test with large or hostile input (`RG2`,
+  `STB`):
+  a test file whose name says so
+  (`adversarial`,
+  `broken`,
+  `deep`,
+  `fuzz`,
+  `growth`,
+  `hostile`,
+  `huge`,
+  `large`,
+  `malformed`),
+  a test that uses `fast-check`,
+  `proptest` or another input generator,
+  a `.fuzz` or `.conformance` sidecar,
+  or a file named in the package's statement.
+  A package is taken to read text by a word of its folder name
+  (`edit`,
+  `lint`,
+  `parse`,
+  `scan`,
+  `toml` and their like).
+
+#### The package's statement
+
+A manifest cannot show that a package reads text.
+`package-kind.json` in the package folder says what the manifests do not:
+
+```jsonc
+// package/<category>/<name>/package-kind.json
+{
+  "alsoIs": ["reads-text"],
+  "largeOrHostileInputTests": ["src/splitting.unit.test.ts"]
+}
+```
+
+`alsoIs` takes `command`,
+`plugin-or-server`,
+`web-page` and `reads-text`.
+An unknown word is refused,
+so a misspelling is never silent.
+
+#### Test files no task runs
+
+A task runs a file when a Pants target names it,
+a folder listing in its script takes it,
+the unit test runner or a Playwright config finds it,
+`cargo` compiles it into a test,
+Gradle runs its class,
+or a test that is run imports it.
+A command a package's `README.md` documents counts for an `.expensive.` test file only.
+
+#### The list of excuses
+
+`unit_test_exempt_packages.json` at the repository root is the one list,
+read by this check and by the unit test runner (`own-tests`).
+
+```jsonc
+// unit_test_exempt_packages.json
+{
+  "package/a/b": {
+    "own-tests": "why there is nothing to test",
+    "starts-the-command": { "the-command": { "closingBranch": "test/a-branch-that-adds-the-test" } },
+    "unrun-test-files": { "app/src/test/**": "why no task runs these" }
+  }
+}
+```
+
+The other kinds are `uses-the-built-file`,
+`runs-in-a-browser` and `large-or-hostile-input`.
+An entry that excuses nothing any more is refused,
+so it goes when its gap closes.
+
+#### What it cannot see
+
+- Whether the program a test names is reached when the test runs,
+  or whether the test checks anything.
+- A test that can start a process and writes a command's entry somewhere else than the start reads as starting it.
+  So does one that spawns a script importing the built entry,
+  where the library entry and the command's entry are one file.
+- A package that reads text without its folder name or statement saying so.
+- A Rust test every task filters out by name,
+  or one marked `#[ignore]`:
+  its file is compiled,
+  so it counts.
+- A module a macro declares.
+- Speed tests (`HFM`) are not asked for.
+
+The controls are in `src/package-test-kinds.unit.test.ts`
+and `src/package-test-kinds-program.unit.test.ts`.
+Seen red with the rule broken:
+comments read in either language,
+a compared string taken as a start,
+no process needed,
+any test taken to use the built file,
+unrun files and stale entries let through,
+untracked files not seen,
+and both rules for `.expensive.` files.
+The browser and hostile-input rules have planted cases and were not broken on purpose.
+
 ### The semantics markers
 
 A marker is the handshake a record must carry.
@@ -2833,6 +3100,8 @@ and the id in the step's name is what tells their records apart:
   `pnpr-config-drift`.
 - `ci-push-checks-plugin-bundles-v1`:
   `plugin-bundles`.
+- `ci-push-checks-package-test-kinds-v1`:
+  `package-test-kinds`.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
@@ -2877,6 +3146,8 @@ and the id in the step's name is what tells their records apart:
   which a `v2` record was written without.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
   the two `env-local-json` jobs.
+- `ci-push-checks-music-player-android-app-v1`:
+  `music-player-android-app`.
 
 ### What selects a check
 
@@ -2889,6 +3160,9 @@ What it reads is the union of three things:
 - The dependency graph:
   every package and crate folder its named folders declare through `workspace:*` entries in `package.json` files and `path =` entries in the dependency tables of `Cargo. toml` files,
   closed over the whole graph.
+  A `path =` entry starts from the folder its manifest sits in,
+  which may lie below the package folder,
+  as `package/music-player/android-app/rust` does.
   A pattern that names a folder of packages,
   such as `package/fs-id/`,
   names every package in it.
@@ -2902,6 +3176,10 @@ What it reads is the union of three things:
   the pnpm hook files,
   the root `BUILD` and `sandbox-deps.json` among them.
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
+  A check whose job costs too much to start on every one of those names its own patterns in their place
+  (`sharedInputs`),
+  which `music-player-android-app` alone does
+  (see "The Android app check").
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
 a pattern written without a wildcard names a tracked file,

@@ -10,8 +10,9 @@
  A version question starts no container, so the hand-over answers it both inside a run's unit and outside one, in the account
  session the landing, the push checks and a person's terminal use.
 
- A machine without an answering user manager or without an account podman is skipped with the reason it gave, so this test says
- something there rather than failing. No container is started here.
+ A machine without an answering user manager or without an account podman fails here with what is missing, and is passed over only
+ when the run states that it knows, through that need's variable of `fail-or-skip-a-test-whose-need-is-absent-fixture.ts`. No
+ container is started here.
 
  @module
  */
@@ -45,6 +46,12 @@ import {
   pathOfARunThatCanStartContainers,
   runCommandWithChildProcess,
 } from '../dist/final/node/index.mjs';
+import {
+  PODMAN_ABSENT_VARIABLE,
+  USER_MANAGER_ABSENT_VARIABLE,
+  type NeedProbe,
+  testWithItsNeeds,
+} from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
  The account's own podman, which the test looks for on the test process's search path, skipping a hand-over link.
@@ -139,14 +146,14 @@ function detailOfManagerAnswer({ answered, }: { readonly answered: CommandOutput
 
  @param unit - the probe unit's name
 
- @returns what it said when it did not answer, and nothing when it did
+ @returns the lack of a manager when it did not answer, and nothing when it did
 
  @example
  ```ts
- const { reason } = await noManagerReason({ unit: 'probe-manager-1.service' });
+ const { lack } = await probeTheManager({ unit: 'probe-manager-1.service' });
  ```
  */
-async function noManagerReason({ unit, }: { readonly unit: string },): Promise<{ readonly reason?: string }> {
+async function probeTheManager({ unit, }: { readonly unit: string },): Promise<NeedProbe> {
   /**
    What the manager answered to the probe unit.
    */
@@ -170,7 +177,12 @@ async function noManagerReason({ unit, }: { readonly unit: string },): Promise<{
   if (answered.status === 0) {
     return {};
   }
-  return { reason: `no user manager answered: ${detailOfManagerAnswer({ answered, },)}`, };
+  return {
+    lack: {
+      reason: `no systemd user manager answered systemd-run --user: ${detailOfManagerAnswer({ answered, },)}`,
+      variable: USER_MANAGER_ABSENT_VARIABLE,
+    },
+  };
 }
 
 /**
@@ -270,6 +282,51 @@ async function fingerprintTheHandOver({ handOver, }: { readonly handOver: string
   },);
 }
 
+/**
+ The account podman on this test process's search path, or empty text when there is none.
+ */
+const ACCOUNT_PODMAN = await accountPodmanOnPath({ path: process.env.PATH ?? '', },);
+
+/**
+ What the first test needs: a manager that answers, then an account podman for the hand-over to reach.
+
+ @returns the first of the two that is missing, or nothing when both are there
+
+ @example
+ ```ts
+ const { lack, } = await probeWhatTheHandOverNeeds();
+ ```
+ */
+async function probeWhatTheHandOverNeeds(): Promise<NeedProbe> {
+  /**
+   What the manager answered to the availability probe.
+   */
+  const manager = await probeTheManager({
+    unit: `probe-handover-manager-${String(process.pid,)}-${randomUUID()
+      .slice(
+        0,
+        8,
+      )}.service`,
+  },);
+  if (manager.lack !== undefined) {
+    return manager;
+  }
+  if (ACCOUNT_PODMAN === '') {
+    return {
+      lack: {
+        reason: 'no podman program other than a hand-over link is in any folder of this test process\'s PATH',
+        variable: PODMAN_ABSENT_VARIABLE,
+      },
+    };
+  }
+  return {};
+}
+
+/**
+ Whether the first test has what it needs, asked before the tests are named.
+ */
+const WHAT_THE_HAND_OVER_NEEDS = await probeWhatTheHandOverNeeds();
+
 await describe({
   name: '',
   children: [
@@ -279,31 +336,7 @@ await describe({
         it({
           name: 'answers --version through the account podman that the launcher recorded beside the link',
           timeout: 120_000,
-          fn: async () => {
-            /**
-             A fresh suffix for the probe unit's name.
-             */
-            const suffix = `${String(process.pid,)}-${randomUUID()
-              .slice(
-                0,
-                8,
-              )}`;
-            /**
-             What the manager answered to the availability probe.
-             */
-            const { reason: managerReason, } = await noManagerReason({ unit: `probe-handover-manager-${suffix}.service`, },);
-            if (managerReason !== undefined) {
-              console.log(`[podman hand-over no path] skipped: ${managerReason}`,);
-              return;
-            }
-            /**
-             The account podman on this test process's search path.
-             */
-            const accountPodman = await accountPodmanOnPath({ path: process.env.PATH ?? '', },);
-            if (accountPodman === '') {
-              console.log('[podman hand-over no path] skipped: no account podman is on this process\'s search path',);
-              return;
-            }
+          ...testWithItsNeeds({ ...WHAT_THE_HAND_OVER_NEEDS, fn: async () => {
             await using folder = await makeFolder();
             /**
              The run folder whose `bin/` the launcher makes.
@@ -325,7 +358,7 @@ await describe({
             /**
              The search path the launcher resolves the account podman from, without any run's own link.
              */
-            const sessionPath = `${dirname(accountPodman,)}:/usr/bin:/bin`;
+            const sessionPath = `${dirname(ACCOUNT_PODMAN,)}:/usr/bin:/bin`;
             /**
              The `PATH` the launcher hands the run's unit, with the run's own `bin` folder first.
              */
@@ -352,7 +385,7 @@ await describe({
                 : `${answered.stderr} (${answered.problem})`,
             },).toMatchObject({ status: 0, },);
             expect(answered.stdout,).toContain('podman version ',);
-          },
+          }, },),
         },),
         it({
           name: 'refuses a record that names the hand-over itself and answers no version',
