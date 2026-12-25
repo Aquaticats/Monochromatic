@@ -102,6 +102,7 @@ libfuzzer-sys = ">=0.4.13"
 # (its build.zig calls requireZig with an exact minor), and chromapm.lock.json moved Zig to 0.17.x. This revision
 # vendors a Ghostty with minimum_zig_version 0.17.0. Return to a crates.io release once one vendors Ghostty 1.4 or newer.
 libghostty-vt = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "84373f8d48b8f0b794e259f74a71a52686616f5d" }
+listenfd = ">=1.0.2"
 memchr = ">=2.8.4"
 miniz_oxide = ">=0.9.1"
 ndk = ">=0.9"

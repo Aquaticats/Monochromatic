@@ -145,6 +145,7 @@ use secret_store::{
         stand_ins::StandIns,
     },
     passing_requests_on::{
+        how_busy_it_is::Work,
         http3_connections,
         the_go_between::answer_connection,
         the_outside::Outside,
@@ -280,6 +281,7 @@ impl Trial {
             certificates: SiteCertificates::from_text(&ours.certificate, &ours.key)
                 .expect("can be read"),
             outside: Outside::trusting(trusting(&theirs)).expect("can be used"),
+            work: Arc::new(Work::default()),
         });
         let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.expect("can listen");
         let go_between: SocketAddr = listener.local_addr().expect("has an address");

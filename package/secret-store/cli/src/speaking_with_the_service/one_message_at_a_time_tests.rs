@@ -174,7 +174,8 @@ fn a_missing_answer_is_told() {
     });
     ask(&at, &Question::Status {}).expect_err("no answer comes");
     service.join().expect("the service ends");
-    let missing = ask(&at.with_file_name("other"), &Question::Status {}).expect_err("nobody is there");
+    let missing =
+        ask(&at.with_file_name("other"), &Question::Status {}).expect_err("nobody is there");
     assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
 }
 
