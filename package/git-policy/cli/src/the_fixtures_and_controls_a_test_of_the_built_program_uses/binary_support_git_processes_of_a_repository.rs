@@ -484,7 +484,7 @@ pub fn hold_index_lock(repo: &Path) {
     );
     let previous: Option<std::process::Child> = holders
         .lock()
-        .expect("the holders lock")
+        .unwrap_or_else(|poisoned| return poisoned.into_inner())
         .insert(repo.to_path_buf(), child);
     assert!(previous.is_none(), "one holder for {}", repo.display());
 }
@@ -503,12 +503,15 @@ pub fn release_index_lock(repo: &Path) {
     let lock: PathBuf = repo.join(".git/index.lock");
     let holders = INDEX_LOCK_HOLDERS
         .get_or_init(|| return std::sync::Mutex::new(std::collections::HashMap::new()));
-    let mut child: std::process::Child = holders
+    let held: Option<std::process::Child> = holders
         .lock()
-        .expect("the holders lock")
-        .remove(repo)
-        .expect("a lock holder for this worktree");
-    let _killed = child.kill();
-    let _waited = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(child, A_GIT_AT_WORK_IS_REPORTED_AFTER);
-    std::fs::remove_file(lock.as_path()).expect("the held lock goes");
+        .unwrap_or_else(|poisoned| return poisoned.into_inner())
+        .remove(repo);
+    if let Some(mut child) = held {
+        let _killed = child.kill();
+        let _waited = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(child, A_GIT_AT_WORK_IS_REPORTED_AFTER);
+    }
+    if lock.exists() {
+        std::fs::remove_file(lock.as_path()).expect("the held lock goes");
+    }
 }
