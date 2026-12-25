@@ -78,8 +78,8 @@ export {
   readGcloudCachedAccessToken,
   readGcloudCoreConfiguration,
 } from './gcloud-configuration.ts';
+export { GCLOUD_COMPUTE_API_URL_ENV, } from './gcloud-https-requests.ts';
 export {
-  GCLOUD_COMPUTE_API_URL_ENV,
   isGcloudHttpsRead,
   readGcloudOverHttps,
 } from './gcloud-https-reads.ts';
