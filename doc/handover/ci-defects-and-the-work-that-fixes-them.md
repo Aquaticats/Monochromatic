@@ -51,10 +51,8 @@ With a writer:
   the crates that are red there.
 - `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
   a job for the `test.wayland` tasks.
-- `fix/electron-infra-core-a-control-command-reads-its-reply-before-it-gives-up`:
-  a test of `electron-infra/core` that fails now and then
-  (red in run 51714066850,
-  green in 51709127237).
+- `fix/hardware-error-watch-its-deadline-test-holds-on-a-busy-machine`:
+  the test of the hardware watcher that fails now and then.
 - `fix/multi-no-task-lists-a-folder-while-it-is-built`:
   five tasks list a package's built files while a step of theirs rebuilds them.
   That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
@@ -142,12 +140,11 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `mvm/cli` in `main`'s run 51712529308 and the others in runs of their branches
   (51707350633,
   51714066850 and 51718245011).
-- **Three tests fail now and then on GitHub**,
+- **Two tests fail now and then on GitHub**,
   each in work:
-  `wayland-control.unit.test.ts` of `electron-infra/core` (runs 51714066850 and 51718966390),
-  `kernel-buffer.unit.test.ts` of `hardware-error/watch` (run 51718966390),
-  and the validation tests of `codex-plugin/bash-limit` (runs 51689012866 and 51718966390).
-  All three passed in `main`'s run 51712529308.
+  `kernel-buffer.unit.test.ts` of `hardware-error/watch` (run 51718966390)
+  and the validation tests of `codex-plugin/bash-limit` (runs 51689012866 and 51718966390),
+  the second mended on a branch.
 - **One Rust crate is red on GitHub without a mend**:
   `git-policy/cli.bench`,
   whose test copies with `cp --reflink=always` on a file system that cannot;
