@@ -7,7 +7,7 @@
  @module
  */
 
-import { access, } from 'node:fs/promises';
+import { stat, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { setTimeout, } from 'node:timers/promises';
 
@@ -93,11 +93,14 @@ type NoteSources = {
  */
 async function pathStands(path: string,): Promise<boolean> {
   try {
-    await access(path,);
-    return true;
+    // Most paths asked about do not exist, and answering that with no error made saves its cost on every search.
+    return (await stat(
+      path,
+      { throwIfNoEntry: false, },
+    )) !== undefined;
   }
   catch (error: unknown) {
-    l.debug(`${path} does not stand: ${caughtValueText(error,)}`,);
+    l.debug(`${path} cannot be asked about: ${caughtValueText(error,)}`,);
     return false;
   }
 }
