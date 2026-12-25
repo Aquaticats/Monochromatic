@@ -7935,3 +7935,30 @@ which did the same for the container tests.
   Three limits that still end a command without a look at the process are named and left.
 - **Rounds:**
   one.
+
+### mvm counts a busy disk as a resource in use, 2026-12-25
+
+- **Asked:**
+  send work away when the disk is busy half of the time,
+  or when a job would push processors or memory over three quarters,
+  and never let work wait.
+- **Time:**
+  162 minutes,
+  a restart of the harness included;
+  667,656 tokens.
+- **Done:**
+  that,
+  for containers and for machines,
+  and this computer takes a job after all when no other place does.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it names each guard it removed with the test that failed,
+  and one that no test had caught at first.
+  It measured the probe's own cost against the old one,
+  and says that the drive's 96% may not be its limit.
+  It left a wrong default it found alone,
+  because changing it changes what jobs get,
+  and said so.
+- **Rounds:**
+  one.
