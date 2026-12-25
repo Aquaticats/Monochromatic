@@ -79,6 +79,10 @@ export type ItResult = {
    Test name, returned so parent suites can log the hierarchy.
    */
   readonly name: string;
+  /**
+   Set when the test was skipped, so the parent suite does not list it as passed.
+   */
+  readonly isSkipped?: true;
 };
 
 /**
@@ -163,7 +167,10 @@ async function runIt(
      */
     const reason = (typeof skip) === 'string' ? skip : '(no reason)';
     skipLogger.info(reason,);
-    return { name, };
+    return {
+      name,
+      isSkipped: true,
+    };
   }
 
   /**

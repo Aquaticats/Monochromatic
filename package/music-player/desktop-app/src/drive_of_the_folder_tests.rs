@@ -42,8 +42,8 @@ impl Drives for OneDrive {
         return Vec::new()
     }
 
-    fn mounts(&self) -> Vec<PathBuf> {
-        return vec![PathBuf::from("/"), self.point.clone()]
+    fn mounts(&self) -> Vec<monochromatic_mounted_volumes::a_mounted_volume::MountedVolume> {
+        return vec![super::mounted_at(Path::new("/")), super::mounted_at(&self.point)]
     }
 
     fn mounted_with(&self, _identity: &str) -> Vec<PathBuf> {
@@ -148,7 +148,7 @@ impl Drives for SlowIdentity {
         return Vec::new()
     }
 
-    fn mounts(&self) -> Vec<PathBuf> {
+    fn mounts(&self) -> Vec<monochromatic_mounted_volumes::a_mounted_volume::MountedVolume> {
         return Vec::new()
     }
 
@@ -184,4 +184,21 @@ fn an_identity_that_comes_after_the_folder_was_followed_leaves_the_new_path() {
     learning.join().expect("learnt");
     assert!(remembered_for(&app, &now).is_some(), "the late answer left the record alone");
     assert_eq!(remembered_for(&app, &before), None);
+}
+
+/// A drive mounted over a parent folder hides the drives mounted below it.
+#[cfg(unix)]
+#[test]
+fn a_folder_lies_on_the_drive_mounted_over_its_parent_not_on_the_hidden_one() {
+    let root = scratch("over");
+    std::fs::create_dir_all(root.join("x/music/album")).expect("the folders are made");
+    let real = root.canonicalize().expect("the folder");
+    let at = real.display();
+    // A stand-in in the format of `/proc/self/mountinfo`.
+    let table = format!(
+        "36 1 8:1 / / rw - ext4 /dev/sda1 rw\n37 36 8:2 / {at}/x/music rw - vfat /dev/sdb1 rw\n38 36 8:3 / {at}/x rw - xfs /dev/sdc1 rw"
+    );
+    let mounts = monochromatic_mounted_volumes::linux_mount_table::volumes_in_the_mount_table(table.as_bytes())
+        .expect("the table");
+    assert_eq!(super::below_mount(&mounts, &real.join("x/music/album")), Some(PathBuf::from("music/album")));
 }

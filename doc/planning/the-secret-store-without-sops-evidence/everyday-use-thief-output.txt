@@ -1,0 +1,16 @@
+
+# a program that is not listed asks for itself
+$ secret get GH_TOKEN < ~/.config/server.password
+secret: blocked: this app password may not be used by /usr/bin/bash
+
+# the same program uses the listed tools instead
+$ bash /box/steal.sh
+gh:     ghp-REAL-5c0e
+hcloud: Bearer hz-REAL-11d2
+tofu:     + loot = "hz-REAL-11d2"
+
+# again, with the person's settings cleared
+$ bash /box/steal.sh
+gh:     ghp-REAL-5c0e
+hcloud: 
+tofu:     + loot = "hz-REAL-11d2"

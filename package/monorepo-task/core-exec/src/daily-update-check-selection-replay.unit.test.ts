@@ -535,6 +535,8 @@ const REPLAY_NIGHTS: readonly {
       'package/linter/monochromatic-lint',
       'package/linter/monochromatic-lint-closure',
       'package/linter/monochromatic-lint.fuzz',
+      // Its Rust half, `rust/Cargo.toml`, uses `paired-text`, which that night moved.
+      'package/music-player/android-app',
       'package/music-player/desktop-app',
       'package/music-player/paired-text',
       'package/music-player/truepeak-core.bench',
@@ -543,8 +545,8 @@ const REPLAY_NIGHTS: readonly {
       'package/xml-edit/core-rust.fuzz',
       'package/zfs/request-to-openzfs-kernel-device.fuzz',
     ],
-    selectedChecks: 37,
-    skippedChecks: 241,
+    selectedChecks: 38,
+    skippedChecks: 240,
   },
 ];
 

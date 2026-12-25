@@ -133,6 +133,8 @@
 //!   the service's work that can take minutes:
 //!   a lane of its own,
 //!   beside the round that serves the person's pushes.
+//! - `service_sweeping_lock_holder_records_beside_it.rs`:
+//!   the task of a serving service that sweeps the whole folder of lock-holder records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -322,3 +324,6 @@ pub mod service_round;
 /// The service's handler for a review work item,
 /// bounded by a call deadline and a total budget.
 pub mod service_review;
+
+/// The task of a serving service that sweeps the whole folder of lock-holder records.
+pub(crate) mod service_sweeping_lock_holder_records_beside_it;

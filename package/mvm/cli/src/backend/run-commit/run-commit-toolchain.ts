@@ -65,6 +65,7 @@ function workspaceLinesOf(): readonly string[] {
     `if test "$(cat ${WORKSPACE_MARKER} 2>/dev/null || true)" != "$workspace_digest" || ! test -d node_modules/.pnpm; then`,
     '  echo "mvm run-commit: installing workspace dependencies"',
     '  pnpm install --frozen-lockfile --os=linux --cpu=x64 --libc=glibc',
+    `  mkdir --parents ${RUN_COMMIT_MARKER_DIRECTORY}`,
     `  printf '%s\\n' "$workspace_digest" > ${WORKSPACE_MARKER}`,
     'fi',
   ];

@@ -2,8 +2,8 @@
 // Shell rules for the run steps of the GitHub Actions workflows.
 //
 // This file governs only the YAML in this directory: the nearest configuration wins, so the root
-// configuration does not apply here, and the repository-pinned monochromatic-lint, which does not
-// read YAML, never loads it. A binary that knows the shell rules checks every step's script.
+// configuration does not apply here. The repository-pinned monochromatic-lint reads these YAML files
+// and checks every step's script against these rules.
 // Each ratchet block below holds one file at the worst step it has today: lower its numbers as the
 // scripts move into TypeScript, and delete the block once the file passes the default budgets
 // (2 lines and no banned construct). Raising a number needs the repository owner's approval.
@@ -26,44 +26,6 @@
       "shell/no-dollar-paren": { "severity": "error" },
       "shell/no-backtick": { "severity": "error" },
       "shell/no-ampersand": { "severity": "error" },
-    },
-  },
-  {
-    "name": "shell-ratchet-cargo-publish-yml",
-    // Measured 2026-12-06T09:15:29-05:00 on the branch that replaced the 17 per-crate detect scripts with one job that runs a
-    // TypeScript program: the worst step of the file is the gpc wait for the index at 26 lines, and the file's steps
-    // hold at most 2 of each banned construct. Every number is lower than the ratchet it replaces.
-    "files": ["cargo-publish.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 26 },
-      "shell/no-and-chain": { "severity": "error", "max": 2 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 2 },
-      "shell/no-or-chain": { "severity": "error", "max": 2 },
-      "shell/no-pipe": { "severity": "error", "max": 2 },
-      "shell/no-semicolon": { "severity": "error", "max": 4 },
-    },
-  },
-  {
-    "name": "shell-ratchet-kotlin-linter-publish-yml",
-    "files": ["kotlin-linter-publish.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 20 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 3 },
-      "shell/no-pipe": { "severity": "error", "max": 2 },
-      "shell/no-semicolon": { "severity": "error", "max": 6 },
-    },
-  },
-  {
-    "name": "shell-ratchet-music-player-release-yml",
-    "files": ["music-player-release.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 283 },
-      "shell/no-ampersand": { "severity": "error", "max": 1 },
-      "shell/no-and-chain": { "severity": "error", "max": 8 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 6 },
-      "shell/no-or-chain": { "severity": "error", "max": 1 },
-      "shell/no-pipe": { "severity": "error", "max": 5 },
-      "shell/no-semicolon": { "severity": "error", "max": 17 },
     },
   },
   {

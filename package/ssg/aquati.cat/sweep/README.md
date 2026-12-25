@@ -89,9 +89,10 @@ never a silent hole in the numbers.
   driving Chrome 158 headless on this machine) and `caddy` (2.11.9 from the toolchain lock) must be on `PATH`;
   the sweep installs neither.
   Both are lock rows,
-  and the workflow's `sweep` job installs them with `./.github/actions/repo-tools-setup`,
+  and the workflow's `build` job installs them with `./.github/actions/repo-tools-setup`,
   which also runs `agent-browser install --with-deps` for the browser the tool drives.
-  That step is in `.github/workflows/site-publish.yml`.
+  That step is in `.github/workflows/site-publish.yml`,
+  which runs the control and then the sweep.
 - The tree is served on a loopback port the sweep picks,
   with `try_files` for clean URLs and `file_server { precompressed }`,
   which is the request shape the checked-in site block gives.

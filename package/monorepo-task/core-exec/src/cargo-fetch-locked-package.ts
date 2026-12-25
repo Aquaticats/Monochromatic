@@ -1,0 +1,87 @@
+/**
+ Fetching one Cargo package's locked dependencies, which a job does before the step that compiles the package, so a
+ registry that cannot be reached reads as that and not as a broken build.
+
+ Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
+
+ @module
+ */
+
+//region What runs a program
+
+/**
+ What one program a Rust package step starts answered.
+ */
+export type CargoProgramAnswer = {
+  /**
+   The exit status the program ended with.
+   */
+  readonly status: number;
+  /**
+   Everything the program wrote to standard output.
+   */
+  readonly stdout: string;
+  /**
+   Everything the program wrote to standard error.
+   */
+  readonly stderr: string;
+};
+
+/**
+ What runs one program for a Rust package step.
+
+ Injection is how the tests reach a step without a checkout or a Cargo cache.
+ */
+export type CargoProgramRunner = (request: {
+  readonly file: string;
+  readonly args: readonly string[];
+  readonly cwd: string;
+}) => Promise<CargoProgramAnswer>;
+
+//endregion What runs a program
+
+//region Fetching
+
+/**
+ The Cargo program, whose rustup proxy the job gives the locked toolchain.
+ */
+export const CARGO_PROGRAM = 'cargo';
+
+/**
+ One package's locked Cargo dependencies fetched into the registry cache.
+
+ @param folder - the package folder, from the checkout root
+
+ @param cwd - the checkout root
+
+ @param run - what runs Cargo
+
+ @returns Cargo's answer
+
+ @example
+ ```ts
+ const answer = await fetchLockedPackage({ folder: 'package/wg/cli-quicker-exempt', cwd, run });
+ ```
+ */
+export function fetchLockedPackage({
+  folder,
+  cwd,
+  run,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly run: CargoProgramRunner;
+},): Promise<CargoProgramAnswer> {
+  return run({
+    file: CARGO_PROGRAM,
+    args: [
+      'fetch',
+      '--locked',
+      '--manifest-path',
+      `${folder}/Cargo.toml`,
+    ],
+    cwd,
+  },);
+}
+
+//endregion Fetching
