@@ -56,52 +56,52 @@ function commandReleaseCratesOfBuildLine(line: string): readonly string[] {
 }
 
 /**
- Read the quoted words of one `args` list, stopping at its closing bracket.
+ Read the quoted words of the first `args` list on a BUILD line, stopping at its closing bracket.
 
- @param rest - a BUILD file from just after the list's opening bracket
+ @param line - one line of a BUILD file
  @returns the words inside the list, in order
  */
-function argumentWordsOfList(rest: string): readonly string[] {
+function argumentWordsOfBuildLine(line: string): readonly string[] {
+  const marker = 'args=[';
+  const markerStart = line.indexOf(marker);
+  if (markerStart === (-1))
+    return [];
   const words: string[] = [];
-  let index = 0;
-  while (index < rest.length) {
-    if (rest.startsWith(']', index))
+  let index = markerStart + marker.length;
+  while (index < line.length) {
+    if (line.startsWith(']', index))
       break;
-    if (!rest.startsWith('"', index)) {
+    if (!line.startsWith('"', index)) {
       index += 1;
       continue;
     }
-    const quoteEnd = rest.indexOf('"', index + 1);
+    const quoteEnd = line.indexOf('"', index + 1);
     if (quoteEnd === (-1))
       break;
-    words.push(rest.slice(index + 1, quoteEnd));
+    words.push(line.slice(index + 1, quoteEnd));
     index = quoteEnd + 1;
   }
   return words;
 }
 
 /**
- Read the crate names a BUILD file passes to the dispatch script in its `args` lists. A list is laid out one item per
- line, so the file is read as a whole.
+ Read the crate names a BUILD line passes to the dispatch script in an `args` list.
 
- @param text - a BUILD file
- @returns the crate names on the file's dispatch arguments
+ @param line - one line of a BUILD file
+ @returns the crate names on the line's dispatch arguments
  */
-function argumentReleaseCratesOfBuildFile(text: string): readonly string[] {
-  const [, ...lists] = text.split('args=[');
-  return lists.flatMap(function cratesOfList(rest) {
-    const words = argumentWordsOfList(rest);
-    const crates: string[] = [];
-    for (let index = 0; (index + 2) < words.length; index += 1) {
-      const script = words[index] ?? '';
-      const flag = words[index + 1] ?? '';
-      const crate = words[index + 2] ?? '';
-      const runsDispatch = (script === 'dispatch-release.ts') || script.endsWith('/dispatch-release.ts');
-      if (runsDispatch && (flag === '--crate') && (crate !== ''))
-        crates.push(crate);
-    }
-    return crates;
-  });
+function argumentReleaseCratesOfBuildLine(line: string): readonly string[] {
+  const words = argumentWordsOfBuildLine(line);
+  const crates: string[] = [];
+  for (let index = 0; (index + 2) < words.length; index += 1) {
+    const script = words[index] ?? '';
+    const flag = words[index + 1] ?? '';
+    const crate = words[index + 2] ?? '';
+    const runsDispatch = (script === 'dispatch-release.ts') || script.endsWith('/dispatch-release.ts');
+    if (runsDispatch && (flag === '--crate') && (crate !== ''))
+      crates.push(crate);
+  }
+  return crates;
 }
 
 /**
@@ -424,15 +424,12 @@ await describe({
             }));
             const named = (await Promise.all(taskFiles.map(async function releaseTaskCrates(path) {
               const text = await readFile(join(repositoryRoot, path), 'utf8');
-              const commands = text
-                .split('\n')
-                .flatMap(function crateOfLine(line) {
-                  return commandReleaseCratesOfBuildLine(line);
-                });
-              return [
-                ...commands,
-                ...argumentReleaseCratesOfBuildFile(text),
-              ];
+              return text.split('\n').flatMap(function crateOfLine(line) {
+                return [
+                  ...commandReleaseCratesOfBuildLine(line),
+                  ...argumentReleaseCratesOfBuildLine(line),
+                ];
+              });
             }))).flat();
             expect(named.length).toBeGreaterThan(0);
             expect(registryCrateNames(registry).toSorted()).toEqual([...new Set(named)].toSorted());
