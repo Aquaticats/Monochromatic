@@ -116,9 +116,6 @@
       "reason": "its cost is the caller's: the desktop music player's scale tests run the app that calls it."
     }
   },
-  "package/computer-load/core": {
-    "test-still-to-be-written": "it reads files under /proc in front of every heavy command of an agent; a count of those reads is still to be written."
-  },
   "package/config/cosign": {
     "nothing-takes-time": "it holds a cosign public key and configuration only, so nothing in it takes time."
   },
@@ -173,9 +170,6 @@
       "reason": "its cost is the caller's: the speed test of package/cargo-shadow/cli runs through it."
     }
   },
-  "package/dependency-catalog/core-pnpm": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/dependency-catalog/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -211,9 +205,6 @@
   },
   "package/doodle-widget/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/download-retry/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/drive-answer/core-rust": {
     "covered-by": {
@@ -283,9 +274,6 @@
   },
   "package/ide/app": {
     "test-still-to-be-written": "a window app; its first-picture speed test is still to be written and its latency test is ignored by default."
-  },
-  "package/imitated-storage/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/installing-a-user-unit/core-rust": {
     "covered-by": {
@@ -459,12 +447,6 @@
     "covered-by": {
       "package": "package/pi-plugin/openference",
       "reason": "its cost is the caller's: the speed test of package/pi-plugin/openference runs through it."
-    }
-  },
-  "package/pi-shared/model-review": {
-    "covered-by": {
-      "package": "package/pi-plugin/goal",
-      "reason": "its cost is the caller's: the speed test of package/pi-plugin/goal runs through it."
     }
   },
   "package/pi-shared/subagent-driver": {
