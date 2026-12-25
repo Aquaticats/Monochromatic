@@ -1,9 +1,11 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])
-# The build writes the generated source too, which "sources" leaves out: without it here, check:generated never found
-# the file in its sandbox.
-files(name="build_outputs", sources=["dist/**", "src/generated/**"])
+files(name="build_outputs", sources=["dist/**"])
+
+# The source the build generates, which "sources" leaves out, so check.generated never found the file in its sandbox.
+# A list of its own: a task that also runs the build must not name a list holding what the build writes.
+files(name="generated_source", sources=["src/generated/**"])
 
 # task //package/agent-harness-shared/qwen-token-plan-individual-listing:build
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
@@ -84,6 +86,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build_outputs",
+        ":generated_source",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",

@@ -589,13 +589,7 @@ adhoc_tool(
         "../../../.github/**",
         "../../../.github/workflows/push-checks.yml",
     ],
-    extra_env_vars=[
-        "PATH",
-        "HOME",
-        "CARGO_HOME",
-        "RUSTUP_HOME",
-        "CONTAINER_LIMIT_DISK_WEIGHT",
-    ],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,
 )
