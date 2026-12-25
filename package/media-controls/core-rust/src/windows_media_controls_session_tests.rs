@@ -286,11 +286,11 @@ impl Player {
         // `?` is not used: an entry that goes while it is read is skipped.
         let entries = manager.GetSessions().expect("the list of entries");
         for entry in entries {
-            let title = entry
+            let read = entry
                 .TryGetMediaPropertiesAsync()
                 .and_then(|asked| return asked.join())
                 .and_then(|properties| return properties.Title());
-            if title.is_ok_and(|title| return title.to_string_lossy().starts_with(&self.prefix)) {
+            if read.is_ok_and(|title| return title.to_string_lossy().starts_with(&self.prefix)) {
                 return Some(entry);
             }
         }
@@ -376,7 +376,10 @@ fn a_second_process_reads_and_presses_the_controls() {
     // Why:      The entry's id is what Windows would look a name and icon up by.
     println!(
         "source app user model id: {}",
-        entry.SourceAppUserModelId().expect("the source").to_string_lossy()
+        entry
+            .SourceAppUserModelId()
+            .expect("the source")
+            .to_string_lossy()
     );
     // Each press goes through this entry alone; `true` means Windows accepted it.
     let accepted = |asked: windows::core::Result<bool>| {
@@ -388,26 +391,30 @@ fn a_second_process_reads_and_presses_the_controls() {
     accepted(entry.TryPlayAsync().and_then(|asked| return asked.join()));
     assert_eq!(player.asked(), "request Play");
     player.command("publish\tSong\tplaying");
-    let entry = entry_in_state(&player, &manager, Status::Playing);
-    accepted(entry.TryPauseAsync().and_then(|asked| return asked.join()));
+    let playing = entry_in_state(&player, &manager, Status::Playing);
+    accepted(
+        playing
+            .TryPauseAsync()
+            .and_then(|asked| return asked.join()),
+    );
     assert_eq!(player.asked(), "request Pause");
     accepted(
-        entry
+        playing
             .TrySkipNextAsync()
             .and_then(|asked| return asked.join()),
     );
     assert_eq!(player.asked(), "request Next");
     accepted(
-        entry
+        playing
             .TrySkipPreviousAsync()
             .and_then(|asked| return asked.join()),
     );
     assert_eq!(player.asked(), "request Previous");
-    accepted(entry.TryStopAsync().and_then(|asked| return asked.join()));
+    accepted(playing.TryStopAsync().and_then(|asked| return asked.join()));
     assert_eq!(player.asked(), "request Stop");
     let halfway = LENGTH.as_secs().cast_signed() / 2;
     accepted(
-        entry
+        playing
             .TryChangePlaybackPositionAsync(halfway * TICKS_PER_SECOND)
             .and_then(|asked| return asked.join()),
     );
@@ -420,9 +427,9 @@ fn a_second_process_reads_and_presses_the_controls() {
 fn taken_down_controls_and_an_ended_player_leave_no_entry() {
     let manager = manager();
     let mut player = Player::start("taken down");
-    let gone = |player: &Player| {
+    let gone = |ending: &Player| {
         return wait_for("the entry going", || {
-            return player.entry_now(&manager).is_none().then_some(());
+            return ending.entry_now(&manager).is_none().then_some(());
         });
     };
     player.command("publish\tSong\tpaused");
