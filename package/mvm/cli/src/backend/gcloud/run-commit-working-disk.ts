@@ -12,10 +12,8 @@ import { VM_PREFIX, } from '../../config.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 import { deleteSnapshotQuietly, snapshotLabels, } from './clone-parts.ts';
 import { maskGcloudText, } from './masking.ts';
-import {
-  NO_RUN_COMMIT_TEMPLATE_DISK,
-  runCommitDiskLabels,
-} from './run-commit-disk-owner.ts';
+import { runCommitDiskLabels, } from './run-commit-disk-owner.ts';
+import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
 import { runGcloud, } from './runner.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudLog, } from './machine-presence.ts';

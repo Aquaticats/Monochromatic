@@ -177,6 +177,18 @@ export async function createGcloudRunCommitMachine({
     attempt?: { readonly error: unknown; };
     readiness?: { readonly error: unknown; };
   } = {};
+  /**
+   Kept template disk and the disk this run's machine boots from.
+   */
+  const { bootDisk, keptDisk, } = await prepareRunCommitBootDisk({
+    candidate,
+    fullName: setup.fullName,
+    hostMark: setup.hostMark,
+    keptDisk: setup.keptDisk,
+    project: setup.project,
+    rl,
+    templateName: request.templateName,
+  },);
   try {
     /**
      Zones in which another disk already has the name this run would create.
@@ -327,18 +339,6 @@ export async function createGcloudRunCommitMachine({
    */
   const madeOption = state.made
     .option;
-  /**
-   Kept template disk and the disk this run's machine boots from.
-   */
-  const { bootDisk, keptDisk, } = await prepareRunCommitBootDisk({
-    candidate,
-    fullName: setup.fullName,
-    hostMark: setup.hostMark,
-    keptDisk: setup.keptDisk,
-    project: setup.project,
-    rl,
-    templateName: request.templateName,
-  },);
   machines.set(
     request.name,
     {
