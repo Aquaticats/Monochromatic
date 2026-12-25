@@ -36,6 +36,11 @@ struct DriveInMemory {
     folders: HashMap<PathBuf, (usize, Vec<PathBuf>)>,
     /// The counts.
     counted: Mutex<Counted>,
+    /// When given,
+    /// answers come on a beat counted from this moment:
+    /// all questions on the way are answered together,
+    /// as a drive that serves a queue in turns answers them.
+    beat_from: Option<std::time::Instant>,
 }
 
 impl AsksFolders for DriveInMemory {
@@ -50,7 +55,15 @@ impl AsksFolders for DriveInMemory {
             counted.most_at_once = counted.most_at_once.max(counted.in_flight);
             counted.longest + 1
         };
-        std::thread::sleep(A_QUESTION_TAKES);
+        let wait: Duration = match self.beat_from {
+            None => A_QUESTION_TAKES,
+            // `%` leaves how far into its beat the question came; the rest of that beat is waited.
+            Some(from) => {
+                let into: u128 = from.elapsed().as_nanos() % A_QUESTION_TAKES.as_nanos();
+                A_QUESTION_TAKES - Duration::from_nanos(u64::try_from(into).expect("less than a beat"))
+            }
+        };
+        std::thread::sleep(wait);
         {
             let mut counted = self.counted.lock().expect("the counts are not poisoned");
             counted.longest = counted.longest.max(chain);
@@ -87,7 +100,7 @@ fn drive_of(wide: &[usize]) -> Arc<DriveInMemory> {
         }
         level = below;
     }
-    return Arc::new(DriveInMemory { folders, counted: Mutex::new(Counted::default()) });
+    return Arc::new(DriveInMemory { folders, counted: Mutex::new(Counted::default()), beat_from: None });
 }
 
 /// A drive in memory whose held folders are answered only once `release` is called for them,
@@ -414,7 +427,11 @@ fn rows_in_walk_order(drive: &DriveInMemory) -> Vec<PathBuf> {
 /// the rows in walk order,
 /// and no chain longer than a quarter of the folders.
 fn walk_a_tree(wide: &[usize]) {
-    let drive: Arc<DriveInMemory> = drive_of(wide);
+    walk_a_drive(drive_of(wide));
+}
+
+/// Walk the whole of `drive` and hold what it counted to the bar.
+fn walk_a_drive(drive: Arc<DriveInMemory>) {
     let mut listener = OnTheDriveInMemory(Arc::clone(&drive));
     let found: Vec<PathBuf> = scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener);
     assert_eq!(found, rows_in_walk_order(&drive), "the list keeps its order");
@@ -436,6 +453,16 @@ fn a_deep_tree_is_read_several_folders_at_once() {
 #[test]
 fn a_flat_tree_is_read_several_folders_at_once() {
     walk_a_tree(&[2000]);
+}
+
+/// Answers that come together leave no moment in which every asker's question is on the way,
+/// after the first answer of the bunch.
+/// The number of folders asked at once rises all the same.
+#[test]
+fn answers_that_come_together_still_let_more_folders_be_asked_at_once() {
+    let mut drive: Arc<DriveInMemory> = drive_of(&[2000]);
+    Arc::get_mut(&mut drive).expect("not yet shared").beat_from = Some(std::time::Instant::now());
+    walk_a_drive(drive);
 }
 
 #[test]
