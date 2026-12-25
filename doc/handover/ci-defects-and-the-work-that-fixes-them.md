@@ -212,7 +212,8 @@ so each gap is confirmed before a test is written.
   hooks and programs that run at every prompt,
   key or agent call;
   a count of files opened and programs started for the wrappers in front of every command;
-  a Rust crate that holds the way `async-prompt` compares two programs in turns;
+  the window tests' move onto `package/speed-comparison-in-turns/core-rust`,
+  once `test/multi-how-fast-a-window-shows-its-first-picture` has landed with its own `comparing_first_windows.rs`;
   functions over large input,
   with `expectLinearTimeGrowth`,
   which nothing uses yet;

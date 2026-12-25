@@ -725,6 +725,12 @@ fish and PowerShell it lets this build and the last release take turns,
 and measures from Enter until the next prompt waits for typing,
 and until its late parts are all on the screen.
 It fails when this build is slower than [the test allows](tests/how_fast_a_prompt_is.rs).
+The last release also takes turns against itself:
+when its two shells differ by more than the test allows,
+the run fails saying that it says nothing about this build,
+and is run again.
+The turns and the verdict come from
+[the crate that compares programs by turns](../../speed-comparison-in-turns/core-rust/README.md).
 In bash it also gives the program every name a kernel has for waiting for a key,
 and one it does not know,
 which must show as slow.
