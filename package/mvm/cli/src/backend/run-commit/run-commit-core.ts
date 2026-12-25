@@ -207,8 +207,7 @@ export async function runCommitWithPorts({
     answerLine,
     provider,
   } = chosen.attempt;
-  if (answerLine !== undefined)
-    rl.info(answerLine,);
+  if (answerLine !== undefined) rl.info(answerLine,);
   rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
   /**
    Milliseconds the host spent making the machine.
