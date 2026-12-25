@@ -40,6 +40,14 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
   },
   {
+    folder: 'package/music-player/desktop-e2e',
+    needs: [
+      'apt:imagemagick',
+      'tool:nested-wayland-session',
+    ],
+    reason: 'its image tests make and read a PNG with ImageMagick\'s magick, and one test looks for the locked compositor on PATH without starting it',
+  },
+  {
     folder: 'package/music-player/design',
     needs: [
       'lfs:package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-viewport-refinement-s200.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png',
