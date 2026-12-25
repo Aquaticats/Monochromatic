@@ -297,9 +297,12 @@ so each gap is confirmed before a test is written.
   `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
   (17 to 24 times the processor time of an empty Node program),
   which belongs in its build;
-  and `llm/token-count` loads the whole Anthropic library before it looks for a key
-  (10 to 12 times).
-  Neither has a writer yet.
+  and `llm/token-count` loads the whole Anthropic library
+  (10 to 12 times),
+  which every count needs,
+  so loading it later would only make `--help` faster.
+  Neither is being changed:
+  each costs under a second of a command a person starts now and then.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
   `done/variant-postcss`,
