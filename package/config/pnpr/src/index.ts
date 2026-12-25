@@ -50,6 +50,16 @@ export {
   waitingAmong,
 } from './publish-in-dependency-order.ts';
 export {
+  disposableRegistryWords,
+  startRebuildCheckRegistry,
+} from './disposable-registry.ts';
+export {
+  IMAGE_CHECK_PACKAGE,
+  prepareImageCheckConfig,
+  startImageCheckRegistry,
+  verifyImagePublish,
+} from './image-check.ts';
+export {
   type PackSteps,
   packPlannedVersions,
   tarballNameOf,
