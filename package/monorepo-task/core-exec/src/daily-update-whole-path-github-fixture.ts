@@ -51,7 +51,9 @@ const BEFORE_RECORDS = JSON.stringify([
  */
 export const FAKE_GH: string = `#!/usr/bin/env node
 const { appendFileSync, readFileSync } = require('node:fs');
-const stdin = process.stdin.isTTY ? '' : readFileSync(0, 'utf8');
+// `process.stdin` is never touched: reading that property makes the descriptor non-blocking, and the read that follows
+// then fails when the text has not arrived yet.
+const stdin = require('node:tty').isatty(0) ? '' : readFileSync(0, 'utf8');
 const args = process.argv.slice(2);
 const names = ['GIT_ASKPASS', 'GIT_TERMINAL_PROMPT', 'GH_PROMPT_DISABLED', 'GH_REPO'];
 const environment = Object.fromEntries(names.map((name) => [name, process.env[name] === undefined ? '(unset)' : process.env[name]]));
