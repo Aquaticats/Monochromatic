@@ -76,9 +76,10 @@ One folder for each thing a caller asks this library:
   through the manager where one answers,
   and plainly in every other case,
   with no message.
-  A caller hands it the wait,
-  a function that says whether the server answers
-  and a function that ends a server started through the manager that never did.
+  A caller hands it the wait
+  and a value of its own with the two methods of `ServerTheCallerKnows`:
+  one says whether the server answers,
+  and one ends a server started through the manager that never did.
   The server must refuse to be a second one,
   as binding one address does,
   because a start through the manager can come up after the plain start was made.

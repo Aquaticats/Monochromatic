@@ -109,6 +109,42 @@ const A_SHORT_WAIT: Duration = Duration::from_millis(500);
 /// it stays up past the waits of these controls and then ends by itself.
 const STAYS_UP: &str = "exec sleep 3";
 
+/// What:
+///  The caller of one control:
+///  what its server answers and what its ending does,
+///  each written where the control starts the server.
+///  `&'a dyn Fn() -> bool` borrows a closure that answers yes or no,
+///  and `'a` names how long both borrowed closures must live:
+///  as long as this value does.
+/// Why:
+///  Each control states its caller in two lines,
+///  and its closures read the control's own counters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Caller = { answers: () => boolean; ending: () => void };
+/// ```
+struct Caller<'a> {
+    answers: &'a dyn Fn() -> bool,
+    ending: &'a dyn Fn(),
+}
+
+/// What:
+///  `impl Trait for Type` gives the type the trait's functions,
+///  which TS writes as `class Caller implements ServerTheCallerKnows`.
+///  `Caller<'_>` leaves the borrow's length for the compiler to work out.
+/// Why:
+///  The call takes any value with these two methods.
+impl ServerTheCallerKnows for Caller<'_> {
+    fn answers(&self) -> bool {
+        return (self.answers)();
+    }
+
+    fn end_the_server_that_never_answered(&self) {
+        (self.ending)();
+    }
+}
+
 /// A folder of this control's own.
 fn folder(name: &str) -> PathBuf {
     return fixture(&format!("start-and-wait-{name}"));
@@ -224,8 +260,10 @@ fn with_no_manager_named_the_server_is_started_plainly_and_waited_for() {
     let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
         &server,
         LONG_ENOUGH_FOR_AN_ANSWER,
-        &mut || return starts_made(starts.as_path()) == 1,
-        &mut || endings.set(endings.get() + 1),
+        &Caller {
+            answers: &|| return starts_made(starts.as_path()) == 1,
+            ending: &|| endings.set(endings.get() + 1),
+        },
     )
     .expect("the start happens");
     assert_eq!(came_to, HowTheWaitEnded::Answered);
@@ -247,8 +285,10 @@ fn a_manager_that_does_not_answer_its_probe_is_asked_to_start_nothing() {
     let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
         &server,
         LONG_ENOUGH_FOR_AN_ANSWER,
-        &mut || return starts_made(starts.as_path()) == 1,
-        &mut || panic!("nothing was started through this manager, so nothing is ended"),
+        &Caller {
+            answers: &|| return starts_made(starts.as_path()) == 1,
+            ending: &|| panic!("nothing was started through this manager, so nothing is ended"),
+        },
     )
     .expect("the start happens");
     assert_eq!(came_to, HowTheWaitEnded::Answered);
@@ -275,8 +315,10 @@ fn a_start_through_the_manager_that_answers_ends_the_call_there() {
     let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
         &server,
         LONG_ENOUGH_FOR_AN_ANSWER,
-        &mut || return starts_made(starts.as_path()) >= 1,
-        &mut || panic!("a server that answers is not ended"),
+        &Caller {
+            answers: &|| return starts_made(starts.as_path()) >= 1,
+            ending: &|| panic!("a server that answers is not ended"),
+        },
     )
     .expect("the start happens");
     assert_eq!(came_to, HowTheWaitEnded::Answered);
@@ -315,10 +357,12 @@ fn a_start_through_the_manager_that_never_answers_is_ended_before_the_plain_star
     let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
         &server,
         A_SHORT_WAIT,
-        &mut || return starts_made(starts.as_path()) >= 1,
-        &mut || {
-            endings.set(endings.get() + 1);
-            starts_at_the_ending.set(starts_made(starts.as_path()));
+        &Caller {
+            answers: &|| return starts_made(starts.as_path()) >= 1,
+            ending: &|| {
+                endings.set(endings.get() + 1);
+                starts_at_the_ending.set(starts_made(starts.as_path()));
+            },
         },
     )
     .expect("the start happens");
@@ -354,13 +398,15 @@ fn a_start_that_reports_no_process_number_does_not_hold_the_plain_start_back() {
         &server,
         LONG_ENOUGH_FOR_AN_ANSWER,
         // The manager's server comes up a moment after the start was asked for.
-        &mut || {
-            return asked_at
-                .get()
-                .is_some_and(|at| return at.elapsed() >= Duration::from_millis(300));
+        &Caller {
+            answers: &|| {
+                return asked_at
+                    .get()
+                    .is_some_and(|at| return at.elapsed() >= Duration::from_millis(300));
+            },
+            ending: &|| endings.set(endings.get() + 1),
         },
-        &mut || endings.set(endings.get() + 1),
-        &mut |_program, _server| {
+        |_program, _server| {
             asked_at.set(Some(Instant::now()));
             return Ok(None);
         },
@@ -396,9 +442,11 @@ fn a_server_that_answers_at_once_behind_a_start_without_a_number_is_left_alone()
     let came_to: HowTheWaitEnded = start_and_wait_with_the_manager_start_given(
         &server,
         A_SHORT_WAIT,
-        &mut || return true,
-        &mut || panic!("a server that answers is not ended"),
-        &mut |_program, _server| return Ok(None),
+        &Caller {
+            answers: &|| return true,
+            ending: &|| panic!("a server that answers is not ended"),
+        },
+        |_program, _server| return Ok(None),
     )
     .expect("the start happens");
     assert_eq!(came_to, HowTheWaitEnded::Answered);
@@ -421,17 +469,19 @@ fn a_server_that_answers_only_after_the_wait_for_the_manager_is_not_ended() {
     let came_to: HowTheWaitEnded = start_and_wait_with_the_manager_start_given(
         &server,
         Duration::ZERO,
-        &mut || {
-            looks.set(looks.get() + 1);
-            if looks.get() == 1 {
-                std::thread::sleep(SCOPE_START_EXTRA + ANSWER_POLL);
-                return false;
-            }
-            return true;
+        &Caller {
+            answers: &|| {
+                looks.set(looks.get() + 1);
+                if looks.get() == 1 {
+                    std::thread::sleep(SCOPE_START_EXTRA + ANSWER_POLL);
+                    return false;
+                }
+                return true;
+            },
+            ending: &|| panic!("a server that answers is not ended"),
         },
-        &mut || panic!("a server that answers is not ended"),
         // A number no process can have: the wait for a manager's start watches no process anyway.
-        &mut |_program, _server| return Ok(Some(i32::MAX)),
+        |_program, _server| return Ok(Some(i32::MAX)),
     )
     .expect("the start happens");
     assert_eq!(came_to, HowTheWaitEnded::Answered);
@@ -457,9 +507,11 @@ fn a_manager_start_that_is_refused_ends_nothing_and_goes_on_to_the_plain_start()
     let came_to: HowTheWaitEnded = start_and_wait_with_the_manager_start_given(
         &server,
         LONG_ENOUGH_FOR_AN_ANSWER,
-        &mut || return starts_made(starts.as_path()) == 1,
-        &mut || panic!("a start that was refused made nothing to end"),
-        &mut |_program, _server| {
+        &Caller {
+            answers: &|| return starts_made(starts.as_path()) == 1,
+            ending: &|| panic!("a start that was refused made nothing to end"),
+        },
+        |_program, _server| {
             asked.set(asked.get() + 1);
             return Err(std::io::Error::other("refused"));
         },
@@ -502,9 +554,11 @@ fn the_number_a_start_through_the_manager_reports_is_never_signalled() {
     let came_to: HowTheWaitEnded = start_and_wait_with_the_manager_start_given(
         &server,
         A_SHORT_WAIT,
-        &mut || return starts_made(starts.as_path()) == 1,
-        &mut || endings.set(endings.get() + 1),
-        &mut |_program, _server| return Ok(Some(stranger_number)),
+        &Caller {
+            answers: &|| return starts_made(starts.as_path()) == 1,
+            ending: &|| endings.set(endings.get() + 1),
+        },
+        |_program, _server| return Ok(Some(stranger_number)),
     )
     .expect("the start happens");
     let still_running: bool = matches!(stranger.try_wait(), Ok(None));
@@ -536,8 +590,10 @@ fn a_server_that_ends_before_it_answers_is_started_once_more() {
     let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
         &server,
         LONG_ENOUGH_FOR_AN_ANSWER,
-        &mut || return starts_made(starts.as_path()) == 2,
-        &mut || panic!("a plain start's server is never ended"),
+        &Caller {
+            answers: &|| return starts_made(starts.as_path()) == 2,
+            ending: &|| panic!("a plain start's server is never ended"),
+        },
     )
     .expect("the start happens");
     assert_eq!(came_to, HowTheWaitEnded::Answered);
@@ -560,8 +616,10 @@ fn a_server_that_ends_each_time_is_reported_without_waiting_the_wait_out() {
     let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
         &server,
         LONG_ENOUGH_FOR_AN_ANSWER,
-        &mut || return false,
-        &mut || panic!("a plain start's server is never ended"),
+        &Caller {
+            answers: &|| return false,
+            ending: &|| panic!("a plain start's server is never ended"),
+        },
     )
     .expect("the start happens");
     let took: Duration = began.elapsed();
@@ -595,11 +653,15 @@ fn the_plain_starts_share_one_wait() {
     );
     let server: BackgroundServer = a_server(root.as_path(), program, None);
     let began: Instant = Instant::now();
-    let came_to: HowTheWaitEnded =
-        start_and_wait_until_it_answers(&server, wait, &mut || return false, &mut || {
-            panic!("a plain start's server is never ended")
-        })
-        .expect("the start happens");
+    let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
+        &server,
+        wait,
+        &Caller {
+            answers: &|| return false,
+            ending: &|| panic!("a plain start's server is never ended"),
+        },
+    )
+    .expect("the start happens");
     let took: Duration = began.elapsed();
     assert_eq!(came_to, HowTheWaitEnded::TimeRanOut);
     assert_eq!(starts_made(starts.as_path()), 2);
@@ -626,11 +688,13 @@ fn a_server_that_never_answers_is_waited_for_the_whole_wait_and_is_not_ended() {
     let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
         &server,
         A_SHORT_WAIT,
-        &mut || {
-            looks.set(looks.get() + 1);
-            return false;
+        &Caller {
+            answers: &|| {
+                looks.set(looks.get() + 1);
+                return false;
+            },
+            ending: &|| panic!("a plain start's server is never ended"),
         },
-        &mut || panic!("a plain start's server is never ended"),
     )
     .expect("the start happens");
     let took: Duration = began.elapsed();
@@ -668,8 +732,10 @@ fn a_plain_start_that_cannot_be_made_is_the_calls_error() {
     let refused: std::io::Error = start_and_wait_until_it_answers(
         &server,
         A_SHORT_WAIT,
-        &mut || panic!("nothing was started, so nothing is asked"),
-        &mut || panic!("nothing was started, so nothing is ended"),
+        &Caller {
+            answers: &|| panic!("nothing was started, so nothing is asked"),
+            ending: &|| panic!("nothing was started, so nothing is ended"),
+        },
     )
     .expect_err("a folder is no log");
     assert!(
@@ -746,6 +812,38 @@ fn the_server_of_the_picker_control() {
 }
 
 /// What:
+///  The client of a server that answers once a connection is accepted,
+///  with nothing to end:
+///  this is all such a caller writes.
+/// Why:
+///  It is the browser picker's client,
+///  and the call has to be plain for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PickerClient implements ServerTheCallerKnows {
+///   answers() { return connects(this.address); }
+///   endTheServerThatNeverAnswered() {}
+/// }
+/// ```
+#[cfg(target_os = "linux")]
+struct PickerClient {
+    address: std::os::unix::net::SocketAddr,
+}
+
+#[cfg(target_os = "linux")]
+impl ServerTheCallerKnows for PickerClient {
+    fn answers(&self) -> bool {
+        return std::os::unix::net::UnixStream::connect_addr(&self.address).is_ok();
+    }
+
+    /// Nothing to end:
+    /// a server that does not answer is left to the plain start,
+    /// whose second server cannot take the address.
+    fn end_the_server_that_never_answered(&self) {}
+}
+
+/// What:
 ///  A caller with no manager,
 ///  no marker and no note:
 ///  its server answers once a connection is accepted,
@@ -781,13 +879,13 @@ fn a_server_that_answers_once_a_connection_is_accepted_needs_that_one_question_a
         manager: None,
     };
 
-    let came_to: HowTheWaitEnded = start_and_wait_until_it_answers(
-        &server,
-        LONG_ENOUGH_FOR_AN_ANSWER,
-        &mut || return UnixStream::connect_addr(&address).is_ok(),
-        &mut || {},
-    )
-    .expect("the server is started");
+    let client: PickerClient = PickerClient {
+        address: the_address_of(&name),
+    };
+
+    let came_to: HowTheWaitEnded =
+        start_and_wait_until_it_answers(&server, LONG_ENOUGH_FOR_AN_ANSWER, &client)
+            .expect("the server is started");
 
     assert_eq!(
         came_to,

@@ -19,14 +19,15 @@
 //!  once,
 //!  with no message.
 //!  Only the caller knows its server,
-//!  so it hands in two functions:
-//!  one says whether the server answers,
-//!  and one ends a server that never did.
+//!  so it hands in a value of its own that answers two things
+//!  (`ServerTheCallerKnows`):
+//!  whether the server answers,
+//!  and how to end a server that never did.
 //!  Nothing else of the server is read here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! startAndWaitUntilItAnswers(server, wait, serverAnswers, endTheServerThatNeverAnswered);
+//! startAndWaitUntilItAnswers(server, wait, callersServer);
 //! // 'answered' | 'server-ended' | 'time-ran-out'; throws when the plain start cannot be made
 //! ```
 
@@ -98,7 +99,7 @@ use crate::starting_a_background_server_apart_from_the_command_that_needs_it::se
 use crate::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::start_through_the_manager;
 /// Import the question of whether a process number names a process.
 /// What:
-///     `signal_probe` asks the kernel about one process number
+///     `signal_probe` asks the kernel about one process number,
 ///     by sending it signal zero,
 ///     which delivers nothing.
 /// Why:
@@ -191,7 +192,7 @@ pub const PLAIN_STARTS_PER_CALL: usize = 2;
 ///  `#[derive(...)]` asks the compiler to write the listed abilities for the type:
 ///  copying (`Clone`,
 ///  `Copy`),
-///  printing in a failed assertion (`Debug`)
+///  printing in a failed assertion (`Debug`),
 ///  and `==` (`Eq`,
 ///  `PartialEq`).
 /// Why:
@@ -218,7 +219,39 @@ pub enum HowTheWaitEnded {
 }
 
 /// What:
-///  Starts `server` and waits until `server_answers` says yes,
+///  What only the caller knows about its server.
+///  A `trait` is a list of functions a type promises to have,
+///  which TypeScript writes as an `interface`.
+///  `&self` is TS's `this`,
+///  lent without permission to change it.
+/// Why:
+///  An answer of one server is a greeting and of another an accepted connection,
+///  and only the caller can prove which process it may end.
+///  A trait rather than two closures:
+///  the call keeps neither after it returns,
+///  and a named method beside the caller's own values says what each one reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ServerTheCallerKnows { answers(): boolean; endTheServerThatNeverAnswered(): void }
+/// ```
+pub trait ServerTheCallerKnows {
+    /// Whether the server answers now.
+    /// A question still being answered when a wait ends is not cut off,
+    /// so this should return promptly.
+    fn answers(&self) -> bool;
+
+    /// Ends the server a start through the manager made,
+    /// which never answered.
+    /// Nothing is handed in to end it by:
+    /// the process number that start reports names the manager's client and never the server,
+    /// so the caller ends it by its own proof,
+    /// and a caller with nothing to end does nothing here.
+    fn end_the_server_that_never_answered(&self);
+}
+
+/// What:
+///  Starts `server` and waits until `callers_server.answers()` says yes,
 ///  in this order.
 ///
 ///  1.  When `server.manager` names a manager that answers its probe within `PROBE_WAIT`,
@@ -227,7 +260,8 @@ pub enum HowTheWaitEnded {
 ///      one that reported none is not waited for.
 ///  3.  After a start the manager took,
 ///      the caller is asked once more;
-///      a server that still does not answer is handed to `end_the_server_that_never_answered`.
+///      for a server that still does not answer,
+///      `end_the_server_that_never_answered` is called.
 ///  4.  The plain start is made and waited for `wait`.
 ///      A server that ends before it answers is started once more,
 ///      inside the same `wait` (`PLAIN_STARTS_PER_CALL`).
@@ -235,24 +269,17 @@ pub enum HowTheWaitEnded {
 ///  `wait` bounds each of the two waits and not the whole call:
 ///  behind a manager whose start never answers,
 ///  the call takes both.
-///  A question still being answered when a wait ends is not cut off,
-///  so `server_answers` should answer promptly.
 ///
 ///  `&BackgroundServer` lends the value for the call.
-///  `&mut dyn FnMut() -> bool` is a borrowed function of any kind that takes nothing and answers yes or no,
-///  and may change what it holds (`mut`);
-///  `&mut dyn FnMut()` is one that answers nothing.
+///  `&dyn ServerTheCallerKnows` lends a value of any type that has the two methods of that trait.
 ///  `std::io::Result<HowTheWaitEnded>` is either an error of the system or one of the cases.
 /// Why:
-///  The caller knows what an answer of its server is,
-///  a greeting or a connection that is accepted,
-///  and which process it may end;
-///  this call knows neither.
+///  The order and the waits are the same for every server,
+///  and what an answer is belongs to the caller.
 ///  The server must refuse to be a second one,
 ///  as binding one address does,
 ///  because a start through the manager can come up after the plain start was made.
-///  The process number the manager's start reports names the manager's client and never the server,
-///  so it is never signalled and never handed to the caller.
+///  The process number the manager's start reports is never signalled and never handed to the caller.
 ///
 /// # Errors
 ///
@@ -266,34 +293,33 @@ pub enum HowTheWaitEnded {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ended = startAndWaitUntilItAnswers(server, 10_000, () => connects(socket), () => {});
+/// const ended = startAndWaitUntilItAnswers(server, 10_000, pickerServer);
 /// ```
 pub fn start_and_wait_until_it_answers(
     server: &BackgroundServer,
     wait: Duration,
-    server_answers: &mut dyn FnMut() -> bool,
-    end_the_server_that_never_answered: &mut dyn FnMut(),
+    callers_server: &dyn ServerTheCallerKnows,
 ) -> std::io::Result<HowTheWaitEnded> {
-    // What: the whole order, with `&mut start_through_the_manager` lent as the manager's start, and is this function's
+    // What: the whole order, with `start_through_the_manager` handed in as the manager's start, and is this function's
     //       tail.
     // Why:  a control hands in a start of its own in that place, so no test asks a real manager.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return startAndWaitWithTheManagerStartGiven(server, wait, serverAnswers, end, startThroughTheManager);
+    // return startAndWaitWithTheManagerStartGiven(server, wait, callersServer, startThroughTheManager);
     // ```
     return start_and_wait_with_the_manager_start_given(
         server,
         wait,
-        server_answers,
-        end_the_server_that_never_answered,
-        &mut start_through_the_manager,
+        callers_server,
+        start_through_the_manager,
     );
 }
 
 /// What:
 ///  `start_and_wait_until_it_answers` with the manager's own start given by the caller.
 ///  `pub(crate)` means only this crate can call it.
+///  `impl FnMut(...)` is any function or closure of that shape.
 ///  `&Path` is the manager's client program,
 ///  and `std::io::Result<Option<i32>>` is an error,
 ///  or the process number when one was reported.
@@ -312,14 +338,13 @@ pub fn start_and_wait_until_it_answers(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startAndWaitWithTheManagerStartGiven(server, wait, serverAnswers, end, managerStart): HowTheWaitEnded
+/// function startAndWaitWithTheManagerStartGiven(server, wait, callersServer, managerStart): HowTheWaitEnded
 /// ```
 pub(crate) fn start_and_wait_with_the_manager_start_given(
     server: &BackgroundServer,
     wait: Duration,
-    server_answers: &mut dyn FnMut() -> bool,
-    end_the_server_that_never_answered: &mut dyn FnMut(),
-    manager_start: &mut dyn FnMut(&Path, &BackgroundServer) -> std::io::Result<Option<i32>>,
+    callers_server: &dyn ServerTheCallerKnows,
+    mut manager_start: impl FnMut(&Path, &BackgroundServer) -> std::io::Result<Option<i32>>,
 ) -> std::io::Result<HowTheWaitEnded> {
     // What: `if let Some(manager) = ... && let Ok(reported) = ...` runs the block only when a manager answers
     //       (`Some` is the present case of an `Option`, TS's "not undefined") and its start was made (`Ok` is the
@@ -347,11 +372,11 @@ pub(crate) fn start_and_wait_with_the_manager_start_given(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (reported !== undefined && waitForAnAnswer(serverAnswers, now + wait + SCOPE_START_EXTRA) === 'answered') return 'answered';
+        // if (reported !== undefined && waitForAnAnswer(callersServer, now + wait + SCOPE_START_EXTRA) === 'answered') return 'answered';
         // ```
         if reported.is_some()
             && wait_for_an_answer(
-                server_answers,
+                callers_server,
                 Instant::now() + wait + SCOPE_START_EXTRA,
                 None,
             ) == HowTheWaitEnded::Answered
@@ -371,9 +396,9 @@ pub(crate) fn start_and_wait_with_the_manager_start_given(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (serverAnswers()) return 'answered';
+        // if (callersServer.answers()) return 'answered';
         // ```
-        if server_answers() {
+        if callers_server.answers() {
             return Ok(HowTheWaitEnded::Answered);
         }
         // What: the caller's own ending is called.
@@ -382,9 +407,9 @@ pub(crate) fn start_and_wait_with_the_manager_start_given(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // endTheServerThatNeverAnswered();
+        // callersServer.endTheServerThatNeverAnswered();
         // ```
-        end_the_server_that_never_answered();
+        callers_server.end_the_server_that_never_answered();
     }
     // What: `Instant::now() + wait` is the moment the plain starts' waiting ends, and `let mut` makes a count that
     //       the loop changes.
@@ -415,7 +440,7 @@ pub(crate) fn start_and_wait_with_the_manager_start_given(
         // ```
         let launched: Option<i32> = start_as_a_process_of_its_own(server)?;
         starts_made += 1;
-        let ended: HowTheWaitEnded = wait_for_an_answer(server_answers, deadline, launched);
+        let ended: HowTheWaitEnded = wait_for_an_answer(callers_server, deadline, launched);
         // What: leave unless the server ended and a start is still owed: `!=` is TS's `!==`, and `||` is "or".
         // Why:  An answer and a passed wait are final. A third start of a program that ended twice changes nothing,
         //       and a call that waited here would spend its whole bound to learn what the two ends already said.
@@ -431,7 +456,7 @@ pub(crate) fn start_and_wait_with_the_manager_start_given(
 }
 
 /// What:
-///  Asks `server_answers` every `ANSWER_POLL` until it says yes,
+///  Asks `callers_server.answers()` every `ANSWER_POLL` until it says yes,
 ///  the process `launched` names is gone,
 ///  or `deadline` passes.
 ///  It asks at least once.
@@ -443,15 +468,15 @@ pub(crate) fn start_and_wait_with_the_manager_start_given(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitForAnAnswer(serverAnswers: () => boolean, deadline: number, launched?: number): HowTheWaitEnded
+/// function waitForAnAnswer(callersServer: ServerTheCallerKnows, deadline: number, launched?: number): HowTheWaitEnded
 /// ```
 fn wait_for_an_answer(
-    server_answers: &mut dyn FnMut() -> bool,
+    callers_server: &dyn ServerTheCallerKnows,
     deadline: Instant,
     launched: Option<i32>,
 ) -> HowTheWaitEnded {
     loop {
-        if server_answers() {
+        if callers_server.answers() {
             return HowTheWaitEnded::Answered;
         }
         // What: `if let Some(number) = launched && ...` opens the number when there is one. `i64::from` widens the
