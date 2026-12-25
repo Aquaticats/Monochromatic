@@ -269,9 +269,6 @@
   "package/learning/rust": {
     "nothing-takes-time": "it holds learning notes and HTML pages only, so nothing in it takes time."
   },
-  "package/linter/kotlin": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
-  },
   "package/linter/monochromatic-lint-closure": {
     "nothing-takes-time": "its cost is the compiler's, not its own: the late lint only inspects the closure expressions rustc hands it, and the package README records a median 2.72 s for cargo check against 3.12 s for cargo dylint over the IDE crate."
   },
