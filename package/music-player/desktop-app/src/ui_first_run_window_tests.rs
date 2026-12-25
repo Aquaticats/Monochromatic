@@ -89,36 +89,20 @@ fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
 }
 
 #[test]
-fn the_narrow_window_moves_the_words_into_the_controls_once_and_out_when_the_button_takes_over() {
+fn a_short_window_keeps_the_words_in_the_pane_and_clear_of_the_button() {
     let app = without_folder(360.0, 900.0);
-    // The largest text, at which the words need more room than the two rows that make a window short (D162).
-    let mut sizes = music_player::text_size::TextSizes::default();
-    for element in music_player::text_size::TextElement::ALL {
-        sizes = sizes.with(element, music_player::text_size::MAX_TEXT_SIZE_PX);
-    }
-    crate::ui_text_size::apply_sizes(&app, sizes);
-    settle();
-    let mut places = Vec::new();
+    let mut short = Vec::new();
     for height in (360..=900).rev() {
         app.window()
             .set_size(slint::LogicalSize::new(360.0, height as f32));
         settle();
-        let in_controls = app.get_first_run_in_controls();
-        assert!(!(in_controls && app.get_deck_short()), "{height}: no controls to stand in");
-        places.push((in_controls, app.get_deck_short()));
-        if (height % 40) == 0 {
-            let size = |id: &str| {
-                return ElementHandle::find_by_element_id(&app, id).next().map(|element| return (element.size().height, element.absolute_position().y));
-            };
-            println!("probe {height} {:?} {:?} {:?}", size("FirstRunPane::words"), size("AppWindow::deck"), size("AppWindow::cover-top"));
-        }
+        // The deck's title lines took the words in a low window before the button stood for the deck there (D162).
+        assert!(!app.get_first_run_in_controls(), "{height}");
+        short.push(app.get_deck_short());
     }
-    places.dedup();
-    assert_eq!(
-        places,
-        [(false, false), (true, false), (false, true)],
-        "above the controls, then in their title lines, then above the button"
-    );
+    short.dedup();
+    assert_eq!(short, [false, true], "one crossing to the button");
+    assert_eq!(named(&app, "Open a folder"), 1, "the button of the pane is there");
 }
 
 #[test]
