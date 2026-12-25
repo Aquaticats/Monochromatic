@@ -236,7 +236,7 @@ async function bench(): Promise<void> {
   tree(`${LIBRARY}/large`, 8, 1000);
   writeFileSync(`${LIBRARY}/song.bin`, Buffer.alloc(SONG_BYTES, 1));
 
-  const armOrder = ['before', 'new'];
+  const armOrder = (process.env.MP_BENCH_ARMS ?? 'before,new').split(',');
   async function runTree(label: string, root: string, song: string | undefined, rounds: number): Promise<void> {
     for (const playing of song ? [false, true] : [false]) {
       for (let round = 0; round < rounds; round += 1) {
