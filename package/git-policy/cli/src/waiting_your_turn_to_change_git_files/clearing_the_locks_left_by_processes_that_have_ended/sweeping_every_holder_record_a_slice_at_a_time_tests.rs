@@ -65,7 +65,7 @@ const STATED_BOOT_AS_THE_KERNEL_PRINTS_IT: &str = "11111111-1111-1111-1111-11111
 const OTHER_BOOT: &str = "22222222222222222222222222222222";
 
 /// A machine ID that is not the reader's.
-const OTHER_MACHINE: &str = "0123456789abcdef0123456789abcdef";
+const OTHER_MACHINE: &str = "33333333333333333333333333333333";
 
 /// A process namespace number that is not the reader's.
 const OTHER_SCOPE: &str = "7";
