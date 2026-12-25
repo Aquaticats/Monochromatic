@@ -53,17 +53,25 @@ impl NvList {
             // ```
             let mut found: Option<usize> = self.pair_positions.get(&pair_name).copied();
             if let Some(index) = found {
-                if !self
+                // What:     `.get(index)` borrows the pair at the recorded position;
+                //           `.is_some_and(..)` checks the pair still has that name.
+                // Why:      A caller may have edited the public `pairs` list since the map was built.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const same = list.pairs[index]?.name === pairName;
+                // ```
+                let same: bool = self
                     .pairs
                     .get(index)
-                    .is_some_and(|pair| pair.name == pair_name)
-                {
+                    .is_some_and(|pair| return pair.name == pair_name);
+                if !same {
                     self.rebuild_pair_positions();
                     found = self.pair_positions.get(&pair_name).copied();
                 }
             }
             if found.is_some() {
-                self.pairs.retain(|pair| pair.name != pair_name);
+                self.pairs.retain(|pair| return pair.name != pair_name);
                 self.rebuild_pair_positions();
             }
         }
