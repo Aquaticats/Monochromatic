@@ -551,7 +551,13 @@ fn open_through_gio(
     assert_eq!(lines.len(), 5, "{record}");
     assert_eq!(lines[0], format!("arg1={address}"), "the address arrived unchanged");
     assert_eq!(lines[1], "argc=1", "the address is one argument");
-    assert_eq!(lines[2], format!("ppid={helper_pid}"), "the parent is the helper process");
+    let helper_note = std::fs::read_to_string(format!("{}.helper", client_record.display()))
+        .unwrap_or_else(|_| return String::from("<no helper note>"));
+    assert_eq!(
+        lines[2],
+        format!("ppid={helper_pid}"),
+        "the parent is the helper process; record: {record}; helper: {helper_note}"
+    );
     let parent_exe = lines[3]
         .strip_prefix("parent_exe=")
         .expect("the parent executable is recorded");
@@ -591,6 +597,11 @@ fn serves_as_the_gio_launch_helper_for_the_desktop_entry_test() {
         .expect("the helper is given its address");
     let record = std::env::var(GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT)
         .expect("the helper is given its record path");
+    std::fs::write(
+        format!("{record}.helper"),
+        format!("pid={} args={:?}", std::process::id(), std::env::args().collect::<Vec<_>>()),
+    )
+    .expect("write the helper note");
     let application = gio::AppInfo::all_for_type("x-scheme-handler/http")
         .into_iter()
         .find(|application| {
