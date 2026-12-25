@@ -1,6 +1,6 @@
 //! What:
 //! Reading one named program out of a Debian package (`.deb`):
-//! the outer `ar` archive and its `data.tar` member,
+//! the outer `ar` archive and its one `data.tar` member,
 //! compressed as gzip,
 //! xz,
 //! zstd or not at all.
@@ -8,7 +8,7 @@
 //! A Debian package is an `ar` archive whose `data.tar` is a tar of the files to install.
 //! The project decided nothing is installed into the system,
 //! no `dpkg` is run and no package script is run,
-//! so this module reads the `ar` headers itself and reads the tar stream itself,
+//! so this module reads the `ar` headers itself and reads the tar stream through the catalog's `tar` crate,
 //! refusing every member that could leave the version directory or carry a setuid bit or device.
 //! No ar crate is in `rust-catalog.toml`,
 //! and xz and zstd have no approved decoder crate
@@ -38,9 +38,11 @@ use std::io::{
     Seek,
     SeekFrom,
 };
-/// Imports `Path` and `PathBuf` from `std::path`,
-/// the borrowed and owned paths this module reads and builds.
+/// Imports `Component`,
+/// `Path` and `PathBuf` from `std::path`,
+/// the borrowed and owned paths and the parts a link target is judged by.
 use std::path::{
+    Component,
     Path,
     PathBuf,
 };
@@ -51,6 +53,13 @@ use std::process::{
     ChildStdout,
     Command,
     Stdio,
+};
+
+/// Imports `Archive` and `EntryType` from `tar`,
+/// the catalog's tar reader and the eight kinds of member it names.
+use tar::{
+    Archive,
+    EntryType,
 };
 
 /// Imports `ToolchainError` from `super::error`.
@@ -64,14 +73,10 @@ use super::install_support::make_executable;
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
-/// The size of one tar block in bytes.
-const TAR_BLOCK: usize = 512;
 /// The size of one `ar` member header in bytes.
 const AR_HEADER: usize = 60;
 /// The size of the `ar` archive magic (`!<arch>` and a newline).
 const AR_MAGIC: usize = 8;
-/// The size of the chunk `skip_exact` reads to discard a member's bytes.
-const SKIP_CHUNK: usize = 8192;
 
 /// One member named by an `ar` header:
 /// its name without the trailing slash,
@@ -90,8 +95,8 @@ struct ArMember {
 /// stopping early only at end of file,
 /// and returns how many bytes were read.
 /// Why:
-/// The `ar` and tar readers both need to tell a complete block from a stream cut short,
-/// which one `read` call cannot tell because a pipe or file may return fewer bytes than asked.
+/// The `ar` reader must tell a complete header from a stream cut short,
+/// which one `read` call cannot tell because a file may return fewer bytes than asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,65 +120,6 @@ fn read_up_to(
         }
     }
     return Ok(filled);
-}
-
-/// What:
-/// Reads exactly `count` bytes from `reader`.
-/// Why:
-/// A tar member's content and its block padding have declared lengths,
-/// and a stream that ends in the middle is a truncated member that must be refused rather than installed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function read_exact(reader: ReadStream, count: number, what: string): Uint8Array
-/// ```
-fn read_exact_bytes(
-    reader: &mut dyn Read,
-    count: usize,
-    what: &str,
-) -> Result<Vec<u8>, ToolchainError> {
-    let mut bytes: Vec<u8> = vec![0; count];
-    let filled: usize = read_up_to(reader, &mut bytes)?;
-    if filled < count {
-        return Err(ToolchainError::failure(format!(
-            "the data.tar member {what} is truncated"
-        )));
-    }
-    return Ok(bytes);
-}
-
-/// What:
-/// Discards exactly `count` bytes from `reader`.
-/// Why:
-/// Every member this route does not extract still has to be read through,
-/// so a truncated member of any name is noticed and a later header is read at its block boundary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function skip_exact(reader: ReadStream, count: number, what: string): void
-/// ```
-fn skip_exact(
-    reader: &mut dyn Read,
-    count: u64,
-    what: &str,
-) -> Result<(), ToolchainError> {
-    let mut remaining: u64 = count;
-    let mut buffer: [u8; SKIP_CHUNK] = [0; SKIP_CHUNK];
-    while remaining > 0 {
-        let wanted: usize = if remaining < SKIP_CHUNK as u64 {
-            remaining as usize
-        } else {
-            SKIP_CHUNK
-        };
-        let filled: usize = read_up_to(reader, &mut buffer[..wanted])?;
-        if filled < wanted {
-            return Err(ToolchainError::failure(format!(
-                "the data.tar member {what} is truncated"
-            )));
-        }
-        remaining -= filled as u64;
-    }
-    return Ok(());
 }
 
 /// The name an `ar` header holds,
@@ -610,67 +556,7 @@ fn open_data_stream(
 }
 
 /// What:
-/// Reads a NUL-terminated field of a tar header as bytes,
-/// with trailing spaces kept because a file name may hold them.
-/// Why:
-/// A tar header stores names and link targets in fixed-width fields padded with NUL bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function headerBytes(field: Uint8Array): Uint8Array
-/// ```
-fn header_bytes(field: &[u8]) -> Vec<u8> {
-    let mut end: usize = 0;
-    while end < field.len() && field[end] != 0 {
-        end += 1;
-    }
-    return field[..end].to_vec();
-}
-
-/// What:
-/// An octal number from a tar header field,
-/// trimmed of spaces and NUL bytes.
-/// Why:
-/// Tar stores size,
-/// mode and checksum as octal digits in fixed-width ASCII fields;
-/// a field starting with the high bit is GNU base-256,
-/// which is refused rather than misread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function headerOctal(field: Uint8Array, what: string): number
-/// ```
-fn header_octal(
-    field: &[u8],
-    what: &str,
-) -> Result<u64, ToolchainError> {
-    let mut start: usize = 0;
-    let mut end: usize = field.len();
-    while start < end && (field[start] == b' ' || field[start] == 0) {
-        start += 1;
-    }
-    while end > start && (field[end - 1] == b' ' || field[end - 1] == 0) {
-        end -= 1;
-    }
-    if start == end {
-        return Ok(0);
-    }
-    if field[start] & 0x80 != 0 {
-        return Err(ToolchainError::failure(format!(
-            "the data.tar member header uses a base-256 {what}, which this reader does not read"
-        )));
-    }
-    let text: String = String::from_utf8_lossy(&field[start..end]).to_string();
-    return match u64::from_str_radix(&text, 8) {
-        Ok(value) => Ok(value),
-        Err(_) => Err(ToolchainError::failure(format!(
-            "the data.tar member header holds a wrong {what}: {text:?}"
-        ))),
-    };
-}
-
-/// What:
-/// The tar member path spelled by one header,
+/// The member path spelled by `raw`,
 /// after refusing an empty,
 /// absolute or `..` path,
 /// and dropping `.` and empty segments.
@@ -680,29 +566,16 @@ fn header_octal(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function memberPath(header: Uint8Array): string
+/// function memberPath(raw: Uint8Array): string
 /// ```
-fn member_path(header: &[u8]) -> Result<String, ToolchainError> {
-    let name: Vec<u8> = header_bytes(&header[0..100]);
-    let magic: &[u8] = &header[257..263];
-    let prefix: Vec<u8> = if magic.starts_with(b"ustar") {
-        header_bytes(&header[345..500])
-    } else {
-        Vec::new()
-    };
-    let mut raw: Vec<u8> = Vec::new();
-    if !prefix.is_empty() {
-        raw.extend_from_slice(&prefix);
-        raw.push(b'/');
-    }
-    raw.extend_from_slice(&name);
+fn member_path(raw: &[u8]) -> Result<String, ToolchainError> {
     if raw.is_empty() {
         return Err(ToolchainError::failure(
             "data.tar holds a member with an empty path",
         ));
     }
     if raw[0] == b'/' {
-        let shown_raw: String = String::from_utf8_lossy(&raw).to_string();
+        let shown_raw: String = String::from_utf8_lossy(raw).to_string();
         return Err(ToolchainError::failure(format!(
             "data.tar holds the absolute path {}, which is refused",
             shown_in_a_sentence(Path::new(&shown_raw))
@@ -714,7 +587,7 @@ fn member_path(header: &[u8]) -> Result<String, ToolchainError> {
             continue;
         }
         if segment == b".." {
-            let shown_raw: String = String::from_utf8_lossy(&raw).to_string();
+            let shown_raw: String = String::from_utf8_lossy(raw).to_string();
             return Err(ToolchainError::failure(format!(
                 "data.tar holds the path {}, which leaves the version directory",
                 shown_in_a_sentence(Path::new(&shown_raw))
@@ -740,32 +613,31 @@ fn member_path(header: &[u8]) -> Result<String, ToolchainError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkLinkTarget(linkPath: string, target: Uint8Array): void
+/// function checkLinkTarget(linkPath: string, target: Path): void
 /// ```
 fn check_link_target(
     link_path: &str,
-    target: &[u8],
+    target: &Path,
 ) -> Result<(), ToolchainError> {
-    if target.is_empty() {
+    if target.as_os_str().is_empty() {
         return Err(ToolchainError::failure(format!(
             "data.tar member {} is a link with no target",
             shown_in_a_sentence(Path::new(link_path))
         )));
     }
-    let shown_target: String = String::from_utf8_lossy(target).to_string();
-    if target[0] == b'/' {
+    if target.is_absolute() {
         return Err(ToolchainError::failure(format!(
             "data.tar member {} links to the absolute path {}, which is refused",
             shown_in_a_sentence(Path::new(link_path)),
-            shown_in_a_sentence(Path::new(&shown_target))
+            shown_in_a_sentence(target)
         )));
     }
-    for segment in target.split(|byte| return *byte == b'/') {
-        if segment == b".." {
+    for component in target.components() {
+        if matches!(component, Component::ParentDir) {
             return Err(ToolchainError::failure(format!(
                 "data.tar member {} links to {}, which leaves the version directory",
                 shown_in_a_sentence(Path::new(link_path)),
-                shown_in_a_sentence(Path::new(&shown_target))
+                shown_in_a_sentence(target)
             )));
         }
     }
@@ -773,13 +645,18 @@ fn check_link_target(
 }
 
 /// What:
-/// Reads the whole tar stream in `reader`,
+/// Reads the whole tar stream in `reader` through `tar::Archive`,
 /// validating every member and returning the bytes of the one named by `program`.
 /// Why:
-/// Validating every member,
-/// not only the extracted one,
-/// refuses a hostile package whatever member carries the harm,
-/// and the target is returned rather than written so a later refusal leaves no file behind.
+/// The catalog's `tar` crate reads the headers and skips the block padding;
+/// this function keeps the refusals on top of it
+/// (absolute path,
+/// `..`,
+/// links outside,
+/// devices,
+/// setuid,
+/// twice the same target),
+/// and returns the target rather than writing it so a later refusal leaves no file behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -789,49 +666,49 @@ fn parse_data_tar(
     reader: &mut dyn Read,
     program: &str,
 ) -> Result<Vec<u8>, ToolchainError> {
-    let mut found: Option<Vec<u8>> = None;
-    loop {
-        let mut header: [u8; TAR_BLOCK] = [0; TAR_BLOCK];
-        let read: usize = read_up_to(reader, &mut header)?;
-        if read == 0 {
-            break;
-        }
-        if read < TAR_BLOCK {
-            return Err(ToolchainError::failure(
-                "data.tar ends in a truncated member header",
-            ));
-        }
-        if header.iter().all(|byte| return *byte == 0) {
-            break;
-        }
-        let stored: u64 = header_octal(&header[148..156], "checksum")?;
-        let mut sum: u64 = 0;
-        for (index, byte) in header.iter().enumerate() {
-            if (148..156).contains(&index) {
-                sum += b' ' as u64;
-            } else {
-                sum += *byte as u64;
-            }
-        }
-        if sum != stored {
+    let mut archive: Archive<&mut dyn Read> = Archive::new(reader);
+    let entries = match archive.entries() {
+        Ok(opened) => opened,
+        Err(error) => {
             return Err(ToolchainError::failure(format!(
-                "data.tar holds a header whose checksum is {stored} but whose bytes sum to {sum}; it is truncated or not a tar archive"
+                "data.tar cannot be read as a tar archive: {error}"
             )));
         }
-        let path: String = member_path(&header)?;
-        let mode: u64 = header_octal(&header[100..108], "mode")?;
+    };
+    let mut found: Option<Vec<u8>> = None;
+    for next in entries {
+        let mut entry = match next {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(ToolchainError::failure(format!(
+                    "data.tar holds a member that cannot be read: {error}"
+                )));
+            }
+        };
+        let path: String = member_path(&entry.path_bytes())?;
+        let mode: u32 = match entry.header().mode() {
+            Ok(value) => value,
+            Err(error) => {
+                return Err(ToolchainError::failure(format!(
+                    "data.tar member {} has no readable mode: {error}",
+                    shown_in_a_sentence(Path::new(&path))
+                )));
+            }
+        };
         if mode & 0o6000 != 0 {
             return Err(ToolchainError::failure(format!(
                 "data.tar member {} carries a setuid or setgid bit, which is refused",
                 shown_in_a_sentence(Path::new(&path))
             )));
         }
-        let size: u64 = header_octal(&header[124..136], "size")?;
-        let flag: u8 = header[156];
-        let regular: bool = flag == b'0' || flag == 0;
-        let directory: bool = flag == b'5';
-        let link: bool = flag == b'1' || flag == b'2';
-        if flag == b'3' || flag == b'4' || flag == b'6' {
+        let entry_type: EntryType = entry.header().entry_type();
+        let regular: bool = entry_type == EntryType::Regular;
+        let directory: bool = entry_type == EntryType::Directory;
+        let link: bool = entry_type == EntryType::Symlink || entry_type == EntryType::Link;
+        if matches!(
+            entry_type,
+            EntryType::Char | EntryType::Block | EntryType::Fifo
+        ) {
             return Err(ToolchainError::failure(format!(
                 "data.tar member {} is a device or special file, which is refused",
                 shown_in_a_sentence(Path::new(&path))
@@ -839,41 +716,76 @@ fn parse_data_tar(
         }
         if !regular && !directory && !link {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {} has the unsupported type {:?}",
+                "data.tar member {} has an unsupported tar type {:?}",
                 shown_in_a_sentence(Path::new(&path)),
-                flag as char
+                entry_type
             )));
         }
         if link {
-            let target: Vec<u8> = header_bytes(&header[157..257]);
+            let target = match entry.link_name() {
+                Ok(Some(name)) => name,
+                Ok(None) => {
+                    return Err(ToolchainError::failure(format!(
+                        "data.tar member {} is a link with no target",
+                        shown_in_a_sentence(Path::new(&path))
+                    )));
+                }
+                Err(error) => {
+                    return Err(ToolchainError::failure(format!(
+                        "data.tar member {} has an unreadable link target: {error}",
+                        shown_in_a_sentence(Path::new(&path))
+                    )));
+                }
+            };
             check_link_target(&path, &target)?;
         }
-        let padding: u64 = (TAR_BLOCK as u64 - size % TAR_BLOCK as u64) % TAR_BLOCK as u64;
-        if regular && path == program {
-            if found.is_some() {
-                return Err(ToolchainError::failure(format!(
-                    "data.tar holds the program {program:?} more than once"
-                )));
-            }
-            if size > DEFAULT_MAX_DOWNLOAD_BYTES {
-                return Err(ToolchainError::failure(format!(
-                    "data.tar member {} declares {size} bytes, more than any download this command accepts",
-                    shown_in_a_sentence(Path::new(program))
-                )));
-            }
-            let bytes: Vec<u8> = read_exact_bytes(reader, size as usize, &path)?;
-            skip_exact(reader, padding, &path)?;
-            found = Some(bytes);
-            continue;
-        }
+        let size: u64 = entry.size();
         if size > DEFAULT_MAX_DOWNLOAD_BYTES {
             return Err(ToolchainError::failure(format!(
                 "data.tar member {} declares {size} bytes, more than any download this command accepts",
                 shown_in_a_sentence(Path::new(&path))
             )));
         }
-        skip_exact(reader, size, &path)?;
-        skip_exact(reader, padding, &path)?;
+        if regular && path == program {
+            if found.is_some() {
+                return Err(ToolchainError::failure(format!(
+                    "data.tar holds the program {program:?} more than once"
+                )));
+            }
+            let mut bytes: Vec<u8> = Vec::new();
+            let read: u64 = match io::copy(&mut entry, &mut bytes) {
+                Ok(count) => count,
+                Err(error) => {
+                    return Err(ToolchainError::failure(format!(
+                        "the data.tar member {} is truncated or unreadable: {error}",
+                        shown_in_a_sentence(Path::new(&path))
+                    )));
+                }
+            };
+            if read != size {
+                return Err(ToolchainError::failure(format!(
+                    "the data.tar member {} is truncated: it declares {size} bytes and holds {read}",
+                    shown_in_a_sentence(Path::new(&path))
+                )));
+            }
+            found = Some(bytes);
+            continue;
+        }
+        let read: u64 = match io::copy(&mut entry, &mut io::sink()) {
+            Ok(count) => count,
+            Err(error) => {
+                return Err(ToolchainError::failure(format!(
+                    "the data.tar member {} is truncated or unreadable: {error}",
+                    shown_in_a_sentence(Path::new(&path))
+                )));
+            }
+        };
+        if read != size {
+            return Err(ToolchainError::failure(format!(
+                "the data.tar member {} is truncated: it declares {size} bytes and holds {read}",
+                shown_in_a_sentence(Path::new(&path))
+            )));
+        }
     }
     let Some(bytes) = found else {
         return Err(ToolchainError::failure(format!(

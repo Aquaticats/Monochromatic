@@ -8,6 +8,8 @@
 use std::fs;
 /// Imports `Write` from `std::io` for the gzip encoder.
 use std::io::Write;
+/// Imports `Command` from `std::process` to make an xz or zstd data.tar through the same system programs the reader uses.
+use std::process::Command;
 /// Imports `Path` and `PathBuf` from `std::path`.
 use std::path::PathBuf;
 
@@ -251,6 +253,39 @@ fn a_package(
         ("control.tar.gz", b"control"),
         ("data.tar.gz", &data),
     ]);
+}
+
+
+/// What:
+/// A package whose data archive is compressed by the system `xz` or `zstd` program.
+/// Why:
+/// The xz and zstd streams are decompressed by those programs,
+/// so their fixtures are made by the same programs.
+///
+/// In TS you'd write (pseudocode):
+/// 
+fn a_program_compressed_package(
+    suffix: &str,
+    compressor: &str,
+    content: &[u8],
+) -> Vec<u8> {
+    let tar: Vec<u8> = tar_of(&[a_file(DEB_PROGRAM, 0o755, content)]);
+    let directory = crate::test_scratch::scratch();
+    let input: PathBuf = directory.path().join(data.tar);
+    fs::write(&input, &tar).expect("write the fixture tar");
+    let output = Command::new(compressor)
+        .arg("--compress")
+        .arg("--stdout")
+        .arg(&input)
+        .output()
+        .expect("run the fixture compressor");
+    assert!(
+        output.status.success(),
+        "{compressor} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let name: String = format!("data.tar.{suffix}");
+    return ar_archive(&[(name.as_str(), output.stdout.as_slice())]);
 }
 
 /// What:
@@ -520,4 +555,28 @@ fn a_download_whose_sum_changed_is_refused_and_installs_nothing() {
         !directory.exists(),
         "nothing was installed at the version's name"
     );
+}
+
+#[test]
+fn an_xz_data_tar_is_read() {
+    let content: &[u8] = b"#!/bin/sh
+echo xz
+";
+    let package: Vec<u8> = a_program_compressed_package("xz", "xz", content);
+    let (directory, result) = unpack_fixture(&package);
+    result.expect("the xz package unpacks");
+    let program: PathBuf = directory.path().join("into").join(DEB_BIN);
+    assert_eq!(fs::read(program).expect("read the program"), content);
+}
+
+#[test]
+fn a_zstd_data_tar_is_read() {
+    let content: &[u8] = b"#!/bin/sh
+echo zstd
+";
+    let package: Vec<u8> = a_program_compressed_package("zst", "zstd", content);
+    let (directory, result) = unpack_fixture(&package);
+    result.expect("the zstd package unpacks");
+    let program: PathBuf = directory.path().join("into").join(DEB_BIN);
+    assert_eq!(fs::read(program).expect("read the program"), content);
 }
