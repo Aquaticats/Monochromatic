@@ -42,7 +42,7 @@ export type DiscardedGuestResult = {
 
  @param text - Captured output
 
- @returns `text`, or its two ends with the number of characters left out
+ @returns `text`, or its two ends with the number of bytes left out
 
  @example
  ```ts
