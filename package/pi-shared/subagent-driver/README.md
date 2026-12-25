@@ -2143,6 +2143,9 @@ It takes these options:
   how long to wait for a new steering message after Pi settles.
   It defaults to `0`,
   with no extra wait when nothing else holds the run.
+- `--last-stretch-seconds` and `--report-reserve-seconds`:
+  the wall-clock last stretch and report reserve the driver is given,
+  whose defaults and shares are in the `drive-pi-subagent` options below.
 - `--session`,
   `--provider`,
   `--model`,
@@ -5262,7 +5265,10 @@ and its findings (`review.md`).
 The reviews folder is `$HOME/temp/agent/change-reviews` unless a command is given another,
 and that name says what the folder holds and no model's name.
 
-A review runs on Pi's virtual reviewer,
+A review runs on Claude Sonnet,
+as a native Claude Code subagent outside this driver
+([the owner's decision](../../../doc/decision/deepseek-writes-and-sonnet-reviews.md)).
+A review started through this driver runs on Pi's virtual reviewer,
 which asks DeepSeek's members in the order of the one record of the pools' models,
 `package/pi-shared/model-pool`.
 The pair is written in `src/run-settings-of-one-run.ts` and read through `src/reviewer-of-a-change.ts`.
@@ -6412,10 +6418,55 @@ each written as `--name=value`:
   and work the run left running or a pending retry still keeps it up.
   A failure Pi settled on still determines the ending if it is not recovered.
   Use a positive value to leave time for a new message.
+- `--last-stretch-seconds`:
+  seconds before the wall clock ends at which the run is sent the last-stretch steering message,
+  naming the minutes left and asking it to commit,
+  start nothing long,
+  end its rented machines and write its report as the last message.
+  It is optional and defaults to one fifth of the run's wall clock,
+  never more than `LAST_STRETCH_CEILING_SECONDS` in `src/last-stretch-constants.ts`,
+  901 s,
+  the measured 95th percentile of the longest tool call of a finished run
+  (the longest was 1,260.2 s).
+  So a 10,
+  30 or 60 minute run gets 120,
+  360 or 720 s,
+  and a run of several hours gets 901 s.
+- `--report-reserve-seconds`:
+  seconds before the wall clock ends that the driver keeps for the report.
+  From that moment until the report comes or the wall clock ends,
+  a tool call still open is aborted over RPC and a prompt asks for the report,
+  saying which call was cut and what it was,
+  at most `REPORT_RESERVE_CUT_ROUNDS` rounds so a run that starts one call after another is not sent a message for each.
+  It is optional and defaults to one fifteenth of the run's wall clock,
+  a third of the last stretch's share,
+  never more than `REPORT_RESERVE_CEILING_SECONDS` in the same file,
+  300 s,
+  above the longest last message of a measured finished run plus its exit time,
+  186.7 s and 29.4 s.
+  So 10,
+  30 and 60 minute runs get 40,
+  120 and 240 s,
+  and a run of several hours gets 300 s.
+  It must be below `--last-stretch-seconds`.
+  A run whose wall clock is no longer than its last stretch,
+  or not finite,
+  notices neither.
 - `--turn-cap`:
   how many model turns the run may start.
   An attempt of Pi's own automatic retry is a turn too,
   so a cap that leaves no room for Pi's retry budget ends a run as `turn-cap`.
+  When a quarter of the cap is left (one quarter derived from measured runs in `TURN_STRETCH_SHARE_DIVISOR`),
+  the run is sent one steering message naming the turns left,
+  counted on turns other than Pi's own automatic retry attempts so retries alone never draw it.
+  A run that has settled gets none,
+  and neither does one whose cap is so small that the answer to the message would be its last turn
+  (`TURNS_THE_TURN_STRETCH_NEEDS`).
+  When the cap is reached,
+  the driver cuts any call still open,
+  asks for the report,
+  takes one answer bounded by the wall clock or the report reserve ceiling,
+  and ends the run `turn-cap` with the report in its summary.
 - `--session`:
   a session file to resume.
   Resume it under the name and branch of the run it comes from:
@@ -6606,6 +6657,20 @@ before it makes anything
   `endedUnits` names every scope and unit the driver ended through its control group's `cgroup.kill` or `systemctl --user kill --signal=SIGKILL`
   when the run ended,
   and is absent when it ended none,
+  `lastStretch` is present once the last-stretch steering message went,
+  with `beganMilliseconds` and,
+  when a call was still open at the report reserve and was cut,
+  `cutCalls` listing each call's tool,
+  call identifier,
+  command or arguments preview and how long it had been open,
+  `reportAfterCallCut` is present when a call was cut and is true only if an assistant message that said words came after it,
+  so a reader tells a report the run wrote from a rescued one,
+  `turnStretch` is present once the turn-cap steering message went,
+  with `beganMilliseconds` and `turnsLeft`,
+  `turnCapCutCalls` lists the calls cut when the turn cap was reached,
+  and `reportAfterTurnCap` is present when the cap was reached and is true only if an assistant message that said words came after
+  the report was asked for,
+  and `endReason` keeps its meaning for a run that reported in time,
   plus `cpuThrottling` with the unit's quota,
   throttled periods of total periods and seconds throttled when the unit was throttled
   (the section "A start that ended without a run"),
@@ -7716,6 +7781,9 @@ so Pi's retry budget is spent from `--turn-cap` as well as from the run's wall c
 the feed of a run on 2026-11-11 shows Pi's three retries as turns 34 to 37 of one driver prompt.
 A cap that leaves no room for Pi's retry budget therefore ends a 429 run as `turn-cap`,
 before the error Pi's retry gave up on can settle.
+The turn-cap steering notice counts the turns other than those retry attempts,
+so retries alone never draw it;
+the cap itself still counts every turn Pi starts.
 
 ### A 429, in any form, is left to Pi
 
@@ -8243,6 +8311,73 @@ so a limit that shrank between two readings is noticed only at the next call pas
 No sample this machine has read has shrunk,
 because a finished call only ever adds to it.
 
+### The last stretch of a run
+
+Tested on 2026-12-25 against the stand-in Pi,
+and once against real Pi through `start-pi-run-in-a-worktree` with the default share:
+that run was steered in its last stretch,
+had its open `sleep 600` call cut at the report reserve,
+received the report prompt and ended `idle` with the report.
+
+The driver watches the wall clock in two moments.
+At `lastStretchSeconds` before the end it sends the run one steering message as a `prompt` with
+`streamingBehavior: 'steer'` (`src/last-stretch-of-a-run.ts`),
+saying how many minutes are left and asking it to commit,
+start nothing long,
+end every rented machine it started and write its report as its last message.
+It also names the turns left before the turn cap and says the run ends at whichever of its wall clock and its turn cap is
+reached first.
+The feed notes it as a `last_stretch` line.
+
+When a quarter of the turn cap is left,
+counted on turns other than Pi's own automatic retry attempts so retries alone never draw it,
+one steering message names the turns left and the minutes left,
+with the same actions and the same whichever-is-reached-first sentence,
+and the feed notes it as `turn_stretch`.
+The share is `TURN_STRETCH_SHARE_DIVISOR` in `src/last-stretch-constants.ts`:
+read on 2026-12-25 from the 109 finished runs under
+`~/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`,
+of the 46 runs that committed on their own branch and ended with a report,
+the turns from the last commit to the report had a median of 5.5,
+a 95th percentile of 46 and a longest of 62;
+one quarter of the 250-turn cap of the run that ended `turn-cap` on 2026-12-25 is 62.5 turns,
+covering that longest run.
+The clock and turn notices never contradict each other:
+whichever goes first or later names both limits and that the first reached ends the run.
+
+At `reportReserveSeconds` before the end,
+and again from that moment on for a call the run starts after a look,
+when Pi still holds a tool call open,
+the driver sends Pi `abort` over RPC and then a prompt asking for the report,
+which names each cut call and what it ran,
+at most `REPORT_RESERVE_CUT_ROUNDS` (two) times and never after an assistant message that said words came after a cut.
+The feed notes `call_cut`,
+`call_cut_abort` and `report_after_cut`.
+A run that says nothing after the cut ends on its wall clock;
+one whose report arrives settles idle.
+
+When the turn cap is reached,
+the driver cuts any call still open,
+asks for the report (`report_at_turn_cap`),
+waits for one answer bounded by the wall clock or `REPORT_RESERVE_CEILING_SECONDS`,
+and ends the run `turn-cap` with that report in `lastAssistantText`.
+A run that was already inside the stretch when watched,
+as a quick run is,
+and a run watched with a wall clock that never ends and far below its cap,
+sends no notice.
+The ceilings of the defaults come from 62 finished runs read on 2026-12-25
+under `~/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`:
+54 ended `idle` and 8 ended `wall-clock`,
+their last tool call to last assistant message took 28.5 s at the median and 186.7 s at the longest,
+and their longest tool call took 1,260.2 s,
+with 901.1 s at the 95th percentile of the longest call of a run.
+The default is a share of the run's own wall clock under that ceiling:
+one fifth for the stretch and one fifteenth for the reserve.
+The parse controls cover runs of 10,
+30 and 60 minutes and four hours.
+The stand-in Pi plays these cases in `src/stand-in-pi-last-stretch-plays-fixture.ts`,
+and its tests are `src/last-stretch-of-a-run.unit.test.ts`.
+
 ### A command that writes no byte is ended
 
 A shell command that holds an agent's place without writing a byte anywhere is ended by the driver,
@@ -8335,14 +8470,25 @@ It is sent from the driver and not from a start of a run:
 the driver holds the set of calls it has already named,
 so the one process that appends a line is also the one that can announce it once,
 while every start of every run prints the same lines again and keeps nothing by which it could leave one out.
-The notification is the kind `package/pi-plugin/agent-settled-notification` sends for a settlement:
-one `notify-send --app-name=Pi "Pi agent stuck?" "<run>: <line>"`,
+The notification is posted through [`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+on a channel of its own,
+`monochromatic-pi-agent-stuck`,
+which System Settings lists as "Pi agent stuck"
+([why each kind has a channel](../../../doc/decision/plain-notify-send-is-deprecated-everywhere.md)).
+It comes from the application `Pi`,
+is titled `Pi agent stuck?`
+and reads `<run>: <line>`,
 with the run named in front of the line because a desktop showing several runs has nothing else to tell them by.
+It has normal urgency,
+pops up,
+and goes away as the notification server's own rule says.
+Switching its pop-up off in System Settings keeps it in the history.
 
 A delivery is started and never awaited,
-and one attempt is bounded the way the plugin bounds its own,
+and the notification package gives up on a bus step after a few seconds,
 so a desktop that is slow,
-refusing or absent neither ends nor delays a run.
+refusing or absent neither ends nor holds a run;
+a driver about to end waits that long for a delivery still under way.
 A delivery that did not go out leaves one line on the driver's standard error,
 which is the run's unit journal,
 and the run goes on as if it had been told;
@@ -8353,13 +8499,19 @@ The call itself is announced as the folder holds it:
 a call the driver names in two starts is in the folder twice,
 and is announced twice for that reason alone.
 
-What the notification needs of the machine is the session bus,
+The notification needs two things of the machine.
+One is the session bus,
 and a driver's unit has it:
 a unit is handed `HOME` and `PATH` of its own and inherits the rest of the user manager's environment,
 which on this machine carries `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`
-(measured 2026-12-01 in a `systemd-run --user` unit of the shape a launcher makes),
-so `notify-send` reached the session's notification server from inside such a unit and exited zero.
-A machine whose unit cannot reach that server says so in the one line on standard error,
+(measured 2026-12-01 in a `systemd-run --user` unit of the shape a launcher makes).
+The other is the notification library,
+built in the checkout the driver runs from:
+`pants --no-pantsd export-codegen //package/desktop-notification/core:build`.
+The driver's own build does not run that,
+because a start of a batch stops when that build fails or takes over two minutes,
+and a notification is no reason to stop one.
+A machine that lacks either says so in the one line on standard error,
 rather than failing the run.
 
 ### Checking in on one run

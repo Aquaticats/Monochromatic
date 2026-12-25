@@ -25,6 +25,7 @@ import {
   type NetworkMode,
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import {
   describeFloors,
   memoryGiBArgument,
@@ -86,6 +87,9 @@ const l = tagged({ tag: 'mvm', },);
  
  @param name - VM name without the mvm- prefix
  
+ @param needs - needs the job declared; an instance without a usable `/dev/kvm` is
+ deleted again when the job needs KVM
+ 
  @param network - whether the guest gets a network device; an OVHcloud instance is
  a machine the provider starts with a network interface, so `none` is refused here
  
@@ -112,6 +116,7 @@ export async function ovhCreate({
   location,
   memoryGiB,
   name,
+  needs,
   network,
   overrideFlag,
   serverType,
@@ -120,6 +125,7 @@ export async function ovhCreate({
   readonly name: string;
   readonly image?: string;
   readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
   readonly serverType?: string;
   readonly location?: string;
@@ -163,6 +169,8 @@ export async function ovhCreate({
    the image it asked OVHcloud to boot; from here on a failure has to delete it.
    */
   const {
+    currency,
+    flavor,
     image: bootImage,
     instance,
     sizeLine,
@@ -182,6 +190,7 @@ export async function ovhCreate({
     image: bootImage,
     instance,
     name,
+    ...((needs === undefined) ? {} : { needs, }),
     rl,
   },);
   rl.info(readyLine({
@@ -190,7 +199,22 @@ export async function ovhCreate({
     name,
     user: target.user,
   },),);
-  return { sizeLine, };
+  return {
+    machineKind: 'virtual-machine',
+    osFamily: 'linux',
+    size: {
+      ...((flavor.price === undefined) || (currency === '')
+        ? {}
+        : { hourlyPrice: {
+          amount: flavor.price,
+          currency,
+        }, }),
+      memoryGiB: flavor.ram,
+      name: flavor.name,
+      vcpus: flavor.vcpus,
+    },
+    sizeLine,
+  };
 }
 
 /**

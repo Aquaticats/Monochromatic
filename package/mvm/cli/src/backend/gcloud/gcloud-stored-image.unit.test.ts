@@ -54,6 +54,7 @@ import {
   storedImageLabels,
   STORED_IMAGE_LIFETIME_MS,
   waitForBakeMachineHalt,
+  withVirtualizationTools,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -81,6 +82,7 @@ import {
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Fixtures
 
@@ -461,6 +463,8 @@ function runCliInBackground({
       stdio: 'ignore',
     },
   );
+  // Ends the child should it never close.
+  endAtTheLastResort({ child, },);
   return {
     exited: new Promise<void>(function whenExited(resolve,) {
       child.once(
@@ -2164,7 +2168,10 @@ await describe({
             zone: 'northamerica-northeast1-a',
           },);
           expect(outcome,).toMatchObject({
-            digest: (await devToolsRecipeOf({ root: expected, },)).digest,
+            digest: withVirtualizationTools({
+              recipe: await devToolsRecipeOf({ root: expected, },),
+              system: 'ubuntu',
+            },).digest,
             state: 'baked',
           },);
         },

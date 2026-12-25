@@ -174,7 +174,7 @@ import androidx.media3.common.SimpleBasePlayer.MediaItemData
 
 // What:     `import ...SimpleBasePlayer.State`. Another NESTED class: the whole
 //           immutable snapshot the base class wants from `getState()` (the
-//           playlist, play/pause flag, position, volume, repeat mode, ...).
+//           playlist, play/pause flag, position, repeat mode, ...).
 // Why:      `getState()` must return one of these; we build it with its
 //           `State.Builder`.
 //
@@ -489,17 +489,6 @@ class BrainPlayer(
             // .setContentPositionMs(snapshot.positionMs)
             // ```
             .setContentPositionMs(snapshot.positionMs)
-            // What:     `.setVolume(snapshot.volume)` reports output gain as a
-            //           `Float` in 0.0..1.0 (a 32-bit float; the sibling `Double`
-            //           is 64-bit — media3's volume API wants the 32-bit `Float`).
-            // Why:      This is INFORMATIONAL only (volume is an in-app control);
-            //           we still report it so external surfaces can display it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // .setVolume(snapshot.volume)
-            // ```
-            .setVolume(snapshot.volume)
             // What:     `.setRepeatMode(Player.REPEAT_MODE_ALL)` reports the
             //           repeat mode as "repeat the whole list". `REPEAT_MODE_ALL`
             //           is a media3 `const` int (siblings: `REPEAT_MODE_OFF`,
@@ -610,6 +599,12 @@ class BrainPlayer(
     /** Position of the current track when [rows] were built, or null. */
     private var rowsCurrent: Int? = null
 
+    /**
+     * Queue position of the first of [rows]. A place a controller names is a place in these rows (decision D169), so it
+     * is read with the value the rows were published with and not with a later one.
+     */
+    private var rowsPartStart: Int = 0
+
     /** Duration of the current track in milliseconds when [rows] were built. */
     private var rowsDurationMs: Long = 0L
 
@@ -663,6 +658,7 @@ class BrainPlayer(
         rows = next
         rowItems = snapshot.items
         rowsCurrent = snapshot.currentIndex
+        rowsPartStart = snapshot.partStart
         rowsDurationMs = snapshot.durationMs
         return next
     }
@@ -689,12 +685,17 @@ class BrainPlayer(
         } else {
             C.TIME_UNSET
         }
+        /** Metadata of the row, with the folder line beside the artist only for a virtual folder. */
+        val metadata: MediaMetadata.Builder = MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist)
+        if (item.folderLine != null) {
+            metadata.setSubtitle(item.folderLine)
+        }
         return MediaItemData.Builder(item.entryId)
             .setMediaItem(
                 MediaItem.Builder()
                     .setUri(item.uri)
                     .setMediaId(item.loadIndex.toString())
-                    .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build())
+                    .setMediaMetadata(metadata.build())
                     .build(),
             )
             .setIsSeekable(true)
@@ -897,6 +898,24 @@ class BrainPlayer(
             controller.prev()
             return Futures.immediateVoidFuture()
         }
+        // What:     The same test for "next" and "next item".
+        // Why:      media3 knows the rows only and names the row after the current one, or after the last row the
+        //           first one. A shuffle history ends at the current song until the brain draws another, so that row
+        //           would replay the history from its start; and after the last row of a part of a long queue the row
+        //           would be the part's first. The brain's own Next, which the app's button calls, is right in every
+        //           mode.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (command === NEXT || command === NEXT_ITEM) { controller.next(); return Promise.resolve(); }
+        // ```
+        /** Whether a Next button or key asked, and not a tap on a row. */
+        val nextAsked: Boolean = seekCommand == Player.COMMAND_SEEK_TO_NEXT ||
+            seekCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
+        if (nextAsked) {
+            controller.next()
+            return Futures.immediateVoidFuture()
+        }
         // What:     `val hasPosition: Boolean = positionMs != C.TIME_UNSET`
         //           declares a read-only `Boolean` `hasPosition` that is true
         //           when the caller passed a real position (i.e. it is NOT the
@@ -939,6 +958,21 @@ class BrainPlayer(
          * its source and use.
          */
         val targetSec: Double = if (hasPosition) positionMs / MILLIS_PER_SEC else 0.0
+        // What:     `val queuePlace: Int = if (...) ... else ...` uses `if` as a value (TS's `cond ? a : b`).
+        //           `C.INDEX_UNSET` is media3's "no row named".
+        // Why:      Rows are a part of a long queue (decision D169): the row's queue position is its place in the rows
+        //           plus where the part begins.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const queuePlace = mediaItemIndex === INDEX_UNSET ? INDEX_UNSET : rowsPartStart + mediaItemIndex;
+        // ```
+        /** Queue position asked for, or media3's mark for "the current one". */
+        val queuePlace: Int = if (mediaItemIndex == C.INDEX_UNSET) {
+            C.INDEX_UNSET
+        } else {
+            rowsPartStart + mediaItemIndex
+        }
         // What:     `val staysOnCurrent: Boolean = mediaItemIndex == C.INDEX_UNSET || mediaItemIndex ==
         //           controller.currentScopeIndex()`
         //           declares a read-only `Boolean`. The `||` is logical OR:
@@ -963,8 +997,8 @@ class BrainPlayer(
          * Defines stays on current value for this music-player component; the TypeScript-oriented notes above
          * explain its source and use.
          */
-        val staysOnCurrent: Boolean = mediaItemIndex == C.INDEX_UNSET ||
-            mediaItemIndex == controller.currentScopeIndex()
+        val staysOnCurrent: Boolean = queuePlace == C.INDEX_UNSET ||
+            queuePlace == controller.currentScopeIndex()
         // What:     `if (staysOnCurrent) { ... } else { ... }` is a plain `if/else`
         //           STATEMENT (used for control flow, not as a value) that
         //           branches between the in-place-seek path and the jump path.
@@ -999,18 +1033,18 @@ class BrainPlayer(
                 controller.seek(targetSec)
             }
         } else {
-            // What:     `controller.seekToScopeIndex(mediaItemIndex, targetSec)`
+            // What:     `controller.seekToScopeIndex(queuePlace, targetSec)`
             //           tells the brain to switch to a DIFFERENT track at scope
-            //           position `mediaItemIndex` and start it at `targetSec`
+            //           position `queuePlace` and start it at `targetSec`
             //           seconds (0.0 meaning from the beginning).
             // Why:      Handle Next/Previous and explicit item jumps, honoring any
             //           requested start position instead of always restarting at 0.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // controller.seekToScopeIndex(mediaItemIndex, targetSec);
+            // controller.seekToScopeIndex(queuePlace, targetSec);
             // ```
-            controller.seekToScopeIndex(mediaItemIndex, targetSec)
+            controller.seekToScopeIndex(queuePlace, targetSec)
         }
         // What:     `return Futures.immediateVoidFuture()` returns an instantly
         //           resolved, value-less future after the seek has been applied.

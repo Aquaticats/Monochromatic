@@ -13,7 +13,10 @@ import {
 } from '../../config.ts';
 import type { NetworkMode, } from '../../network-mode.ts';
 import { pathExists, } from '../../path-exists.ts';
-import { IMAGES, } from '../../registry.ts';
+import {
+  IMAGES,
+  WINDOWS_PLAIN_IMAGES,
+} from '../../registry.ts';
 import type { ScreenMode, } from '../../screen-mode.ts';
 import { beamBackend, } from '../beam/index.ts';
 import { beamContainerBackend, } from '../beam-container/index.ts';
@@ -41,9 +44,13 @@ import {
 } from '../price-lists/gcloud-price-list.ts';
 import {
   checkLocalToolchain,
+  defaultLocalResourceSources,
+  jobPassingTheLine,
   logLocalResourceReadings,
+  LXO_THRESHOLD_PERCENT,
   probeLocalResources,
   type LocalResourceProbe,
+  type JobAsk,
   type LocalToolchainCheck,
   type ResourceReading,
 } from '../local-resources.ts';
@@ -70,8 +77,30 @@ import type { VirtualCreateRequest, } from './create-offers.ts';
 //region Local-only requests
 
 /**
+ Whether an image name is one of this machine's Windows images, which install
+ from a Windows evaluation ISO kept here.
+
+ @param image - image the caller named
+
+ @returns whether the image's family is Windows
+
+ @example
+ ```ts
+ isWindowsImage('windows'); // true
+ isWindowsImage('ubuntu'); // false
+ ```
+ */
+function isWindowsImage(image: string,): boolean {
+  /**
+   The image's own specification, from either Windows table.
+   */
+  const spec = IMAGES[image] ?? WINDOWS_PLAIN_IMAGES[image];
+  return spec?.osFamily === 'windows';
+}
+
+/**
  Whether one create request can run only on this machine: ReactOS, a video card,
- no network device, or a local custom template.
+ no network device, a Windows image, or a local custom template.
 
  @param image - image the caller named
 
@@ -101,6 +130,8 @@ export async function localOnlyReason({
 },): Promise<string> {
   if (image === 'reactos')
     return 'the ReactOS image is installed only on this machine';
+  if ((image !== undefined) && isWindowsImage(image,))
+    return `the ${image} image is installed only on this machine`;
   if (screen === 'on')
     return '--screen on gives a local guest a video card no cloud machine has';
   if (network === 'none')
@@ -129,7 +160,40 @@ export { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
  ```
  */
 export function thresholdRefusalReason(reading: ResourceReading,): string {
-  return `${reading.resource} is at ${String(reading.used,)} of ${String(reading.total,)} (${String(reading.fraction ?? 0,)}), at or above the 60% LXO threshold, read from ${reading.source}`;
+  return `${reading.resource} is at ${String(reading.used,)} of ${String(reading.total,)} (${String(reading.fraction ?? 0,)}), at or above the ${String(LXO_THRESHOLD_PERCENT,)}% LXO threshold, read from ${reading.source}`;
+}
+
+/**
+ Why this machine is passed over for one job: a resource in use at or above its
+ line, or a job that would pass the line for what it asks.
+
+ @param ask - processors and memory the job asks for
+
+ @param probe - this machine's readings
+
+ @returns one sentence, or empty text when this machine takes the job
+
+ @example
+ ```ts
+ localRefusalReason({ ask: { memoryMiB: 8_192, processors: 4 }, probe });
+ ```
+ */
+export function localRefusalReason({
+  ask,
+  probe,
+}: {
+  readonly ask: JobAsk;
+  readonly probe: LocalResourceProbe;
+},): string {
+  if (probe.atOrAboveThreshold) {
+    return (probe.thresholdResource === undefined)
+      ? `a local resource is at or above the ${String(LXO_THRESHOLD_PERCENT,)}% LXO threshold`
+      : thresholdRefusalReason(probe.thresholdResource,);
+  }
+  return jobPassingTheLine({
+    ask,
+    readings: probe.readings,
+  },);
 }
 
 //endregion Local failures
@@ -239,7 +303,7 @@ function now(): Date {
  ```
  */
 function defaultProbe(): Promise<LocalResourceProbe> {
-  return probeLocalResources();
+  return probeLocalResources(defaultLocalResourceSources());
 }
 
 /**

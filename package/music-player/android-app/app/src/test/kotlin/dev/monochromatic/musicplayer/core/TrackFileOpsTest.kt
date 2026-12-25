@@ -632,4 +632,18 @@ class TrackFileOpsTest {
         copyPath = "/cache/trash/r1/a.mp3",
         sizeBytes = sizeBytes,
     )
+
+    /**
+     * What:     A media song that was only lent by another app lies in no tree the app may write to.
+     * Why:      D171: a trashed lent song could not be brought back, so opened songs offer trash only with such a tree.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * expect(writableTreeHolding(MEDIA_TRACK, [TREE_HELD])).toBeNull();
+     * ```
+     */
+    @Test
+    fun aLentSongLiesInNoWritableTreeSoItHasNoTrash() {
+        assertNull(writableTreeHolding(MEDIA_TRACK, listOf(TREE_HELD)))
+    }
 }

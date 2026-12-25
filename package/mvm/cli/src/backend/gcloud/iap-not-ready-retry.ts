@@ -19,11 +19,9 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { maskGcloudText, } from './masking.ts';
 import {
   runGcloud,
   type GcloudAnswer,
-  type GcloudProject,
 } from './runner.ts';
 import {
   GCLOUD_SSH_READY_TIMEOUT_MS,
@@ -87,9 +85,9 @@ export function isIapNotReadyFailure(said: string,): boolean {
 
  @param forwardStdin - whether the command reads this process's own input
 
- @param name - VM name without mvm's prefix, for the waiting line
+ @param input - text handed to the command's standard input, when any
 
- @param project - project record whose id is masked in the answer's words
+ @param name - VM name without mvm's prefix, for the waiting line
 
  @param signal - abort signal that stops the wait
 
@@ -102,7 +100,6 @@ export function isIapNotReadyFailure(said: string,): boolean {
    args: ['compute', 'ssh', 'ubuntu@mvm-dev', '--command=true'],
    deadlineMs: 60_000,
    name: 'dev',
-   project,
  });
  ```
  */
@@ -111,16 +108,16 @@ export async function runGcloudWaitingForIap({
   deadlineMs,
   formatJson,
   forwardStdin,
+  input,
   name,
-  project,
   signal,
 }: {
   readonly args: readonly string[];
   readonly deadlineMs: number;
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
+  readonly input?: string;
   readonly name: string;
-  readonly project: GcloudProject;
   readonly signal?: AbortSignal;
 },): Promise<GcloudAnswer> {
   /**
@@ -149,6 +146,7 @@ export async function runGcloudWaitingForIap({
       deadlineMs,
       ...(formatJson === undefined ? {} : { formatJson, }),
       ...(forwardStdin === undefined ? {} : { forwardStdin, }),
+      ...(input === undefined ? {} : { input, }),
       ...(signal === undefined ? {} : { signal, }),
     },);
     if (answer.timedOut || (answer.status === 0)) {
@@ -158,13 +156,10 @@ export async function runGcloudWaitingForIap({
       return answer;
     }
     /**
-     The attempt's own words, masked before matching.
+     The attempt's own words, read only here and never quoted.
      */
-    const said = maskGcloudText({
-      project: project.id,
-      text: `${answer.stderr}${answer.stdout}`.trim(),
-    },);
-    if (!isIapNotReadyFailure(said.toLowerCase(),))
+    const words = `${answer.stderr}${answer.stdout}`.toLowerCase();
+    if (!isIapNotReadyFailure(words,))
       return answer;
     /**
      Milliseconds this wait has spent trying.

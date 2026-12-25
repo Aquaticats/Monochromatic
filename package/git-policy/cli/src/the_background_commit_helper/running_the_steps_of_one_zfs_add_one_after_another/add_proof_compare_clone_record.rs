@@ -19,13 +19,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+/// The record's suffix,
+/// kept beside the other names the record folder holds.
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::COMPARE_CLONE_SUFFIX;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// The suffix of the record of one recovery's second clone.
-const COMPARE_CLONE_SUFFIX: &str = ".compare-clone";
 
 /// The most bytes one compare-clone record may take.
 const COMPARE_CLONE_LIMIT: u64 = 8 * 1024;

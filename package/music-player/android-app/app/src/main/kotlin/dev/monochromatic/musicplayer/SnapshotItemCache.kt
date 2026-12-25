@@ -41,8 +41,14 @@ class SnapshotItemCache {
     /** Track URIs the cached rows were built from, compared by identity. */
     private var cachedUris: List<String>? = null
 
+    /** The positions of the order that the rows were built for: a moved part needs other rows. */
+    private var cachedPart: IntRange? = null
+
     /** Rows built for [cachedOrder]; a new list instance whenever any row differs, the same instance otherwise. */
     private var cachedItems: List<SnapshotItem> = emptyList()
+
+    /** Folder line the cached rows were built with, compared by value. */
+    private var cachedFolderLine: String? = null
 
     /** Copy of the artist tags the cached rows carry, to find the tags that changed since. */
     private var appliedArtists: Map<String, String> = emptyMap()
@@ -61,12 +67,39 @@ class SnapshotItemCache {
         display: List<String>,
         uris: List<String>,
         artists: Map<String, String>,
+        // What:     `part: IntRange = order.indices` is "from this position of `order` to that one", by default all.
+        // Why:      The media session holds rows for a part of a long queue only (decision D169).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // part: { first: number; last: number } = all(order)
+        // ```
+        part: IntRange = order.indices,
+        // What:     `folderLine: String? = null` is the folder line beside the artist for a virtual folder.
+        // Why:      Only a virtual folder names one; an ordinary library leaves it empty.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folderLine: string | null = null,
+        // ```
+        folderLine: String? = null,
     ): List<SnapshotItem> {
-        if (order !== cachedOrder || display !== cachedDisplay || uris !== cachedUris) {
-            cachedItems = buildAll(order = order, display = display, uris = uris, artists = artists)
+        if (order !== cachedOrder || display !== cachedDisplay || uris !== cachedUris || part != cachedPart ||
+            folderLine != cachedFolderLine
+        ) {
+            cachedItems = buildAll(
+                order = order,
+                display = display,
+                uris = uris,
+                artists = artists,
+                part = part,
+                folderLine = folderLine,
+            )
+            cachedPart = part
             cachedOrder = order
             cachedDisplay = display
             cachedUris = uris
+            cachedFolderLine = folderLine
             appliedArtists = HashMap(artists)
             return cachedItems
         }
@@ -86,16 +119,21 @@ class SnapshotItemCache {
         display: List<String>,
         uris: List<String>,
         artists: Map<String, String>,
+        part: IntRange,
+        folderLine: String?,
     ): List<SnapshotItem> {
         /** One timeline id per playback position; repeats of a track get distinct ids. */
-        val entryIds: List<Long> = playbackEntryIds(order)
-        return order.mapIndexed { position, loadIndex ->
+        val entryIds: List<Long> = playbackEntryIds(order = order, part = part)
+        return part.mapIndexed { row, position ->
+            /** The track at this position of the queue. */
+            val loadIndex: Int = order[position]
             SnapshotItem(
                 uri = uris[loadIndex],
                 title = trackTitleFor(display[loadIndex]),
                 loadIndex = loadIndex,
-                entryId = entryIds[position],
+                entryId = entryIds[row],
                 artist = artists[uris[loadIndex]],
+                folderLine = folderLine,
             )
         }
     }

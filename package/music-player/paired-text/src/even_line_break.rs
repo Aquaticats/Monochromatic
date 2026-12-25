@@ -24,7 +24,10 @@ pub trait LineMeasure {
     /// trailing spaces included,
     /// so a lone space has a width of its own.
     /// Same unit as the `room` given to the break.
-    fn width_with_trailing_spaces(&mut self, text: &str) -> f32;
+    fn width_with_trailing_spaces(
+        &mut self,
+        text: &str,
+    ) -> f32;
 }
 
 /// What:

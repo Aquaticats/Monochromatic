@@ -300,13 +300,16 @@ impl MusicFolderLibrary {
             // Test seam: the mark's question is answered; no question of the drive is asked by this call.
             #[cfg(test)]
             question_of_the_drive(&hooks, "mark_was_read");
-            drop(crate::drive_of_the_folder::remember_beside_the_opening(
-                number,
-                request.app_folder.clone(),
-                request.opened_folder.clone(),
-                mark.clone(),
-                crate::drive_of_the_folder::ThisComputer,
-            ));
+            // The record is of the chosen folder's drive, so a visit to another folder leaves it alone (D171).
+            if request.saved_folder.is_none() || saved_folder_is_opened {
+                drop(crate::drive_of_the_folder::remember_beside_the_opening(
+                    number,
+                    request.app_folder.clone(),
+                    request.opened_folder.clone(),
+                    mark.clone(),
+                    crate::drive_of_the_folder::ThisComputer,
+                ));
+            }
             let library_key: PathBuf = library_key_of(mark, &cache_folder);
             let app = desktop_app_folder::DesktopAppFolder {
                 app_folder: request.app_folder.clone(),

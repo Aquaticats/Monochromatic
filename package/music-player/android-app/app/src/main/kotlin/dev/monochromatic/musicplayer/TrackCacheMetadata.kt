@@ -17,8 +17,9 @@ object TrackCacheMetadata {
     /** Returns the cache metadata for one track URI, or null when no held list has it from a listing. */
     fun of(uri: String): TrackFingerprint.CacheMeta? = HeldTrackFacts.factsOf(uri)?.cacheMeta()
 
-    /** Forgets every held list; tests use this between cases. */
+    /** Forgets every held list and every metadata read for a track no list held; tests use this between cases. */
     fun clear() {
         HeldTrackFacts.clear()
+        OpenedSongsCache.clear()
     }
 }

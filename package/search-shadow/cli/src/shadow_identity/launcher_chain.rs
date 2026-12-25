@@ -173,11 +173,15 @@ pub(super) fn has_launcher_record(program: &Path) -> bool {
 /// Its record identifies the tool it starts.
 /// Without a record the open file is the whole answer,
 /// and it is the file that is about to be started.
+///
+/// `has_record` is the answer of `has_launcher_record` for `program`,
+/// which the caller asks once and also needs itself,
+/// so that a start looks for the record one time.
 pub fn identity_of_open_file_unless_launcher(
     file: &fs::File,
     program: &Path,
+    has_record: bool,
 ) -> Option<String> {
-    let has_record: bool = has_launcher_record(program);
     if has_record {
         return shadow_behind(program);
     }

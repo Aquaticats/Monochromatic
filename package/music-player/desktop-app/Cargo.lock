@@ -3199,6 +3199,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-common-folder"
+version = "0.1.0"
+
+[[package]]
 name = "monochromatic-debounced-folder-watch"
 version = "0.1.0"
 dependencies = [
@@ -3278,6 +3282,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-opened-files"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+ "zbus 6.8.0",
+ "zruntime",
+]
+
+[[package]]
 name = "monochromatic-parallel-work-within-a-budget"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -3345,6 +3358,7 @@ version = "0.1.21"
 dependencies = [
  "anyhow",
  "arboard",
+ "block2 0.6.2",
  "clap",
  "cpal",
  "directories",
@@ -3355,6 +3369,7 @@ dependencies = [
  "icu_provider",
  "icu_segmenter",
  "libc",
+ "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
  "monochromatic-desktop-notification",
  "monochromatic-drive-answer",
@@ -3363,8 +3378,11 @@ dependencies = [
  "monochromatic-fs-id",
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
+ "monochromatic-opened-files",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "opus",
  "paired-text",
  "pipewire",

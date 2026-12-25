@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
@@ -51,6 +52,7 @@ import dev.monochromatic.musicplayer.core.PermissionKind
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.readPermissionsAllowed
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -96,6 +98,12 @@ class PermissionsWiringTest {
 
     /** Input mode switch of the composition. */
     private lateinit var inputModes: InputModeManager
+
+    /** A press on the notifications entry leaves the question waiting, which later cases must not see (D170). */
+    @After
+    fun endTheQuestion() {
+        NotificationQuestion.answered()
+    }
 
     /** A fresh install: nothing granted, nothing asked, notifications switched on. */
     @Before

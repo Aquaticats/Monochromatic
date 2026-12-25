@@ -166,6 +166,9 @@ pub fn prepare_fixture_repository(root: &Path) {
             let entry: PathBuf = crate_dir.join(name);
             if *name == "Cargo.toml" {
                 copy_file(&sample_manifest, &entry);
+                if crate_entries.crate_folder == "git-policy/cli" {
+                    name_the_recorded_crates_in(&entry);
+                }
             } else if *name == "Cargo.lock" {
                 copy_file(&sample_lock, &entry);
             } else if *name == "README.md"
@@ -184,6 +187,20 @@ pub fn prepare_fixture_repository(root: &Path) {
             }
         }
     }
+}
+
+/// Add every recorded crate to the wrapper's made-up manifest as a path dependency,
+/// which is what the gate reads its crates from.
+fn name_the_recorded_crates_in(manifest: &Path) {
+    let mut text: String = fs::read_to_string(manifest).expect("sample manifest reads");
+    text.push_str("\n[target.'cfg(unix)'.dependencies]\n");
+    for (index, row) in CRATE_ENTRIES.iter().enumerate().skip(1) {
+        text.push_str(&format!(
+            "recorded-{index} = {{ path = \"../../{}\" }}\n",
+            row.crate_folder
+        ));
+    }
+    fs::write(manifest, text).expect("sample manifest is written");
 }
 
 /// Copy one fixture input into a case folder under the name the case reads.

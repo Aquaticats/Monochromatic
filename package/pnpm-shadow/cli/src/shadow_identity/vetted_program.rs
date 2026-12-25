@@ -210,7 +210,16 @@ pub fn vet(
             });
         }
     };
-    if let Some(identity) = identity_of_open_file_unless_launcher(&file, program) {
+    // What:     `has_launcher_record` says whether a launcher's record stands beside the program.
+    // Why:      The identity check and the way of starting both turn on it,
+    //           and every command pays for each look at the drive, so it is asked once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hasRecord = hasLauncherRecord(program);
+    // ```
+    let has_record: bool = has_launcher_record(program);
+    if let Some(identity) = identity_of_open_file_unless_launcher(&file, program, has_record) {
         // What:     `format!` builds the sentence about the shadow, and it names the program nowhere.
         // Why:      The shadow that prints it writes the program on its own line, so a path here would say the same file
         //           twice in the line a person reads (issue 6764).
@@ -223,7 +232,6 @@ pub fn vet(
     let mut magic: [u8; 4] = [0; 4];
     let looks_compiled: bool =
         readable && file.read_exact_at(&mut magic, 0).is_ok() && magic == ELF_MAGIC;
-    let has_record: bool = has_launcher_record(program);
     let through_descriptor: bool =
         looks_compiled && !has_record && Path::new("/proc/self/fd").is_dir();
     // What: the path this start is given is made here, beside the open file it points at, so the two cannot

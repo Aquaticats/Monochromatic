@@ -134,7 +134,7 @@ fn a_value_is_encoded_for_an_address() {
         .replace(
             &store.stand_in("A"),
             Place::AddressField("key"),
-            Written::PercentEncoded,
+            Written::InAField,
         )
         .expect("replaces");
     assert_eq!(

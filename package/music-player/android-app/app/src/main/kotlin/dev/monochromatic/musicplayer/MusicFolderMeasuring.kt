@@ -76,8 +76,14 @@ internal object MusicFolderMeasuring {
     /** Levels sent to the folder that may still have to be kept privately, by track address. */
     private val unwritten: MutableMap<String, MusicFolderMeasuredLevel> = ConcurrentHashMap()
 
-    /** The chosen folder [uri] is a track of, or null for any other track and without a chosen folder. */
+    /**
+     * The chosen folder [uri] is a track of, or null for any other track and without a chosen folder.
+     * A song of the shown virtual folder answers null: its level goes to the private cache only (D171).
+     */
     fun folderOf(context: Context, uri: String): String? {
+        if (OpenedSongsCache.isOpenedSong(uri)) {
+            return null
+        }
         /** The chosen folder's address. */
         val folder: String = LibraryRoot.heldRoot(context)?.toString() ?: return null
         // A document of a tree is named by the tree's address followed by "/document/".
@@ -112,6 +118,8 @@ internal object MusicFolderMeasuring {
             ?: throw FileNotReached("$uri gave no size and time")
         /** Announcements that the track's card or drive was leaving, before the file is read. */
         val departures: Long = LeavingVolumes.departuresOf(uri.toString())
+        // On a thread of the charging job the native reads take turns behind the playing song.
+        letChargingReadsGiveWay()
         /** Gain, kind, peak and length. */
         val reply: DoubleArray = measureFile(context, uri, stamp, full) ?: return null
         // A file closed under the measuring may have been read only in part, so no level of it is kept.

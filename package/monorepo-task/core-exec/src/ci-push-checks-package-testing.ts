@@ -84,9 +84,12 @@ export {
   addressOf,
   closureInputsOf,
   targetsIn,
+  targetsReachedFrom,
   type BuildTarget,
+  type ReachedTarget,
   type TargetAddress,
 } from './ci-push-checks-build-targets.ts';
+export { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 export {
   ownBuildsOf,
   type OwnBuildTarget,
@@ -109,10 +112,19 @@ export {
   sharedPatternsWithJobFiles,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 export {
+  catalogueChangeOfRange,
+  CHECK_CATALOGUE_DATA_PATH,
+  packageTasksWrittenIn,
+  retaskedFoldersOf,
+} from './ci-push-checks-what-a-catalogue-change-reaches.ts';
+export {
   buildDeclarationsOf,
   folderAddressesIn,
 } from './ci-push-checks-build-file-declarations.ts';
-export { rootImpactReadersOf, } from './ci-push-checks-root-build-reading-of-each-check.ts';
+export {
+  packageTestStartsOf,
+  rootImpactReadersOf,
+} from './ci-push-checks-root-build-reading-of-each-check.ts';
 export {
   rootBuildImpactOf,
   rootBuildOfRange,

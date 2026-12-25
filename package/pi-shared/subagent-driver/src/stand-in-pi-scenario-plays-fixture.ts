@@ -213,6 +213,12 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     'many-turns',
     function startManyTurns(id,): void {
       answer({ id, },);
+      if (seen.prompts > 1) {
+        // The prompt the driver sends when the turn cap is reached asks for the report; the stand-in answers it like a model that
+        // writes its report, so the run ends turn-cap with the report in its summary.
+        finishRun('the report written at the turn cap',);
+        return;
+      }
       emit({ type: 'agent_start', },);
       for (let turn = 0; turn < MANY_TURNS; turn += 1) {
         emit({ type: 'turn_start', },);

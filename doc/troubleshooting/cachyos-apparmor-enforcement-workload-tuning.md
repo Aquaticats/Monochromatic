@@ -7389,3 +7389,84 @@ owner @{HOME}/.beam/ssh/{,**} rwl,
   replace and link the account's own files below that one folder.
 - **To undo it:**
   put back `/etc/apparmor.d/local/ssh-keygen.before-beams-own-key-2026-12-25` and reload the profile.
+
+## `ssh-keygen` and `ssh` may use `mvm`'s Amazon key and the agents' throwaway keys, loaded 2026-12-25T04:13:17-05:00
+
+The first real `mvm --backend aws create` ended with
+"Saving key failed:
+Permission denied" for `~/.local/share/mvm/aws/id_ed25519`.
+`/var/log/audit/audit.log` held the record
+(`profile="ssh-keygen"`,
+`operation="mknod"`,
+`requested_mask="c"`);
+the journal showed none.
+The local files named the key folders of the `ovh` and `gcloud` backends,
+not this one.
+
+The same log held 12 refusals of `ssh` from the preceding quarter of an hour:
+an agent that tries a virtual machine on another computer had made a throwaway key in its scratch below `~/temp/agent`,
+and `ssh` might not read it
+(`operation="open"`,
+`requested_mask="r"`).
+Two other agents had met the same wall that night and gone around it,
+one by keeping such a key in `~/.ssh` for a while.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 these lines were appended and both profiles reloaded;
+a key was then made and read in the scratch without a refusal:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.local/share/mvm/aws/ rw,
+owner @{HOME}/.local/share/mvm/aws/* rw,
+owner @{HOME}/temp/agent/** rwl,
+
+# /etc/apparmor.d/local/ssh
+owner @{HOME}/.local/share/mvm/aws/{,*} r,
+owner @{HOME}/.local/share/mvm/aws/known_hosts{,.*} rwl,
+owner @{HOME}/temp/agent/** rwkl,
+```
+
+- **What it opens:**
+  both programs may use the account's own files in the agents' scratch,
+  and `mvm`'s key folder for Amazon.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-the-amazon-key-2026-12-25`
+  and `/etc/apparmor.d/local/ssh-keygen.before-the-amazon-key-2026-12-25`,
+  and reload both profiles.
+
+## `ssh-keygen` and `ssh` may use `mvm`'s Hetzner key, loaded 2026-12-25T06:34:59-05:00
+
+The first real `mvm --backend hetzner run` on this computer ended with
+"Saving key failed:
+Permission denied" for `~/.local/share/mvm/hetzner/id_ed25519`,
+before any server was rented.
+`/var/log/audit/audit.log` held the record
+(`profile="ssh-keygen"`,
+`operation="mknod"`,
+`requested_mask="c"`).
+The twentieth batch had left this folder out,
+because no run had met the denial.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 these lines were appended and both profiles reloaded;
+the next run made its key,
+reached the server and removed it:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.local/share/mvm/hetzner/ rw,
+owner @{HOME}/.local/share/mvm/hetzner/* rw,
+
+# /etc/apparmor.d/local/ssh
+owner @{HOME}/.local/share/mvm/hetzner/{,*} r,
+```
+
+- **What it opens:**
+  `ssh-keygen` may write and `ssh` may read the account's own files in that one folder.
+  `ssh` needs no write there,
+  because the backend keeps no host keys (`UserKnownHostsFile=/dev/null`).
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-the-hetzner-key-2026-12-25`
+  and `/etc/apparmor.d/local/ssh-keygen.before-the-hetzner-key-2026-12-25`,
+  and reload both profiles.

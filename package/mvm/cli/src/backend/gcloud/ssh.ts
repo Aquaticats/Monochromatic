@@ -96,6 +96,8 @@ function execResultOf({
 
  @param name - VM name without the mvm- prefix
 
+ @param input - text handed to the command's standard input, when any
+
  @param standardInput - `end` gives the command an input already at its end,
  or `forward` hands it this process's own standard input
 
@@ -112,14 +114,20 @@ function execResultOf({
  ```
  */
 export async function gcloudExec({
+  input,
   name,
   standardInput = 'end',
   words,
 }: {
+  readonly input?: string;
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
   readonly words: readonly string[];
 },): Promise<ExecResult> {
+  /**
+   Whether the command reads this process's input, or the text handed to it.
+   */
+  const forwardsStdin = (standardInput === 'forward') || (input !== undefined);
   /**
    Line the guest's shell reads, built from the caller's words.
    */
@@ -133,7 +141,8 @@ export async function gcloudExec({
    */
   const outcome = await runOnGcloudMachine({
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
-    forwardStdin: standardInput === 'forward',
+    forwardStdin: forwardsStdin,
+    ...(input === undefined ? {} : { input, }),
     name,
     operands(destination,) {
       return [
@@ -169,9 +178,9 @@ export async function gcloudExec({
     ],
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
-    forwardStdin: standardInput === 'forward',
+    forwardStdin: forwardsStdin,
+    ...(input === undefined ? {} : { input, }),
     name,
-    project: target.project,
   },);
   return execResultOf({
     answer,

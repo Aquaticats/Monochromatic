@@ -13,6 +13,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { execFileSync, } from 'node:child_process';
 import {
   mkdir,
   readFile,
@@ -72,15 +73,25 @@ const TEST_TIMEOUT_MILLISECONDS = 60_000;
  curlAnswering([],);
  ```
  */
-function curlAnswering(rules: readonly CurlRule[],): string {
+function curlAnswering(rules: readonly FileCurlRule[],): string {
   return `
+const fs = require('node:fs');
 const url = process.argv.at(-1);
 const rule = ${JSON.stringify(rules,)}.find((candidate) => url.includes(candidate.urlIncludes));
 if (rule === undefined) process.exit(6);
 if (rule.status >= 400) process.exit(22);
-process.stdout.write(rule.body ?? '');
+const output = process.argv.indexOf('--output');
+if (output === -1) process.stdout.write(rule.body ?? '');
+else fs.writeFileSync(process.argv[output + 1], Buffer.from(rule.fileBase64 ?? '', 'base64'));
 `;
 }
+
+/**
+ An answer that may be a file's bytes, which the stand-in writes where \`--output\` says.
+ */
+type FileCurlRule = CurlRule & {
+  readonly fileBase64?: string;
+};
 
 /**
  A matrix entry as the detect job plans it for a publish job.
@@ -132,7 +143,7 @@ async function runPublishStep(
     readonly fixture: StepFixture;
     readonly step: string;
     readonly leg: Readonly<Record<string, unknown>>;
-    readonly rules?: readonly CurlRule[];
+    readonly rules?: readonly FileCurlRule[];
     readonly env?: Readonly<Record<string, string>>;
   },
 ): Promise<StepRun> {
@@ -191,6 +202,90 @@ async function cargoRuns(fixture: StepFixture,): Promise<readonly (readonly stri
     .map(function parse(line,) {
       return (JSON.parse(line,) as { readonly args: readonly string[]; }).args;
     },);
+}
+
+/**
+ The commit of the runs below, and another one.
+ */
+const RUN_COMMIT = 'a'.repeat(40,);
+const OTHER_COMMIT = 'c'.repeat(40,);
+
+/**
+ What a run on the release branch of crate `a` 1.0.0 has in its environment.
+ */
+const RELEASE_RUN = {
+  GITHUB_REF: 'refs/heads/release/a-1.0.0',
+  GITHUB_SHA: RUN_COMMIT,
+  GITHUB_REPOSITORY: 'o/r',
+};
+
+/**
+ Stand-in `gh` that records its arguments and answers the read of a branch with one commit, or fails.
+
+ @param head - commit the branch is at, empty for a read that fails
+
+ @returns The script source
+ */
+function ghAnsweringBranch(head: string,): string {
+  return `
+const fs = require('node:fs');
+const path = require('node:path');
+fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'gh.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
+if (${JSON.stringify(head,)} === '') process.exit(1);
+process.stdout.write(${JSON.stringify(head,)} + '\\n');
+`;
+}
+
+/**
+ The published `.crate` of crate `a` 1.0.0, as `static.crates.io` serves it.
+
+ @param fixture - The disposable runner
+
+ @param commit - commit its vcs record names, empty for a crate without the record
+
+ @returns The answer of the download
+ */
+async function publishedCrate(
+  {
+    fixture,
+    commit,
+  }: {
+    readonly fixture: StepFixture;
+    readonly commit: string;
+  },
+): Promise<FileCurlRule> {
+  const staging = join(
+    fixture.runnerTemp,
+    'published-crate',
+  );
+  await mkdir(
+    join(
+      staging,
+      'a-1.0.0',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      staging,
+      'a-1.0.0',
+      commit === '' ? 'Cargo.toml' : '.cargo_vcs_info.json',
+    ),
+    JSON.stringify({ git: { sha1: commit, }, },),
+  );
+  const archive = join(
+    fixture.runnerTemp,
+    'a-1.0.0.crate',
+  );
+  execFileSync(
+    'tar',
+    ['--create', '--gzip', '--file', archive, '--directory', staging, 'a-1.0.0',],
+  );
+  return {
+    urlIncludes: 'static.crates.io/crates/a/a-1.0.0.crate',
+    status: 200,
+    fileBase64: (await readFile(archive,)).toString('base64',),
+  };
 }
 
 //endregion The program and its stand-ins
@@ -253,6 +348,169 @@ await describe({
               expect(await cargoRuns(fixture,),).toEqual([args,],);
             },
           },);
+        },),
+      ],
+    },),
+    describe({
+      name: 'publish from a release branch',
+      children: [
+        it({
+          name: 'uploads while the release branch still points at the commit of the run, which it reads first',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await fixture.writeProgram({
+              name: 'gh',
+              source: ghAnsweringBranch(RUN_COMMIT,),
+            },);
+            const run = await runPublishStep({
+              fixture,
+              step: 'publish',
+              leg: publishLeg(),
+              rules: [{
+                urlIncludes: 'crates.io/api/v1/crates/a/1.0.0',
+                status: 404,
+              },],
+              env: RELEASE_RUN,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(await cargoRuns(fixture,),).toEqual([['publish', '--no-verify',],],);
+            /**
+             What the step asked GitHub.
+             */
+            const asked = await readIfPresent(join(
+              fixture.records,
+              'gh.jsonl',
+            ),);
+            expect(asked,).toContain('repos/o/r/git/ref/heads/release/a-1.0.0',);
+          },
+        },),
+        ...[
+          {
+            when: 'the release branch points at another commit',
+            head: OTHER_COMMIT,
+          },
+          {
+            when: 'the release branch cannot be read, as after it was deleted',
+            head: '',
+          },
+        ].map(function movedCase({
+          when,
+          head,
+        },) {
+          return it({
+            name: `uploads nothing when ${when}`,
+            fn: async () => {
+              await using fixture = await createStepFixture();
+              await fixture.writeProgram({
+                name: 'gh',
+                source: ghAnsweringBranch(head,),
+              },);
+              const run = await runPublishStep({
+                fixture,
+                step: 'publish',
+                leg: publishLeg(),
+                rules: [{
+                  urlIncludes: 'crates.io/api/v1/crates/a/1.0.0',
+                  status: 404,
+                },],
+                env: RELEASE_RUN,
+              },);
+              expect(run.status,).toBe(1,);
+              expect(run.stderr,).toContain('a 1.0.0 is not uploaded',);
+              expect(await cargoRuns(fixture,),).toEqual([],);
+            },
+          },);
+        },),
+        it({
+          name: 'passes over a version crates.io holds when its .crate was packaged from the commit of the run',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const run = await runPublishStep({
+              fixture,
+              step: 'publish',
+              leg: publishLeg(),
+              rules: [
+                await publishedCrate({
+                  fixture,
+                  commit: RUN_COMMIT,
+                },),
+                {
+                  urlIncludes: 'crates.io/api/v1/crates/a/1.0.0',
+                  status: 200,
+                },
+              ],
+              env: RELEASE_RUN,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('already on crates.io',);
+            expect(await cargoRuns(fixture,),).toEqual([],);
+          },
+        },),
+        ...[
+          {
+            when: 'another commit',
+            commit: OTHER_COMMIT,
+            said: OTHER_COMMIT,
+          },
+          {
+            when: 'no commit at all',
+            commit: '',
+            said: 'records no commit',
+          },
+        ].map(function otherSourceCase({
+          when,
+          commit,
+          said,
+        },) {
+          return it({
+            name: `fails when the .crate crates.io holds was packaged from ${when}`,
+            fn: async () => {
+              await using fixture = await createStepFixture();
+              const run = await runPublishStep({
+                fixture,
+                step: 'publish',
+                leg: publishLeg(),
+                rules: [
+                  await publishedCrate({
+                    fixture,
+                    commit,
+                  },),
+                  {
+                    urlIncludes: 'crates.io/api/v1/crates/a/1.0.0',
+                    status: 200,
+                  },
+                ],
+                env: RELEASE_RUN,
+              },);
+              expect(run.status,).toBe(1,);
+              expect(run.stderr,).toContain(said,);
+              expect(await cargoRuns(fixture,),).toEqual([],);
+            },
+          },);
+        },),
+        it({
+          name: 'fails when the published .crate cannot be downloaded, because its source cannot be told then',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const run = await runPublishStep({
+              fixture,
+              step: 'publish',
+              leg: publishLeg(),
+              rules: [
+                {
+                  urlIncludes: 'static.crates.io',
+                  status: 503,
+                },
+                {
+                  urlIncludes: 'crates.io/api/v1/crates/a/1.0.0',
+                  status: 200,
+                },
+              ],
+              env: RELEASE_RUN,
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain('could not be downloaded',);
+          },
         },),
       ],
     },),

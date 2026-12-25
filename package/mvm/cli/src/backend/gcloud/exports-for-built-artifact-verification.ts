@@ -35,6 +35,7 @@ export {
   gcloudProjectOverride,
   gcloudZonesOverride,
   LIST_TIMEOUT_MS,
+  MACHINE_TYPES_LIST_TIMEOUT_MS,
   NO_PRICE_ROW,
   parseGcloudZoneList,
   SETTLED_GONE_READS as GCLOUD_SETTLED_GONE_READS,
@@ -99,24 +100,7 @@ export {
   regionOfZone,
   zoneNameOf,
 } from './record-fields.ts';
-/**
- Google Cloud record reading, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  diskOfRecord,
-  disksFromListAnswer,
-  machineOfRecord as gcloudMachineOfRecord,
-  machineTypeOfRecord,
-  machineTypesFromListAnswer,
-  parseGcloudJson,
-  zoneOfRecord,
-  zonesFromListAnswer,
-} from './records.ts';
-export {
-  machinesFromListAnswer as gcloudMachinesFromListAnswer,
-} from './instance-list-records.ts';
+export * from './exports-of-answer-reading-for-built-artifact-verification.ts';
 /**
  Google Cloud record shapes, exposed for built-artifact verification.
 
@@ -225,6 +209,7 @@ export {
   gcloudProvisioningArgs,
   roundPrefixOf,
 } from './create-arguments.ts';
+export { runCommitInstanceArgs, } from './run-commit-machine-args.ts';
 export {
   chooseGcloudCreatePlan,
   GCLOUD_CUSTOM_MACHINE_PREMIUM,
@@ -329,6 +314,10 @@ export {
   gcloudShell,
   GCLOUD_EXEC_TIMEOUT_MS,
 } from './ssh.ts';
+export {
+  pullFileFromGcloudMachine,
+  pushFileToGcloudMachine,
+} from './gcloud-guest-file-transfer.ts';
 export {
   gcloudPull,
   gcloudPush,

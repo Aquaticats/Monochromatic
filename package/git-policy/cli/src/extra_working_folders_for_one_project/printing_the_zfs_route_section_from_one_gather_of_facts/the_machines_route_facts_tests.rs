@@ -887,6 +887,7 @@ fn a_clone_row() -> DatasetFacts {
 /// ```
 fn a_complete_empty_listing() -> WorktreesRead {
     return WorktreesRead {
+        needing_nobody: Default::default(),
         clones: Vec::new(),
         notes: Vec::new(),
         incomplete: false,

@@ -17,6 +17,12 @@ import {
 } from 'node:path';
 
 import type { PantsTarget, } from './pants-build-file-targets-fixture.ts';
+import { rolldownFoldersOf, } from './rolldown-folders-of-config-fixture.ts';
+import {
+  foldersAWholeAppBuildReplaces,
+  SCRIPT_FOLDERS,
+  WHOLE_APP_BUILD,
+} from './what-a-build-script-writes-fixture.ts';
 
 //region What a step writes
 
@@ -24,24 +30,6 @@ import type { PantsTarget, } from './pants-build-file-targets-fixture.ts';
  The folder the shared Oxlint configuration is built into by a step that calls `ensureOxlintConfig()`.
  */
 const OXLINT_CONFIG_BUILD = 'package/config/oxlint/dist/final/node/**';
-
-/**
- Shared Rolldown configurations a package re-exports, and the folder each writes.
- */
-const SHARED_ROLLDOWN_FOLDERS = [
-  [
-    'config-rolldown/.node.ts\'',
-    'dist/final/node',
-  ],
-  [
-    'config-rolldown/.client.ts\'',
-    'dist/client',
-  ],
-  [
-    'config-rolldown/.ts\'',
-    'dist/final/neutral',
-  ],
-] as const;
 
 /**
  Parts of a package's `sources` list that name no file a generator writes.
@@ -52,34 +40,6 @@ const NOT_GENERATED = [
   '/bundle/**',
 ] as const;
 
-/**
- What a build step's script writes, where it is less than its package's whole `dist`. A script is named by its first
- argument; an inline script by its target's address. A build step this does not name is taken to write all of `dist`, so a
- new kind of build step is over-reported and never missed.
- */
-const SCRIPT_FOLDERS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  [
-    'bin/build-rust-library.ts',
-    ['dist/native',],
-  ],
-  [
-    'dist/tools/build-stage.mjs',
-    ['dist/app',],
-  ],
-  // Builds a container image and writes no file of the checkout.
-  [
-    'src/build-image.ts',
-    [],
-  ],
-  [
-    'package/done/variant-postcss:build.css',
-    ['dist/css',],
-  ],
-  [
-    'package/done/variant-postcss:_build.js_step_0',
-    ['dist/css',],
-  ],
-],);
 
 /**
  Words of which an inline script holds at least one if it writes, or starts a program that does.
@@ -109,88 +69,18 @@ const UNLISTABLE_WRITERS = new Set([
 ],);
 
 /**
- First quoted value after one of some openings.
-
- @param text - source text
-
- @param openings - what may stand before the opening quote
-
- @returns value, or an empty string
- */
-function quotedAfter({
-  text,
-  openings,
-}: {
-  readonly text: string;
-  readonly openings: readonly string[];
-},): string {
-  for (const opening of openings) {
-    /**
-     Position of this opening.
-     */
-    const openedAt = text.indexOf(opening,);
-    if (openedAt !== (-1)) {
-      /**
-       Text from the value's first character on.
-       */
-      const rest = text.slice(openedAt + opening.length,);
-      return rest.slice(
-        0,
-        rest.indexOf('\'',),
-      );
-    }
-  }
-  return '';
-}
-
-/**
- Folder a Rolldown configuration writes, from its own `outputDir` or `dir`, else from the shared configuration it
- re-exports.
-
- @param config - configuration's text
-
- @param path - configuration's repository-relative path, for the message
-
- @returns folder relative to the package
-
- @throws Error when neither says where the build writes
- */
-function rolldownFolderOf({
-  config,
-  path,
-}: {
-  readonly config: string;
-  readonly path: string;
-},): string {
-  /**
-   Folder the configuration names itself.
-   */
-  const named = quotedAfter({
-    text: config,
-    openings: [
-      'outputDir: \'',
-      'dir: \'',
-    ],
-  },);
-  if (named !== '') return named;
-  /**
-   The shared configuration it re-exports.
-   */
-  const shared = SHARED_ROLLDOWN_FOLDERS.find(function reExported([specifier,],) {
-    return config.includes(specifier,);
-  },);
-  if (shared === undefined) throw new Error(`${path} does not say which folder its build writes`,);
-  return shared[1];
-}
-
-/**
  Whether a target belongs to a task that builds or generates.
 
  @param name - target's name
 
  @returns whether the name is a build or generator task's, or one of its steps'
+
+ @example
+ ```ts
+ isBuildStepName('_build_step_0',); // true
+ ```
  */
-function isBuildStepName(name: string,): boolean {
+export function isBuildStepName(name: string,): boolean {
   // `buildAndLint` and `buildAndTest` start with the word too and only order or check, so a separator follows it here.
   return (name === 'build')
     || [
@@ -300,10 +190,13 @@ export async function writtenBy({
     const config = target.args[target.args
       .indexOf('--config',)
       + 1] ?? '';
-    return [`${inPackage(rolldownFolderOf({
+    return rolldownFoldersOf({
       config: await textOf(config,),
       path: inPackage(config,),
-    },),)}/**`,];
+    },)
+      .map(function folderGlob(folder,) {
+        return `${inPackage(folder,)}/**`;
+      },);
   }
   if (target.runnable === '//:rm') {
     return target.args
@@ -383,6 +276,15 @@ export async function writtenBy({
       },);
   }
   if (UNLISTABLE_WRITERS.has(target.runnable,)) return [];
+  if (target.args[0] === WHOLE_APP_BUILD) {
+    return foldersAWholeAppBuildReplaces({
+      text: await textOf(WHOLE_APP_BUILD,),
+      path: inPackage(WHOLE_APP_BUILD,),
+    },)
+      .map(function folderGlob(folder,) {
+        return `${inPackage(`dist/${folder}`,)}/**`;
+      },);
+  }
   /**
    The script the step runs, or its own address for an inline one.
    */

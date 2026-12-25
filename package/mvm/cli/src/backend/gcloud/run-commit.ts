@@ -32,7 +32,7 @@ import { validateGcloudName, } from './config.ts';
 
  @param memoryGiB - least memory a fresh machine may have, in gibibytes
 
- @param needs - needs only a virtual machine meets; accepted for the shared argument shape
+ @param needs - needs only a virtual machine meets; `kvm` picks a machine type whose guest has `/dev/kvm`
 
  @param quotaWaitSeconds - longest a quota wait may last, in seconds, or omitted for no deadline
 
@@ -55,6 +55,7 @@ export async function gcloudRunCommit({
   needs,
   prefix,
   pull = [],
+  quietReport,
   quotaWaitSeconds,
   vcpus,
   words,
@@ -64,6 +65,7 @@ export async function gcloudRunCommit({
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly words: readonly string[];
@@ -81,6 +83,7 @@ export async function gcloudRunCommit({
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      ...(quietReport === undefined ? {} : { quietReport, }),
       ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
@@ -89,6 +92,7 @@ export async function gcloudRunCommit({
       return [
         gcloudRunCommitAttempt({
           ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+          ...(needs === undefined ? {} : { needs, }),
           ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
           ...(vcpus === undefined ? {} : { vcpus, }),
         },),

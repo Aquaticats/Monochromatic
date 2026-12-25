@@ -14,6 +14,10 @@ import {
   readToolchainPins,
   type DownloadedRelease,
 } from './backend/run-commit/toolchain-pins.ts';
+import {
+  cargoShadowReleaseInLock,
+  type CargoShadowRelease,
+} from './dev-tools-recipe-cargo-shadow.ts';
 
 export {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
@@ -127,8 +131,9 @@ export const NEXTEST_TARBALL_SHA256 = '4168dffaa1d41dd9490c7027e4f59fe654d0a139c
 /**
  Ubuntu packages the recipe installs: the union of the rented machine's
  `RENTED_MACHINE_PACKAGES`, the ZFS guest's `UBUNTU_GUEST_PACKAGES`, the C
- compiler packages `run-commit` needs, and `ca-certificates`, `curl` and
- `uidmap` for the downloads, TLS and rootless Podman. The apt `git-lfs` package
+ compiler packages `run-commit` needs, `ca-certificates`, `curl` and
+ `uidmap` for the downloads, TLS and rootless Podman, and `zip` for the
+ Android invented-library test tool's APK assembly. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -179,6 +184,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'uuid-dev',
   'xz-utils',
   'zlib1g-dev',
+  'zip',
   'zsh',
 ];
 
@@ -234,8 +240,40 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'util-linux-libs',
   'xz',
   'zlib-ng-compat',
+  'zip',
   'zsh',
   'zstd',
+];
+
+/**
+ Ubuntu packages that let an image start virtual machines of its own: QEMU, UEFI
+ firmware for its guests, and what mvm's own libvirt backend asks a computer for
+ (`virsh`, `qemu-img`, a session daemon, `virtiofsd` for the shared folder and
+ `bsdtar` for the ReactOS image). Only images whose machines can have `/dev/kvm`
+ hold them (`dev-tools-virtualization.ts`).
+ */
+export const DEV_TOOLS_VIRTUALIZATION_PACKAGES: readonly string[] = [
+  'libarchive-tools',
+  'libvirt-clients',
+  'libvirt-daemon',
+  'libvirt-daemon-driver-qemu',
+  'ovmf',
+  'qemu-system-x86',
+  'qemu-utils',
+  'virtiofsd',
+];
+
+/**
+ The same tools as {@link DEV_TOOLS_VIRTUALIZATION_PACKAGES}, named as pacman
+ names them: `virsh` and the daemons are all part of `libvirt`, `bsdtar` is
+ part of `libarchive`, and `qemu-base` brings `qemu-img`.
+ */
+export const DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES: readonly string[] = [
+  'edk2-ovmf',
+  'libarchive',
+  'libvirt',
+  'qemu-base',
+  'virtiofsd',
 ];
 
 //endregion Releases
@@ -269,6 +307,7 @@ export type DevToolsRecipePins = {
   readonly pants: DownloadedRelease;
   readonly linter: DownloadedRelease;
   readonly nextest: DevToolsRelease;
+  readonly cargoShadow: CargoShadowRelease;
   readonly podman: DevToolsRelease;
   readonly rustupInit: DevToolsRelease;
   readonly git: DevToolsRelease;
@@ -316,7 +355,15 @@ export async function devToolsPinsOf({
     root,
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
+  /**
+   The locked prebuilt `cargo-shadow` release.
+   */
+  const cargoShadow = await cargoShadowReleaseInLock({
+    root,
+    ...((lockText === undefined) ? {} : { lockText, }),
+  },);
   return {
+    cargoShadow,
     git: {
       release: GIT_RELEASE,
       sha256: GIT_TARBALL_SHA256,

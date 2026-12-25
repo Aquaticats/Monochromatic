@@ -9,6 +9,7 @@
  @module
  */
 
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type {
   CreatedMachine,
 } from '../types.ts';
@@ -44,6 +45,10 @@ export type RunCommitCreateRequest = {
    Least memory the machine may have, in gibibytes.
    */
   readonly memoryGiB?: number;
+  /**
+   Needs the job declared that only some of the provider's machines meet.
+   */
+  readonly needs?: readonly VirtualMachineNeed[];
   /**
    Longest a quota wait may last, in seconds, or omitted for the provider's default.
    */
@@ -154,6 +159,11 @@ export type RunCommitPort = {
    Whether one create failure may move the run to the next priced offer.
    */
   readonly isRecoverableCreateFailure: (error: unknown,) => boolean;
+  /**
+   Whether this port writes the run-owned provider record itself, so the core
+   must not write a second one for it.
+   */
+  readonly recordsOwnMachine?: boolean;
 };
 
 /**

@@ -226,7 +226,8 @@ class PeakSweepService : Service() {
     /** Loads the library and measures every uncached track across the parallel decode pool. */
     private suspend fun runSweep(newPublisher: AnalysisNotificationPublisher): Boolean =
         try {
-            sweepLibrary(newPublisher)
+            // The charging job may hold the turn; it gives way at its next song (`SweepTurn.kt`).
+            SweepTurn.shared.forService { sweepLibrary(newPublisher) }
         } finally {
             HeldTrackFacts.release(this)
         }
@@ -271,7 +272,7 @@ class PeakSweepService : Service() {
         // Held while the sweep lasts, for the measuring that asks by address.
         HeldTrackFacts.hold(this, rows)
         /** Every listed address, in the list's order. */
-        val listed: List<String> = library.map { track -> track.uri }
+        val listed: List<String> = sweepAddressesOf(library)
         if (loaded.complete) {
             TruePeakGain.registerViews(applicationContext, library)
         } else {

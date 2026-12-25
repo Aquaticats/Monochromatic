@@ -481,7 +481,7 @@ fn worktree_commands_name_and_keep_an_unreadable_origin_record() {
     let report = run_wrapped(
         &fixture,
         repo.as_path(),
-        &["monochromatic-git-policy-cli", "doctor"],
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
     );
     let explanation = stderr_of(&report);
     assert_eq!(report.code, Some(0), "{explanation}");

@@ -222,6 +222,9 @@ class MeasuringTellsTheTruthTest {
         LimitedProviderCalls.limitMs = SHORT_LIMIT_MS
         provider.openings["One.flac"] = Opening.NEVER
         assertEquals(SweepOutcome.SKIPPED, measured("One.flac"))
+        // From here on a wait would outlast the case, so a file that answers has all the time it needs on a busy
+        // computer, and a second wait for the first file would fail the case.
+        LimitedProviderCalls.limitMs = CASE_LIMIT_MS
         assertEquals(SweepOutcome.MEASURED, measured("Two.flac"))
         assertEquals(SweepOutcome.SKIPPED, measured("One.flac"))
         assertEquals(listOf("One.flac", "Two.flac"), provider.asked)

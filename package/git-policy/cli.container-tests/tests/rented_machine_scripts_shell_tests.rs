@@ -930,18 +930,21 @@ fn check_marks_fixture_script(
     log_path: &Path,
 ) -> String {
     // `stand_in_by_task` maps each check task to a stand-in command and its exit status.
-    let stand_ins: [(&str, &str, i32); 2] = [
-        (
-            "//package/git-policy/cli:test.unit",
-            "sh -c 'printf \"%s\\n\" \"a stand-in test that fails\"; exit 7'",
-            7,
-        ),
-        (
-            "//package/git-policy/cli:lint.types",
-            "sh -c 'printf \"%s\\n\" \"a stand-in type check that passes\"'",
-            0,
-        ),
-    ];
+    let stand_ins: Vec<(&str, &str)> = RENTED_GATE_CHECK_TASKS
+        .iter()
+        .map(|&task| {
+            if task.ends_with("cli.container-tests:test") {
+                return (
+                    task,
+                    "sh -c 'printf \"%s\\n\" \"a stand-in test that fails\"; exit 7'",
+                );
+            }
+            return (
+                task,
+                "sh -c 'printf \"%s\\n\" \"a stand-in check that passes\"'",
+            );
+        })
+        .collect();
     // `check_lines` are the script's own check-start lines.
     let check_lines: Vec<&str> = checks_script
         .split('\n')
@@ -970,9 +973,9 @@ fn check_marks_fixture_script(
     let mut rewritten_checks: Vec<String> = Vec::new();
     for line in check_lines {
         // `matching` is the stand-in whose task name appears in this line.
-        let (task, command, _status) = stand_ins
+        let (task, command) = stand_ins
             .iter()
-            .find(|(task, _, _)| return line.contains(&format!("'{task}'")))
+            .find(|(task, _)| return line.contains(&format!("'{task}'")))
             .expect("check line names a stand-in task");
         // `machine_words` is the exact runuser, timeout and task prefix the line carries.
         let machine_words: String = format!(
@@ -1052,7 +1055,13 @@ fn checks_script_subshelves_write_every_check_mark_including_a_failing_status() 
             .clone();
         answers_by_name.push((source_name, line));
     }
-    for (source_name, exit_status) in [("test.unit", 7), ("lint.types", 0)] {
+    assert!(
+        answered
+            .lines
+            .iter()
+            .any(|line| return line.starts_with("check test.unit: exit 7"))
+    );
+    for (source_name, exit_status) in [("cli.container-tests.test", 7), ("lint.types", 0)] {
         let line: &String = &answers_by_name
             .iter()
             .find(|(name, _)| return name == source_name)

@@ -1,7 +1,7 @@
 /**
  The ordered create attempts of one Google Cloud `run-commit` create: candidate
- disk creation and leaving out a zone that has no room for that disk for the
- rest of the pass, instance create, next priced option fallback on one family's
+ disk creation and leaving out a zone or region that has no room for that disk
+ for the rest of the pass, instance create, next priced option fallback on one family's
  regional quota refusal while leaving out that family's other options in that
  region asking at least as many processors for the rest of the pass, quota wait
  when a pass refused at least one option for a quota and repeats every option,
@@ -29,6 +29,7 @@ import type {
   GcloudQuotaWaitState,
 } from './quota-wait.ts';
 import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
+import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
 import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type { GcloudAnswer, } from './runner.ts';
@@ -106,15 +107,29 @@ export async function runGcloudRunCommitAttempts({
      */
     let nonQuotaOutcomes = 0;
     /**
-     Zones that had no room for the boot disk in this pass. A zone that keeps
-     this worktree's disk is never asked for one, so it is never here.
+     Zones and regions that had no room for the boot disk in this pass.
      */
-    const zonesWithoutDiskRoom = new Set<string>();
+    const placesWithoutDiskRoom = new Set<string>();
     for (const option of setup.ordered) {
       if ((state.interrupted !== undefined) || (state.made !== undefined))
         break;
-      if (zonesWithoutDiskRoom.has(option.attempt
-        .zone,)) {
+      /**
+       Whether this option boots from the kept disk and so needs no new one.
+       */
+      const usesKept = (setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+        && (option.attempt
+          .zone
+          === setup.keptDisk
+            .zone);
+      /**
+       Zone and region this option asks in.
+       */
+      const {
+        region,
+        zone,
+      } = option.attempt;
+      if ((!usesKept)
+        && (placesWithoutDiskRoom.has(zone,) || placesWithoutDiskRoom.has(region,))) {
         nonQuotaOutcomes += 1;
         continue;
       }
@@ -168,10 +183,8 @@ export async function runGcloudRunCommitAttempts({
         };
         break;
       }
-      if (answer.noDiskRoom === true) {
-        zonesWithoutDiskRoom.add(option.attempt
-          .zone,);
-      }
+      if (answer.noDiskRoomIn !== undefined)
+        placesWithoutDiskRoom.add(answer.noDiskRoomIn,);
       /**
        Quota refusal this answer carries, when it was for one family and region.
        */

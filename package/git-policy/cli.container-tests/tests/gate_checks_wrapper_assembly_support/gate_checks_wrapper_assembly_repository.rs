@@ -109,6 +109,7 @@ pub fn materialize_repository(
             write_file(crate_root.join("src/main.rs").as_path(), "fn main() {}\n");
         }
     }
+    crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
     let package_dir: PathBuf = root.join("package/git-policy/cli");
     write_file(
         root.join("doc/planning/cli-git-source-layout-groups.json")
