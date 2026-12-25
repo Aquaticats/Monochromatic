@@ -69,6 +69,67 @@ use std::path::Path;
 /// ```
 use std::path::PathBuf;
 
+/// Import the Windows options that let a folder be opened with metadata access only,
+/// in a Windows build.
+/// What:
+///     `OpenOptionsExt` adds `custom_flags` and `access_mode` to the builder of a file;
+///     the Windows API calls the rest of this file needs are below.
+/// Why:
+///     Comparing file numbers needs an open handle,
+///     and opening a folder needs `FILE_FLAG_BACKUP_SEMANTICS`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+#[cfg(windows)]
+use std::os::windows::fs::OpenOptionsExt;
+/// Import the raw handle of an open file,
+/// in a Windows build.
+/// What:
+///     `AsRawHandle` gives the operating system's handle number from a `std::fs::File`.
+/// Why:
+///     `GetFileInformationByHandle` asks that handle for the folder's disk and file numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: FileHandle.fd.
+/// ```
+#[cfg(windows)]
+use std::os::windows::io::AsRawHandle;
+/// Import Windows' handle type,
+/// in a Windows build.
+/// What:
+///     `HANDLE` wraps the operating system's file handle pointer.
+/// Why:
+///     The file-information call takes that type and not a plain number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Handle = number;
+/// ```
+#[cfg(windows)]
+use windows::Win32::Foundation::HANDLE;
+/// Import the call that reads a path's disk and file numbers,
+/// in a Windows build.
+/// What:
+///     `GetFileInformationByHandle` fills the record `BY_HANDLE_FILE_INFORMATION`;
+///     `FILE_FLAG_BACKUP_SEMANTICS` lets `OpenOptions` open a folder as well as a file.
+/// Why:
+///     The disk serial and file index stay equal through two spellings of one name,
+///     while the path text Wine returns does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: statSync(path).dev and statSync(path).ino.
+/// ```
+#[cfg(windows)]
+use windows::Win32::Storage::FileSystem::{
+    BY_HANDLE_FILE_INFORMATION,
+    FILE_FLAG_BACKUP_SEMANTICS,
+    GetFileInformationByHandle,
+};
+
 /// What lies at the saved path now.
 ///
 /// In TS you'd write (pseudocode):
@@ -422,21 +483,100 @@ pub(crate) fn is_the_same_folder(
 }
 
 /// Whether two paths show one folder,
-/// where the system resolves them to one path.
+/// as the disk and file numbers Windows keeps for it tell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isTheSameFolder = (a: string, b: string): boolean => realpathSync(a) === realpathSync(b);
+/// const isTheSameFolder = (a: string, b: string): boolean => {
+///   const first = statSync(a);
+///   const second = statSync(b);
+///   return first.dev === second.dev && first.ino === second.ino;
+/// };
 /// ```
-#[cfg(not(unix))]
+#[cfg(windows)]
 pub(crate) fn is_the_same_folder(
     one: &Path,
     other: &Path,
 ) -> bool {
-    match (std::fs::canonicalize(one), std::fs::canonicalize(other)) {
-        (Ok(first), Ok(second)) => return first == second,
+    // What:     `file_identity(one)` and `file_identity(other)` are `Option<(u32, u64)>`:
+    //           the disk's serial and the file's index, or `None` when the path cannot be opened.
+    //           `(Some(first), Some(second))` matches only the pair where both paths opened.
+    // Why:      Two spellings of one name give the same numbers even under Wine,
+    //           where canonicalized paths keep the spelling that was asked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = fileIdentity(one); const second = fileIdentity(other);
+    // if (first !== undefined && second !== undefined) return first[0] === second[0] && first[1] === second[1];
+    // return false;
+    // ```
+    match (file_identity(one), file_identity(other)) {
+        (Some(first), Some(second)) => return first == second,
         _ => return false,
     }
+}
+
+/// What:
+///     `file_identity` opens `path` for metadata only and returns `Some((serial, index))`
+///     with the disk serial and the file index Windows keeps for it.
+/// Why:
+///     The pair identifies one folder apart from its spelling,
+///     also where Wine's canonical path keeps the asked spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fileIdentity = (path: string): [number, number] | undefined => {
+///   try { const s = statSync(path); return [s.dev, s.ino]; } catch { return undefined; }
+/// };
+/// ```
+#[cfg(windows)]
+fn file_identity(path: &Path) -> Option<(u32, u64)> {
+    // What:     `OpenOptions::new()` starts a file opener; `access_mode(0)` asks for no read or write right,
+    //           and `custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)` allows a folder to be opened too.
+    //           `open(path).ok()?` gives the open file or stops with `None` when the path is not there.
+    // Why:      Only an open handle answers the file-information call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opened = openForMetadata(path);
+    // if (opened === undefined) return undefined;
+    // ```
+    let opened = std::fs::OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+        .open(path)
+        .ok()?;
+    // What:     `BY_HANDLE_FILE_INFORMATION::default()` is an empty record for the call to fill.
+    // Why:      `GetFileInformationByHandle` writes the disk serial and file index into it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const information = {};
+    // ```
+    let mut information: BY_HANDLE_FILE_INFORMATION = BY_HANDLE_FILE_INFORMATION::default();
+    // What:     `HANDLE(opened.as_raw_handle())` wraps the open file's handle in the Windows type,
+    //           `std::ptr::from_mut(&mut information)` lends the record for the call to write,
+    //           and `unsafe` marks the call into Windows; `.ok()?` stops with `None` when it fails.
+    // Why:      The call fills the record only when it succeeds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ok = getFileInformation(opened.fd, information);
+    // if (!ok) return undefined;
+    // ```
+    unsafe { GetFileInformationByHandle(HANDLE(opened.as_raw_handle()), std::ptr::from_mut(&mut information)) }
+        .ok()?;
+    // What:     `u64::from(information.nFileIndexHigh) << 32` moves the high half up, `|` joins the low half,
+    //           and `information.dwVolumeSerialNumber` is the disk's number.
+    // Why:      Windows splits the file index into two 32-bit halves; the pair identifies the file or folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const index = (BigInt(information.fileIndexHigh) << 32n) | BigInt(information.fileIndexLow);
+    // return [information.volumeSerialNumber, index];
+    // ```
+    let index: u64 = (u64::from(information.nFileIndexHigh) << 32) | u64::from(information.nFileIndexLow);
+    return Some((information.dwVolumeSerialNumber, index));
 }
 
 /// Tests of the search on played drives.
