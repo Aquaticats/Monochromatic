@@ -4531,6 +4531,19 @@ the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
+
+The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
+On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
+then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.
+The diversion survives an upgrade or reinstall of Ubuntu's `git` package,
+which keeps its own binary at `/usr/bin/git.distrib`,
+and a later run of the recipe with a new digest removes the link and the diversion before it replaces its tools,
+then diverts and links again;
+a run with the digest already written in the marker changes nothing.
+Pacman has no diversion,
+and CachyOS needs none:
+its `git` package is at least as new as the recipe's pinned Git,
+so the recipe leaves `/usr/bin/git` alone there.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
 while each account keeps its own Cargo folder in `$HOME/.cargo`.
 
