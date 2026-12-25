@@ -232,7 +232,9 @@ fn on_startup(_app: &Application) {
 ///  present the window held by the activation slot.
 /// Why:
 ///  a repeated activation raises the window that already exists.
-fn present_activation_window(window_and_controller: &(ApplicationWindow, crate::strip::StripController)) {
+fn present_activation_window(
+    window_and_controller: &(ApplicationWindow, crate::strip::StripController)
+) {
     window_and_controller.0.present();
 }
 

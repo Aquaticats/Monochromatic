@@ -184,13 +184,15 @@ fn read_declaration_entries(
     let value: serde_json::Value = match serde_json::from_str(&text) {
         Ok(parsed) => parsed,
         Err(error) => {
-            let message = format!("the launcher declaration {declaration} is not valid JSON: {error}");
+            let message =
+                format!("the launcher declaration {declaration} is not valid JSON: {error}");
             return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
         }
     };
     let Some(object) = value.as_object() else {
-        let message =
-            format!("the launcher declaration {declaration} must be a JSON object with pathEntries");
+        let message = format!(
+            "the launcher declaration {declaration} must be a JSON object with pathEntries"
+        );
         return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
     };
     let Some(raw_entries) = object.get("pathEntries") else {
@@ -198,15 +200,17 @@ fn read_declaration_entries(
         return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
     };
     let Some(entries_array) = raw_entries.as_array() else {
-        let message =
-            format!("the launcher declaration {declaration} field pathEntries must be an array of strings");
+        let message = format!(
+            "the launcher declaration {declaration} field pathEntries must be an array of strings"
+        );
         return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
     };
     let mut entries: Vec<String> = Vec::new();
     for raw in entries_array {
         let Some(entry) = raw.as_str() else {
-            let message =
-                format!("the launcher declaration {declaration} field pathEntries must hold only strings");
+            let message = format!(
+                "the launcher declaration {declaration} field pathEntries must hold only strings"
+            );
             return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
         };
         if !is_safe_relative_path(entry) {

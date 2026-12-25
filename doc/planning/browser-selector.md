@@ -198,19 +198,22 @@ All runs used hidden sessions while other work loaded the machine.
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
   With one supplied font a fresh Slint process took 42 to 410 ms,
   still over budget.
-- A Slint process that was already running opened windows in a hidden KWin in two runs.
-  In the first,
-  KWin reported 30 of 31 windows shown within 20 ms of the request (median 6.6 ms,
-  slowest 28.8 ms).
-  In the second,
-  at a busier moment,
-  it was 15 of 39 (median 29.7 ms,
-  slowest 135.5 ms).
-  Neither says how the real desktop behaves:
-  the runs stood in the cgroup slice for agent work,
-  whose processor weight was 100 against 10000 for the slice of the owner's applications,
-  and the real KWin's main thread has real-time priority.
+- A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
+  KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
+  slowest 27.4 ms).
+  The picker's own work was at most 4.6 ms per window.
+  The machine was quieter then:
+  the picker waited 0.3 ms at the median for a processor,
+  against 49 ms in an earlier run.
   **The budget is not shown to hold under heavy load.**
+- Three earlier runs are withdrawn as evidence about KWin
+  (30 of 31,
+  15 of 39 and 6 of 33 windows within 20 ms).
+  Their hidden KWin shared the owner's cache folder but not the settings folder,
+  so KDE's application database was rebuilt on KWin's main thread at most windows.
+  A test with a hidden KWin gives it its own `XDG_CACHE_HOME`.
+- The runs stood in the cgroup slice for agent work,
+  whose processor weight was 100 against 10000 for the slice of the owner's applications.
 - A fresh static program with its files in memory reached its own code in about 1 ms at the median.
   After its file was dropped from memory,
   that took about 31 ms at the median,

@@ -173,6 +173,7 @@ export type PackageTestRun = {
 export type PackageTestRunner = (request: {
   readonly folder: string;
   readonly cwd: string;
+  readonly environment?: Readonly<Record<string, string>>;
 }) => Promise<PackageTestRun>;
 
 //endregion What a test run answers
@@ -246,6 +247,8 @@ function disposableTimer({
 
  @param limitMilliseconds - how long it may run
 
+ @param environment - variables it is given beside this process's own
+
  @returns its status and output, with why in the output when it could not be started
 
  @example
@@ -258,11 +261,13 @@ export async function runStreamed({
   args,
   cwd,
   limitMilliseconds = TASK_LIMIT_MILLISECONDS,
+  environment = {},
 }: {
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
   readonly limitMilliseconds?: number;
+  readonly environment?: Readonly<Record<string, string>>;
 },): Promise<PackageTestRun> {
   /**
    The process, leading a group of its own so that what it starts can be stopped with it.
@@ -272,6 +277,10 @@ export async function runStreamed({
     [...args,],
     {
       cwd,
+      env: {
+        ...process.env,
+        ...environment,
+      },
       detached: true,
       stdio: [
         'ignore',
@@ -356,7 +365,10 @@ export async function runStreamed({
 }
 
 /**
- Meets one need of a package's tests: runs its Pants task, or pulls its container image.
+ Meets one need of a package's tests: runs its Pants task, pulls its container image, or fetches its Git LFS files.
+
+ The fetch installs Git LFS's filters in the checkout's own configuration first, without which `git lfs pull` leaves the
+ pointer files in place, so it is for the throwaway checkout of a hosted runner.
 
  @param step - what to do
 
@@ -384,6 +396,30 @@ export async function runNeededStep({
     ],
     cwd,
   },);
+  if (step.kind === 'lfs') {
+    /**
+     The install of the filters in this checkout, whose failure is the step's.
+     */
+    const installed = await runStreamed({
+      file: 'git',
+      args: [
+        'lfs',
+        'install',
+        '--local',
+      ],
+      cwd,
+    },);
+    if (installed.status !== 0) return installed;
+    return await runStreamed({
+      file: 'git',
+      args: [
+        'lfs',
+        'pull',
+        `--include=${step.target}`,
+      ],
+      cwd,
+    },);
+  }
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: step.target, },),
@@ -398,6 +434,8 @@ export async function runNeededStep({
 
  @param cwd - the checkout root
 
+ @param environment - variables the package's tests are given
+
  @returns the task's status and output
 
  @example
@@ -408,14 +446,17 @@ export async function runNeededStep({
 export async function runPackageTest({
   folder,
   cwd,
+  environment = {},
 }: {
   readonly folder: string;
   readonly cwd: string;
+  readonly environment?: Readonly<Record<string, string>>;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),
     cwd,
+    environment,
   },);
 }
 
