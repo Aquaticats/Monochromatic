@@ -399,6 +399,7 @@ moved rules keep their codes there.
    the `%util` of `iostat -x`.
    Half an hour later the owner added the work itself to what is looked at:
    "Change the 50% rule to also send out when someeething would push a resource hereee over 75%."
+   [What had filled the computer that night](../decision/owner-answers-of-2026-12-25-on-the-overloaded-computer.md).
    One large build on an idle computer passes the first line and would still fill it.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
