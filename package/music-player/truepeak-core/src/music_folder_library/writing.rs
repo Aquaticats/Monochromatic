@@ -334,18 +334,19 @@ fn write_one_file(
     let final_name: OsString = name_of(slot.kind, installation, final_number);
     let mut observed: Option<(u64, Vec<u8>)> = None;
     let mut closure_error: Option<io::Error> = None;
-    // What:     `match` picks the writer by the kind of file.
-    // Why:      A facts file must be on disk before its older one goes; a listening state need not.
+    // What:     A facts file is forced to disk only when an older own file is deleted next;
+    //           a first facts file and a listening state are not forced.
+    // Why:      Deleting the older facts file must not leave a power loss with none of the levels;
+    //           a first facts file has no older file to lose, and its levels are measured again after one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const writer = slot.kind === "facts" ? writeNewFile : writeNewFileUnforced;
+    // const forceToDisk = slot.kind === "facts" && slot.exists;
+    // const writer = forceToDisk ? writeNewFile : writeNewFileUnforced;
     // ```
     let kind: FileKind = slot.kind;
-    let writer = match kind {
-        FileKind::Facts => write_new_file,
-        FileKind::ListeningState => write_new_file_unforced,
-    };
+    let force_to_disk: bool = kind == FileKind::Facts && slot.exists;
+    let writer = if force_to_disk { write_new_file } else { write_new_file_unforced };
     let write_result = folder.create_new_file(final_name.as_os_str(), &mut |file| {
         // `&` reads through the box to the list it holds.
         // What:     `if checked_after_closing` picks the writer that reads nothing back.
@@ -353,10 +354,10 @@ fn write_one_file(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (checkedAfterClosing) { writeNewFileWithoutReadingItBack(file, all, kind === "facts"); return; }
+        // if (checkedAfterClosing) { writeNewFileWithoutReadingItBack(file, all, forceToDisk); return; }
         // ```
         if checked_after_closing {
-            return write_new_file_without_reading_it_back(file, &plan.all, kind == FileKind::Facts)
+            return write_new_file_without_reading_it_back(file, &plan.all, force_to_disk)
                 .map_err(|error| {
                     closure_error = Some(error);
                     return io::Error::other("write failed");

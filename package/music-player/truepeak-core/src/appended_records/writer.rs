@@ -173,6 +173,8 @@ pub fn append_records(
 /// Why:
 ///     The caller may delete the older file only after this returns `Ok`,
 ///     and success proves every written record read back intact.
+///     Only a facts file that replaces an older one is written with this;
+///     a first facts file and a listening state go through `write_new_file_unforced`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,9 +207,10 @@ pub fn write_new_file(
 ///     `&dyn RecordFile` is a borrowed handle of whatever type implements the trait (not an owned `Box`),
 ///     and `&[Record]` a borrowed list (not an owned `Vec`).
 /// Why:
-///     For the listening state:
-///     a power loss then costs the last track and position in this file,
-///     which the app keeps in its own folder too.
+///     For the listening state and a folder's first facts file:
+///     a power loss then costs the last track and position,
+///     or levels the next start measures again,
+///     and the app keeps the place in its own folder too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

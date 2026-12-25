@@ -1057,9 +1057,22 @@ impl CacheFolder for InMemoryCache {
         {
             let mut journal = guard.journal.lock().expect("journal");
             journal.push(Step::Renamed { from: temp_name.clone(), to: final_name.to_os_string() });
-            // As `DesktopCacheFolder` does: the folder is forced after a facts file is renamed.
-            if parse_file_name(final_name).is_some_and(|parsed| return parsed.kind == FileKind::Facts) {
-                journal.push(Step::FolderForced);
+            // As `DesktopCacheFolder` does: the folder is forced after a facts file that replaces an
+            // older own facts file is renamed.
+            if let Some(parsed) = parse_file_name(final_name)
+                && parsed.kind == FileKind::Facts
+            {
+                let older_exists: bool = guard.files.keys().any(|name| {
+                    let Some(other) = parse_file_name(name.as_os_str()) else {
+                        return false;
+                    };
+                    return other.kind == FileKind::Facts
+                        && other.installation_number == parsed.installation_number
+                        && other.file_number != parsed.file_number;
+                });
+                if older_exists {
+                    journal.push(Step::FolderForced);
+                }
             }
         }
         // What:     Fire an armed `AfterRename` fault; `?` returns that error early.
