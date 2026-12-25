@@ -101,6 +101,9 @@ function sudoScriptOf(folder: string,): string {
 
  @param links - target of each symbolic link, by its name in that folder
 
+ @param programs - shell lines of each program the guest has in place of the
+ host's own, by the program's name
+
  @returns the guest
 
  @example
@@ -113,11 +116,13 @@ export async function prepareStandInGuest({
   repository,
   files = {},
   links = {},
+  programs = {},
 }: {
   readonly folder: string;
   readonly repository: string;
   readonly files?: Readonly<Record<string, Uint8Array>>;
   readonly links?: Readonly<Record<string, string>>;
+  readonly programs?: Readonly<Record<string, string>>;
 },): Promise<StandInGuest> {
   /**
    The folder on this host that stands for the guest's repository.
@@ -161,6 +166,20 @@ export async function prepareStandInGuest({
       sudoScriptOf(folder,),
       { mode: 0o755, },
     ),
+    ...Object.entries(programs,)
+      .map(async function install([
+        name,
+        lines,
+      ],): Promise<void> {
+        await writeFile(
+          join(
+            dirname(sudo,),
+            name,
+          ),
+          `#!/bin/sh\n${lines}\n`,
+          { mode: 0o755, },
+        );
+      },),
     ...Object.entries(files,)
       .map(async function put([
         name,

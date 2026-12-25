@@ -67,6 +67,8 @@ const PROJECT = 'blue-example-project';
 
  @param links - targets of the guest's symbolic links by name
 
+ @param programs - shell lines of programs the guest has in place of the host's
+
  @param world - what else the stand-in does
 
  @returns what the run answered and left behind
@@ -75,11 +77,13 @@ async function pulledFrom({
   pull,
   files = {},
   links = {},
+  programs = {},
   world = {},
 }: {
   readonly pull: readonly string[];
   readonly files?: Readonly<Record<string, Uint8Array>>;
   readonly links?: Readonly<Record<string, string>>;
+  readonly programs?: Readonly<Record<string, string>>;
   readonly world?: GcloudWorld;
 },) {
   /**
@@ -96,6 +100,7 @@ async function pulledFrom({
       'guest',
     ),
     links,
+    programs,
     repository: RUN_COMMIT_REPOSITORY_DIR,
   },);
   /**
@@ -209,6 +214,11 @@ await describe({
         for (const copy of copies) {
           expect(copy,).not.toContain(`:${RUN_COMMIT_REPOSITORY_DIR}`,);
         }
+        // The second way was not needed.
+        expect(positionOf({
+          calls: run.calls,
+          text: '\'base64\'',
+        },),).toBe(-1,);
         expect(await readdir(run.guest.temporary,),).toEqual([],);
       },
     },),
@@ -261,6 +271,45 @@ await describe({
         expect(destroyed,).toBeGreaterThan(lookedAt,);
         expect(await readdir(run.guest.temporary,),).toEqual([],);
         expect((await readGcloudWorld({ state: run.state, },)).instances ?? [],).toEqual([],);
+      },
+    },),
+    it({
+      name: 'shows the file that stands there when neither way brings it, with the project id shortened',
+      fn: async () => {
+        // Words of a program that failed and named the project, as a `gcloud` troubleshooting line does.
+        const fails = `printf '%s\\n' "$0 failed for --project=${PROJECT}" >&2; exit 1`;
+        await using run = await pulledFrom({
+          files: { 'small.bin': EVERY_BYTE, },
+          programs: {
+            base64: fails,
+            install: fails,
+          },
+          pull: ['small.bin',],
+        },);
+        expect(run.result.exitCode,).toBe(1,);
+        expect(run.result.stderr,).toContain('install failed for --project=bl...',);
+        expect(run.result.stderr,).toContain('base64 failed for --project=bl...',);
+        expect(run.result.stderr,).not.toContain(PROJECT,);
+        // `ls -l` prints the entry's size.
+        expect(run.result.stderr,).toContain(` ${String(EVERY_BYTE.length,)} `,);
+        expect(run.result.stderr,).toContain('-rw-',);
+        expect(await readdir(run.guest.temporary,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'brings the file back and says so when its copy on the machine cannot be removed',
+      fn: async () => {
+        await using run = await pulledFrom({
+          files: { 'small.bin': EVERY_BYTE, },
+          programs: { rm: 'exit 1', },
+          pull: ['small.bin',],
+        },);
+        expect(run.result.exitCode,).toBe(0,);
+        expect((await readFile(join(
+          run.work,
+          'small.bin',
+        ),)).equals(EVERY_BYTE,),).toBe(true,);
+        expect(run.result.stderr,).toContain('was not removed',);
       },
     },),
     it({
