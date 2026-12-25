@@ -115,6 +115,42 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// // Built in, so there is nothing to import: a number of milliseconds.
 /// ```
 use std::time::Duration;
+/// A moment on a clock that only goes forward.
+/// What:
+///     `Instant` is such a moment.
+/// Why:
+///     The slow-file tests measure how long a window waited.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `performance.now()`.
+/// ```
+use std::time::Instant;
+
+/// What:
+///     The page whose look at the disk the slow-file tests delay.
+///     `&str` is text built into the test.
+/// Why:
+///     A name with spaces shows the path stays whole.
+const SLOW_PAGE: &str = "a page on a slow disk.html";
+/// What:
+///     How long `strace` delays the page's `statx`,
+///     long enough for a web link to show before it ends.
+/// Why:
+///     The slow-file tests tell the page's window from the web link's by time.
+const SLOW_PAGE_DELAY: Duration = Duration::from_secs(6);
+/// What:
+///     How long the web link's window may take while the page's look waits.
+/// Why:
+///     A few seconds is far less than the page's delay,
+///     so a held-up event loop fails.
+const WEB_LINK_LIMIT: Duration = Duration::from_secs(3);
+/// What:
+///     How long after the page's delay its request has finished,
+///     for a test that looks at the server's log afterwards.
+/// Why:
+///     No event names the end of a request whose client is gone.
+const AFTER_THE_DELAY: Duration = Duration::from_secs(1);
 
 /// What:
 ///     Whether an answer is waiting on `connection`;
@@ -361,4 +397,78 @@ fn a_browser_registered_while_the_server_waits_is_offered_to_the_next_request() 
     });
     let _second = server.send_link("https://example.test/after");
     server.wait_for_text("Beta Browser");
+}
+
+/// What:
+///     A server whose `statx` of one page waits for six seconds still shows a web link's window in three,
+///     and the page's window only after its wait.
+/// Why:
+///     A mount that stops answering must hold up only the link whose file is on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a slow file does not hold up a web link', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_slow_file_does_not_hold_up_a_web_link() {
+    let mut server = running_server::start_delaying_the_look_at_a_file(
+        "slow-file-and-web-link",
+        300,
+        SLOW_PAGE,
+        SLOW_PAGE_DELAY,
+    );
+    let home = server.folder.home();
+    std::fs::write(home.join(SLOW_PAGE), "<title>Fixture</title>").expect("write a page");
+    let file_request = server.request(&home, &[SLOW_PAGE]);
+    let began = Instant::now();
+    let _slow = server.send(&file_request);
+    let _web = server.send_link("https://example.test/not-slow");
+    server.wait_for_text_within("https://example.test/not-slow", WEB_LINK_LIMIT);
+    let web_waited = began.elapsed();
+    assert!(
+        web_waited < SLOW_PAGE_DELAY,
+        "the web link's window waited {web_waited:?} for the slow file"
+    );
+    server.wait_for_windows(1);
+    assert!(!server.texts().contains(SLOW_PAGE));
+    server.wait_for_text(SLOW_PAGE);
+    let file_waited = began.elapsed();
+    assert!(
+        file_waited >= SLOW_PAGE_DELAY,
+        "the page's window came after {file_waited:?}, before its {SLOW_PAGE_DELAY:?} wait ended"
+    );
+    server.wait_for_windows(2);
+}
+
+/// What:
+///     A client that leaves while its page's `statx` waits leaves no window behind,
+///     and the server opens none for it.
+/// Why:
+///     A window nobody waits for would open and answer nobody.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a client leaves during the look', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_client_that_leaves_during_the_look_at_its_file_leaves_no_window() {
+    let mut server = running_server::start_delaying_the_look_at_a_file(
+        "slow-file-client-leaves",
+        300,
+        SLOW_PAGE,
+        SLOW_PAGE_DELAY,
+    );
+    let home = server.folder.home();
+    std::fs::write(home.join(SLOW_PAGE), "<title>Fixture</title>").expect("write a page");
+    let file_request = server.request(&home, &[SLOW_PAGE]);
+    let gone = server.send(&file_request);
+    // `drop` closes the connection now, as a client that ends does while the server reads its page.
+    drop(gone);
+    std::thread::sleep(SLOW_PAGE_DELAY + AFTER_THE_DELAY);
+    server.wait_for_windows(0);
+    assert!(!server.texts().contains(SLOW_PAGE));
+    let log = server.server_log();
+    assert!(!log.contains("window opened"), "a window was opened for a client that left:\n{log}");
 }

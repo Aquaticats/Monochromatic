@@ -323,6 +323,70 @@ pub fn start_with_prepared_home(
 }
 
 /// What:
+///     Starts a server under `strace`,
+///     which waits `delay` before each `statx` of the named page,
+///     so a test can open that page and see what a look at a slow disk holds up.
+///     The page is named in the server's home,
+///     and `delay` is given in microseconds to `strace`.
+/// Why:
+///     A mount that stops answering holds a `statx` for good;
+///     a test cannot make such a mount in every run,
+///     but it can make one call wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startDelayingTheLookAtAFile(name: string, idleSeconds: number, fileName: string, delay: Duration): RunningServer;
+/// ```
+pub fn start_delaying_the_look_at_a_file(
+    name: &str,
+    idle_seconds: u64,
+    file_name: &str,
+    delay: Duration,
+) -> RunningServer {
+    // What:     `PathBuf::from(env!("CARGO_TARGET_TMPDIR"))` is the folder Cargo gives tests; the name and process
+    //           number are the ones `TestFolder::new` will use, and `home` is the program's home folder under it.
+    // Why:      `strace` receives the page's full path before the folder is made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const page = join(env.CARGO_TARGET_TMPDIR, `${name}-${process.pid}`, 'home', fileName);
+    // ```
+    let page = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("{name}-{}", std::process::id()))
+        .join("home")
+        .join(file_name);
+    // What:     `.as_micros()` is the delay as whole microseconds, the unit `strace` uses without a suffix.
+    // Why:      `strace` is given a number it reads as microseconds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const delayMicroseconds = delay * 1000;
+    // ```
+    let delay_microseconds = delay.as_micros();
+    let idle = idle_seconds.to_string();
+    // What:     `format!` builds the shell line: `strace` follows forks, traces only calls on the page's path
+    //           in `$ARGUMENT`, delays `statx` there, and then becomes the server.
+    // Why:      Only a call on that page waits, so a web link stays fast.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lastLine = `exec strace --follow-forks --trace-path="$ARGUMENT"
+    //   --inject=statx:delay_enter=${delayMicroseconds} "$PICKER_SERVER" --idle-seconds "$IDLE_SECONDS"`;
+    // ```
+    let last_line = format!(
+        "exec strace --follow-forks --trace-path=\"$ARGUMENT\" \
+         --inject=statx:delay_enter={delay_microseconds} \"$PICKER_SERVER\" --idle-seconds \"$IDLE_SECONDS\""
+    );
+    return start_hosting(
+        name,
+        &last_line,
+        &idle,
+        page.to_str().expect("a UTF-8 page path"),
+        |_| {},
+    );
+}
+
+/// What:
 ///     Starts a compositor hosting the picker that runs on its own,
 ///     with one argument,
 ///     as a desktop starts it.
@@ -789,6 +853,24 @@ impl RunningServer {
         &self,
         text: &str,
     ) {
+        self.wait_for_text_within(text, ANSWER_LIMIT);
+    }
+
+    /// What:
+    ///     As `wait_for_text`,
+    ///     but a window that does not show `text` before `limit` fails the test.
+    /// Why:
+    ///     A test that watches a slow call needs to require an answer within a few seconds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForTextWithin(text: string, limit: Duration): void
+    /// ```
+    pub fn wait_for_text_within(
+        &self,
+        text: &str,
+        limit: Duration,
+    ) {
         let began = Instant::now();
         // What:     `while !...contains(text)` repeats while the text is not there; `!` before a value is "not".
         //           `std::thread::sleep` waits between two looks.
@@ -800,8 +882,8 @@ impl RunningServer {
         // ```
         while !self.texts().contains(text) {
             assert!(
-                began.elapsed() < ANSWER_LIMIT,
-                "no window shows {text:?} within {ANSWER_LIMIT:?}; they show:\n{}\n{}",
+                began.elapsed() < limit,
+                "no window shows {text:?} within {limit:?}; they show:\n{}\n{}",
                 self.texts(),
                 self.session.logs()
             );
