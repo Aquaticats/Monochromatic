@@ -246,7 +246,7 @@ so panel and player never disagree.
   that the other systems drop the entry with the process is unseen.
 
 A request arrives on a thread of the system's or of `playwire`'s.
-It is moved to the window thread (`slint::invoke_from_event_loop`)
+It is moved to the window thread (`slint::invoke_from_event_loop`),
 and enters where the buttons do,
 so a key does what a click does:
 
@@ -315,7 +315,7 @@ and builds outside Flatpak use the same code.
 
 A test or tool that starts the real player (`desktop-e2e`,
 `readme-gallery`,
-a Flatpak trial)
+a Flatpak trial),
 must point `DBUS_SESSION_BUS_ADDRESS` at a private bus,
 or the run takes the person's media keys.
 `desktop-e2e` passes the variable through today,
