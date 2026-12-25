@@ -2,6 +2,13 @@
 //! against a private bus on which the test plays UDisks
 //! and the document portal.
 
+// zbus's `interface` macro writes an `unwrap` of its own into the code it generates for the played portal,
+// and only an allow on the whole module reaches that code.
+#![allow(
+    clippy::disallowed_methods,
+    reason = "the unwrap is in the code zbus's macro generates"
+)]
+
 /// Import what is under test.
 ///
 /// In TS you'd write (pseudocode):

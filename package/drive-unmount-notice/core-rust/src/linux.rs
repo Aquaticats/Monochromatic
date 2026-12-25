@@ -97,17 +97,6 @@ use std::collections::HashMap;
 /// new Set<string>();
 /// ```
 use std::collections::HashSet;
-/// Import the view of OS text as bytes.
-/// What:
-///     `OsStrExt` adds `as_bytes` to paths on Unix.
-/// Why:
-///     UDisks sends mount points as bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Buffer.from(path);
-/// ```
-use std::os::unix::ffi::OsStrExt;
 /// Import paths.
 /// What:
 ///     `Path` is borrowed,
