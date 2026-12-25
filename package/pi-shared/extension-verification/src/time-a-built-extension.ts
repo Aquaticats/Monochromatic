@@ -30,8 +30,7 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { timeAProgramRun, } from '@monochromatic-dev/test-harness-core/ts/time-a-program-run.ts';
 import { readFile, } from 'node:fs/promises';
-import { createRequire, } from 'node:module';
-import { fileURLToPath, pathToFileURL, } from 'node:url';
+import { fileURLToPath, } from 'node:url';
 
 /**
  Microseconds in a millisecond, since `process.cpuUsage()` counts microseconds.
@@ -144,11 +143,11 @@ async function hostModuleSpecifiers(): Promise<ReadonlySet<string>> {
   /**
    Entry file of installed Pi, from which its virtual-modules file sits.
    */
-  const piEntry = createRequire(import.meta.url,).resolve('@earendil-works/pi-coding-agent',);
+  const piEntryUrl = import.meta.resolve('@earendil-works/pi-coding-agent',);
   /**
    URL of installed Pi's virtual-modules file.
    */
-  const virtualModulesUrl = new URL('./core/extensions/virtual-modules.js', pathToFileURL(piEntry,),);
+  const virtualModulesUrl = new URL('./core/extensions/virtual-modules.js', piEntryUrl,);
   /**
    Source of the virtual-modules file.
    */
