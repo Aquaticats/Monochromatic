@@ -90,15 +90,13 @@ impl ReaderCount {
     pub(crate) fn new(most: usize) -> ReaderCount {
         // What:     a record literal; `most.max(1)` is at least one.
         // Why:      Without any reader nothing would ever be measured.
-        let arm: String = std::env::var("MP_ARM").unwrap_or_default();
-        let fixed: usize = arm.strip_prefix("fixed").and_then(|rest| return rest.parse().ok()).filter(|_| return most == 32).unwrap_or(0);
         return ReaderCount {
             most: most.max(1),
-            kept: fixed.max(1),
+            kept: 1,
             rate: 0.0,
             trial: Trial::Kept,
             doubling: true,
-            rest: if fixed > 0 { u32::MAX } else { 0 },
+            rest: 0,
             rates_jump: false,
             up_next: true,
         };
@@ -109,6 +107,7 @@ impl ReaderCount {
     /// as the walk's askers of folders do:
     /// a window holds two to six answers for each asker.
     /// More readers are then tried by doubling every time,
+    /// a trial of two that brings nothing on a slow drive is followed by four once before the doubling ends,
     /// the rate to beat follows the newest window only in part,
     /// and only a fall to half takes a reader away.
     pub(crate) fn for_rates_that_jump(most: usize) -> ReaderCount {
@@ -139,50 +138,25 @@ impl ReaderCount {
 
     /// Takes the bytes per second of the window that just ended and returns the readers for the next.
     pub(crate) fn next(&mut self, rate: f64) -> usize {
-        return self.next_with_window(rate, false);
-    }
-
-    /// As `next`,
-    /// for a window whose end the answers set:
-    /// its time had passed before the answers a window wants had come,
-    /// so the drive answered fewer answers in its time than askers it allows.
-    /// Where rates jump,
-    /// a drive can answer two askers no faster than one and many far faster,
-    /// so a trial that brought nothing tries twice as many readers before ending the doubling.
-    pub(crate) fn next_when_the_answers_set_the_window(&mut self, rate: f64) -> usize {
-        return self.next_with_window(rate, true);
-    }
-
-    /// The one step,
-    /// for a window the answers or the time ended.
-    fn next_with_window(&mut self, rate: f64, answers_set_the_window: bool) -> usize {
-        // TEMPORARY: the arm before this change, and the simpler rule, for the bench's arms.
-        let arm = std::env::var("MP_ARM");
-        let before: bool = matches!(arm.as_deref(), Ok("before"));
-        let simple: bool = matches!(arm.as_deref(), Ok("simple"));
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {
                     self.kept = readers;
                     self.rate = rate;
                     self.try_more();
-                } else if !before
-                    && self.rates_jump
+                } else if self.rates_jump
                     && self.kept == 1
                     && self.doubling
+                    && readers == 2
                     && readers < self.most
                     && rate >= self.rate * FELL_WHEN_RATES_JUMP
-                    && (simple && readers == 2 || !simple && answers_set_the_window)
                 {
-                    // What:     a trial of more readers brought nothing while the drive was slow to answer,
-                    //           so the next window asks twice as many.
-                    // Why:      requests on one connection can wait for each other until enough are out at once,
-                    //           and two then gain nothing while four or eight gain much.
-                    if simple {
-                        // Keep two as the number to beat, so four's gain over two is not judged against one.
-                        self.kept = readers;
-                        self.rate = rate;
-                    }
+                    // What:     two askers brought nothing on a drive slow to answer, so four are tried once.
+                    // Why:      requests on one connection can wait for each other until enough are out at once:
+                    //           two then gain nothing while four gain, and a disk that gains nothing at four
+                    //           settles back on one.
+                    self.kept = readers;
+                    self.rate = rate;
                     self.trial = Trial::More((readers * 2).min(self.most));
                 } else {
                     // What:     the first trial that does not pay ends the doubling and, after a doubling

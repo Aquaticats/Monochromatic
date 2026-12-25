@@ -483,25 +483,7 @@ impl Shared {
         if undisturbed {
             // `as f64` turns the whole number into a floating one.
             let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
-            // Reaching the last answer after the window's time means the answers alone held the window open,
-            // not the time.
-            let answers_set_the_window: bool = questions.answers == needed;
-            let next: usize = if answers_set_the_window {
-                questions.count.next_when_the_answers_set_the_window(rate)
-            } else {
-                questions.count.next(rate)
-            };
-            if std::env::var_os("MP_TRACE").is_some() {
-                eprintln!(
-                    "TRACE win ms={} answers={} needed={} rate={:.2} next={} askers={}",
-                    elapsed.as_millis(),
-                    questions.answers,
-                    needed,
-                    rate,
-                    next,
-                    questions.askers,
-                );
-            }
+            let next: usize = questions.count.next(rate);
             tracing::debug!(at_once = next, rate, "folders asked at once");
         }
         self.new_window(questions);

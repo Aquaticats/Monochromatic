@@ -85,18 +85,18 @@ fn only_waits(readers: usize) -> f64 {
 }
 
 /// A search whose first window was lucky,
-/// so its first trial did not pay.
+/// so its trial of two did not pay and it now tries four.
 fn after_a_lucky_first_window() -> ReaderCount {
     let mut count = ReaderCount::for_rates_that_jump(32);
     count.next(9.0);
     count.next(10.0);
-    assert_eq!(count.allowed(), 1, "the trial of two did not pay");
+    assert_eq!(count.allowed(), 4, "the trial of two did not pay, so four are tried");
     return count;
 }
 
 /// Answers a second on a distant share:
 /// two askers are no faster than one,
-/// then many are far faster.
+/// four are faster and many are far faster.
 fn distant_share_rate(readers: usize) -> f64 {
     return match readers {
         1 | 2 => 2.0,
@@ -106,33 +106,45 @@ fn distant_share_rate(readers: usize) -> f64 {
     };
 }
 
+/// Answers a second on a hard disk that serves one request at a time:
+/// more askers bring nothing at all.
+fn hard_disk_rate(_readers: usize) -> f64 {
+    return 20.0;
+}
+
 #[test]
-fn where_rates_jump_a_trial_that_waited_for_its_answers_goes_on_to_more_readers() {
+fn where_rates_jump_two_that_bring_nothing_try_four_and_a_share_doubles_on() {
     let mut count = ReaderCount::for_rates_that_jump(32);
-    count.next_when_the_answers_set_the_window(distant_share_rate(1));
+    count.next(distant_share_rate(1));
     assert_eq!(count.allowed(), 2);
-    count.next_when_the_answers_set_the_window(distant_share_rate(2));
-    assert_eq!(count.allowed(), 4, "two brought nothing, so more are tried");
-    count.next_when_the_answers_set_the_window(distant_share_rate(4));
-    assert_eq!(count.allowed(), 8);
-    count.next_when_the_answers_set_the_window(distant_share_rate(8));
+    count.next(distant_share_rate(2));
+    assert_eq!(count.allowed(), 4, "two brought nothing, so four are tried");
+    count.next(distant_share_rate(4));
+    assert_eq!(count.allowed(), 8, "four paid off, so the doubling goes on");
+    count.next(distant_share_rate(8));
     assert_eq!(count.allowed(), 16);
 }
 
 #[test]
-fn where_rates_jump_a_trial_that_fell_or_a_window_the_time_ended_keeps_one() {
-    // A drive that got slower with two is not tried with more.
-    let mut fell = ReaderCount::for_rates_that_jump(32);
-    fell.next_when_the_answers_set_the_window(10.0);
-    assert_eq!(fell.allowed(), 2);
-    fell.next_when_the_answers_set_the_window(4.0);
-    assert_eq!(fell.allowed(), 1, "a trial below half is a fall");
-    // A drive fast enough to fill the window's time ends the doubling as before.
-    let mut fast = ReaderCount::for_rates_that_jump(32);
-    fast.next(20.0);
-    assert_eq!(fast.allowed(), 2);
-    fast.next(20.0);
-    assert_eq!(fast.allowed(), 1, "the window ended by its time, not by its answers");
+fn where_rates_jump_a_hard_disk_that_gains_nothing_at_four_ends_on_one() {
+    let mut count = ReaderCount::for_rates_that_jump(32);
+    count.next(hard_disk_rate(1));
+    assert_eq!(count.allowed(), 2);
+    count.next(hard_disk_rate(2));
+    assert_eq!(count.allowed(), 4, "two brought nothing, so four are tried");
+    count.next(hard_disk_rate(4));
+    assert_eq!(count.allowed(), 1, "four brought nothing either, so it returns to one");
+    count.next(hard_disk_rate(1));
+    assert_eq!(count.allowed(), 1);
+}
+
+#[test]
+fn where_rates_jump_a_trial_that_fell_below_half_keeps_one() {
+    let mut count = ReaderCount::for_rates_that_jump(32);
+    count.next(10.0);
+    assert_eq!(count.allowed(), 2);
+    count.next(4.0);
+    assert_eq!(count.allowed(), 1, "a trial below half is a fall");
 }
 
 #[test]
@@ -145,7 +157,11 @@ fn where_rates_jump_a_trial_that_did_not_pay_does_not_end_the_doubling() {
 
 #[test]
 fn where_rates_jump_one_lucky_window_does_not_set_the_rate_to_beat() {
-    let mut count = after_a_lucky_first_window();
+    // The trial of two falls below half, so the search stays on one and rests.
+    let mut count = ReaderCount::for_rates_that_jump(32);
+    count.next(9.0);
+    count.next(4.0);
+    assert_eq!(count.allowed(), 1);
     // The rest, the last window of it twice as fast as the others.
     fed(&mut count, 9, only_waits);
     count.next(10.0);
