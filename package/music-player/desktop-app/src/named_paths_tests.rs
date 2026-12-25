@@ -144,6 +144,18 @@ fn a_silent_song_of_the_same_folder_keeps_the_folder_and_a_silent_song_of_a_thir
 }
 
 #[test]
+fn a_silent_song_of_another_drive_does_not_take_named_folders_apart() {
+    let tree = tree_of("late-beside-folders", &["one/x/a.flac", "one/y/b.flac", "two/c.flac"]);
+    let mounts = [tree.path("one"), tree.path("two")];
+    let paths = [tree.path("one/x"), tree.path("one/y"), tree.path("two/c.flac")];
+    let looked = look_with(&paths, &mounts, &silent_below(tree.path("two")), Duration::from_millis(50));
+    let Looked::Found { root, .. } = looked else {
+        panic!("two folders of one drive opened no folder: {looked:?}");
+    };
+    assert_eq!(root, tree.path("one"));
+}
+
+#[test]
 fn a_missing_path_and_a_file_that_is_no_song_are_left_out_beside_a_song() {
     let tree = tree_of("left-out", &["m/a.flac", "notes.txt"]);
     let paths = [

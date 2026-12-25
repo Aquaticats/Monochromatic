@@ -402,6 +402,11 @@ fn chosen_from(
             select: Some(select),
         };
     }
+    // Where a folder is named, a silent drive's song makes no list, so it does not take the folders apart either.
+    let common: Option<PathBuf> = match common {
+        Some(folder) => Some(folder),
+        None => monochromatic_common_folder::common_folder(&named, mount_points),
+    };
     let root: PathBuf = match common {
         Some(folder) => folder,
         None if first.is_folder => first.path.to_path_buf(),
