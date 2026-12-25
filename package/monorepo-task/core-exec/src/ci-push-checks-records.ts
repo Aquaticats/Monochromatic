@@ -15,11 +15,10 @@
  */
 
 import {
-  answerOf,
-  momentOfAnswer,
-  readApi,
-} from './ci-push-checks-api-answer.ts';
-import { SelectionError, } from './ci-push-checks-error.ts';
+  countLeftOut,
+  finishedRunsOf,
+  type ReadNote,
+} from './ci-push-checks-records-run-list.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -30,10 +29,7 @@ import {
   type RecordState
 } from './ci-push-checks-types.ts';
 import {
-  JOBS_PAGE_SIZE,
-  JOB_QUERY,
   RUN_LIST_PAGE_SIZE,
-  RUN_QUERY,
   runsOf as runsOfAnswer,
   stepsOf as stepsOfAnswer,
   type JobStep as JobStepShape,
@@ -127,12 +123,11 @@ const MILLISECONDS_PER_SECOND = 1_000;
 export const READ_ATTEMPTS = 3;
 
 /**
- How many past runs of the workflow one plan reads jobs for at most, its own run included.
+ How many requests of the run list and the jobs reads one plan was sized for: it reads jobs for one run fewer.
 
- Every push run on `main` writes every check's carry record, so the newest ancestor run normally answers for all of
- them. The run list is one page of {@link RUN_LIST_PAGE_SIZE} runs, so runs newer than this run's head, which a delayed
- plan sees in the list, are skipped without spending a jobs request; the cap on jobs reads is what stops a run whose
- records never appear from reading the whole history one request per run.
+ A run counts against this only when it can hold a record, which is one that lists a record step or whose jobs could not
+ be read. Every push run that finishes writes every known pass into its quick job, so the newest one normally answers for
+ all of them; the cap stops a check that has never passed from having the whole page of runs read for it.
  */
 export const RUNS_READ_LIMIT = 20;
 
@@ -160,9 +155,10 @@ export type RecordTable = {
 /**
  Every check's record, read from the newest runs of the workflow on `main` that this head descends from.
 
- The read stops as soon as every check has a record. A run whose read fails is reported as unreadable for the checks it
- could still have answered, and the checks already found keep their record: a partial read is still evidence. A run whose head
- the fetched history cannot reach is counted, and the line the run's log carries names how many there were and why.
+ Only the runs that ended in success or failure are listed (`ci-push-checks-records-run-list.ts`), so the replaced runs
+ between them are never read. The read stops as soon as every check has a record. A run or a list whose read fails is
+ reported as unreadable for the checks it could still have answered, and the checks already found keep their record: a
+ partial read is still evidence. The line the run's log carries counts the runs that were left out, and why.
 
  @param runner - the program every read goes through
 
@@ -227,16 +223,16 @@ export async function readRecordsOf({
   /**
    What the reads and the deepening left, which is what the detail line says.
    */
-  const note: {
-    failure: string;
-    runsRead: number;
-    missing: number;
-    deepening: string
-  } = {
+  const note: ReadNote = {
     failure: '',
     runsRead: 0,
     missing: 0,
+    elsewhere: 0,
+    withoutRecordSteps: 0,
     deepening: '',
+    leftOut: 0,
+    leftOutSince: '',
+    countFailure: '',
   };
   /**
    Checks a run read before any failed read left out of its record steps, which no failed run can answer for: the runs
@@ -244,9 +240,9 @@ export async function readRecordsOf({
    */
   const addedSince = new Set<string>();
   /**
-   The runs of this workflow on `main`, newest first, or nothing when the list itself could not be read.
+   The finished push runs of this workflow on `main`, newest first, at most one run-list page of them.
    */
-  const runs = await runsOfRunList({
+  const mayRead = await finishedRunsOf({
     runner,
     repository,
     workflowFile,
@@ -254,19 +250,24 @@ export async function readRecordsOf({
     note,
   },);
   /**
-   The runs this read may ask about, in the order the list gave them, newest first, at most one run-list page.
-   */
-  const mayRead = runs.slice(
-    0,
-    RUN_LIST_PAGE_SIZE,
-  );
-  /**
-   The most ancestor runs whose jobs this read may ask for, which leaves one request of the old budget for the run list.
+   The most runs that can hold a record whose jobs this read may ask for.
    */
   const ancestorReadLimit = Math.max(
     1,
     runsLimit - 1,
   );
+  /**
+   How many runs have counted against that limit, and the oldest run the reading reached, when it reached any.
+
+   One object rather than two `let`s of their own.
+   */
+  const reading: {
+    counted: number;
+    reached: Absence<Date>;
+  } = {
+    counted: 0,
+    reached: NOTHING_FOUND,
+  };
   /**
    The oldest run this read may ask about, which is how far back the history has to reach.
    */
@@ -277,7 +278,8 @@ export async function readRecordsOf({
   /* oxlint-disable eslint/no-await-in-loop -- the runs are read newest first and the loop stops as soon as every check has a record, so reading several runs at once would spend API calls the ordering exists to avoid. */
   for (const run of mayRead) {
     if (stateOf.size === checks.length) break;
-    if (note.runsRead >= ancestorReadLimit) break;
+    if (reading.counted >= ancestorReadLimit) break;
+    reading.reached = present(run.createdAt,);
     if (run.id === ownRunId) continue;
     /**
      What this run's head is to this head, which is what makes its record count for this head.
@@ -287,7 +289,10 @@ export async function readRecordsOf({
       note.missing += 1;
       continue;
     }
-    if (descent !== 'ancestor') continue;
+    if (descent !== 'ancestor') {
+      note.elsewhere += 1;
+      continue;
+    }
     note.runsRead += 1;
     /**
      The checks this run's jobs hold a record for, with the marks each step carries, and the checks its record steps
@@ -296,6 +301,7 @@ export async function readRecordsOf({
     const {
       recorded,
       listed,
+      mayHoldRecord,
     } = await recordsInRun({
       runner,
       repository,
@@ -304,6 +310,8 @@ export async function readRecordsOf({
       attempts,
       note,
     },);
+    if (mayHoldRecord) reading.counted += 1;
+    else note.withoutRecordSteps += 1;
     // A run that lists no record step at all, such as a replaced waiting run with no job, says nothing about which
     // checks existed.
     if ((note.failure === '') && (listed.size > 0)) {
@@ -430,75 +438,26 @@ export async function readRecordsOf({
       );
     }
   }
+  if (reading.reached
+    .present) {
+    await countLeftOut({
+      runner,
+      repository,
+      workflowFile,
+      attempts,
+      ownRunId,
+      listed: mayRead,
+      since: reading.reached
+        .value,
+      note,
+    },);
+  }
   return tableOf({
     stateOf,
     checks,
     note,
     addedSince,
   },);
-}
-
-/**
- The workflow's runs on `main`, or none when the list itself could not be read.
-
- @param options - the runner, the repository and workflow file, the attempts, and the note a failure is recorded in
-
- @returns the runs, newest first
-
- @example
- ```ts
- await runsOfRunList({ runner, repository, workflowFile, attempts: READ_ATTEMPTS, note });
- ```
- */
-/**
- The workflow's runs on `main`, or none when the list itself could not be read.
-
- @param runner - the program every read goes through
-
- @param repository - the repository the reads are addressed to
-
- @param workflowFile - the workflow file whose past runs are listed
-
- @param attempts - how many times one read may be tried
-
- @param note - the note a failed read is recorded in
-
- @returns the runs, newest first
-
- @example
- ```ts
- await runsOfRunList({ runner, repository, workflowFile, attempts: READ_ATTEMPTS, note });
- ```
- */
-async function runsOfRunList({
-  runner,
-  repository,
-  workflowFile,
-  attempts,
-  note,
-}: {
-  readonly runner: ProgramRunner;
-  readonly repository: string;
-  readonly workflowFile: string;
-  readonly attempts: number;
-  readonly note: {
-    failure: string;
-    runsRead: number;
-    missing: number;
-    deepening: string
-  };
-},): Promise<readonly WorkflowRun[]> {
-  try {
-    return runsOf(await readApi({
-      runner,
-      path: `repos/${repository}/actions/workflows/${workflowFile}/runs${RUN_QUERY}`,
-      attempts,
-    },),);
-  }
-  catch (error) {
-    note.failure = `the run list could not be read: ${String(error,)}`;
-    return [];
-  }
 }
 
 /**
