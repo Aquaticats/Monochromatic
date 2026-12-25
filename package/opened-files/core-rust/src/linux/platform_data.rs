@@ -157,7 +157,7 @@ pub(crate) fn token_of(platform: &HashMap<String, OwnedVariant>) -> Option<Strin
     // return undefined;
     // ```
     for key in [ACTIVATION_TOKEN, DESKTOP_STARTUP_ID] {
-        // What:     `match` takes the text of a variant that holds one;
+        // What:     `if let` takes the text of a variant that holds one;
         //           every other type or a missing key falls through.
         // Why:      A `desktop-startup-id` or `activation-token` of another type is no token.
         //
@@ -166,9 +166,8 @@ pub(crate) fn token_of(platform: &HashMap<String, OwnedVariant>) -> Option<Strin
         // const value = stringValue(platform, key);
         // if (value?.kind === 'string') return value.text;
         // ```
-        match string_value(platform, key) {
-            Some(Variant::Str(text)) => return Some(text.to_string()),
-            _ => {}
+        if let Some(Variant::Str(text)) = string_value(platform, key) {
+            return Some(text.to_string());
         }
     }
     // What:     `None` says the dictionary held no token of either key.
@@ -219,16 +218,16 @@ pub(crate) fn from_environment() -> HashMap<&'static str, Variant<'static>> {
     // const token = process.env.XDG_ACTIVATION_TOKEN;
     // if (token) data.set(ACTIVATION_TOKEN, token);
     // ```
-    if let Ok(token) = std::env::var(XDG_TOKEN_VARIABLE) {
-        if !token.is_empty() {
-            data.insert(ACTIVATION_TOKEN, Variant::from(token));
-        }
+    if let Ok(token) = std::env::var(XDG_TOKEN_VARIABLE)
+        && !token.is_empty()
+    {
+        data.insert(ACTIVATION_TOKEN, Variant::from(token));
     }
     // The same for the older startup-notification id.
-    if let Ok(startup) = std::env::var(STARTUP_ID_VARIABLE) {
-        if !startup.is_empty() {
-            data.insert(DESKTOP_STARTUP_ID, Variant::from(startup));
-        }
+    if let Ok(startup) = std::env::var(STARTUP_ID_VARIABLE)
+        && !startup.is_empty()
+    {
+        data.insert(DESKTOP_STARTUP_ID, Variant::from(startup));
     }
     // What:     `data` is the built dictionary.
     // Why:      The caller puts it in the `Open` call's body.

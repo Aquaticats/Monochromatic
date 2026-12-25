@@ -251,7 +251,7 @@ pub(crate) fn path_of_file_uri(uri: &str) -> Option<PathBuf> {
     // const afterHost = withoutHost.startsWith('/') ? withoutHost : afterSlashes;
     // ```
     let after_host: &str = match after_slashes.strip_prefix("localhost") {
-        Some(rest) if rest.starts_with('/') => rest,
+        Some(after_localhost) if after_localhost.starts_with('/') => after_localhost,
         _ => after_slashes,
     };
     // What:     A path must start at the root; anything else is no local file address.

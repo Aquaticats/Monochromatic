@@ -416,12 +416,12 @@ fn a_holder_that_refuses_the_call_leaves_this_start_its_own_program() {
     let song = vec![PathBuf::from("/music/a.flac")];
     let started = hand_over_on(&bus.address, APP, &song, STALL_BOUND);
     assert!(matches!(started, Started::Alone));
-    let object_path = test_object_path();
+    let refusal_path = test_object_path();
     let uris = uris::uris_of(&song);
     let platform = HashMap::new();
     let error = bus_bound::step(
         STALL_BOUND,
-        send_open(&owner, APP, &object_path, &uris, &platform),
+        send_open(&owner, APP, &refusal_path, &uris, &platform),
     )
     .expect_err("the refusal comes back as an error");
     assert!(
@@ -461,11 +461,11 @@ fn of_two_simultaneous_starts_exactly_one_becomes_the_player_and_the_other_hands
         let started = hand_over_on(&address_b, APP, &song_b, STEP_BOUND);
         return (started, song_b);
     });
-    let (started_a, song_a) = handle_a.join().expect("the first start thread ends");
-    let (started_b, song_b) = handle_b.join().expect("the second start thread ends");
+    let (started_a, songs_from_a) = handle_a.join().expect("the first start thread ends");
+    let (started_b, songs_from_b) = handle_b.join().expect("the second start thread ends");
     let (holding, handed_songs) = match (started_a, started_b) {
-        (Started::Holding(holder), Started::HandedOver) => (holder, song_b),
-        (Started::HandedOver, Started::Holding(holder)) => (holder, song_a),
+        (Started::Holding(holder), Started::HandedOver) => (holder, songs_from_b),
+        (Started::HandedOver, Started::Holding(holder)) => (holder, songs_from_a),
         (Started::Alone, _) | (_, Started::Alone) => {
             panic!("a simultaneous start was left alone instead of holding or handing over")
         }

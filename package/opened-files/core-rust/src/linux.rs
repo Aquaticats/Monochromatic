@@ -514,7 +514,7 @@ pub(crate) fn hand_over_on(
 /// }
 /// ```
 fn along_bus(
-    builder: Builder<'_>,
+    base_builder: Builder<'_>,
     app_id: &str,
     paths: &[PathBuf],
     bound: Duration,
@@ -545,7 +545,7 @@ fn along_bus(
     // ```ts
     // const served = builder.serveAt(objectPath, new ApplicationService(delivery));
     // ```
-    let builder = builder.serve_at(
+    let builder = base_builder.serve_at(
         object_path.as_str(),
         application_service::ApplicationService::new(Arc::clone(&delivery)),
     );
