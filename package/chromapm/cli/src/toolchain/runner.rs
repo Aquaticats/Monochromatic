@@ -78,6 +78,7 @@ pub use self::the_bounds_on_a_wait::{
 pub use self::the_environment_a_program_gets::{
     pnpm_env,
     toolchain_path_env,
+    toolchain_path_env_leading,
 };
 /// Re-exports the request,
 /// the outcome and the state a program ends in.

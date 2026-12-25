@@ -677,7 +677,8 @@ impl Engine {
     /// static spawn(onUpdate: (u: Update) => void): Engine { ... }
     /// ```
     /// What:
-    ///     `gives_the_name_up` runs as the first step of every quit of this engine,
+    ///     `name_holder` holds the program's name on the session bus,
+    ///     which the first step of every quit of this engine gives up,
     ///     or is `None` when the program holds no name to give up.
     /// Why:
     ///     A start that finds the name gone becomes the new player;
@@ -685,11 +686,11 @@ impl Engine {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static spawn(folderWriteNotifier: FolderWriteNotifier, givesTheNameUp: (() => void) | null, onUpdate: (u: Update) => void): Engine
+    /// static spawn(folderWriteNotifier: FolderWriteNotifier, nameHolder: Holder | null, onUpdate: (u: Update) => void): Engine
     /// ```
     pub fn spawn<F>(
         folder_write_notifier: crate::folder_write_notification::FolderWriteNotifier,
-        gives_the_name_up: Option<Arc<dyn Fn() + Send + Sync>>,
+        name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
         on_update: F,
     ) -> Engine
     where
@@ -723,7 +724,7 @@ impl Engine {
             setup_audio,
             updates,
             Some(folder_write_notifier),
-            gives_the_name_up,
+            name_holder,
         );
     }
 
@@ -772,7 +773,7 @@ impl Engine {
         setup_audio: AudioSetup,
         updates: Arc<UpdateRelay>,
         folder_write_notifier: Option<crate::folder_write_notification::FolderWriteNotifier>,
-        gives_the_name_up: Option<Arc<dyn Fn() + Send + Sync>>,
+        name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
     ) -> Engine {
         // What:     `let (tx, rx) = mpsc::channel::<Command>();`. Create the channel;
         //           destructure into sender `tx` and receiver `rx`. `::<Command>` is the
@@ -874,7 +875,7 @@ impl Engine {
                 ui_cache.clone(),
                 quit_stages,
                 known_place,
-                gives_the_name_up,
+                name_holder,
             ),
             tx,
             worker,

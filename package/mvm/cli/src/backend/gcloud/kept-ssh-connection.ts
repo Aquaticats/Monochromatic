@@ -97,6 +97,7 @@ type Call = {
   readonly operands: (destination: string,) => readonly string[];
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
+  readonly input?: string;
 };
 
 /**
@@ -132,6 +133,7 @@ async function send({
       deadlineMs: call.deadlineMs,
       folder: call.folder,
       forwardStdin: call.forwardStdin,
+      ...(call.input === undefined ? {} : { input: call.input, }),
     },);
   }
   /**
@@ -141,6 +143,7 @@ async function send({
     args,
     deadlineMs: call.deadlineMs,
     forwardStdin: call.forwardStdin,
+    ...(call.input === undefined ? {} : { input: call.input, }),
     program: call.program,
   },);
   return {
@@ -259,6 +262,8 @@ function unopened({
 
  @param forwardStdin - whether it reads this process's own standard input
 
+ @param input - text handed to its standard input, when any
+
  @returns the call's answer, or that the caller goes through `gcloud` because no
  connection can be kept
 
@@ -279,12 +284,14 @@ export async function runOnGcloudMachine({
   operands,
   deadlineMs,
   forwardStdin,
+  input,
 }: {
   readonly name: string;
   readonly program: 'scp' | 'ssh';
   readonly operands: (destination: string,) => readonly string[];
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
+  readonly input?: string;
 },): Promise<GcloudCallOutcome> {
   /**
    Folder of the sockets, when one can be used.
@@ -303,6 +310,7 @@ export async function runOnGcloudMachine({
     deadlineMs,
     folder,
     forwardStdin,
+    ...(input === undefined ? {} : { input, }),
     operands,
     program,
   };

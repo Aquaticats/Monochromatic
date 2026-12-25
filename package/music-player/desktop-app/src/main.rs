@@ -1058,10 +1058,8 @@ fn main() -> Result<()> {
     // Joins the service's threads when `main` ends, before the thread-local handle is dropped during process exit.
     let _search_shutdown = ui_search::ServiceShutdown;
     let scan_service = search_service.clone();
-    let gives_the_name_up = holder
-        .as_ref()
-        .map(songs_from_a_later_start::release_name_on_quit);
-    let engine = Rc::new(Engine::spawn(engine_folder_write_notifier, gives_the_name_up, move |update| {
+    // `holder.clone()` is another owner of the bus name, which the engine's quit gives up first.
+    let engine = Rc::new(Engine::spawn(engine_folder_write_notifier, holder.clone(), move |update| {
         // What:     post the sweep's progress to the system indicator before the window sees the update.
         // Why:      D107: the indicator runs on its own thread, so this only queues a message; the window draws no
         //           analysis indicator at all.

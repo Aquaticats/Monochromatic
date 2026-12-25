@@ -185,39 +185,6 @@ pub(crate) fn hand_over_at_start(paths: &[PathBuf]) -> AtStart {
 }
 
 /// What:
-///     `release_name_on_quit` makes the action that gives `holder`'s bus name up.
-///     `&Arc<Holder>` is a borrowed shared owner.
-/// Why:
-///     The engine's quit calls this action as its first step,
-///     from the window's thread or from a media control's thread;
-///     a start that comes next then takes the name and opens its own window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const releaseNameOnQuit = (holder: Holder): (() => void) => {
-///   return () => holder.releaseName();
-/// };
-/// ```
-pub(crate) fn release_name_on_quit(holder: &Arc<Holder>) -> Arc<dyn Fn() + Send + Sync> {
-    // What:     `Arc::clone(holder)` is another owner of the same holder for the closure.
-    // Why:      The closure outlives this call and may run on another thread.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const kept = holder;
-    // ```
-    let kept: Arc<Holder> = Arc::clone(holder);
-    // What:     `Arc::new(move || kept.release_name())` boxes the callable behind a shared owner.
-    // Why:      `EngineQuit` clones its first-step action to every handle that may quit.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return () => kept.releaseName();
-    // ```
-    return Arc::new(move || kept.release_name());
-}
-
-/// What:
 ///     `deliver_opens_to` registers `sender` with `holder` for every open a later start sends,
 ///     including those that arrived before the engine existed.
 /// Why:
