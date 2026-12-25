@@ -474,14 +474,6 @@ export async function buildOnRentedMachine({
   },);
 }
 
-    baseDir,
-    destinationPath,
-    key,
-    program,
-    providers,
-  },);
-}
-
 /**
  Builds one archive through the test stand-in named in the environment, when
  one stands, or in a rented container otherwise.
