@@ -540,7 +540,7 @@ await describe({
           fn: async () => {
             const sleeps: number[] = [];
             const printed: string[] = [];
-            const resetAfterSeconds = 1234;
+            const resetAfterSeconds = 1_234;
             const refusedAt = 'Fri, 25 Dec 2026 09:40:00 GMT';
             let refusals = 0;
             const aboutRun = runRequestsFrom(function viewOf(runId) {

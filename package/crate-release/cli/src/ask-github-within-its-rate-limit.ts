@@ -86,6 +86,14 @@ const blankLines = [
 ] as const;
 
 /**
+ Where an empty line stands in an output and how many characters it takes.
+ */
+type Place = {
+  readonly at: number;
+  readonly length: number;
+};
+
+/**
  What `gh api --include` printed: the status, the headers by lower-case name, and the body.
  */
 export type IncludedAnswer = {
@@ -122,8 +130,8 @@ export function parseIncludedAnswer(output: string): Lookup<IncludedAnswer> {
       }];
     })
     .toSorted(function firstOne(
-      one,
-      other,
+      one: Readonly<Place>,
+      other: Readonly<Place>,
     ) {
       return one.at - other.at;
     });
