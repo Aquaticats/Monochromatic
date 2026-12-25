@@ -4,7 +4,6 @@
  Given an HTML file inside a dist root, computes the total wire transfer
  size of the HTML itself plus every asset a browser would fetch to render it.
  */
-import { readFile, } from 'node:fs/promises';
 import {
   dirname,
   extname,
@@ -22,46 +21,16 @@ import {
   UNRESOLVABLE_REFERENCE,
 } from './resolve.ts';
 import {
-  wireSize,
   WIRE_SIZE_UNAVAILABLE,
 } from './size.ts';
 import { startsWithUriScheme, } from './url-detect.ts';
-
-/**
- Result of measuring a file's wire size: its bytes, or the sentinel when the file cannot be measured.
- */
-type WireSizeResult = number | typeof WIRE_SIZE_UNAVAILABLE;
-
-/**
- Reads and wire sizes shared by every page of one run, so a file that two pages name is read and measured once.
- */
-export type WeighingCache = {
-  /**
-   File contents already asked for, by absolute path.
-   */
-  readonly textReads: Map<string, Promise<string>>;
-  /**
-   Wire sizes already asked for, by absolute path.
-   */
-  readonly wireSizes: Map<string, Promise<WireSizeResult>>;
-};
-
-/**
- Makes an empty cache for one run that weighs several pages.
-
- @returns cache whose reads and wire sizes every page of the run shares
-
- @example
- ```ts
- const cache = createWeighingCache();
- ```
- */
-export function createWeighingCache(): WeighingCache {
-  return {
-    textReads: new Map(),
-    wireSizes: new Map(),
-  };
-}
+import {
+  createWeighingCache,
+  readTextOnce,
+  type WeighingCache,
+  type WireSizeResult,
+  wireSizeOnce,
+} from './weighing-cache.ts';
 
 /**
  Result of weighing a single HTML page.
@@ -84,38 +53,6 @@ export type PageWeight = {
    */
   readonly missing: readonly string[];
 };
-
-/**
- Reads a UTF-8 text file once per run, reusing the read another page already asked for.
- 
- @param absolutePath - absolute filesystem path
- 
- @param reads - text reads already asked for, by path
- 
- @returns file contents as a string
- */
-function readText(
-  {
-    absolutePath,
-    reads,
-  }: {
-    readonly absolutePath: string;
-    readonly reads: Map<string, Promise<string>>;
-  },
-): Promise<string> {
-  const alreadyRead = reads.get(absolutePath,);
-  if (alreadyRead !== undefined)
-    return alreadyRead;
-  const reading = readFile(
-    absolutePath,
-    'utf8',
-  );
-  reads.set(
-    absolutePath,
-    reading,
-  );
-  return reading;
-}
 
 /**
  Sentinel returned by {@link readCssOrAbsent} when a CSS file cannot be read
@@ -147,7 +84,7 @@ async function readCssOrAbsent(
   },
 ): Promise<string | typeof CSS_UNREADABLE> {
   try {
-    return await readText({
+    return await readTextOnce({
       absolutePath,
       reads,
     },);
@@ -343,35 +280,6 @@ async function walkCss(
 }
 
 /**
- Measures one file's wire size once per run, reusing the measurement another page already asked for.
-
- @param asset - absolute path of the asset
-
- @param sizes - wire sizes already asked for, by path
-
- @returns the asset's wire size, or {@link WIRE_SIZE_UNAVAILABLE}
- */
-function wireSizeOnce(
-  {
-    asset,
-    sizes,
-  }: {
-    readonly asset: string;
-    readonly sizes: Map<string, Promise<WireSizeResult>>;
-  },
-): Promise<WireSizeResult> {
-  const alreadyMeasured = sizes.get(asset,);
-  if (alreadyMeasured !== undefined)
-    return alreadyMeasured;
-  const measuring = wireSize(asset,);
-  sizes.set(
-    asset,
-    measuring,
-  );
-  return measuring;
-}
-
-/**
  Resolves one reference found in the page or an inline style block, records
  the resolved asset, and walks its stylesheet graph when it names a CSS file.
  Extends the caller's shared accumulators in place.
@@ -458,7 +366,7 @@ async function collectReference(
     pick up fonts, background images, and chained `@import`s.
  4. For each `<style>` block, apply the same CSS `url()` scan and base
     resolution as the page itself.
- 5. Sum the unique wire sizes via {@link wireSize}, recording
+ 5. Sum the unique wire sizes via {@link wireSizeOnce}, recording
     {@link WIRE_SIZE_UNAVAILABLE} assets into `missing` instead.
  
  @param htmlPath - absolute path to the HTML file
@@ -479,11 +387,74 @@ export async function weighPage(
   {
     htmlPath,
     root,
-    cache = createWeighingCache(),
   }: {
     readonly htmlPath: string;
     readonly root: string;
-    readonly cache?: WeighingCache;
+  },
+): Promise<PageWeight> {
+  return await weighPageWithCache({
+    htmlPath,
+    root,
+    cache: createWeighingCache(),
+  },);
+}
+
+/**
+ Weighs every HTML page of one dist root, sharing its reads and wire sizes so a file two pages name costs one.
+
+ @param htmlPaths - absolute paths of the pages to weigh
+
+ @param root - absolute dist root
+
+ @returns a `PageWeight` record for each page
+
+ @example
+ ```ts
+ const weights = await weighPages({ htmlPaths: ['/srv/dist/index.html',], root: '/srv/dist' });
+ ```
+ */
+export async function weighPages(
+  {
+    htmlPaths,
+    root,
+  }: {
+    readonly htmlPaths: readonly string[];
+    readonly root: string;
+  },
+): Promise<PageWeight[]> {
+  /**
+   Reads and wire sizes every page of this run shares.
+   */
+  const cache = createWeighingCache();
+  return await Promise.all(htmlPaths.map(function weigh(htmlPath: string,): Promise<PageWeight> {
+    return weighPageWithCache({
+      htmlPath,
+      root,
+      cache,
+    },);
+  },),);
+}
+
+/**
+ Computes the wire transfer size of one HTML page with a run's shared cache.
+
+ @param htmlPath - absolute path to the HTML file
+
+ @param root - absolute dist root
+
+ @param cache - reads and wire sizes shared by this run's pages
+
+ @returns a `PageWeight` record
+ */
+async function weighPageWithCache(
+  {
+    htmlPath,
+    root,
+    cache,
+  }: {
+    readonly htmlPath: string;
+    readonly root: string;
+    readonly cache: WeighingCache;
   },
 ): Promise<PageWeight> {
   /**
@@ -502,7 +473,7 @@ export async function weighPage(
   /**
    Raw HTML scanned for asset references.
    */
-  const htmlSource = await readText({
+  const htmlSource = await readTextOnce({
     absolutePath: htmlPath,
     reads: cache.textReads,
   },);

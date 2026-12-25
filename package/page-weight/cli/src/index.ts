@@ -20,9 +20,8 @@ import { resolve, } from 'node:path';
 import readdir from 'tiny-readdir-glob';
 
 import {
-  createWeighingCache,
   type PageWeight,
-  weighPage,
+  weighPages,
 } from './collect.ts';
 import { summarize, } from './stats.ts';
 
@@ -153,23 +152,12 @@ if (found.files
 }
 
 /**
- Reads and wire sizes shared by every page of this run.
+ Weighed-page results, with reads and wire sizes shared by every page of this run.
  */
-const weighingCache = createWeighingCache();
-
-/**
- Weighed-page results, computed via {@link weighPage} concurrently.
- */
-const weights: PageWeight[] = await Promise.all(
-  found.files
-    .map(function weigh(htmlPath: string,): Promise<PageWeight> {
-      return weighPage({
-        htmlPath,
-        root,
-        cache: weighingCache,
-      },);
-    },),
-);
+const weights: PageWeight[] = await weighPages({
+  htmlPaths: found.files,
+  root,
+},);
 
 /**
  Page rows sorted largest-first for readability.
