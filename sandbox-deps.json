@@ -5577,6 +5577,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/pi-shared-extension-verification": {
+        "kind": "workspace",
+        "path": "package/pi-shared/extension-verification"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
