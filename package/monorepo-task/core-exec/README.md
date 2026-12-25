@@ -2912,7 +2912,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - For `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
-  (`ci-push-checks-rust-lint-job-prerequisites.data.ts`).
+  (`ci-push-checks-rust-job-prerequisites.data.ts`,
+  which the Rust tests check reads too).
 
 ### The Rust tests check
 
@@ -3018,6 +3019,8 @@ and where a target passes `--no-tests=pass` the summary still says that no test 
   as the developers' machine has it.
 - The Ubuntu packages `rust-ubuntu-packages.ts` lists for a crate's compile,
   which the closure rule and Rust lint checks share.
+- The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
+  which the Rust lint check reads too.
 - What its tests need beyond that,
   in `ci-push-checks-rust-tests-runner-needs.data.ts`:
   Ubuntu packages,

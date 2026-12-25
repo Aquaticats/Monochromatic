@@ -362,6 +362,8 @@ export async function runStreamed({
 
  @param cwd - the checkout root
 
+ @param limitMilliseconds - how long it may run, where the usual limit of a task is too short
+
  @returns its status and output
 
  @example
@@ -372,9 +374,11 @@ export async function runStreamed({
 export async function runNeededStep({
   step,
   cwd,
+  limitMilliseconds,
 }: {
   readonly step: NeededStep;
   readonly cwd: string;
+  readonly limitMilliseconds?: number;
 },): Promise<PackageTestRun> {
   if (step.kind === 'image') return await runStreamed({
     file: 'podman',
@@ -388,6 +392,7 @@ export async function runNeededStep({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: step.target, },),
     cwd,
+    ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
   },);
 }
 
