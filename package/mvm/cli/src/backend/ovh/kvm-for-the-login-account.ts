@@ -63,7 +63,7 @@ export async function openKvmForTheLoginAccount({
     const said = answer.stderr
       .trim();
     throw new Error(
-      `the job needs KVM, and this instance has no /dev/kvm that ${user} can use; a d2-4 had one on 2026-12-25, so name it with --server-type d2-4, or use --backend gcloud${
+      `the job needs KVM, and this instance has no /dev/kvm that ${user} can use; a d2-4 had one on 2026-12-25, which mvm create takes with --server-type d2-4; --backend gcloud has such machines too${
         (said === '') ? '' : ` (${said})`
       }`,
     );
