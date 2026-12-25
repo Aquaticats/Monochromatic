@@ -64,18 +64,18 @@ const A_CONTROLS_OWN_WAIT: Duration = Duration::from_secs(1);
 const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
 
 /// What:
-///  A holder of this control's own,
+///  A process of this control's own,
 ///  in a process group and a session of its own,
-///  which is what a process number the kernel has given to another command would name.
+///  which stands in for the service the worktree's note names.
 /// Why:
-///  The ending a scope falls back to must reach the note's service and never a group whose number the scope happened to report,
-///  so this control puts a stranger's group exactly where that reused number would be.
+///  The ending that follows a manager's start which made nothing answer signals the process the note proves,
+///  so the control provides one to be signalled.
 ///  The child is started through `spawn_owned`,
 ///  so it leads a group of its own and dies with this control however it ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stranger = spawnOwned(tailFollowingNothing());
+/// const service = spawnOwned(tailFollowingNothing());
 /// ```
 fn a_process_group_of_this_controls_own(name: &str) -> Child {
     // What: `tail --follow=name --retry /dev/null` waits for a name that never appears, so the child stays alive until this control ends it.
