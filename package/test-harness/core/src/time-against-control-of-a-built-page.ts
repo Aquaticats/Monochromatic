@@ -112,6 +112,9 @@ async function holdComparisonPlaces({
   readonly subjectUrl: URL;
 },): Promise<HeldComparisonPlaces> {
   if (subjectUrl.protocol === 'http:') {
+    /**
+     Loopback server of the empty control page.
+     */
     const emptyPage = await startEmptyPageServer();
     return {
       emptyPageUrl: emptyPage.url,
@@ -124,10 +127,22 @@ async function holdComparisonPlaces({
       },
     };
   }
+  /**
+   Temporary folder of the file control page.
+   */
   const emptyFolder = await usingTempDirectory({ prefix: 'empty-page-for-a-speed-test-', },);
   try {
+    /**
+     Path on disk of the built page.
+     */
     const builtPagePath = fileURLToPath(pageUrl,);
+    /**
+     Folder whose files the built page may read.
+     */
     const builtFolder = dirname(builtPagePath,);
+    /**
+     Path of the empty control page, in its own folder outside the checkout.
+     */
     const emptyPagePath = join(
       emptyFolder.path,
       EMPTY_PAGE_FILE_NAME,
@@ -242,6 +257,9 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
     throw new Error(`a timed page must be a file:// URL or a loopback http:// URL, got ${pageUrl}`,);
   if ((subjectUrl.protocol === 'http:') && (!LOOPBACK_HOSTNAMES.has(subjectUrl.hostname,)))
     throw new Error(`a served timed page must be on a loopback address, got ${subjectUrl.host}`,);
+  /**
+   Control page and allowed places, held open until the comparison ends.
+   */
   await using places = await holdComparisonPlaces({
     pageUrl,
     subjectUrl,
