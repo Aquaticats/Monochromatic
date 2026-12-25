@@ -1444,6 +1444,55 @@ function labelsFromArgs(argv: readonly string[],): Record<string, string> {
 }
 
 /**
+ When Google Cloud would end an instance these words create, as its listing
+ carries it: the create's own time plus its `--max-run-duration`. A stand-in,
+ after Google's
+ `https://docs.cloud.google.com/compute/docs/instances/limit-vm-runtime`,
+ which counts from the last time the instance started running; no claim about
+ Google Cloud rests on it, and it ends no instance.
+
+ @param argv - words of the create
+
+ @returns the record's field, or none when no duration was asked
+ */
+function endOf(argv: readonly string[],): { readonly terminationTimestamp?: string; } {
+  /**
+   Duration as passed, such as `1d2h3m4s`.
+   */
+  const asked = flagValue({
+    argv,
+    name: 'max-run-duration',
+  },);
+  if (asked === '')
+    return {};
+  /**
+   Sum so far and the digits read since the last unit.
+   */
+  const read = {
+    digits: '',
+    seconds: 0,
+  };
+  /**
+   Seconds in each unit the flag takes.
+   */
+  const unitSeconds: Readonly<Record<string, number>> = {
+    d: 86_400,
+    h: 3_600,
+    m: 60,
+    s: 1,
+  };
+  for (const character of asked) {
+    if ((character >= '0') && (character <= '9')) {
+      read.digits += character;
+      continue;
+    }
+    read.seconds += Number(read.digits,) * (unitSeconds[character] ?? 0);
+    read.digits = '';
+  }
+  return { terminationTimestamp: new Date(Date.now() + (read.seconds * 1_000)).toISOString(), };
+}
+
+/**
  Derives a zone's region name by dropping its last hyphen segment.
 
  @param zone - zone name such as `us-central1-a`
@@ -1569,7 +1618,9 @@ async function createInstance({
     status: string;
     zone: string;
     labels?: Record<string, string>;
+    terminationTimestamp?: string;
   } = {
+    ...endOf(argv,),
     disks: [],
     ...((image === '') ? {} : { image, }),
     machineType,

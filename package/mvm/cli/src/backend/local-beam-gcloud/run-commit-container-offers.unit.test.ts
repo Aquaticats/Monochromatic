@@ -787,6 +787,8 @@ await describe({
           serverType: 'n4-highcpu-4',
           vcpus: 2,
         },);
+        // The sandbox is made for one command, so it gets the lifetime no command meets.
+        expect(forwarded?.forOneCommand,).toBe(true,);
         expect(forwarded?.image,).toBeUndefined();
       },
     },),
