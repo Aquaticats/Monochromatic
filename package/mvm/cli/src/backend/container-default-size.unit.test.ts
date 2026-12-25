@@ -29,9 +29,9 @@ import {
   podmanSizes,
 } from '../../dist/final/node/index.mjs';
 import {
-  beamCalls,
   beamEnv,
   prepareBeamWorld,
+  readBeamWorld,
 } from './beam/fixture.beam-world.ts';
 import {
   createSandbox,
@@ -73,7 +73,7 @@ const BEAM_DEFAULT_HOUR_USD = '0.0360';
  */
 function valueAfter(args: readonly string[], flag: string,): string {
   const at = args.indexOf(flag,);
-  return (at === -1) ? '' : (args[at + 1] ?? '');
+  return ((at === -1)) ? '' : (args[at + 1] ?? '');
 }
 
 //endregion Fixtures
@@ -285,16 +285,16 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             /**
-             The `beam container create` call the stand-in recorded.
+             World after the create.
              */
-            const create = (await beamCalls({ state, },)).find(function creates(args,) {
-              return (args[0] === 'container') && (args[1] === 'create');
-            },);
-            expect(create,).toBeDefined();
-            if (create === undefined)
-              return;
-            expect(valueAfter(create, '--cpu',),).toBe(String(DEFAULT_PROCESSORS,),);
-            expect(valueAfter(create, '--memory',),).toBe(String(DEFAULT_MEMORY_MIB,),);
+            const world = await readBeamWorld({ state, },);
+            /**
+             The sandbox ask the stand-in recorded.
+             */
+            const ask = world.containerAsks?.at(-1,);
+            expect(ask,).toBeDefined();
+            expect(ask?.cpu,).toBe(DEFAULT_PROCESSORS,);
+            expect(ask?.memory_mib,).toBe(DEFAULT_MEMORY_MIB,);
           },
         },),
       ],
