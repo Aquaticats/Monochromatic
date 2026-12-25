@@ -15,6 +15,8 @@
  
  @module
  */
+import { spawnSync, } from 'node:child_process';
+
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -123,6 +125,15 @@ async function main(): Promise<void> {
     }
   }
 
+  // Planted for a red disk-work run: one extra program started before the terminal.
+  spawnSync(
+    process.execPath,
+    [
+      '-e',
+      '',
+    ],
+    { stdio: 'ignore', },
+  );
   execvp({ command, },);
 }
 
