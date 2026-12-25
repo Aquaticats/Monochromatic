@@ -8,6 +8,7 @@
  */
 
 import {
+  spawn,
   spawnSync,
 } from 'node:child_process';
 import {
@@ -15,6 +16,7 @@ import {
   copyFile,
   mkdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   basename,
@@ -23,6 +25,7 @@ import {
 
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
+import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import type {
   AwsWorld,
@@ -44,6 +47,19 @@ const [
   ...argv
 ] = process.argv
   .slice(2,);
+
+if (tool === 'hold') {
+  // Stands for the Session Manager plugin that outlives `ssh`: it keeps the stream it was handed until released.
+  await heldUntilReleased(stateDirectory,);
+  await writeFile(
+    join(
+      stateDirectory,
+      'holder-ended',
+    ),
+    '',
+  );
+  process.exit(0,);
+}
 
 /**
  Folder standing for the guest's files.
@@ -170,6 +186,24 @@ else if (tool === 'scp') {
   );
 }
 else {
+  if (machines.leavesProcess === true) {
+    spawn(
+      process.execPath,
+      [
+        import.meta.filename,
+        'hold',
+      ],
+      {
+        detached: true,
+        stdio: [
+          'ignore',
+          'ignore',
+          'inherit',
+        ],
+      },
+    )
+      .unref();
+  }
   /**
    The guest's command, the last word.
    */

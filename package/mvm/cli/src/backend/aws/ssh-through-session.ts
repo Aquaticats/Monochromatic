@@ -20,9 +20,10 @@ import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import type { ExecResult, } from '../../exec.ts';
 import {
-  runProviderCommand,
-  type ProviderCommandAnswer,
-} from '../run-provider-command.ts';
+  runToExit,
+  type ExitedCommand,
+} from '../../spawn.ts';
+import { runProviderCommand, } from '../run-provider-command.ts';
 import {
   AWS_ACCOUNT_REGION,
   awsCommand,
@@ -227,20 +228,27 @@ async function runConnected({
   readonly forwardStdin?: boolean;
   readonly region: string;
   readonly tool: 'scp' | 'ssh';
-},): Promise<ProviderCommandAnswer> {
-  return await runProviderCommand({
+},): Promise<ExitedCommand> {
+  /**
+   The program, or what a variable names instead.
+   */
+  const [executable, ...leading] = awsToolCommand({
+    example: tool,
+    variable: (tool === 'ssh') ? AWS_SSH_COMMAND_ENV : AWS_SCP_COMMAND_ENV,
+  },);
+  // The plugin that `aws ssm start-session` starts can outlive `ssh` and holds whatever `ssh` wrote to, so the streams
+  // go to files and the call ends when `ssh` does.
+  return await runToExit({
     args: [
+      ...leading,
       ...connectionOptions(region,),
       ...args,
     ],
-    command: awsToolCommand({
-      example: tool,
-      variable: (tool === 'ssh') ? AWS_SSH_COMMAND_ENV : AWS_SCP_COMMAND_ENV,
-    },),
+    command: executable,
     deadlineMs,
     env: { SHELL: '/bin/sh', },
     forwardStdin,
-    remedy: 'The aws backend needs an OpenSSH client (`ssh` and `scp`) on PATH.',
+    notFoundRemedy: 'The aws backend needs an OpenSSH client (`ssh` and `scp`) on PATH.',
   },);
 }
 
@@ -427,7 +435,7 @@ async function refuseAFailedConnection({
   name,
   region,
 }: {
-  readonly answer: ProviderCommandAnswer;
+  readonly answer: ExitedCommand;
   readonly name: string;
   readonly region: string;
 },): Promise<void> {

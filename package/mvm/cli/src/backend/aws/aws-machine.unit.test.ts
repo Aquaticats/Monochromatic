@@ -758,6 +758,19 @@ await describe({
       },
     },),
     it({
+      name: 'ends an exec when ssh ends, though a process it left holds its stream',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await made.rewrite(worldOf({ leavesProcess: true, },),);
+        const result = await made.mvm(['exec', 'dev', '--', 'echo out; exit 3',],);
+        expect(result.exitCode,).toBe(3,);
+        expect(result.stdout,).toContain('out',);
+        // The process left behind gives up only when released, so it was still there when mvm answered.
+        expect(await filesIn(made.state,),).not.toContain('holder-ended',);
+      },
+    },),
+    it({
       name: 'carries a binary file into the machine and back',
       fn: async () => {
         await using made = await machineCase(worldOf(),);

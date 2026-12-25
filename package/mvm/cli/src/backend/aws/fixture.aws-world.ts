@@ -110,6 +110,11 @@ export type MachineWorld = {
    not run.
    */
   readonly guest?: 'never-answers' | 'no-end-timer';
+  /**
+   Whether `ssh` leaves a process behind that holds its error stream, as the
+   Session Manager plugin can.
+   */
+  readonly leavesProcess?: boolean;
 };
 
 /**
