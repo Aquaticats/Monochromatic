@@ -13,7 +13,7 @@ Run them through the package's Rust test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/source-group-map/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- source_groups
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- source_groups
 ```
 
 The live TypeScript unit suites at the same revision are:

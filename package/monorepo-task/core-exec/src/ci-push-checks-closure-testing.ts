@@ -52,7 +52,7 @@ export {
 } from './ci-push-checks-closure-packages.ts';
 export {
   systemLibrariesFor,
-} from './ci-push-checks-closure-system-libraries.ts';
+} from './ci-push-checks-system-libraries.ts';
 export {
   CLOSURE_LIBRARY_PATH,
 } from './lint-monochromatic-lint-warm.ts';

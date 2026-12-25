@@ -22,8 +22,8 @@ import { fileURLToPath, } from 'node:url';
 
 import {
   RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,
-  RUST_CLOSURE_UBUNTU_PACKAGES,
-} from '../dist/final/node/rust-closure-ubuntu-packages.mjs';
+  RUST_UBUNTU_PACKAGES,
+} from '../dist/final/node/rust-ubuntu-packages.mjs';
 
 /**
  The repository root, which the test runner does not leave as the working directory: a test file runs from its package
@@ -88,8 +88,8 @@ type NamedFolder = { readonly table: string; readonly folder: string };
  The package folders the two tables name, paired with the table that named them.
  */
 const namedFolders: readonly NamedFolder[] = [
-  ...Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,).map(function fromPackages(folder,) {
-    return { table: 'RUST_CLOSURE_UBUNTU_PACKAGES', folder, };
+  ...Object.keys(RUST_UBUNTU_PACKAGES,).map(function fromPackages(folder,) {
+    return { table: 'RUST_UBUNTU_PACKAGES', folder, };
   },),
   ...Object.keys(RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,).map(function fromNotChecked(folder,) {
     return { table: 'RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX', folder, };
@@ -115,7 +115,7 @@ await describe({
         /**
          The package folders named by the apt table.
          */
-        const aptFolders = new Set(Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,),);
+        const aptFolders = new Set(Object.keys(RUST_UBUNTU_PACKAGES,),);
         /**
          The folders named by both tables.
          */
@@ -139,7 +139,7 @@ await describe({
     it({
       name: 'lists at least one apt package per package folder and no blank or whitespace-breaking name',
       fn: async function validPackageNames() {
-        for (const names of Object.values(RUST_CLOSURE_UBUNTU_PACKAGES,)) {
+        for (const names of Object.values(RUST_UBUNTU_PACKAGES,)) {
           expect(names.length,).toBeGreaterThan(0,);
           for (const name of names) {
             expect(isPackageName(name,),).toBe(true,);

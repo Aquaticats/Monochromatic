@@ -559,12 +559,12 @@ pub mod processors;
 mod processors_check;
 /// Authored native Rustdoc discovery and prefix preservation.
 mod processors_docs;
-/// Native Markdown/MDX Rust-fence discovery.
-mod processors_fences;
-/// Local proof that a fenced-code layer's edit keeps its extraction.
-mod processors_fence_proof;
 /// Shared local proof helpers and the decision over each container guard.
 mod processors_fast_verify;
+/// Local proof that a fenced-code layer's edit keeps its extraction.
+mod processors_fence_proof;
+/// Native Markdown/MDX Rust-fence discovery.
+mod processors_fences;
 /// Local proof that a hidden-line layer's edit keeps its extraction.
 mod processors_hidden_proof;
 /// Authored line-doc coordinates,
