@@ -2692,7 +2692,7 @@ fn a_file_set_back_on_purpose_is_refused_and_keeps_every_byte() {
             "names the commit: {stderr}"
         );
         assert!(
-            stderr.contains("git restore a.txt"),
+            stderr.contains("git restore --") && stderr.contains("a.txt"),
             "names restore: {stderr}"
         );
         assert!(stderr.contains("commit it"), "names commit: {stderr}");
