@@ -192,6 +192,16 @@ pub fn observe_tool(
         Route::Archive => {
             return Ok(observe_version_directory(ctx, tool));
         }
+        // What: a `deb` row leaves the version directory its package unpacked into.
+        // Why: the completion marker and the installed program are the record `list` reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'deb': return observeVersionDirectory(ctx, tool);
+        // ```
+        Route::Deb => {
+            return Ok(observe_version_directory(ctx, tool));
+        }
         // What:
         // a `rustup-components` row is what the toolchain its channel names holds,
         // and it is present only when every declared part is there.

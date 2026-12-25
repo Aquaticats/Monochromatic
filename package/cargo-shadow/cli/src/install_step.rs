@@ -463,9 +463,20 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
     };
     // Typed binding: `lock: PathBuf`.
     let lock: PathBuf = cargo_root.join(LOCKFILE_NAME);
-    if !lock.is_file() {
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        return StepOutcome::Skipped(format!("{crate_dir} has no {LOCKFILE_NAME} yet"));
+    let lock_was_missing: bool = !lock.is_file();
+    if lock_was_missing {
+        let lock_relative: String = if crate_dir == crate::constants::CATALOG_ROOT_CRATE_DIR {
+            LOCKFILE_NAME.to_string()
+        } else {
+            format!("{crate_dir}/{LOCKFILE_NAME}")
+        };
+        // A library may ignore its lockfile on purpose; such a package gets no lockfile made for it,
+        // the same rule that leaves an ignored crate directory to cargo (`shadow_step.rs`, `prepare`).
+        if crate::git_base::is_git_ignored(&catalog_root, &lock_relative) {
+            return StepOutcome::Skipped(format!(
+                "{crate_dir} has no {LOCKFILE_NAME} and git ignores it"
+            ));
+        }
     }
     // Borrow `&catalog_root`: lends the value without copying or giving it away.
     // Typed binding: `stamp: PathBuf`.
@@ -514,23 +525,65 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
     let crate_dirs: Vec<String> = vec![crate_dir.clone()];
     // Borrow `&InstallRequest`: lends the value without copying or giving it away.
     // Typed binding: `report: Result<InstallReport, InstallError>`.
-    let report: Result<InstallReport, InstallError> = install_rust_lockfiles(&InstallRequest {
-        // Borrow `&catalog_root`: lends the value without copying or giving it away.
-        root: &catalog_root,
-        // Borrow `&crate_dirs`: lends the value without copying or giving it away.
-        crate_dirs: &crate_dirs,
-        frozen: request.frozen,
-        offline: request.offline,
-        dry_run: false,
-        now: request.now,
-        // Borrow `&document.settings`: lends the value without copying or giving it away.
-        settings: &document.settings,
-        runner: request.runner,
-        registry: request.registry,
-        lock_base: request.lock_base,
-        trust_base: request.trust_base,
-        known_consistent: fresh,
-    });
+    let report: Result<InstallReport, InstallError> = if lock_was_missing {
+        let mut held: Option<Result<InstallReport, InstallError>> = None;
+        let code: i32 = crate::shadow_update::run_with_placeholder_lock(
+            &lock,
+            &catalog_root.join(crate::journal::QUARANTINE_DIR),
+            false,
+            &mut || {
+                let found: Result<InstallReport, InstallError> =
+                    install_rust_lockfiles(&InstallRequest {
+                        // Borrow `&catalog_root`: lends the value without copying or giving it away.
+                        root: &catalog_root,
+                        // Borrow `&crate_dirs`: lends the value without copying or giving it away.
+                        crate_dirs: &crate_dirs,
+                        frozen: request.frozen,
+                        offline: request.offline,
+                        dry_run: false,
+                        now: request.now,
+                        // Borrow `&document.settings`: lends the value without copying or giving it away.
+                        settings: &document.settings,
+                        runner: request.runner,
+                        registry: request.registry,
+                        lock_base: request.lock_base,
+                        trust_base: request.trust_base,
+                        known_consistent: fresh,
+                    });
+                let keep: bool = match &found {
+                    Ok(report) => report.problems.is_empty() && report.written,
+                    Err(_) => false,
+                };
+                held = Some(found);
+                return if keep { 0 } else { 1 };
+            },
+        );
+        let _ignored: i32 = code;
+        match held {
+            Some(found) => found,
+            None => Err(InstallError::Io {
+                message: format!("the install of {crate_dir} produced no report"),
+            }),
+        }
+    } else {
+        install_rust_lockfiles(&InstallRequest {
+            // Borrow `&catalog_root`: lends the value without copying or giving it away.
+            root: &catalog_root,
+            // Borrow `&crate_dirs`: lends the value without copying or giving it away.
+            crate_dirs: &crate_dirs,
+            frozen: request.frozen,
+            offline: request.offline,
+            dry_run: false,
+            now: request.now,
+            // Borrow `&document.settings`: lends the value without copying or giving it away.
+            settings: &document.settings,
+            runner: request.runner,
+            registry: request.registry,
+            lock_base: request.lock_base,
+            trust_base: request.trust_base,
+            known_consistent: fresh,
+        })
+    };
     // `match`: picks the arm whose pattern fits the value.
     // Typed binding: `finished: InstallReport`.
     let finished: InstallReport = match report {
@@ -573,6 +626,12 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
             "Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md."
                 .to_string(),
         );
+        if request.offline {
+            lines.push(
+                "The command asked cargo to stay offline: if the local index holds no older allowed release, run `cargo fetch` without `--offline` (or wait until the release is old enough) and run the command again."
+                    .to_string(),
+            );
+        }
         // Delegated pick (2026-11-03): a policy refusal stops the command on every path, frozen or local, as pnpm's frozen
         // install fails on a rejected lockfile entry before any fetch. A stale lockfile or an operational failure is not a
         // policy refusal and stays a warning plus `--locked`.

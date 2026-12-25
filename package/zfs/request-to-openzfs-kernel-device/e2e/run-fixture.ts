@@ -327,6 +327,10 @@ function parseFixtureOptions(): Options {
   },);
   const packageDir = join(import.meta.dirname, '..');
   const addTestsBuildDir = values['add-tests-build-dir'];
+  /**
+   The backend word this run gave, or absent when it gave none.
+   */
+  const backendWord = values.backend;
   return {
     step,
     name: values.name ?? 'zfs-step-2-fixture',
@@ -344,7 +348,10 @@ function parseFixtureOptions(): Options {
     kernelRelease: values['kernel-release'],
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
-    backend: resolveGuestBackend({ raw: values.backend, env: process.env, }),
+    backend: resolveGuestBackend({
+      ...((backendWord === undefined) ? {} : { raw: backendWord, }),
+      env: process.env,
+    },),
   };
 }
 

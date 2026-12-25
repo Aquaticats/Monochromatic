@@ -58,6 +58,67 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Waiting for the release after alpha.145: may a new worktree be checked against the frozen copy instead of the live checkout (written 2026-12-25T09:51:59-05:00)
+
+What happens today:
+`git worktree add` copies the main checkout with a ZFS snapshot,
+which freezes it at one moment.
+Just before that moment the wrapper writes down what the live checkout looks like,
+and afterwards it compares the copy with those notes.
+When any session commits in between,
+the notes and the copy differ,
+so the copy is refused and made once more.
+When that happens twice,
+the wrapper gives the copy up and Git writes about 56,000 files one by one.
+
+How often,
+from the wrapper's own timing file:
+on 2026-12-24 15 of 335 adds were refused once and 1 twice;
+on 2026-12-25 until 09:45 24 of 158 were refused once and 5 twice.
+Those five took 14 to 22 minutes each.
+
+What is decided:
+on 2026-11-22 the choice was "A:
+from just before snapshot (Recommended)"
+([record](../decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md)):
+the state is recorded before the snapshot,
+and any write after that record is refused.
+
+- **A:
+  write the notes from the frozen copy (Recommended).**
+  The snapshot comes first,
+  and the notes are read from it,
+  so a commit in the live checkout cannot make the two differ.
+  A write into the new copy itself is still refused.
+  Pros:
+  the refusal and the slow way after it cannot be caused by other sessions any more.
+  Cons:
+  the root helper has to mount the snapshot read-only at a private place for that moment,
+  because snapshot folders are switched off in the checkout by an earlier choice,
+  and this is one more thing the root helper may do.
+  An edit that was half made at the moment of the snapshot is in the copy,
+  as it is today when it falls before the notes;
+  the wrapper sets every tracked file back to the commit afterwards either way.
+- **B:
+  keep the notes from the live checkout and try three or four times.**
+  Pros:
+  one number changes.
+  Cons:
+  every try costs a whole copy,
+  and on a morning with many commits the next try meets the next commit.
+- **C:
+  leave it as it is.**
+  Pros:
+  nothing to build.
+  Cons:
+  about one add in seven is made twice on a busy morning,
+  and one in thirty takes the slow way.
+
+Ranking:
+A > B > C,
+because A removes the cause where B only tries again,
+and B at least makes the slow way rarer where C keeps it.
+
 ## Off the priority path: may another company's cheaper machine take a job before a container (written 2026-12-25T09:15:15-05:00)
 
 Asked in the question tool at 07:14-05:00 on 2026-12-25;
