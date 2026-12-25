@@ -278,6 +278,8 @@ The judged test fails when:
 The first link,
 which starts the server,
 is timed and printed but not judged.
+A session that fails keeps KWin's,
+the server's and the holding window's logs under `target/tmp/evidence-of-<test>` of this package.
 
 What the figure does not hold,
 and why:
