@@ -279,6 +279,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       graph: input.graph,
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
+      ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
       crates: input.testableCrates ?? noTestableCrates(),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
