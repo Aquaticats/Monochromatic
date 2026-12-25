@@ -20,6 +20,11 @@ import { folderOfTask, } from './ci-push-checks-container-tests-targets.ts';
 const TOOL_NEED = 'tool:';
 
 /**
+ The mark of a need that names an Ubuntu package, which the runner's setup installs.
+ */
+const APT_NEED = 'apt:';
+
+/**
  The mark of a need that names another crate whose locked dependencies are fetched first.
  */
 export const CRATES_NEED = 'crates:';
@@ -179,26 +184,74 @@ export function stepsBeforeTask({
 }
 
 /**
- The repository tools the tasks of one job need, those of the tasks they need among them.
+ What the runner's setup installs for one job.
+ */
+export type SetupNeeds = {
+  /**
+   The repository tools, as the tools step takes them.
+   */
+  readonly tools: readonly string[];
+  /**
+   The Ubuntu packages, as the install step takes them.
+   */
+  readonly libraries: readonly string[];
+};
+
+/**
+ What one mark names among some need words, each once and ordered.
+
+ @param words - the need words
+
+ @param mark - the mark before the name
+
+ @returns the names
+
+ @example
+ ```ts
+ namedBy({ words: ['tool:zig', 'apt:ripgrep'], mark: 'apt:' }); // ['ripgrep']
+ ```
+ */
+function namedBy({
+  words,
+  mark,
+}: {
+  readonly words: readonly string[];
+  readonly mark: string;
+},): readonly string[] {
+  return [...new Set(words.filter(function hasMark(word: string,): boolean {
+    return word.startsWith(mark,);
+  },)
+    .map(function nameOfWord(word: string,): string {
+      return word.slice(mark.length,);
+    },),),].toSorted(function byName(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
+}
+
+/**
+ The repository tools and Ubuntu packages the tasks of one job need, those of the tasks they need among them.
 
  @param addresses - the job's tasks
 
  @param needs - the needs data
 
- @returns each tool's name once, ordered
+ @returns each name once, ordered
 
  @example
  ```ts
- toolsOfTasks({ addresses: ['//package/terminal/app:test.container'], needs: CONTAINER_TEST_NEEDS }); // ['zig']
+ setupNeedsOfTasks({ addresses: ['//package/terminal/app:test.container'], needs: CONTAINER_TEST_NEEDS });
  ```
  */
-export function toolsOfTasks({
+export function setupNeedsOfTasks({
   addresses,
   needs,
 }: {
   readonly addresses: readonly string[];
   readonly needs: readonly ContainerTestNeed[];
-},): readonly string[] {
+},): SetupNeeds {
   /**
    Every task the job runs: its own and the ones they need.
    */
@@ -229,23 +282,25 @@ export function toolsOfTasks({
       folderOfTask(task,),
     ];
   },),);
-  return [...new Set(needs.filter(function isNamed(need: ContainerTestNeed,): boolean {
+  /**
+   Every need word of those tasks.
+   */
+  const words = needs.filter(function isNamed(need: ContainerTestNeed,): boolean {
     return named.has(need.of,);
   },)
     .flatMap(function wordsOf(need: ContainerTestNeed,): readonly string[] {
       return need.needs;
-    },)
-    .filter(function isTool(word: string,): boolean {
-      return word.startsWith(TOOL_NEED,);
-    },)
-    .map(function nameOfTool(word: string,): string {
-      return word.slice(TOOL_NEED.length,);
-    },),),].toSorted(function byName(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
     },);
+  return {
+    tools: namedBy({
+      words,
+      mark: TOOL_NEED,
+    },),
+    libraries: namedBy({
+      words,
+      mark: APT_NEED,
+    },),
+  };
 }
 
 //endregion What a task needs first

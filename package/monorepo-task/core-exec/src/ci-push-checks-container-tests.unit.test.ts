@@ -41,7 +41,7 @@ import {
   selectContainerTests,
   stepsBeforeTask,
   testableContainerTasksOf,
-  toolsOfTasks,
+  setupNeedsOfTasks,
   type ContainerTestNeed,
   type PushCheck,
   type TestableContainerTasks,
@@ -1077,12 +1077,15 @@ await describe({
           },
         },),
         it({
-          name: 'installs the tools of a task\'s package and of the tasks it needs',
+          name: 'installs the tools and Ubuntu packages of a task\'s package and of the tasks it needs',
           fn: async () => {
-            expect(toolsOfTasks({
-              addresses: ['//package/ide/app:test.cli',],
+            expect(setupNeedsOfTasks({
+              addresses: ['//package/ide/app:test.cli', '//package/search-shadow/cli:test.container',],
               needs: CONTAINER_TEST_NEEDS,
-            },),).toStrictEqual(['zig',],);
+            },),).toStrictEqual({
+              tools: ['zig',],
+              libraries: ['ripgrep',],
+            },);
           },
         },),
       ],

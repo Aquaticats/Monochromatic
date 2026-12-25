@@ -2,8 +2,8 @@
  What the nightly container tests check cannot read from the `BUILD` files: the tasks that need more than Podman, and
  what a hosted runner must be given before a task or a package's tasks run.
 
- A need is `tool:<name>`, a tool the repository-tools step installs from `chromapm.lock.json`, `task:<address>`, a
- Pants task that runs first, `crates:<folder>`, another crate whose locked dependencies are fetched because a program the
+ A need is `tool:<name>`, a tool the repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an
+ Ubuntu package, `task:<address>`, a Pants task that runs first, `crates:<folder>`, another crate whose locked dependencies are fetched because a program the
  tasks start builds it offline, or `cachyos-image`, the pull of the CachyOS image the runner's processor supports, for a
  build that is told never to pull. A `task:` need also makes its package one the tasks read.
 
@@ -122,8 +122,11 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
   },
   {
     of: 'package/search-shadow/cli',
-    needs: ['cachyos-image',],
-    reason: 'it builds its test image without pulling the base',
+    needs: [
+      'apt:ripgrep',
+      'cachyos-image',
+    ],
+    reason: 'it compares with a real rg, and builds its test image without pulling the base',
   },
   {
     of: 'package/terminal/app',

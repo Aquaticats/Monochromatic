@@ -1024,6 +1024,10 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
+      - name: Install the system libraries this leg's tasks need
+        env:
+          LIBRARIES: ${{ steps.needs.outputs.libraries }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Run the container tests this run selected
         id: container-tests
         if: ${{ !cancelled() && needs.quick.outputs.check-container-tests-runs == 'true' }}
