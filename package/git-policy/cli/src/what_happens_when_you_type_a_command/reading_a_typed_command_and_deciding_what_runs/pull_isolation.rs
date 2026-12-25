@@ -72,6 +72,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
 /// The command a pull becomes.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::waiting_for_the_services_hold::wait_for_service_hold_here;
+/// The removal of a lock nothing holds,
+/// before the wait for it.
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_dead_lock_before_a_command_begins::remove_a_dead_lock_in_the_way;
 /// The wait for any program's hold on the index lock,
 /// and for the commit service's own hold.
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_here;
@@ -366,6 +369,7 @@ pub fn pull_step(
         );
         // The update takes `index.lock` like any writer; the pull waits for a holder, bounded and naming it, where Git's step dies.
         wait_for_service_hold_here(real_index, "pull's merge");
+        remove_a_dead_lock_in_the_way(real_index, &mut std::io::stderr());
         wait_for_index_release_here(real_index, "pull's merge");
         let moved: Option<GitOutput> = ask(
             &context,

@@ -1205,6 +1205,14 @@ pub(crate) mod controller_waiting_for_the_folder;
 /// The controller method that saves a chosen folder at once inside a Flatpak.
 pub(crate) mod controller_chosen_folder;
 
+/// The controller methods for a visit:
+/// what is opened from outside (D171).
+pub(crate) mod controller_visit;
+
+/// What the paths named from outside come to:
+/// one folder and one song.
+pub(crate) mod named_paths;
+
 /// What is remembered about the music folder's drive,
 /// and the mark in the hidden folder.
 pub(crate) mod drive_of_the_folder;

@@ -546,7 +546,7 @@ fn doctor_lists_traditional_hooks_and_exits_by_what_it_finds() {
     let clean: Observed = run(
         &fixture,
         repo.as_path(),
-        &["monochromatic-git-policy-cli", "doctor"],
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
     );
     assert_eq!(clean.code, Some(0), "{}", stderr_text(&clean));
     assert_eq!(stdout_text(&clean), "");
@@ -572,7 +572,7 @@ fn doctor_lists_traditional_hooks_and_exits_by_what_it_finds() {
     let found: Observed = run(
         &fixture,
         repo.as_path(),
-        &["monochromatic-git-policy-cli", "doctor"],
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
     );
     assert_eq!(found.code, Some(1), "{}", stderr_text(&found));
     assert_eq!(

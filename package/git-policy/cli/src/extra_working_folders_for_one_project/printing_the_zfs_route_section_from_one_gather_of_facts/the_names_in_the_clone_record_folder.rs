@@ -9,10 +9,18 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::s
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     CAPTURE_STAGING_SUFFIX,
     CAPTURE_SUFFIX,
+    CLONE_WRITTEN_SUFFIX,
+    COMPARE_CLONE_SUFFIX,
     KEPT_PATH_SUFFIX,
+    LEFT_OUT_CHANGES_SUFFIX,
+    LEFT_OVER_FOLDER,
     MARKER_SUFFIX,
+    RESTORE_CHANGES_SUFFIX,
     SETTLE_SUFFIX,
+    UNANSWERED_PROOF_SUFFIX,
 };
+/// The folder a forced removal keeps its receipts and lines in.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::FORCED_ACTS_FOLDER;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::FILL_TREE_SUFFIX;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLAIM_PREFIX_SEPARATOR,
@@ -48,6 +56,15 @@ pub(super) struct SlotNames {
     pub(super) bindings: BTreeSet<String>,
     /// A leftover record can be evidence of interrupted work.
     pub(super) other_records: BTreeSet<String>,
+    /// Slots whose finished removal left its `.retired` receipt.
+    pub(super) retired: BTreeSet<String>,
+    /// Slots an add left its capture for.
+    pub(super) captured: BTreeSet<String>,
+    /// Slots a live process claims now.
+    pub(super) claimed: BTreeSet<String>,
+    /// The notes that need nobody,
+    /// each with the words a short report counts it under.
+    pub(super) need_nobody: BTreeMap<String, &'static str>,
     /// Include each failure beside the successful reads.
     pub(super) notes: Vec<String>,
     /// Do not turn an unknown into a claim of absence.
@@ -61,6 +78,24 @@ pub(super) struct SlotNames {
 }
 
 impl SlotNames {
+    /// A note that needs nobody:
+    /// the long report prints it and the short one counts it under `counted_as`.
+    pub(super) fn note_that_needs_nobody(
+        &mut self,
+        note: String,
+        counted_as: &'static str,
+    ) {
+        // What:     `clone` copies the text so the map and the list each own one.
+        // Why:      the short report finds the note in the map by its text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.needNobody.set(note, countedAs); this.notes.push(note);
+        // ```
+        self.need_nobody.insert(note.clone(), counted_as);
+        self.notes.push(note);
+    }
+
     /// Include the exact path without letting file names supply an extra line.
     pub(super) fn unknown(
         &mut self,
@@ -132,12 +167,25 @@ fn add_record_slot(name: &str) -> Option<&str> {
         SETTLE_SUFFIX,
         FILL_TREE_SUFFIX,
         KEPT_PATH_SUFFIX,
+        UNANSWERED_PROOF_SUFFIX,
+        LEFT_OUT_CHANGES_SUFFIX,
+        RESTORE_CHANGES_SUFFIX,
+        CLONE_WRITTEN_SUFFIX,
+        COMPARE_CLONE_SUFFIX,
     ] {
         if let Some(slot) = name.strip_suffix(suffix) {
             return Some(slot);
         }
     }
-    return None;
+    // What:     `strip_suffix` answers the rest of the name, or nothing when it ends otherwise.
+    // Why:      the proof marker while it is written is spelled by two suffixes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return stripSuffix(stripSuffix(name, '.pending'), MARKER_SUFFIX);
+    // ```
+    // `?` leaves at once with nothing when the name does not end so.
+    return name.strip_suffix(".pending")?.strip_suffix(MARKER_SUFFIX);
 }
 
 /// Preserve unrecognized entries without ever treating their text as a path to read.
@@ -146,7 +194,8 @@ fn read_name(
     home: &Path,
     name: &str,
 ) {
-    if is_known_staging_name(name) {
+    // The two folders the wrapper itself keeps beside its records hold no slot's record.
+    if is_known_staging_name(name) || name == FORCED_ACTS_FOLDER || name == LEFT_OVER_FOLDER {
         return;
     }
     if let Some((slot, generation)) = claimed_slot(name) {
@@ -163,6 +212,7 @@ fn read_name(
     if let Some(slot) = name.strip_suffix(RETIRED_MOUNT_SUFFIX)
         && slot_name_refusal(slot).is_none()
     {
+        slots.retired.insert(String::from(slot));
         return;
     }
     let (slot, is_binding) = if let Some(record) = record_name_of(name) {
@@ -170,7 +220,9 @@ fn read_name(
     } else if let Some(owner) = add_record_slot(name) {
         (String::from(owner), false)
     } else {
-        slots.unknown(format!("unrecognized entry {name:?} in {home:?}"));
+        slots.unknown(format!(
+            "unrecognized entry {name:?} in {home:?}. This release writes no such name. Read it, and remove it only when nothing of yours, and no newer release, needs it."
+        ));
         return;
     };
     if let Some(why) = slot_name_refusal(&slot) {
@@ -178,6 +230,9 @@ fn read_name(
         return;
     }
     slots.records += 1;
+    if name.ends_with(CAPTURE_SUFFIX) || name.ends_with(CAPTURE_STAGING_SUFFIX) {
+        slots.captured.insert(slot.clone());
+    }
     if is_binding {
         slots.bindings.insert(slot);
     } else {
@@ -192,18 +247,23 @@ fn report_owners(
     home: &Path,
 ) {
     if slots.claims != 0 || slots.records != 0 {
-        slots.notes.push(format!(
-            "clone records in {home:?}: claims={}, records={}",
-            slots.claims, slots.records
-        ));
+        slots.note_that_needs_nobody(
+            format!(
+                "clone records in {home:?}: claims={}, records={}",
+                slots.claims, slots.records
+            ),
+            "tallies of the clone record folder",
+        );
     }
     for (slot, generation) in std::mem::take(&mut slots.newest) {
         let prefix = claim_prefix(&slot);
         match live_owner_at_generation(home, &prefix, generation) {
             Ok(Some(owner)) => {
-                slots
-                    .notes
-                    .push(format!("slot `{slot}` is claimed by process {}", owner.pid));
+                slots.note_that_needs_nobody(
+                    format!("slot `{slot}` is claimed by process {}", owner.pid),
+                    "slots a running process claims",
+                );
+                slots.claimed.insert(slot.clone());
                 slots.other_records.insert(slot);
             }
             Ok(None) => {}

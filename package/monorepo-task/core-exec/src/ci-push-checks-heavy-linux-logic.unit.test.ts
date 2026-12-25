@@ -1,5 +1,6 @@
 /**
- The heavy Linux job's task loop: which checks it runs, in what order, and what a failure does to the tasks after it.
+ The task loop of the heavy Linux jobs: which checks it runs in each, in what order, and what a failure does to the tasks
+ after it.
 
  The loop is the plan's own answer to the fast subsets. The replaced `advisory-core.yml` wrote one task line per task
  into a step, and the runner runs a Linux step that names no shell as `bash -e`, so a failing task ended the step and the
@@ -19,6 +20,8 @@ import {
 import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
+  HEAVY_LINUX_JOBS,
+  loopTasksOfJob,
   outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
@@ -48,14 +51,13 @@ await describe({
       name: 'its task list',
       children: [
         it({
-          name: 'holds every check the catalogue marks as a fast-subset task of the heavy Linux job, and not the ledger task that ran in the quick job',
+          name: 'holds every check the catalogue marks as a fast-subset task of a heavy job, and not the ledger task that ran in the quick job',
           fn: async () => {
             /**
              The checks the catalogue would hand to this loop, read from the catalogue rather than from the loop.
              */
             const expected = CHECK_CATALOGUE.filter(function isLooped(check,) {
-              return (check.tier === 'heavy') && (check.job === 'heavy-linux')
-                && (check.marker === 'ci-push-checks-task-v1') && (check.task !== undefined);
+              return (check.tier === 'heavy') && (check.marker === 'ci-push-checks-task-v1') && (check.task !== undefined);
             },);
             expect(expected.length,).toBeGreaterThan(1,);
             expect(TASKS.map(function idOf(task: SubsetTask,): string {
@@ -67,6 +69,50 @@ await describe({
               return task.id;
             },),).not.toContain('unit-container-limit-core',);
             for (const task of TASKS) expect(task.task.startsWith('//package/',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'gives each job its own tasks, and every task to exactly one job',
+          fn: async () => {
+            /**
+             The ids of each job's tasks, one list per job in the jobs' order.
+             */
+            const idsByJob = HEAVY_LINUX_JOBS.map(function idsOfJob(job: string,): readonly string[] {
+              return loopTasksOfJob({ job, },)
+                .map(function idOf(task: SubsetTask,): string {
+                  return task.id;
+                },);
+            },);
+            for (const [at, job,] of HEAVY_LINUX_JOBS.entries()) {
+              for (const id of idsByJob[at] ?? []) {
+                expect(CHECK_CATALOGUE.find(function isCheck(check,): boolean {
+                  return check.id === id;
+                },)
+                  ?.job,).toBe(job,);
+              }
+            }
+            expect(idsByJob.flat()
+              .toSorted(),).toStrictEqual(TASKS.map(function idOf(task: SubsetTask,): string {
+              return task.id;
+            },)
+              .toSorted(),);
+          },
+        },),
+        it({
+          name: 'refuses a job the catalogue gives no task, which would otherwise end green having run nothing',
+          fn: async () => {
+            /**
+             What the call threw.
+             */
+            let caught: unknown;
+            try {
+              loopTasksOfJob({ job: 'quick', },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect(String(caught,),).toContain('names no fast-subset task for the job quick',);
           },
         },),
         it({

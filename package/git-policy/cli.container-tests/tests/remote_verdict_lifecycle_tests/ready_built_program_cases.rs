@@ -346,7 +346,7 @@ fn gate_call_of(
     );
     machine.pull_files.insert(
         String::from("rented-checks.log"),
-        String::from("1796091005 CHECKS-END: test.unit 0\n1796091005 CHECKS-END: lint.types 0\n"),
+        crate::remote_verdict_gate_fixtures::checks_log_of([0, 0]),
     );
     let call = RemoteGateCall {
         argv: ["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"]

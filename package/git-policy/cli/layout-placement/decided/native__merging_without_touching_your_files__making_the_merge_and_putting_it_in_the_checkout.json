@@ -1,0 +1,26 @@
+{
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_commit.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "saved_merge_made_again_commit",
+    "why": "It works out the merge commit of a saved merge through the tree steps and checks of a first merge, so it stands with the steps that make a merge."
+  },
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_questions.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "saved_merge_made_again_questions",
+    "why": "It holds what the steps of making a saved merge again share, so it stands with those steps."
+  },
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_record.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "saved_merge_made_again_record",
+    "why": "It points the record of a saved merge at the commit made again or hands it back to recovery, so it stands with the step that makes it again."
+  },
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "saved_merges_made_again_on_a_moved_target",
+    "why": "It makes a saved merge again on a moved target through the second pass and the tree checks of a first merge, so it stands with the steps that make a merge."
+  }
+}
