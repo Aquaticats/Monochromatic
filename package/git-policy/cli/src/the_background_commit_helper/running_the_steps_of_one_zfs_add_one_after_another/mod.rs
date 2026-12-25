@@ -160,6 +160,8 @@
 //!   clear and remove records.
 //! - `unfinished_add_recovery_slots.rs`:
 //!   finding the slots whose records a command meets and naming one by two spellings.
+//! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
+//!   ending a command typed in the folder of an add that is still at work or did not finish.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
 //!
@@ -334,6 +336,7 @@ pub mod add_route_run_chosen_route;
 pub mod add_route_run;
 
 /// Finishing the exchange of an unfinished add whose restore already ran.
+/// What a command in the folder of an unfilled slot is told.
 mod refusing_a_command_in_the_folder_of_an_unfinished_add;
 
 mod unfinished_add_finish;

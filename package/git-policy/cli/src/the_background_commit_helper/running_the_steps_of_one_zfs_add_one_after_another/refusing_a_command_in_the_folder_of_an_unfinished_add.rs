@@ -62,7 +62,35 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_n
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::parent_of;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options;
-use std::path::Path;
+/// Import the one reading of a repository's records and the comparison of two spellings of a slot.
+/// What:
+///  `meetings_for` answers the unfinished adds and shows every record it reads,
+///  and `names_the_same_slot` answers whether two paths name one folder.
+/// Why:
+///  The records are read once for the settling and for this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { meetingsFor, namesTheSameSlot } from './unfinished_add_recovery_slots';
+/// ```
+use super::unfinished_add_recovery_slots::{
+    meetings_for,
+    names_the_same_slot,
+};
+/// Import the two path types.
+/// What:
+///  `Path` is a borrowed filesystem path and `PathBuf` is its owned sibling.
+/// Why:
+///  Slot folders are read through the first and kept in lists through the second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: paths are strings.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  How many processes above this one are asked whether one of them holds the slot's claim.
@@ -95,7 +123,7 @@ const MOST_PROCESSES_ABOVE: u32 = 64;
 /// type Standing = { kind: 'usual' } | { kind: 'the-adds-own' } | { kind: 'refused'; line: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
-pub(super) enum Standing {
+enum Standing {
     /// Nothing here keeps the command out;
     /// it goes on as it would anywhere.
     Usual,
@@ -275,7 +303,7 @@ fn left_unfilled(
 /// ```ts
 /// function standingOfASlot(commonDir: string, slot: string, record: BindingRecord, slotPath: string): Standing;
 /// ```
-pub(super) fn standing_of_a_slot(
+fn standing_of_a_slot(
     common_dir: &Path,
     slot: &str,
     record: &BindingRecord,
@@ -324,4 +352,106 @@ pub(super) fn standing_of_a_slot(
         main,
         matches!(record.phase, Phase::Registered | Phase::Settling),
     ));
+}
+
+/// What:
+///  What the reading of one repository's records answers a command.
+///       An `enum` is one of the listed cases,
+///  each carrying its own value in the brackets.
+/// Why:
+///  A record folder that cannot be read is a notice and the command goes on,
+///  and a refusal ends the command,
+///  so the two stay apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Scan = { meets: Meeting[] } | { unreadable: string } | { refused: string };
+/// ```
+pub(super) enum Scan {
+    /// The unfinished adds the settling meets:
+    /// the common Git directory,
+    /// the slot's name and its record.
+    Meets(Vec<(PathBuf, String, BindingRecord)>),
+    /// Why the records could not be read.
+    Unreadable(String),
+    /// The line the command ends with.
+    Refused(String),
+}
+
+/// What:
+///  Read one repository's records once,
+///  and judge the slots among them that the command stands in.
+///       `&[(PathBuf, PathBuf)]` lends pairs of a checkout and a slot folder inside it;
+///       `[Option<&Path>; 2]` is exactly two paths that may each be absent;
+///       `&mut Vec<PathBuf>` lends a list this function adds to.
+/// Why:
+///  The settling needs the records anyway,
+///  so judging the folder costs no second reading of them.
+///  A slot an add or a removal names is that route's to answer.
+///  A slot whose running add typed the command goes into `own`,
+///  and the settling leaves it alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanAndJudge(commonDir: string, stoodIn: [string, string][], routed: (string | undefined)[], own: string[]): Scan;
+/// ```
+pub(super) fn scan_and_judge_the_folder(
+    common_dir: &Path,
+    targeted: &[(PathBuf, PathBuf)],
+    routed: [Option<&Path>; 2],
+    own: &mut Vec<PathBuf>,
+) -> Scan {
+    // The records of the slots the command stands in, picked out while every record is read.
+    let mut stood_in: Vec<(&Path, String, BindingRecord)> = Vec::new();
+    // `|slot, record| { ... }` is a callback; `&mut` lends it so it may add to `stood_in`.
+    let scanned = meetings_for(&[common_dir.to_path_buf()], &mut |slot, record| {
+        for (checkout, selected) in targeted {
+            if selected.file_name() == Some(std::ffi::OsStr::new(slot))
+                && Some(checkout.as_path()) == common_dir.parent()
+            {
+                // `.clone()` copies the record, which the reading lends only for this call.
+                stood_in.push((selected.as_path(), String::from(slot), record.clone()));
+            }
+        }
+    });
+    let meetings = match scanned {
+        Ok(records) => records,
+        Err(reason) => return Scan::Unreadable(reason),
+    };
+    for (selected, slot, record) in &stood_in {
+        // `.into_iter().flatten()` walks the destinations that are present.
+        if routed
+            .into_iter()
+            .flatten()
+            .any(|destination| return names_the_same_slot(destination, selected))
+        {
+            continue;
+        }
+        match standing_of_a_slot(common_dir, slot, record, selected) {
+            Standing::Usual => {}
+            Standing::TheAddsOwn => own.push(selected.to_path_buf()),
+            Standing::Refused(line) => return Scan::Refused(line),
+        }
+    }
+    return Scan::Meets(meetings);
+}
+
+/// What:
+///  Whether the running add that typed this command is at work on the slot of this name.
+/// Why:
+///  That add holds the slot's claim,
+///  which the settling would ask for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theAdds = own.some((selected) => basename(selected) === slot);
+/// ```
+pub(super) fn is_the_adds_own(
+    own: &[PathBuf],
+    slot: &str,
+) -> bool {
+    // `.any(...)` answers whether one item passes the test.
+    return own.iter().any(|selected| {
+        return selected.file_name() == Some(std::ffi::OsStr::new(slot));
+    });
 }

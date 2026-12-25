@@ -27,8 +27,9 @@ use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_route_claim::take_the_claim;
 use super::refusing_a_command_in_the_folder_of_an_unfinished_add::{
-    Standing,
-    standing_of_a_slot,
+    Scan,
+    is_the_adds_own,
+    scan_and_judge_the_folder,
 };
 use super::unfinished_add_finish::{
     fill_is_ready_to_exchange,
@@ -37,7 +38,6 @@ use super::unfinished_add_finish::{
 use super::unfinished_add_recovery_slots::{
     Meeting,
     canonical_or_itself,
-    meetings_for,
     names_the_same_slot,
     selected_registration,
     slot_inside,
@@ -270,20 +270,11 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     // Slots whose running add typed this command: the add holds their claim, so nothing here settles them.
     let mut own: Vec<PathBuf> = Vec::new();
     for directory in &common_dirs {
-        // The records of the slots this command stands in, taken from the one reading of the record folder.
-        let mut stood_in: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
-        let scanned = meetings_for(std::slice::from_ref(directory), &mut |slot, record| {
-            for (checkout, selected) in &targeted {
-                if selected.file_name() == Some(std::ffi::OsStr::new(slot))
-                    && Some(checkout.as_path()) == directory.parent()
-                {
-                    stood_in.push((selected.clone(), String::from(slot), record.clone()));
-                }
-            }
-        });
-        let meetings = match scanned {
-            Ok(records) => records,
-            Err(reason) => {
+        let routed = [direct_add_destination, direct_removal_destination];
+        let meetings = match scan_and_judge_the_folder(directory, &targeted, routed, &mut own) {
+            Scan::Meets(records) => records,
+            Scan::Refused(line) => return Err(line),
+            Scan::Unreadable(reason) => {
                 lines.push(format!(
                     "monochromatic-git-policy-cli: unfinished worktree recovery could not inspect {} ({reason}). Its unfinished worktrees were left alone.\n",
                     directory.display()
@@ -291,26 +282,9 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 continue;
             }
         };
-        // An add or a removal of the slot goes to its own route, which says what it did.
-        for (selected, slot, record) in &stood_in {
-            let routed: bool = [direct_add_destination, direct_removal_destination]
-                .into_iter()
-                .flatten()
-                .any(|destination| return names_the_same_slot(destination, selected));
-            if routed {
-                continue;
-            }
-            match standing_of_a_slot(directory, slot, record, selected) {
-                Standing::Usual => {}
-                Standing::TheAddsOwn => own.push(selected.clone()),
-                Standing::Refused(line) => return Err(line),
-            }
-        }
         for (common, slot, record) in &meetings {
             // The running add typed this command, and holds the claim the settling would ask for.
-            if own.iter().any(|selected| {
-                return selected.file_name() == Some(std::ffi::OsStr::new(slot));
-            }) {
+            if is_the_adds_own(&own, slot) {
                 continue;
             }
             if let Some(registration) = record.registration_path()
