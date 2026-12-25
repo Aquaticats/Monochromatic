@@ -663,6 +663,63 @@ fn a_refresh_asked_while_a_drive_answers_runs_once_when_it_ends() {
 }
 
 #[test]
+fn no_answer_keeps_a_gone_song_out_and_there_brings_it_back() {
+    let mut rig = Rig::new("opened-no-answer-keeps-gone");
+    rig.name(&["one/a.flac", "two/b.flac"], false, false);
+    let first: PathBuf = rig.tree.path("one/a.flac");
+    let second: PathBuf = rig.tree.path("two/b.flac");
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first);
+    });
+    rig.settle_opened_asks();
+    let state: Arc<Mutex<Kind>> = Arc::new(Mutex::new(Kind::Missing));
+    let state_for_ask = Arc::clone(&state);
+    let asked: Arc<Mutex<usize>> = Arc::default();
+    let asked_for_ask = Arc::clone(&asked);
+    let ask: Ask = Arc::new(move |path: &Path| {
+        if path == second.as_path() {
+            *asked_for_ask.lock().expect("asked") += 1;
+            return *state_for_ask.lock().expect("state");
+        }
+        return crate::named_paths::kind_of(path);
+    });
+    rig.controller.named_paths_how = Some(HowToLook {
+        mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
+        ask,
+        wait: Duration::from_secs(5),
+    });
+    rig.controller.handle_command(Command::Rescan);
+    rig.turn_until("a gone song did not leave", |controller| {
+        return controller.queue.names().to_vec() == vec!["a.flac".to_string()];
+    });
+    *state.lock().expect("state") = Kind::Denied;
+    let before: usize = *asked.lock().expect("asked");
+    rig.settle_opened_asks();
+    rig.controller.handle_command(Command::Rescan);
+    let deadline = Instant::now() + PROMPT;
+    while *asked.lock().expect("asked") == before {
+        assert!(Instant::now() < deadline, "the no-answer ask did not arrive");
+        rig.turn();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    for _turn in 0..20 {
+        rig.turn();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(
+        rig.controller.queue.names().to_vec(),
+        vec!["a.flac".to_string()],
+        "an answer that proves nothing does not bring a gone song back"
+    );
+    *state.lock().expect("state") = Kind::Song;
+    rig.settle_opened_asks();
+    rig.controller.handle_command(Command::Rescan);
+    rig.turn_until("a song answering there did not return", |controller| {
+        return controller.queue.names().to_vec() == vec!["a.flac".to_string(), "b.flac".to_string()];
+    });
+}
+
+#[test]
 fn opening_ten_thousand_songs_is_within_the_stated_bar() {
     let mut rig = Rig::new("opened-ten-thousand");
     let one = rig.tree.path("one");
