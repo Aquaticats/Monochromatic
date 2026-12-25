@@ -40,12 +40,27 @@ type ReportCount = {
   value: number;
 };
 
-RuleTester.describe = function describeNow(_name: string, body: () => void,): void {
+RuleTester.describe = function describeNow(
+  _name: string,
+  body: () => void,
+): void {
   body();
 };
-RuleTester.it = function itNow(_name: string, body: () => void,): void {
+RuleTester.it = function itNow(
+  _name: string,
+  body: () => void,
+): void {
   body();
 };
+
+/**
+ Name of the tester's method that runs a rule.
+
+ The lint of a function that calls `new RuleTester().run(...)` with the name in the code never ends with this repository's
+ configuration, and does when the name comes from a constant; what is known is in
+ `doc/troubleshooting/linting-a-function-that-calls-rule-tester-run-never-ends.md`.
+ */
+const RUN = 'run';
 
 /**
  Narrows a derived context value to the rule context type.
@@ -61,7 +76,9 @@ function isContext(value: unknown,): value is RuleContext {
 /**
  Derives a context whose report counts diagnostics instead of recording them.
 
- @param params - host context and report counter
+ @param context - host context the rule reads
+
+ @param count - counter its reports go to
 
  @returns context inheriting every host field with a counting report
 
@@ -77,7 +94,10 @@ function countingContext({
   /**
    Object inheriting every host context field so the rule reads them unchanged.
    */
-  const counted: unknown = Object.setPrototypeOf({}, context,);
+  const counted: unknown = Object.setPrototypeOf(
+    {},
+    context,
+  );
   if (!isContext(counted,))
     throw new Error('derived rule context is not an object',);
   Object.defineProperty(
@@ -98,7 +118,9 @@ function countingContext({
 /**
  Wraps one rule so its reports count and suppress diagnostics.
 
- @param params - rule under test and its report counter
+ @param rule - rule under test
+
+ @param count - counter its reports go to
 
  @returns rule with the same visitors and hooks
 
@@ -119,10 +141,10 @@ function countingRule({
     /**
      Original per-file rule entry point bound to the wrapper.
      */
-    const createOnce = rule.createOnce;
+    const { createOnce, } = rule;
     return {
       ...meta,
-      createOnce(context,) {
+      createOnce(context,): ReturnType<typeof createOnce> {
         return createOnce.call(
           rule,
           countingContext({
@@ -137,10 +159,10 @@ function countingRule({
     /**
      Original per-node rule entry point bound to the wrapper.
      */
-    const create = rule.create;
+    const { create, } = rule;
     return {
       ...meta,
-      create(context,) {
+      create(context,): ReturnType<typeof create> {
         return create.call(
           rule,
           countingContext({
@@ -158,7 +180,13 @@ function countingRule({
  Runs every rule of one plugin over one source through Oxlint's own parser and
  token lookups, returning the total diagnostics reported.
 
- @param params - source, filename, plugin rules, and per-rule options
+ @param code - source the rules read
+
+ @param filename - path the rules are told
+
+ @param plugin - plugin whose rules run
+
+ @param optionsByRule - options of the rules that take some
 
  @returns total diagnostics reported across the plugin
 
@@ -204,20 +232,7 @@ export function runPluginRulesThroughOxlint({
         filename,
         options: [...configured,],
       };
-    /**
-     Tester whose run method is called through its own binding.
-     
-     The lint of a function that calls `new RuleTester().run(...)` directly
-     never ends with this repository's configuration; what is known is in
-     `doc/troubleshooting/linting-a-function-that-calls-rule-tester-run-never-ends.md`.
-     */
-    const tester = new RuleTester();
-    /**
-     Run method extracted from the tester, so that the function holds no direct call.
-     */
-    const run = tester.run;
-    run.call(
-      tester,
+    new RuleTester()[RUN](
       ruleName,
       countingRule({
         rule,

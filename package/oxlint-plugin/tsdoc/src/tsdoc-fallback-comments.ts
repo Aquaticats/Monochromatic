@@ -56,13 +56,22 @@ const TSDOC_COMMENT_BY_END_LINE = new WeakMap<SourceCode, ReadonlyMap<number, Co
  @returns map from 1-indexed end line to the first TSDoc comment ending there
  */
 function tsdocIndexFor(sourceCode: SourceCode,): ReadonlyMap<number, Comment> {
+  /**
+   Index built for this file before.
+   */
   const cached = TSDOC_COMMENT_BY_END_LINE.get(sourceCode,);
   if (cached !== undefined)
     return cached;
+  /**
+   Index of this file, filled from its comments once.
+   */
   const byEndLine = new Map<number, Comment>();
   for (const candidate of sourceCode.getAllComments()) {
     if (!isTsdocBlock(candidate,))
       continue;
+    /**
+     Line the comment ends on.
+     */
     const endLine = candidate.loc
       .end
       .line;
@@ -83,7 +92,9 @@ function tsdocIndexFor(sourceCode: SourceCode,): ReadonlyMap<number, Comment> {
  Finds the TSDoc comment whose end line immediately precedes a declaration
  line, in constant time after the file's comment table is indexed once.
 
- @param params - source file and declaration start line
+ @param sourceCode - source file the declaration stands in
+
+ @param nodeStartLine - line the declaration starts on
 
  @returns closest preceding TSDoc comment, or {@link NO_TSDOC} when none exists
 
@@ -99,6 +110,9 @@ export function findFallbackTsdocComment({
   readonly sourceCode: SourceCode;
   readonly nodeStartLine: number;
 },): Comment | typeof NO_TSDOC {
+  /**
+   Comment that ends on the line before the declaration.
+   */
   const comment = tsdocIndexFor(sourceCode,)
     .get(nodeStartLine - 1,);
   return comment ?? NO_TSDOC;

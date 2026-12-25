@@ -78,7 +78,7 @@ export type BodyContent = {
 /**
  Sentinel returned by {@link bodyContent} when a body has no interior token or comment.
  */
-export const NO_BODY_CONTENT: unique symbol = Symbol('oxlint-stylistic:block-body-newline:no body content',);
+export const NO_BODY_CONTENT: unique symbol = Symbol('oxlint-stylistic:block-body-newline:braces without a token or comment between',);
 
 /**
  Parameters for {@link firstBraceInNode}.
