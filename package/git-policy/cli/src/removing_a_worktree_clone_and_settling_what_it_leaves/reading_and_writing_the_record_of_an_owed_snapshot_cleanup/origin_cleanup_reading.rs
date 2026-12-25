@@ -44,13 +44,17 @@ use std::path::{
 
 /// What:
 ///  Which file one record acquisition read,
-///  as its device and inode.
+///  as its device,
+///  its inode,
+///  its size and when it was written.
 /// Why:
 ///  Retiring a record by name after an attempt must keep a newer file another command published under that name.
+///  A file system hands a freed inode to the next file it makes,
+///  so the inode alone takes the newer record for the listed one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FileIdentity = { device: number; inode: number };
+/// type FileIdentity = { device: number; inode: number; size: number; modified?: Date };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) struct FileIdentity {
@@ -58,16 +62,23 @@ pub(crate) struct FileIdentity {
     pub(crate) device: u64,
     /// The file's inode number on that device.
     pub(crate) inode: u64,
+    /// The file's length in bytes.
+    pub(crate) size: u64,
+    /// When the file's bytes were last written,
+    /// `None` where the file system records no such time.
+    pub(crate) modified: Option<std::time::SystemTime>,
 }
 
 /// What:
 ///  The identity of metadata read from an open file or a name.
 /// Why:
-///  Acquisition records the open handle's own device and inode so retirement can tell the accepted file from a replacement.
+///  Acquisition records the open handle's own identity so retirement can tell the accepted file from a replacement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const fileIdentityOf = (metadata) => ({ device: metadata.dev, inode: metadata.ino });
+/// const fileIdentityOf = (metadata) => ({
+///   device: metadata.dev, inode: metadata.ino, size: metadata.size, modified: metadata.mtime,
+/// });
 /// ```
 pub(crate) fn file_identity_of(metadata: &std::fs::Metadata) -> FileIdentity {
     #[cfg(unix)]
@@ -76,13 +87,17 @@ pub(crate) fn file_identity_of(metadata: &std::fs::Metadata) -> FileIdentity {
         return FileIdentity {
             device: metadata.dev(),
             inode: metadata.ino(),
+            size: metadata.len(),
+            modified: metadata.modified().ok(),
         };
     }
     #[cfg(not(unix))]
     {
         return FileIdentity {
-            device: metadata.len(),
+            device: 0,
             inode: 0,
+            size: metadata.len(),
+            modified: metadata.modified().ok(),
         };
     }
 }
