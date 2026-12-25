@@ -39,7 +39,7 @@ import {
   mainDeviceSteps,
   mediaCardSteps,
   playerAndSearchSteps,
-  playerSearchAndDeckButtonSteps,
+  playerSearchAndDeckOpenedSteps,
   templateNoneSteps,
   trashSteps,
 } from './steps-views.ts';
@@ -168,7 +168,7 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
               ...licensesSteps(true,),
             ]
             : setup === 'phone-landscape'
-            ? playerSearchAndDeckButtonSteps()
+            ? playerSearchAndDeckOpenedSteps()
             : playerAndSearchSteps(),
         },);
       },);
@@ -196,14 +196,12 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
       ],
     },);
   },),
-  ...SCHEMES_OF_THE_GALLERY.map(function cardsOf(scheme,) {
-    return session({
-      label: `${MAIN_DEVICE_SETUP}-cards-${scheme}`,
-      setup: MAIN_DEVICE_SETUP,
-      scheme,
-      library: 'gallery',
-      steps: mediaCardSteps(),
-    },);
+  session({
+    label: `${MAIN_DEVICE_SETUP}-cards`,
+    setup: MAIN_DEVICE_SETUP,
+    scheme: 'light',
+    library: 'gallery',
+    steps: mediaCardSteps(),
   },),
   ...SCHEMES_OF_THE_GALLERY.map(function trashOf(scheme,) {
     return session({

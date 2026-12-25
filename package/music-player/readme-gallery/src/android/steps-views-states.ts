@@ -162,6 +162,10 @@ export function shuffleFolderModeSteps(): readonly AndroidStep[] {
       ms: PANEL_SETTLE_MS,
     },
     {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
+    {
       does: 'shot',
       view: 'mode-shuffle-folder',
     },

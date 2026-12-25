@@ -43,7 +43,7 @@ export const ANDROID_VIEWS = [
   'licenses',
   'template-none',
   'player',
-  'deck-button',
+  'deck-opened',
   'paused',
   'details',
   'trash',

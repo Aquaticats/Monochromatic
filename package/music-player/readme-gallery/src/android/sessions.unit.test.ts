@@ -29,7 +29,10 @@ import {
 import {
   mainDeviceSteps,
   playerAndSearchSteps,
+  playerSearchAndDeckOpenedSteps,
+  settingsSteps,
 } from './steps-views.ts';
+import { shuffleFolderModeSteps, } from './steps-views-states.ts';
 import { ANDROID_VIEWS, PLAY_TRACK_QUERY, text, } from './steps.ts';
 
 /**
@@ -137,7 +140,8 @@ await describe({
                 return image.view;
               },);
             for (const view of ANDROID_VIEWS) {
-              if ((view === 'player') || (view === 'deck-button'))
+              if ((view === 'player') || (view === 'deck-opened') || (view === 'notification')
+                || (view === 'lock-screen'))
                 continue;
               expect(
                 views.filter(function isView(candidate,): boolean {
@@ -148,12 +152,12 @@ await describe({
           },
         },),
         it({
-          name: 'shows the round button only on the short phone in landscape and Permissions on the main device',
+          name: 'shows the deck opened from the round button only on the short phone in landscape and Permissions on the main device',
           fn: async () => {
             const images = expectedAndroidImages();
             expect(
-              images.filter(function isDeckButton(image,) {
-                return image.view === 'deck-button';
+              images.filter(function isDeckOpened(image,) {
+                return image.view === 'deck-opened';
               },).map(function setupOf(image,) {
                 return image.setup;
               },),).toEqual([
@@ -163,6 +167,21 @@ await describe({
             expect(images.some(function isPermissions(image,) {
               return (image.view === 'permissions') && (image.setup === MAIN_DEVICE_SETUP);
             },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'takes the two media card views once, in the light scheme only',
+          fn: async () => {
+            const cards = expectedAndroidImages()
+              .filter(function isCard(image,): boolean {
+                return (image.view === 'notification') || (image.view === 'lock-screen');
+              },);
+            expect(cards.map(function schemeOf(image,) {
+              return image.scheme;
+            },),).toEqual([
+              'light',
+              'light',
+            ],);
           },
         },),
         it({
@@ -347,6 +366,62 @@ await describe({
                 && (step.label.kind === 'description')
                 && step.label.value.startsWith('Folder: ',);
             },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'waits for a measured level before the Settings shot',
+          fn: async () => {
+            const steps = settingsSteps();
+            const shot = steps.findIndex(function isSettings(step,) {
+              return (step.does === 'shot') && (step.view === 'settings');
+            },);
+            const level = steps.findIndex(function isLevel(step,) {
+              return (step.does === 'waitFor') && (step.label.kind === 'text')
+                && (step.label.match === 'contains') && (step.label.value === 'dBTP');
+            },);
+            expect(level,).toBeGreaterThanOrEqual(0,);
+            expect(level,).toBeLessThan(shot,);
+          },
+        },),
+        it({
+          name: 'scrolls the track list to the top before the shuffle mode shot',
+          fn: async () => {
+            const steps = shuffleFolderModeSteps();
+            const shot = steps.findIndex(function isMode(step,) {
+              return (step.does === 'shot') && (step.view === 'mode-shuffle-folder');
+            },);
+            const top = steps.findIndex(function isTop(step,) {
+              return step.does === 'scrollListToTop';
+            },);
+            expect(top,).toBeGreaterThanOrEqual(0,);
+            expect(top,).toBeLessThan(shot,);
+          },
+        },),
+        it({
+          name: 'opens the deck from the round button and shoots it for the deck-opened view',
+          fn: async () => {
+            const steps = playerSearchAndDeckOpenedSteps();
+            const playerShot = steps.findIndex(function isPlayer(step,) {
+              return (step.does === 'shot') && (step.view === 'player');
+            },);
+            const tap = steps.findIndex(function isRoundButton(step,) {
+              return (step.does === 'tap') && (step.label.kind === 'description')
+                && (step.label.match === 'contains') && (step.label.value === 'Opens the playback controls');
+            },);
+            const paused = steps.findIndex(function isPause(step,) {
+              return (step.does === 'waitFor') && (step.label.kind === 'description')
+                && (step.label.value === 'Pause');
+            },);
+            const deckShot = steps.findIndex(function isDeck(step,) {
+              return (step.does === 'shot') && (step.view === 'deck-opened');
+            },);
+            expect(tap,).toBeGreaterThan(playerShot,);
+            expect(paused,).toBeGreaterThan(tap,);
+            expect(deckShot,).toBeGreaterThan(paused,);
+            expect(steps.slice(
+              tap,
+              deckShot,
+            ).some(function isKey(step,): boolean { return step.does === 'key'; },),).toBe(false,);
           },
         },),
         it({

@@ -269,7 +269,7 @@ and `library` is the same screen on the main device.
   On the phone in landscape,
   the gallery's short window,
   the deck is a round button over the list (D162) until it is pressed;
-  view `deck-button` shows that button with the track playing and view `player` shows the deck opened from it.
+  view `player` shows that round button with the track playing and view `deck-opened` shows the deck opened from it.
 - The `wrapped` view on the cover display shows the long folder and title sharing two lines.
 - The paused deck,
   whose centre control reads "Play" instead of "Pause" (`TransportDeck.kt`,
@@ -370,8 +370,11 @@ View `trash` shows the overlay with its Undo action.
 Both card views are cropped to the card's own rectangle,
 which the platform reports as one accessibility node whose description reads `<track> is playing from <app>`;
 everything else on the shade or the lock screen is the platform's and is not kept.
-The platform chooses the card background.
-Light and dark captures can both show a dark card.
+The platform chooses the card background,
+so the gallery takes one capture per surface,
+in the light scheme,
+which can already show a dark card;
+the two dark-scheme captures were unlinked and are no longer taken.
 
 - The notification shade,
   the lock screen and the status and navigation bars as whole surfaces,

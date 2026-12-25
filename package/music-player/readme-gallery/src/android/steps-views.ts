@@ -18,8 +18,10 @@
 import { LONGEST_TRACK_TITLE, } from '../library-spec.data.ts';
 import {
   description,
+  descriptionContaining,
   descriptionPrefix,
   DISMISS_PREFIX,
+  DECK_PAUSE,
   FEEDBACK_EXPIRY_MS,
   LABEL_WAIT_MS,
   MENU_FIRST_ACTION,
@@ -268,20 +270,21 @@ export function playerAndSearchSteps(): readonly AndroidStep[] {
 }
 
 /**
- The steps of the phone in landscape, the gallery's short window: its player and Search, and the round button that
- stands for the deck there (D162).
+ The steps of the phone in landscape, the gallery's short window: its player, the deck opened from the round button,
+ and Search.
 
- The deck is opened by `playSteps` so the player view shows it; Back closes it again to the round button, which the
- `deck-button` view shoots before Search.
+ The `player` shot is after the right pane is scrolled to the top, which closes the opened deck to its round button as
+ a scroll beside the deck does; the `deck-opened` view then taps that round button, waits for the deck's Pause control,
+ and shoots the deck standing open.
 
  @returns the steps, in order
 
  @example
  ```ts
- playerSearchAndDeckButtonSteps();
+ playerSearchAndDeckOpenedSteps();
  ```
  */
-export function playerSearchAndDeckButtonSteps(): readonly AndroidStep[] {
+export function playerSearchAndDeckOpenedSteps(): readonly AndroidStep[] {
   return [
     ...playSteps(),
     ...seekSteps(),
@@ -297,8 +300,13 @@ export function playerSearchAndDeckButtonSteps(): readonly AndroidStep[] {
       view: 'player',
     },
     {
-      does: 'key',
-      key: 'KEYCODE_ESCAPE',
+      does: 'tap',
+      label: descriptionContaining('Opens the playback controls',),
+    },
+    {
+      does: 'waitFor',
+      label: description(DECK_PAUSE,),
+      timeoutMs: LABEL_WAIT_MS,
     },
     {
       does: 'wait',
@@ -306,7 +314,7 @@ export function playerSearchAndDeckButtonSteps(): readonly AndroidStep[] {
     },
     {
       does: 'shot',
-      view: 'deck-button',
+      view: 'deck-opened',
     },
     ...searchSteps(),
   ];

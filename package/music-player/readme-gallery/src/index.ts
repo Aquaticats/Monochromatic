@@ -144,7 +144,7 @@ export {
   mainDeviceSteps,
   permissionsSteps,
   playerAndSearchSteps,
-  playerSearchAndDeckButtonSteps,
+  playerSearchAndDeckOpenedSteps,
   settingsSteps,
 } from './android/steps-views.ts';
 export {

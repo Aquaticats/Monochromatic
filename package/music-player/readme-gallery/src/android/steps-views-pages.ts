@@ -97,6 +97,11 @@ export function settingsSteps(): readonly AndroidStep[] {
       timeoutMs: LABEL_WAIT_MS,
     },
     {
+      does: 'waitFor',
+      label: textContaining('dBTP',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
       does: 'wait',
       ms: PANEL_SETTLE_MS,
     },

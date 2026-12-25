@@ -3029,10 +3029,11 @@ drawn from the same session and cropped to the app's own card
   19876 bytes,
   SSIMULACRA 2 85.59 at `q50 s6 444 ssim`
 
-### `android-deck-button-phone-landscape-light.avif`
+### `android-deck-opened-phone-landscape-light.avif`
 
 - View:
-  the round button that stands for the deck in a short window and the playing track and mode in its quarters
+  the deck opened from the round button on the phone in landscape,
+  with the seek position moved
 - Setup:
   phone-landscape,
   1920 by 1080 pixels
@@ -3102,10 +3103,11 @@ drawn from the same session and cropped to the app's own card
   23402 bytes,
   SSIMULACRA 2 85.05 at `q60 s6 422 ssim`
 
-### `android-deck-button-phone-landscape-dark.avif`
+### `android-deck-opened-phone-landscape-dark.avif`
 
 - View:
-  the round button that stands for the deck in a short window and the playing track and mode in its quarters
+  the deck opened from the round button on the phone in landscape,
+  with the seek position moved
 - Setup:
   phone-landscape,
   1920 by 1080 pixels

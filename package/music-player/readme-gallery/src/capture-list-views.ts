@@ -67,7 +67,7 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
   'template-none':
     'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
   player: 'the playing library and its deck, with the seek position moved',
-  'deck-button': 'the round button that stands for the deck in a short window, with the playing track and mode in its quarters',
+  'deck-opened': 'the deck opened from the round button on the phone in landscape, with the seek position moved',
   paused: 'the deck paused, its centre control reading Play, with the playing track still selected',
   details: 'the File details dialog with the filename, folder, size, duration, sample rate, channels and true peak',
   trash: 'the Undo message after the playing track\'s file was moved to the platform\'s trash',
@@ -97,7 +97,7 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'licenses',
   'template-none',
   'player',
-  'deck-button',
+  'deck-opened',
   'paused',
   'details',
   'trash',
