@@ -1399,10 +1399,16 @@ The cross build has no icon (the icon is embedded by a build script that runs on
 The image sets `LANG=C.UTF-8`,
 because Wine converts Windows' 16-bit file names to Unix bytes through the locale,
 and without a UTF-8 locale a folder or track name with Japanese or Cyrillic characters fails with file not found.
-Two tests return early only under Wine,
+Five tests return early only under Wine,
 asked by whether ntdll exports `wine_get_version`:
-Wine keeps a deleted file's name visible while the decoder holds it open,
-so the named-path removal and the self-pointing junction cannot hold there.
+four because Wine keeps a deleted file's name visible while a handle to it is open (the named-path removal,
+the self-pointing junction,
+the late answer about a removed playing track,
+and the million-track add and delete),
+and the hidden window of the Windows motion setting because Wine creates no window without an X11 display.
+The image installs `noto-fonts`,
+`noto-fonts-cjk` and `inter-font` and runs `fc-cache --force`,
+because Slint's software renderer finds no fallback font without them under Wine.
 `doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
 To start the program under Wine,
