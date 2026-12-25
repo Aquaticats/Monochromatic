@@ -607,6 +607,7 @@ dependencies = [
  "slint",
  "slint-build",
  "tempfile",
+ "yeslogic-fontconfig-sys",
 ]
 
 [[package]]

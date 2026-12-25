@@ -27,7 +27,9 @@ rusqlite = { workspace = true }
 rustix = { workspace = true, features = ["net", "process"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
-slint = { workspace = true, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "unstable-winit-030"], default-features = false }
+slint = { workspace = true, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "unstable-fontique-012", "unstable-winit-030"], default-features = false }
+# The C calls that find the desktop's interface font; the font library under Slint links the same crate.
+yeslogic-fontconfig-sys = { workspace = true }
 
 [build-dependencies]
 sha2 = { workspace = true }
@@ -60,3 +62,4 @@ sha2 = ">=0.11.3"
 slint = { version = ">=1.19.1", default-features = false }
 slint-build = ">=1.19.1"
 tempfile = ">=3.27.0"
+yeslogic-fontconfig-sys = ">=6.0.2"

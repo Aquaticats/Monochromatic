@@ -40,6 +40,12 @@
 //!   finding them.
 //! - `target.rs`:
 //!   reading the link or path.
+//! - `fontconfig_calls_on_linux.rs`:
+//!   the few calls into fontconfig.
+//! - `interface_font_through_fontconfig_on_linux.rs`:
+//!   which files the desktop's interface font is.
+//! - `fonts_of_picker_windows.rs`:
+//!   the fonts the windows draw with.
 //! - `picker_window.rs`:
 //!   the window.
 //! - `picker_on_its_own.rs`:
@@ -75,6 +81,21 @@ pub mod focus_permission;
 /// The operating system's text as bytes.
 #[path = "native_text_as_bytes_on_unix.rs"]
 pub mod native_text;
+/// The calls into fontconfig.
+/// What:
+///     `pub(crate) mod` offers the module to the files of this crate only.
+/// Why:
+///     Only the finding of the interface font calls them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fontconfigCalls from './fontconfig_calls_on_linux.ts';
+/// ```
+#[path = "fontconfig_calls_on_linux.rs"]
+pub(crate) mod fontconfig_calls;
+/// Finding the desktop's interface font.
+#[path = "interface_font_through_fontconfig_on_linux.rs"]
+pub(crate) mod interface_font;
 /// The desktop's registered browsers.
 #[path = "registered_applications_through_gio_on_linux.rs"]
 pub mod registered_applications;
@@ -93,6 +114,8 @@ pub mod browser_discovery;
 /// export * as browserChoices from './browser_choices.ts';
 /// ```
 pub mod browser_choices;
+/// The fonts of the picker's windows.
+pub mod fonts_of_picker_windows;
 /// A program's own lines on standard error.
 pub mod lines_written_to_standard_error;
 /// How a list of fields travels.

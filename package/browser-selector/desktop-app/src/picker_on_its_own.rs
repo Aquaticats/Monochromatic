@@ -43,6 +43,17 @@ use std::ffi::OsString;
 /// import * as colorScheme from './color_scheme_from_the_desktop_portal_on_linux.ts';
 /// ```
 use crate::color_scheme;
+/// The fonts of the picker's windows.
+/// What:
+///     The module `fonts_of_picker_windows` of this crate.
+/// Why:
+///     The window is made to start without waiting for every system font.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fonts from './fonts_of_picker_windows.ts';
+/// ```
+use crate::fonts_of_picker_windows;
 /// The picker window and what it shows.
 /// What:
 ///     The module `picker_window` of this crate.
@@ -106,6 +117,14 @@ pub fn run() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    // What:     Hands Slint the desktop's interface font before anything starts Slint.
+    // Why:      The window does not wait for every system font.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // startWithTheInterfaceFont();
+    // ```
+    fonts_of_picker_windows::start_with_the_interface_font();
     // What:     The portal's answer is read first, then Slint's context (its global state) is made or reused and
     //           given the scheme. `.map_err(|error| ...)` turns Slint's error into `anyhow`'s, with the arrow
     //           function's parameter between the bars, and `?` returns it at once.
@@ -211,5 +230,7 @@ pub fn run() -> anyhow::Result<()> {
     picker
         .run()
         .map_err(|error| return anyhow::anyhow!("{error}"))?;
+    // The window is gone; the program ends once no thread still reads fonts.
+    fonts_of_picker_windows::finish_loading();
     return Ok(());
 }

@@ -12,6 +12,9 @@
 //!   the fixture browsers of a disposable home.
 //! - `running_server.rs`:
 //!   a server in its compositor and the client's side.
+//! - `first_window_fonts.rs`:
+//!   the fonts of the first window,
+//!   and how it looks.
 //! - `choosing_a_row.rs`:
 //!   what a choice answers and what the browser gets.
 //! - `windows_of_requests.rs`:
@@ -37,6 +40,8 @@
 /// import './choosing_a_row.ts';
 /// ```
 mod choosing_a_row;
+/// The fonts of the first window.
+mod first_window_fonts;
 /// The fixture browsers.
 mod fixtures;
 /// A server in its compositor.
