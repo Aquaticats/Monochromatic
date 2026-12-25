@@ -115,6 +115,11 @@ import {
 } from './the-options-a-guest-run-names.ts';
 import { worktreeAddModuleStep, } from './which-loaded-module-a-worktree-add-checks.ts';
 import {
+  gateArm,
+  gateChangeArm,
+  gateVersionArm,
+} from './the-step-6-gate-arms-a-guest-runs.ts';
+import {
   step4,
   step4Pool,
 } from './the-step-4-arm-a-guest-runs.ts';
@@ -131,6 +136,10 @@ import {
   step16Teardown,
 } from './the-step-16-arm-a-guest-runs.ts';
 import { installZfsAddTestsBuild, } from './what-the-add-tests-build-installs.ts';
+import {
+  sweepGuestArm,
+  sweepGuestPool,
+} from './the-sweep-guest-tests-a-guest-runs.ts';
 import {
   step3,
   step3Pool,
@@ -624,55 +633,6 @@ function destroy(options: Options): void {
 //endregion Steps
 
 
-//region The step 6 gate arms: the layout comparison against the guest's module
-
-/** The one live gate test the arms drive. */
-const GATE_ARM_FILTER = 'compatibility_check::live_gate_tests';
-
-/**
- Run one gate arm against the guest's loaded module and fail when it skips or prints no measurement.
- The arm names its expectation in `MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT`; a run that never reached it is
- a failure, not a green suite.
- */
-function gateArm(options: Options, expectation: string, label: string): void {
-  const script = [
-    'set -eu',
-    `cd ${CRATE_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    `export MONOCHROMATIC_ZFS_FIXTURE_GUEST=${options.backend.hostnameOf(options.name)}`,
-    `export MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT=${expectation}`,
-    `if cargo test --release --locked --lib ${GATE_ARM_FILTER} -- --ignored --nocapture > /root/${label}.log 2>&1; then status=0; else status=$?; fi`,
-    `tail --lines=20 /root/${label}.log`,
-    'test "$status" = 0',
-    `if grep --quiet '^SKIP gate_arm' /root/${label}.log; then echo 'the gate arm returned without running'; exit 1; fi`,
-    `grep --quiet '^MEASUREMENT gate ' /root/${label}.log`,
-  ].join('\n');
-  guest({ options, script, log: `${label}.log`, timeout: SUITE_TIMEOUT_MS });
-}
-
-/**
- Run one gate arm that must refuse, so the arms are proved able to fail.
- The exit status must be non-zero, the measurement must name the field the arm expected, and the
- log must carry the arm's own panic naming the module that passed where it should have refused:
- a grep for the field alone is satisfied by the measurement line itself, so an arm that failed for
- another reason would pass it.
- */
-function gateRed(options: Options, expectation: string, label: string, field: string): void {
-  const script = [
-    'set -eu',
-    `cd ${CRATE_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    `export MONOCHROMATIC_ZFS_FIXTURE_GUEST=${options.backend.hostnameOf(options.name)}`,
-    `export MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT=${expectation}`,
-    `if cargo test --release --locked --lib ${GATE_ARM_FILTER} -- --ignored --nocapture > /root/${label}.log 2>&1; then status=0; else status=$?; fi`,
-    `tail --lines=20 /root/${label}.log`,
-    'test "$status" != 0',
-    `grep --quiet '^MEASUREMENT gate ' /root/${label}.log`,
-    `grep --quiet 'a module without ${field} passed the gate' /root/${label}.log`,
-  ].join('\n');
-  guest({ options, script, log: `${label}.log`, timeout: SUITE_TIMEOUT_MS });
-}
-
 /** Reboot the guest and wait until it answers again. */
 function rebootGuest(options: Options, log = 'gate-reboot.log'): void {
   const command =
@@ -697,78 +657,7 @@ function rebootGuest(options: Options, log = 'gate-reboot.log'): void {
   }
 }
 
-/**
- Patch the built module's release text from `2.4.4-1` to `2.4.4-2` and reload it.
- The layout and every request number stay the approved module's by construction, so this arm shows only
- that no step reads the release string; it is not a second release.
- */
-function gateVersionArm(options: Options): void {
-  const script = [
-    'set -eu',
-    'kernel="$(uname --kernel-release)"',
-    'module="/lib/modules/$kernel/extra/zfs.ko"',
-    'cp --archive "$module" /root/zfs.ko.approved',
-    'python3 - "$module" <<\'PY\'',
-    'import sys',
-    'from pathlib import Path',
-    'path = Path(sys.argv[1])',
-    'data = path.read_bytes()',
-    'old = b"2.4.4-1\\x00"',
-    'if data.count(old) != 1:',
-    '    raise SystemExit("the release text is not exactly once in the module")',
-    'path.write_bytes(data.replace(old, b"2.4.4-2\\x00"))',
-    'PY',
-    'systemctl stop zfs-zed.service zfs-mount.service zfs-load-module.service 2>/dev/null || true',
-    `export LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib`,
-    `export PATH=${OPENZFS_PATH}`,
-    // The run step leaves the delegated account's pool in place for its suite, and a loaded pool holds the module.
-    'for pool in $(zpool list -H -o name 2>/dev/null); do zpool destroy -f "$pool"; done',
-    ...loadTheBuiltModuleStep({ label: 'gate version arm', }),
-    'test "$(cat /sys/module/zfs/version)" = 2.4.4-2',
-  ].join('\n');
-  guest({ options, script, log: 'gate-version-patch.log', timeout: SUITE_TIMEOUT_MS });
-  gateArm(options, 'compatible', 'gate-version-arm');
-}
 
-/**
- Swap `zi_iotype` and `zi_duration`, the two same-size members of `zinject_record`, rebuild the module,
- reboot, reload it, and expect the member refusal that names both offsets.
- The swap moves no total size and no other offset, which is the design's owed item 16.
- */
-function gateChangeArm(options: Options): void {
-  gateRed(options, 'member:dds_flags', 'gate-red-approved-layout', 'dds_flags');
-  const patch = [
-    'set -eu',
-    `cd ${OPENZFS_SOURCE}`,
-    'cp --archive include/sys/zfs_ioctl.h /root/zfs_ioctl.h.approved',
-    "python3 - <<'PY'",
-    'import re',
-    'from pathlib import Path',
-    'path = Path("include/sys/zfs_ioctl.h")',
-    'text = path.read_text()',
-    'pattern = re.compile(r"(?P<a>[ \\t]*uint32_t[ \\t]+zi_iotype;[^\\n]*\\n)(?P<b>[ \\t]*int32_t[ \\t]+zi_duration;[^\\n]*\\n)")',
-    'match = pattern.search(text)',
-    'if match is None:',
-    '    raise SystemExit("zi_iotype and zi_duration are not adjacent as expected")',
-    'path.write_text(text[:match.start()] + match.group("b") + match.group("a") + text[match.end():])',
-    'PY',
-    'make --jobs=4 -C module > /root/zfs-module-swapped.log 2>&1',
-    'make --jobs=4 -C module install >> /root/zfs-module-swapped.log 2>&1',
-    'depmod --all',
-  ].join('\n');
-  guest({ options, script: patch, log: 'gate-change-patch.log', timeout: PREPARE_BUILD_TIMEOUT_MS });
-  rebootGuest(options);
-  const load = [
-    'set -eu',
-    ...loadTheBuiltModuleStep({ label: 'gate change arm', }),
-    'test -f /sys/kernel/btf/zfs',
-    'cat /sys/module/zfs/version',
-  ].join('\n');
-  guest({ options, script: load, log: 'gate-change-load.log', timeout: RECORD_TIMEOUT_MS });
-  gateArm(options, 'member:zi_iotype', 'gate-change-arm');
-}
-
-//endregion The step 6 gate arms: the layout comparison against the guest's module
 
 //region Entry point
 
@@ -1550,64 +1439,6 @@ const steps: Record<string, (checked: Options) => void> = {
 };
 
 
-//region The root sweep's guest tests on a prepared pool
-
-/** The sweep tests' checkout path, which the recipe makes as an empty folder each pool step. */
-const SWEEP_CHECKOUT_PATH = '/root/sweep-checkout';
-
-/** The environment the sweep tests read inside the guest. */
-function sweepGuestEnvironment(options: Options): string {
-  return `CLI_GIT_ZFS_SWEEP_GUEST=${options.backend.hostnameOf(options.name)} ` +
-    `CLI_GIT_ZFS_SWEEP_POOL=${sweepPool.pool} ` +
-    `CLI_GIT_ZFS_SWEEP_SBIN=${OPENZFS_PREFIX}/sbin ` +
-    `CLI_GIT_ZFS_SWEEP_CHECKOUT=${SWEEP_CHECKOUT_PATH}`;
-}
-
-/**
- Make the plain pool the root sweep's guest tests build their encrypted and plain layouts on.
- The tests make and destroy their own datasets below it; this step only removes any earlier fixture and makes the pool.
- */
-function sweepGuestPool(options: Options): void {
-  const script = [
-    'set -eu',
-    `export ${STEP10_OPENZFS_PREBUILT}`,
-    ...worktreeAddModuleStep({ options, label: 'step 8 sweep', },),
-    ...removeGuestPool(sweepPool,),
-    `mkdir --parents ${sweepPool.root}`,
-    `chmod 0755 ${sweepPool.root}`,
-    `truncate --size 1G ${sweepPool.root}/pool.img`,
-    `zpool create -f -O mountpoint=none ${sweepPool.pool} ${sweepPool.root}/pool.img`,
-    `rm --recursive --force ${SWEEP_CHECKOUT_PATH} /root/sweep-encrypted-checkout /root/sweep-stale-checkout /root/sweep-slot-files-checkout /root/sweep-test-fixtures`,
-    `mkdir --parents ${SWEEP_CHECKOUT_PATH}`,
-    'rm --force /var/lib/git-policy-cli-second-pool.img',
-    'rm --recursive --force /var/lib/second-checkout /etc/monochromatic-git-policy-cli /var/lib/monochromatic-git-policy-cli /run/git-worktree-clone-mount-probe /run/git-worktree-clone-mount-results',
-    `zfs list -o name,mountpoint,mounted,canmount -r ${sweepPool.pool}`,
-  ].join('\n');
-  guest({ options, script, log: 'step8-sweep-pool.log', timeout: RECORD_TIMEOUT_MS });
-}
-
-/**
- Install the prebuilt wrapper and test archive and run every `zfs_sweep_guest` test on the prepared pool.
- The step refuses a run that names no build folder, because `prepare-zfs` leaves no Rust toolchain in the guest.
- */
-function sweepGuestArm(options: Options): void {
-  if (options.addTestsBuildDir === undefined)
-    throw new Error(`step 'zfs-sweep-arm' needs --add-tests-build-dir <directory> holding the build 'zfs-add-build' wrote`);
-  installZfsAddTestsBuild({ options, guest, guestCapture, logPrefix: 'step8-sweep', },);
-  const runner = zfsAddTestsNextestRunCommand();
-  const script = [
-    'set -eu',
-    `cd ${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,
-    'export HOME=/root',
-    `export ${STEP10_OPENZFS_PREBUILT}`,
-    `export ${sweepGuestEnvironment(options)}`,
-    'export CLI_GIT_TEST_ROOT=/root/sweep-test-fixtures',
-    ...sweepTestSteps(runner,),
-  ].join('\n');
-  guest({ options, script, log: 'step8-sweep-suite.log', timeout: SUITE_TIMEOUT_MS });
-}
-
-//endregion The root sweep's guest tests on a prepared pool
 
 /**
  The arguments selecting this guest and its work.
@@ -1734,10 +1565,52 @@ const step7Steps: Record<string, (checked: Options) => void> = {
  `zfs-gate-arm` runs the control on a guest the recipe prepared; the `run` step runs the same control
  once by itself, so a whole `all` run never reports a skipped gate arm.
  */
+/**
+ Run the gate control arm on the guest this run prepared, through the recipe's guest runner.
+
+ @param options - the run's options
+
+ @example
+ ```ts
+ gateControlArm(options);
+ ```
+ */
+function gateControlArm(options: Options): void {
+  gateArm({ options, expectation: 'compatible', label: 'gate-control-arm', guest, });
+}
+
+/**
+ Patch the loaded module's release text and run the gate arm, through the recipe's guest runner.
+
+ @param options - the run's options
+
+ @example
+ ```ts
+ gateVersionArmStep(options);
+ ```
+ */
+function gateVersionArmStep(options: Options): void {
+  gateVersionArm({ options, guest, });
+}
+
+/**
+ Swap two same-size members, reboot and run the gate arm that names both offsets, through the recipe's guest runner.
+
+ @param options - the run's options
+
+ @example
+ ```ts
+ gateChangeArmStep(options);
+ ```
+ */
+function gateChangeArmStep(options: Options): void {
+  gateChangeArm({ options, guest, rebootGuest, });
+}
+
 const gateSteps: Record<string, (checked: Options) => void> = {
-  'zfs-gate-arm': (checked: Options): void => gateArm(checked, 'compatible', 'gate-control-arm'),
-  'zfs-gate-version-arm': gateVersionArm,
-  'zfs-gate-change-arm': gateChangeArm,
+  'zfs-gate-arm': gateControlArm,
+  'zfs-gate-version-arm': gateVersionArmStep,
+  'zfs-gate-change-arm': gateChangeArmStep,
 };
 /**
  The step 16 arms, in one place of their own so a branch that adds other steps merges beside it.
@@ -1810,9 +1683,37 @@ const step16Steps: Record<string, (checked: Options) => void> = {
  `zfs-sweep-pool` makes the plain pool the tests build their layouts on, and `zfs-sweep-arm` installs the prebuilt
  archive and runs every `zfs_sweep_guest` test against it.
  */
+/**
+ Make the sweep pool on the guest this run prepared, through the recipe's guest runner.
+
+ @param options - the run's options
+
+ @example
+ ```ts
+ sweepPoolStep(options);
+ ```
+ */
+function sweepPoolStep(options: Options): void {
+  sweepGuestPool({ options, guest, });
+}
+
+/**
+ Run the sweep guest tests on the guest this run prepared, through the recipe's guest runner and capture.
+
+ @param options - the run's options
+
+ @example
+ ```ts
+ sweepArmStep(options);
+ ```
+ */
+function sweepArmStep(options: Options): void {
+  sweepGuestArm({ options, guest, guestCapture, });
+}
+
 const sweepSteps: Record<string, (checked: Options) => void> = {
-  'zfs-sweep-pool': sweepGuestPool,
-  'zfs-sweep-arm': sweepGuestArm,
+  'zfs-sweep-pool': sweepPoolStep,
+  'zfs-sweep-arm': sweepArmStep,
 };
 /**
  Select every step through the same list.
