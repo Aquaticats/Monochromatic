@@ -472,7 +472,7 @@ await describe({
           },);
           expect(
             next.stderr.includes(`removing the machine ${String(left,)}`,)
-            || next.stderr.includes(`ended ${String(left,)} on the gcloud backend, which a run that ended left behind`,),
+              || next.stderr.includes(`ended ${String(left,)} on the gcloud backend, which a run that ended left behind`,),
           ).toBe(true,);
           expect(next.exitCode,).toBe(0,);
           expect(await machineNames(prepared,),).toEqual([],);
