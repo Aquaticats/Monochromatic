@@ -7,8 +7,9 @@
  */
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
-import type {
-  Backend,
+import {
+  AUTO_BACKEND_KIND,
+  type Backend,
   BackendKind,
   RunOutcome,
   SizesAnswer,
