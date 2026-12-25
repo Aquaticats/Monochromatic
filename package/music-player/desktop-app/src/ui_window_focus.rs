@@ -249,6 +249,13 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
         // Wayland activation exists on Linux only; other systems use winit's focus_window.
         if cfg!(target_os = "linux") {
             // `with_winit_window` lends winit's window and answers `None` when Slint has none.
+            #[cfg_attr(
+                dylint_lib = "monochromatic_lint_closure",
+                expect(
+                    avoidable_closure,
+                    reason = "with_winit_window passes only the window; the token is this open's state and no parameter carries it"
+                )
+            )]
             let attempt = app.window().with_winit_window(move |window| {
                 return crate::wayland_activation::activate_standing_window(window, &text);
             });
