@@ -14,6 +14,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { spawnSync, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import {
   mkdir,
@@ -23,7 +24,7 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import { delimiter, dirname, join, } from 'node:path';
 
 import { writeScript, } from './github-actions-step-fixture-process.ts';
 import {
@@ -294,6 +295,8 @@ async function runPnpm(
 //endregion pnpm
 
 //region Pants
+
+const GUARD_FOLDER = join(import.meta.dirname, 'on-search-path-before-the-locked-pants',);
 
 const PANTS_SOURCE = `console.log('${PANTS_VERSION}, first on PATH: ' + process.env.PATH.split(':')[0]);`;
 
@@ -795,14 +798,14 @@ await describe({
         ...LOCKED_PLATFORMS.flatMap(function onLockedPlatform(platform,) {
           return [
             it({
-              name: `on ${platform.runner} installs the lock's binary after checking it, and puts it and the workspace's commands on PATH`,
+              name: `on ${platform.runner} installs the lock's binary after checking it, and puts it, the workspace's commands and the guard on PATH`,
               fn: async () => {
                 await using fixture = await createStepFixture();
                 await serveLockedPants({ fixture, lockName: platform.lockName, },);
                 const run = await runWord({ fixture, word: 'pants', env: { RUNNER_PLATFORM: platform.runner, }, },);
                 expect({ status: run.status, stderr: run.stderr, },).toStrictEqual({ status: 0, stderr: '', },);
                 const installed = join(fixture.runnerTemp, `pants-${PANTS_VERSION}`,);
-                expect(run.githubPath,).toBe(`${installed}\n${join(fixture.root, 'workspace', 'node_modules', '.bin',)}\n`,);
+                expect(run.githubPath,).toBe(`${installed}\n${join(fixture.root, 'workspace', 'node_modules', '.bin',)}\n${GUARD_FOLDER}\n`,);
                 expect(run.stdout,).toContain(`${PANTS_VERSION}, first on PATH: ${installed}\n`,);
               },
             },),
@@ -859,6 +862,26 @@ await describe({
             expect((await runWord({ fixture, word: 'pants', env, },)).status,).toBe(0,);
             const again = await runWord({ fixture, word: 'pants', env, },);
             expect({ status: again.status, stderr: again.stderr, },).toStrictEqual({ status: 0, stderr: '', },);
+          },
+        },),
+        it({
+          name: 'writes a PATH on which the guard is found before the installed Pants, which it then starts',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await serveLockedPants({ fixture, lockName: 'linux-x64', },);
+            const run = await runWord({ fixture, word: 'pants', env: { RUNNER_PLATFORM: 'Linux-X64', }, },);
+            // The runner searches the last line of `GITHUB_PATH` first.
+            const searchPath = [...run.githubPath.split('\n',).filter(Boolean,).toReversed(), dirname(process.execPath,), '/usr/bin', '/bin',]
+              .join(delimiter,);
+            const found = spawnSync(
+              '/bin/sh',
+              ['-c', 'command -v pants && pants --version',],
+              { encoding: 'utf8', env: { PATH: searchPath, }, },
+            );
+            const installed = join(fixture.runnerTemp, `pants-${PANTS_VERSION}`,);
+            expect({ status: found.status, stderr: found.stderr, },).toStrictEqual({ status: 0, stderr: '', },);
+            expect(found.stdout,).toBe(`${join(GUARD_FOLDER, 'pants',)}\n${PANTS_VERSION}, first on PATH: ${join(fixture.root, 'workspace', 'node_modules', '.bin',)}\n`,);
+            expect(run.githubPath,).toContain(installed,);
           },
         },),
         it({

@@ -1194,6 +1194,7 @@ await describe({
           name: 'bun-linux-x64.zip',
           top: 'bun-linux-x64',
           members: { 'bun': releaseProgramSource(), },
+          compression: 'zip',
         },);
         await writeLock({
           fixture,

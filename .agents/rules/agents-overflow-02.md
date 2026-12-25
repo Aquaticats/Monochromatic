@@ -6,6 +6,14 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+RQB:
+Batch planned changes before costly checks,
+reuse valid results,
+and rerun only affected checks.
+Release only at a milestone,
+for a critical fix,
+or when the component has no planned changes.
+
 ## Architecture decisions
 
 FIS:

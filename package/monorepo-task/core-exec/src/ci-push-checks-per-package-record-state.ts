@@ -144,14 +144,22 @@ function isWholeNumberText(text: string,): boolean {
 
  @param state - the token a record step name carried after its marker, or nothing when none was carried
 
+ @param isFolder - whether one folder can be among the check's packages
+
  @returns the red package list, or an unreadable answer naming what was wrong
 
  @example
  ```ts
- decodePackageRecordState(present('state=0')); // { present: true, value: [] }
+ decodeFoldersRecordState({ state: present('state=0'), isFolder: isPackageFolder }); // { present: true, value: [] }
  ```
  */
-export function decodePackageRecordState(state: Absence<string>,): PackageRecordStateRead {
+export function decodeFoldersRecordState({
+  state,
+  isFolder,
+}: {
+  readonly state: Absence<string>;
+  readonly isFolder: (folder: string,) => boolean;
+},): PackageRecordStateRead {
   if (!state.present) {
     return {
       present: false,
@@ -228,7 +236,7 @@ export function decodePackageRecordState(state: Absence<string>,): PackageRecord
    */
   const seen = new Set<string>();
   for (const folder of folders) {
-    if (!isPackageFolder(folder,)) {
+    if (!isFolder(folder,)) {
       return {
         present: false,
         reason: `its record state names ${folder === '' ? 'an empty folder' : `a path outside a package folder: ${folder}`}`,
@@ -255,6 +263,25 @@ export function decodePackageRecordState(state: Absence<string>,): PackageRecord
 
 //endregion Encoding and decoding the record's state token
 
+/**
+ The red `package/<category>/<name>` folders a state token holds, or why the token is unreadable.
+
+ @param state - the token a record step name carried after its marker, or nothing when none was carried
+
+ @returns the red package list, or an unreadable answer naming what was wrong
+
+ @example
+ ```ts
+ decodePackageRecordState(present('state=0')); // { present: true, value: [] }
+ ```
+ */
+export function decodePackageRecordState(state: Absence<string>,): PackageRecordStateRead {
+  return decodeFoldersRecordState({
+    state,
+    isFolder: isPackageFolder,
+  },);
+}
+
 //region Joining the shards' record states
 
 /**
@@ -265,6 +292,8 @@ export function decodePackageRecordState(state: Absence<string>,): PackageRecord
 
  @param states - each shard's state token
 
+ @param isFolder - whether one folder can be among the check's packages
+
  @returns one state token naming every red package
 
  @example
@@ -273,8 +302,12 @@ export function decodePackageRecordState(state: Absence<string>,): PackageRecord
  // 'state=1:package/a/core'
  ```
  */
-export function mergePackageRecordStates({ states, }: {
+export function mergePackageRecordStates({
+  states,
+  isFolder,
+}: {
   readonly states: readonly string[];
+  readonly isFolder?: (folder: string,) => boolean;
 },): string {
   /**
    The red folders seen in the shard states so far.
@@ -284,7 +317,10 @@ export function mergePackageRecordStates({ states, }: {
     /**
      What this shard's state token says.
      */
-    const decoded = decodePackageRecordState(present(state,),);
+    const decoded = decodeFoldersRecordState({
+      state: present(state,),
+      isFolder: isFolder ?? isPackageFolder,
+    },);
     if (!decoded.present) return state;
     for (const folder of decoded.value) red.add(folder,);
   }

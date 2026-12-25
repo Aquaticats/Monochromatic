@@ -17,6 +17,7 @@ import {
 import { folderOfPath, } from './ci-push-checks-paths.ts';
 import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
 import { PACKAGE_TSCONFIG_NAME, } from './ci-push-checks-package-type-checks.ts';
+import { declaresOxlintTask, } from './ci-push-checks-oxlint-program.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import type {
   ProgramRunner,
@@ -101,7 +102,9 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 
  @param namedChecks - the checks a manual run names, as the workflow's input gives them, or an empty text
 
- @returns the testable packages, the file reader and the named checks
+ @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
+
+ @returns the testable packages, the file reader, the named checks and packages and the folders the Oxlint check lints
 
  @example
  ```ts
@@ -112,14 +115,18 @@ export async function packageInputsOf({
   commit,
   runner,
   namedChecks,
+  namedPackages = '',
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
   readonly namedChecks: string;
+  readonly namedPackages?: string;
 },): Promise<{
   readonly testablePackages: TestablePackages;
   readonly textAt: CommitTextReader;
   readonly namedChecks: readonly string[];
+  readonly namedPackages: readonly string[];
+  readonly lintedFolders: ReadonlySet<string>;
 }> {
   /**
    Every package's `BUILD` file, by its folder.
@@ -189,5 +196,9 @@ export async function packageInputsOf({
       return text.present ? text.value : '';
     },
     namedChecks: listedFoldersOf({ packages: namedChecks, },),
+    namedPackages: listedFoldersOf({ packages: namedPackages, },),
+    lintedFolders: new Set([...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
+      return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
+    },),),
   };
 }

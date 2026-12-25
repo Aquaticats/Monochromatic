@@ -166,6 +166,17 @@ use std::time::Duration;
 /// ```
 use std::time::Instant;
 
+/// The guard of a question that is out (`folders_read_ahead_left.rs`).
+#[path = "folders_read_ahead_left.rs"]
+mod left;
+/// Import the guard from the file beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftUnanswered } from './folders_read_ahead_left';
+/// ```
+use left::LeftUnanswered;
+
 /// Who is asked and how one walk asks (`folders_read_ahead_how.rs`).
 #[path = "folders_read_ahead_how.rs"]
 mod how;
@@ -347,22 +358,28 @@ impl Shared {
     /// ask,
     /// keep the answer.
     fn ask_folders(&self) {
+        // What:     `lock()` gives the guard: the one turn at the questions, until it is dropped.
+        // Why:      The turn is kept from one question to the next while a folder waits.
+        let mut questions = self.lock();
         loop {
-            let mut questions = self.lock();
             if self.is_over(&questions) {
                 return;
             }
             if !self.may_ask(&questions) {
                 // `wait_timeout` unlocks, sleeps until rung or the time passed, and locks again.
-                drop(self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner));
+                // `.0` is the guard again, the first of the pair the wait returns.
+                questions = self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner).0;
                 continue;
             }
             // The drive of the walk is leaving: nothing of it is opened until it stays or is gone.
             let Some(open) = OpenOnTheDrive::unless_held_still(&self.opened) else {
-                drop(self.work.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner));
+                questions = self.work.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner).0;
                 continue;
             };
             let Some((folder, place)) = take_next(&mut questions) else {
+                // Give the others a turn before looking again.
+                drop(questions);
+                questions = self.lock();
                 continue;
             };
             questions.in_flight.insert(folder.clone(), Instant::now());
@@ -376,15 +393,28 @@ impl Shared {
             let read: FolderRead = self.how.drive.ask(asked, &self.opened);
             // What: `drop` ends the count now: the listing is closed.
             drop(open);
-            if let Some(answered) = leaving.folder.take() {
-                self.keep_answer(answered, place, read);
-            }
+            // What:     `match` used as a value: both arms give a guard.
+            // Why:      The answer is kept and the next folder taken in one turn.
+            //           Between two turns, others see this asker idle while folders wait,
+            //           and `judge_rate` throws its window away: the count then stays small.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (answered !== undefined) this.keepAnswer(answered, place, read);
+            // ```
+            questions = match leaving.folder.take() {
+                Some(answered) => self.keep_answer(answered, place, read),
+                None => self.lock(),
+            };
         }
     }
 
     /// Keep one answer,
     /// note its subfolders as waiting and judge the rate.
-    fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) {
+    /// The returned guard is the caller's turn,
+    /// still held;
+    /// `'_` says it lives no longer than `self`.
+    fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) -> MutexGuard<'_, Questions> {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
         let was_full: bool = questions.in_flight.len() >= allowed;
@@ -407,6 +437,8 @@ impl Shared {
         self.judge_rate(&mut questions, was_full);
         self.work.notify_all();
         self.news.notify_all();
+        // The last expression is what the function returns.
+        return questions;
     }
 
     /// Begin a new rate.
@@ -471,29 +503,6 @@ fn take_next(questions: &mut Questions) -> Option<(PathBuf, Vec<u32>)> {
     };
     questions.folders.insert(folder.clone(), Folder::Asked);
     return Some((folder, place));
-}
-
-/// Held by an asker while its question is out.
-struct LeftUnanswered<'a> {
-    /// The shared states.
-    shared: &'a Shared,
-    /// The folder,
-    /// until the answer is kept.
-    folder: Option<PathBuf>,
-}
-
-/// `Drop` runs when the value goes out of scope,
-/// also while a thread dies.
-impl Drop for LeftUnanswered<'_> {
-    /// Leave the folder to the walk when its asker dies.
-    fn drop(&mut self) {
-        if let Some(folder) = self.folder.take() {
-            let mut questions = self.shared.lock();
-            questions.in_flight.remove(&folder);
-            questions.folders.insert(folder, Folder::Left);
-            self.shared.news.notify_all();
-        }
-    }
 }
 
 /// What:

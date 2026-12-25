@@ -1,14 +1,14 @@
 /**
- The Ubuntu packages each Rust package of this repository needs installed before the closure rule
- `rust/avoidable-closure` of `monochromatic-lint` can check it, and the packages the rule cannot check on Linux at
- all.
+ The Ubuntu packages each Rust package of this repository needs installed before the push checks can compile it, for the
+ closure rule `rust/avoidable-closure` of `monochromatic-lint` and for the crate's Clippy, and the packages the closure
+ rule cannot check on Linux at all.
 
  A plain Ubuntu machine with a C compiler, `pkg-config` and the repository's Rust toolchain covers every Rust package
- not named here. A package whose closure check needs an Ubuntu development package, a build tool or a cross compiler
- names it in {@link RUST_CLOSURE_UBUNTU_PACKAGES}; a package that cannot be checked on Linux is named with its reason
+ not named here. A package whose check needs an Ubuntu development package, a build tool or a cross compiler
+ names it in {@link RUST_UBUNTU_PACKAGES}; a package the closure rule cannot check on Linux is named with its reason
  in {@link RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX}.
 
- The list covers what the closure rule's `cargo check` needs, not what a release build or a running program needs.
+ The list covers what checking a package needs, not what a release build or a running program needs.
  Some packages also need preparation no Ubuntu package provides, which is named here so a caller does not read their
  absence from the map below as "nothing to prepare":
 
@@ -22,16 +22,16 @@
  @module
  */
 
-//region Ubuntu packages a package's closure check needs
+//region Ubuntu packages a package's checks need
 
 /**
- Ubuntu packages the closure rule needs installed before `cargo dylint` can check the named package, by repository
+ Ubuntu packages to install before `cargo dylint` or `cargo clippy` can check the named package, by repository
  package folder.
 
  The value of each entry is the apt package names passed to `apt-get install --no-install-recommends`. The keys are
  package folders relative to the repository root.
  */
-export const RUST_CLOSURE_UBUNTU_PACKAGES: Readonly<Record<string, readonly string[]>> = {
+export const RUST_UBUNTU_PACKAGES: Readonly<Record<string, readonly string[]>> = {
   'package/browser-selector/desktop-app': [
     'libfontconfig-dev',
     'libfreetype-dev',
@@ -63,6 +63,12 @@ export const RUST_CLOSURE_UBUNTU_PACKAGES: Readonly<Record<string, readonly stri
     'libspa-0.2-dev',
     'libudev-dev',
   ],
+  'package/nested-wayland-session/cli': [
+    // Its `lint.clippy` compiles on the host only when `pkg-config` finds these, and builds a container image otherwise.
+    'libdrm-dev',
+    'libwayland-dev',
+    'libxkbcommon-dev',
+  ],
   'package/terminal/app': [
     'libfontconfig-dev',
     'libfreetype-dev',
@@ -70,7 +76,7 @@ export const RUST_CLOSURE_UBUNTU_PACKAGES: Readonly<Record<string, readonly stri
   ],
 };
 
-//endregion Ubuntu packages a package's closure check needs
+//endregion Ubuntu packages a package's checks need
 
 //region Packages the closure rule cannot check on Linux
 

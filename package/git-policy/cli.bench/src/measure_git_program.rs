@@ -45,6 +45,16 @@ use crate::latency_recording::LatencyRecord;
 /// ```
 use crate::latency_report_lines::report_line;
 /// What:
+///  `scenario_report` types and `ScenarioKind` classify each scenario.
+/// Why:
+///  forwarded and commit scenarios feed the existing report calculations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScenarioKind } from './native-perf-measure.ts';
+/// ```
+use crate::latency_scenario_report::ScenarioKind;
+/// What:
 ///  `assert_perf_verdict` and `PerfVerdictError` decide a finished run's status.
 /// Why:
 ///  failed samples win over broken bounds and the binary exits nonzero on either.
@@ -58,15 +68,19 @@ use crate::latency_verdict::{
     assert_perf_verdict,
 };
 /// What:
-///  `scenario_report` types and `ScenarioKind` classify each scenario.
+///  `ReportDocument`,
+///  `build_document` and `serialize_document` build the report artifact.
 /// Why:
-///  forwarded and commit scenarios feed the existing report calculations.
+///  the program returns the document and its printed lines for the binary to emit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ScenarioKind } from './native-perf-measure.ts';
+/// const document = { schemaVersion: 3, ... };
 /// ```
-use crate::latency_scenario_report::ScenarioKind;
+use crate::measure_git_document::{
+    ReportDocument,
+    build_document,
+};
 /// What:
 ///  `MeasureGitError` is the shared failure of the run before its verdict.
 /// Why:
@@ -147,16 +161,6 @@ use crate::measure_git_sample_edits::{
     sample_edits_of_with_random,
 };
 /// What:
-///  `remove_scratch_root` removes the scratch tree after the services stop.
-/// Why:
-///  cleanup waits for any process still writing in the tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { removeScratchRoot } from './native-perf-scratch.ts';
-/// ```
-use crate::measure_git_scratch::remove_scratch_root;
-/// What:
 ///  `forwarded_scenarios` lists the forwarded read commands in measurement order.
 /// Why:
 ///  the run filters and measures them in that order.
@@ -166,6 +170,16 @@ use crate::measure_git_scratch::remove_scratch_root;
 /// import { forwarded } from './native-perf-scenarios.ts';
 /// ```
 use crate::measure_git_scenarios::forwarded_scenarios;
+/// What:
+///  `remove_scratch_root` removes the scratch tree after the services stop.
+/// Why:
+///  cleanup waits for any process still writing in the tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeScratchRoot } from './native-perf-scratch.ts';
+/// ```
+use crate::measure_git_scratch::remove_scratch_root;
 /// What:
 ///  `make_service`,
 ///  `PerfService`,
@@ -193,6 +207,16 @@ use crate::measure_git_service::{
 /// ```
 use crate::measure_git_service_checks::assert_service_answers;
 /// What:
+///  `make_fixture` makes default or shaped fixture repositories.
+/// Why:
+///  the run creates four fixture repositories from one entry point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { makeFixture } from './native-perf-shape.ts';
+/// ```
+use crate::measure_git_shape::make_fixture;
+/// What:
 ///  `prepare_signed_pair` makes the disposable SSH key and the two repositories that sign with it.
 /// Why:
 ///  the signed commit scenario needs a key it owns,
@@ -204,29 +228,15 @@ use crate::measure_git_service_checks::assert_service_answers;
 /// ```
 use crate::measure_git_signed_pair::prepare_signed_pair;
 /// What:
-///  `make_fixture` makes default or shaped fixture repositories.
+///  `DirBuilderExt` makes the scratch parent private.
 /// Why:
-///  the run creates four fixture repositories from one entry point.
+///  the reference creates `~/temp/agent` with mode 0700.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { makeFixture } from './native-perf-shape.ts';
+/// await mkdir(scratchParent, { recursive: true, mode: 0o700 });
 /// ```
-use crate::measure_git_shape::make_fixture;
-/// What:
-///  `ReportDocument`,
-///  `build_document` and `serialize_document` build the report artifact.
-/// Why:
-///  the program returns the document and its printed lines for the binary to emit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const document = { schemaVersion: 3, ... };
-/// ```
-use crate::measure_git_document::{
-    ReportDocument,
-    build_document,
-};
+use std::os::unix::fs::DirBuilderExt;
 /// What:
 ///  `Path` and `PathBuf` name the scratch tree and fixtures.
 /// Why:
@@ -250,16 +260,6 @@ use std::path::{
 /// // closures capture edits
 /// ```
 use std::sync::Arc;
-/// What:
-///  `DirBuilderExt` makes the scratch parent private.
-/// Why:
-///  the reference creates `~/temp/agent` with mode 0700.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await mkdir(scratchParent, { recursive: true, mode: 0o700 });
-/// ```
-use std::os::unix::fs::DirBuilderExt;
 
 /// What:
 ///  `RunOutput` holds the document,
@@ -363,8 +363,14 @@ struct MeasureContext<'a> {
 /// async function measureAll(): Promise<Evidence>
 /// ```
 async fn measure_all(
-    context: &mut MeasureContext<'_>,
-) -> Result<(crate::latency_recording::RecordedScenarios, crate::measure_git_evidence::Evidence), MeasureGitError> {
+    context: &mut MeasureContext<'_>
+) -> Result<
+    (
+        crate::latency_recording::RecordedScenarios,
+        crate::measure_git_evidence::Evidence,
+    ),
+    MeasureGitError,
+> {
     // What: Borrow each context field under its local name.
     // Why:  the loop code reads like the reference function.
     //
@@ -416,10 +422,13 @@ async fn measure_all(
         let start = async {
             service.serve(git_directory.as_path()).await?;
             return assert_service_answers(root, service.runtime.as_path(), directory, clock).await;
-        }.await;
+        }
+        .await;
         match start {
             Ok(()) => prepared.push(name),
-            Err(error) => setup_errors.push(format!("{name} could not start its commit service ({error})")),
+            Err(error) => setup_errors.push(format!(
+                "{name} could not start its commit service ({error})"
+            )),
         }
     }
     // What: `recorder` keeps failures and reports in scenario order.
@@ -445,7 +454,9 @@ async fn measure_all(
         let setting: ScenarioSetting = ScenarioSetting {
             name: scenario.name,
             prepare: None,
-            command: Arc::new(move |_sample: i64| { return arguments.clone(); }),
+            command: Arc::new(move |_sample: i64| {
+                return arguments.clone();
+            }),
             kind: ScenarioKind::Forwarded,
             samples: options.samples,
             root: root.to_path_buf(),
@@ -541,7 +552,10 @@ async fn measure_all(
     let evidence = collect_evidence(
         root,
         &[
-            (String::from("commit-service"), wrapped_repository.to_path_buf()),
+            (
+                String::from("commit-service"),
+                wrapped_repository.to_path_buf(),
+            ),
             (
                 String::from("commit-signed-service"),
                 wrapped_signed_repository.to_path_buf(),
@@ -555,7 +569,10 @@ async fn measure_all(
         // A setup error is not a sample. Keep successful measurements visible without issuing a complete report.
         setup_errors.extend(recorded_state.report.iter().map(report_line));
         for failure in &recorded_state.failures {
-            setup_errors.push(format!("{} round {} failed ({})", failure.scenario, failure.sample, failure.stderr));
+            setup_errors.push(format!(
+                "{} round {} failed ({})",
+                failure.scenario, failure.sample, failure.stderr
+            ));
         }
         return Err(MeasureGitError::message(setup_errors.join("\n")));
     }
@@ -596,10 +613,23 @@ pub async fn measure_program(
     // ```ts
     // const root = await makeRoot({ scratchParent, binary: resolve(values.binary), tools: values.tool ?? [] });
     // ```
-    let root: PathBuf = make_root(scratch_parent.as_path(), options.binary.as_path(), options.tools.as_slice())?;
-    let result = measure_in_root(&options, clock, random, &root, &scratch_parent, keygen_program).await;
+    let root: PathBuf = make_root(
+        scratch_parent.as_path(),
+        options.binary.as_path(),
+        options.tools.as_slice(),
+    )?;
+    let result = measure_in_root(
+        &options,
+        clock,
+        random,
+        &root,
+        &scratch_parent,
+        keygen_program,
+    )
+    .await;
     let removal = remove_scratch_root(root.as_path(), None).await;
-    let (recorded_state, evidence) = after_cleanup(result, removal, "remove disposable repositories")?;
+    let (recorded_state, evidence) =
+        after_cleanup(result, removal, "remove disposable repositories")?;
     // What: Judge the recorded reports through the shared requirement function.
     // Why:  every forwarded p95 and every commit round bound is checked.
     //
@@ -667,9 +697,9 @@ fn after_cleanup<T>(
     return match (outcome, cleanup) {
         (measured, Ok(())) => measured,
         (Ok(_), Err(error)) => Err(error),
-        (Err(error), Err(cleanup_error)) => Err(MeasureGitError::message(
-            format!("{error}\nCould not {action} ({cleanup_error})"),
-        )),
+        (Err(error), Err(cleanup_error)) => Err(MeasureGitError::message(format!(
+            "{error}\nCould not {action} ({cleanup_error})"
+        ))),
     };
 }
 
@@ -681,7 +711,13 @@ async fn measure_in_root(
     root: &Path,
     scratch_parent: &Path,
     keygen_program: &str,
-) -> Result<(crate::latency_recording::RecordedScenarios, crate::measure_git_evidence::Evidence), MeasureGitError> {
+) -> Result<
+    (
+        crate::latency_recording::RecordedScenarios,
+        crate::measure_git_evidence::Evidence,
+    ),
+    MeasureGitError,
+> {
     // What: Create the forwarding fixture repositories.
     // Why:  forwarded samples run in these two repositories.
     //
@@ -691,10 +727,8 @@ async fn measure_in_root(
     // ```
     let shape: Option<&Path> = options.shape.as_deref();
     let hooks_from: Option<&Path> = options.hooks_from.as_deref();
-    let direct_repository: PathBuf =
-        make_fixture(root, "direct-repo", shape, hooks_from).await?;
-    let wrapped_repository: PathBuf =
-        make_fixture(root, "wrapped-repo", shape, hooks_from).await?;
+    let direct_repository: PathBuf = make_fixture(root, "direct-repo", shape, hooks_from).await?;
+    let wrapped_repository: PathBuf = make_fixture(root, "wrapped-repo", shape, hooks_from).await?;
     // What: Resolve the tracked files and preparation record for commit samples.
     // Why:  the same names hold in both fixture repositories.
     //

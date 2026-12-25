@@ -9,6 +9,10 @@
 //! // Visit native comment tokens, group adjacent matching line prefixes, copy block bodies.
 //! ```
 
+/// Count the extractions a test build makes,
+///  so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 /// Import line-doc extraction and layout helpers.
 use crate::processors_line_doc::{
     DocToken,
@@ -44,10 +48,6 @@ use ra_ap_syntax::{
 };
 /// Share the parent snapshot between documented items.
 use std::sync::Arc;
-/// Count the extractions a test build makes,
-///  so a cost control reads work instead of seconds.
-#[cfg(test)]
-use crate::counted_work;
 
 /// What:
 ///  Locate the zero-based physical line that holds one byte offset.
@@ -269,11 +269,7 @@ pub(crate) fn docs(parent: &Arc<Mapping>) -> Result<Vec<Mapping>, ProcessorError
             Some(line) => line.start,
             None => 0,
         };
-        let anchor: usize = if block {
-            token.start
-        } else {
-            first_physical
-        };
+        let anchor: usize = if block { token.start } else { first_physical };
         let first_line: usize = first_index + 1;
         let name: String = format!("{}/{}.md", parent.filename, first_line);
         let mut child: Mapping = crate::processors::child(
@@ -302,13 +298,7 @@ pub(crate) fn docs(parent: &Arc<Mapping>) -> Result<Vec<Mapping>, ProcessorError
                     Some(line) => line.start,
                     None => line_start(parent.text.as_str(), comment.start),
                 };
-                line_doc(
-                    &mut child,
-                    parent.text.as_str(),
-                    comment,
-                    margin,
-                    physical,
-                );
+                line_doc(&mut child, parent.text.as_str(), comment, margin, physical);
             }
             let layout = line_doc_layout(&child, margin);
             child.guard = Guard::Docs {

@@ -17,6 +17,8 @@
  @module
  */
 
+import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
+import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 //region The shared inputs every check reads
@@ -531,6 +533,35 @@ const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
 
 //endregion The package tests check
 
+//region The Rust lint check
+
+/**
+ Clippy and rustfmt of every Rust crate, each run through the crate's own `BUILD` targets.
+
+ Its crates are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards. It reads its own shared inputs, because a run of every
+ crate takes several shards' worth of runner time.
+ */
+const RUST_LINT_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'rust-lint',
+    title: 'run Clippy and rustfmt over the changed Rust crates',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'rust-lint',
+    marker: `${MARKER_MASTHEAD}-rust-lint-v1`,
+    reads: [
+      'package/',
+      'chromapm.lock.json',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: RUST_LINT_SHARED_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Rust lint check
+
 //region The heavy checks on Linux
 
 /**
@@ -826,6 +857,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
@@ -917,6 +949,35 @@ const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
 
 //endregion The Kotlin linter
 
+//region The Windows firewall crates
+
+/**
+ The tests of the crates of `package/windows-firewall` on Windows, in a job of their own, because their Windows code
+ compiles and runs nowhere else.
+
+ The plan selects the crates one by one (`ci-push-checks-windows-firewall-selection.ts`), so a push starts the job
+ although it runs on Windows, and the daily run does not. The job takes many minutes of a Windows runner, so the job's own
+ parts stand in place of the shared inputs, and of the workflow and the tool lock only what the job reads counts.
+ */
+const WINDOWS_FIREWALL_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'windows-firewall-tests',
+    title: 'run the tests of the changed Windows firewall crates on Windows',
+    tier: 'heavy',
+    platform: 'windows',
+    job: 'windows-firewall-tests',
+    marker: `${MARKER_MASTHEAD}-windows-firewall-tests-v1`,
+    reads: [
+      'package/windows-firewall/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Windows firewall crates
+
 //region The catalogue
 
 /**
@@ -935,7 +996,9 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
   ...ANDROID_APP_CHECKS,
+  ...RUST_LINT_CHECKS,
   ...LINTER_KOTLIN_CHECKS,
+  ...WINDOWS_FIREWALL_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,

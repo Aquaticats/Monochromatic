@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The release's tests pass on Windows, 2026-12-24
+
+- **Asked:**
+  three failures of a release run,
+  each to be told apart into app or test.
+- **Time:**
+  about 41 minutes,
+  300 tool calls,
+  a history of 257,000 tokens.
+- **Done:**
+  it made each failure happen on purpose,
+  the race by holding the test to four,
+  two and one processors,
+  and found a real fault in the app behind the one that looked like a test too strict.
+- **Report against diff:**
+  it says what it left out on the laptop and why,
+  and that arm64 is not shown.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The rest of letting a drive go, 2026-12-24
 
 - **Asked:**
@@ -5682,3 +5704,40 @@ which did the same for the container tests.
   so they fail on `main` until it is built there.
 - **Rounds:**
   one.
+
+### An ordinary worktree add sets folders aside in less time, 2026-12-24
+
+- **Asked:**
+  Find what the 15 seconds are that an add spends setting folders aside,
+  and shorten them,
+  on a rented guest and not by a time measured on the owner's computer.
+- **Time:**
+  219 minutes,
+  558 tool calls:
+  more than three times the hour one task is meant to take.
+- **Done:**
+  Six commits:
+  the snapshot's folders are listed side by side,
+  one depth at a time,
+  and what was found is moved afterwards.
+  Half the time in the guest,
+  cold and warm;
+  new values in the timing record split the walk from the moves.
+- **Report against diff:**
+  They agree.
+  Its second sentence says that the 15 seconds here are not explained:
+  the old code took 2.2 on the same shape of tree in the guest.
+- **Found by the session:**
+  Nothing to change.
+  Left for later:
+  a lookup for each folder that only a Btrfs checkout needs.
+- **What to watch:**
+  It did not turn a halved time in a guest into a promise for the owner's computer,
+  and built the measurement that will show it there.
+  The task was too large:
+  finding the cause,
+  the change and the comparison of the whole suite would have been three.
+  On the way it met a fault of `mvm`
+  (a kept disk offered to a machine that cannot use it) and reported it.
+- **Rounds:**
+  None.
