@@ -293,6 +293,7 @@ fun playerContent(
                     onOccupied = onDeckHeight,
                     deck = {
                         // The docked deck of two panes stands in the left one and clears the crease as that pane does.
+                        /** Room this pane keeps free of the crease. */
                         val clearance: PaneClearance = if (cover || deckButton.floating) {
                             PaneClearance(startDp = 0f, endDp = 0f)
                         } else {

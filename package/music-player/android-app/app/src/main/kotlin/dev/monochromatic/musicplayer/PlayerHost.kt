@@ -2308,11 +2308,15 @@ fun playerHost(
                                 complete = answer?.complete ?: true,
                                 onVisibleResultRows = { indices -> visibleSearchIndices = indices },
                                 folderBrowser = { browserModifier ->
-                                    // The retained browser keeps its header (D51), which also pads for the status bar, so
-                                    // the rail letters never draw over the clock while the keyboard shortens the viewport.
+                                    // The retained browser keeps its header (D51), which also pads for the status
+                                    // bar, so the rail letters never draw over the clock while the keyboard shortens
+                                    // the viewport.
                                     Column(modifier = browserModifier) {
                                         Box(modifier = Modifier.reportsDeckHeader()) {
-                                            unfoldedFoldersHeader(title = model.libraryName, onOpen = playerActions.onOpen)
+                                            unfoldedFoldersHeader(
+                                                title = model.libraryName,
+                                                onOpen = playerActions.onOpen,
+                                            )
                                         }
                                         folderPickerPane(
                                             sections = model.sections,

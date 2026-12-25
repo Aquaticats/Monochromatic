@@ -173,9 +173,13 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
      * @param moves false jumps to the end: animations are off, or this is the first layout.
      */
     suspend fun settle(moves: Boolean) {
+        /** True when the deck is to show. */
         val opened: Boolean = !short || open
+        /** Where the way along the arc ends. */
         val travelTo: Float = if (opened) 1f else 0f
+        /** How strongly the button face ends up showing. */
         val faceTo: Float = if (opened) 0f else 1f
+        /** Where the passage to the docked place ends. */
         val dockTo: Float = if (short) 0f else 1f
         if (!moves) {
             travel.snapTo(travelTo)
@@ -184,6 +188,7 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
             dock.snapTo(dockTo)
             return
         }
+        /** How long the way along the arc takes. */
         val travelMs: Int = if (opened) DeckButtonValues.TRAVEL_OPEN_MS else DeckButtonValues.TRAVEL_CLOSE_MS
         coroutineScope {
             launch { travel.animateTo(travelTo, tween(travelMs, easing = FastOutSlowInEasing)) }
@@ -248,10 +253,12 @@ internal val LocalDeckButton: ProvidableCompositionLocal<DeckButtonState?> = sta
 /** Reports this element as the header over the list, whose height counts against the list's room. */
 @Composable
 internal fun Modifier.reportsDeckHeader(): Modifier {
+    /** Button state the header reports to. */
     val state: DeckButtonState = LocalDeckButton.current ?: return this
     // What:     `layout { measurable, constraints -> }` takes part in measuring; here it changes nothing and notes the
     //           height. A column measures its header before the deck's gap, which reads it in the same pass.
     return this.layout { measurable, constraints ->
+        /** The measured header. */
         val placed = measurable.measure(constraints)
         state.headerPx = placed.height
         layout(placed.width, placed.height) { placed.place(0, 0) }
@@ -261,6 +268,7 @@ internal fun Modifier.reportsDeckHeader(): Modifier {
 /** Room a list keeps under its last row while the button floats over the window's bottom. */
 @Composable
 internal fun deckButtonClearance(): Dp {
+    /** Room to clear, in pixels. */
     val px: Int = LocalDeckButton.current?.clearancePx ?: 0
     return with(LocalDensity.current) { px.toDp() }
 }
@@ -280,15 +288,19 @@ internal fun deckButtonClearance(): Dp {
  */
 internal fun Modifier.closesDeckButton(state: DeckButtonState): Modifier {
     // What:     `var origin` is captured by both blocks below; it is where this element stands in the window.
+    /** Window position of the element that watches for presses. */
     var origin: Offset = Offset.Zero
     return this
         .onGloballyPositioned { coordinates -> origin = coordinates.positionInWindow() }
         .pointerInput(state) {
             awaitPointerEventScope {
                 while (true) {
+                    /** Next pointer event, seen before the content takes it. */
                     val event = awaitPointerEvent(PointerEventPass.Initial)
+                    /** True when the event starts a press or a wheel scroll. */
                     val begins: Boolean = event.type == PointerEventType.Press || event.type == PointerEventType.Scroll
                     if (begins && state.expanded) {
+                        /** Window position of the event. */
                         val at: Offset = event.changes.first().position + origin
                         if (!state.cardInWindow.contains(at)) {
                             state.close()

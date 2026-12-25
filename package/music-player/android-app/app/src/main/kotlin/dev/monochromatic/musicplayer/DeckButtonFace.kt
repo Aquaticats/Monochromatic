@@ -38,6 +38,9 @@ import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.deckLetterSizeDp
 import dev.monochromatic.musicplayer.core.deckStatus
 
+/** Share of a quarter by which the composite mode icon sits low, as the shared description has it. */
+private const val FOLDER_SHUFFLE_DROP: Float = 0.04f
+
 /** Shown for a name that is empty. */
 private const val EN_DASH: String = "\u2013"
 
@@ -66,12 +69,16 @@ internal fun firstShownCharacter(text: String): String {
     /** Cursor over the character borders of the text. */
     val borders: BreakIterator = BreakIterator.getCharacterInstance()
     borders.setText(text)
+    /** Where the cluster being looked at begins. */
     var start: Int = borders.first()
+    /** Where that cluster ends. */
     var end: Int = borders.next()
     // What:     `BreakIterator.DONE` is the value `next()` returns after the last border.
     while (end != BreakIterator.DONE) {
+        /** One character as a reader sees it, which may be several code points. */
         val cluster: String = text.substring(start, end)
         // What:     `codePoints()` walks whole Unicode characters; `allMatch` is TS's `every`.
+        /** True when the cluster shows nothing. */
         val blank: Boolean = cluster.codePoints().allMatch { point ->
             Character.isWhitespace(point) || Character.isSpaceChar(point) ||
                 Character.isISOControl(point) || point in INVISIBLE
@@ -146,13 +153,18 @@ internal fun deckButtonQuarters(face: DeckFace) {
 /** One letter quarter: the first character of [name], in a catalog size (D161). */
 @Composable
 private fun quarterLetter(name: String, color: Color, x: Dp, y: Dp) {
+    /** First character that shows something, or empty. */
     val character: String = firstShownCharacter(name)
+    /** What the quarter draws: the character, or a dash for no name. */
     val shown: String = character.ifEmpty { EN_DASH }
+    /** Type style the letter starts from, before it is fitted. */
     val large: TextStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
     // What:     `rememberTextMeasurer()` measures text before it is drawn, like a canvas `measureText`.
     // Why:      The size depends on how wide this character is, so a very wide one still fits its quarter.
+    /** Width of the letter at that style, in pixels. */
     val measured: Int = rememberTextMeasurer().measure(shown, large).size.width
     // What:     `with(density) { }` lets `sp` and `dp` values turn themselves into one another.
+    /** Letter size that fits the quarter at this text scale. */
     val size: TextUnit = with(LocalDensity.current) {
         deckLetterSizeDp(
             widthPerSize = measured / large.fontSize.toPx(),
@@ -197,7 +209,7 @@ private fun modeQuarter(mode: PlaybackMode, color: Color, x: Dp, y: Dp) {
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier
-                    .offset(x, y + (DeckButtonValues.QUARTER_DP * 0.04f).dp)
+                    .offset(x, y + (DeckButtonValues.QUARTER_DP * FOLDER_SHUFFLE_DROP).dp)
                     .size((DeckButtonValues.QUARTER_DP / 2).dp),
             )
         }

@@ -153,10 +153,13 @@ private val ROW_MIN_HEIGHT: Dp = 48.dp
  */
 @Composable
 internal fun usualTrackRowHeightPx(): Int {
+    /** Line height of a title. */
     val title: TextUnit = MaterialTheme.typography.bodyLarge.lineHeight
+    /** Line height of the line under it. */
     val supporting: TextUnit = MaterialTheme.typography.bodySmall.lineHeight
     // What:     `with(density) { }` lets `dp` and `sp` values turn themselves into pixels of this screen.
     return with(LocalDensity.current) {
+        /** Height of the two lines and the space between them. */
         val text: Float = title.toPx() + TEXT_SPACING.toPx() + supporting.toPx()
         maxOf(ROW_MIN_HEIGHT.toPx(), text + ROW_VERTICAL_PADDING.toPx() * 2).roundToInt()
     }
