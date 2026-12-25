@@ -427,16 +427,17 @@ pub(crate) fn open_urls_received(urls: &NSArray<NSURL>) {
         }
     }
     // What:     `Opened { paths, activation_token: None }` builds the value the callback receives;
-    //           macOS sends no activation token with this method.
+    //           macOS sends no activation token with this method and no play-at-once request.
     // Why:      The program gets the received paths in the same shape as on Linux.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const opened = { paths, activationToken: undefined };
+    // const opened = { paths, activationToken: undefined, startPlaying: false };
     // ```
     let opened: Opened = Opened {
         paths,
         activation_token: None,
+        start_playing: false,
     };
     // What:     `tracing::debug!(paths = ?opened.paths, ...)` records the exact paths AppKit sent.
     // Why:      The trial and a bug report can see which names crossed the Objective-C boundary.
@@ -838,20 +839,22 @@ impl Holder {
 /// What:
 ///     `hand_over_or_serve` creates and returns this process's receiver as `Started::Holding`.
 ///     `_app_id`,
-///     `_paths` and `_bound` are the unused inputs of the shared signature.
+///     `_paths`,
+///     `_start_playing` and `_bound` are the unused inputs of the shared signature.
 /// Why:
 ///     On macOS each launch is a player of its own;
 ///     the player installs the delegate method later and receives Finder's files through this holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverOrServe(appId: string, paths: string[], bound: number): Started {
+/// function handOverOrServe(appId: string, paths: string[], startPlaying: boolean, bound: number): Started {
 ///   return { kind: 'holding', holder: new Holder(deliveryState()) };
 /// }
 /// ```
 pub(crate) fn hand_over_or_serve(
     _app_id: &str,
     _paths: &[PathBuf],
+    _start_playing: bool,
     _bound: Duration,
 ) -> Started {
     // What:     `Started::Holding(...)` wraps the holder that will receive Finder's opens.

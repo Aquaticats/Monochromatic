@@ -137,6 +137,31 @@ fn raw_open(
     });
 }
 
+/// Sends one raw `Activate` call to a served object.
+fn raw_activate(
+    address: &str,
+    app_id: &str,
+    platform: HashMap<&'static str, Variant<'static>>,
+) -> zbus::Result<()> {
+    let object_path = object_path_of(app_id);
+    return bus_bound::step(PATIENCE, async {
+        let connection: Connection = Builder::address(address)
+            .method_timeout(PATIENCE)
+            .build()
+            .await?;
+        let _reply = connection
+            .call_method(
+                Some(app_id),
+                object_path.as_str(),
+                Some(APPLICATION_INTERFACE),
+                "Activate",
+                &(platform,),
+            )
+            .await?;
+        return Ok(());
+    });
+}
+
 /// Takes `app_id` on the bus at `address` without serving anything behind it.
 fn fake_owner(
     address: &str,
@@ -160,11 +185,6 @@ fn fake_owner(
 fn a_start_that_finds_the_name_free_holds_it_and_later_opens_arrive_in_order() {
     let bus = start_bus();
     let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
-    // A start without songs while the name is held goes on as its own program.
-    assert!(matches!(
-        hand_over_on(&bus.address, APP, &[], STEP_BOUND),
-        Started::Alone
-    ));
     let (sender, receiver) = mpsc::channel::<Opened>();
     // Two starts send before the program registers its callback, so both wait in the queue.
     let first = vec![PathBuf::from("/music/one.flac")];
@@ -203,6 +223,80 @@ fn a_start_that_finds_the_name_free_holds_it_and_later_opens_arrive_in_order() {
         .recv_timeout(PATIENCE)
         .expect("the later open arrives");
     assert_eq!(delivered_third.paths, third);
+}
+
+#[test]
+fn a_start_without_songs_while_the_name_is_held_activates_the_holder_and_ends() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let (sender, receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        sender
+            .send(opened)
+            .expect("the test reads the delivered opens");
+    });
+    assert!(matches!(
+        hand_over_on(&bus.address, APP, &[], STEP_BOUND),
+        Started::HandedOver
+    ));
+    let activated = receiver
+        .recv_timeout(PATIENCE)
+        .expect("the activation arrives");
+    assert!(activated.paths.is_empty());
+    assert_eq!(activated.activation_token, None);
+    assert!(!activated.start_playing);
+}
+
+#[test]
+fn an_activate_call_carries_the_token_to_the_program() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let (sender, receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        sender
+            .send(opened)
+            .expect("the test reads the delivered opens");
+    });
+    let platform = HashMap::from([(
+        platform_data::ACTIVATION_TOKEN,
+        Variant::from("token-for-activation"),
+    )]);
+    raw_activate(&bus.address, APP, platform).expect("the served object answers Activate");
+    let activated = receiver
+        .recv_timeout(PATIENCE)
+        .expect("the activation arrives");
+    assert!(activated.paths.is_empty());
+    assert_eq!(
+        activated.activation_token.as_deref(),
+        Some("token-for-activation")
+    );
+    assert!(!activated.start_playing);
+}
+
+#[test]
+fn a_start_with_songs_forwards_the_play_at_once_flag() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let (sender, receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        sender
+            .send(opened)
+            .expect("the test reads the delivered opens");
+    });
+    let song = vec![PathBuf::from("/music/plays.flac")];
+    assert!(matches!(
+        hand_over_on_with_flag(&bus.address, APP, &song, true, STEP_BOUND),
+        Started::HandedOver
+    ));
+    let delivered = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    assert_eq!(delivered.paths, song);
+    assert!(delivered.start_playing);
+    // A flag of another type counts as absent.
+    let wrong_flag = HashMap::from([(platform_data::START_PLAYING, Variant::from("yes"))]);
+    raw_open(&bus.address, APP, uris::uris_of(&song), wrong_flag)
+        .expect("the served object answers Open");
+    let plain = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    assert!(!plain.start_playing);
 }
 
 #[test]
@@ -261,6 +355,7 @@ fn the_token_of_the_call_reaches_the_program() {
     raw_open(&bus.address, APP, song, no_token).expect("the served object answers Open");
     let plain = receiver.recv_timeout(PATIENCE).expect("the open arrives");
     assert_eq!(plain.activation_token, None);
+    assert!(!plain.start_playing);
 }
 
 #[test]
@@ -377,6 +472,24 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
     );
 }
 
+#[test]
+fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_on_alone() {
+    let bus = start_bus();
+    let _owner = fake_owner(&bus.address, APP);
+    let started_at = Instant::now();
+    let started = hand_over_on(&bus.address, APP, &[], STALL_BOUND);
+    let elapsed = started_at.elapsed();
+    assert!(matches!(started, Started::Alone));
+    assert!(
+        elapsed >= STALL_BOUND / 2,
+        "the activation did not wait for the bound: {elapsed:?}"
+    );
+    assert!(
+        elapsed < PATIENCE,
+        "the activation took longer than the bound: {elapsed:?}"
+    );
+}
+
 /// A served object of the refusal test:
 /// it takes the name and answers every `Open` with an error.
 struct RefusingService;
@@ -391,6 +504,16 @@ impl RefusingService {
     ) -> zbus::fdo::Result<()> {
         return Err(zbus::fdo::Error::Failed(
             "the program refuses the call".to_string(),
+        ));
+    }
+
+    #[zbus(name = "Activate")]
+    fn activate(
+        &self,
+        _platform_data: HashMap<String, zbus::OwnedVariant>,
+    ) -> zbus::fdo::Result<()> {
+        return Err(zbus::fdo::Error::Failed(
+            "the program refuses the activation".to_string(),
         ));
     }
 }
@@ -428,6 +551,28 @@ fn a_holder_that_refuses_the_call_leaves_this_start_its_own_program() {
         !matches!(&error, zbus::Error::InputOutput(io) if io.kind() == std::io::ErrorKind::TimedOut),
         "the refusal was a timeout instead of an error from the holder: {error}"
     );
+}
+
+#[test]
+fn a_holder_that_refuses_activate_leaves_this_start_its_own_program() {
+    let bus = start_bus();
+    let object_path = test_object_path();
+    let app = APP.to_string();
+    let address = bus.address.clone();
+    let _owner: Connection = bus_bound::step(PATIENCE, async move {
+        let connection: Connection = Builder::address(address.as_str())
+            .method_timeout(PATIENCE)
+            .serve_at(object_path.as_str(), RefusingService)
+            .build()
+            .await?;
+        let _reply = connection
+            .request_name_with_flags(app.as_str(), RequestNameFlags::DO_NOT_QUEUE)
+            .await?;
+        return Ok(connection);
+    })
+    .expect("the refusing owner takes the name");
+    let started = hand_over_on(&bus.address, APP, &[], STALL_BOUND);
+    assert!(matches!(started, Started::Alone));
 }
 
 #[test]
@@ -496,7 +641,7 @@ fn holder_in_a_child_process() {
     if std::env::var_os(CHILD_ROLE).is_none() {
         return;
     }
-    let started = crate::hand_over_or_serve(CHILD_APP, &[], STEP_BOUND);
+    let started = crate::hand_over_or_serve(CHILD_APP, &[], false, STEP_BOUND);
     let holder = match started {
         Started::Holding(holder) => holder,
         _ => {
@@ -657,7 +802,7 @@ fn forwarding_token_in_a_child_process() {
     if std::env::var_os(CHILD_ROLE).is_none() {
         return;
     }
-    let data = platform_data::from_environment();
+    let data = platform_data::from_environment(true);
     let wayland = match data.get(platform_data::ACTIVATION_TOKEN) {
         Some(Variant::Str(text)) => text.to_string(),
         other => panic!("no wayland token: {other:?}"),
@@ -666,8 +811,13 @@ fn forwarding_token_in_a_child_process() {
         Some(Variant::Str(text)) => text.to_string(),
         other => panic!("no startup id: {other:?}"),
     };
+    let start_playing = match data.get(platform_data::START_PLAYING) {
+        Some(Variant::Bool(flag)) => *flag,
+        other => panic!("no start-playing flag: {other:?}"),
+    };
     assert_eq!(wayland, "wayland-token");
     assert_eq!(startup, "startup-id-old");
+    assert!(start_playing);
     println!("{ANSWER}ready");
 }
 
