@@ -175,6 +175,7 @@ pub(super) fn observe_uv(
     // ```ts
     // const uv = findBinOf(ctx, 'uv', 'uv', []); if (uv === undefined) return undefined;
     // ```
+    super::super::install_managers::recover_leftover_uv_backups(ctx, tool)?;
     let Some(uv): Option<PathBuf> = ctx.find_bin_of("uv", "uv", &[])? else {
         return Ok(None);
     };

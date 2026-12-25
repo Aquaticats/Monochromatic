@@ -46,9 +46,13 @@ use super::observe::{
 use super::runner::RunRequest;
 /// The staged uv install whose real step keeps a restorable copy of the old tool.
 mod installing_uv_in_a_folder_of_its_own;
+/// The backup of a uv tool's old environment and its recovery after a killed run.
+mod the_uv_backup_of_the_old_tool;
 
 /// Imports the staged uv install.
 use self::installing_uv_in_a_folder_of_its_own::install_uv_keeping_the_old_tool;
+/// Re-exports the recovery of a leftover uv backup for the observer that runs before an install.
+pub(crate) use self::the_uv_backup_of_the_old_tool::recover_leftover_uv_backups;
 
 /// The directories added to the search for the prerequisite tool (`pnpm`,
 /// `uv`,

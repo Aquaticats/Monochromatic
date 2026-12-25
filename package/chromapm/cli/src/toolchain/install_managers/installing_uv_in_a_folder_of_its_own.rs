@@ -2,27 +2,28 @@
 //! The uv route's two-step install:
 //! uv first builds and installs the wanted version in a staging folder of its own,
 //! which fills uv's cache and leaves the real tool untouched,
-//! and only after that succeeds does uv touch the real tool,
-//! with a copy of the old environment and its entrypoints restored when the real step fails.
+//! and only after that succeeds does uv touch the real tool with `--no-build`,
+//! restoring the old environment and entrypoints when that real step fails.
 //! Why:
 //! uv 0.14.0 removes an existing tool environment before it builds the new version's wheels
 //! (`crates/uv-tool-commands/src/install.rs` `create_environment`,
 //! then `sync_environment`'s failure cleanup),
 //! so one refused compiler in the new version deleted the working old program.
 //! Staging makes every build failure happen before the real tool is touched,
+//! `--no-build` keeps the real step from ever starting a compiler
+//! (`crates/uv-cli/src/lib.rs`'s `--no-build` help says cached wheels of already built source distributions are reused),
 //! and the backup keeps a failure of the real step from losing the old program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function installUvWithAStagedReplacement(ctx: Context, tool: LockedTool, uvText: string, args: string[], mayCompile: boolean): void
+//! export function installUvKeepingTheOldTool(ctx, tool, uvText, args, mayCompile): void
 //! ```
 
 /// Imports `BTreeMap` from `std::collections`,
 /// the sorted map a child's environment is carried in.
 use std::collections::BTreeMap;
 /// Imports `fs` from `std`,
-/// which copies,
-/// removes and reads the tool folder.
+/// which reads the real folder's state.
 use std::fs;
 /// Imports what this module uses from `std::path`.
 use std::path::{
@@ -36,11 +37,8 @@ use super::super::compiling_on_this_computer::would_compile;
 use super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
-/// Imports the shared link write and failure sentence from `super::super::install_support`.
-use super::super::install_support::{
-    atomic_symlink,
-    failed_step,
-};
+/// Imports the shared failure sentence from `super::super::install_support`.
+use super::super::install_support::failed_step;
 /// Imports the two uv directories from `super::super::layout`.
 use super::super::layout::{
     uv_tool_bin_dir,
@@ -70,13 +68,22 @@ use super::super::the_folder_that_refuses_compilers::{
     the_environment_that_refuses_compilers,
     the_folder_that_refuses_compilers,
 };
+/// Imports the backup and recovery helpers from the sibling file.
+use super::the_uv_backup_of_the_old_tool::{
+    a_fresh_operation_name,
+    entrypoints_into,
+    make_the_uv_backup,
+    recover_leftover_uv_backups,
+    remove_quietly,
+    restore_a_uv_backup,
+};
 /// Imports the rule a path in a printed refusal obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// Installs `tool` through `uv tool install --force` once when it has no old environment,
 /// and otherwise in a staging folder first,
-/// then in the real uv folder with a backup of the old environment.
+/// then in the real uv folder with `--no-build` and a backup of the old environment.
 /// Why:
 /// A build failure in the staging step leaves the real tool exactly as it was,
 /// and a failure of the real step restores the old environment and entrypoints,
@@ -86,8 +93,9 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function installUvKeepingTheOldTool(ctx, tool, uvText, args, mayCompile) {
+///   recoverLeftoverUvBackups(ctx, tool);
 ///   if (!oldEnvironmentExists()) return installUvOnce(...);
-///   stage(); backupOld(); tryReal(); readBack(); cleanup();
+///   stage(); backupOld(); tryRealWithNoBuild(); readBack(); cleanup();
 /// }
 /// ```
 pub(super) fn install_uv_keeping_the_old_tool(
@@ -97,6 +105,7 @@ pub(super) fn install_uv_keeping_the_old_tool(
     args: &[&str],
     may_compile: bool,
 ) -> Result<(), ToolchainError> {
+    recover_leftover_uv_backups(ctx, tool)?;
     let package: String = package_name(tool);
     let name: String = the_uv_name(&package);
     let real_tool_root: PathBuf = uv_tool_dir(ctx.env, &ctx.scope.home);
@@ -105,12 +114,11 @@ pub(super) fn install_uv_keeping_the_old_tool(
         return install_uv_once(ctx, tool, uv_text, args, may_compile);
     }
     let real_bin: PathBuf = uv_tool_bin_dir(ctx.env, &ctx.scope.home);
-    let operation: String = std::process::id().to_string();
     let staging_root: PathBuf = ctx
         .scope
         .state_dir
         .join("uv-install-staging")
-        .join(&operation);
+        .join(a_fresh_operation_name());
     let staging_tool_root: PathBuf = staging_root.join("tools");
     let staging_bin: PathBuf = staging_root.join("bin");
     if let Err(error) = fs::create_dir_all(&staging_bin) {
@@ -119,13 +127,6 @@ pub(super) fn install_uv_keeping_the_old_tool(
             shown_in_a_sentence(&staging_root)
         )));
     }
-    // What: the compiler refusal folder when this run may not compile, or nothing when it may.
-    // Why: both installs need the same fence, and the staging one is the call that meets a build.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const folder = mayCompile ? undefined : theFolderThatRefusesCompilers(ctx.scope.stateDir);
-    // ```
     let folder: Option<PathBuf> = if may_compile {
         None
     } else {
@@ -139,61 +140,76 @@ pub(super) fn install_uv_keeping_the_old_tool(
         remove_quietly(&staging_root);
         return Err(the_uv_failure(tool, &staging_outcome, may_compile));
     }
-    // What: the old environment's entrypoint links, read before uv can remove them.
-    // Why: a failure of the real step restores these links, including when the old receipt was missing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const oldEntrypoints = symlinksInto(realBin, realEnvironment);
-    // ```
     let old_entrypoints: Vec<(PathBuf, PathBuf)> =
         entrypoints_into(&real_bin, &real_environment);
-    let had_environment: bool = fs::symlink_metadata(&real_environment).is_ok();
-    let backup_root: PathBuf = ctx
-        .scope
-        .state_dir
-        .join("uv-install-backup")
-        .join(&operation);
-    let backup_environment: PathBuf = backup_root.join("environment");
-    if had_environment
-        && let Err(error) = copy_a_directory(&real_environment, &backup_environment)
-    {
-        remove_quietly(&staging_root);
-        remove_quietly(&backup_root);
-        return Err(ToolchainError::failure(format!(
-            "cannot copy the old uv tool environment at {} before replacing it: {error}",
-            shown_in_a_sentence(&real_environment)
-        )));
-    }
+    let backup_root: PathBuf = match make_the_uv_backup(
+        ctx,
+        &name,
+        &real_tool_root,
+        &real_environment,
+        &old_entrypoints,
+    ) {
+        Ok(backup_root) => backup_root,
+        Err(error) => {
+            remove_quietly(&staging_root);
+            return Err(error);
+        }
+    };
     let real_env: BTreeMap<String, String> =
         the_uv_environment(ctx, folder.as_deref(), &real_tool_root, &real_bin);
-    let real_outcome: RunOutcome = ctx.run(&RunRequest::new(uv_text, args).with_env(real_env));
+    let mut real_args: Vec<&str> = args.to_vec();
+    real_args.push("--no-build");
+    let real_outcome: RunOutcome =
+        ctx.run(&RunRequest::new(uv_text, &real_args).with_env(real_env));
     if !real_outcome.succeeded() {
         let failure: ToolchainError = the_uv_failure(tool, &real_outcome, may_compile);
-        return Err(restore_or_join(
+        let restored: Result<(), ToolchainError> = restore_a_uv_backup(
             &real_environment,
-            &backup_environment,
-            had_environment,
-            &old_entrypoints,
-            &staging_root,
             &backup_root,
-            failure,
-        ));
+            true,
+            &old_entrypoints,
+        );
+        remove_quietly(&staging_root);
+        remove_quietly(&backup_root);
+        return Err(join_restore_failure(failure, restored));
     }
     if let Err(read_back_error) = read_back_installed_uv_tool(ctx, tool) {
-        return Err(restore_or_join(
+        let restored: Result<(), ToolchainError> = restore_a_uv_backup(
             &real_environment,
-            &backup_environment,
-            had_environment,
-            &old_entrypoints,
-            &staging_root,
             &backup_root,
-            read_back_error,
-        ));
+            true,
+            &old_entrypoints,
+        );
+        remove_quietly(&staging_root);
+        remove_quietly(&backup_root);
+        return Err(join_restore_failure(read_back_error, restored));
     }
     remove_quietly(&staging_root);
     remove_quietly(&backup_root);
     return Ok(());
+}
+
+/// What:
+/// Joins a failure with a restore failure when restoring the old tool also failed.
+/// Why:
+/// A restore that failed has to be visible rather than hidden by the original failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function joinRestoreFailure(failure, restored): ToolchainError
+/// ```
+fn join_restore_failure(
+    failure: ToolchainError,
+    restored: Result<(), ToolchainError>,
+) -> ToolchainError {
+    return match restored {
+        Ok(()) => failure,
+        Err(restore_error) => ToolchainError::failure(format!(
+            "{}; restoring the old uv tool also failed: {}",
+            failure.text(),
+            restore_error.text()
+        )),
+    };
 }
 
 /// What:
@@ -287,212 +303,6 @@ fn the_uv_failure(
         }
     }
     return failed_step("uv tool install", &tool.declaration.id, outcome);
-}
-
-/// What:
-/// The symlinks in `bin_dir` whose target lies inside `environment`,
-/// as `(link, target)` pairs.
-/// Why:
-/// uv records a tool's programs only as symlinks into its environment folder,
-/// and a half-made environment may have lost its receipt while these links still name the old program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function entrypointsInto(binDir: Path, environment: Path): [Path, Path][]
-/// ```
-fn entrypoints_into(
-    bin_dir: &Path,
-    environment: &Path,
-) -> Vec<(PathBuf, PathBuf)> {
-    let Ok(entries) = fs::read_dir(bin_dir) else {
-        return Vec::new();
-    };
-    let mut found: Vec<(PathBuf, PathBuf)> = Vec::new();
-    for entry in entries.flatten() {
-        let path: PathBuf = entry.path();
-        let Ok(target) = fs::read_link(&path) else {
-            continue;
-        };
-        if target.starts_with(environment) {
-            found.push((path, target));
-        }
-    }
-    return found;
-}
-
-/// What:
-/// Copies the directory tree at `source` to `destination`,
-/// keeping symlinks as symlinks.
-/// Why:
-/// A uv tool environment is a virtual environment of files,
-/// directories and symlinks,
-/// and the old one has to survive uv removing the real folder during its install.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function copyADirectory(source: Path, destination: Path): Result<void, io::Error>
-/// ```
-fn copy_a_directory(
-    source: &Path,
-    destination: &Path,
-) -> Result<(), std::io::Error> {
-    // What: the pairs of source and destination folders still to copy.
-    // Why: an explicit stack copies a deep environment without recursion.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const pending: [Path, Path][] = [[source, destination]];
-    // ```
-    let mut pending: Vec<(PathBuf, PathBuf)> =
-        vec![(source.to_path_buf(), destination.to_path_buf())];
-    while let Some((from, to)) = pending.pop() {
-        fs::create_dir_all(&to)?;
-        for entry in fs::read_dir(&from)? {
-            let entry = entry?;
-            let target: PathBuf = to.join(entry.file_name());
-            let kind = entry.file_type()?;
-            if kind.is_symlink() {
-                let link: PathBuf = fs::read_link(entry.path())?;
-                std::os::unix::fs::symlink(&link, &target)?;
-            } else if kind.is_dir() {
-                pending.push((entry.path(), target));
-            } else {
-                fs::copy(entry.path(), &target)?;
-                let permissions = fs::metadata(entry.path())?.permissions();
-                fs::set_permissions(&target, permissions)?;
-            }
-        }
-    }
-    return Ok(());
-}
-
-/// What:
-/// Restores a backed-up uv tool after a failed real step and returns `failure`,
-/// joined with the restore failure when the restore itself failed.
-/// Why:
-/// The old program must be runnable after any failure,
-/// and a restore that failed has to be visible rather than hidden by the original failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function restoreOrJoin(realEnv, backupEnv, hadEnv, entrypoints, stagingRoot, backupRoot, failure): ToolchainError
-/// ```
-fn restore_or_join(
-    real_environment: &Path,
-    backup_environment: &Path,
-    had_environment: bool,
-    entrypoints: &[(PathBuf, PathBuf)],
-    staging_root: &Path,
-    backup_root: &Path,
-    failure: ToolchainError,
-) -> ToolchainError {
-    let restored: Result<(), ToolchainError> = restore_the_old_uv_tool(
-        real_environment,
-        backup_environment,
-        had_environment,
-        entrypoints,
-    );
-    remove_quietly(staging_root);
-    remove_quietly(backup_root);
-    return match restored {
-        Ok(()) => failure,
-        Err(restore_error) => ToolchainError::failure(format!(
-            "{}; restoring the old uv tool also failed: {}",
-            failure.text(),
-            restore_error.text()
-        )),
-    };
-}
-
-/// What:
-/// Puts the backed-up environment and entrypoints back in place.
-/// Why:
-/// uv removes both the old environment and its entrypoints before it builds a new tool,
-/// so after a failed real step both the folder and its links have to come back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function restoreTheOldUvTool(realEnv, backupEnv, hadEnv, entrypoints): void
-/// ```
-fn restore_the_old_uv_tool(
-    real_environment: &Path,
-    backup_environment: &Path,
-    had_environment: bool,
-    entrypoints: &[(PathBuf, PathBuf)],
-) -> Result<(), ToolchainError> {
-    if had_environment {
-        remove_a_path(real_environment)?;
-        copy_a_directory(backup_environment, real_environment).map_err(|error| {
-            ToolchainError::failure(format!(
-                "cannot copy {} back to {}: {error}",
-                shown_in_a_sentence(backup_environment),
-                shown_in_a_sentence(real_environment)
-            ))
-        })?;
-    }
-    for (link, target) in entrypoints {
-        remove_a_path(link)?;
-        atomic_symlink(link, target).map_err(|error| {
-            ToolchainError::failure(format!(
-                "cannot restore the uv entrypoint {}: {}",
-                shown_in_a_sentence(link),
-                error.text()
-            ))
-        })?;
-    }
-    return Ok(());
-}
-
-/// What:
-/// Removes one path if it exists,
-/// whether it is a directory,
-/// a symlink or a file.
-/// Why:
-/// uv may have left a directory,
-/// a link or nothing at the name being replaced.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeAPath(path: Path): void
-/// ```
-fn remove_a_path(path: &Path) -> Result<(), ToolchainError> {
-    let metadata = match fs::symlink_metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => {
-            return Err(ToolchainError::failure(format!(
-                "cannot read {} while restoring the uv tool: {error}",
-                shown_in_a_sentence(path)
-            )));
-        }
-    };
-    let kind = metadata.file_type();
-    let removed: std::io::Result<()> = if kind.is_dir() && !kind.is_symlink() {
-        fs::remove_dir_all(path)
-    } else {
-        fs::remove_file(path)
-    };
-    if let Err(error) = removed {
-        return Err(ToolchainError::failure(format!(
-            "cannot remove {} while restoring the uv tool: {error}",
-            shown_in_a_sentence(path)
-        )));
-    }
-    return Ok(());
-}
-
-/// What:
-/// Removes a temporary staging or backup folder,
-/// ignoring a failure.
-/// Why:
-/// Cleanup after the real work must not hide the answer the install already has.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeQuietly(path: Path): void { fs.rmSync(path, { recursive: true, force: true }); }
-/// ```
-fn remove_quietly(path: &Path) {
-    let _ = fs::remove_dir_all(path);
 }
 
 /// What:

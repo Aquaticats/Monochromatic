@@ -435,6 +435,61 @@ fn a_uv_install_that_removes_the_old_environment_and_fails_its_read_back_restore
 }
 
 #[test]
+fn a_leftover_uv_backup_is_put_back_before_the_next_run_reads_the_tool() {
+    let rig: Rig = slopo_installed_at_an_older_version();
+    let real_tools: PathBuf = rig
+        .scope
+        .home
+        .join(".local")
+        .join("share")
+        .join("uv")
+        .join("tools");
+    let real_environment: PathBuf = real_tools.join("slopo");
+    let old_program: PathBuf = real_environment.join("bin").join("slopo");
+    write_executable(&old_program);
+    let real_bin: PathBuf = rig.scope.home.join(".local").join("bin");
+    let old_entrypoint: PathBuf = real_bin.join("slopo");
+    fs::create_dir_all(&real_bin).expect("make uv's bin folder");
+    std::os::unix::fs::symlink(&old_program, &old_entrypoint).expect("link the old program");
+    let backup_root: PathBuf = real_tools
+        .parent()
+        .expect("uv's data folder")
+        .join(".chromapm-uv-backup-slopo-killtest");
+    fs::create_dir_all(&backup_root).expect("make the leftover backup");
+    let manifest: serde_json::Value = serde_json::json!({
+        "real_environment": real_environment.to_str().expect("text path"),
+        "entrypoints": [{
+            "link": old_entrypoint.to_str().expect("text path"),
+            "target": old_program.to_str().expect("text path"),
+        }],
+    });
+    fs::write(backup_root.join("manifest.json"), manifest.to_string())
+        .expect("write the backup record");
+    fs::rename(&real_environment, backup_root.join("environment"))
+        .expect("move the old environment aside");
+    fs::remove_file(&old_entrypoint).expect("remove the old entrypoint");
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert!(real_environment.is_dir(), "the old uv environment is put back");
+    assert!(old_program.is_file(), "the old uv program is put back");
+    assert!(
+        std::process::Command::new(&old_program)
+            .status()
+            .expect("run the old program")
+            .success(),
+        "the old program runs after recovery"
+    );
+    assert!(old_entrypoint.exists(), "the old entrypoint is put back");
+    assert!(!backup_root.exists(), "the leftover backup is removed");
+    assert!(
+        report
+            .unchanged
+            .iter()
+            .any(|id| return id == "pipx:slopo"),
+        "the run reads the restored old version: {report:?}"
+    );
+}
+
+#[test]
 fn a_python_tool_uv_fails_for_another_reason_is_a_failed_install() {
     let rig: Rig = slopo_installed_at_an_older_version();
     rig.runner.fail("uv tool install", "No solution found");
