@@ -22,6 +22,7 @@ import {
 
 import {
   anchoredExternal,
+  ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME,
   BUNDLE_IMPORT_RESOLUTION_PLUGIN_NAME,
   bundleImportResolutionPlugin,
   familyLibraryNodeConfig,
@@ -344,7 +345,11 @@ await describe({
           buildStart(): void {},
         };
         expect(pluginNames(clientConfig({ extraPlugins: [extraPlugin,], },).plugins,),)
-          .toEqual([BUNDLE_IMPORT_RESOLUTION_PLUGIN_NAME, extraPlugin.name,],);
+          .toEqual([
+            BUNDLE_IMPORT_RESOLUTION_PLUGIN_NAME,
+            extraPlugin.name,
+            ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME,
+          ],);
       },
     },),
   ],
