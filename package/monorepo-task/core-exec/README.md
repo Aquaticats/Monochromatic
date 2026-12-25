@@ -2568,8 +2568,9 @@ unapproved and non-final,
 written by Claude on 2026-12-24,
 no review by another vendor has read it.
 
-`package-tests` builds,
-type checks and runs the `test.unit` target of every TypeScript package a push can have changed,
+`package-tests` builds and type checks every TypeScript package a push can have changed,
+and runs its `test.unit` target and its other test,
+check and verify tasks,
 in its own job,
 `package-tests`,
 which needs only `quick`.
@@ -2593,18 +2594,41 @@ which a job of its own would have spent again.
 
 No list names the packages.
 The plan reads every package's `BUILD` file from the commit,
-and a package is testable when it declares a `test.unit` target that does not run `cargo`.
+and a package is testable when it declares a task this check runs.
+Its unit tests are its `test.unit` target,
+unless that runs `cargo`.
 It is type checked when a target of its own runs the TypeScript compiler and no `cargo`:
 `lint.types`,
 or `lint.types.tooling` where `lint.types` also compiles Rust
 (`package/terminal/app`,
 `package/linter/monochromatic-lint` and `package/search-shadow/cli`).
 A `lint.types` that runs only `cargo` is not run here.
-Two things are left out:
-a task another check already runs,
+
+It also runs every other test,
+check and verify task the package declares,
+one after another,
+after the unit tests
+(what a test task is:
+["Test tasks no job runs"](#test-tasks-no-job-runs)).
+A task added later runs with nothing else changed.
+Not run here:
+a task that does any of its work with `cargo`;
+the target named `test`,
+which is a package's whole suite,
+run by the Rust tests check for a crate and by `test.unit` otherwise,
+and everything a crate's `test` runs;
+a task named for fuzzing,
+mutation,
+smoke or end-to-end runs,
+which a push does not pay for unless a job is given it;
+and a task the list of tasks no job runs names.
+
+Two more things are left out:
+a task another job already runs,
 which is one the catalogue names,
 one of the Android app's host checks,
-or one of the type checks a fuzz check's step runs among its `TASKS`,
+or one a step or a drift check runs
+(`TASKS_RUN_AMONG_OTHER_STEPS` in `ci-push-checks-plan-package-inputs.ts`),
 compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
@@ -2616,13 +2640,13 @@ and when a type check left to a step of the workflow is no longer run by one.
   and every package that depends on one of them,
   directly or through others,
   through the manifests,
-  through a task one of its two targets runs first,
+  through a task one of its targets runs first,
   or through a relative path its `tsconfig.json` names in another package.
   The last is how a package with relative imports of another package's source is reached:
   the compiler refuses such a file unless an `include` or `files` entry names it.
 - Every package whose test or type check declares that it reads a changed file:
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
-  and the `sources` and `workspace_invalidation_sources` of the two targets and of every target they run after,
+  and the `sources` and `workspace_invalidation_sources` of those targets and of every target they run after,
   beyond what the root `BUILD`'s `sandbox_root_inputs` and `sandbox_tools` give every test.
   This is the reading `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the other checks to;
   `src/ci-push-checks-package-tests.unit.test.ts` holds this check to it.
@@ -2676,7 +2700,7 @@ A test that reads a file no entry names is started for that file only by the dai
 
 #### What counts as a pass
 
-A package passes when each of its two tasks that the check runs ends with status 0 and Pants ran a target,
+A package passes when each of its tasks that the check runs ends with status 0 and Pants ran a target,
 and its type check printed a `TSFILE:` line,
 which the compiler writes for the build information it emits
 (`listEmittedFiles` in `package/config/typescript/tsconfig.options.json`).
@@ -2687,7 +2711,10 @@ prints nothing when it finds nothing
 with `composite` off),
 so its status alone answers.
 The tests run whatever the type check answered,
-so one push names both.
+so one push names both,
+and each further test task runs whatever the one before answered.
+The log holds a `task-time <task> <milliseconds>` line for each of those further tasks,
+which is what a task's place on the list of tasks no job runs is weighed by.
 The check reads no `[PASS]` line,
 and needs none:
 a test file that ends with status 0 without having run or skipped a test fails its package,
@@ -4134,9 +4161,14 @@ no review by another vendor has read it.
 It fails for a package without a kind of test it needs,
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
-and for a Rust crate without a format check.
+for a Rust crate without a format check,
+for a test task no job runs that no list names
+(["Test tasks no job runs"](#test-tasks-no-job-runs)),
+and for `BUILD` files Pants cannot read
+(["BUILD files Pants cannot read"](#build-files-pants-cannot-read)).
 Its program is `src/package-test-kinds.ts`,
-and its parts are the `src/package-test-kinds-*.ts` siblings.
+and its parts are the `src/package-test-kinds-*.ts`,
+`src/ci-push-checks-test-tasks*.ts` and `src/ci-push-checks-pants-reads-build-files.ts` siblings.
 It imports Node builtins only,
 so the step runs before any dependency is installed.
 Run it on a checkout with:
@@ -4318,6 +4350,83 @@ unrun files and stale entries let through,
 untracked files not seen,
 and both rules for `.expensive.` files.
 The browser and hostile-input rules have planted cases and were not broken on purpose.
+
+#### Test tasks no job runs
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-25,
+no review by another vendor has read it.
+
+A test task is a task of a `BUILD` file whose name has
+`test`,
+`check`,
+`verify`,
+`smoke`,
+`fuzz`,
+`mutation`,
+`conformance` or `e2e` among its dot-separated words.
+Tasks of the `lint`,
+`format`,
+`build` and `watch` families and the measurements (`inspect`,
+`bench`,
+`audit`) are none,
+and neither is a wrapper with an empty body:
+what it runs after counts by its own name.
+
+The check fails for:
+
+- a test task that no job runs and no entry names;
+- a member of the list that names a task a job runs;
+- a member,
+  or a program entry,
+  that names no test task any more,
+  or whose program is no longer in the file it names.
+
+What a job runs is worked out from the same places the jobs take their tasks from,
+and everything those run after:
+the addresses written in the workflow and action files,
+comments aside;
+the catalogue,
+the Android app's host checks,
+the browser tests task and the drift checks' tasks;
+and what the package tests job and the Rust tests job would choose from the `BUILD` files.
+
+`src/ci-push-checks-test-tasks-no-job-runs.data.ts` holds the list,
+one group for each thing that keeps tasks out,
+with its reason.
+A member is a Pants address or a glob over addresses
+(`*` does not cross a `/`,
+`{a,b}` is either),
+so a group found by name or folder takes a new task of the same kind without an edit.
+It also holds the tasks a job runs as a program without naming them,
+each with the file and the text that runs it.
+The crate test tasks `ci-push-checks-rust-tests-exemptions.data.ts` leaves out count as listed.
+The list is the one place the package tests job leaves a test task out by.
+
+What it cannot see:
+whether a step a job selects is reached when the job runs,
+and a program that builds a task's address at run time from parts.
+
+Seen red on planted checkouts with the rule broken:
+the list not applied to the job's choice,
+what a task runs after not followed,
+an unrun task not reported,
+a wrapper taken for a task,
+the job running what a crate's `test` runs,
+and the browser job's task not read.
+
+#### BUILD files Pants cannot read
+
+When the range the check was given in `SINCE` changed a `BUILD` file or `pants.toml`,
+or without `SINCE`,
+the check runs `pants --no-pantsd list ::`,
+which reads every `BUILD` file,
+and fails when it ends with an error or lists no target.
+Pants prints the file and the line;
+the listing itself is counted and not printed.
+On 2026-12-24 a line cut in one `BUILD` file left Pants unable to read that package,
+and no check named it.
 
 ### The semantics markers
 

@@ -185,7 +185,11 @@ The committed [`BUILD`](BUILD) file defines this package's tasks:
 - `verify:extension`
  (imports `dist/final/node/index.mjs`,
  registers against a fake Pi API,
- and checks the expected registrations)
+ and checks the expected registrations;
+ run it after `build`,
+ which it cannot run itself:
+ every build writes the listing recording with the time of the read,
+ and Pants would then hold two of them)
 - `install:global`
  (pi CLI install plus a settings guard)
 
