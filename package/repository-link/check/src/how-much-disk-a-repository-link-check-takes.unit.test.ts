@@ -101,11 +101,10 @@ const TOOL_PATH = `${process.env.PATH ?? ''}:/usr/bin:/bin`;
 const SCRATCH_FILESYSTEM_UUID = await realProbe.uuidOf(scratchRoot(),);
 
 /**
- A helper process holding the stand-in drive in a private mount namespace.
+ A helper process holding the stand-in drive in a private mount namespace, ended when its scope leaves.
  */
-type StandInDrive = {
+type StandInDrive = AsyncDisposable & {
   readonly pid: number;
-  readonly stop: () => Promise<void>;
 };
 
 /**
@@ -140,48 +139,53 @@ async function probePrivateMountNamespace(): Promise<NeedProbe> {
       ],
     },
   );
-  let errorText = '';
+  /**
+   Pieces of the helper's standard error, as it arrives.
+   */
+  const errorChunks: string[] = [];
   child.stderr.setEncoding('utf8',);
   child.stderr.on(
     'data',
     (chunk: string,) => {
-      errorText += chunk;
+      errorChunks.push(chunk,);
     },
   );
   const outcome = await new Promise<{
-    readonly code: number | null;
-    readonly signal: NodeJS.Signals | null;
-    readonly error?: Error;
+    readonly ok: boolean;
+    readonly detail: string;
   }>((resolve) => {
     child.once(
       'error',
       (error: Error,) => {
         resolve({
-          code: null,
-          signal: null,
-          error,
+          ok: false,
+          detail: `unshare could not be started: ${error.message}`,
         },);
       },
     );
     child.once(
       'close',
-      (code: number | null, signal: NodeJS.Signals | null,) => {
+      () => {
+        /**
+         Whether the helper left cleanly.
+         */
+        const ok = child.exitCode === 0;
         resolve({
-          code,
-          signal,
+          ok,
+          detail: ok
+            ? ''
+            : `unshare could not make a private mount namespace (exit ${String(child.exitCode,)}): `
+              + `${errorChunks.join('',).trim()}`,
         },);
       },
     );
   },);
-  if ((outcome.error === undefined) && (outcome.code === 0)) {
+  if (outcome.ok) {
     return {};
   }
   return {
     lack: {
-      reason: outcome.error === undefined
-        ? `unshare could not make a private mount namespace (exit ${String(outcome.code,)}, signal `
-          + `${String(outcome.signal,)}): ${errorText.trim()}`
-        : `unshare could not be started: ${outcome.error.message}`,
+      reason: outcome.detail,
       variable: NO_FILESYSTEM_UUID_VARIABLE,
     },
   };
@@ -199,7 +203,7 @@ async function probePrivateMountNamespace(): Promise<NeedProbe> {
 
  @param driveUuid - invented UUID name the stand-in drive answers with
 
- @returns the helper's process number and how to end it
+ @returns process number of the helper, and disposal that ends it
 
  @throws {@link Error} when the helper ends before its stand-in drive is ready
 
@@ -282,12 +286,15 @@ setInterval(() => {}, 1 << 30);
       ],
     },
   );
-  let errorText = '';
+  /**
+   Pieces of the helper's standard error, as it arrives.
+   */
+  const errorChunks: string[] = [];
   child.stderr.setEncoding('utf8',);
   child.stderr.on(
     'data',
     (chunk: string,) => {
-      errorText += chunk;
+      errorChunks.push(chunk,);
     },
   );
   const ended = new Promise<void>((resolve) => {
@@ -350,37 +357,34 @@ setInterval(() => {}, 1 << 30);
       },
     );
     child.once(
-      'exit',
-      (code: number | null, signal: NodeJS.Signals | null,) => {
+      'close',
+      () => {
         settle(
           false,
           `the helper in the private mount namespace ended before its stand-in drive was ready (exit `
-            + `${String(code,)}, signal ${String(signal,)}): ${errorText.trim()}`,
+            + `${String(child.exitCode,)}, signal ${String(child.signalCode,)}): `
+            + `${errorChunks.join('',).trim()}`,
         );
       },
     );
   },);
-  /**
-   Ends the helper and waits for it to be gone.
-
-   @returns when the helper has ended
-   */
-  async function stop(): Promise<void> {
+  if (!ready.ready) {
     child.kill('SIGKILL',);
     await ended;
-  }
-  if (!ready.ready) {
-    await stop();
     throw new Error(ready.detail,);
   }
-  const pid = child.pid;
+  const { pid, } = child;
   if (pid === undefined) {
-    await stop();
+    child.kill('SIGKILL',);
+    await ended;
     throw new Error('the private mount namespace helper has no process number',);
   }
   return {
     pid,
-    stop,
+    async [Symbol.asyncDispose](): Promise<void> {
+      child.kill('SIGKILL',);
+      await ended;
+    },
   };
 }
 
@@ -389,7 +393,7 @@ setInterval(() => {}, 1 << 30);
  */
 const HOW_TO_GO_ON_WITHOUT_A_FILESYSTEM_UUID = (variable: string,): string =>
   `This host answered no filesystem UUID under /dev/disk/by-uuid and refused a private user and mount namespace; `
-  + `set ${variable} to any non-empty text to pass this test over when the run knows this host can offer neither.`;
+    + `set ${variable} to any non-empty text to pass this test over when the run knows this host can offer neither.`;
 
 const standInDriveNeed = SCRATCH_FILESYSTEM_UUID === '' ? await probePrivateMountNamespace() : {};
 
@@ -547,43 +551,28 @@ await describe({
             return { stats: ANY_NUMBER, };
           }
 
-          let standInDrive: StandInDrive | undefined;
-          try {
-            /**
-             Program the counted run starts, and its arguments.
-             */
-            let startedCommand = process.execPath;
-            let startedArguments: readonly string[] = [command,];
-            let startedPrograms: readonly string[] = [];
-            if (usesStandInDrive) {
-              standInDrive = await startStandInDrive({
-                home,
-                repository,
-                holderFolder: join(
-                  root,
-                  'dev-null-holder',
-                ),
-                driveUuid,
-              },);
-              /**
-               Program that enters the helper's user and mount namespace before starting Node.
-               */
-              const nsenter = await resolveCommand({
-                command: 'nsenter',
-                pathVariable: TOOL_PATH,
-              },);
-              startedCommand = nsenter;
-              startedArguments = [
-                '--user',
-                '--mount',
-                '--preserve-credentials',
-                `--target=${String(standInDrive.pid,)}`,
-                '--',
-                process.execPath,
-                command,
-              ];
-              startedPrograms = [process.execPath,];
-            }
+          /**
+           Counts one start of the check and asserts that it followed the stand-in link to its repository.
+
+           @param startedCommand - program the counted run starts
+
+           @param startedArguments - arguments that program is given
+
+           @param startedPrograms - programs that start is allowed to start
+
+           @returns when the start is counted and answered as the stand-in repository requires
+           */
+          async function expectOneStart(
+            {
+              startedCommand,
+              startedArguments,
+              startedPrograms,
+            }: {
+              readonly startedCommand: string;
+              readonly startedArguments: readonly string[];
+              readonly startedPrograms: readonly string[];
+            },
+          ): Promise<void> {
             const run = await expectDiskWorkOfRunWithin({
               what: 'one start of the repository link check',
               command: startedCommand,
@@ -610,10 +599,44 @@ await describe({
             // A check that answered anything else would not have followed the stand-in link to its repository.
             expect(run.outputText,).toBe(`the repository at ${link} is ready (on the 860)\n`,);
           }
-          finally {
-            if (standInDrive !== undefined) {
-              await standInDrive.stop();
-            }
+
+          if (usesStandInDrive) {
+            await using standInDrive = await startStandInDrive({
+              home,
+              repository,
+              holderFolder: join(
+                root,
+                'dev-null-holder',
+              ),
+              driveUuid,
+            },);
+            /**
+             Program that enters the helper's user and mount namespace before starting Node.
+             */
+            const nsenter = await resolveCommand({
+              command: 'nsenter',
+              pathVariable: TOOL_PATH,
+            },);
+            await expectOneStart({
+              startedCommand: nsenter,
+              startedArguments: [
+                '--user',
+                '--mount',
+                '--preserve-credentials',
+                `--target=${String(standInDrive.pid,)}`,
+                '--',
+                process.execPath,
+                command,
+              ],
+              startedPrograms: [process.execPath,],
+            },);
+          }
+          else {
+            await expectOneStart({
+              startedCommand: process.execPath,
+              startedArguments: [command,],
+              startedPrograms: [],
+            },);
           }
         },
       },),
