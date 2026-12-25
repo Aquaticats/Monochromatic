@@ -441,6 +441,12 @@ if ((tool === 'hold') || (tool === 'hold-forever')) {
       String(process.pid,),
     );
     // Never ends by itself: only a signal or the end of the group it stands in ends it.
+    // An active interval keeps the event loop alive while the wait below never settles.
+    setInterval(
+      function stayAlive() {
+      },
+      60_000,
+    );
     await once(
       process.stdout,
       'drain',
