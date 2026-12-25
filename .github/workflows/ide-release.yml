@@ -104,7 +104,7 @@ jobs:
     # A release takes only a commit whose suites the push checks passed, and no job builds before that is known, because
     # every job needs this one. No suite runs here: the push checks run them. A real release waits for their run; a dry
     # run only says what a real one would do. The step's log and summary name the run that proved the commit
-    # (doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
+    # (doc/planning/a-product-release-takes-a-commit-the-push-checks-passed.md).
     - name: Find the push checks run that proves this commit
       if: ${{ steps.detect.outputs.should_build == 'true' }}
       env:

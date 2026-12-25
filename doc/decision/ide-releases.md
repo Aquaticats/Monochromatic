@@ -267,7 +267,7 @@ Local results are in the section "Checks run before landing".
   and the native ones render on the hardware GPU with `/dev/dri`.
   The release runs none of them.
   Since 2026-12-25 it builds only a commit whose `test` suite the push checks passed
-  ([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md));
+  ([a product release takes a commit the push checks passed](../planning/a-product-release-takes-a-commit-the-push-checks-passed.md));
   the native ones run nowhere in CI.
 - `inspect:bundle-guards`:
   it damages copies and observes the checks fail,

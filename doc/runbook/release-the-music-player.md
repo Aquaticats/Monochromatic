@@ -199,14 +199,14 @@ and fails loudly on:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
     The `detect` job waits until a push checks run of `main` has passed the player's tests at this commit,
     so the builds start an hour or more after the push
-    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md));
+    ([why](../planning/a-product-release-takes-a-commit-the-push-checks-passed.md));
     its log and the run's summary name the run that passed them.
     If it gives up waiting,
     run `gh run rerun <run id> --failed` once a push checks run has passed them.
     If it says `main` has moved on with changes to the player,
     no run can prove this commit any more,
     which is likely while `main` is busy
-    ([how often](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md#a-busy-main-often-leaves-a-release-commit-that-no-run-can-prove)).
+    ([how often](../planning/a-product-release-takes-a-commit-the-push-checks-passed.md#a-busy-main-often-leaves-a-release-commit-that-no-run-can-prove)).
     Dispatch a real run while `main` is quiet:
     a dispatch releases the newest commit of `main`,
     and that commit's push run must finish without a newer push replacing it.

@@ -4,7 +4,8 @@
 
 Built on 2026-12-25
 (**Written by Claude**,
-not reviewed by the owner).
+not reviewed or accepted by the owner,
+so it stays a proposal under `doc/planning/` until it is).
 The choices under "Choices made while building it" are Claude's and open to the owner's veto.
 
 ## The question
@@ -112,7 +113,7 @@ each needing the owner:
 - A push that raises a product's version gets a concurrency group of its own,
   so its push run is never replaced.
   It changes the owner's answer of 2026-12-18 that `main` has one whole run at a time
-  and one waiting ([push runs on main finish](../planning/push-runs-on-main-finish.md)),
+  and one waiting ([push runs on main finish](push-runs-on-main-finish.md)),
   and costs a second run beside the usual one for each release.
 - The release runs the suites itself when no run can prove its commit.
   Nobody runs them at that commit otherwise,
@@ -158,9 +159,9 @@ because the Rust tests record would not say whether they passed.
 The player's releases wait for their tests,
 although each is a GitHub pre-release.
 The owner's "an alpha waits for no tests" is about versions `-alpha.N`
-([the owner's answers of 2026-11-11](wrapper-release-and-reviewer-owner-answers-of-2026-11-11.md)).
+([the owner's answers of 2026-11-11](../decision/wrapper-release-and-reviewer-owner-answers-of-2026-11-11.md)).
 Neither product can have such a version:
 their `detect` jobs refuse a suffix,
-and [the player's release decision](music-player-releases.md) marks every release as a pre-release
+and [the player's release decision](../decision/music-player-releases.md) marks every release as a pre-release
 because the project is under active development,
 and asks that required checks stop publication in the production run.
