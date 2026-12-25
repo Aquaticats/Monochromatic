@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### What the Android app held for every song beside its list, 2026-12-24
+
+- **Asked:**
+  about eight places,
+  each with a copy or an object of its own.
+- **Time:**
+  about 73 minutes for the second half,
+  140 tool calls,
+  a history of 99,000 tokens.
+- **Done:**
+  it took a start from 1,215 bytes a song to 138,
+  kept a control for almost every place,
+  and put its numbers beside the older ones in the plan.
+- **Report against diff:**
+  it says plainly that the passing peaks were not met and why.
+- **Found by the session:**
+  two comments that said something false,
+  mended by the session.
+- **Rounds:**
+  one,
+  and it stayed small.
+
 ### A quick quit that lost the place, 2026-12-24
 
 - **Asked:**
