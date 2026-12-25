@@ -1,0 +1,31 @@
+You are reviewing a page and the design it shows. You have not seen it before, and nobody expects you to agree with it. Your files are in the current folder. Open every one of them yourself:
+
+- page.html: the page. It embeds the recordings, so its last script block is large.
+- whole-page-light.png, whole-page-dark.png, whole-page-phone-width.png: how the page looks before anything is played.
+- Eight asciinema recordings (*.cast). Each line after the first is [seconds since the previous event, kind, text]. Follow them in time, the way a person watching would.
+
+Do not change any file. If you cannot open something, say so instead of guessing.
+
+What this is for: one person has to decide whether this secret store replaces sops on their computers. The page was made so they can see it in use before deciding. They are technical, prefer plain words, and dislike long text.
+
+What the project has already decided:
+- It must work without a system keystore, and apps must never wait for a person. A person may be asked to confirm when they view or change a secret by hand.
+- Anything not listed in the rules is blocked. Every entry in the rules file is a regex.
+- It never defends against programs reading each other's memory or environment variables.
+- It must work on Linux including Alpine, on macOS and on Windows, and should make use of AppArmor or SELinux where they exist.
+- A small service holds the key and starts and stops the way Bazel's server does. Only the rules file of the person is protected.
+- Each app that asks for itself keeps its own app password. The store keeps only a hash of it.
+- Programs are typed as usual.
+
+What is proposed and NOT decided: programs hold a stand-in, and the service swaps in the real value only on requests to the site that secret belongs to.
+
+Please answer in this order:
+
+1. Proof that you followed the recordings: for each .cast file, its total length in seconds, the exact last line of real output before the shell ends, and the second at which it appears.
+2. The page: what a first-time reader would misunderstand, doubt or miss. Name every sentence on the page that the recordings do not support or that claims too much. Say what looks wrong in the pictures, separately for light, dark and phone width.
+3. The recordings: which are too fast, too slow or unclear, with the second where it happens.
+4. The design: the most serious weaknesses, each with a concrete way it fails or is attacked. Say which of them the page hides or plays down. Do not repeat what the page already admits.
+5. What is missing that this person needs to see before deciding, at most five things, most important first.
+6. Your own verdict in at most five sentences: would you go this way, and what would change your mind.
+
+For every point give the file and the place (a quote, a second or a region of the picture), and say whether you saw it or are inferring it. Short and concrete beats complete.

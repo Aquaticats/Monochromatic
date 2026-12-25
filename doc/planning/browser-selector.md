@@ -156,7 +156,7 @@ data root,
 and exact URL.
 Firefox channel detection still derives the installation from its executable.
 
-## Startup budget for issue 6449 2026-12-24T22:04:21-05:00
+## Startup budget for issue 6449 2026-12-24T22:20:44-05:00
 
 **Written by Claude**,
 from the owner's decisions and measurements on the owner's machine.
@@ -168,54 +168,73 @@ The design under "Proposed design" has no owner acceptance yet.
   20ms from calling it to everything showing on this machine under everything heavily loaded conditions."
 - "I believe spawning a fresh process per link in fact can.
   And I'm setting that in stone."
+- On preparing files with a job at login:
+  "Use Bazel service architecture.
+  We accept first launch lag on a new boot."
+- On replacing Slint:
+  "What's going on with Slint?
+  Investigate that first."
+- On installing the picker from current `main` meanwhile:
+  "Wait for the new picker".
+- On timing real windows on the desktop:
+  "I believe you have nested wayland session?"
 
 ### What was measured
 
-All runs used a hidden nested Wayland session while other work loaded the machine.
-"Handed over" means the compositor confirmed that it processed the complete first frame.
+All runs used hidden sessions while other work loaded the machine.
 
 - The installed picker was built on 2026-12-02,
   before the color fix of 2026-12-15 was committed.
   Its first frame took 178 to 891 ms over 7 launches.
 - The picker built from `main` took 192 to 1096 ms over 7 launches alternated with those.
-  The color fix does not make it faster.
-- A trace of the installed picker counted 707 `openat` calls before its first frame.
-  Font files and font settings account for most of its file lookups.
-  It also starts `dbus-send`,
-  `gsettings` and `fc-match` after its window object exists and before the first frame.
-- A throwaway static program copied a saved picture of the list,
-  drew a link-sized strip from saved glyphs and handed the frame over.
-  With the program and its data in `$XDG_RUNTIME_DIR`,
-  80 of 80 launches took 20 ms or less (median 3.0 ms,
-  slowest 9.6 ms).
-- The same program started from the home file system,
-  after its file was dropped from memory,
-  made 20 ms in 0 of 40 launches (median 42.0 ms).
-  The probe ran at the lowest disk priority,
-  so a real launch may wait less.
+- Slint's cold start is slow because it waits for system font discovery:
+  see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
+  With one supplied font a fresh Slint process took 42 to 410 ms,
+  still over budget.
+- A Slint process that was already running,
+  in a hidden KWin,
+  finished a new window's first frame in a median of 3.5 ms (slowest 10.6 ms) over 31 windows.
+  KWin reported the frame shown within 20 ms for 30 of the 31 (median 6.6 ms,
+  slowest 28.8 ms).
+- A fresh static program with its files in memory reached its own code in about 1 ms at the median.
+  After its file was dropped from memory,
+  that took about 31 ms at the median,
+  at the lowest disk priority.
 
 ### Proposed design
 
-- One small static program per link,
-  with no Slint,
-  winit,
-  font lookup or helper program before the first frame.
-- The program,
-  the browser list and a ready-drawn picture in dark and light live in `$XDG_RUNTIME_DIR`.
-- A short job prepares those files at login and when browsers,
-  profiles or the color scheme change,
-  then exits.
-- The first frame is the saved picture plus the link.
-  Accessibility and a check of the browser list follow after it.
-- An automated test times the complete first frame and fails over budget.
+- **Client**:
+  a small static program,
+  started fresh for each link.
+  It sends the link to the server and exits.
+  As Bazel's client does,
+  it starts the server when none is running or when the running one has another version.
+- **Server**:
+  the picker with Slint,
+  kept running after the first link.
+  It keeps fonts and the browser list loaded,
+  follows changes to browsers,
+  profiles and the color scheme,
+  and opens one window per link.
+- The server does not stop when idle.
+  Bazel's stops after 3 hours by default,
+  which would bring the first-launch lag back during a session.
+- The server keeps the client's file in memory,
+  so that starting the client does not wait for the disk.
+- An automated test times the whole path from starting the client to the shown frame,
+  in a hidden session.
 
 ### Limits and unknowns
 
-- The displays refresh at 60 Hz without variable refresh,
-  so a finished frame can wait up to 16.7 ms for the next refresh.
-  Time to the visible screen has not been measured.
-- The probe does not discover browsers,
-  handle input or expose accessibility.
-- Files in `$XDG_RUNTIME_DIR` can be swapped out under memory pressure.
-- When the preparation job has not run,
-  links still have to open from the copy on disk.
+- The whole path,
+  client and server together,
+  has not been measured.
+- One window in 31 was shown later than 20 ms.
+- Under memory pressure the idle server can be swapped out;
+  its effect has not been measured.
+- The waiting probe held 24 MB,
+  5.6 MB of it private.
+  The real server also holds the browser list.
+- The nested session of this repository makes programs draw their own title bar,
+  which starts helper programs and adds tens of milliseconds or more per window.
+  Time the picker in a hidden KWin.

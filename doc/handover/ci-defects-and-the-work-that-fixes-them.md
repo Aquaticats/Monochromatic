@@ -96,6 +96,11 @@ now being brought up to `main`:
   Written by Claude;
   the owner has not been asked about this one.
 
+- `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
+  a crate release takes the tested commit and not whatever `main` holds,
+  so nothing on `main` waits for a release and no release is refused because `main` moved
+  ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
+
 Next,
 not begun:
 
