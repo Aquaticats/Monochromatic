@@ -155,7 +155,13 @@ let notice = Notice {
     title: "The disk reports errors".to_string(),
     body: "Back it up now.".to_string(),
     urgency: Urgency::Critical,
-    channel: Some("org.example.app.disk-errors".to_string()),
+    channel: Some(Channel {
+        name: "org.example.app.disk-errors".to_string(),
+        title: "Disk errors".to_string(),
+        description: "A disk could not be read or written".to_string(),
+        icon: "drive-harddisk".to_string(),
+        starts_without_pop_up: false,
+    }),
     sound: Sound::Allowed,
     lifetime: Lifetime::UntilWithdrawn,
     buttons: Vec::new(),
@@ -166,24 +172,129 @@ poster.post(&notice, None)?;
 
 #### Channel (Linux only)
 
-`channel` names a kind of notification,
+A channel is one kind of notification,
 so the person can set that kind apart from the app's others.
-Windows and macOS send nothing of it.
+Windows and macOS send nothing of it and make nothing.
 `None` leaves it out,
 and a `ProgressNotification` takes none.
 
-Linux sends it as the string hint `x-kde-appname`.
+A `notice::Channel` says:
+
+- `name`:
+  which kind it is,
+  never shown.
+  ASCII letters,
+  digits,
+  `.`,
+  `-` and `_`,
+  beginning with a letter or a digit.
+- `title` and `description`:
+  the words System Settings lists it by.
+  Any text arrives as written,
+  line breaks,
+  `[`,
+  `=` and `\` included.
+- `icon`:
+  an icon name,
+  empty for none.
+- `starts_without_pop_up`:
+  its notifications go to the history without a pop-up,
+  until the person switches the pop-up on.
+
+Linux sends the name as the string hint `x-kde-appname`.
 Plasma reads it as the name of a `<name>.notifyrc` file
-(`org.example.app.disk-errors.notifyrc` here),
-and applies the person's switches for that name.
-This crate writes no such file.
-Without it System Settings has no entry to switch,
-and Plasma then also does not remember the app as one that has sent notifications,
-which it does for a notification that names no channel.
-This was read in the source of Plasma 6.8.4
-(`libnotificationmanager/notification.cpp:391`,
-`applets/notifications/global/Globals.qml`),
-and not run.
+(`org.example.app.disk-errors.notifyrc` here) and applies the person's switches for that name.
+
+##### What is written, and when
+
+The crate creates the channel before it sends a notification of it,
+and only where the notification server is Plasma:
+
+1.  `knotifications6/<name>.notifyrc` in the person's data folder
+    (`XDG_DATA_HOME`,
+    else `~/.local/share`),
+    with a `Global` and an `Event/notification` group,
+    when the file is missing or holds anything else,
+    as after a changed title,
+    description or icon.
+    The event group is what makes Plasma keep the channel's notifications in the history.
+2.  Only when the file was missing and the channel starts without a pop-up:
+    `ShowPopups=false` in `[Services][<name>]` of `plasmanotifyrc` in the person's config folder (`XDG_CONFIG_HOME`,
+    else `~/.config`),
+    then KConfig's signal `org.kde.kconfig.notify.ConfigChanged` on `/plasmanotifyrc`,
+    at which a running Plasma reads the file again.
+    An entry that is there stands,
+    in the person's file or in a default of the system.
+
+The channel's file is written beside its place first and renamed into it last,
+so it appears whole or not at all,
+and its presence means the switch was set.
+A later post writes no switch again:
+a missing entry may be the person's choice,
+because System Settings deletes it when pop-ups are switched on.
+A channel whose file was removed is created anew at its next post,
+quiet start included,
+though never over an entry that is there.
+
+The crate writes the entry itself and does not start `kwriteconfig6`.
+That program saves in a way that waits for OpenZFS to sync
+([the finding](../../../doc/troubleshooting/openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md)):
+on 2026-12-25 at a load average near 110,
+such saves into a ZFS home folder took 2 to 86 s,
+and the crate's way of writing 2 to 6 ms,
+18 ms at most with the `fdatasync` it does for this file.
+`kwriteconfig6 --notify` also lost its signal in 16 of 120 tries on Plasma 6.8.4.
+The crate takes the lock KConfig takes (`plasmanotifyrc.lock`) around its read and rename,
+so neither writer loses the other's change,
+and a `plasmanotifyrc` that is a link stays one.
+
+##### Failures and time
+
+A failure is logged and the notification is posted all the same.
+What failed is tried again at a later post,
+because no channel file was put in place.
+A name that is refused is logged,
+nothing is written,
+and the notification goes without a channel.
+
+Every wait for another program ends within `linux::CHANNEL_CREATION_BOUND`,
+all of them together:
+the server's answer,
+another writer's lock and the sending of the signal.
+The crate's own reading and writing of the two files is not under that bound.
+
+##### Which desktops, and what a post costs
+
+The notification server is asked who it is (`GetServerInformation`),
+and Plasma answers `Plasma` by `KDE`.
+No variable of the desktop is read for this:
+a service or a shell may lack it,
+and a Plasma session may run another server.
+
+A post with a channel costs,
+on top of one without:
+
+- on Plasma,
+  where the channel is there:
+  one read of its file and nothing on the bus.
+  On 2026-12-25 the middle of 40 posts was 323 µs with such a channel and 354 µs without one,
+  taking turns on a private bus;
+- on another desktop:
+  one failed read,
+  and the question to the server once for each connection;
+- the first post of a channel on Plasma,
+  and the first after its texts changed:
+  the question and the writes.
+
+##### What it does not do
+
+- System Settings can also switch off the one event of a channel.
+  Plasma does not read that switch,
+  the sending program has to,
+  and this crate does not,
+  so it changes nothing.
+- Nothing removes a channel.
+- Two programs that give one name different words rewrite each other's file.
 
 #### Critical urgency
 
@@ -204,10 +315,14 @@ The module `linux` holds what speaks D-Bus:
 `Poster::on_bus` and `ProgressNotification::on_bus` for a private bus,
 the channel of a notification (`Notice::channel`,
 which the other systems accept and leave unused),
+`ChannelFolders`,
+which says where channels are created,
 and,
 with the feature `recording-server`,
-a private bus with a notification service that records each call,
+a private bus with a notification service that records each call and can stand for Plasma,
+and `Poster::with_channel_folders`,
 for an app's own tests.
+A test that posts on a channel passes folders of its own.
 
 ## Windows
 
@@ -423,6 +538,11 @@ Neither was moved.
 pants --no-pantsd export-codegen //package/desktop-notification/core-rust:test
 pants --no-pantsd export-codegen //package/desktop-notification/core-rust:lint.clippy
 ```
+
+The tests on Linux need `dbus-daemon`,
+and `kreadconfig6` and `kwriteconfig6` of KDE's KConfig
+(Ubuntu's `libkf6config-bin`),
+which read what the crate wrote and play the person's choice.
 
 The tests that show real toasts are ignored in an ordinary run,
 because they write the current person's registry.

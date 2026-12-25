@@ -1749,6 +1749,64 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The deck of the desktop player as a round button in a short window, 2026-12-25
+
+- **Asked:**
+  decision D162:
+  the deck becomes a round button in a short window and opens in its usual place,
+  with the motion of the owner's video and a page for the owner.
+  The owner's correction of the opened deck's place arrived while it ran.
+- **Time:**
+  three hours,
+  and 47 minutes for the second round,
+  each ended by itself.
+- **Done:**
+  everything that was asked,
+  the correction included,
+  with the geometry checked at every millisecond of the motion,
+  the frames of an opening counted,
+  and tall windows compared with the build before to the pixel.
+  The owner approved the page.
+- **Report against diff:**
+  held in both rounds.
+  It named the one place where a pointer could not close the deck and left it to the owner,
+  though the owner's sentence already answered it.
+- **Found by the session:**
+  in the smallest window the open deck covered the top row,
+  so nothing was left beside it to press;
+  sent back,
+  and mended with a fault of the keyboard found on the way.
+  It closed a browser session that another run was using,
+  and said so.
+- **Rounds:**
+  two.
+
+### A start with a million songs fits the heap of a phone, 2026-12-25
+
+- **Asked:**
+  steps of `package/music-player/design/plan-a-million-tracks-on-android.md`:
+  a start with a kept folder holds one list of songs,
+  shown by a test at a million.
+- **Time:**
+  two hours and 18 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  each of its mends undone once with a test seen failing,
+  and what it did not reach named with figures
+  (the folder pane,
+  a second list of other songs,
+  one changed file).
+- **Report against diff:**
+  held.
+  It marked what was computed and not measured,
+  and gave the one step that became slower.
+- **Found by the session:**
+  one sentence of the plan without its joining word;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The next missing piece of a held file is found without looking at each held one, 2026-12-25
 
 - **Asked:**
@@ -6659,3 +6717,30 @@ which did the same for the container tests.
   It found the cause in the code before it wrote anything,
   with the lines,
   as asked.
+
+### A fetch that would make the shared repository shallow is refused, 2026-12-24
+
+- **Asked:**
+  Refuse `git fetch --depth` and its kin in a repository whose history worktrees share,
+  and name `.git/shallow` where the wrapper stands down because of it.
+- **Time:**
+  79 minutes,
+  463 tool calls.
+- **Done:**
+  Seven commits.
+  A check that reads the options with Git's own table,
+  with its own override,
+  and a sentence that names the cause in place of "a layout the reader does not know".
+  Shown with the built program in the main checkout and a linked worktree.
+- **Report against diff:**
+  They agree.
+  It names what is not covered:
+  `git fetch-pack`,
+  a push into such a repository,
+  submodules.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It added three options Git hides from its help,
+  because an unknown one before `--depth` would have hidden that too.

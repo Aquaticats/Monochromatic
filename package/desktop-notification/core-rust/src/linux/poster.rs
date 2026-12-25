@@ -25,6 +25,10 @@ use zbus::{
 
 /// Imports the hints that go with a `Notify` call.
 use crate::linux::hints_of_a_notify_call::hints;
+/// Imports where channels are kept.
+use crate::linux::channel_folders::ChannelFolders;
+/// Imports what creates a channel before its notification.
+use crate::linux::creating_a_channel::create_channel;
 /// Imports what is remembered of the server of one connection,
 /// which also gives a body the form that server has to get.
 use crate::linux::what_the_server_can_do::ServerAnswer;
@@ -153,6 +157,9 @@ pub struct Poster {
     pub(super) server: ServerAnswer,
     /// The one warning of this poster.
     warning: OneWarning,
+    /// Where channels are created;
+    /// `None` for a process without a home folder.
+    folders: Option<ChannelFolders>,
 }
 
 /// Methods of `Poster`.
@@ -176,7 +183,18 @@ impl Poster {
             server: ServerAnswer::default(),
             // `default()` is the value that has not warned.
             warning: OneWarning::default(),
+            // The variables of this process say where the person's files are.
+            folders: ChannelFolders::of_this_person(),
         };
+    }
+
+    /// The same poster creating its channels in `folders`,
+    /// which a test passes so that nothing it does touches the person's files.
+    #[cfg(any(test, feature = "recording-server"))]
+    pub fn with_channel_folders(mut self, folders: ChannelFolders) -> Poster {
+        // `mut self` takes the poster to change it and hands it back.
+        self.folders = Some(folders);
+        return self;
     }
 
     /// The same on the user's session bus,
@@ -321,6 +339,10 @@ impl Poster {
         notice: &Notice,
     ) -> zbus::Result<()> {
         let proxy = notification_proxy(connection)?;
+        // The channel is there before the notification is, so the desktop has its switches for this one too.
+        if let Some(channel) = notice.channel.as_ref() {
+            create_channel(&proxy, &mut self.server, channel, self.folders.as_ref());
+        }
         // `&&` is "and"; `!` is "not".
         let buttons_wanted = !notice.buttons.is_empty() && shown.on_press.is_some();
         let stays = notice.after_press == AfterPress::Stays;

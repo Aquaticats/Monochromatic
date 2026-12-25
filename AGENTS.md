@@ -336,12 +336,15 @@ with no planning round or page of its own.
 
 LXO:
 Use local resources first.
-Once 60% or more of any one is in use,
-or when work cannot run locally,
+Once processor,
+memory,
+GPU,
+disk space or disk `busy` reaches 50%,
+or work cannot run locally,
 prefer external ones;
-if none can do it,
-run it locally anyway:
-work never waits for room.
+if none can,
+run locally anyway:
+never wait for room.
 
 RNT:
 Destroy anything rented (machine,

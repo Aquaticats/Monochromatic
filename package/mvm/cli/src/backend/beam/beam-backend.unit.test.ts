@@ -1171,6 +1171,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Beam',);
+        expect(result.stdout,).toContain('use --backend local-beam-gcloud',);
         expect(result.stdout,).toContain('the account holds 30 vCPUs',);
         expect(result.stdout,).toContain('this request needs 2 vCPUs',);
         expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);

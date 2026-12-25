@@ -149,19 +149,38 @@ and a folder that does not belong to the administrator.
 - The service's certificate is given to programs through settings in that shell.
   The computer's own list of certificates is not touched.
 
+### SSH keys and apps without a shell
+
+- A key for SSH stays in the service,
+  which signs with it as an `ssh-agent` does.
+  It is not limited to certain computers yet.
+- An app that starts by itself asks for one secret with its app password.
+  The command finds out which program started it and which label that one has,
+  and tells the service.
+  The owner decided that each app keeps its own app password,
+  that the store keeps only a hash,
+  and that AppArmor and SELinux are used where they are there.
+- An app password is made by the command and not chosen by a person.
+
 ### Left for later
 
 - Rules inside a project,
   which the owner wants and which stay unprotected.
 - Moving the present secrets over and removing sops.
   That happens once the owner is satisfied with using this.
-- Scheduled jobs and services that have no shell.
+- SSH keys that count only for certain computers.
 - Containers with a network of their own.
 
 ## What it does not protect against
 
 - Programs reading each other's memory or environment.
   The owner ruled that out as a goal.
+- A thief,
+  where `sudo` never asks for a password.
+  On 2026-12-25 that is so on the owner's computer.
+  Any program of the owner can then read the key as the administrator,
+  and stand-ins only help against accidents.
+  The command says so at the installation and in `secret check`.
 - A program misusing a key while it runs on the computer.
 - A declared program that can be made to print its key.
 - Whoever is administrator on the computer.

@@ -177,19 +177,29 @@ use crate::passing_requests_on::bodies_on_the_way::{
 };
 
 /// What:
+/// The site that a connection was opened for.
+/// Why:
+/// Requests for another one are not sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Site } from './a_site.ts';
+/// ```
+use crate::passing_requests_on::a_site::{
+    Site,
+    USUAL_PORT,
+};
+
+/// What:
 /// Passing on one request.
 /// Why:
 /// It is the same as for the other versions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { passOn, Site } from './one_request.ts';
+/// import { passOn } from './one_request.ts';
 /// ```
-use crate::passing_requests_on::one_request::{
-    Site,
-    USUAL_PORT,
-    pass_on,
-};
+use crate::passing_requests_on::one_request::pass_on;
 
 /// What:
 /// Everything that a connection needs from the service.
@@ -357,6 +367,7 @@ async fn talk_and_log(
     held: Arc<Held>,
     incoming: Incoming,
 ) {
+    let _begun = held.work.begin();
     if let Err(problem) = talk(held, incoming).await {
         eprintln!("HTTP/3: {}", with_causes(problem.as_ref()));
     }

@@ -390,6 +390,13 @@ moved rules keep their codes there.
    "Use Win vm locally anyway.
    The rule says only "prefer".
    And enhance the rule."
+   Until 2026-12-25 the line was 60%.
+   That night programs here waited for the disk 72% of the time and for the processor 22%,
+   so whoever looked at the processor saw room that was not there.
+   The owner:
+   "Change the 60% rule to 50% and make it explicitly spell out disk (as in `busy`) too."
+   `busy` is the share of time a disk has work to do,
+   the `%util` of `iostat -x`.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
    because its images shorten the next one.

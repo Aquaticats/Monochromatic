@@ -87,6 +87,12 @@ const HTTP_UNAVAILABLE_STATUS = 503;
 const HTTP_PAYMENT_REQUIRED_STATUS = 402;
 
 /**
+ Openference's answer when no provider of a model has capacity
+ (https://docs.openference.com/api-reference/errors, "Status codes").
+ */
+const HTTP_OVERLOADED_STATUS = 529;
+
+/**
  First Cloudflare origin status, "Web server is returning an unknown error".
  */
 const CLOUDFLARE_ORIGIN_STATUS_START = 520;
@@ -244,6 +250,7 @@ export function isSpentQuotaStatus(status: number,): boolean {
 export function isTransientStatus(status: number,): boolean {
   return isServerErrorStatus(status,)
     || (status === HTTP_UNAVAILABLE_STATUS)
+    || (status === HTTP_OVERLOADED_STATUS)
     || ((status >= CLOUDFLARE_ORIGIN_STATUS_START) && (status <= CLOUDFLARE_ORIGIN_STATUS_END));
 }
 

@@ -128,6 +128,7 @@ fn a_message_comes_out_as_it_went_in() {
             value: String::from("1\n2"),
         }],
         go_between: String::from("127.0.0.1:1"),
+        for_ssh: None,
     };
     assert_eq!(
         from_line::<Answer>(&as_line(&answer).expect("can be written")).expect("can be read"),
@@ -174,7 +175,8 @@ fn a_missing_answer_is_told() {
     });
     ask(&at, &Question::Status {}).expect_err("no answer comes");
     service.join().expect("the service ends");
-    let missing = ask(&at.with_file_name("other"), &Question::Status {}).expect_err("nobody is there");
+    let missing =
+        ask(&at.with_file_name("other"), &Question::Status {}).expect_err("nobody is there");
     assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
 }
 

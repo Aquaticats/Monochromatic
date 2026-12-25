@@ -160,7 +160,23 @@ pub fn ask(
     at: &Path,
     question: &Question,
 ) -> io::Result<Answer> {
-    let mut connection: UnixStream = UnixStream::connect(at)?;
+    return ask_on(UnixStream::connect(at)?, question);
+}
+
+/// What:
+/// Asks one question on a connection that is open already.
+/// Why:
+/// Linux tells the service who opened it.
+/// The command can give up its special group between opening and asking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function askOn(connection: Socket, question: Question): Promise<Answer>
+/// ```
+pub fn ask_on(
+    mut connection: UnixStream,
+    question: &Question,
+) -> io::Result<Answer> {
     connection.write_all(&as_line(question)?)?;
     let mut line: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::new());
     BufReader::new(&connection).read_until(b'\n', &mut line)?;

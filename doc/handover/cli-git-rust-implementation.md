@@ -213,9 +213,14 @@ Still open:
     50 of 563 commits spent more than ten seconds writing the prepared index
     (`index_before_lock_ms` in the service's journal,
     44 minutes in all);
-  - read `notes.leaveOutWalkMs` and `leaveOutMoveMs` of real adds:
-    the first add took 63 s at a load average near 100,
-    where `alpha.142` took 224 to 472 s at 92 to 137;
+  - an ordinary add takes 171 s at the median of the first eleven,
+    where `alpha.142` took 184 over 109:
+    setting folders aside fell from 52 to 15 s
+    (the moves take 1 to 2 s,
+    the walk before them 9 to 200),
+    and the Git steps are now the largest.
+    What they cost is being read
+    (unit `pi-what-the-git-steps-of-a-worktree-add-cost-6360`);
   - count how often the source of a filling is stale:
     after a lock update or a change of the profile the first build compiles nearly everything,
     filtered or not;
@@ -850,11 +855,9 @@ and each stays in force until the owner changes it.
 - At 2026-12-10T11:49:04-05:00 the owner declared the split finished.
   The [split handover][split-result] records the passing tree check and the decision.
   Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
-- Use local resources first.
-  Once any local resource is at 60% or more,
-  and for work that cannot run here,
-  use `beam`,
-  on spot capacity and on on-demand capacity when spot is unavailable.
+- Where work runs follows `AGENTS.md` rule `LXO`.
+  Rented work goes to spot capacity first,
+  and to on-demand capacity when spot is unavailable.
   Use guests only when required and install verified prebuilt archives.
   The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.
