@@ -145,20 +145,17 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `kernel-buffer.unit.test.ts` of `hardware-error/watch` (run 51718966390),
   and the validation tests of `codex-plugin/bash-limit` (runs 51689012866 and 51718966390).
   All three passed in `main`'s run 51712529308.
-- **Five Rust crates are red on GitHub**
-  and without a mend on `main`:
-  `async-prompt/cli`,
+- **One Rust crate is red on GitHub without a mend**:
   `git-policy/cli.bench`,
-  `music-player/desktop-app`,
-  `nested-wayland-session/cli`
-  and `search-shadow/cli`.
-  `cli.bench` is with the wrapper's session,
-  `desktop-app` with the music player's,
-  the others in work.
-  Three more were red in `main`'s run 51712529308,
-  the first that tested all of them,
-  and passed in runs 51715573653 and 51719161868;
-  their branch is landing.
+  whose test copies with `cp --reflink=always` on a file system that cannot;
+  the wrapper's session has it on its list.
+  `async-prompt/cli`,
+  `search-shadow/cli` and `nested-wayland-session/cli` are mended on a branch
+  whose run on GitHub has not ended (51723623954).
+  `ide/app`,
+  `trash-and-put-back/core-rust` and `wg/cli-quicker-exempt` passed in runs 51715573653 and 51719161868,
+  and their branch is landing.
+  `music-player/desktop-app` passed in run 51722348891 and is on `main`.
 - **Two crates are unformatted and show red**:
   `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
   found by the Rust lint job that is on `main` since 2026-12-24.
