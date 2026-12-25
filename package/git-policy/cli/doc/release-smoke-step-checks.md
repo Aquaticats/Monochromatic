@@ -5,7 +5,7 @@ Note 2026-12-15T19:07:00-05:00:
 (renamed on 2026-12-14 in `f6f0e0ef8b`).
 This record keeps the names of its time.
 
-Note 2026-12-24T19:45:00-05:00:
+Note 2026-12-24T19:43:25-05:00:
 `cargo-publish.yml` has one `build-binary` job for every crate now,
 and the step named here is the one it runs for an entry of `package/crate-release/cli/releasable-crates.json`
 whose `githubRelease.smoke` is `git-policy-release-smoke`.
