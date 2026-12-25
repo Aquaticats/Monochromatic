@@ -45,6 +45,16 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   A base below the clock floor cannot be read:
   linear work at size 50,000 read zero thread-CPU time in many rounds,
   so raise the size until the base clears the floor.
+  The assertion measures at most two series:
+  a busy computer can push one sound series above the bound,
+  so a series above it is measured again,
+  and work for every pair of items lands above the bound in both.
+  A first series within the bound passes at once,
+  so a passing test takes no longer than before,
+  and the test fails only when every measured series exceeds the bound.
+  The failure names the ratio of every series,
+  keeps every series' measurement in `measurements`,
+  and keeps the last series in `measurement` for callers that read it.
 
 - `measureTwoSizeRatioAsync` and `expectLinearTimeGrowthAsync`,
   the same measurement and bound for work that answers with a promise,
@@ -52,6 +62,8 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   The clock is read again when the promise has settled,
   so run one measurement at a time:
   whatever else this thread does meanwhile is counted too.
+  The assertion judges and retries the same way as the synchronous one,
+  with the same series count and failure message.
   Work on other threads,
   such as the reading of a file itself,
   is not counted by the thread CPU clock.
