@@ -31,3 +31,4 @@ export {
   isWindowsLeg,
   programName,
 } from './crate-release-paths.ts';
+export { cratePublishTestOf, } from './crate-publish-test-plan.ts';

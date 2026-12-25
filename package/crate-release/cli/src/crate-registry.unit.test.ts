@@ -163,6 +163,7 @@ const emptyPublishSettings = {
   lockedPublish: false,
   publishWaitsFor: [],
   heldWhenADependencyStateFails: false,
+  notTestedBecause: '',
 };
 
 await describe({

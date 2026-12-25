@@ -3063,6 +3063,28 @@ What the crates of one leg would save by sharing a build directory is not measur
 The record step's name carries the red crates in the same state token as the package tests check's,
 and a record store that cannot be read fails the check without running it.
 
+#### The publish workflow runs the same tests
+
+The `test-crate` job of `.github/workflows/cargo-publish.yml` tests one crate before anything of it is uploaded
+or released,
+except an alpha,
+which has no such job and no record (`package/crate-release/cli/README.md`,
+"A crate's tests come before its upload and release"),
+through this check's preparing step,
+runner and tables.
+`crate-publish-test-step.ts` is its step program,
+`crate-publish-test-plan.ts` picks the task,
+and `crate-tested-record.ts` writes the record the publish and release jobs require.
+Where this check leaves a crate to another check,
+the job runs that check's task;
+where an exemption names no other check,
+the crate is published with a warning that says it was not tested.
+`package/cargo-shadow/cli` has an entry in `ci-push-checks-rust-tests-runner-needs.data.ts`,
+which that job alone uses.
+
+What the release side does with the record:
+[the release package](../../crate-release/cli/README.md#a-crates-tests-come-before-its-upload-and-release).
+
 ### The closure rule check
 
 Status:
