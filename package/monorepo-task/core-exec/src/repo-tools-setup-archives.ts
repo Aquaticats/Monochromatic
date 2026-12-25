@@ -69,6 +69,7 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'bun',
   'dprint',
   'nested-wayland-session',
+  'ripgrep',
 ]);
 
 /**
@@ -126,6 +127,10 @@ const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
     'nested-wayland-session',
     'cargo:monochromatic-nested-wayland-session',
   ],
+  [
+    'ripgrep',
+    'ripgrep',
+  ],
 ],);
 
 /**
@@ -164,6 +169,8 @@ export function programOf(tool: string,): string {
     return 'monochromatic-nested-wayland-session';
   if (tool === 'nextest')
     return 'cargo-nextest';
+  if (tool === 'ripgrep')
+    return 'rg';
   return tool;
 }
 

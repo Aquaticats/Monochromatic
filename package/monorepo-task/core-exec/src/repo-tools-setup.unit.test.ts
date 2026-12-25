@@ -750,7 +750,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint, nested-wayland-session.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint, nested-wayland-session, ripgrep.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -1174,6 +1174,50 @@ await describe({
           await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
         ).toEqual(['uv',],);
         expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'installs ripgrep from the archive row of the lock, whose program is rg one folder down',
+      fn: async function installsRipgrep() {
+        await using fixture = await createStepFixture();
+        /**
+         The release archive the lock row names, laid out as ripgrep publishes it: `rg` inside one top folder.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'ripgrep-x64.tar.gz',
+          top: 'ripgrep-16.0.0-x86_64-unknown-linux-gnu',
+          members: { rg: releaseProgramSource(), },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              ripgrep: {
+                version: '16.0.0',
+                bins: ['rg',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/ripgrep-x64.tar.gz', sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/ripgrep-x64.tar.gz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'ripgrep', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('rg 1.2.3-fake\n',);
+        /**
+         Where the archive tools land.
+         */
+        const bin = join(
+          fixture.runnerTemp,
+          'repo-tools-bin',
+        );
+        expect(await readdir(bin,),).toEqual(['rg',],);
+        expect(run.githubPath,).toBe(`${bin}\n`,);
         expectNoSecret(run,);
       },
     },),
