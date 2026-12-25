@@ -1749,6 +1749,99 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A million songs in the running Android app, 2026-12-25
+
+- **Asked:**
+  to find in the running app where the memory goes at 100,000 and at a million songs.
+- **Time:**
+  three hours and five minutes,
+  ended by itself.
+- **Done:**
+  wrote a test tool that serves a million invented songs without storing them,
+  measured every step at three sizes,
+  showed that 100,000 songs hold and a million do not,
+  and named what fills the memory at each of six steps from heap dumps.
+- **Report against diff:**
+  held.
+  It said which figures come from one run,
+  which from a raised limit,
+  and what it did not trace.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What notifications are for, said while the system asks, 2026-12-25
+
+- **Asked:**
+  to say what notifications are for while the system's question waits,
+  and to put every message into the right half where a window has two.
+- **Time:**
+  an hour and 19 minutes for this last part,
+  ended by itself.
+- **Done:**
+  moved the sentence into the right half,
+  and beside the dialog in a short window,
+  took 15 pictures on a rented emulator,
+  and found that Android tells a wrong width in split screen,
+  which put messages into the left half.
+- **Report against diff:**
+  held.
+  It named the one state in which the sentence covers a part of the deck,
+  and the contrast that stays too low for small text.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  more than one,
+  because the owner moved the messages after the first pictures.
+
+### The folder walk on a busy Mac, 2026-12-25
+
+- **Asked:**
+  to make the walk ask many folders at once on a busy machine too,
+  since its tests failed on macOS and held up the release.
+- **Time:**
+  two hours and 24 minutes,
+  ended by itself.
+- **Done:**
+  made the old code fail in 19 of 20 runs on the Mac at background priority,
+  gave the search a rule for rates that jump,
+  mended a test that trusted a fixed sleep,
+  and compared fixed counts with the search on an imitated hard disk and a distant share.
+- **Report against diff:**
+  held.
+  It said that the Mac got 40 runs instead of 100,
+  and that the walk still asks a distant share for one folder at a time.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The player that stood still and did not quit, 2026-12-25
+
+- **Asked:**
+  to find why the player once stood still in a slow trial and could not be quit,
+  and to mend what is the player's own.
+- **Time:**
+  three hours and 47 minutes,
+  ended by itself.
+- **Done:**
+  could not make it happen by slowness alone in 126 runs,
+  stopped the programs around the player instead,
+  and got both signs back:
+  winit waits without end for a compositor that has stopped,
+  and the position stands while the sound server does.
+  It let a quit from outside end the player after two seconds.
+- **Report against diff:**
+  held.
+  It said that the old standstill itself never came back,
+  and which part was its guess.
+- **Found by the session:**
+  one comment in front of the wrong line,
+  and a conflict in the tests with another job.
+- **Rounds:**
+  one.
+
 ### Measuring with every core while the phone charges, 2026-12-25
 
 - **Asked:**
@@ -7935,3 +8028,86 @@ which did the same for the container tests.
   Three limits that still end a command without a look at the process are named and left.
 - **Rounds:**
   one.
+
+### mvm counts a busy disk as a resource in use, 2026-12-25
+
+- **Asked:**
+  send work away when the disk is busy half of the time,
+  or when a job would push processors or memory over three quarters,
+  and never let work wait.
+- **Time:**
+  162 minutes,
+  a restart of the harness included;
+  667,656 tokens.
+- **Done:**
+  that,
+  for containers and for machines,
+  and this computer takes a job after all when no other place does.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it names each guard it removed with the test that failed,
+  and one that no test had caught at first.
+  It measured the probe's own cost against the old one,
+  and says that the drive's 96% may not be its limit.
+  It left a wrong default it found alone,
+  because changing it changes what jobs get,
+  and said so.
+- **Rounds:**
+  one.
+
+### A machine at Amazon is made, reached and ended, 2026-12-25
+
+- **Asked:**
+  let `mvm` make a machine at Amazon,
+  run commands on it,
+  move files,
+  list and destroy it,
+  with no port open to the network.
+- **Time:**
+  120 minutes;
+  808,531 tokens.
+- **Done:**
+  that,
+  on the real account.
+  It is not ready to land:
+  three files are too long for the linter.
+- **Report against diff:**
+  the session read the report and the printed lines of the real run;
+  the source is read when it lands.
+- **What to watch:**
+  a guard it removed last did not turn its test red,
+  so it repaired the test and found the same gap for a second thing.
+  It asked for the two permissions it needed on this computer (AppArmor,
+  the firewall) with the exact log lines instead of going around them.
+  It says which ends of a machine nobody has seen fire.
+- **Rounds:**
+  one,
+  and one more for the linter.
+
+### The daily update builds and tests elsewhere, 2026-12-25
+
+- **Asked:**
+  the daily update never compiles on this computer;
+  GitHub's checks or a rented machine do it.
+- **Time:**
+  175 minutes;
+  585,932 tokens.
+- **Done:**
+  the builds and tests of our own packages,
+  and the checksums of the Gradle libraries.
+  It said itself what still compiles here:
+  the images of `mvm`,
+  a new version of `node-pty`,
+  and tools without a finished download.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  one of its speed tests was red on a faster machine,
+  because the measured work ended under a millisecond.
+  The fault lay in the shared measuring tool,
+  which now raises such a size by itself.
+- **Rounds:**
+  one;
+  the landing took two tries,
+  because the session's own check left out a build step.

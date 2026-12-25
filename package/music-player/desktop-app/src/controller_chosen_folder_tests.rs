@@ -25,7 +25,6 @@ fn a_chosen_folder_replaces_the_saved_one_and_forgets_its_track() {
             position_secs: 12.0,
             written_at_nanos: 1,
         }),
-        volume: 0.5,
         ..Session::default()
     };
     let next: Session = session_naming_the_folder(stored, portal).expect("another folder is saved");
@@ -33,7 +32,6 @@ fn a_chosen_folder_replaces_the_saved_one_and_forgets_its_track() {
     assert_eq!(next.selected, None);
     assert_eq!(next.position_secs, 0.0);
     assert_eq!(next.last_place, None, "a place in the earlier folder is none in this one");
-    assert_eq!(next.volume, 0.5);
     assert!(session_naming_the_folder(next, portal).is_none(), "the same folder is not written again");
 }
 

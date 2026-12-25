@@ -2,6 +2,9 @@ import {
   defineConfig,
   type RolldownOptions,
 } from 'rolldown';
+import { join, } from 'node:path';
+
+import { ELECTRON_BUILD_FOLDER, } from '@monochromatic-dev/electron-infra-core/ts/build-folder.ts';
 
 import { runtimeExternals, } from './src/runtime-externals.ts';
 
@@ -24,7 +27,10 @@ const mainProcessConfig: RolldownOptions = defineConfig({
   transform: { target: 'node22', },
   external: runtimeExternals({ packageNames: [ELECTRON_PACKAGE,], }),
   output: {
-    dir: 'dist/app',
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'app',
+    ),
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',

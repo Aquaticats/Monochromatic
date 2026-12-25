@@ -16,13 +16,17 @@ never reaches a build
 pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write
 # Only the builds whose library declarations are not those their file was written from
 pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write.moved
+# Name those builds and write nothing: a line each, the build's name, a tab and its folder
+node package/gradle/write-library-checksums/src/write-library-checksums.ts --list-moved
 ```
 
 Run the first after changing a library version,
 a plugin version or Gradle's own,
 and commit the files with the change.
 Until then the build stops with `Dependency verification failed`.
-The daily update runs the second and commits what it wrote.
+The daily update lists the builds that are due,
+runs the second command for them on a rented machine,
+and commits what it wrote.
 
 It needs what the builds need (the locked JDK,
 Android SDK and Rust toolchain of `chromapm install`) and the network,

@@ -332,7 +332,7 @@ const EVERY_COMMAND: readonly string[] = [
   'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin',
   'pants --no-pantsd run //:chromapm.update.global',
   'pants --no-pantsd run //:chromapm.install.global',
-  'pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write.moved',
+  'launcher exec -- node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
   'pants --no-pantsd export-codegen //:deps.update',
   'launcher exec -- cargo-shadow update',
   'pants --no-pantsd run //:catalog.tighten',
@@ -402,7 +402,7 @@ await describe({
                 'package/linter/kotlin/gradle/verification-metadata.xml': 'checksums-before',
               },
               edits: {
-                'pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write.moved': {
+                'launcher exec -- node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts': {
                   'package/linter/kotlin/gradle/verification-metadata.xml': 'checksums-after',
                 },
               },
@@ -416,6 +416,19 @@ await describe({
             },);
             expect(landed?.paths,).toEqual(['package/linter/kotlin/gradle/verification-metadata.xml',],);
             expect(landed?.message,).toContain('chore(*): daily update of the Gradle library checksum files',);
+          },
+        },),
+        it({
+          name: 'builds no Gradle project here: no command of the plan runs the program that writes the checksum files',
+          fn: async () => {
+            /**
+             Every command of every step, as its label spells it.
+             */
+            const labels = GROUPS.flatMap(group => group.steps
+              .flatMap(step => step.commands
+                .map(command => command.label)),);
+            expect(labels.filter(label => label.includes('write-library-checksums',) || label.includes('gradlew',)),)
+              .toEqual([],);
           },
         },),
         it({

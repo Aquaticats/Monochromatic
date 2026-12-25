@@ -169,7 +169,7 @@ export async function main(argv: readonly string[],): Promise<number> {
     log: effects.log,
   },);
   /**
-   What the groups did and what the package checks found; only the groups decide the exit code.
+   What the groups did and what GitHub's checks say; only the groups decide the exit code.
    */
   const result = await runUpdateWithChecks({
     effects,

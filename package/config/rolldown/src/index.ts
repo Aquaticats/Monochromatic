@@ -8,6 +8,7 @@ import { outputRenamedIntoPlace, } from './output-renamed-into-place.ts';
 import { browserslistTargets, } from './browserslist-targets.ts';
 import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
 import { packageExternals, } from './package-externals.ts';
+import { sideEffectsAsThePackageSaysPlugin, } from './side-effects-as-the-package-says.ts';
 
 /**
  Resolved Browserslist targets shared by neutral builds, via
@@ -76,6 +77,7 @@ const _default_1: RolldownOptions = defineConfig({
   plugins: [
     bundleImportResolutionPlugin(),
     dts({ generator: 'oxc', },),
+    sideEffectsAsThePackageSaysPlugin(),
     placed.plugin,
   ],
   experimental: {
