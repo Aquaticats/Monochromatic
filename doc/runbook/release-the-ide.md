@@ -78,29 +78,18 @@ and fails loudly on:
     a dry run (see "Dry run") on the branch gives the same build without a tag or a release.
 5.  Watch the run:
     `gh run list --workflow ide-release.yml` and `gh run watch <run id>`.
-    The `detect` job waits until a push checks run of `main` has passed the IDE's tests at this commit,
-    so the builds start an hour or more after the push
-    ([why](../planning/a-product-release-takes-a-commit-the-push-checks-passed.md));
-    its log and the run's summary name the run that passed them.
-    If it gives up waiting,
-    run `gh run rerun <run id> --failed` once a push checks run has passed them.
-    If it says `main` has moved on with changes to the IDE,
-    no run can prove this commit any more,
-    which is likely while `main` is busy
-    ([how often](../planning/a-product-release-takes-a-commit-the-push-checks-passed.md#a-busy-main-often-leaves-a-release-commit-that-no-run-can-prove)).
-    Dispatch a real run while `main` is quiet:
-    a dispatch releases the newest commit of `main`,
-    and that commit's push run must finish without a newer push replacing it.
-    To ask whether a release of the newest commit would pass now,
-    which reads and starts nothing:
-
-    ```bash
-    # Repository root
-    git fetch origin main
-    GITHUB_OUTPUT=/dev/null GITHUB_STEP_SUMMARY=/dev/null GITHUB_REPOSITORY=Aquaticats/Monochromatic \
-      RELEASED_PRODUCT=ide RELEASE_COMMIT="$(git rev-parse origin/main)" DRY_RUN=true \
-      node package/monorepo-task/core-exec/src/product-release-proof.ts
-    ```
+    The `proof` job beside the builds makes sure the push checks passed the product's tests at this commit,
+    starts them itself when no run has or will,
+    and only then lets the files be attested and published
+    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+    Its log and the run's summary name the runs that passed them.
+    If it refuses because a test is red,
+    read the run it names:
+    when the failure is not the commit's,
+    re-run the failed jobs of that run and then of this one,
+    and otherwise release a commit that passes.
+    If it gave up waiting,
+    run `gh run rerun <run id> --failed` once the run it waits for has ended.
     The build job is the long one,
     because it builds the container images and the program from empty.
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/ide-v<version>` and check that

@@ -615,11 +615,15 @@ with the job's steps in a throwaway workflow on a probe branch:
 
 Every uploaded file,
 including `SHA256SUMS`,
-is attested with `actions/attest-build-provenance` on the exact bytes uploaded,
-in the job that built it (or computed the checksums).
-Only those jobs hold `id-token: write` and `attestations: write`.
-The release job holds `contents: write`,
-and nothing else does.
+is attested with `actions/attest-build-provenance` on the exact bytes uploaded.
+Since 2026-12-25 the `checksums` job attests all of them,
+once the `proof` job succeeded,
+so that nothing public is made of a commit whose suites have not passed
+([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md));
+before that each job attested what it built.
+Only the `checksums` job holds `id-token: write` and `attestations: write`.
+The release job holds `contents: write` to publish,
+and the `proof` job holds it for the short-lived branch a test run may need.
 The release notes say how to run `gh attestation verify`.
 
 ### Android signing

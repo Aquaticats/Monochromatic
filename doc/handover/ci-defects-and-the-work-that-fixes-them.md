@@ -288,19 +288,15 @@ Found by a review on 2026-12-24 and confirmed at the source.
 - **The pnpr registry gets every package version after a build alone**
   (`package/config/pnpr/src/publish-planned-package.ts`).
   In work.
-- **The two product releases build only a commit the push checks passed**
-  ([the proposal as built](../planning/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+- **The two product releases publish only after the push checks passed their suites**
+  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
   Still open:
-  nobody runs the IDE's tests in the program (`gui` feature,
-  `cli_process` included) or its `bin/` tests,
+  nobody runs the IDE's tests that need a graphics card or the `gui` feature,
+  or its `bin/` tests,
   the player's `test.e2e`,
   `test.release` and Android device tests,
   or any test on ARM64 Linux with glibc,
   though both releases ship ARM64 Linux files.
-  A busy `main` often leaves a release commit that no run can prove,
-  and the release is refused;
-  the ways out need the owner
-  ([the proposal as built](../planning/a-product-release-takes-a-commit-the-push-checks-passed.md)).
   No real release has passed the gate yet.
 - **The private registry takes a package once the push checks passed its tests**,
   on `main` since 2026-12-25T01:28-05:00.
