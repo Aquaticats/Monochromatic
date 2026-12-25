@@ -31,7 +31,7 @@ use crate::state::Watched;
 /// ```
 use crate::windows_change::{
     Change,
-    change_of,
+    change_of_message,
 };
 /// Import the volume behind the window.
 ///
@@ -116,7 +116,6 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         CreateWindowExW,
-        DBT_DEVTYP_DEVICEINTERFACE,
         DBT_DEVTYP_HANDLE,
         DEV_BROADCAST_HANDLE,
         DEV_BROADCAST_HDR,
@@ -224,9 +223,7 @@ unsafe extern "system" fn procedure(
         let ours = kind == DBT_DEVTYP_HANDLE
             && state.registration
                 == Some(unsafe { &*(second as *const DEV_BROADCAST_HANDLE) }.dbch_hdevnotify);
-        if (ours || kind == DBT_DEVTYP_DEVICEINTERFACE)
-            && let Some(change) = change_of(first, ours)
-        {
+        if let Some(change) = change_of_message(first, kind, ours) {
             act(state, change);
         }
     });
