@@ -59,6 +59,13 @@ export const inject: readonly string[] = ['settings'];
  */
 export function apply(ctx: Context): void {
   /**
+   Planted busy wait to show the speed test turns red when activation burns processor time.
+   */
+  const plantedWaitEndsAt = performance.now() + 100;
+  while (performance.now() < plantedWaitEndsAt) {
+    // Busy wait for the planted delay.
+  }
+  /**
    Logger tagged with the plugin entry name.
    */
   const logger = tagged({
