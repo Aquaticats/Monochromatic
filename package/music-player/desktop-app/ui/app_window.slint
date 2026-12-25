@@ -156,6 +156,7 @@ export component AppWindow inherits Window {
         && root.room-above-deck < root.two-track-rows + (root.was-short ? root.short-slack : 0px);
     changed deck-short => {
         root.was-short = root.deck-short;
+        root.hover-is-stale();
         // A window that grows while the deck is open keeps the deck; the next short one starts with the button.
         root.deck-open = false;
         key-scope.focus();
@@ -175,11 +176,16 @@ export component AppWindow inherits Window {
             if (by-keys) {
                 Focus.ring-visible = true;
                 deck-button.focus-button();
+                root.hover-is-stale();
             } else {
                 key-scope.focus();
             }
         }
     }
+
+    // Controls went from under a resting pointer: the card opened over it, or closed or was resized away without it.
+    // Slint keeps the hover, and a tooltip, until the pointer next moves, so the host ends the hover.
+    callback hover-is-stale();
 
     // The window system calls this for every press, touch and turn of the wheel, before the event reaches what it hits.
     public function deck-pointer(x: length, y: length) {
@@ -840,6 +846,7 @@ export component AppWindow inherits Window {
         open-requested => {
             key-scope.focus();
             root.deck-open = true;
+            root.hover-is-stale();
         }
         close-requested => {
             root.close-deck(false);

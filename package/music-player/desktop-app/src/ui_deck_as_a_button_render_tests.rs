@@ -85,3 +85,33 @@ fn draws_no_frame_while_closed_and_one_for_each_step_of_an_opening() {
     println!("frames of an opening: {opening}");
     assert_eq!(frames(&rendered, SETTLED_MS), 0, "an open deck at rest draws nothing");
 }
+
+/// A tooltip of a control that went leaves with it:
+/// after the pointer rested on a mode and Escape closed the deck,
+/// the window differs from before the opening only where the button has its keyboard ring.
+#[test]
+fn leaves_no_tooltip_behind_when_escape_closes_under_a_resting_pointer() {
+    let rendered = crate::ui_render_support::Rendered::new(370, 427);
+    let app = &rendered.app;
+    let _ = frames(&rendered, SETTLED_MS);
+    let before = rendered.frame();
+    app.set_deck_open(true);
+    let _ = frames(&rendered, SETTLED_MS);
+    // On the last of the mode control's four, where the pointer rests long enough for its tooltip.
+    rendered.move_pointer_to(260.0, 390.0);
+    let _ = frames(&rendered, SETTLED_MS);
+    rendered.wait(TOOLTIP_WAIT_MS);
+    crate::ui_test_support::tap(app, "Escape");
+    let _ = frames(&rendered, SETTLED_MS);
+    let after = rendered.frame();
+    let (left, top, _, _) = before.differing_box(&after).expect("the keyboard ring at least");
+    assert!(left >= BUTTON_LEFT && top >= BUTTON_TOP, "something else stayed: from {left} {top}");
+}
+
+/// Longer than a tooltip waits before it shows.
+const TOOLTIP_WAIT_MS: u64 = 2_000;
+/// Where the button's ring begins across in a window of 370 by 427:
+/// the button's left edge less the ring.
+const BUTTON_LEFT: usize = 370 - 16 - 56 - 4;
+/// Where it begins down.
+const BUTTON_TOP: usize = 427 - 16 - 56 - 4;
