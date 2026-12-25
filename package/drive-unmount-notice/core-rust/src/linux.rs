@@ -398,20 +398,32 @@ pub(crate) fn start(
         Ok(connected) => connected,
         Err(error) => return Err(format!("cannot reach the system bus: {error}")),
     };
-    // What: `?` hands a failure to the caller and otherwise gives the path. `|| ..` is an arrow function without
-    // arguments, which opens the session bus only for a folder that needs it. `Path::exists` asks for the file
+    // What: `?` hands a failure to the caller and otherwise gives the path. `open_session_bus` is handed over uncalled,
+    // so the session bus is opened only for a folder that needs it. `Path::exists` asks for the file
     // Flatpak puts into every sandbox.
     // Why: inside a sandbox, and below the desktop's folder of shared folders, this program's mount table does not
     // name the drive.
     let mount_point: PathBuf = mount_point_to_watch(
         &connection,
-        || return zbus::block_on(Connection::session()),
+        open_session_bus,
         &holder.mount_point,
         holder.file_system.as_deref(),
         &real,
         Path::new("/.flatpak-info").exists(),
     )?;
     return start_on(connection, mount_point, deadline, notices);
+}
+
+/// A link to the session bus,
+/// which only a folder of the document portal needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openSessionBus = () => dbus.sessionBus();
+/// ```
+fn open_session_bus() -> zbus::Result<Connection> {
+    // What: `block_on` waits for the connection on this thread.
+    return zbus::block_on(Connection::session());
 }
 
 /// The rest of [`start`] on a given bus,

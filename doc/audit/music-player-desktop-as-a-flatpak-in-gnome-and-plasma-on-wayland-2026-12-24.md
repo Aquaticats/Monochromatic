@@ -237,8 +237,7 @@ attached through UDisks and mounted below `/run/media`.
 ### Media controls
 
 No permission was added for them.
-The bus name was
-`org.mpris.MediaPlayer2.dev.monochromatic.musicplayer.instance<process>_<start>`,
+The bus name was `org.mpris.MediaPlayer2.dev.monochromatic.musicplayer.instance<process>_<start>`,
 as the plan says,
 and Flatpak lets the app own it without one.
 

@@ -106,11 +106,13 @@ fn path_on_the_system(
 ) -> Result<PathBuf, String> {
     // What: `components` walks the parts of the path one by one.
     let mut parts = below.components();
-    // What: `let ... else` leaves early when there is no part. `as_os_str().to_str()` reads it as UTF-8 text.
-    let Some(number) = parts
-        .next()
-        .and_then(|part| return part.as_os_str().to_str())
-    else {
+    // What: `match` picks by whether there is a part. `as_os_str().to_str()` reads it as UTF-8 text.
+    let first: Option<&str> = match parts.next() {
+        Some(part) => part.as_os_str().to_str(),
+        None => None,
+    };
+    // What: `let ... else` leaves early when there is no text.
+    let Some(number) = first else {
         // What: `Err` is the failure kind of `Result`, and `format!` builds text.
         return Err(format!("{} names no shared folder", below.display()));
     };
@@ -182,21 +184,23 @@ fn mount_point_above(
     // What: `values` walks the table's values without its keys.
     for interfaces in objects.values() {
         for point in mount_points(interfaces) {
-            // What: `is_none_or` is true with nothing found yet, or when the test in `|held| ..`, an arrow function,
-            // holds for what was found.
-            if path.starts_with(&point)
-                && deepest
-                    .as_ref()
-                    .is_none_or(|held| return point.starts_with(held))
-            {
+            // What: `match` picks by whether something was found yet; `&deepest` lends it.
+            let deeper: bool = match &deepest {
+                Some(held) => point.starts_with(held),
+                None => true,
+            };
+            if path.starts_with(&point) && deeper {
                 deepest = Some(point);
             }
         }
     }
-    // What: `ok_or_else` turns `None` into the failure with this sentence.
-    return deepest.ok_or_else(|| {
-        return format!("UDisks has no filesystem mounted above {}", path.display());
-    });
+    return match deepest {
+        Some(point) => Ok(point),
+        None => Err(format!(
+            "UDisks has no filesystem mounted above {}",
+            path.display()
+        )),
+    };
 }
 
 /// The mount point to watch for the folder at `real`.

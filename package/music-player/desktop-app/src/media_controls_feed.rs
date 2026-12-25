@@ -149,15 +149,15 @@ use crate::AppWindow;
 /// ```
 use crate::ui_host::Host;
 /// What:
-///     `read_state` lends the window thread's screen state to a closure for reading.
+///     `read_screen` lends the window thread's screen state for reading.
 /// Why:
 ///     The opened folder's name is kept there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readState } from "./ui_screen";
+/// import { readScreen } from "./ui_screen";
 /// ```
-use crate::ui_screen::read_state;
+use crate::ui_screen::read_screen;
 
 /// What:
 ///     `trait Publisher` is an interface with one method.
@@ -520,8 +520,7 @@ fn what_the_deck_shows(
 /// const folderTheSystemShows = (path: string) => deckFolderLabel(path, openedFolderName ?? "");
 /// ```
 fn folder_the_system_shows(track_name: &str) -> String {
-    let opened: String =
-        read_state(|state| return state.source_root_name.clone().unwrap_or_default());
+    let opened: String = read_screen().source_root_name.clone().unwrap_or_default();
     return deck_folder_label(track_name, &opened);
 }
 
