@@ -109,21 +109,17 @@ function onThisHost({
   readonly command: string;
   readonly folder: string;
 },): string {
-  /**
-   Start of a quoted word that already names a place in the pretend guest.
-   */
-  const own = `'${folder}/`;
-  return command.split(own,)
+  return command.split(folder,)
     .map(function guestPathsMoved(part,) {
       return part.replaceAll(
-        `'${GUEST_ROOT_PREFIX}`,
-        `'${join(
+        GUEST_ROOT_PREFIX,
+        `${join(
           folder,
           'root',
         )}/`,
       );
     },)
-    .join(own,);
+    .join(folder,);
 }
 
 /**
