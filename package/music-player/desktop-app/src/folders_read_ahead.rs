@@ -166,6 +166,17 @@ use std::time::Duration;
 /// ```
 use std::time::Instant;
 
+/// The guard of a question that is out (`folders_read_ahead_left.rs`).
+#[path = "folders_read_ahead_left.rs"]
+mod left;
+/// Import the guard from the file beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftUnanswered } from './folders_read_ahead_left';
+/// ```
+use left::LeftUnanswered;
+
 /// Who is asked and how one walk asks (`folders_read_ahead_how.rs`).
 #[path = "folders_read_ahead_how.rs"]
 mod how;
@@ -492,29 +503,6 @@ fn take_next(questions: &mut Questions) -> Option<(PathBuf, Vec<u32>)> {
     };
     questions.folders.insert(folder.clone(), Folder::Asked);
     return Some((folder, place));
-}
-
-/// Held by an asker while its question is out.
-struct LeftUnanswered<'a> {
-    /// The shared states.
-    shared: &'a Shared,
-    /// The folder,
-    /// until the answer is kept.
-    folder: Option<PathBuf>,
-}
-
-/// `Drop` runs when the value goes out of scope,
-/// also while a thread dies.
-impl Drop for LeftUnanswered<'_> {
-    /// Leave the folder to the walk when its asker dies.
-    fn drop(&mut self) {
-        if let Some(folder) = self.folder.take() {
-            let mut questions = self.shared.lock();
-            questions.in_flight.remove(&folder);
-            questions.folders.insert(folder, Folder::Left);
-            self.shared.news.notify_all();
-        }
-    }
 }
 
 /// What:
