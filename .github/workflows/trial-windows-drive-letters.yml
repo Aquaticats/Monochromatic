@@ -1,0 +1,357 @@
+name: trial-windows-drive-letters
+
+# Branch-only trial: build the release Windows MSVC player and run the drive-letter
+# cases of the plan on a windows-2025 runner. Remove this file in the last commit.
+
+on:
+  push:
+    branches:
+      - test/music-player-desktop-app-windows-ejects-the-drive-while-the-player-runs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      OS: windows
+      ARCH: x64
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: internal-types
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: always
+    steps:
+    - name: Start trace
+      shell: pwsh
+      run: |
+        $out = "$env:RUNNER_TEMP\trial-out"
+        New-Item -ItemType Directory -Force -Path $out | Out-Null
+        "started $(Get-Date -Format o)" | Out-File "$out\trace.txt" -Encoding utf8
+        "runner=$env:RUNNER_OS $env:RUNNER_ARCH" | Out-File "$out\trace.txt" -Append -Encoding utf8
+        "user=$env:USERNAME" | Out-File "$out\trace.txt" -Append -Encoding utf8
+        [Environment]::OSVersion.VersionString | Out-File "$out\trace.txt" -Append -Encoding utf8
+
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
+      shell: pwsh
+      run: |
+        "toolchain start $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-out\trace.txt" -Append -Encoding utf8
+        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-toolchain
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        "toolchain done $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-out\trace.txt" -Append -Encoding utf8
+
+    - name: Build the desktop binary
+      shell: pwsh
+      run: |
+        "build start $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-out\trace.txt" -Append -Encoding utf8
+        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
+        $code = $LASTEXITCODE
+        "build end code=$code $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-out\trace.txt" -Append -Encoding utf8
+        if ($code -ne 0) { exit $code }
+        Copy-Item package/music-player/desktop-app/target/x86_64-pc-windows-msvc/release/music-player.exe "$env:RUNNER_TEMP\trial-out\music-player.exe"
+        Get-FileHash "$env:RUNNER_TEMP\trial-out\music-player.exe" | Out-File "$env:RUNNER_TEMP\trial-out\binary-hash.txt" -Encoding utf8
+
+    - name: Check the linker rustc ran (Windows)
+      shell: pwsh
+      run: |
+        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts check-linker
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Smoke test the binary (--version)
+      shell: pwsh
+      run: |
+        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts smoke-test
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Run the drive-letter trial
+      shell: pwsh
+      continue-on-error: true
+      run: |
+        $ErrorActionPreference = 'Continue'
+        $out = "$env:RUNNER_TEMP\trial-out"
+        $bin = "$out\music-player.exe"
+        $work = 'C:\trial'
+        New-Item -ItemType Directory -Force -Path $work | Out-Null
+        function Trace([string]$m) {
+          $line = "$(Get-Date -Format 'HH:mm:ss.fff') $m"
+          Write-Host $line
+          $line | Out-File "$out\trace.txt" -Append -Encoding utf8
+        }
+        function DiskPart([string]$text) {
+          $file = "$work\dp.txt"
+          $text | Set-Content $file -Encoding ascii
+          $res = diskpart /s $file 2>&1 | Out-String
+          $res | Out-File "$out\diskpart.log" -Append -Encoding utf8
+          return $res
+        }
+        function Attach-Vhd([string]$path, [char]$want) {
+          DiskPart "select vdisk file=`"$path`"`r`nattach vdisk`r`n" | Out-Null
+          Start-Sleep -Seconds 2
+          $img = Get-DiskImage -ImagePath $path
+          $disk = $img | Get-Disk
+          $part = $disk | Get-Partition | Where-Object { $_.Size -gt 500MB } | Select-Object -First 1
+          if (-not $part) { $part = $disk | Get-Partition | Select-Object -First 1 }
+          if ($part.DriveLetter -ne $want) {
+            Set-Partition -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber -NewDriveLetter $want | Out-Null
+            Start-Sleep -Seconds 1
+          }
+          $now = (Get-Partition -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber).DriveLetter
+          Trace "attach $path want=$want got=$now disk=$($disk.Number) part=$($part.PartitionNumber)"
+          return $now
+        }
+        function Detach-Vhd([string]$path) {
+          DiskPart "select vdisk file=`"$path`"`r`ndetach vdisk`r`n" | Out-Null
+          Start-Sleep -Seconds 2
+          Trace "detach $path attached=$((Get-DiskImage -ImagePath $path).Attached)"
+        }
+        function Reset-Config {
+          Get-Process music-player -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Milliseconds 500
+          Remove-Item -Force -Recurse "$env:APPDATA\monochromatic\musicplayer" -ErrorAction SilentlyContinue
+        }
+        function Seed-Session([string]$root) {
+          $dir = "$env:APPDATA\monochromatic\musicplayer\config"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $json = '{"source_root":"' + ($root -replace '\\','\\') + '","position_secs":0.0,"playback_mode":"InOrder","auto_play_on_select":true}'
+          $json | Set-Content "$dir\session.json" -Encoding ascii
+        }
+        function Start-Player([string[]]$arguments, [string]$log) {
+          Remove-Item -Force $log -ErrorAction SilentlyContinue
+          Remove-Item -Force "$log.err" -ErrorAction SilentlyContinue
+          $env:RUST_LOG = 'debug'
+          $proc = Start-Process -FilePath $bin -ArgumentList $arguments -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru
+          Trace "player started pid=$($proc.Id) args=$($arguments -join ' ') log=$log"
+          return $proc
+        }
+        function Wait-Log([string]$log, [string]$pattern, [int]$seconds) {
+          $until = (Get-Date).AddSeconds($seconds)
+          while ((Get-Date) -lt $until) {
+            if (Test-Path $log) {
+              $hit = Get-Content $log -ErrorAction SilentlyContinue | Select-String -Pattern $pattern | Select-Object -First 1
+              if ($hit) { return $true }
+            }
+            Start-Sleep -Milliseconds 300
+          }
+          return $false
+        }
+        function Close-PlayerGracefully($proc) {
+          if ($null -eq $proc) { return }
+          Trace "closing player pid=$($proc.Id)"
+          $proc.Refresh()
+          $closed = $false
+          try { $closed = $proc.CloseMainWindow() } catch { Trace "CloseMainWindow error $($_.Exception.Message)" }
+          Trace "CloseMainWindow=$closed hasWindow=$($proc.MainWindowHandle)"
+          if (-not $proc.WaitForExit(15000)) {
+            Trace "player did not exit in 15 s; killing"
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          } else {
+            Trace "player exited code=$($proc.ExitCode)"
+          }
+        }
+        function Hidden-Snapshot([string]$root, [string]$name) {
+          $dest = "$out\$name"
+          Remove-Item -Force -Recurse $dest -ErrorAction SilentlyContinue
+          $src = "$root\Music\.monochromatic-music-player"
+          if (Test-Path $src) {
+            Copy-Item -Recurse $src $dest
+            Get-ChildItem $dest -File | ForEach-Object { "$($_.Name) $($_.Length) $((Get-FileHash $_.FullName).Hash)" } | Out-File "$out\$name-files.txt" -Encoding utf8
+          } else {
+            "no hidden folder at $src" | Out-File "$out\$name-files.txt" -Encoding utf8
+          }
+        }
+        function Copy-Log([string]$log, [string]$name) {
+          if (Test-Path $log) {
+            Copy-Item -Force $log "$out\$name"
+            if (Test-Path "$log.err") { Copy-Item -Force "$log.err" "$out\$name.err" }
+          } else {
+            "missing $log" | Out-File "$out\$name" -Encoding utf8
+          }
+        }
+        function Make-Songs([string]$root, [string]$tag) {
+          $dir = "$root\Music"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $rate = 8000; $channels = 1; $bits = 16; $seconds = 30
+          $dataSize = [int64]($rate * $channels * ($bits / 8) * $seconds)
+          foreach ($name in @('01 Alpha tide.wav','02 Bravo meadow.wav','03 Copper harbor.wav')) {
+            $path = Join-Path $dir $name
+            if (Test-Path $path) { continue }
+            $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+            try {
+              $bw = New-Object System.IO.BinaryWriter($fs)
+              $bw.Write([System.Text.Encoding]::ASCII.GetBytes('RIFF')); $bw.Write([int32](36 + $dataSize))
+              $bw.Write([System.Text.Encoding]::ASCII.GetBytes('WAVE')); $bw.Write([System.Text.Encoding]::ASCII.GetBytes('fmt '))
+              $bw.Write([int32]16); $bw.Write([int16]1); $bw.Write([int16]$channels); $bw.Write([int32]$rate)
+              $bw.Write([int32]($rate * $channels * ($bits / 8))); $bw.Write([int16]($channels * ($bits / 8))); $bw.Write([int16]$bits)
+              $bw.Write([System.Text.Encoding]::ASCII.GetBytes('data')); $bw.Write([int32]$dataSize)
+              $bw.Flush(); $fs.SetLength(44 + $dataSize)
+            } finally { $fs.Close() }
+          }
+          Trace "songs made in $dir tag=$tag count=$((Get-ChildItem $dir -Filter '*.wav').Count)"
+        }
+
+        $musicVhd = "$work\music.vhdx"
+        $otherVhd = "$work\other.vhdx"
+        Remove-Item -Force $musicVhd,$otherVhd -ErrorAction SilentlyContinue
+        foreach ($item in @(@($musicVhd, 'D'), @($otherVhd, 'E'))) {
+          $vhd = $item[0]; $letter = $item[1]
+          DiskPart "create vdisk file=`"$vhd`" maximum=1024 type=expandable`r`nselect vdisk file=`"$vhd`"`r`nattach vdisk`r`ncreate partition primary`r`nformat fs=ntfs quick label=DriveTrial`r`nassign letter=$letter`r`ndetach vdisk`r`n" | Out-Null
+          Start-Sleep -Seconds 2
+          Trace "created $vhd letter $letter"
+        }
+
+        # Put songs on the music disk as D.
+        $d = Attach-Vhd $musicVhd 'D'
+        Make-Songs 'D:' 'music'
+        Detach-Vhd $musicVhd
+
+        # Put songs of the same names on the other disk as E, with nothing hidden yet.
+        $e = Attach-Vhd $otherVhd 'E'
+        Make-Songs 'E:' 'other'
+        Detach-Vhd $otherVhd
+
+        # First run: open the chosen folder, play, measure, close gracefully so the place is saved.
+        Reset-Config
+        Seed-Session 'D:\Music'
+        $d = Attach-Vhd $musicVhd 'D'
+        $p = Start-Player @('D:\Music','--start-playing') "$out\run-first.log"
+        $ok = Wait-Log "$out\run-first.log" 'now playing emitted' 30
+        Trace "first run now playing=$ok"
+        Start-Sleep -Seconds 6
+        Close-PlayerGracefully $p
+        Copy-Log "$out\run-first.log" 'run-first.log'
+        Hidden-Snapshot 'D:' 'hidden-after-first'
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-after-first.json"
+        Trace "session after first: $(Get-Content "$out\session-after-first.json" -Raw)"
+
+        Write-Output '=== CASE 1a: disk leaves while player runs, other takes D, music comes back at E'
+        Reset-Config
+        Seed-Session 'D:\Music'
+        $p = Start-Player @('D:\Music','--start-playing') "$out\case1a.log"
+        $ok = Wait-Log "$out\case1a.log" 'position update emitted secs=[2-9]' 40
+        Trace "case1a playing=$ok"
+        Hidden-Snapshot 'D:' 'hidden-case1a-before'
+        Detach-Vhd $musicVhd
+        $gone = Wait-Log "$out\case1a.log" 'opened folder is gone' 15
+        Trace "case1a folder gone seen=$gone"
+        $letterOther = Attach-Vhd $otherVhd 'D'
+        Start-Sleep -Seconds 4
+        Copy-Log "$out\case1a.log" 'case1a-after-other-D.log'
+        Trace "case1a other disk at $letterOther; files at D:\Music: $((Get-ChildItem 'D:\Music' -Filter '*.wav' -ErrorAction SilentlyContinue).Count)"
+        $letterMusic = Attach-Vhd $musicVhd 'E'
+        $found = Wait-Log "$out\case1a.log" 'back under another path' 60
+        Trace "case1a found under another path=$found actualLetter=$letterMusic"
+        Start-Sleep -Seconds 8
+        Copy-Log "$out\case1a.log" 'case1a-final.log'
+        Hidden-Snapshot 'E:' 'hidden-case1a-after'
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1a.json" -ErrorAction SilentlyContinue
+        $alive = Get-Process music-player -ErrorAction SilentlyContinue
+        Trace "case1a final alive=$(@($alive).Count -gt 0) D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
+        Close-PlayerGracefully $p
+
+        Write-Output '=== CASE 1b: player closed while letters change, started afterwards'
+        Reset-Config
+        Seed-Session 'D:\Music'
+        # D currently holds the other disk from 1a; detach both and reattach music D, other E.
+        Detach-Vhd $musicVhd
+        Detach-Vhd $otherVhd
+        $d = Attach-Vhd $musicVhd 'D'
+        $e = Attach-Vhd $otherVhd 'E'
+        $p = Start-Player @('D:\Music','--start-playing') "$out\case1b-first.log"
+        $ok = Wait-Log "$out\case1b-first.log" 'position update emitted secs=[2-9]' 40
+        Trace "case1b first playing=$ok"
+        Start-Sleep -Seconds 4
+        Close-PlayerGracefully $p
+        Copy-Log "$out\case1b-first.log" 'case1b-first.log'
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1b-before.json"
+        Hidden-Snapshot 'D:' 'hidden-case1b-before'
+        Detach-Vhd $musicVhd
+        Detach-Vhd $otherVhd
+        $d = Attach-Vhd $otherVhd 'D'
+        $e = Attach-Vhd $musicVhd 'E'
+        $p = Start-Player @() "$out\case1b.log"
+        $found = Wait-Log "$out\case1b.log" 'back under another path' 60
+        Trace "case1b found under another path=$found"
+        Start-Sleep -Seconds 8
+        Copy-Log "$out\case1b.log" 'case1b-final.log'
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case1b-after.json" -ErrorAction SilentlyContinue
+        Hidden-Snapshot 'E:' 'hidden-case1b-after'
+        Close-PlayerGracefully $p
+
+        Write-Output '=== CASE 2: letter changed while the player runs'
+        Reset-Config
+        Seed-Session 'D:\Music'
+        Detach-Vhd $musicVhd
+        Detach-Vhd $otherVhd
+        $d = Attach-Vhd $musicVhd 'D'
+        $p = Start-Player @('D:\Music','--start-playing') "$out\case2.log"
+        $ok = Wait-Log "$out\case2.log" 'position update emitted secs=[2-9]' 40
+        Trace "case2 playing=$ok"
+        $disk = Get-DiskImage -ImagePath $musicVhd | Get-Disk
+        $part = $disk | Get-Partition | Where-Object { $_.Size -gt 500MB } | Select-Object -First 1
+        if (-not $part) { $part = $disk | Get-Partition | Select-Object -First 1 }
+        Set-Partition -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber -NewDriveLetter 'E' | Out-Null
+        Trace "case2 changed letter to E; D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
+        Start-Sleep -Seconds 8
+        Copy-Log "$out\case2.log" 'case2-after-8s.log'
+        Start-Sleep -Seconds 60
+        Copy-Log "$out\case2.log" 'case2-after-68s.log'
+        Copy-Item -Force "$env:APPDATA\monochromatic\musicplayer\config\session.json" "$out\session-case2.json" -ErrorAction SilentlyContinue
+        $alive = Get-Process music-player -ErrorAction SilentlyContinue
+        Trace "case2 after minute alive=$(@($alive).Count -gt 0) D_exists=$(Test-Path 'D:\Music') E_exists=$(Test-Path 'E:\Music')"
+        Close-PlayerGracefully $p
+
+        Write-Output '=== CASE 3: another disk with the same folder names gets the saved letter'
+        Reset-Config
+        Seed-Session 'D:\Music'
+        Detach-Vhd $musicVhd
+        Detach-Vhd $otherVhd
+        # Give the other disk's Music folder its own hidden mark, so it differs from music's.
+        $e = Attach-Vhd $otherVhd 'E'
+        New-Item -ItemType Directory -Force -Path 'E:\Music\.monochromatic-music-player' | Out-Null
+        '11111111111111111111111111111111' | Set-Content 'E:\Music\.monochromatic-music-player\library-mark' -Encoding ascii
+        Detach-Vhd $otherVhd
+        $d = Attach-Vhd $musicVhd 'D'
+        $p = Start-Player @('D:\Music','--start-playing') "$out\case3-first.log"
+        $ok = Wait-Log "$out\case3-first.log" 'position update emitted secs=[2-9]' 40
+        Trace "case3 first playing=$ok"
+        Start-Sleep -Seconds 4
+        Close-PlayerGracefully $p
+        Copy-Log "$out\case3-first.log" 'case3-first.log'
+        Hidden-Snapshot 'D:' 'hidden-case3-before'
+        Detach-Vhd $musicVhd
+        $d = Attach-Vhd $otherVhd 'D'
+        $p = Start-Player @() "$out\case3.log"
+        Start-Sleep -Seconds 20
+        Copy-Log "$out\case3.log" 'case3-final.log'
+        $otherShown = Select-String -Path "$out\case3-final.log" -Pattern 'now playing emitted|folder walk started|warming sweep started'
+        Trace "case3 other opened lines=$(@($otherShown).Count)"
+        $otherShown | ForEach-Object { Trace "case3 line $($_.Line)" }
+        Close-PlayerGracefully $p
+
+        Get-ChildItem $out -File | ForEach-Object { Trace "output $($_.Name) $($_.Length)" }
+
+    - name: Upload the trial output always
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trial-windows-drive-letters-output
+        path: ${{ runner.temp }}/trial-out
+        retention-days: 7
+        if-no-files-found: warn
