@@ -166,6 +166,9 @@ use std::time::Duration;
 /// ```
 use std::time::Instant;
 
+/// When a rate of answers is taken and what follows from it (`folders_read_ahead_rate.rs`).
+#[path = "folders_read_ahead_rate.rs"]
+mod rate;
 /// Who is asked and how one walk asks (`folders_read_ahead_how.rs`).
 #[path = "folders_read_ahead_how.rs"]
 mod how;
@@ -183,13 +186,6 @@ pub(crate) use how::HowFoldersAreAsked;
 /// the bench's library of 41 folders is read before the search passes 16,
 /// and threads that only wait cost little.
 pub(crate) const MOST_FOLDERS_AT_ONCE: usize = 32;
-
-/// How long a rate is taken over at least.
-const WINDOW: Duration = Duration::from_millis(200);
-
-/// Answers for each question in flight before a rate is worth reading:
-/// each asker's second answer has been asked while all of them were busy.
-const ANSWERS_FOR_A_RATE: usize = 2;
 
 /// How often the walk looks whether its folder was closed while it waits.
 const LOOK_WHETHER_CLOSED: Duration = Duration::from_millis(20);
@@ -413,38 +409,6 @@ impl Shared {
         self.judge_rate(&mut questions, was_full);
         self.work.notify_all();
         self.news.notify_all();
-    }
-
-    /// Begin a new rate.
-    fn new_window(&self, questions: &mut Questions) {
-        questions.window_start = Instant::now();
-        questions.answers = 0;
-        questions.raised_before = self.how.heard.times_raised();
-    }
-
-    /// Count one answer and,
-    /// when enough came with all askers busy,
-    /// let the search take the rate.
-    fn judge_rate(&self, questions: &mut Questions, was_full: bool) {
-        // A rate with idle askers says nothing about the drive.
-        if !was_full {
-            self.new_window(questions);
-            return;
-        }
-        questions.answers += 1;
-        let elapsed: Duration = questions.window_start.elapsed();
-        let needed: usize = questions.count.allowed() * ANSWERS_FOR_A_RATE;
-        if elapsed < WINDOW || questions.answers < needed {
-            return;
-        }
-        let undisturbed: bool = !self.how.heard.is_raised() && self.how.heard.times_raised() == questions.raised_before;
-        if undisturbed {
-            // `as f64` turns the whole number into a floating one.
-            let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
-            let next: usize = questions.count.next(rate);
-            tracing::debug!(at_once = next, rate, "folders asked at once");
-        }
-        self.new_window(questions);
     }
 }
 
