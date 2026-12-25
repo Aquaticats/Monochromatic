@@ -42,16 +42,20 @@ use crate::music_folder_library_events::{
     Events,
     problem_of,
 };
-/// The messages and the loop that serves them.
+/// The messages and the loop that serves them,
+/// and the trait that answers a track's path below the opened folder.
 use crate::music_folder_library_requests::{
     Measured,
+    OpenedPathOf,
     Place,
     Request,
     Session,
 };
-/// The claim that keeps one folder to one owner.
+/// The claim that keeps one folder to one owner,
+/// and the question a waiting claim asks its caller.
 use crate::music_folder_one_owner_per_folder::{
     FolderClaim,
+    GiveUp,
     claim,
     wake_waiting_claims,
 };
@@ -60,6 +64,20 @@ use crate::music_folder_one_owner_per_folder::{
 /// `Box<dyn Trait>` is "some value that implements the trait",
 /// as a TS interface type.
 pub(crate) type Folders = (Box<dyn CacheFolder>, Box<dyn AppFolder>);
+
+/// Builds the two folders of one cache folder once its claim is held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface OpensFolders { openFolders(): Folders; }
+/// ```
+pub(crate) trait OpensFolders {
+    /// Build the cache and app folders;
+    /// the writer number is read here,
+    /// after the claim.
+    fn open_folders(self: Box<Self>) -> io::Result<Folders>;
+}
+
 
 /// What finding the folder told the owner's thread.
 pub(crate) struct Located {
@@ -71,10 +89,9 @@ pub(crate) struct Located {
     /// Builds the two folders.
     /// Run after the claim,
     /// so the writer number is the one the earlier owner left.
-    /// `FnOnce` is a function that can be called once.
-    pub(crate) folders: Box<dyn FnOnce() -> io::Result<Folders> + Send>,
+    pub(crate) folders: Box<dyn OpensFolders + Send>,
     /// Gives a track address's path below the opened folder.
-    pub(crate) opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
+    pub(crate) opened_path_of: Box<dyn OpenedPathOf>,
     /// What the pace of writes while measuring is timed by.
     /// The app gives the system's clock;
     /// a test gives one that stands still,
@@ -91,6 +108,19 @@ struct Shared {
     /// Whether a measured level,
     /// a place or a flush was sent.
     write_sent: AtomicBool,
+}
+
+/// The no-longer-wanted question of the worker's shared state.
+struct AbandonedWhenClosed<'a> {
+    /// What the handle and the thread both see.
+    shared: &'a Shared,
+}
+
+/// Answer whether the handle was closed or ended and no work is wanted.
+impl GiveUp for AbandonedWhenClosed<'_> {
+    fn give_up(&self) -> bool {
+        return self.shared.abandoned();
+    }
 }
 
 /// What the thread asks before it opens anything.
@@ -253,15 +283,29 @@ fn serve(
             return;
         }
     };
-    let held: Option<FolderClaim> = claim(&located.folder_key, || return shared.abandoned());
+    let held: Option<FolderClaim> = claim(
+        &located.folder_key,
+        AbandonedWhenClosed {
+            shared: &shared,
+        },
+    );
     if held.is_none() {
         return;
     }
     // What:     `Instant::now()` reads a clock that only goes forward, like `performance.now()`.
     // Why:      A start waits for this read, so the log says how long it took.
     let began: std::time::Instant = std::time::Instant::now();
-    let opened = (located.folders)()
-        .and_then(|(cache, app)| return MusicFolderLibrary::open(cache, app, identity));
+    // What:     `match` opens the library from the two folders, or passes the folder error on unchanged.
+    // Why:      The two folders must be built before the library that writes through them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opened = (() => { const [cache, app] = located.folders.openFolders(); return openLibrary(cache, app, identity); })();
+    // ```
+    let opened = match located.folders.open_folders() {
+        Ok((cache, app)) => MusicFolderLibrary::open(cache, app, identity),
+        Err(error) => Err(error),
+    };
     // `mut` lets the next step change the library.
     let mut library: MusicFolderLibrary = match opened {
         Ok((library, _)) => library,

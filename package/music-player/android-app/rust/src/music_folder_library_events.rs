@@ -123,20 +123,39 @@ pub(crate) fn problem_of(
     earlier_write_worked: bool,
     bytes_needed: u64,
 ) -> Problem {
-    // What:     Look inside the error for the provider's own shape; `and_then` is TS's `?.`.
-    let provider: Option<&ProviderFailure> = error
-        .get_ref()
-        .and_then(|inner| return inner.downcast_ref::<ProviderFailure>());
+    // What:     `match` looks inside the error for the provider's own shape:
+    //           `Some(inner)` is an inner error to ask, `None` is an error made by the app itself.
+    // Why:      Only a provider call carries a result code and a caught exception.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inner = error.cause; const provider = inner instanceof ProviderFailure ? inner : undefined;
+    // ```
+    let provider: Option<&ProviderFailure> = match error.get_ref() {
+        Some(inner) => inner.downcast_ref::<ProviderFailure>(),
+        None => None,
+    };
     // What:     `raw_os_error` is the Linux error number, absent for errors made by the app.
     let errno: i32 = error.raw_os_error().unwrap_or(0);
     let code: i32 = match provider {
         Some(failure) => failure.code,
         None => code_of(errno, error.kind()),
     };
+    // What:     `match` takes the exception out of the provider failure, or leaves nothing when there is none.
+    // Why:      Kotlin's caught exception travels with the failure so Kotlin can read it again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const exception = provider?.exception?.clone() ?? undefined;
+    // ```
+    let exception: Option<CaughtException> = match provider {
+        Some(failure) => failure.exception.clone(),
+        None => None,
+    };
     return Problem {
         code,
         errno,
-        exception: provider.and_then(|failure| return failure.exception.clone()),
+        exception,
         earlier_write_worked,
         bytes_needed,
     };

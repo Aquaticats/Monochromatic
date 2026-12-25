@@ -123,15 +123,17 @@ pub(super) fn note_lost<O: AudioOutput>(
     state: &mut WorkerState<O>,
     now: Instant,
 ) {
-    // What:     `.as_ref()` looks into the optional flag without taking it, `.is_some_and(|flag| ...)` is true
-    //           only when there is one and the closure `|flag| ...` says so.
+    // What:     `match` looks into the optional flag without taking it; a flag set means the output was lost.
     // Why:      No flag means no open output.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (!state.lost?.value) return;
     // ```
-    let lost = state.lost.as_ref().is_some_and(|flag| return flag.load(Ordering::Acquire));
+    let lost: bool = match state.lost.as_ref() {
+        Some(flag) => flag.load(Ordering::Acquire),
+        None => false,
+    };
     if !lost {
         return;
     }

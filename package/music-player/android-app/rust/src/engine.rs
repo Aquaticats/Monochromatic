@@ -1224,10 +1224,18 @@ impl Engine {
         if self.held.as_ref().is_some_and(monochromatic_file_read_ahead::HeldFile::is_whole) {
             return false;
         }
-        return self
-            .source_path
-            .as_deref()
-            .is_some_and(|path| return crate::files_on_a_leaving_volume::is_on_volume(path, folder));
+        // What:     `let ... else` leaves when the track has no source path; otherwise the path is asked.
+        // Why:      Only a file under the leaving volume must be closed before it goes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const path = this.sourcePath; if (!path) return false;
+        // return isOnVolume(path, folder);
+        // ```
+        let Some(path) = self.source_path.as_deref() else {
+            return false;
+        };
+        return crate::files_on_a_leaving_volume::is_on_volume(path, folder);
     }
 
     /// What:

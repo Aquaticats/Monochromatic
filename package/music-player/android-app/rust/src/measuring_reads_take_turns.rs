@@ -107,7 +107,21 @@ pub(crate) struct Turn {
 }
 
 /// The one order of the app's process.
-static SHARED: LazyLock<Arc<ReadingTurns>> = LazyLock::new(|| return Arc::new(ReadingTurns::new(STALLED_AFTER)));
+/// What:
+///     `fn shared_turns() -> Arc<ReadingTurns>` builds the one turns value of this process.
+/// Why:
+///     `LazyLock::new` takes a named function,
+/// so the process-wide value needs no closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sharedTurns = () => new ReadingTurns(STALLED_AFTER);
+/// ```
+fn shared_turns() -> Arc<ReadingTurns> {
+    return Arc::new(ReadingTurns::new(STALLED_AFTER));
+}
+
+static SHARED: LazyLock<Arc<ReadingTurns>> = LazyLock::new(shared_turns);
 
 /// Making,
 /// raising and taking turns.
@@ -139,14 +153,17 @@ impl ReadingTurns {
     pub(crate) fn take(self: &Arc<Self>) -> Turn {
         let mut asking = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
-            // What:     `is_none_or` is true for no value, or for a value the closure accepts.
+            // What:     `match` reads the measuring holder, treating its absence as free.
             // Why:      the turn is free when nobody has it or its holder has stalled.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const free = measuring === undefined || now - measuring.since >= stalledAfter;
             // ```
-            let free = asking.measuring.is_none_or(|(_, since)| return since.elapsed() >= self.stalled_after);
+            let free: bool = match asking.measuring {
+                Some((_, since)) => since.elapsed() >= self.stalled_after,
+                None => true,
+            };
             if asking.heard == 0 && free {
                 break;
             }
@@ -187,7 +204,18 @@ impl Drop for Turn {
     /// Gives the turn up and wakes the waiting readers.
     fn drop(&mut self) {
         let mut asking = self.turns.asking.lock().unwrap_or_else(PoisonError::into_inner);
-        if asking.measuring.is_some_and(|(number, _)| return number == self.number) {
+        // What:     `match` reads the measuring holder's number, and clears it only when it is ours.
+        // Why:      The turn is only given up when this read still holds it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (asking.measuring?.number === this.number) asking.measuring = undefined;
+        // ```
+        let mine: bool = match asking.measuring {
+            Some((number, _)) => number == self.number,
+            None => false,
+        };
+        if mine {
             asking.measuring = None;
         }
         drop(asking);

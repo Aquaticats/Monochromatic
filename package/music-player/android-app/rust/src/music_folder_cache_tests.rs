@@ -22,8 +22,9 @@ use truepeak_core::music_folder_library::{AppFolder, CacheFileEntry, CacheFolder
 use truepeak_core::{Decision, DecisionKind};
 
 use crate::music_folder_library_events::{Event, OPENED_ROWS_AT_ONCE, REPORTED_ROWS_AT_ONCE, OpenSummary, Report};
-use crate::music_folder_library_requests::{Measured, Place};
-use crate::music_folder_library_worker::{Folders, Located, MusicFolderLibraryWorker};
+use crate::music_folder_library_requests::{Measured, OpenedPathOf, Place};
+use crate::music_folder_library_worker::{Folders, Located, MusicFolderLibraryWorker, OpensFolders};
+use crate::music_folder_one_owner_per_folder::GiveUp;
 use crate::music_folder_owners_by_handle::{owner, register, release};
 use crate::music_folder_cache_folders::{
     AndroidAppFolder,
@@ -569,6 +570,55 @@ fn still_clock() -> Box<dyn Fn() -> std::time::Instant + Send> {
     return Box::new(move || return start);
 }
 
+/// Builds the stand-in's two folders once the claim is held.
+struct StandInFolders {
+    /// The provider operations or test stand-in.
+    ops: Arc<dyn FolderOps>,
+}
+
+impl OpensFolders for StandInFolders {
+    fn open_folders(self: Box<Self>) -> io::Result<Folders> {
+        let writer: u64 = self.ops.writer_number()?;
+        let folders: Folders = (
+            Box::new(AndroidCacheFolder::new(Arc::clone(&self.ops))) as Box<dyn CacheFolder>,
+            Box::new(AndroidAppFolder::new(self.ops, writer)) as Box<dyn AppFolder>,
+        );
+        return Ok(folders);
+    }
+}
+
+/// Reads a test track address of the form `track:<path>` into the path below the opened folder.
+struct TrackAddressPaths;
+
+impl OpenedPathOf for TrackAddressPaths {
+    fn opened_path_of(&self, track_uri: &str) -> Option<Vec<u8>> {
+        return track_uri.strip_prefix("track:").map(|path| return path.as_bytes().to_vec());
+    }
+}
+
+/// Answers no path for a test track address,
+/// where the folder is never asked.
+struct NoTrackAddressPaths;
+
+impl OpenedPathOf for NoTrackAddressPaths {
+    fn opened_path_of(&self, _track_uri: &str) -> Option<Vec<u8>> {
+        return None;
+    }
+}
+
+/// Refuses to build folders and reports that it was asked.
+struct RefusingFolders {
+    /// Tells the test that the folders were asked for.
+    ran: mpsc::Sender<()>,
+}
+
+impl OpensFolders for RefusingFolders {
+    fn open_folders(self: Box<Self>) -> io::Result<Folders> {
+        let _ = self.ran.send(());
+        return Err(io::Error::other("must not be asked"));
+    }
+}
+
 /// The finding of a folder over the stand-in.
 /// Track addresses are `track:` followed by the path below the opened folder.
 fn located(
@@ -579,15 +629,10 @@ fn located(
     return Located {
         folder_key: key,
         opened_prefix,
-        folders: Box::new(move || {
-            let writer: u64 = ops.writer_number()?;
-            let folders: Folders = (
-                Box::new(AndroidCacheFolder::new(Arc::clone(&ops))) as Box<dyn CacheFolder>,
-                Box::new(AndroidAppFolder::new(ops, writer)) as Box<dyn AppFolder>,
-            );
-            return Ok(folders);
+        folders: Box::new(StandInFolders {
+            ops,
         }),
-        opened_path_of: Box::new(|uri| return uri.strip_prefix("track:").map(|path| return path.as_bytes().to_vec())),
+        opened_path_of: Box::new(TrackAddressPaths),
         clock: still_clock(),
     };
 }
@@ -849,11 +894,10 @@ fn an_owner_closed_while_finding_its_folder_opens_nothing() {
         return Ok(Located {
             folder_key: folder_key(),
             opened_prefix: Vec::new(),
-            folders: Box::new(move || {
-                let _ = ran_tx.send(());
-                return Err(io::Error::other("must not be asked"));
+            folders: Box::new(RefusingFolders {
+                ran: ran_tx,
             }),
-            opened_path_of: Box::new(|_| return None),
+            opened_path_of: Box::new(NoTrackAddressPaths),
             clock: still_clock(),
         });
     }));
@@ -890,17 +934,44 @@ fn a_second_owner_of_one_folder_waits_for_the_first() {
     assert_eq!(ops.take_new_calls(), 0, "no records were mixed");
 }
 
+/// A `GiveUp` that never gives up,
+/// so a claim waits for the key.
+struct NeverGivesUp;
+
+impl GiveUp for NeverGivesUp {
+    fn give_up(&self) -> bool {
+        return false;
+    }
+}
+
+/// A `GiveUp` that answers from a shared flag the test sets.
+struct GivesUpWhenSet {
+    /// The flag the test sets to end the wait.
+    flag: Arc<AtomicBool>,
+}
+
+impl GiveUp for GivesUpWhenSet {
+    fn give_up(&self) -> bool {
+        return self.flag.load(Ordering::SeqCst);
+    }
+}
+
 /// A second owner closed while it waits gives up its wait.
 #[test]
 fn a_second_owner_closed_while_waiting_stops_waiting() {
     let key = folder_key();
-    let held = crate::music_folder_one_owner_per_folder::claim(&key, || return false).expect("free");
+    let held = crate::music_folder_one_owner_per_folder::claim(&key, NeverGivesUp).expect("free");
     let closed = Arc::new(AtomicBool::new(false));
     let theirs = Arc::clone(&closed);
     let (sender, receiver) = mpsc::channel::<bool>();
     let wanted = key.clone();
     thread::spawn(move || {
-        let got = crate::music_folder_one_owner_per_folder::claim(&wanted, || return theirs.load(Ordering::SeqCst));
+        let got = crate::music_folder_one_owner_per_folder::claim(
+            &wanted,
+            GivesUpWhenSet {
+                flag: theirs,
+            },
+        );
         let _ = sender.send(got.is_none());
     });
     thread::sleep(Duration::from_millis(100));

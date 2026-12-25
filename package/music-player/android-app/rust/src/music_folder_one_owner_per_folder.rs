@@ -46,22 +46,32 @@ impl Drop for FolderClaim {
     }
 }
 
+/// Gives the answer whether a waiting claim's caller is still wanted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GiveUp { giveUp(): boolean; }
+/// ```
+pub(crate) trait GiveUp {
+    /// Answer true when the caller was closed or ended and wants no claim.
+    fn give_up(&self) -> bool;
+}
+
 /// Claim one folder,
 /// waiting while another owner holds it,
 /// or `None` once `give_up` says the caller is no longer wanted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function claim(key: string, giveUp: () => boolean): Promise<FolderClaim | undefined>
+/// async function claim(key: string, giveUp: GiveUp): Promise<FolderClaim | undefined>
 /// ```
 pub(crate) fn claim(
     key: &str,
-    // What:     `impl Fn() -> bool` is any function without arguments that answers a boolean.
-    give_up: impl Fn() -> bool,
+    give_up: impl GiveUp,
 ) -> Option<FolderClaim> {
     let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
     loop {
-        if give_up() {
+        if give_up.give_up() {
             return None;
         }
         // What:     `insert` answers true only when the key was not there yet.
@@ -73,7 +83,7 @@ pub(crate) fn claim(
     }
 }
 
-/// Wake every waiting claim so it asks `give_up` again.
+/// Wake every waiting claim so it asks its `GiveUp` again.
 pub(crate) fn wake_waiting_claims() {
     // Taking the lock first means no waiter is between its `give_up` question and its sleep.
     let held = HELD.lock().unwrap_or_else(PoisonError::into_inner);

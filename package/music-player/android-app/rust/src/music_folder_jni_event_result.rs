@@ -102,9 +102,24 @@ fn set_level_arrays<'local>(
     return Ok(());
 }
 
+/// What:
+///     `fn text_of_path(path: &Vec<u8>) -> String` turns one byte path into text Kotlin can compare.
+/// Why:
+///     `texts` passes this named function to `map`,
+///     so no closure stands in the loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const textOfPath = (path: Uint8Array): string => Buffer.from(path).toString("utf8");
+/// ```
+fn text_of_path(path: &Vec<u8>) -> String {
+    return String::from_utf8_lossy(path).into_owned();
+}
+
 /// Turn byte paths into the text Kotlin compares.
 fn texts<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<String> {
-    return paths.map(|path| return String::from_utf8_lossy(path).into_owned()).collect();
+    // `text_of_path` is a named function; `map` takes its path.
+    return paths.map(text_of_path).collect();
 }
 
 /// Set one text array field.
@@ -149,9 +164,28 @@ fn set_rows<'local, 'rows>(
         sizes.push(i64::try_from(row.size).unwrap_or(i64::MAX));
         times.push(i64::try_from(row.time_nanos).unwrap_or(i64::MAX));
         durations.push(row.duration_secs.unwrap_or(f64::NAN));
-        peaks.push(row.level.map_or(f32::NAN, |found| return found.measured_peak));
-        gains.push(row.level.map_or(f32::NAN, |found| return found.gain));
-        kinds.push(row.level.map_or(0, |found| return kind_code(found.kind)));
+        // What:     `match` reads the level's fields, or takes the fallback when the row has no level.
+        // Why:      A row without a level gets NaN for its peak and gain and 0 for its kind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // peaks.push(row.level ? row.level.measuredPeak : NaN);
+        // gains.push(row.level ? row.level.gain : NaN);
+        // kinds.push(row.level ? kindCode(row.level.kind) : 0);
+        // ```
+        let level = row.level;
+        peaks.push(match level {
+            Some(found) => found.measured_peak,
+            None => f32::NAN,
+        });
+        gains.push(match level {
+            Some(found) => found.gain,
+            None => f32::NAN,
+        });
+        kinds.push(match level {
+            Some(found) => kind_code(found.kind),
+            None => 0,
+        });
     }
     let peak_array = env.new_float_array(peaks.len())?;
     peak_array.set_region(env, 0, &peaks)?;
@@ -188,11 +222,17 @@ fn set_problem<'local>(
         jni_sig!("J"),
         JValue::Long(i64::try_from(problem.bytes_needed).unwrap_or(i64::MAX)),
     )?;
-    // What:     `downcast_ref` recovers the hidden type; `and_then` is TS's `?.`.
-    let thrown: Option<&Global<JObject<'static>>> = problem
-        .exception
-        .as_ref()
-        .and_then(|held| return held.downcast_ref::<Global<JObject<'static>>>());
+    // What:     `match` asks the exception for the global handle it holds, or leaves nothing when it is not one.
+    // Why:      Only a JNI-provided exception carries the Kotlin throwable back to Kotlin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thrown = problem.exception instanceof Global ? problem.exception : undefined;
+    // ```
+    let thrown: Option<&Global<JObject<'static>>> = match problem.exception.as_ref() {
+        Some(held) => held.downcast_ref::<Global<JObject<'static>>>(),
+        None => None,
+    };
     if let Some(global) = thrown {
         let local: JObject<'local> = env.new_local_ref(global.as_obj())?;
         let throwable: JThrowable<'local> = JThrowable::cast_local(env, local)?;

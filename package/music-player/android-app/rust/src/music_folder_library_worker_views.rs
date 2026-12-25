@@ -37,15 +37,27 @@ pub(crate) fn open_summary(
     library: &MusicFolderLibrary,
     opened_prefix: &[u8],
 ) -> OpenSummary {
-    // What:     `and_then` is TS's `?.`: nothing stays nothing.
-    let last_place: Option<ListeningState> = library.last_listening_state().and_then(|state| {
-        let path: Vec<u8> = to_opened_path(opened_prefix, &state.path)?;
-        return Some(ListeningState {
-            path,
-            position_secs: state.position_secs,
-            written_at_nanos: state.written_at_nanos,
-        });
-    });
+    // What:     `match` gives the saved place when the library has one,
+    //           and then keeps it only when `to_opened_path` finds it inside the opened folder.
+    // Why:      A place outside the opened folder is left out, as optional chaining would.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = library.lastListeningState();
+    // const path = state && toOpenedPath(openedPrefix, state.path);
+    // const lastPlace = path && { path, positionSecs: state.positionSecs, writtenAtNanos: state.writtenAtNanos };
+    // ```
+    let last_place: Option<ListeningState> = match library.last_listening_state() {
+        Some(state) => match to_opened_path(opened_prefix, &state.path) {
+            Some(path) => Some(ListeningState {
+                path,
+                position_secs: state.position_secs,
+                written_at_nanos: state.written_at_nanos,
+            }),
+            None => None,
+        },
+        None => None,
+    };
     return OpenSummary {
         launch_list: opened_entries(opened_prefix, &library.launch_list()).into(),
         more_follows: false,
@@ -99,8 +111,22 @@ pub(crate) fn opened_paths<'a>(
     opened_prefix: &[u8],
     paths: impl Iterator<Item = &'a Vec<u8>>,
 ) -> Vec<Vec<u8>> {
-    // `.filter_map` keeps the paths the closure turns into something.
-    return paths.filter_map(|path| return to_opened_path(opened_prefix, path)).collect();
+    // What:     `for` visits each path and keeps the ones `to_opened_path` turns into a path below the opened folder.
+    // Why:      A path outside the opened folder is dropped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const out = [];
+    // for (const path of paths) { const opened = toOpenedPath(openedPrefix, path); if (opened) out.push(opened); }
+    // return out;
+    // ```
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    for path in paths {
+        if let Some(opened) = to_opened_path(opened_prefix, path) {
+            out.push(opened);
+        }
+    }
+    return out;
 }
 
 /// The rows of the touched tracks,

@@ -263,13 +263,18 @@ mod music_folder_cache_folders;
 /// JNI bridge from those traits to Kotlin's MusicFolderCache.
 #[cfg(any(target_os = "android", test))]
 mod music_folder_cache_jni;
+/// The dedicated provider thread that runs every Kotlin folder call.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni_provider_thread;
 /// JNI store that runs every Kotlin folder call on its dedicated provider thread.
 #[cfg(any(target_os = "android", test))]
 mod music_folder_cache_jni_store;
-/// Kotlin descriptor calls of the Android folder bridge,
-/// plus its note and writer-number calls.
+/// Kotlin descriptor calls of the Android folder bridge.
 #[cfg(any(target_os = "android", test))]
-mod music_folder_cache_jni_calls;
+mod music_folder_cache_jni_file_calls;
+/// Kotlin note and writer-number calls of the Android folder bridge.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni_note_calls;
 /// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
 /// Why:
@@ -405,6 +410,8 @@ mod service_actor_music_folder;
 mod music_folder_library_worker;
 /// The answers of a music-folder owner and the queue its reader waits on.
 mod music_folder_library_events;
+/// The request shapes a music-folder owner is sent.
+mod music_folder_library_request_shapes;
 /// The requests a music-folder owner serves.
 mod music_folder_library_requests;
 /// The claim that keeps one cache folder to one owner.

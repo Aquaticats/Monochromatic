@@ -150,10 +150,20 @@ fn measure(
         let (provenance, bones) = probe_inputs_from_fd(fd, size);
         truepeak::resolve_current_with_probe_inputs(source, provenance, bones.as_deref())
     };
-    // What:     `.ok()` turns a failure into "nothing".
-    return resolved
-        .inspect_err(|error| tracing::warn!(cause = %error, "could not measure a file"))
-        .ok();
+    // What:     `match` logs a failed measurement and answers nothing, or hands the decision back.
+    // Why:      The caller decides where a successful level is written; a failure leaves the level out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return resolved; } catch (error) { console.warn(error); return undefined; }
+    // ```
+    return match resolved {
+        Ok(decision) => Some(decision),
+        Err(error) => {
+            tracing::warn!(cause = %error, "could not measure a file");
+            None
+        }
+    };
 }
 
 /// The values of one `nativeMeasureTrack` call.
