@@ -79,9 +79,46 @@ jobs:
         OUT="$RUNNER_TEMP/trial-out"
         IMAGE="$RUNNER_TEMP/stored-names-exfat.dmg"
         MOUNT="$RUNNER_TEMP/stored-names-exfat"
-        hdiutil create -size 64m -fs ExFAT -volname StoredNamesTest "$IMAGE" > "$OUT/hdiutil-create.txt" 2>&1
         mkdir -p "$MOUNT"
-        hdiutil attach "$IMAGE" -mountpoint "$MOUNT" -nobrowse > "$OUT/hdiutil-attach.txt" 2>&1
+        made=0
+        : > "$OUT/hdiutil-create.txt"
+        for attempt in 1 2 3 4 5; do
+          echo "attempt $attempt" >> "$OUT/hdiutil-create.txt"
+          if hdiutil create -size 64m -fs ExFAT -format UDRW -volname StoredNamesTest -ov "$IMAGE" >> "$OUT/hdiutil-create.txt" 2>&1; then
+            made=1
+            break
+          fi
+          if sudo hdiutil create -size 64m -fs ExFAT -format UDRW -volname StoredNamesTest -ov "$IMAGE" >> "$OUT/hdiutil-create.txt" 2>&1; then
+            made=1
+            break
+          fi
+          sleep 2
+        done
+        if [ "$made" != "1" ]; then
+          echo "could not create the exFAT image"
+          cat "$OUT/hdiutil-create.txt"
+          exit 1
+        fi
+        : > "$OUT/hdiutil-attach.txt"
+        attached=0
+        for attempt in 1 2 3 4 5; do
+          echo "attach attempt $attempt" >> "$OUT/hdiutil-attach.txt"
+          if hdiutil attach "$IMAGE" -readwrite -nobrowse -mountpoint "$MOUNT" >> "$OUT/hdiutil-attach.txt" 2>&1; then
+            attached=1
+            break
+          fi
+          if sudo hdiutil attach "$IMAGE" -readwrite -nobrowse -mountpoint "$MOUNT" >> "$OUT/hdiutil-attach.txt" 2>&1; then
+            attached=1
+            break
+          fi
+          sleep 2
+        done
+        if [ "$attached" != "1" ]; then
+          echo "could not attach the exFAT image"
+          cat "$OUT/hdiutil-attach.txt"
+          exit 1
+        fi
+        sudo chown "$(id -u):$(id -g)" "$MOUNT"
         echo "MONOCHROMATIC_DISK_STORED_NAMES_VOLUME=$MOUNT" >> "$GITHUB_ENV"
         echo "EXFAT_MOUNT=$MOUNT" >> "$GITHUB_ENV"
 
