@@ -157,26 +157,34 @@ fn append_made_up_tail(text: &mut String) {
     // function appendMadeUpTail(text: { value: string }): void
     // ```
     //
-    // What:     `.push_str(x)` appends a borrowed text to an owning one.
+    // What:     `.push(c)` appends one character to an owning string,
+    //           where `' '` is a character literal (its sibling `" "` is a string slice).
     // Why:      One separating space, then the made-up literal match.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // text.value += ' ' + MADE_UP_LITERAL;
     // ```
-    text.push_str(" ");
+    text.push(' ');
+    // What:     `.push_str(x)` appends a borrowed text to an owning one.
+    // Why:      The made-up literal match follows the space.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // text.value += MADE_UP_LITERAL;
+    // ```
     text.push_str(MADE_UP_LITERAL);
     // One more separating space, then the made-up regex match.
-    text.push_str(" ");
+    text.push(' ');
     text.push_str(MADE_UP_REGEX_TEXT);
-    // What:     `"\n"` is a text holding one newline character.
+    // What:     `'\n'` is a character literal holding one newline.
     // Why:      The last line ends like the ordinary lines before it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // text.value += '\n';
     // ```
-    text.push_str("\n");
+    text.push('\n');
 }
 /// What:
 ///     How many findings the two made-up rules produce on every input.
