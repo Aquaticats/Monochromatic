@@ -17,9 +17,9 @@ import { VM_PREFIX, } from '../../config.ts';
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
 import {
   listGcloudMachines,
-  waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
+import { waitUntilGcloudGone, } from './wait-until-a-gcloud-machine-is-gone.ts';
 import {
   RUN_COMMIT_HOST_LABEL,
   RUN_COMMIT_RUN_LABEL,

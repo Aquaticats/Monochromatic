@@ -1,0 +1,185 @@
+// The paths, environments and split-arm words the step 10 add arms share.
+//
+// What:  the step 10 pool and its datasets, the wrapper's root and crate inside the guest, the environment each add
+//        step reads and the one test runner the prebuilt archive and the in-guest build each start.
+
+import { addPool, } from './fixture.remove-the-guests-own-pool.ts';
+import { addNextest, } from './fixture.run-the-zfs-worktree-add-tests.ts';
+import {
+  ZFS_ADD_TESTS_GUEST_FOLDER,
+  ZFS_ADD_TESTS_WORKSPACE_NAME,
+  zfsAddTestsNextestRunCommand,
+} from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
+import {
+  OPENZFS_PREFIX,
+  STEP10_OPENZFS_PREBUILT,
+} from './the-guest-and-openzfs-paths.ts';
+import type { Options, } from './the-options-a-guest-run-names.ts';
+
+//region The step 10 arm's own paths
+
+/**
+ The step 10 arm's fixture root, above the checkout dataset's mountpoint.
+ */
+export const STEP10_FIXTURE_ROOT: string = addPool.root;
+/**
+ The step 10 pool, a 1 GiB image with the design's two sibling datasets.
+ */
+export const STEP10_POOL: string = addPool.pool;
+/**
+ The dataset the add route needs at the checkout's path.
+ */
+export const STEP10_CHECKOUT: string = `${STEP10_POOL}/ROOT/home/monochromatic-git-checkout`;
+/**
+ The sibling container the route makes its clones in.
+ */
+export const STEP10_CONTAINER: string = `${STEP10_POOL}/ROOT/home/monochromatic-git-worktree-clone-datasets`;
+/**
+ The checkout's path, which the design's leaf name gives the dataset.
+ */
+export const STEP10_CHECKOUT_PATH: string = `${STEP10_FIXTURE_ROOT}/monochromatic-git-checkout`;
+/**
+ Where the wrapper's packages are unpacked inside the guest.
+ */
+export const STEP10_WRAPPER_ROOT: string = '/opt/zfs-step-10-repo';
+/**
+ The wrapper crate itself, below that root.
+ */
+export const STEP10_WRAPPER_DIR: string = `${STEP10_WRAPPER_ROOT}/package/git-policy/cli`;
+/**
+ The OpenZFS userspace's library and program paths, as shell assignments, with the guest's own Rust tools.
+ */
+export const STEP10_OPENZFS: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=/root/.cargo/bin:${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+
+/**
+ The wrapper crate's folder relative to the repository root, whose add tests `zfs-add-build` archives.
+ */
+export const ADD_TESTS_CRATE_FOLDER: string = 'package/git-policy/cli';
+
+//endregion The step 10 arm's own paths
+
+//region The step 10 arm's environment
+
+/**
+ The OpenZFS userspace environment one add step uses: the prebuilt route keeps the guest's compiler path off PATH.
+
+ @param options - guest and the optional prebuilt build folder
+
+ @returns the shell assignment prefix for the OpenZFS programs
+
+ @example
+ ```ts
+ step10OpenZfsOf(options);
+ ```
+ */
+export function step10OpenZfsOf(options: Options,): string {
+  return (options.addTestsBuildDir === undefined) ? STEP10_OPENZFS : STEP10_OPENZFS_PREBUILT;
+}
+
+/**
+ Where the add arms enter, which environment they read, and which nextest command runs them.
+ */
+export type Step10TestRun = {
+  readonly directory: string;
+  readonly environment: string;
+  readonly runner: string;
+};
+
+/**
+ The directory, environment and nextest command one add arm runs with: the prebuilt archive when the run named a build,
+ and the older in-guest build otherwise.
+
+ @param options - guest, backend and the optional prebuilt build folder
+
+ @returns the shell words the arm steps share
+
+ @example
+ ```ts
+ step10TestRunOf(options);
+ ```
+ */
+export function step10TestRunOf(options: Options,): Step10TestRun {
+  if (options.addTestsBuildDir !== undefined) {
+    return {
+      directory: `${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,
+      environment: STEP10_OPENZFS_PREBUILT,
+      runner: zfsAddTestsNextestRunCommand(),
+    };
+  }
+  return {
+    directory: STEP10_WRAPPER_DIR,
+    environment: STEP10_OPENZFS,
+    runner: addNextest,
+  };
+}
+
+/**
+ The environment the add arms read inside the guest.
+
+ @param options - the run's options, whose guest name and backend the environment carries
+
+ @returns shell assignments naming the guest, the checkout, the pool and the OpenZFS tools
+
+ @example
+ ```ts
+ step10Environment(options);
+ ```
+ */
+export function step10Environment(options: Options,): string {
+  return `CLI_GIT_ZFS_ADD_GUEST=${options.backend
+    .hostnameOf(options.name)} ` +
+    `CLI_GIT_ZFS_ADD_ROOT=${STEP10_CHECKOUT_PATH} `
+    +
+    `CLI_GIT_ZFS_ADD_POOL=${STEP10_POOL} `
+    +
+    `CLI_GIT_ZFS_ADD_SBIN=${OPENZFS_PREFIX}/sbin`;
+}
+
+//endregion The step 10 arm's environment
+
+//region The words the split arms share
+
+/**
+ The variable naming which half of a split arm a run is.
+ T27 (the record read after a reboot and after an export and import) and T28 (a flushed write read back after the guest
+ loses power) each span the reboot or the cut, so each is two halves in two driver steps with the cut between them.
+ */
+export const STEP10_PHASE_VARIABLE: string = 'CLI_GIT_ZFS_ADD_PHASE';
+/**
+ The half that writes the record the next half reads.
+ */
+export const STEP10_BEFORE: string = 'before';
+/**
+ The half that reads that record back on the other side of the boot or the cut.
+ */
+export const STEP10_AFTER: string = 'after';
+/**
+ T27's test name, which its three runs (before, after, and the red control) each run alone.
+ */
+export const STEP10_BOOT_TEST: string = 'the_boot_arm_reads_a_record_written_before_the_guest_rebooted';
+/**
+ T28's test name, which its two runs each run alone.
+ */
+export const STEP10_POWER_TEST: string = 'a_flushed_write_is_read_back_after_the_guest_loses_power';
+/**
+ The log-only draft power arm's test name.
+ */
+export const STEP10_LOG_DRAFT_TEST: string = 'a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut';
+/**
+ The slot the red control replaces the folder of, whose record was written before the reboot.
+ */
+export const STEP10_BOOT_PLANT_SLOT: string = 'boot-plant';
+/**
+ The folder the split arms keep their evidence in: the guest's own root disk, which a reboot and a cut both keep.
+ */
+export const STEP10_KEPT: string = '/root/zfs-add-kept';
+/**
+ The variable that makes T28's before half cut the guest's power the instant its own work is done.
+ */
+export const STEP10_CUT_VARIABLE: string = 'CLI_GIT_ZFS_ADD_CUT_POWER';
+/**
+ The plant's own words, which the red run must carry, so a run that failed for another reason never passes it.
+ */
+export const STEP10_PLANT_REFUSAL: string = 'no longer names the slot folder';
+
+//endregion The words the split arms share
