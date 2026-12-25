@@ -43,10 +43,8 @@ import {
 } from './ci-push-checks-rust-tests-run.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
 import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
-import {
-  testCrateWindows,
-  withWindowOutcomes,
-} from './ci-push-checks-rust-tests-window.ts';
+import { testCrateWindows, } from './ci-push-checks-rust-tests-window.ts';
+import { withWindowOutcomes, } from './ci-push-checks-rust-tests-window-outcomes.ts';
 import {
   appendToRunnerFile,
   failWith,

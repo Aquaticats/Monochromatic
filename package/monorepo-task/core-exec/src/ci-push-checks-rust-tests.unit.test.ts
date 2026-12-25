@@ -428,6 +428,22 @@ const TESTABLE: TestableCrates = testedCratesOf({
   exemptions: CRATE_TEST_EXEMPTIONS,
 },);
 
+/**
+ Whether a `BUILD` text declares a window test.
+
+ @param text - the file's text
+
+ @returns whether it does
+
+ @example
+ ```ts
+ declaresWindowTest('adhoc_tool(\n    name="test.wayland",\n)');
+ ```
+ */
+function declaresWindowTest(text: string,): boolean {
+  return text.includes('\n    name="test.wayland",\n',);
+}
+
 //endregion This checkout
 
 await describe({
@@ -557,18 +573,19 @@ await describe({
           name: 'give every crate with a window test what the nested compositor needs',
           fn: async () => {
             for (const [folder, text,] of BUILD_FILES) {
+              if (!declaresWindowTest(text,)) continue;
               if (!TESTABLE.tested
-                .has(folder,) || !text.includes('\n    name="test.wayland",\n',)) continue;
+                .has(folder,)) continue;
               /**
                What the crate's tests need of the runner.
                */
-              const needs = CRATE_TEST_RUNNER_NEEDS
+              const needs = new Set(CRATE_TEST_RUNNER_NEEDS
                 .filter(function isOfCrate(need,): boolean {
                   return need.folder === folder;
                 },)
                 .flatMap(function wordsOf(need,): readonly string[] {
                   return need.needs;
-                },);
+                },),);
               expect({
                 folder,
                 missing: [
@@ -577,7 +594,7 @@ await describe({
                   'apt:libgl1-mesa-dri',
                   'apt:libwayland-dev',
                 ].filter(function isNotNamed(word: string,): boolean {
-                  return !needs.includes(word,);
+                  return !needs.has(word,);
                 },),
               },).toEqual({
                 folder,
@@ -628,9 +645,10 @@ await describe({
              The crates of this checkout that declare a window test.
              */
             const windowed = [...TESTABLE.tested
-              .keys(),].filter(function declaresOne(folder: string,): boolean {
-              return (BUILD_FILES.get(folder,) ?? '').includes('\n    name="test.wayland",\n',);
-            },);
+              .keys(),]
+              .filter(function declaresOne(folder: string,): boolean {
+                return declaresWindowTest(BUILD_FILES.get(folder,) ?? '',);
+              },);
             expect(windowed,).toContain('package/file-manager/app',);
             expect(windowed,).toContain('package/file-manager/variant-qt',);
             expect(windowed,).toContain('package/terminal/app',);
