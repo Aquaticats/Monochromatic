@@ -94,6 +94,9 @@ if (!outcome.ok) {
     .includes(STRICT_REQUIRES_SAVE_CODE,))
     throw new PnpmUpdateError(outcome,);
   l.info(`${STRICT_REQUIRES_SAVE_CODE}: diagnosing which versions are too new`,);
+  /**
+   Diagnosis modules loaded only here, so a successful update does not load them.
+   */
   const [
     { diagnoseImmaturePicks, },
     { formatImmatureReport, },
