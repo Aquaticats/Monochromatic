@@ -28,7 +28,10 @@ import {
   writeBackgroundMessage,
 } from './background-process.ts';
 import { createTimeLimitMsOf, } from './create-timeout.ts';
-import { isRunCommitLockHeld, } from './run-commit/run-commit-lock.ts';
+import {
+  acquireRunCommitLock,
+  RunCommitMachineBusyError,
+} from './run-commit/run-commit-lock.ts';
 import { isoWithOffset, } from './local-beam-gcloud/chain-records.ts';
 import {
   createProviderRecordStore,
@@ -266,10 +269,25 @@ export async function sweepEndedRunMachines({
     records.dir,
     RUN_SWEEP_LOCK_DIRECTORY_NAME,
   );
-  if (isRunCommitLockHeld({
-    lockDirectory,
-    name: runSweepLockName(kind,),
-  },))
+  const running = await (async function sweepWorkerRunning(): Promise<boolean> {
+    try {
+      /**
+       A lock acquired only to ask whether another worker is alive.
+       */
+      const probe = await acquireRunCommitLock({
+        lockDirectory,
+        name: runSweepLockName(kind,),
+      },);
+      await probe[Symbol.asyncDispose]();
+      return false;
+    }
+    catch (error: unknown) {
+      if (error instanceof RunCommitMachineBusyError)
+        return true;
+      throw error;
+    }
+  })();
+  if (running)
     return;
   /**
    Entry script of this running command, which the detached worker runs again.
