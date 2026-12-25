@@ -34,5 +34,11 @@
     "folder": "copying_ignored_files_around_one_git_command",
     "file": "worktree_removal_said_before_it_runs",
     "why": "It says the opening lines of one bound slot's removal before the removal runs, and that removal's own file stands in this folder."
+  },
+  "native/worktree_copying/worktree_copy_amount.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_into_a_stage",
+    "file": "worktree_copy_amount",
+    "why": "Counts what a copy would take with the stage's own walk, so it stands beside the stage."
   }
 }

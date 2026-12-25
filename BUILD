@@ -3362,6 +3362,7 @@ files(
 files(
     name="workspace_sources_package_music-player_desktop-app",
     sources=[
+        "package/common-folder/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
         "package/drive-answer/core-rust/**",
         "package/file-read-ahead/core-rust/**",
@@ -7104,6 +7105,7 @@ adhoc_tool(
         "//package/done/variant-postcss:build",
         "//package/doodle-widget/app:build",
         "//package/advisor/dsh-plugin:build",
+        "//package/common-folder/core-rust:build",
         "//package/dsh-plugin/neuralwatt:build",
         "//package/dsh-plugin/qwen-token-plan-individual:build",
         "//package/electron-infra/app-counter:build",
@@ -7762,6 +7764,7 @@ adhoc_tool(
         "//package/catalog-specifier/core-rust:test",
         "//package/chromapm/cli:test",
         "//package/codex-plugin/bash-limit:test",
+        "//package/common-folder/core-rust:test",
         "//package/config/rolldown:test",
         "//package/config/tofu:test",
         "//package/config/typescript:test",
@@ -8286,6 +8289,7 @@ adhoc_tool(
         "//package/claude-cpu-cap/daemon:lint",
         "//package/cloudflare-worker/rand:lint",
         "//package/codex-plugin/bash-limit:lint",
+        "//package/common-folder/core-rust:lint",
         "//package/config/dprint:lint",
         "//package/config/lfs-r2-worker:lint",
         "//package/config/opensnitch-ebpf-module-rebuild:lint",

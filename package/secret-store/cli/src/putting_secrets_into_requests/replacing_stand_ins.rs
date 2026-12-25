@@ -37,7 +37,8 @@ use std::io;
 /// Import the encoding for addresses.
 /// `percent-encoding` is the usual library for it in Rust,
 /// `utf8_percent_encode` does it,
-/// and `NON_ALPHANUMERIC` says that everything but letters and digits is encoded.
+/// an `AsciiSet` says which signs are encoded,
+/// and `NON_ALPHANUMERIC` is the one with everything but letters and digits.
 /// Why:
 /// A secret with a `&` in it would otherwise end its field early.
 ///
@@ -46,6 +47,7 @@ use std::io;
 /// // Built in: encodeURIComponent, which leaves a few more signs alone.
 /// ```
 use percent_encoding::{
+    AsciiSet,
     NON_ALPHANUMERIC,
     utf8_percent_encode,
 };
@@ -194,20 +196,87 @@ impl fmt::Display for Place<'_> {
 }
 
 /// What:
+/// The signs that are encoded in a field of an address or of a form.
+/// The four that are taken out never mean anything special,
+/// says section 2.3 of RFC 3986.
+/// Why:
+/// Encoding those would be allowed,
+/// but not every site puts them back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const IN_A_FIELD = /[^A-Za-z0-9._~-]/g;
+/// ```
+const IN_A_FIELD: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~');
+
+/// What:
+/// The signs that are encoded in the path of an address.
+/// The others may stand in one part of a path,
+/// says section 3.3 of RFC 3986.
+/// Why:
+/// The keys of some sites have a colon in them,
+/// and a site may compare the path as it came.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const IN_A_PATH = /[^A-Za-z0-9._~:@!$&'()*+,;=-]/g;
+/// ```
+const IN_A_PATH: &AsciiSet = &IN_A_FIELD
+    .remove(b':')
+    .remove(b'@')
+    .remove(b'!')
+    .remove(b'$')
+    .remove(b'&')
+    .remove(b'\'')
+    .remove(b'(')
+    .remove(b')')
+    .remove(b'*')
+    .remove(b'+')
+    .remove(b',')
+    .remove(b';')
+    .remove(b'=');
+
+/// What:
 /// How a value has to be written at its place.
 /// Why:
 /// The same sign can be harmless in a header and end a field in an address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Written = 'as it is' | 'percent-encoded';
+/// type Written = 'as it is' | 'in a field' | 'in a path';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Written {
     /// Without a change.
     AsItIs,
-    /// With `%` and two digits for everything but letters and digits.
-    PercentEncoded,
+    /// With `%` and two digits for every sign that could end a field.
+    InAField,
+    /// With `%` and two digits for every sign that could end a part of a path.
+    InAPath,
+}
+
+/// What:
+/// Adds a value in which some signs are encoded.
+/// Why:
+/// It is added piece by piece,
+/// so no copy of the secret stays behind in the memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pushEncoded = (result: string, value: string, signs: RegExp) => result + value.replace(signs, encodeURIComponent);
+/// ```
+fn push_encoded(
+    result: &mut Zeroizing<String>,
+    value: &str,
+    signs: &'static AsciiSet,
+) {
+    for piece in utf8_percent_encode(value, signs) {
+        result.push_str(piece);
+    }
 }
 
 /// What:
@@ -421,11 +490,8 @@ impl<'a> Swap<'a> {
             result.push_str(&text[copied_until..stand_in.place.start]);
             match written {
                 Written::AsItIs => result.push_str(&value),
-                Written::PercentEncoded => {
-                    for piece in utf8_percent_encode(&value, NON_ALPHANUMERIC) {
-                        result.push_str(piece);
-                    }
-                }
+                Written::InAField => push_encoded(&mut result, &value, IN_A_FIELD),
+                Written::InAPath => push_encoded(&mut result, &value, IN_A_PATH),
             }
             copied_until = stand_in.place.end;
             something_changed = true;

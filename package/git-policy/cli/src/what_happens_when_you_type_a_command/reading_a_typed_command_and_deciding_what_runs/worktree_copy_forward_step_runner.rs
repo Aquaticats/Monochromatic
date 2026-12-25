@@ -37,6 +37,12 @@ use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_an
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_outcome::words_of;
+/// Import the one reading of the words after `add`,
+/// which says where a `--checkout` stands.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
+    AddRequest,
+    read_add_request,
+};
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -64,6 +70,50 @@ fn decided_parallel(
         ));
     }
     return *parallel == Some(true);
+}
+
+/// What:
+///  Remove every word after `add` that says `--checkout`,
+///  in any spelling Git accepts.
+///  `&mut Vec<OsString>` lends the list so it can be changed,
+///  and `usize` is the index of the first word after `add`.
+/// Why:
+///  Git keeps the last of `--checkout` and `--no-checkout`,
+///  so a person's `--checkout` behind the `--no-checkout` a rung inserts would have Git write every file
+///  before the rung could put its clone there.
+///  `--checkout` asks for what an add does anyway,
+///  so taking it out changes nothing the person asked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeOutTheCheckoutWords(words: string[], at: number): void;
+/// ```
+fn take_out_the_checkout_words(
+    arguments: &mut Vec<OsString>,
+    at: usize,
+) {
+    // What: `if let .. = .. {}` runs the block only when the reading answers a creation; the positions are copied out
+    //  with `.checkout_words` before the list is changed.
+    // Why: the list cannot be changed while the reading still borrows from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const positions = read === 'help' || !read ? [] : read.checkoutWords;
+    // ```
+    let positions: Vec<usize> = match read_add_request(&arguments[at..]) {
+        Some(AddRequest::Create(words)) => words.checkout_words,
+        _ => Vec::new(),
+    };
+    // What: `.rev()` walks the positions from the last to the first.
+    // Why: removing a word moves only the words after it, so the positions still to be removed stay right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const position of positions.toReversed()) words.splice(at + position, 1);
+    // ```
+    for position in positions.into_iter().rev() {
+        arguments.remove(at + position);
+    }
 }
 
 /// What:
@@ -205,6 +255,7 @@ impl GitRunner for ForwardedGit<'_> {
                         "monochromatic-git-policy-cli: the worktree plan does not match the arguments.",
                     )));
                 }
+                take_out_the_checkout_words(&mut child_arguments, *at);
                 child_arguments.insert(*at, OsString::from("--no-checkout"));
             }
             GitStep::Other {
@@ -290,3 +341,8 @@ impl GitRunner for ForwardedGit<'_> {
         }
     }
 }
+
+/// Controls for the words a rung takes out stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_copy_forward_step_runner_tests.rs"]
+mod tests;

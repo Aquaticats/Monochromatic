@@ -7,6 +7,7 @@
 //! and what an ordinary read costs.
 
 use super::*;
+use std::time::Duration;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_no_further_than_a_short_object::ShortObject;
@@ -138,6 +139,130 @@ fn a_pack_replaced_by_another_is_found() {
     remove(root.as_path());
 }
 
+/// Sets the modification time of the pack folder of `repo`,
+/// which is what a listing records.
+fn stamp_pack_folder(
+    repo: &Path,
+    time: SystemTime,
+) {
+    std::fs::File::open(repo.join(".git/objects/pack"))
+        .expect("the pack folder")
+        .set_modified(time)
+        .expect("its time");
+}
+
+/// An hour,
+/// far from the present in either direction.
+const AN_HOUR: Duration = Duration::from_secs(3600);
+
+/// A pack that arrives within the tick of the recorded change leaves the folder's time as it was.
+///  The time is put back by hand to stand for the tick,
+///  and it lies ahead of the clock,
+///  so it counts as young however slowly the control runs.
+#[test]
+fn a_pack_that_leaves_the_folder_time_as_it_was_is_found() {
+    let root = fixture("second-look-tick");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    repack(repo.as_path());
+    let database: ObjectDatabase = open(repo.as_path());
+    let tick: SystemTime = SystemTime::now() + AN_HOUR;
+    stamp_pack_folder(repo.as_path(), tick);
+    assert!(database.read(&[0xee; 20]).is_none(), "the recording look");
+    let blob: Vec<u8> = commit_file(repo.as_path(), "same-tick.txt");
+    repack(repo.as_path());
+    stamp_pack_folder(repo.as_path(), tick);
+    assert!(database.read(&blob).is_some(), "the pack of the same tick");
+    remove(root.as_path());
+}
+
+/// Puts a pack of a killed repack's name,
+/// with the given index bytes,
+/// beside the packs of `repo`.
+fn leave_a_broken_pack(
+    repo: &Path,
+    index: &[u8],
+) {
+    let folder: PathBuf = repo.join(".git/objects/pack");
+    std::fs::create_dir_all(&folder).expect("folder");
+    let name: String = format!(".tmp-123-pack-{}", "a".repeat(40));
+    std::fs::write(folder.join(format!("{name}.idx")), index).expect("index");
+    std::fs::write(folder.join(format!("{name}.pack")), b"PACK").expect("pack");
+}
+
+/// An index Git cannot read is passed over,
+/// by a reader already open and by a new one,
+/// as Git passes over it.
+#[test]
+fn an_index_nobody_can_read_leaves_the_other_packs_read() {
+    let root = fixture("second-look-broken-neighbor");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let first: Vec<u8> = commit_file(repo.as_path(), "first.txt");
+    repack(repo.as_path());
+    let database: ObjectDatabase = open(repo.as_path());
+    let second: Vec<u8> = commit_file(repo.as_path(), "second.txt");
+    git(repo.as_path(), &["repack", "-q"]);
+    git(repo.as_path(), &["prune-packed", "-q"]);
+    leave_a_broken_pack(repo.as_path(), b"\xfftOc\0\0\0\x02cut off");
+    // The real Git reads past it, which is what the reader is held to.
+    git(repo.as_path(), &["cat-file", "-e", "HEAD:second.txt"]);
+    assert!(database.read(&second).is_some(), "the open reader");
+    assert!(open(repo.as_path()).read(&first).is_some(), "a new reader");
+    remove(root.as_path());
+}
+
+/// An index of version 1 is one Git reads and this reader does not,
+/// so the store is still left to Git.
+#[test]
+fn an_index_only_git_can_read_still_declines() {
+    let root = fixture("second-look-version-one");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    commit_file(repo.as_path(), "old-format.txt");
+    git(
+        repo.as_path(),
+        &["-c", "pack.indexVersion=1", "repack", "-a", "-d", "-q"],
+    );
+    assert!(
+        ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1).is_none(),
+        "a version 1 index declines"
+    );
+    remove(root.as_path());
+}
+
+/// Each of Git's checks refuses,
+/// and a sound index of either version is not refused.
+#[test]
+fn an_index_is_refused_where_git_refuses_it() {
+    let root = fixture("second-look-refusals");
+    let file: PathBuf = root.join("pack-x.idx");
+    let refused = |bytes: &[u8]| {
+        std::fs::write(&file, bytes).expect("index");
+        return git_refuses_the_index(&file, 20);
+    };
+    let fanout = 256 * 4;
+    // No object: the table of zeros and the two checksums, with the header of version 2 or without.
+    let one: Vec<u8> = vec![0; fanout + 40];
+    let mut two: Vec<u8> = b"\xfftOc\0\0\0\x02".to_vec();
+    two.extend_from_slice(&one);
+    assert!(!refused(&one), "a sound version 1");
+    assert!(!refused(&two), "a sound version 2");
+    assert!(refused(b"not an index"), "too small");
+    assert!(refused(&[one.as_slice(), b"x"].concat()), "version 1 size");
+    assert!(
+        refused(&[two.as_slice(), b"x"].concat()),
+        "version 2 too long"
+    );
+    assert!(refused(&two[..two.len() - 1]), "version 2 too short");
+    let mut three: Vec<u8> = two.clone();
+    three[7] = 3;
+    assert!(refused(&three), "another version");
+    let mut falling: Vec<u8> = two.clone();
+    falling[11] = 1;
+    assert!(refused(&falling), "counts that go down");
+    std::fs::remove_file(&file).expect("gone");
+    assert!(git_refuses_the_index(&file, 20), "not there");
+    remove(root.as_path());
+}
+
 /// Many objects that are really missing cost one more listing in all,
 /// not one each,
 /// and a pack that arrives after that is still found.
@@ -146,6 +271,7 @@ fn many_missing_objects_cost_one_more_listing() {
     let root = fixture("second-look-missing");
     let repo: PathBuf = repository(root.as_path(), "repo");
     repack(repo.as_path());
+    stamp_pack_folder(repo.as_path(), SystemTime::now() - AN_HOUR);
     let database: ObjectDatabase = open(repo.as_path());
     let listed: u64 = pack_folder_listings();
     let opened: u64 = pack_opens();
@@ -221,8 +347,8 @@ fn an_alternate_that_changes_is_followed() {
 
 /// An index listed with its pack gone,
 /// which is what a repack between the listing and the opening leaves,
-/// is passed over;
-/// an index this reader cannot read beside its pack still declines the store.
+/// is passed over,
+/// and so is one beside its pack that Git cannot read either.
 #[test]
 fn a_listed_pack_that_is_gone_is_passed_over() {
     let root = fixture("second-look-gone");
@@ -237,8 +363,8 @@ fn a_listed_pack_that_is_gone_is_passed_over() {
     );
     std::fs::write(folder.join("pack-gone.pack"), b"not a pack").expect("pack");
     assert!(
-        ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1).is_none(),
-        "a pack that is there and unreadable declines"
+        open(repo.as_path()).read(&blob).is_some(),
+        "the unreadable index is passed over"
     );
     remove(root.as_path());
 }

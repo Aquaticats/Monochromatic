@@ -124,7 +124,7 @@ pub fn checks_start_lines_of(
         format!(": > {RENTED_GATE_CHECKS_LOG}"),
         format!("{checks_process}=''"),
     ];
-    for task in RENTED_GATE_CHECK_TASKS {
+    for &task in RENTED_GATE_CHECK_TASKS {
         let source_name: String = check_source_name_of(task);
         let mut words: Vec<&str> = CHECK_PROGRAM_WORDS.to_vec();
         words.push(task);

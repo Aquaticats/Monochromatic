@@ -13,6 +13,7 @@ use super::remote_machine_hooks_fixture_tree::{
     runner_calls_value,
     scratch_case,
 };
+use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 use git_policy_cli_container_tests::guest_options_backend::{
     guest_backend_of,
     kind_of,
@@ -54,7 +55,9 @@ pub fn replay_snapshot_case(
         log_dir: log_dir_text.clone(),
     };
     let mut runner: FixtureRunner = FixtureRunner::from_input_rules(input);
-    let mut hooks: ProductionRemoteMachineHooks = ProductionRemoteMachineHooks::new();
+    // The record holds the crates kept by hand when it was made, so they are handed in.
+    let mut hooks: ProductionRemoteMachineHooks =
+        ProductionRemoteMachineHooks::new().handing_in(CRATE_ENTRIES);
     let result = hooks.push_worktree_snapshot(&mut runner, &chosen, &backend, root_text.as_str());
     let actual_outcome: Value = match &result {
         Ok(()) => object_value(vec![("kind", Value::String(String::from("ok")))]),
