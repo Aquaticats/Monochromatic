@@ -216,7 +216,6 @@ a single watched Source Root and broad codec coverage.
    and the opening after it sleeps again.
    Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
    A folder opened for the first time shows its rows in batches while it is walked.
-   When the store is first needed the cache deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -882,7 +881,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    save and restore of the last session under the platform config directory
   (the Source Root,
    the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-   with legacy plaintext `selected` still read,
    the position,
    the playback mode,
   the two template texts,
@@ -900,8 +898,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   the launch restore rebuilds the queue).
    The record shapes and their defaults are in `session_record.rs`,
    the atomic replacement of the file is in `session_file_replacement.rs`,
-   and `session.rs` reads,
-   migrates and saves through them.
+   and `session.rs` reads and saves through them.
 - `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
   a start asks nothing of the music's drive on the window's thread.
   A thread of its own looks for the saved folder,
@@ -970,8 +967,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the encrypted peak cache.
    `peakcache.rs` holds the `config_dir/peak-cache` folder,
    the build-time decoder-stack cache identity from `Cargo.lock`,
-   the in-memory file-version token used by reload and sweep checks,
-   and the deletion of legacy plain cache files.
+   the in-memory file-version token used by reload and sweep checks.
    The actor in `peakcache_service.rs` and its modules owns `truepeak_core::PrivacyCacheLibrary`,
    the page catalog,
    read-ahead,
@@ -3029,7 +3025,7 @@ or a successful recovery,
 allows a new warning.
 The player stores keyed hashes in `unplayable-notices.json` next to `session.json`,
 keyed with the OS-keystore peak-cache secret when one is available.
-Without that secret deduplication stays in memory and any legacy unkeyed file is removed.
+Without that secret deduplication stays in memory.
 The entries contain no names or tags.
 If the file's metadata is unavailable or the record cannot be written,
 the memory lasts only until exit.
@@ -3320,7 +3316,6 @@ as with the record of folders that refused writes.
 
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-with legacy plaintext `selected` still read,
 the playback position and `position_written_at_nanos`,
 which pairs that position with the library and track it belongs to and lets a start take whichever of the session and the music folder's listening state is newer for the same track,
 with a clock set back still ordering the later write after the earlier one;
@@ -3332,9 +3327,7 @@ the roaming AppData config directory on Windows,
 all resolved by the `directories` crate).
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
-so only the root and the chosen track need persisting,
-and an older session file written by a previous version (carrying a queue and index) degrades gracefully,
-its unknown fields ignored and its missing ones defaulted.
+so only the root and the chosen track need persisting.
 The file also carries the four text sizes of the Text size setting and the memory limit of the Memory for track levels
 setting as `memory_limit_mb` (see those sections).
 Because `run` executes on the host,
@@ -3349,13 +3342,13 @@ the saved Source Root is walked while the keystore and the finished folders' tim
 When the music folder holds this device's listening state,
 its track and its newer position are used and the start does not wait for the keystore;
 without it the session file counts as before,
-sealed or plain,
+sealed or by its hash,
 and a folder that cannot be written keeps the place there until a write succeeds.
 The cache opens from the keystore or a lock,
 the sealed saved track is resolved,
 and it loads paused at its saved position while the rest of the folder fills in.
 Without an opened cache the walk still rebuilds the queue,
-and a legacy plain selected path is restored after it.
+and the saved place by hash is restored after it.
 The walk rebuilds the queue from what is on disk now,
 so files added,
 removed,

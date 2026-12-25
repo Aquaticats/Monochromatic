@@ -1251,7 +1251,6 @@ fn main() -> Result<()> {
         if let Some(root) = session.source_root {
             engine.send(Command::RestoreWhenThere {
                 root,
-                selected: session.selected,
                 position: session.position_secs,
                 playback_mode: session.playback_mode,
             });

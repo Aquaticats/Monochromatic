@@ -94,7 +94,7 @@ class FactsComeFromThePackedListTest {
         unit = tree.toString(),
     )
 
-    /** A walked song keys as before: whole second in the key, the milliseconds kept for older records. */
+    /** A walked song keys under its whole-second signature. */
     @Test
     fun aWholeFolderWalkGivesEachSongItsFacts() {
         /** The finished scan. */
@@ -106,7 +106,6 @@ class FactsComeFromThePackedListTest {
         /** One address. */
         val uri: String = songs.getValue("Album/in.flac")
         assertEquals(TrackSignatures.signatureOf(SIZE, WALKED_WHOLE_MS), TrackSignatures.of(uri))
-        assertEquals(TrackSignatures.signatureOf(SIZE, WALKED_MODIFIED_MS), TrackSignatures.exactOf(uri))
         assertEquals(walkedMeta("Album", "in.flac"), runBlocking { TrackFingerprint.metaOf(context(), Uri.parse(uri)) })
     }
 
@@ -132,7 +131,6 @@ class FactsComeFromThePackedListTest {
                 TrackCacheMetadata.of(uri),
             )
             assertEquals(TrackSignatures.signatureOf(listedSizeOf(song), modifiedMs), TrackSignatures.of(uri))
-            assertEquals(0L, TrackSignatures.exactOf(uri))
         }
     }
 
