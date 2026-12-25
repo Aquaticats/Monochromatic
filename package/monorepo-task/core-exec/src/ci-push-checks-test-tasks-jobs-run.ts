@@ -291,7 +291,8 @@ export function tasksJobsRun({
     ...addressesNamedByPrograms(),
     ...packageTasks,
     ...crates,
-    ...containerTasks.tested.keys(),
+    ...containerTasks.tested
+      .keys(),
   ];
   while (pending.length > 0) {
     /**

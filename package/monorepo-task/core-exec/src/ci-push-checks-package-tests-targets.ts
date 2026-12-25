@@ -244,7 +244,8 @@ export function leftOutAddressesOf({
     ...exemptions.map(function taskOfExemption(entry,): string {
       return entry.task;
     },),
-    ...containerTasks.tested.keys(),
+    ...containerTasks.tested
+      .keys(),
   ].map(function addressOfTask(task: string,): string {
     return pantsTargetAddressOf({ task, },);
   },),);
