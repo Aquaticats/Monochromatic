@@ -426,7 +426,7 @@ The known way to name it has two parts:
 D160 says nothing is stored,
 so the shortcut needs the owner's yes.
 Untried and cheaper:
-the player's notifications already write
-`HKCU\Software\Classes\AppUserModelId\Monochromatic.MusicPlayer`
+the player's notifications already write a registry key,
+`HKCU\Software\Classes\AppUserModelId\Monochromatic.MusicPlayer`,
 with a display name and icon,
 and the first part alone may be enough for the panel to read it.
