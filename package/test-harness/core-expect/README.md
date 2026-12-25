@@ -22,8 +22,7 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   the caller owns the exposing shape,
   since an input whose early exit avoids the suspected path passes a quadratic function,
   so land the shape with a test that shows the path runs.
-  Measurements read the calling thread's processor time (`process.threadCpuUsage()`)
-  by default,
+  Measurements read the calling thread's processor time (`process.threadCpuUsage()`) by default,
   so other processes sharing the machine cannot stretch one arm of the ratio.
   A runtime without that clock refuses with `TwoSizeRatioInputError`;
   pass `clock: 'wall'` to time the wall clock openly,
