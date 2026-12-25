@@ -281,7 +281,9 @@ export function firstDifference({
      Key compared now.
      */
     const key = waiting.pop();
-    if ((key === undefined) || seen.has(key,) || visited.has(key,))
+    if ((key === undefined)
+      || seen.has(key,)
+      || visited.has(key,))
       continue;
     /**
      The entry the sandbox's lockfile holds.

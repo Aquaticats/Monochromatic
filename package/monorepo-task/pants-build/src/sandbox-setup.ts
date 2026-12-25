@@ -160,7 +160,9 @@ const leftOut: LeftOut[] = [];
 /**
  What names one left out package: its name and version, or for an alias the package the alias stands for.
 
- @param dependency - left out dependency
+ @param name - name the importer takes it under
+
+ @param version - version `sandbox-deps.json` gives it
 
  @returns the name without the peers of the version
  */
@@ -231,7 +233,7 @@ function writeThrowingPackage({
   /**
    Checkout whose install lacks the package.
    */
-  const checkoutRoot = opened.install?.checkoutRoot ?? '';
+  const { checkoutRoot, } = checkoutInstall();
   /**
    What loading the package says.
    */
@@ -267,19 +269,27 @@ function writeThrowingPackage({
  at its import, with this line above it.
  */
 function sayWhatWasLeftOut(): void {
-  if ((leftOut.length === 0) || (opened.install === undefined)) {
+  if (leftOut.length === 0) {
     return;
   }
   /**
    Checkout whose install lacks them.
    */
-  const { checkoutRoot, } = opened.install;
+  const { checkoutRoot, } = checkoutInstall();
   /**
    Each package once.
    */
-  const packages = [...new Set(leftOut.map(labelOf,),),].toSorted()
-    .join(', ',);
-  process.stderr.write(`sandbox setup: not linked, because the install of ${checkoutRoot} does not have them as pnpm-lock.yaml names them: ${packages}; run pnpm install in ${checkoutRoot}\n`,);
+  const once = [...new Set(leftOut.map(labelOf,),),];
+  /**
+   In the order of their names.
+   */
+  const sorted = once.toSorted();
+  /**
+   As the line names them.
+   */
+  const packages = sorted.join(', ',);
+  process.stderr
+    .write(`sandbox setup: not linked, because the install of ${checkoutRoot} does not have them as pnpm-lock.yaml names them: ${packages}; run pnpm install in ${checkoutRoot}\n`,);
 }
 
 /**
