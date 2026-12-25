@@ -83,11 +83,6 @@ function reportsLogFailure(error: unknown,): void {
  ```
  */
 export async function rebuild(options: RebuildOptions = {},): Promise<Outcome> {
-  // Planted processor cost for the start speed test's red control; removed in the next commit.
-  const plantedUntil = performance.now() + 300;
-  while (performance.now() < plantedUntil) {
-    // The loop spends processor time so the speed test sees the cost.
-  }
   /**
    The paths this call reads and writes.
    */
