@@ -41,8 +41,8 @@ overridable with `MONOCHROMATIC_COST_DISMISSAL_LOG`
 and written beside the Claude Code `cccd` hook of the same name.
 A third package,
 `package/dsh-plugin/cost-dismissal`,
-declares itself a writer of the same file,
-and no implementation of it is tracked.
+holds a writer of the same file.
+It is in no DSH profile and writes nothing today.
 
 ## What the writer appends
 
@@ -102,18 +102,18 @@ the record its window cuts through goes entire,
 a line the writer never finished goes too,
 and the file is replaced by a rename of a whole temporary file.
 
-The writer now takes a lock as well,
-`src/shadow-log-lock.ts`,
-which makes and removes `<log>.lock` beside the log,
-the same directory the Claude Code handler's `log-lock.ts` takes.
+The writer takes the lock of the Claude Code handler of the same log,
+`package/claude-code-plugin/source/src/handler/cost-dismissal/log-lock.ts`,
+which this package imports and its build carries.
+The lock makes and removes `<log>.lock` beside the log.
 So an append of either writer and a trim of either one serialize with each other,
 and an append beside a trim loses nothing.
 The lock directory carries an `owner.json` record naming the process that took
 it,
 and a lock is taken over only when that process is proven gone,
 never on age;
-a removal compares the entry's inode and owner record with the one judged
-gone before discarding it,
+a removal compares the entry's inode,
+modification time and owner record with the one judged gone before discarding it,
 so a live holder's lock is never deleted by a peer.
 Should that lock time out,
 both an append and a trim refuse to run rather than run unlocked,
