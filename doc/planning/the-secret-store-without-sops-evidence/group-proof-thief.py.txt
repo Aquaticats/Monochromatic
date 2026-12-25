@@ -1,0 +1,13 @@
+import ctypes, os, subprocess, sys, time
+libc = ctypes.CDLL(None, use_errno=True)
+def say(what, r): print(what + ':', 'WORKED' if r == 0 else os.strerror(ctypes.get_errno()))
+p = subprocess.Popen(['/usr/local/bin/ask', 'wait'], stdout=subprocess.DEVNULL); time.sleep(0.5)
+say('take control of it while it runs', libc.ptrace(16, p.pid, 0, 0))
+for f in ('environ', 'mem', 'exe'):
+    try: (os.readlink if f == 'exe' else lambda x: open(x, 'rb').read(1))(f'/proc/{p.pid}/{f}'); print('look at', f + ': WORKED')
+    except OSError as e: print('look at', f + ':', e.strerror)
+p.wait()
+pid = os.fork()
+if pid == 0:
+    libc.ptrace(0, 0, 0, 0); os.execv('/usr/local/bin/ask', ['ask', 'wait'])
+os.waitpid(pid, 0); print('start it under control:'); sys.stdout.flush(); libc.ptrace(7, pid, 0, 0); os.waitpid(pid, 0)

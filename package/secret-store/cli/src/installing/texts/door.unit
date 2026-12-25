@@ -1,0 +1,17 @@
+# Made by "secret install". It is written anew at each installation.
+[Unit]
+Description=Where the programs of {NAME} reach their secrets
+
+[Socket]
+# The service takes them in this order: the command, programs, and packets of HTTP/3.
+ListenStream={DOOR}
+ListenStream=127.0.0.1:{PORT}
+ListenDatagram=127.0.0.1:{PORT}
+# Only this person can use the first one.
+SocketUser={PERSON}
+SocketMode=0600
+# Nothing is left behind when it is uninstalled.
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

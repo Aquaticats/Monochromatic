@@ -14,6 +14,14 @@
 //! export * from './reading_the_rules';
 //! export * from './making_stand_ins';
 //! export * from './putting_secrets_into_requests';
+//! export * from './speaking_with_the_service';
+//! export * from './certificates_for_sites';
+//! export * from './passing_requests_on';
+//! export * from './places_on_this_computer';
+//! export * from './being_the_service';
+//! export * from './starting_programs';
+//! export * from './installing';
+//! export * from './doing_what_is_asked';
 //! ```
 
 /// Keeps each secret in an encrypted file of its own,
@@ -32,3 +40,29 @@ pub mod making_stand_ins;
 /// Puts real values into a request in the place of stand-ins,
 /// where the rules allow it.
 pub mod putting_secrets_into_requests;
+
+/// What the `secret` command and the service say to each other.
+pub mod speaking_with_the_service;
+
+/// Makes the certificates that the service shows to programs.
+pub mod certificates_for_sites;
+
+/// Stands between programs and sites,
+/// and passes requests on in both directions.
+pub mod passing_requests_on;
+
+/// Where everything is on this computer,
+/// and whose it is.
+pub mod places_on_this_computer;
+
+/// The service as systemd runs it.
+pub mod being_the_service;
+
+/// Starts programs with stand-ins or with real values.
+pub mod starting_programs;
+
+/// Installs and removes everything that needs the administrator.
+pub mod installing;
+
+/// Does what a person asks for on the command line.
+pub mod doing_what_is_asked;

@@ -153,22 +153,6 @@ function nodeScriptTaskStep({
 }
 
 /**
- Task body that publishes every missing pnpr version.
- */
-export const publishNodeScriptStep: NodeScriptTaskStep = nodeScriptTaskStep({
-  script: 'src/publish-missing-versions.ts',
-  args: [],
-},);
-
-/**
- Task body that builds and packs every missing pnpr version without publishing.
- */
-export const publishDryRunNodeScriptStep: NodeScriptTaskStep = nodeScriptTaskStep({
-  script: 'src/publish-missing-versions.ts',
-  args: ['--dry-run',],
-},);
-
-/**
  Task body that builds the local pnpr registry image with podman.
  */
 export const buildImageNodeScriptStep: NodeScriptTaskStep = nodeScriptTaskStep({

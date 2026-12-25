@@ -3,8 +3,8 @@
 **Written by Claude**,
 2026-12-25,
 second version.
-Not accepted:
-nothing is built before the owner's answers.
+The owner answered its four questions on 2026-12-25
+("The owner's answers of 2026-12-25").
 The facts come from Amazon's own pages,
 read on 2026-12-25 by a Pi run and,
 for the limits and the address price,
@@ -171,6 +171,41 @@ Nothing runs,
 nothing costs,
 beside the image of the day.
 
+## The owner's answers of 2026-12-25
+
+Asked through the question tool between 00:26 and 00:36-05:00;
+"What the owner decides" holds what was asked.
+
+1.  Sign-in:
+    "A:
+    Identity Center (Recommended)".
+2.  Limit:
+    none of the options,
+    but "Take what AWS reports,
+    no matter how high/low.",
+    made clearer a minute later:
+    "reports (allows)".
+    So `mvm` reads the account's limits from Amazon when it chooses a machine,
+    holds no number of its own,
+    and asks Amazon for no raise.
+    Where the limit stays at 5,
+    a job of eight processors does not go to AWS and one of four does.
+3.  Standing things:
+    "A:
+    mvm makes and keeps (Recommended)".
+4.  Paid runs:
+    "A:
+    Yes,
+    as at Google (Recommended)",
+    with the bounds its text names:
+    only names starting with `mvm-`,
+    each deleted by the run that made it,
+    the limit as the ceiling,
+    leftovers listed and deleted.
+
+So the backend may be built.
+What was chosen and why stands in the decision file once the backend is on `main`.
+
 ## What the owner decides
 
 1.  **How `mvm` signs in.**
@@ -195,6 +230,39 @@ beside the image of the day.
     as it does with the routers at Google.
 4.  **Whether jobs may rent there without a question each time.**
     The standing yes of 2026-12-20 names Google Cloud only.
+
+## Rounds
+
+Each is one task with its own check.
+Everything but the last line of each is shown with a stand-in for the `aws` command;
+the last line waits for the owner's sign-in.
+
+1.  **Asking Amazon.**
+    The one place that runs `aws`;
+    a plain answer when nobody is signed in;
+    what the account may use,
+    read from Amazon;
+    which kinds of machine fit a request,
+    with their price;
+    the list of permissions `mvm` needs,
+    as a file the sign-in is set up from.
+    Shown for real:
+    `mvm --backend aws sizes`.
+2.  **A machine.**
+    Made,
+    reached,
+    given files,
+    listed,
+    ended by itself and destroyed,
+    with the roles and network rules it needs.
+    Shown for real:
+    a command that says nothing for 70 minutes.
+3.  **`run-commit`** with its template image.
+4.  **Containers** on Fargate.
+5.  **In the lineup**,
+    by price,
+    beside this computer,
+    Beam and Google Cloud.
 
 ## What the first version had wrong
 
