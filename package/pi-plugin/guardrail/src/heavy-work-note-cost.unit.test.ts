@@ -81,20 +81,39 @@ await describe({
          Calls of the note.
          */
         async function note(): Promise<void> {
-          for (let call = 0; call < CALLS; call += 1) {
-            expect(await noteBeforeHeavyWork({
-              command: ORDINARY,
-              cwd: '/repo',
-              sources: computer.sources,
-            },),).toBe(NO_NOTE,);
-          }
+          /**
+           What each call got.
+           */
+          const notes = await Promise.all(Array.from(
+            { length: CALLS, },
+            async function one() {
+              return await noteBeforeHeavyWork({
+                command: ORDINARY,
+                cwd: '/repo',
+                sources: computer.sources,
+              },);
+            },
+          ),);
+          expect(notes.every(function isNone(answer,) {
+            return answer === NO_NOTE;
+          },),).toBe(true,);
         }
         /**
          The same number of parses, each awaited as a note is.
          */
         async function parse(): Promise<void> {
-          for (let call = 0; call < CALLS; call += 1)
-            expect((await analyzeShellCommand(ORDINARY,)).parsed,).toBe(true,);
+          /**
+           What each parse found.
+           */
+          const parsed = await Promise.all(Array.from(
+            { length: CALLS, },
+            async function one() {
+              return await Promise.resolve(analyzeShellCommand(ORDINARY,),);
+            },
+          ),);
+          expect(parsed.every(function isParsed(analysis,) {
+            return analysis.parsed;
+          },),).toBe(true,);
         }
         await parse();
         await note();
@@ -106,7 +125,9 @@ await describe({
           /**
            Time of the parses of this turn.
            */
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the control and the note take turns, so no two are timed at once.
           const parses = await processorTimeOf(parse,);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the note's turn follows the control's.
           ratios.push((await processorTimeOf(note,)) / parses,);
         }
         /**

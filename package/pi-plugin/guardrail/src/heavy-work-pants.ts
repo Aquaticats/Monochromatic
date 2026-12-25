@@ -19,7 +19,9 @@ import type { HeavyWorkFiles, } from './heavy-work-types.ts';
  Goals that build or test.
  */
 const HEAVY_GOALS: ReadonlySet<string> = new Set([
-  'check', 'package', 'test',
+  'check',
+  'package',
+  'test',
 ]);
 
 /**
@@ -43,11 +45,11 @@ const HEAVY_NAME_PARTS: readonly string[] = [
 /**
  Lint tasks that compile nothing even in a Rust package.
  */
-const LIGHT_LINT_PARTS: readonly string[] = [
+const LIGHT_LINT_PARTS: ReadonlySet<string> = new Set([
   'oxlint',
   'rustfmt',
   'types',
-];
+]);
 
 //endregion Constants
 
@@ -99,7 +101,7 @@ async function taskIsHeavy({
   },))
     return true;
   if ((parts[0] !== 'lint') || parts.some(function isLight(part,) {
-    return LIGHT_LINT_PARTS.includes(part,);
+    return LIGHT_LINT_PARTS.has(part,);
   },))
     return false;
   /**
@@ -184,15 +186,18 @@ async function pantsBuildsOrTests({
   },);
   if (goal === (-1))
     return false;
-  for (const target of own.slice(goal + 1,)) {
-    if (await taskIsHeavy({
-      target,
-      cwd,
-      files,
-    },))
-      return true;
-  }
-  return false;
+  /**
+   Whether each task named after the goal is heavy.
+   */
+  const heavy = await Promise.all(own.slice(goal + 1,)
+    .map(async function judged(target,) {
+      return await taskIsHeavy({
+        target,
+        cwd,
+        files,
+      },);
+    },),);
+  return heavy.includes(true,);
 }
 
 //endregion Pants

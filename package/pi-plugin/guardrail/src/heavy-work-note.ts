@@ -14,12 +14,15 @@ import { setTimeout, } from 'node:timers/promises';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  LXO_THRESHOLD_PERCENT,
+  type LocalResourceSources,
+} from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-types.ts';
+
 import { aWorktreeAddRuns, } from './another-worktree-add.ts';
 import {
   busyParts,
-  type LocalResourceSources,
   loadSourcesOfThisComputer,
-  LXO_THRESHOLD_PERCENT,
 } from './computer-load.ts';
 import { elsewhereOf, } from './heavy-work-elsewhere.ts';
 import { readHeavyWork, } from './heavy-work-read.ts';
@@ -166,6 +169,9 @@ async function writeNote({
   const heavy = work.filter(function isHeavyNow(one,) {
     return (one.kind !== 'worktree-add') || addRuns;
   },);
+  /**
+   The first of it, whose folder is the one looked at.
+   */
   const [first,] = heavy;
   if (first === undefined)
     return NO_NOTE;
@@ -174,7 +180,8 @@ async function writeNote({
    */
   const busy = await busyParts({
     ...sources.load,
-    dataDir: sources.files.home,
+    dataDir: sources.files
+      .home,
     worktreeDir: first.folderKnown ? first.cwd : cwd,
   },);
   if (busy.length === 0)
@@ -182,14 +189,22 @@ async function writeNote({
   /**
    Where each heavy work can run, each said once.
    */
-  const places = new Set(await Promise.all(heavy.map(async function place(one,) {
+  const places = await Promise.all(heavy.map(async function place(one,) {
     return await elsewhereOf({
       work: one,
       callCwd: cwd,
       files: sources.files,
     },);
-  },),),);
-  return `This computer is loaded: ${busy.join(', ',)} (the line is ${String(LXO_THRESHOLD_PERCENT,)}%). This call runs as asked; ${[...places,].join('; ',)}`;
+  },),);
+  /**
+   What is busy, in one phrase.
+   */
+  const parts = busy.join(', ',);
+  /**
+   The places, each said once.
+   */
+  const offered = [...new Set(places,),].join('; ',);
+  return `This computer is loaded: ${parts} (the line is ${String(LXO_THRESHOLD_PERCENT,)}%). This call runs as asked; ${offered}`;
 }
 
 /**
@@ -219,6 +234,8 @@ async function withinBound({
   const made = new AbortController();
   /**
    Waits out the bound.
+
+   @returns that there is no note
    */
   async function bound(): Promise<typeof NO_NOTE> {
     await setTimeout(
@@ -229,15 +246,18 @@ async function withinBound({
     l.warn(`no note: the computer was not read within ${String(deadlineMs,)} ms`,);
     return NO_NOTE;
   }
-  try {
-    return await Promise.race([
-      note,
-      bound(),
-    ],);
-  }
-  finally {
-    made.abort();
-  }
+  /**
+   Ends the timer however the wait ends.
+   */
+  using _timer = {
+    [Symbol.dispose]: function stop(): void {
+      made.abort();
+    },
+  };
+  return await Promise.race([
+    note,
+    bound(),
+  ],);
 }
 
 /**

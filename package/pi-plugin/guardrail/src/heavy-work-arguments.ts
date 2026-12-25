@@ -142,7 +142,13 @@ function optionValues({
       if (word.startsWith(`${name}=`,))
         return [word.slice(name.length + 1,),];
     }
-    if ((letter === '') || (!word.startsWith('-',)) || word.startsWith('--',))
+    /**
+     Whether the word is a short option or a cluster of them.
+     */
+    const isShort = word.startsWith('-',)
+      && (!word
+        .startsWith('--',));
+    if ((letter === '') || (!isShort))
       return [];
     /**
      Position of the letter in a cluster such as `-eu`.

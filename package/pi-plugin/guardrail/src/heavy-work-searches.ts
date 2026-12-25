@@ -18,21 +18,38 @@ import type { HeavyWorkFiles, } from './heavy-work-types.ts';
  Search options whose value is the next word, so that word is no path.
  */
 const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
-  '--glob', '--iglob', '--max-depth', '--type', '--type-not', '-A', '-B', '-C', '-d', '-E', '-g', '-m', '-t', '-T',
+  '--glob',
+  '--iglob',
+  '--max-depth',
+  '--type',
+  '--type-not',
+  '-A',
+  '-B',
+  '-C',
+  '-d',
+  '-E',
+  '-g',
+  '-m',
+  '-t',
+  '-T',
 ]);
 
 /**
  Options that give the pattern as their value, so no positional word is the pattern.
  */
 const PATTERN_OPTIONS: ReadonlySet<string> = new Set([
-  '--regexp', '-e', '-f',
+  '--regexp',
+  '-e',
+  '-f',
 ]);
 
 /**
  Options that limit how deep a search goes.
  */
 const DEPTH_OPTIONS: ReadonlySet<string> = new Set([
-  '--max-depth', '-d', '-maxdepth',
+  '--max-depth',
+  '-d',
+  '-maxdepth',
 ]);
 
 /**
@@ -115,19 +132,26 @@ function searchedPaths({
    */
   const positional: string[] = [];
   /**
-   Whether a positional word is the pattern: `find` has none, and `rg --files` lists names only.
+   Whether the first positional word is the pattern: `find` has none, an option may give it,
+   and `rg --files` lists names only.
    */
-  let firstIsPattern = program !== 'find';
+  const firstIsPattern = (program !== 'find') && (!args
+    .some(function givesOrNeedsNoPattern(word,) {
+      return PATTERN_OPTIONS.has(word,) || (word === '--files');
+    },));
   for (let at = 0; at < args.length; at += 1) {
     /**
      Word read.
      */
     const word = args[at] ?? '';
-    // Everything from the first expression word of `find` on is no path.
-    if ((program === 'find') && (word.startsWith('-',) || (word === '(') || (word === '!')))
+    /**
+     Whether this word begins the expression of `find`, after which no word is a path.
+     */
+    const beginsExpression = word.startsWith('-',)
+      || (word === '(')
+      || (word === '!');
+    if ((program === 'find') && beginsExpression)
       break;
-    if (PATTERN_OPTIONS.has(word,) || (word === '--files'))
-      firstIsPattern = false;
     if (PATTERN_OPTIONS.has(word,) || OPTIONS_WITH_VALUE.has(word,))
       at += 1;
     else if (!word.startsWith('-',))
@@ -183,22 +207,37 @@ async function searchesARoot({
     args,
   },);
   // `rg` reads what it is handed when no path is named; the others walk the folder they start in.
-  if ((named.length === 0) && inputIsGiven && (program === 'rg'))
+  /**
+   Whether the words name no path.
+   */
+  const namesNoPath = named.length === 0;
+  if (namesNoPath
+    && inputIsGiven
+    && (program === 'rg'))
     return false;
-  for (const path of ((named.length === 0) ? ['.',] : named)) {
-    if ((!folderKnown) && (!isAbsolute(path,)) && (!path.startsWith('~',)))
-      continue;
-    if (await files.exists(join(
+  /**
+   Paths that can be told: a relative one of an unknown folder cannot.
+   */
+  const told = (namesNoPath ? ['.',] : named).filter(function canBeTold(path,) {
+    return folderKnown
+      || isAbsolute(path,)
+      || path
+        .startsWith('~',);
+  },);
+  /**
+   Whether each holds a checkout.
+   */
+  const holds = await Promise.all(told.map(async function holdsCheckout(path,) {
+    return await files.exists(join(
       folderOfWord({
         word: path,
         cwd,
         home: files.home,
       },),
       '.git',
-    ),))
-      return true;
-  }
-  return false;
+    ),);
+  },),);
+  return holds.includes(true,);
 }
 
 //endregion Search

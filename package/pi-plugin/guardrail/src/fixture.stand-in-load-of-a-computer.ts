@@ -21,7 +21,8 @@ const PERCENT = 100;
 /**
  How much of the memory is in use, in percent.
  */
-const memoryUsedPercent = Number(process.env
+const memoryUsedPercent = Number(process
+  .env
   .STAND_IN_MEMORY_USED_PERCENT,);
 
 /**
@@ -32,53 +33,83 @@ const processor = { idle: 0, };
 /**
  The computer's own file reading.
  */
-const readFile = fs.readFile.bind(fs,);
+const readFile = fs.readFile
+  .bind(fs,);
 
 /**
  Answers for the files the probe reads.
  */
-const standIns: Readonly<Record<string, () => string>> = {
-  '/proc/stat': function idleProcessor() {
-    processor.idle += PERCENT;
-    return `cpu  0 0 0 ${String(processor.idle,)} 0 0 0 0 0 0\ncpu0 0 0 0 ${String(processor.idle,)} 0 0 0 0 0 0\n`;
-  },
-  '/proc/meminfo': function memory() {
-    return `MemTotal: ${String(PERCENT,)} kB\nMemAvailable: ${String(PERCENT - memoryUsedPercent,)} kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n`;
-  },
-  '/proc/diskstats': function noDisk() {
-    return '';
-  },
-};
+const standIns: ReadonlyMap<string, () => string> = new Map<string, () => string>([
+  [
+    '/proc/stat',
+    function idleProcessor(): string {
+      processor.idle += PERCENT;
+      /**
+       Times of the one processor, idle all along.
+       */
+      const times = `0 0 0 ${String(processor.idle,)} 0 0 0 0 0 0`;
+      return `cpu  ${times}\ncpu0 ${times}\n`;
+    },
+  ],
+  [
+    '/proc/meminfo',
+    function memory(): string {
+      return `MemTotal: ${String(PERCENT,)} kB\nMemAvailable: ${String(PERCENT - memoryUsedPercent,)} kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n`;
+    },
+  ],
+  [
+    '/proc/diskstats',
+    function noDisk(): string {
+      return '';
+    },
+  ],
+],);
 
+/**
+ Answers for any folder with an empty file system.
+
+ @returns statistics of a file system with no block in use
+ */
+async function emptyFileSystem(): Promise<Readonly<Record<string, number>>> {
+  return await Promise.resolve({
+    bavail: PERCENT,
+    bfree: PERCENT,
+    blocks: PERCENT,
+    bsize: 1,
+  },);
+}
+
+// Reads a file, or answers for it where the stand-in computer does, with the signature of the function it replaces.
 Object.defineProperty(
   fs,
   'readFile',
   {
     value: async function readFileOrStandIn(
-      ...args: Parameters<typeof readFile>
+      path: Parameters<typeof readFile>[0],
+      options?: Parameters<typeof readFile>[1],
     ): Promise<unknown> {
       /**
        Stand-in answer of this path, if it has one.
        */
-      const answer = standIns[String(args[0],)];
-      return (answer === undefined) ? await readFile(...args,) : answer();
+      const answer = ((typeof path) === 'string') ? standIns.get(path,) : undefined;
+      // The call is passed on with whatever it was given, whichever of the many forms of `readFile` it is.
+      return (answer === undefined)
+        ? await Reflect.apply(
+          readFile,
+          fs,
+          [
+            path,
+            options,
+          ],
+        )
+        : answer();
     },
   },
 );
 Object.defineProperty(
   fs,
   'statfs',
-  {
-    // An empty file system, whatever the folder.
-    value: async function emptyFileSystem() {
-      return {
-        bavail: PERCENT,
-        bfree: PERCENT,
-        blocks: PERCENT,
-        bsize: 1,
-      };
-    },
-  },
+  { value: emptyFileSystem, },
 );
 // Named imports of `node:fs/promises` follow the replaced functions from here on.
 syncBuiltinESMExports();

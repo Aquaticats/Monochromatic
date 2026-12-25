@@ -26,12 +26,15 @@ import type {
  Characters that stand between a pipe and the command it feeds.
  */
 const BEFORE_A_COMMAND: ReadonlySet<string> = new Set([
-  ' ', '\t', '\n', '\\',
+  ' ',
+  '\t',
+  '\n',
+  '\\',
 ]);
 
 //endregion Constants
 
-//region Reading
+//region Words
 
 /**
  Folder a command line is in while it is read.
@@ -39,6 +42,29 @@ const BEFORE_A_COMMAND: ReadonlySet<string> = new Set([
 type Folder = {
   readonly cwd: string;
   readonly folderKnown: boolean;
+};
+
+/**
+ One command of a line, with what its words alone tell.
+ */
+type ReadCommand = {
+  readonly info: ShellCommandInfo;
+  /**
+   Command line it stands in.
+   */
+  readonly source: string;
+  /**
+   Folder it starts in.
+   */
+  readonly folder: Folder;
+  /**
+   Words with the wrappers around them taken off.
+   */
+  readonly wrapped: ReturnType<typeof unwrapWrappers>;
+  /**
+   Words of the program that runs.
+   */
+  readonly words: readonly string[];
 };
 
 /**
@@ -58,7 +84,13 @@ function withoutMiseExec(words: readonly string[],): readonly string[] {
    Position of the word that ends `mise`'s own words.
    */
   const end = words.indexOf('--',);
-  return (words[0]?.endsWith('mise',) && ((words[1] === 'exec') || (words[1] === 'x')) && (end !== (-1)))
+  /**
+   First word, which may spell `mise` by a path.
+   */
+  const [first = '',] = words;
+  if ((end === (-1)) || (!first.endsWith('mise',)))
+    return words;
+  return ((words[1] === 'exec') || (words[1] === 'x'))
     ? words.slice(end + 1,)
     : words;
 }
@@ -126,57 +158,165 @@ function folderAfterCd({
   /**
    Folder `cd` names, its own options left out.
    */
-  const target = info.args.findLast(function isFolder(word,) {
-    return (word === '-') || (!word.startsWith('-',));
-  },) ?? '~';
-  if ((target === '-') || target.includes('$',) || target.includes('`',)) {
+  const target = info.args
+    .findLast(function isFolder(word,) {
+      return (word === '-') || (!word
+        .startsWith('-',));
+    },)
+    ?? '~';
+  /**
+   Whether only the running shell can tell the folder.
+   */
+  const isComputed = (target === '-')
+    || target.includes('$',)
+    || target
+      .includes('`',);
+  if (isComputed) {
     return {
       cwd: from.cwd,
       folderKnown: false,
     };
   }
+  /**
+   Whether the target names the folder whatever the folder before was.
+   */
+  const isWhole = target.startsWith('/',)
+    || target
+      .startsWith('~',);
   return {
     cwd: folderOfWord({
       word: target,
       cwd: from.cwd,
       home,
     },),
-    folderKnown: from.folderKnown || target.startsWith('/',) || target.startsWith('~',),
+    folderKnown: from.folderKnown || isWhole,
   };
 }
 
 /**
- Judges one parsed command.
+ Lists the commands of a line and of the scripts it hands to a shell, each in its folder.
 
- @param info - the command
+ Commands inside a function body are left out, and so is what runs on another host.
 
- @param source - command line it was parsed from
+ @param command - command line of the call
 
- @param folder - folder it starts in
+ @param cwd - folder the call starts in
 
- @param files - file system questions
+ @param home - folder `cd` alone and `~` name
 
- @returns heavy work it starts, and the script strings it hands to a shell
+ @returns the commands in the order they are read
 
  @example
  ```ts
- await readOneCommand({ info, source: 'cargo test', folder, files });
+ commandsOf({ command: 'cd x && cargo test', cwd: '/repo', home: '/home/me' });
  ```
  */
-async function readOneCommand({
+function commandsOf({
+  command,
+  cwd,
+  home,
+}: {
+  readonly command: string;
+  readonly cwd: string;
+  readonly home: string;
+},): readonly ReadCommand[] {
+  /**
+   Commands found so far.
+   */
+  const commands: ReadCommand[] = [];
+  /**
+   Command lines to read: the call's own first, then the scripts handed to a shell, added while this walks.
+   */
+  const pending: (Folder & { readonly source: string; })[] = [{
+    source: command,
+    cwd,
+    folderKnown: true,
+  },];
+  /**
+   Command lines already read, so a script repeating its own text ends the walk.
+   */
+  const read = new Set<string>();
+
+  for (const line of pending) {
+    if (read.has(line.source,))
+      continue;
+    read.add(line.source,);
+    /**
+     Folder the next command starts in, moved by each `cd` spelled.
+     */
+    const folder: { current: Folder; } = {
+      current: {
+        cwd: line.cwd,
+        folderKnown: line.folderKnown,
+      },
+    };
+    for (const info of analyzeShellCommand(line.source,)
+      .executedCommands) {
+      if (info.name === 'cd') {
+        folder.current = folderAfterCd({
+          info,
+          from: folder.current,
+          home,
+        },);
+        continue;
+      }
+      /**
+       Program words with the wrappers around them taken off.
+       */
+      const wrapped = unwrapWrappers({
+        words: [
+          info.name,
+          ...info.args,
+        ],
+      },);
+      if (wrapped.reachesAnotherHost)
+        continue;
+      /**
+       Words of the program that runs.
+       */
+      const words = withoutMiseExec(wrapped.words,);
+      commands.push({
+        info,
+        source: line.source,
+        folder: folder.current,
+        wrapped,
+        words,
+      },);
+      for (const source of [
+        ...wrapped.payloads,
+        ...shellScriptPayloads({ words, },),
+      ]) {
+        pending.push({
+          source,
+          ...folder.current,
+        },);
+      }
+    }
+  }
+  return commands;
+}
+
+/**
+ Spells a command's settings and program words as the source does, so a copied command means the same.
+
+ @param info - the command
+
+ @param wrapped - its words with the wrappers taken off
+
+ @returns settings first, then the program's words
+
+ @example
+ ```ts
+ spelledWords({ info, wrapped });
+ ```
+ */
+function spelledWords({
   info,
-  source,
-  folder,
-  files,
+  wrapped,
 }: {
   readonly info: ShellCommandInfo;
-  readonly source: string;
-  readonly folder: Folder;
-  readonly files: HeavyWorkFiles;
-},): Promise<{
-  readonly work: readonly HeavyWork[];
-  readonly scripts: readonly string[];
-}> {
+  readonly wrapped: ReturnType<typeof unwrapWrappers>;
+},): readonly string[] {
   /**
    Command name and arguments as the shell passes them.
    */
@@ -185,26 +325,123 @@ async function readOneCommand({
     ...info.args,
   ];
   /**
-   Program words with the wrappers around them taken off.
+   How many words the command has, and how many of them are the program's.
    */
-  const wrapped = unwrapWrappers({ words: input, },);
-  if (wrapped.reachesAnotherHost) {
-    return {
-      work: [],
-      scripts: [],
-    };
-  }
-  /**
-   Words of the program that runs.
-   */
-  const words = withoutMiseExec(wrapped.words,);
-  /**
-   Script strings handed to a shell.
-   */
-  const scripts = [
-    ...wrapped.payloads,
-    ...shellScriptPayloads({ words, },),
+  const [
+    given,
+    unwrapped,
+  ] = [
+    input.length,
+    wrapped.words
+      .length,
   ];
+  /**
+   Where the program words begin; wrappers keep the program's own words at the end.
+   */
+  const start = given - unwrapped;
+  /**
+   Whether the start is one of the command's words.
+   */
+  const fits = start >= 0;
+  /**
+   Whether the unwrapped words are the last words of the command, so their source spellings can be taken.
+   */
+  const areTheLastWords = fits
+    && wrapped.words
+      .every(function same(
+        word,
+        at,
+      ) {
+        return input[start + at] === word;
+      },);
+  /**
+   Command words as the source spells them.
+   */
+  const sourceWords = [
+    info.nameSourceText ?? info.name,
+    ...info.argSources
+      .map(function spelling(word,) {
+        return word.sourceText;
+      },),
+  ];
+  /**
+   Settings the command line and the wrappers give the program.
+   */
+  const settings = [
+    ...info.envAssignments,
+    ...wrapped.assignments,
+  ]
+    .map(function setting({
+      name,
+      value,
+    },) {
+      return `${name}=${quotedWhereNeeded(value,)}`;
+    },);
+  /**
+   Program words.
+   */
+  const programWords = areTheLastWords
+    ? sourceWords.slice(start,)
+    : wrapped.words
+      .map(function quoted(word,) {
+        return quotedWhereNeeded(word,);
+      },);
+  return [
+    ...settings,
+    ...programWords,
+  ];
+}
+
+//endregion Words
+
+//region Reading
+
+/**
+ Judges one command.
+
+ @param command - command with what its words tell
+
+ @param files - file system questions
+
+ @returns the heavy work it starts, in a list of one, or of none
+
+ @example
+ ```ts
+ await heavyWorkOf({ command, files });
+ ```
+ */
+async function heavyWorkOf({
+  command,
+  files,
+}: {
+  readonly command: ReadCommand;
+  readonly files: HeavyWorkFiles;
+},): Promise<readonly HeavyWork[]> {
+  /**
+   What the words told.
+   */
+  const {
+    info,
+    source,
+    folder,
+    wrapped,
+    words,
+  } = command;
+  /**
+   Whether the program is handed its input or its paths, so it walks no folder for them.
+   */
+  const inputIsGiven = wrapped.wrapperNames
+    .includes('xargs',)
+    || readsAPipe({
+      source,
+      offset: info.sourceOffset ?? 0,
+    },)
+    || info.redirects
+      .some(function feedsInput(redirect,) {
+        return redirect.readsFile
+          || (redirect.kind === 'hereString')
+          || (redirect.kind === 'heredoc');
+      },);
   /**
    Kind of heavy work, if any.
    */
@@ -216,70 +453,26 @@ async function readOneCommand({
     ],
     cwd: folder.cwd,
     folderKnown: folder.folderKnown,
-    inputIsGiven: wrapped.wrapperNames.includes('xargs',)
-      || readsAPipe({
-        source,
-        offset: info.sourceOffset ?? 0,
-      },)
-      || info.redirects.some(function feedsInput(redirect,) {
-        return redirect.readsFile || (redirect.kind === 'hereString') || (redirect.kind === 'heredoc');
-      },),
+    inputIsGiven,
     files,
   },);
-  if (kind === NOT_HEAVY) {
-    return {
-      work: [],
-      scripts,
-    };
-  }
-  /**
-   Where the program words begin among the command's words; wrappers keep the program's own words at the end.
-   */
-  const start = input.length - wrapped.words.length;
-  /**
-   Whether the unwrapped words are the last words of the command, so their source spellings can be taken.
-   */
-  const areTheLastWords = (start >= 0) && wrapped.words.every(function same(
-    word,
-    at,
-  ) {
-    return input[start + at] === word;
-  },);
-  /**
-   Command words as the source spells them.
-   */
-  const sourceWords = [
-    info.nameSourceText ?? info.name,
-    ...info.argSources.map(function spelling(word,) {
-      return word.sourceText;
+  if (kind === NOT_HEAVY)
+    return [];
+  return [{
+    kind,
+    words,
+    spelled: spelledWords({
+      info,
+      wrapped,
     },),
-  ];
-  return {
-    work: [{
-      kind,
-      words,
-      spelled: [
-        ...[
-          ...info.envAssignments,
-          ...wrapped.assignments,
-        ].map(function setting({ name, value, },) {
-          return `${name}=${quotedWhereNeeded(value,)}`;
-        },),
-        ...(areTheLastWords
-          ? sourceWords.slice(start,)
-          : wrapped.words.map(quotedWhereNeeded,)),
-      ],
-      cwd: folder.cwd,
-      folderKnown: folder.folderKnown,
-    },],
-    scripts,
-  };
+    cwd: folder.cwd,
+    folderKnown: folder.folderKnown,
+  },];
 }
 
 /**
  Lists the heavy work a command line starts, in the order it is spelled.
 
- Commands inside a function body are left out, and so is what runs on another host.
  A command the parser rejects yields nothing: the note is advice, and no guess is worth giving.
 
  @param command - command line of a shell tool call
@@ -305,64 +498,20 @@ async function readHeavyWork({
   readonly files: HeavyWorkFiles;
 },): Promise<readonly HeavyWork[]> {
   /**
-   Heavy work found so far.
+   Heavy work of each command.
    */
-  const found: HeavyWork[] = [];
-  /**
-   Command lines still to read: the call's own first, then the scripts it hands to a shell.
-   */
-  const pending: (Folder & { readonly source: string; })[] = [{
-    source: command,
+  const found = await Promise.all(commandsOf({
+    command,
     cwd,
-    folderKnown: true,
-  },];
-  /**
-   Command lines already read, so a script repeating its own text ends the walk.
-   */
-  const read = new Set<string>();
-
-  for (let at = 0; at < pending.length; at += 1) {
-    /**
-     Command line being read.
-     */
-    const line = pending[at];
-    if ((line === undefined) || read.has(line.source,))
-      continue;
-    read.add(line.source,);
-    /**
-     Folder the next command starts in, moved by each `cd` spelled.
-     */
-    let folder: Folder = line;
-    for (const info of analyzeShellCommand(line.source,)
-      .executedCommands) {
-      if (info.name === 'cd') {
-        folder = folderAfterCd({
-          info,
-          from: folder,
-          home: files.home,
-        },);
-        continue;
-      }
-      /**
-       Heavy work and nested scripts of this command.
-       */
-      const one = await readOneCommand({
-        info,
-        source: line.source,
-        folder,
+    home: files.home,
+  },)
+    .map(async function judged(one,) {
+      return await heavyWorkOf({
+        command: one,
         files,
       },);
-      found.push(...one.work,);
-      for (const source of one.scripts) {
-        pending.push({
-          source,
-          cwd: folder.cwd,
-          folderKnown: folder.folderKnown,
-        },);
-      }
-    }
-  }
-  return found;
+    },),);
+  return found.flat();
 }
 
 //endregion Reading

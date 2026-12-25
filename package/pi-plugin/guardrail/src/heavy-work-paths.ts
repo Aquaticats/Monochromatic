@@ -17,7 +17,7 @@ import type { HeavyWorkFiles, } from './heavy-work-types.ts';
 /**
  Sentinel for a folder that stands in no checkout with the marker asked for.
  */
-const NO_ROOT: unique symbol = Symbol('no folder above holds the marker',);
+const NO_ROOT: unique symbol = Symbol('walking up to / found no folder holding the marker',);
 
 /**
  Reads the folder a word names.
@@ -59,6 +59,28 @@ function folderOfWord({
 }
 
 /**
+ Lists a folder and every folder above it, the nearest first.
+
+ @param folder - folder the list starts at
+
+ @returns folders up to the top of the file system
+
+ @example
+ ```ts
+ foldersUpFrom('/a/b'); // ['/a/b', '/a', '/']
+ ```
+ */
+function foldersUpFrom(folder: string,): readonly string[] {
+  /**
+   Folders found so far.
+   */
+  const folders = [folder,];
+  for (let current = folder; dirname(current,) !== current; current = dirname(current,))
+    folders.push(dirname(current,),);
+  return folders;
+}
+
+/**
  Finds the nearest folder at or above a folder that holds a marker entry.
 
  @param folder - folder the walk starts at
@@ -83,20 +105,20 @@ async function rootHolding({
   readonly marker: string;
   readonly files: HeavyWorkFiles;
 },): Promise<string | typeof NO_ROOT> {
-  for (let current = folder;;) {
-    if (await files.exists(join(
-      current,
+  /**
+   Candidates, the nearest first.
+   */
+  const folders = foldersUpFrom(folder,);
+  /**
+   Whether each holds the marker, asked together.
+   */
+  const holds = await Promise.all(folders.map(async function holdsMarker(candidate,) {
+    return await files.exists(join(
+      candidate,
       marker,
-    ),))
-      return current;
-    /**
-     Folder one level up, which is the folder itself at the top of the file system.
-     */
-    const above = dirname(current,);
-    if (above === current)
-      return NO_ROOT;
-    current = above;
-  }
+    ),);
+  },),);
+  return folders[holds.indexOf(true,)] ?? NO_ROOT;
 }
 
 //endregion Paths

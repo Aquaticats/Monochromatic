@@ -11,9 +11,12 @@ import { basename, } from 'node:path';
 
 import {
   firstOperand,
-  operands,
   optionValues,
 } from './heavy-work-arguments.ts';
+import {
+  hasAny,
+  isBuildOrTest,
+} from './heavy-work-build-tools.ts';
 import { folderOfWord, } from './heavy-work-paths.ts';
 import { pantsBuildsOrTests, } from './heavy-work-pants.ts';
 import { searchesARoot, } from './heavy-work-searches.ts';
@@ -33,71 +36,51 @@ const NOT_HEAVY: unique symbol = Symbol('these words start no heavy work',);
  Options that only ask a program about itself.
  */
 const ABOUT_ITSELF: ReadonlySet<string> = new Set([
-  '--help', '--version', '-h', '-V', '-version',
-]);
-
-/**
- Cargo subcommands that compile or run a crate.
- */
-const CARGO_HEAVY: ReadonlySet<string> = new Set([
-  'b', 'bench', 'build', 'c', 'check', 'clippy', 'd', 'doc', 'fix', 'fuzz', 'install', 'llvm-cov',
-  'miri', 'mutants', 'nextest', 'package', 'publish', 'r', 'run', 'rustc', 't', 'test',
-]);
-
-/**
- Cargo options standing before the subcommand whose value is the next word.
- */
-const CARGO_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
-  '--color', '--config', '-C', '-Z',
-]);
-
-/**
- `cargo-shadow` commands of its own that walk every lockfile of the repository.
- */
-const CARGO_SHADOW_OWN_HEAVY: ReadonlySet<string> = new Set([
-  'install', 'update',
-]);
-
-/**
- Go subcommands that compile.
- */
-const GO_HEAVY: ReadonlySet<string> = new Set([
-  'build', 'install', 'run', 'test', 'vet',
-]);
-
-/**
- Gradle words that build nothing.
- */
-const GRADLE_LIGHT: ReadonlySet<string> = new Set([
-  '--status', '--stop', 'help', 'tasks',
-]);
-
-/**
- Endings of files whose lint compiles nothing.
- */
-const PROSE_FILE_ENDINGS: readonly string[] = [
-  '.md', '.mdx',
-];
-
-/**
- `monochromatic-lint` options whose value is the next word.
- */
-const LINT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
-  '--config', '--max-warnings', '--stdin-filename',
+  '--help',
+  '--version',
+  '-h',
+  '-V',
+  '-version',
 ]);
 
 /**
  Emulator options that only list or check.
  */
 const EMULATOR_LIGHT: ReadonlySet<string> = new Set([
-  '--help', '--version', '-accel-check', '-help', '-list-avds', '-version',
+  '--help',
+  '--version',
+  '-accel-check',
+  '-help',
+  '-list-avds',
+  '-version',
 ]);
 
 /**
  `podman` and `docker` subcommands that run a load.
  */
 const CONTAINER_HEAVY: ReadonlySet<string> = new Set([
-  'build', 'run',
+  'build',
+  'run',
+]);
+
+/**
+ `podman` and `docker` options before the subcommand whose value is the next word.
+ */
+const CONTAINER_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
+  '--root',
+  '--runroot',
+  '--url',
+  '-c',
+]);
+
+/**
+ Git options before the subcommand whose value is the next word.
+ */
+const GIT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
+  '--git-dir',
+  '--work-tree',
+  '-C',
+  '-c',
 ]);
 
 /**
@@ -106,29 +89,43 @@ const CONTAINER_HEAVY: ReadonlySet<string> = new Set([
  `local-beam-gcloud` is left out: it reads this computer's load itself and sends the work away.
  */
 const MVM_LOCAL_BACKENDS: ReadonlySet<string> = new Set([
-  'libvirt', 'podman',
+  'libvirt',
+  'podman',
 ]);
 
 /**
  `mvm` subcommands that start a guest or work in one.
  */
 const MVM_HEAVY: ReadonlySet<string> = new Set([
-  'bake-dev-tools-image', 'bake-dev-tools-template', 'bake-stored-image', 'bake-windows-dev-tools', 'clone',
-  'create', 'exec', 'run', 'run-commit', 'update',
+  'bake-dev-tools-image',
+  'bake-dev-tools-template',
+  'bake-stored-image',
+  'bake-windows-dev-tools',
+  'clone',
+  'create',
+  'exec',
+  'run',
+  'run-commit',
+  'update',
 ]);
 
 /**
  Programs that search file contents or names.
  */
 const SEARCH_PROGRAMS: ReadonlySet<string> = new Set([
-  'fd', 'find', 'grep', 'rg',
+  'fd',
+  'find',
+  'grep',
+  'rg',
 ]);
 
 /**
  Characters that make a `journalctl --unit` value a pattern.
  */
 const PATTERN_CHARACTERS: readonly string[] = [
-  '*', '?', '[',
+  '*',
+  '?',
+  '[',
 ];
 
 //endregion Constants
@@ -173,104 +170,62 @@ type ProgramCall = {
 //region Classification
 
 /**
- Tells whether any argument is one of a set of words.
+ Folder `git -C` moves to before the subcommand runs.
 
- @param args - words after the program
+ @param options - Git's own words before the subcommand
 
- @param words - words looked for
+ @param cwd - folder Git starts in
 
- @returns whether one is there
+ @param home - folder a leading `~` names
 
- @example
- ```ts
- hasAny({ args: ['--help'], words: new Set(['--help']) }); // true
- ```
- */
-function hasAny({
-  args,
-  words,
-}: {
-  readonly args: readonly string[];
-  readonly words: ReadonlySet<string>;
-},): boolean {
-  return args.some(function isOne(word,) {
-    return words.has(word,);
-  },);
-}
-
-/**
- Judges a compiler or a build tool.
-
- @param program - program name without its folder
-
- @param args - words after it
-
- @returns whether the call compiles or tests
+ @returns the folder after every `-C`
 
  @example
  ```ts
- isBuildOrTest({ program: 'cargo', args: ['test'] }); // true
+ folderGitMovesTo({ options: ['-C', 'x'], cwd: '/repo', home: '/home/me' }); // '/repo/x'
  ```
  */
-function isBuildOrTest({
-  program,
-  args,
+function folderGitMovesTo({
+  options,
+  cwd,
+  home,
 }: {
-  readonly program: string;
-  readonly args: readonly string[];
-},): boolean {
-  if ((program === 'cargo') || (program === 'cargo-shadow')) {
-    /**
-     Subcommand.
-     */
-    const { word, } = firstOperand({
-      args,
-      optionsWithValue: CARGO_OPTIONS_WITH_VALUE,
-    },);
-    return CARGO_HEAVY.has(word,) || ((program === 'cargo-shadow') && CARGO_SHADOW_OWN_HEAVY.has(word,));
-  }
-  if (program === 'go') {
-    return GO_HEAVY.has(firstOperand({
-      args,
-      optionsWithValue: new Set(['-C',],),
-    },)
-      .word,);
-  }
-  if ((program === 'gradle') || (program === 'gradlew')) {
-    return !hasAny({
-      args,
-      words: GRADLE_LIGHT,
-    },);
-  }
-  if (program === 'monochromatic-lint') {
-    /**
-     Files the call names, the one a piped source stands for included.
-     */
-    const linted = [
-      ...operands({
-        args,
-        optionsWithValue: LINT_OPTIONS_WITH_VALUE,
-      },),
-      ...optionValues({
-        args,
-        names: ['--stdin-filename',],
-        letter: '',
-      },),
-    ];
-    // With no file named it lints the folder it starts in, Rust crates included.
-    return (linted.length === 0) || linted.some(function compiles(path,) {
-      return !PROSE_FILE_ENDINGS.some(function ends(ending,) {
-        return path.endsWith(ending,);
+  readonly options: readonly string[];
+  readonly cwd: string;
+  readonly home: string;
+},): string {
+  return options.reduce(
+    function moved(
+      from,
+      option,
+      index,
+    ): string {
+      if (option !== '-C')
+        return from;
+      return folderOfWord({
+        word: options[index + 1] ?? '.',
+        cwd: from,
+        home,
       },);
-    },);
-  }
-  return false;
+    },
+    cwd,
+  );
 }
 
 /**
  Decides what kind of heavy work one program call starts.
 
- @param call - words, settings, folder and file system of the call
+ @param words - program word followed by its arguments, wrappers already taken off
+
+ @param assignments - settings the call gives the program
+
+ @param cwd - folder the program starts in
+
+ @param folderKnown - whether that folder can be told
+
+ @param inputIsGiven - whether the program is handed its input
+
+ @param files - file system questions
 
  @returns the kind, or {@link NOT_HEAVY}
 
@@ -311,7 +266,10 @@ async function heavyKindOf({
   if (program === 'journalctl') {
     return optionValues({
       args,
-      names: ['--unit', '--user-unit',],
+      names: [
+        '--unit',
+        '--user-unit',
+      ],
       letter: 'u',
     },)
       .some(function isPattern(value,) {
@@ -355,7 +313,7 @@ async function heavyKindOf({
      */
     const first = firstOperand({
       args,
-      optionsWithValue: new Set(['--root', '--runroot', '--url', '-c',],),
+      optionsWithValue: CONTAINER_OPTIONS_WITH_VALUE,
     },);
     /**
      The word that names the work: the one after `image` or `container`.
@@ -367,16 +325,24 @@ async function heavyKindOf({
   }
   if (program === 'mvm') {
     /**
-     Backend the call names: the option, else the variable set on this command line.
+     Backend the option names.
      */
-    const backend = optionValues({
+    const [option,] = optionValues({
       args,
       names: ['--backend',],
       letter: '',
-    },)[0]
-      ?? assignments.find(function namesBackend(assignment,) {
-        return assignment.name === 'MVM_BACKEND';
-      },)?.value
+    },);
+    /**
+     Setting of the variable on this command line.
+     */
+    const setting = assignments.find(function namesBackend(assignment,) {
+      return assignment.name === 'MVM_BACKEND';
+    },);
+    /**
+     Backend the call runs on.
+     */
+    const backend = option
+      ?? setting?.value
       ?? '';
     return (MVM_LOCAL_BACKENDS.has(backend,)
       && MVM_HEAVY.has(firstOperand({
@@ -391,37 +357,28 @@ async function heavyKindOf({
     /**
      Subcommand after Git's own options.
      */
-    const { at, word, } = firstOperand({
+    const {
+      at,
+      word,
+    } = firstOperand({
       args,
-      optionsWithValue: new Set(['--git-dir', '--work-tree', '-C', '-c',],),
+      optionsWithValue: GIT_OPTIONS_WITH_VALUE,
     },);
     if ((word === 'worktree') && (args[at + 1] === 'add'))
       return 'worktree-add';
     if (word !== 'grep')
       return NOT_HEAVY;
     /**
-     Folder `git -C` moves to before it searches.
+     Folder Git searches in.
      */
-    const folder = args.slice(
-      0,
-      at,
-    )
-      .reduce(
-        function moved(
-          from,
-          option,
-          index,
-        ): string {
-          return (option === '-C')
-            ? folderOfWord({
-              word: args[index + 1] ?? '.',
-              cwd: from,
-              home: files.home,
-            },)
-            : from;
-        },
-        cwd,
-      );
+    const folder = folderGitMovesTo({
+      options: args.slice(
+        0,
+        at,
+      ),
+      cwd,
+      home: files.home,
+    },);
     return (await searchesARoot({
       program: 'git grep',
       args: args.slice(at + 1,),

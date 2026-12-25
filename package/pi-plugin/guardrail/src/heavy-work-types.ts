@@ -11,12 +11,12 @@
  */
 type HeavyWorkKind =
   | 'build-or-test'
-  | 'container'
-  | 'emulator'
-  | 'journal-pattern'
-  | 'local-virtual-machine'
-  | 'repository-root-search'
-  | 'worktree-add';
+    | 'container'
+    | 'emulator'
+    | 'journal-pattern'
+    | 'local-virtual-machine'
+    | 'repository-root-search'
+    | 'worktree-add';
 
 /**
  One heavy work a command line starts.

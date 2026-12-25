@@ -9,10 +9,9 @@ import {
   defaultLocalResourceSources,
   probeLocalResources,
 } from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-gpu.ts';
-import {
-  LXO_THRESHOLD_PERCENT,
-  type LocalResourceSources,
-  type ResourceReading,
+import type {
+  LocalResourceSources,
+  ResourceReading,
 } from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-types.ts';
 
 //region Constants
@@ -32,6 +31,20 @@ const DISK_BUSY_PREFIX = 'disk-busy-';
 //region Load
 
 /**
+ Answers for the graphics card without asking it.
+
+ @returns that there is none to read
+
+ @example
+ ```ts
+ await noGraphicsCardAsked(); // { kind: 'absent' }
+ ```
+ */
+async function noGraphicsCardAsked(): ReturnType<LocalResourceSources['gpu']> {
+  return await Promise.resolve({ kind: 'absent', } as const,);
+}
+
+/**
  The sources of the probe for a note: this computer's own, without the graphics card.
 
  The graphics card is left out because asking for it starts a program (`nvidia-smi`) before every heavy command.
@@ -46,9 +59,7 @@ const DISK_BUSY_PREFIX = 'disk-busy-';
 function loadSourcesOfThisComputer(): LocalResourceSources {
   return {
     ...defaultLocalResourceSources(),
-    gpu: async function noGraphicsCardAsked() {
-      return { kind: 'absent', } as const;
-    },
+    gpu: noGraphicsCardAsked,
   };
 }
 
@@ -126,6 +137,4 @@ async function busyParts(sources: LocalResourceSources,): Promise<readonly strin
 export {
   busyParts,
   loadSourcesOfThisComputer,
-  LXO_THRESHOLD_PERCENT,
 };
-export type { LocalResourceSources, };

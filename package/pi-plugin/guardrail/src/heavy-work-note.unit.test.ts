@@ -146,17 +146,16 @@ async function kindsOf(command: string,): Promise<readonly string[]> {
 type Handler = (event: Record<string, unknown>, ctx: ExtensionContext,) => unknown;
 
 /**
- A stand-in of Pi that runs the handlers of one tool call as Pi does: `tool_call` handlers until one refuses,
- then `tool_result` handlers, each seeing what the one before left.
+ A stand-in of Pi that runs the extension's handlers of one tool call: the one of `tool_call`,
+ then the one of `tool_result`.
  */
 type PiStandIn = {
-  readonly api: ExtensionAPI;
   /**
-   Runs the `tool_call` handlers and returns the refusal, if one refused.
+   Runs the `tool_call` handler and returns its refusal, if it refused.
    */
   readonly call: (event: Record<string, unknown>,) => Promise<unknown>;
   /**
-   Runs the `tool_result` handlers and returns the content and machine-readable result they leave.
+   Runs the `tool_result` handler and returns the result as it leaves it.
    */
   readonly result: (event: Record<string, unknown>,) => Promise<Record<string, unknown>>;
 };
@@ -168,6 +167,8 @@ type PiStandIn = {
 
  @returns the stand-in
 
+ @throws Error when the extension did not register both handlers
+
  @example
  ```ts
  const pi = await piWithGuardrail(standInComputer().sources);
@@ -175,9 +176,9 @@ type PiStandIn = {
  */
 async function piWithGuardrail(sources: NoteSources,): Promise<PiStandIn> {
   /**
-   Handlers by event name.
+   Handler by event name; the extension registers one of each.
    */
-  const handlers = new Map<string, Handler[]>();
+  const handlers = new Map<string, Handler>();
   /**
    Extension API that records handlers.
    */
@@ -186,26 +187,25 @@ async function piWithGuardrail(sources: NoteSources,): Promise<PiStandIn> {
       event: string,
       handler: Handler,
     ) {
+      if (handlers.has(event,))
+        throw new Error(`a second handler of ${event}`,);
       handlers.set(
         event,
-        [
-          ...(handlers.get(event,) ?? []),
-          handler,
-        ],
+        handler,
       );
     },
   } as unknown as ExtensionAPI;
   await registerGuardrail({
     pi: api,
     loadConfig: async function loadConfig() {
-      return {
+      return await Promise.resolve({
         pathRules: [],
         blockBunTest: true,
         source: {
           path: '/home/me/pi-guardrail.json',
           loaded: false,
         },
-      };
+      },);
     },
     noteSources: sources,
   },);
@@ -216,43 +216,35 @@ async function piWithGuardrail(sources: NoteSources,): Promise<PiStandIn> {
     cwd: CHECKOUT,
     hasUI: false,
   } as unknown as ExtensionContext;
+  /**
+   The handler of calls.
+   */
+  const onCall = handlers.get('tool_call',);
+  /**
+   The handler of results.
+   */
+  const onResult = handlers.get('tool_result',);
+  if ((onCall === undefined) || (onResult === undefined))
+    throw new Error('the extension registered no handler of calls or of results',);
   return {
-    api,
     call: async function call(event,) {
-      for (const handler of handlers.get('tool_call',) ?? []) {
-        /**
-         What this handler answered.
-         */
-        const answer = await handler(
-          event,
-          context,
-        );
-        if (answer !== undefined)
-          return answer;
-      }
-      return undefined;
+      return await onCall(
+        event,
+        context,
+      );
     },
     result: async function result(event,) {
       /**
-       Result as the handlers leave it.
+       What the handler replaces, if anything.
        */
-      let current = event;
-      for (const handler of handlers.get('tool_result',) ?? []) {
-        /**
-         What this handler replaces.
-         */
-        const changed = await handler(
-          current,
-          context,
-        ) as Record<string, unknown> | undefined;
-        if (changed !== undefined) {
-          current = {
-            ...current,
-            ...changed,
-          };
-        }
-      }
-      return current;
+      const changed = await onResult(
+        event,
+        context,
+      );
+      return {
+        ...event,
+        ...(changed as Record<string, unknown>),
+      };
     },
   };
 }
@@ -488,9 +480,9 @@ await describe({
           },);
         },),
         ...[
-          'cargo test "it\'s" \'a b\'',
-          'cargo test \'$(whoami); true\'',
-          'cargo test "two  spaces" a\\ b',
+          String.raw`cargo test "it's" 'a b'`,
+          String.raw`cargo test '$(whoami); true'`,
+          String.raw`cargo test "two  spaces" a\ b`,
         ].map(function quotingCase(command,) {
           return it({
             name: `offers ${command} so that the rented machine's shell reads the same words`,
@@ -653,7 +645,11 @@ await describe({
             /**
              Pi on a loaded computer.
              */
-            const pi = await piWithGuardrail(standInComputer({ memory: LOADED_MEMORY, },).sources,);
+            const { sources, } = standInComputer({ memory: LOADED_MEMORY, },);
+            /**
+             The extension on that computer.
+             */
+            const pi = await piWithGuardrail(sources,);
             /**
              A test run.
              */
@@ -688,7 +684,11 @@ await describe({
               id: 'a',
             },);
             await pi.call(events.call,);
-            expect(textsOf(await pi.result(events.result,),),).toStrictEqual(['output',],);
+            /**
+             Result the agent reads.
+             */
+            const unchanged = await pi.result(events.result,);
+            expect(textsOf(unchanged,),).toStrictEqual(['output',],);
           },
         },),
         ...([
@@ -720,7 +720,11 @@ await describe({
                 id: 'a',
               },);
               await pi.call(events.call,);
-              expect(textsOf(await pi.result(events.result,),),).toStrictEqual(['output',],);
+              /**
+               Result the agent reads.
+               */
+              const unchanged = await pi.result(events.result,);
+              expect(textsOf(unchanged,),).toStrictEqual(['output',],);
               expect(computer.reads,).toStrictEqual([],);
             },
           },);
@@ -731,7 +735,11 @@ await describe({
             /**
              Pi on a loaded computer.
              */
-            const pi = await piWithGuardrail(standInComputer({ memory: LOADED_MEMORY, },).sources,);
+            const { sources, } = standInComputer({ memory: LOADED_MEMORY, },);
+            /**
+             The extension on that computer.
+             */
+            const pi = await piWithGuardrail(sources,);
             /**
              A build left running.
              */
@@ -754,7 +762,11 @@ await describe({
             /**
              Pi on a loaded computer.
              */
-            const pi = await piWithGuardrail(standInComputer({ memory: LOADED_MEMORY, },).sources,);
+            const { sources, } = standInComputer({ memory: LOADED_MEMORY, },);
+            /**
+             The extension on that computer.
+             */
+            const pi = await piWithGuardrail(sources,);
             /**
              The call the script makes.
              */
@@ -773,7 +785,11 @@ await describe({
               id: 'outer',
             },);
             await pi.call(inner.call,);
-            expect(textsOf(await pi.result(inner.result,),),).toStrictEqual(['output',],);
+            /**
+             Result the agent reads.
+             */
+            const unchanged = await pi.result(inner.result,);
+            expect(textsOf(unchanged,),).toStrictEqual(['output',],);
             expect(textsOf(await pi.result(outer.result,),)[1],).toContain(RENTED_RUN,);
           },
         },),

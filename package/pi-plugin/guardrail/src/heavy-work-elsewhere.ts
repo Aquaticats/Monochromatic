@@ -35,10 +35,22 @@ const ON_A_RENTED_MACHINE = 'to run it on a rented machine instead (it takes the
  Spellings that name an `mvm` backend on this computer, each with the rented one in its place.
  */
 const LOCAL_BACKEND_SPELLINGS: ReadonlyMap<string, string> = new Map([
-  ['--backend=libvirt', '--backend=beam',],
-  ['--backend=podman', '--backend=beam',],
-  ['MVM_BACKEND=libvirt', 'MVM_BACKEND=beam',],
-  ['MVM_BACKEND=podman', 'MVM_BACKEND=beam',],
+  [
+    '--backend=libvirt',
+    '--backend=beam',
+  ],
+  [
+    '--backend=podman',
+    '--backend=beam',
+  ],
+  [
+    'MVM_BACKEND=libvirt',
+    'MVM_BACKEND=beam',
+  ],
+  [
+    'MVM_BACKEND=podman',
+    'MVM_BACKEND=beam',
+  ],
 ]);
 
 /**
@@ -154,30 +166,43 @@ async function rentedMvmOf({
   /**
    Position of the guest's command in an `exec` call.
    */
-  const end = work.words.indexOf('--',);
-  if (work.words.includes('exec',) && (end !== (-1))) {
+  const end = work.words
+    .indexOf('--',);
+  /**
+   Whether the call runs a command in a guest.
+   */
+  const runsInGuest = work.words
+    .includes('exec',);
+  if (runsInGuest && (end !== (-1))) {
     /**
      The guest's command: one word is a whole shell line, as `mvm` reads it.
      */
-    const guest = work.words.slice(end + 1,);
+    const guest = work.words
+      .slice(end + 1,);
     return await runCommitOf({
       work,
       line: (guest.length === 1)
         ? guest[0] ?? ''
-        : guest.map(quotedWhereNeeded,)
+        : guest.map(function quoted(word,) {
+          return quotedWhereNeeded(word,);
+        },)
           .join(' ',),
       callCwd,
       files,
     },);
   }
-  return `to run it on a rented machine instead: \`${work.spelled.map(function rented(
-    word,
-    at,
-  ) {
-    return LOCAL_BACKEND_SPELLINGS.get(word,)
-      ?? ((work.spelled[at - 1] === '--backend') ? 'beam' : word);
-  },)
-    .join(' ',)}\``;
+  /**
+   The call's words, naming the rented backend.
+   */
+  const rented = work.spelled
+    .map(function renamed(
+      word,
+      at,
+    ) {
+      return LOCAL_BACKEND_SPELLINGS.get(word,)
+        ?? ((work.spelled[at - 1] === '--backend') ? 'beam' : word);
+    },);
+  return `to run it on a rented machine instead: \`${rented.join(' ',)}\``;
 }
 
 /**
@@ -200,7 +225,10 @@ function wholeUnitNames(words: readonly string[],): string {
    */
   const [pattern = '',] = optionValues({
     args: words,
-    names: ['--unit', '--user-unit',],
+    names: [
+      '--unit',
+      '--user-unit',
+    ],
     letter: 'u',
   },);
   /**
@@ -254,7 +282,8 @@ async function elsewhereOf({
   }
   return await runCommitOf({
     work,
-    line: work.spelled.join(' ',),
+    line: work.spelled
+      .join(' ',),
     callCwd,
     files,
   },);
