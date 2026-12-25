@@ -441,7 +441,6 @@ fn write_cut_off_at_each_step_is_reported_and_retried_without_new_number() {
     let steps = [
         Fault::Create,
         Fault::WriteNew,
-        Fault::SyncNew,
         Fault::ReadBackNew,
         Fault::Rename,
         Fault::WriteNote,
@@ -472,20 +471,33 @@ fn write_cut_off_at_each_step_is_reported_and_retried_without_new_number() {
     }
 }
 
+/// Only a file that replaces an older one is forced to the disk,
+/// because the older one is deleted next.
+/// When the card has no room for it,
+/// the older file stays and the record is kept for the retry.
 #[test]
-fn full_card_comes_back_as_storage_full_and_keeps_records() {
+fn a_full_card_found_while_forcing_a_rewrite_keeps_the_older_file_and_the_record() {
     let ops = StandIn::new(7);
     let present = vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)];
     let (mut library, _) = open_library(&ops);
     library.apply_look(&look(present.clone()), 10);
+    // Never reached by the first file and the addition to it.
     ops.fail_full_card(Fault::SyncNew);
+    assert!(library.flush_facts().failure.is_none(), "the first file is not forced");
+    assert!(library.record_measurement(&present[0], decision(0.4), Some(11)).is_some());
+    assert!(library.flush_facts().failure.is_none(), "an addition makes no new file");
+    // With this one more than half of the records are replaced, so the file is written anew.
+    assert!(library.record_measurement(&present[0], decision(0.5), Some(12)).is_some());
     let failed = library.flush_facts();
     let failure = failed.failure.expect("a failure is reported");
     assert_eq!(failure.error.kind(), io::ErrorKind::StorageFull);
     assert_eq!(failed.kept.len(), 1);
+    let older = file_name(FileKind::Facts, 7, 1);
+    assert!(ops.names().contains(&older), "the older file stays: {:?}", ops.names());
     ops.clear_faults();
     let retried = library.flush_facts();
     assert!(retried.failure.is_none(), "the kept record is written on retry");
+    assert!(!ops.names().contains(&older), "the older file goes once the new one is there: {:?}", ops.names());
 }
 
 #[test]
@@ -1290,7 +1302,6 @@ fn failed_worker_write_reports_its_code_and_kept_paths() {
         Fault::WriteNote,
         Fault::Create,
         Fault::WriteNew,
-        Fault::SyncNew,
         Fault::ReadBackNew,
         Fault::Rename,
     ];
