@@ -727,13 +727,16 @@ async function written(text: string,): Promise<void> {
    Settles once the text left this process's buffer.
    */
   const handed = Promise.withResolvers<undefined>();
-  process.stdout
-    .write(
-      text,
-      function handedOn(): void {
-        handed.resolve(undefined,);
-      },
-    );
+  /**
+   This process's standard output.
+   */
+  const { stdout, } = process;
+  stdout.write(
+    text,
+    function handedOn(): void {
+      handed.resolve(undefined,);
+    },
+  );
   await handed.promise;
 }
 
@@ -881,10 +884,16 @@ async function listMachineTypes({
   await answerList({
     records: (fields.length === 0)
       ? records
-      : records.map(function onlyFields(record,) {
-        return Object.fromEntries(Object.entries(record,)
-          .filter(function asked([key,],) {
+      : records.map(function onlyFields(whole: Readonly<Record<string, unknown>>,) {
+        return Object.fromEntries(Object.keys(whole,)
+          .filter(function asked(key,) {
             return fields.includes(key,);
+          },)
+          .map(function valued(key,) {
+            return [
+              key,
+              whole[key],
+            ] as const;
           },),);
       },),
     world,

@@ -373,7 +373,6 @@ export async function runOnGcloudMachine({
     const opened = await openKeptConnection({
       folder,
       name,
-      project,
       socket,
       way,
     },);

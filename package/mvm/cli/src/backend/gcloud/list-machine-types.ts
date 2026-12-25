@@ -15,10 +15,8 @@ import {
   GCLOUD_KEEP_WARNINGS,
   gcloudZonesArgument,
 } from './listing-arguments.ts';
-import {
-  GcloudAnswerNotWholeError,
-  machineTypesFromListAnswer,
-} from './records.ts';
+import { GcloudAnswerNotWholeError, } from './gcloud-answer-json.ts';
+import { machineTypesFromListAnswer, } from './records.ts';
 import {
   runGcloud,
   type GcloudProject,

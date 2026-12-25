@@ -29,12 +29,16 @@ export const QUOTED_END_CHARACTERS = 1_000;
  ```
  */
 export function excerptOfCommandOutput(text: string,): string {
-  if (text.length <= (QUOTED_END_CHARACTERS + QUOTED_END_CHARACTERS))
+  /**
+   Longest text its two ends cover.
+   */
+  const covered = QUOTED_END_CHARACTERS + QUOTED_END_CHARACTERS;
+  if (text.length <= covered)
     return text;
   /**
    Characters between the two quoted ends.
    */
-  const leftOut = text.length - QUOTED_END_CHARACTERS - QUOTED_END_CHARACTERS;
+  const leftOut = text.length - covered;
   return `${
     text.slice(
       0,

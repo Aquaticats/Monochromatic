@@ -324,13 +324,11 @@ async function runConnectionOpener({
 
  @param name - VM name without the mvm- prefix
 
- @param project - project id to mask
-
  @returns the last attempt's answer
 
  @example
  ```ts
- const answer = await openKeptConnection({ folder, socket, way, name: 'dev-01', project: '' });
+ const answer = await openKeptConnection({ folder, socket, way, name: 'dev-01' });
  ```
  */
 export async function openKeptConnection({
@@ -338,13 +336,11 @@ export async function openKeptConnection({
   socket,
   way,
   name,
-  project,
 }: {
   readonly folder: string;
   readonly socket: string;
   readonly way: GcloudSshWay;
   readonly name: string;
-  readonly project: string;
 },): Promise<GcloudAnswer> {
   /**
    Logger scoped to this wait.

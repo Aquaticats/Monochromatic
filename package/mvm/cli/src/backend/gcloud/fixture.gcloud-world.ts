@@ -205,6 +205,10 @@ export type GcloudWorld = {
   readonly sshBindFails?: boolean;
   readonly closeAfterTrue?: boolean;
   readonly tunnelRefusals?: number;
+  /**
+   Characters a refused tunnel writes on standard error before its sentence, and as many after it.
+   */
+  readonly tunnelRefusalNoiseCharacters?: number;
   readonly tunnelDelayMs?: number;
   readonly tunnelOutlivesMachine?: boolean;
   readonly controlHeld?: boolean;
