@@ -186,17 +186,12 @@ pants --no-pantsd export-codegen //:slopo.analyze
     and one alone takes under a minute.
     Worktrees are therefore made one after the other,
     and builds and tests run on rented machines with `mvm run-commit`.
-    State at 2026-12-25T04:17:
-    all ten programs are on `main`,
-    and [the decision](../decision/plain-notify-send-is-deprecated-everywhere.md) lists which run here.
-    `file-enforcer` 0.1.4-alpha.12 is out and runs here.
-    Its unit file is read in the old words until the next login,
+    Done on 2026-12-25:
+    all ten programs are on `main` and run here,
+    `file-enforcer` as 0.1.4-alpha.12 and `before-enter` as 0.1.0-alpha.13
+    ([the decision](../decision/plain-notify-send-is-deprecated-everywhere.md) lists them).
+    The unit file of `file-enforcer`'s watch is read in the old words until the next login,
     which differ in a `PATH` line that nothing needs any more.
-    `before-enter` 0.1.0-alpha.13 was started at 06:25 on 2026-12-25;
-    0.1.0-alpha.12 was never published.
-    Once it is out:
-    `chromapm update --global cargo:monochromatic-before-enter`,
-    then `chromapm install --global`.
     Outside the repository,
     `/etc/systemd/system/mount-860.service` still starts `notify-send`;
     the owner is asked what to do with it in [the questions](questions-for-the-owner.md).
