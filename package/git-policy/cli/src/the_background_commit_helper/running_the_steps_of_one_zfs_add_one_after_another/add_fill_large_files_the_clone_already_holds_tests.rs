@@ -57,8 +57,9 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
 
 /// A large file longer than any pointer text,
-/// so its stat data alone may prove it.
-const LONG: &str = "long.bin";
+/// so its stat data alone may prove it,
+/// in folders of its own as large files mostly are.
+const LONG: &str = "art/scans/long.bin";
 /// A large file as short as a pointer text,
 /// which is read.
 const SHORT: &str = "short.bin";
@@ -80,6 +81,11 @@ const STOCK_SETTINGS: &[(&str, &str)] = &[
     ("filter.lfs.process", "git-lfs filter-process"),
     ("filter.lfs.required", "true"),
 ];
+
+/// The words that name the long file's blob in the commit.
+fn long_blob() -> String {
+    return format!("HEAD:{LONG}");
+}
 
 /// What the long file holds.
 fn long_content() -> Vec<u8> {
@@ -263,7 +269,7 @@ fn a_pointer_text_where_the_content_belongs_goes_to_git() {
     let Some(repo) = large_file_source(root.as_path()) else {
         return;
     };
-    let pointer: Vec<u8> = git_here(repo.as_path(), &["cat-file", "blob", "HEAD:long.bin"]);
+    let pointer: Vec<u8> = git_here(repo.as_path(), &["cat-file", "blob", long_blob().as_str()]);
     tracked(repo.as_path(), LONG, pointer.as_slice());
     git_here(repo.as_path(), &["add", LONG]);
     let source: SnapshotSource = source_of(repo.as_path());
@@ -540,7 +546,8 @@ fn a_setting_under_which_git_may_write_something_else_sends_every_large_file_to_
                 .overlay
                 .push(("GIT_LFS_SKIP_SMUDGE".into(), "1".into()));
         }
-        let pointer: Vec<u8> = git_here(repo.as_path(), &["cat-file", "blob", "HEAD:long.bin"]);
+        let pointer: Vec<u8> =
+            git_here(repo.as_path(), &["cat-file", "blob", long_blob().as_str()]);
         let before: u64 = inode(repo.as_path(), LONG);
         assert_eq!(
             written(repo.as_path(), &source, &context, EVERY_TIME_PROVES),
