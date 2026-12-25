@@ -2848,6 +2848,44 @@ await describe({
           },
         },),
         it({
+          name: 'takes the next region in run-commit when the disk quota of one is full, and asks that region once',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const fullRegion = 'asia-south2';
+            const roomyRegion = 'us-central1';
+            const zones = [`${fullRegion}-a`, `${fullRegion}-b`, `${roomyRegion}-a`,];
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                diskQuotaRegions: [fullRegion,],
+                machineTypes: zones.map(function inZone(zone,) {
+                  return { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone, };
+                },),
+                zones: zones.map(function named(name,) {
+                  return { name, region: name.startsWith(fullRegion,) ? fullRegion : roomyRegion, status: 'UP', };
+                },),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            // The first zone of the full region is the cheapest place, so it is asked first, and its sister zone never.
+            expect(disks.map(function zoneOf(words,) {
+              return words.find(function isZone(word,) {
+                return word.startsWith('--zone=',);
+              },);
+            },),).toEqual([`--zone=${fullRegion}-a`, `--zone=${roomyRegion}-a`,],);
+            expect(result.stderr,).toContain(`${fullRegion} has no room for the boot disk; trying the next region`,);
+          },
+        },),
+        it({
           name: 'asks run-commit options left out of the previous pass again after the wait',
           fn: async () => {
             await using sandbox = await createSandbox({},);
