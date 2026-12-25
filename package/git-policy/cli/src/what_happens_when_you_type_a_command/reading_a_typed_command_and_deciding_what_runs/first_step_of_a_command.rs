@@ -436,7 +436,9 @@ pub(crate) fn asks_for_help(
 ) -> bool {
     return match word {
         b"help" => true,
-        b"merge" => crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_options::runs_no_merge_of_its_own(region),
+        b"merge" => region.first().is_some_and(|first| {
+            return matches!(first.as_encoded_bytes(), b"--help" | b"-h");
+        }),
         b"commit" => crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::parse_commit_region(region, &[])
             .err()
             .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),

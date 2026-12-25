@@ -366,10 +366,16 @@ fn try_again_reading<W: Write + ?Sized>(
     // ```ts
     // if (await resolve(sideRef) === undefined) { removeRecord(record); return leave; }
     // ```
-    let Some(saved_at) = answer(session, &["rev-parse", "--verify", "--quiet", side_ref])? else {
-        let _removed: Result<(), _> = remove_merge_intent(record);
-        let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
-        return Ok(Attempt::Leave);
+    let saved_at: String = match crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::look_up_name(session, side_ref)? {
+        crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Here(oid) => oid,
+        crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Missing => {
+            let _removed: Result<(), _> = remove_merge_intent(record);
+            let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+            return Ok(Attempt::Leave);
+        }
+        crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Unknown => {
+            return Ok(Attempt::Leave);
+        }
     };
     if saved_at != intent.new_oid {
         return Ok(Attempt::Leave);
@@ -392,7 +398,7 @@ fn try_again_reading<W: Write + ?Sized>(
     // if (isAncestor(newOid, head)) { deleteSideRef(sideRef, newOid); removeRecord(record); return leave; }
     // ```
     if is_behind(session, intent.new_oid.as_str(), head.as_str())? {
-        let _deleted = answer(
+        let deleted: bool = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::step_succeeded(
             session,
             &[
                 "update-ref",
@@ -402,9 +408,19 @@ fn try_again_reading<W: Write + ?Sized>(
                 side_ref,
                 intent.new_oid.as_str(),
             ],
-        );
-        let _removed: Result<(), _> = remove_merge_intent(record);
-        let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+        )?;
+        let gone: bool = if deleted {
+            true
+        } else {
+            matches!(
+                crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::look_up_name(session, side_ref)?,
+                crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Missing
+            )
+        };
+        if gone {
+            let _removed: Result<(), _> = remove_merge_intent(record);
+            let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+        }
         return Ok(Attempt::Leave);
     }
     // What: a record holding the person's captured edits is never made again, and its owner is told so.

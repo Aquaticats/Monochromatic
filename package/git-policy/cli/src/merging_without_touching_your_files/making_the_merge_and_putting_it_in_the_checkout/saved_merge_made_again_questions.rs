@@ -163,6 +163,82 @@ pub(super) fn answer(
 }
 
 /// What:
+///  What one lookup of a name by `rev-parse --verify --quiet` found.
+/// Why:
+///  Exit 1 means the name is not there,
+///  exit 128 or another status means the question failed and the record must be left as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NameLookup = { kind: 'here'; oid: string } | { kind: 'missing' } | { kind: 'unknown' };
+/// ```
+pub(super) enum NameLookup {
+    /// The name stands and holds this object name.
+    Here(String),
+    /// Git exited 1:
+    /// the name is not there.
+    Missing,
+    /// Any other status or signal:
+    /// the question did not answer.
+    Unknown,
+}
+
+/// What:
+///  Read one name and say whether it is here,
+///  missing or unknown.
+/// Why:
+///  Only exit 1 means the side ref was given up;
+///  a failed question leaves the record alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lookUpName = (session, name) => { const out = session.run(['rev-parse','--verify','--quiet',name]); if (out.code === 0) return {kind:'here', oid: out.stdout.trim()}; if (out.code === 1) return {kind:'missing'}; return {kind:'unknown'}; };
+/// ```
+pub(super) fn look_up_name(
+    session: &Session,
+    name: &str,
+) -> Result<NameLookup, GitStartFailure> {
+    let output: GitOutput = session
+        .run(&["rev-parse", "--verify", "--quiet", name])
+        .map_err(|why| {
+            return GitStartFailure {
+                why,
+            };
+        })?;
+    return match output.code {
+        Some(0) => Ok(NameLookup::Here(
+            String::from_utf8_lossy(output.stdout.as_slice())
+                .trim()
+                .to_owned(),
+        )),
+        Some(1) => Ok(NameLookup::Missing),
+        _ => Ok(NameLookup::Unknown),
+    };
+}
+
+/// What:
+///  Whether one Git step ended with status 0.
+/// Why:
+///  A deletion the next command must retry is an answer,
+///  not a start failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stepSucceeded = (session, args) => session.run(args).code === 0;
+/// ```
+pub(super) fn step_succeeded(
+    session: &Session,
+    arguments: &[&str],
+) -> Result<bool, GitStartFailure> {
+    let output: GitOutput = session.run(arguments).map_err(|why| {
+        return GitStartFailure {
+            why,
+        };
+    })?;
+    return Ok(output.succeeded());
+}
+
+/// What:
 ///  Whether one commit is an ancestor of another.
 /// Why:
 ///  "Already landed",
