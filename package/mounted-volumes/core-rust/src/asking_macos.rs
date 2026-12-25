@@ -102,9 +102,3 @@ pub(crate) fn macos_records() -> io::Result<Vec<MacosRecord>> {
             .collect());
     }
 }
-
-/// Planted to show the Rust lint job reads macOS code;
-/// reverted by the next commit.
-pub(crate) fn planted_finding_for_macos(values: &[u8]) -> bool {
-    return values.len() == 0;
-}

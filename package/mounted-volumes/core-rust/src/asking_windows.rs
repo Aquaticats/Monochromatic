@@ -270,9 +270,3 @@ impl WindowsQuestions for ThisWindows {
         });
     }
 }
-
-/// Planted to show the Rust lint job reads Windows code;
-/// reverted by the next commit.
-pub(crate) fn planted_finding_for_windows(values: &[u8]) -> bool {
-    return values.len() == 0;
-}
