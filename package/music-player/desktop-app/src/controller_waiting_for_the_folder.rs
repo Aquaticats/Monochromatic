@@ -273,7 +273,16 @@ impl Controller {
             },
             move || match find() {
                 // The music folder of a system that denies it (macOS privacy protection) is waited for too.
-                Some(root) => return unless_denied(root, None),
+                Some(root) => {
+                    // What:     `stored_names(&root)` gives the system music folder the names the disk stores.
+                    // Why:      A visit to the same folder must recognize it as the open folder.
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return unlessDenied(storedNames(root), undefined);
+                    // ```
+                    let stored: PathBuf = monochromatic_disk_stored_names::stored_names(&root);
+                    return unless_denied(stored, None);
+                }
                 None => return Looked::NothingToOpen,
             },
         );

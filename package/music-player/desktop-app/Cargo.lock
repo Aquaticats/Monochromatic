@@ -3203,6 +3203,13 @@ name = "monochromatic-common-folder"
 version = "0.1.0"
 
 [[package]]
+name = "monochromatic-disk-stored-names"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "monochromatic-debounced-folder-watch"
 version = "0.1.0"
 dependencies = [
@@ -3374,6 +3381,7 @@ dependencies = [
  "libc",
  "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
+ "monochromatic-disk-stored-names",
  "monochromatic-desktop-notification",
  "monochromatic-drive-answer",
  "monochromatic-drive-unmount-notice",

@@ -245,6 +245,15 @@ fn ask_each(
         std::thread::spawn(move || {
             for (place, path) in on_it {
                 let whole: PathBuf = without_climbing(path);
+                // What:     `monochromatic_disk_stored_names::stored_names(&whole)` gives each path part the
+                //           spelling its folder stores, once, before the drive is asked about it.
+                // Why:      Finder may spell a letter in another normalization than the disk stores,
+                //           and a folder listing compares the bytes it got from the disk.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // whole = storedNames(whole);
+                // ```
+                let whole: PathBuf = monochromatic_disk_stored_names::stored_names(&whole);
                 let kind: Kind = asked(&whole);
                 // A receiver that stopped listening is no failure: the opening went on without this drive.
                 if answers.send((place, whole, kind)).is_err() {

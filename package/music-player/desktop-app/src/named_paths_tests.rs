@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::refresh_test_support::TempTree;
+use std::ffi::OsString;
 
 /// A tree with the named empty files;
 /// what is in them is never read here.
@@ -239,6 +240,153 @@ fn names_that_are_not_utf_8_open_like_any_other() {
         look(std::slice::from_ref(&song), &[]),
         found(folder, Some(song))
     );
+}
+
+/// A folder of a test's own on the build folder or on the test volume,
+/// removed at its end.
+struct NamedTree {
+    root: PathBuf,
+}
+
+impl NamedTree {
+    fn new(
+        base: &Path,
+        tag: &str,
+    ) -> NamedTree {
+        let nanos: u128 = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| return elapsed.as_nanos());
+        let root: PathBuf = base.join(format!("mp-named-{}-{nanos}-{tag}", std::process::id()));
+        std::fs::create_dir_all(&root).expect("the test folder is made");
+        return NamedTree {
+            root,
+        };
+    }
+
+    fn path(
+        &self,
+        relative: &str,
+    ) -> PathBuf {
+        return self.root.join(relative);
+    }
+}
+
+impl Drop for NamedTree {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+/// The bases a named-path test writes in:
+/// the build folder and,
+/// when set,
+/// the mount of a test volume such as an exFAT image.
+fn named_bases() -> Vec<PathBuf> {
+    let mut bases: Vec<PathBuf> = vec![crate::test_scratch::scratch_root()];
+    if let Some(volume) = std::env::var_os("MONOCHROMATIC_DISK_STORED_NAMES_VOLUME") {
+        bases.push(PathBuf::from(volume));
+    }
+    return bases;
+}
+
+/// The name of the one entry of `folder`,
+/// as the folder stores it.
+fn stored_entry_name(folder: &Path) -> OsString {
+    let mut names: Vec<OsString> = Vec::new();
+    for entry in std::fs::read_dir(folder).expect("the folder lists") {
+        names.push(entry.expect("the entry reads").file_name());
+    }
+    assert_eq!(names.len(), 1, "the folder holds one entry: {names:?}");
+    return names.remove(0);
+}
+
+#[test]
+fn a_song_made_with_one_letter_opens_when_named_with_two() {
+    for base in named_bases() {
+        let tree = NamedTree::new(&base, "stored-one");
+        std::fs::write(tree.path("Lied f\u{fc}r Tokyo.flac"), b"x").expect("the song is written");
+        let stored: PathBuf = tree.root.join(stored_entry_name(&tree.root));
+        let asked: PathBuf = tree.path("Lied fu\u{308}r Tokyo.flac");
+        if std::fs::symlink_metadata(&asked).is_err() {
+            eprintln!("the volume does not find another normalization; skipped");
+            continue;
+        }
+        assert_eq!(
+            look(std::slice::from_ref(&asked), &[]),
+            found(tree.root.clone(), Some(stored))
+        );
+    }
+}
+
+#[test]
+fn a_song_made_with_two_letters_opens_when_named_with_one() {
+    for base in named_bases() {
+        let tree = NamedTree::new(&base, "stored-two");
+        std::fs::write(tree.path("Lied fu\u{308}r Tokyo.flac"), b"x").expect("the song is written");
+        let stored: PathBuf = tree.root.join(stored_entry_name(&tree.root));
+        let asked: PathBuf = tree.path("Lied f\u{fc}r Tokyo.flac");
+        if std::fs::symlink_metadata(&asked).is_err() {
+            eprintln!("the volume does not find another normalization; skipped");
+            continue;
+        }
+        assert_eq!(
+            look(std::slice::from_ref(&asked), &[]),
+            found(tree.root.clone(), Some(stored))
+        );
+    }
+}
+
+#[test]
+fn a_folder_and_a_song_in_another_case_open_as_the_volume_stores_them() {
+    for base in named_bases() {
+        let tree = NamedTree::new(&base, "stored-case");
+        let folder: PathBuf = tree.path("Music");
+        std::fs::create_dir_all(&folder).expect("the folder is made");
+        std::fs::write(folder.join("Song.FLAC"), b"x").expect("the song is written");
+        let stored_folder_name: OsString = stored_entry_name(&tree.root);
+        let stored_folder: PathBuf = tree.root.join(&stored_folder_name);
+        let stored_song_name: OsString = stored_entry_name(&stored_folder);
+        let stored_song: PathBuf = stored_folder.join(&stored_song_name);
+        let asked: PathBuf = tree.path("MUSIC").join("Song.FLAC");
+        if std::fs::symlink_metadata(&asked).is_err() {
+            eprintln!("the volume distinguishes letter case; skipped");
+            continue;
+        }
+        assert_eq!(
+            look(std::slice::from_ref(&asked), &[]),
+            found(stored_folder, Some(stored_song))
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_song_below_a_linked_folder_keeps_the_link_name() {
+    for base in named_bases() {
+        let tree = NamedTree::new(&base, "stored-link");
+        let target: PathBuf = tree.path("Music");
+        std::fs::create_dir_all(&target).expect("the target folder is made");
+        std::fs::write(target.join("Song.FLAC"), b"x").expect("the song is written");
+        let link: PathBuf = tree.path("Trial-Link");
+        if std::os::unix::fs::symlink(&target, &link).is_err() {
+            eprintln!("the volume makes no symbolic link; skipped");
+            continue;
+        }
+        let stored_link_name: OsString = stored_entry_name(&tree.root);
+        let stored_link: PathBuf = tree.root.join(&stored_link_name);
+        let stored_song_name: OsString = stored_entry_name(&stored_link);
+        let stored_song: PathBuf = stored_link.join(&stored_song_name);
+        let asked: PathBuf = tree.path("TRIAL-LINK").join("song.flac");
+        if std::fs::symlink_metadata(&asked).is_err() {
+            eprintln!("the volume does not find another case through a link; skipped");
+            continue;
+        }
+        assert_eq!(
+            look(std::slice::from_ref(&asked), &[]),
+            found(stored_link.clone(), Some(stored_song))
+        );
+        assert_ne!(stored_link, target, "the link's name is kept, not its target");
+    }
 }
 
 #[test]
