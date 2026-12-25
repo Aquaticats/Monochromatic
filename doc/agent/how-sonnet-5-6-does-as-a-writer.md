@@ -7610,3 +7610,28 @@ which did the same for the container tests.
   and it says that this case is not shown.
 - **Rounds:**
   one.
+
+### A worktree add goes on when a tracked link is missing, 2026-12-25
+
+- **Asked:**
+  let `git worktree add` finish when a link that Git tracks is missing in the main checkout.
+- **Time:**
+  132 minutes,
+  a restart of the harness included;
+  578,481 tokens.
+- **Done:**
+  that,
+  a link that became a file and the other way round,
+  and a tracked folder that is gone,
+  which nobody had asked for and which refused every add as well.
+  Shown with real ZFS clones,
+  88 of 88 tests.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it named six files without a row in the layout list;
+  its base was older,
+  and the release has all six rows.
+  It says of one guard that it did not take it out to see its tests fail.
+- **Rounds:**
+  one.
