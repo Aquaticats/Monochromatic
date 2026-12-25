@@ -527,11 +527,11 @@ await describe({
       fn: async () => {
         await using made = await awsCase({ regions: { 'eu-west-1': WEST, }, },);
         await made.mvm(['sizes',],);
-        const given = async function given() {
+        async function given(): Promise<ReadonlySet<string>> {
           return new Set((await awsCallRecords({ state: made.state, },)).map(function attempts(call,) {
             return call.attempts;
           },),);
-        };
+        }
         expect([...await given(),],).toEqual([String(AWS_CALL_ATTEMPTS,),],);
         const ownAttempts = '2';
         await made.mvm(['sizes',], { AWS_MAX_ATTEMPTS: ownAttempts, },);

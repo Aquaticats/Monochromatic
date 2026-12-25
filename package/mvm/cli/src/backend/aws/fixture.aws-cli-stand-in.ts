@@ -176,7 +176,11 @@ function everyRegionsTypes(world: AwsWorld,): void {
         type,
       ] as const;
     },),);
-  answerTypes(Array.from(byName.values(),),);
+  /**
+   The types, each once.
+   */
+  const every = Array.from(byName.values(),);
+  answerTypes(every,);
 }
 
 /**
@@ -222,7 +226,10 @@ async function answerRegion({
     const asked = wordAfter('--quota-code',);
     answer({
       Quotas: Object.entries(said.quotas ?? {},)
-        .filter(function isAsked([code,],) {
+        .filter(function isAsked([code,]: readonly [
+          string,
+          number,
+        ],) {
           return (asked === '') || (code === asked);
         },)
         .map(function quota([
@@ -262,11 +269,14 @@ async function answerRegion({
      Types asked about, none for every type.
      */
     const asked = wordsAfter('--instance-types',);
+    /**
+     The case's prices of those types.
+     */
+    const prices = (said.spot ?? []).filter(function isAsked(price,) {
+      return (asked.length === 0) || asked.includes(price.type,);
+    },);
     answer({
-      SpotPriceHistory: (said.spot ?? []).filter(function isAsked(price,) {
-        return (asked.length === 0) || asked.includes(price.type,);
-      },)
-        .map(function record(price,) {
+      SpotPriceHistory: prices.map(function record(price,) {
         return {
           AvailabilityZone: price.zone,
           InstanceType: price.type,

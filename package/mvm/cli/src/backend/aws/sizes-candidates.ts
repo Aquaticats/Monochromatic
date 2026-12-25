@@ -216,8 +216,9 @@ export function offersWithinLimits(read: AwsRegionRead,): readonly AwsOffer[] {
           return type.usageClasses
             .includes(market,)
             && (type.vcpus <= limit)
-            && ((market !== 'spot') || read.spotPrices
-              .has(type.name,));
+            && ((market !== 'spot')
+              || read.spotPrices
+                .has(type.name,));
         },)
         .map(function offer([market,],): AwsOffer {
           return {
