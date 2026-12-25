@@ -1,8 +1,7 @@
 //! The Mac's "move to this position" command,
 //! answered by this crate instead of by `playwire`.
 //!
-//! `playwire` 2.2.0 turns the number the system hands over into a length of time with
-//! `Duration::from_secs_f64`,
+//! `playwire` 2.2.0 turns the number the system hands over into a length of time with `Duration::from_secs_f64`,
 //! which panics on a negative number,
 //! on one that is not a number
 //! and on one too large for the type.
@@ -204,7 +203,10 @@ fn register(press: impl Fn(Event) + 'static) {
         };
         let seconds: f64 = unsafe { position.positionTime() };
         let Some(asked) = asked_position(seconds) else {
-            tracing::warn!(seconds, "the system asked for a position that is none, which is refused");
+            tracing::warn!(
+                seconds,
+                "the system asked for a position that is none, which is refused"
+            );
             return MPRemoteCommandHandlerStatus::CommandFailed;
         };
         press(Event::SeekTo(asked));

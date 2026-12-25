@@ -16,17 +16,6 @@
 /// import * from './the_position_command_of_the_mac.ts';
 /// ```
 use super::*;
-/// Imports the owner of one Objective-C object.
-/// What:
-///     `Retained<T>` holds a counted reference and gives it back when dropped.
-/// Why:
-///     The made event is owned by the test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: every object reference.
-/// ```
-use objc2::rc::Retained;
 /// Imports the macro that sends an Objective-C message.
 /// What:
 ///     `msg_send!` calls a method by its Objective-C name.
@@ -38,6 +27,17 @@ use objc2::rc::Retained;
 /// Reflect.apply(object[name], object, args);
 /// ```
 use objc2::msg_send;
+/// Imports the owner of one Objective-C object.
+/// What:
+///     `Retained<T>` holds a counted reference and gives it back when dropped.
+/// Why:
+///     The made event is owned by the test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object reference.
+/// ```
+use objc2::rc::Retained;
 /// Imports the queue with a sending and a receiving end.
 /// What:
 ///     `mpsc` is the standard library's channel.
@@ -89,12 +89,15 @@ fn a_position_that_is_none_is_refused_and_no_other_answer_is_left() {
         // `&*command` lends the command; `newCommandEventWithPositionTime:` hands over an owned event.
         let event: Retained<AnyObject> =
             unsafe { msg_send![&*command, newCommandEventWithPositionTime: seconds] };
-        let () = unsafe {
-            msg_send![&*command, invokeCommandWithEvent: &*event, completion: &*done]
-        };
+        let () =
+            unsafe { msg_send![&*command, invokeCommandWithEvent: &*event, completion: &*done] };
     }
     // `try_iter` takes what is queued now, without waiting; `collect` makes a list of it.
     let heard: Vec<Event> = presses.try_iter().collect();
     assert_eq!(heard, vec![Event::SeekTo(Duration::from_secs(5))]);
-    assert_eq!(earlier.try_iter().count(), 0, "an earlier answer of the command still runs");
+    assert_eq!(
+        earlier.try_iter().count(),
+        0,
+        "an earlier answer of the command still runs"
+    );
 }

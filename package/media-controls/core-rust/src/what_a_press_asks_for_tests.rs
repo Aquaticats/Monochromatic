@@ -5,7 +5,6 @@ use std::time::Duration;
 use playwire::Event;
 use playwire::Repeat;
 
-use super::request_for;
 /// What:
 ///     A second import from the file under test.
 /// Why:
@@ -16,6 +15,7 @@ use super::request_for;
 /// import { askedPosition } from './what_a_press_asks_for.ts';
 /// ```
 use super::asked_position;
+use super::request_for;
 use crate::what_the_app_says_and_hears::NowPlaying;
 use crate::what_the_app_says_and_hears::Request;
 

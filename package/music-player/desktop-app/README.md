@@ -1547,8 +1547,7 @@ HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-
   target/debug/music-player "$PWD/music.flac"
 ```
 
-A binary signed with the hardened runtime (as `sign:macos` signs)
-ignores `DYLD_INSERT_LIBRARIES`,
+A binary signed with the hardened runtime (as `sign:macos` signs) ignores `DYLD_INSERT_LIBRARIES`,
 so it runs as usual,
 with its window on the screen.
 Check that the first line,
