@@ -42,6 +42,10 @@ and the base for everything explored next.
 - Working without a person having to act,
   in normal use,
   is paramount too.
+  "'Normal operation' - only counts starting apps,
+  working around,
+  doesn't count seeing/editing/updating individual secret manually as a human."
+  So viewing or changing a secret by hand may ask the owner to confirm.
 - "Not allowlisted = blocked."
 - "And we support regex matching in a lot of places."
 - App passwords are the top level of the rules file,
@@ -246,10 +250,10 @@ it belongs to systemd,
 which Alpine,
 macOS and Windows do not have,
 and it asks a person to confirm.
-It can be one way to approve rules,
+It can be one way to confirm a change made by hand,
 beside `sudo`,
 `doas` and the Windows administrator prompt.
-`secret approve` only has to check that it runs as the administrator,
+`secret` only has to check that a change comes from the administrator,
 and should name none of them.
 
 Paths in the rules need one spelling for Windows,
@@ -262,6 +266,26 @@ since a backslash means something else in a pattern.
 - Claude's argument against `secret` starting an app was that the app's memory can be read.
   That no longer counts.
   Starting an app through `secret` leaves no app password in a file for others to copy.
+
+### There is no approve step
+
+The owner asked on 2026-12-25 what "approving rule changes" meant,
+since the rules have no approval workflow.
+They do not:
+it was one of Claude's three options for how the rules change,
+and Claude had begun to write about it as if it were settled.
+
+What remains is a question,
+not a workflow.
+If any program can write the rules file,
+any program can list itself,
+and "not allowlisted = blocked" stops holding.
+Claude now ranks this first:
+the one rules file is protected like the key,
+and changing it by hand asks the owner to confirm,
+as changing a secret may.
+Without an approve step,
+the system file that `secret approve` could overwrite is no longer at risk from it.
 
 ### What the layout leaves open
 
