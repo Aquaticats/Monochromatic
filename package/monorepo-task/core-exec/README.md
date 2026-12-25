@@ -4448,6 +4448,7 @@ no review by another vendor has read it.
 
 `package-test-kinds` is one quick check.
 It fails for a package without a kind of test it needs,
+for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
 for a Rust crate without a format check,
@@ -4546,6 +4547,33 @@ A comment never counts.
   `parse`,
   `scan`,
   `toml` and their like).
+- Every package needs a speed test (`HFM`),
+  or an entry in `speed_test_entries.json` that says why not.
+  A speed test is a test file a task runs whose code uses one of the repository's speed-test helpers,
+  never a file named for speed:
+  - a command a person waits for (`A`):
+    `expectDiskWorkOfRunWithin`,
+    `countDiskWork`,
+    `expectDiskWorkWithin` or `readingEachFileOnce` for disk work,
+    `expectWithinTimesOfControl` or `timeAProgramRun` for processor time taken in turns,
+    or the crate `package/speed-comparison-in-turns/core-rust` in Rust;
+  - a hook or an on-call process (`B`):
+    `expectAnswerWithinTimesOfDoingNothing` for a Claude Code plugin,
+    `expectExtensionWithinTimesOfAnEmptyOne` for a Pi plugin,
+    `expectToolListWithinTimesOfAnEmptyServer` for an MCP server,
+    or `expectWithinTimesOfControl`;
+  - a function over large input (`C`):
+    `expectLinearTimeGrowth` or `expectLinearTimeGrowthAsync` in TypeScript,
+    the crate `package/time-growth-with-input-size/core-rust` in Rust,
+    or `countDiskWork` where disk work is the cost;
+  - a window's or page's first picture (`D`):
+    `expectWithinTimesOfControl` in TypeScript or `package/speed-comparison-in-turns/core-rust` in Rust;
+  - the Android app's cost tests:
+    `liveHeapBytes`,
+    `liveHeapClasses` or `allocatedBytes`.
+  A Rust test may also read `package/time-growth-with-input-size/core-rust` through a `#[path]` attribute,
+  or start `count-disk-work-for-a-test-in-another-language.ts` through Node.
+  A test named for speed that calls none of these does not count.
 
 #### The package's statement
 
@@ -4613,6 +4641,40 @@ The other kinds are `uses-the-built-file`,
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 
+#### The list of speed-test entries
+
+`speed_test_entries.json` at the repository root holds every package that has no speed test,
+read by this check and by the push-checks plan as a root configuration file.
+Each entry names exactly one of three kinds,
+with its reason in a sentence a stranger understands:
+
+```jsonc
+// speed_test_entries.json
+{
+  "package/a/b": {
+    "covered-by": {
+      "package": "package/c/d",
+      "reason": "its cost is the caller's: package/c/d's speed test runs through it"
+    }
+  },
+  "package/e/f": { "nothing-takes-time": "why nothing in it takes time" },
+  "package/g/h": { "test-still-to-be-written": "why its speed test is still to be written" }
+}
+```
+
+`covered-by` names the caller whose speed test runs through this package,
+`nothing-takes-time` says the package has no work of its own to time,
+and `test-still-to-be-written` says a speed test,
+of the package or of its caller,
+is still to be written.
+An entry for a package that has a speed test is refused,
+so is one that names a covering package without a speed test,
+and so is one for a package that is gone.
+The entries of kind `test-still-to-be-written` may only get shorter:
+writing a speed test removes its entry,
+or changes it to `covered-by`,
+and no change adds one.
+
 #### What it cannot see
 
 - Whether the program a test names is reached when the test runs,
@@ -4626,7 +4688,8 @@ so it goes when its gap closes.
   its file is compiled,
   so it counts.
 - A module a macro declares.
-- Speed tests (`HFM`) are not asked for.
+- A speed test that uses a package's own timing helper and none of the shared helpers above,
+  so the package still needs an entry until its test uses a shared helper.
 
 The controls are in `src/package-test-kinds.unit.test.ts`
 and `src/package-test-kinds-program.unit.test.ts`.
@@ -4638,7 +4701,9 @@ any test taken to use the built file,
 unrun files and stale entries let through,
 untracked files not seen,
 and both rules for `.expensive.` files.
-The browser and hostile-input rules have planted cases and were not broken on purpose.
+The browser,
+hostile-input and speed-test rules have planted cases;
+the speed-test rule also has its red check from a planted package with no speed test and no entry.
 
 #### Test tasks no job runs
 

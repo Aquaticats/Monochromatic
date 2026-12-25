@@ -17,6 +17,7 @@ import type {
   PackageFolder,
   Repository,
 } from './package-test-kinds-repository.ts';
+import { kotlinFactsUseSpeedHelper, } from './package-test-kinds-speed-helpers.ts';
 import { namedPathsOf, } from './package-test-kinds-tasks.ts';
 import { isScript, } from './package-test-kinds-test-files.ts';
 
@@ -168,6 +169,27 @@ export function suppliedTo({
           commands,
           path,
         },);
+      },),
+    ...driven.flatMap(function kotlinIn(folder,): readonly string[] {
+      return (repository.packages
+        .get(folder,)
+        ?.files
+        ?? []).filter(function isRunKotlinTest(path,): boolean {
+        return run.has(path,) && repository.testFiles
+          .get(path,)
+          === 'kotlin';
+      },);
+    },)
+      .filter(function usesCostHelper(path,): boolean {
+        return kotlinFactsUseSpeedHelper(repository.kotlin
+          .get(path,),);
+      },)
+      .map(function speedTestOfKotlin(path,): Supplied {
+        return {
+          kind: 'speed-test',
+          command: '',
+          by: path,
+        };
       },),
     ...[
       ...own,

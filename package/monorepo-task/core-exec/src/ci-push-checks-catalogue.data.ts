@@ -101,6 +101,7 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'chromapm.lock.json',
   'chromapm.plan.jsonc',
   'tsconfig.json',
+  'speed_test_entries.json',
   'unit_test_exempt_packages.json',
 ];
 

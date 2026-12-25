@@ -13,6 +13,10 @@ import {
   type PackageNames,
 } from './package-test-kinds-imports.ts';
 import {
+  kotlinFactsOf,
+  type KotlinFacts,
+} from './package-test-kinds-kotlin.ts';
+import {
   cargoManifestOf,
   nodeManifestOf,
   STATEMENT_FILE,
@@ -105,6 +109,10 @@ export type Repository = {
    The facts of every Rust source under a package.
    */
   readonly rust: ReadonlyMap<string, RustFacts>;
+  /**
+   The facts of every Kotlin test file under a package.
+   */
+  readonly kotlin: ReadonlyMap<string, KotlinFacts>;
   /**
    The facts of every TypeScript test file and of the sources they import.
    */
@@ -339,6 +347,45 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
         : [];
     },),);
   /**
+   The Kotlin test files of the tree.
+   */
+  const kotlinPaths = [...testFiles,]
+    .filter(function isKotlin([, language,]: readonly [
+      string,
+      TestLanguage,
+    ],): boolean {
+      return language === 'kotlin';
+    },)
+    .map(function pathOf([path,]: readonly [
+      string,
+      TestLanguage,
+    ],): string {
+      return path;
+    },);
+  /**
+   Their texts.
+   */
+  const kotlinTexts = await textsOf({
+    tree,
+    paths: kotlinPaths,
+  },);
+  /**
+   The facts of every Kotlin test file.
+   */
+  const kotlin = new Map<string, KotlinFacts>([...kotlinTexts,]
+    .map(function factsOfKotlin([path, text,]: readonly [
+      string,
+      string,
+    ],): readonly [
+      string,
+      KotlinFacts,
+    ] {
+      return [
+        path,
+        kotlinFactsOf({ sourceText: text, },),
+      ];
+    },),);
+  /**
    Every target that runs something.
    */
   const targets = [...texts,].filter(function isTaskFile([path,]: readonly [
@@ -383,6 +430,7 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
           },);
       },),),
     rust,
+    kotlin,
     scripts: await scriptFactsFrom({
       tree,
       roots: [

@@ -21,6 +21,10 @@ import type {
   Repository,
 } from './package-test-kinds-repository.ts';
 import {
+  rustFactsUseSpeedHelper,
+  scriptUsesSpeedHelper,
+} from './package-test-kinds-speed-helpers.ts';
+import {
   testProgramOf,
   type TestProgram,
 } from './package-test-kinds-test-programs.ts';
@@ -151,6 +155,14 @@ export function suppliedByRust({
     ...(facts.generatesInputs
       ? [{
         kind: 'large-or-hostile-input',
+        command: '',
+        by: path,
+      } satisfies Supplied,]
+      : []),
+    ...((repository.testFiles
+      .has(path,) && rustFactsUseSpeedHelper(facts,))
+      ? [{
+        kind: 'speed-test',
         command: '',
         by: path,
       } satisfies Supplied,]
@@ -312,6 +324,16 @@ export function suppliedByScript({
     },)
       ? [{
         kind: 'large-or-hostile-input',
+        command: '',
+        by: path,
+      } satisfies Supplied,]
+      : []),
+    ...(scriptUsesSpeedHelper({
+      repository,
+      program,
+    },)
+      ? [{
+        kind: 'speed-test',
         command: '',
         by: path,
       } satisfies Supplied,]
