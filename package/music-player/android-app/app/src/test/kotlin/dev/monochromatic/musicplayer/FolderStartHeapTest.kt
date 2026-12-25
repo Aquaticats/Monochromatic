@@ -53,6 +53,48 @@ private const val CLASSES_PRINTED: Int = 8
 /** A provider whose addresses are not made from paths. */
 private const val OPAQUE_AUTHORITY: String = "invented.documents"
 
+/** The shortest chain of fields from a root to [target]. */
+private fun pathTo(target: Any?, roots: List<Pair<String, Any>>): String {
+    val seen = java.util.IdentityHashMap<Any, Boolean>()
+    val queue = ArrayDeque<Pair<Any, String>>()
+    roots.forEach { (name, root) -> queue.add(root to name) }
+    fun push(next: Any?, path: String) {
+        if (next != null && next !is String && !next.javaClass.isPrimitive && seen.put(next, true) == null) {
+            queue.add(next to path)
+        }
+    }
+    while (queue.isNotEmpty()) {
+        val (at, path) = queue.removeFirst()
+        if (at === target) {
+            return path
+        }
+        if (at is Array<*>) {
+            at.forEach { push(it, "$path[]") }
+        } else if (at.javaClass.name.startsWith("java.")) {
+            if (at is Map<*, *>) {
+                at.entries.toList().forEach { push(it.key, "$path{k}"); push(it.value, "$path{v}") }
+            } else if (at is Collection<*>) {
+                at.toList().forEach { push(it, "$path()") }
+            } else if (at is java.util.concurrent.atomic.AtomicReference<*>) {
+                push(at.get(), "$path.ref")
+            } else if (at is java.lang.ref.SoftReference<*>) {
+                push(at.get(), "$path.soft")
+            }
+        } else {
+            var type: Class<*>? = at.javaClass
+            while (type != null && !type.name.startsWith("java.")) {
+                for (field in type.declaredFields) {
+                    if (!field.type.isPrimitive && runCatching { field.isAccessible = true }.isSuccess) {
+                        push(field.get(at), "$path.${field.name}")
+                    }
+                }
+                type = type.superclass
+            }
+        }
+    }
+    return "none"
+}
+
 /** The library's live bytes at each state of a start, over what was live before it. */
 private class States(private val way: String) {
     private val empty: Long = liveHeapBytes()
@@ -364,20 +406,16 @@ class FolderStartHeapTest {
         states.settled("walked")
         val now = scanned.controller.listedRows()!!.packedRows()!!
         println("highest 0 DEBUG old=${oldRef.get() != null} walk=${walkRef.get() != null} oldIsInstalled=${oldRef.get() === now} knownNow=${known.listHeld() === now} same=${oldRef.get()?.holdsTheSameFiles(now)}")
-        fun alive(after: String) {
-            liveHeapBytes()
-            println("highest 0 DEBUG after $after old=${oldRef.get() != null}")
-        }
-        owner.follow { null }
-        alive("owner")
-        known.switched(null)
-        alive("known")
-        HeldTrackFacts.release(scanned.controller)
-        alive("facts")
-        MeasureInvalidation.take()
-        TrackSignatures.clear()
-        TrackCacheMetadata.clear()
-        alive("caches")
+        println(
+            "highest 0 DEBUG path=" + pathTo(
+                oldRef.get(),
+                listOf(
+                    "owner" to owner, "known" to known, "controller" to scanned.controller, "search" to scanned.search,
+                    "facts" to HeldTrackFacts, "signatures" to TrackSignatures, "metadata" to TrackCacheMetadata,
+                    "invalidation" to MeasureInvalidation,
+                ),
+            ),
+        )
 
         native.answer(::lookedAnswer)
         val levelled: Long = states.settled("levels known")
