@@ -37,18 +37,17 @@ pub(crate) fn open_summary(
     library: &MusicFolderLibrary,
     opened_prefix: &[u8],
 ) -> OpenSummary {
-    // What:     `match` keeps the saved place only when it lies inside the opened folder.
-    let last_place: Option<ListeningState> = match library.last_listening_state() {
-        Some(state) => match to_opened_path(opened_prefix, &state.path) {
-            Some(path) => Some(ListeningState {
-                path,
-                position_secs: state.position_secs,
-                written_at_nanos: state.written_at_nanos,
-            }),
-            None => None,
-        },
-        None => None,
-    };
+    // The saved place is kept only when it lies inside the opened folder.
+    let mut last_place: Option<ListeningState> = None;
+    if let Some(state) = library.last_listening_state()
+        && let Some(path) = to_opened_path(opened_prefix, &state.path)
+    {
+        last_place = Some(ListeningState {
+            path,
+            position_secs: state.position_secs,
+            written_at_nanos: state.written_at_nanos,
+        });
+    }
     return OpenSummary {
         launch_list: opened_entries(opened_prefix, &library.launch_list()).into(),
         more_follows: false,

@@ -102,14 +102,13 @@ fn set_level_arrays<'local>(
     return Ok(());
 }
 
-/// One byte path as the text Kotlin compares.
-fn text_of_path(path: &Vec<u8>) -> String {
-    return String::from_utf8_lossy(path).into_owned();
-}
-
 /// Turn byte paths into the text Kotlin compares.
 fn texts<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<String> {
-    return paths.map(text_of_path).collect();
+    let mut texts: Vec<String> = Vec::new();
+    for path in paths {
+        texts.push(String::from_utf8_lossy(path).into_owned());
+    }
+    return texts;
 }
 
 /// Set one text array field.
