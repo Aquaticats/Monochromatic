@@ -41,6 +41,11 @@ import {
 } from '../../fixture.test-limits-values.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
+/**
+ Exit status OpenSSH ends with when the connection itself failed, as `man ssh` says.
+ */
+const SSH_FAILED = 255;
+
 //region State
 
 /**
@@ -2743,10 +2748,25 @@ async function computeSsh({
         return command.includes(entry.contains,);
       },);
     if (reply !== undefined) {
-      process.stdout
-        .write(reply.stdout,);
       process.stderr
         .write(reply.stderr,);
+      // The detached runner frames what its command printed and how it ended, unless the connection itself is lost.
+      if (command.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
+        if (reply.stdout !== '')
+          process.stdout
+            .write(`MVM1 OUT ${
+              Buffer.from(
+                reply.stdout,
+                'utf8',
+              )
+                .toString('base64',)
+            }\n`,);
+        process.stdout
+          .write(`MVM1 END ${String(reply.exit_code,)}\n`,);
+        return;
+      }
+      process.stdout
+        .write(reply.stdout,);
       process.exitCode = reply.exit_code;
       return;
     }

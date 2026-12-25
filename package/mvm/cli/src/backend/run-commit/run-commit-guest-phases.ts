@@ -21,8 +21,8 @@ import type { RunCommitPort, } from './port.ts';
  */
 export type GuestPhasesResult = {
   /**
-   Exit status of the command, or 1 when setup or the connection failed, or the
-   setup phase's own status.
+   Exit status of the command, or the setup phase's own status; for a lost
+   connection the status its transport names for that loss, or 1.
    */
   readonly code: number;
   /**
@@ -167,7 +167,7 @@ export async function runRunCommitGuestPhases({
   if (setup.kind === 'connection-lost') {
     rl.error(`the connection to the machine was lost during setup (${setup.detail}), so no template is saved from this run`,);
     return {
-      code: 1,
+      code: setup.code ?? 1,
       lost: true,
     };
   }
@@ -244,7 +244,7 @@ export async function runRunCommitGuestPhases({
     }
   }
   return {
-    code: (ran.kind === 'connection-lost') ? 1 : ran.code,
+    code: ran.code ?? 1,
     lost: lost.happened,
   };
 }
