@@ -13,14 +13,8 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
 import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
-
-import type {
-  app,
-  BrowserWindow,
-} from 'electron';
 
 import { expectWithinTimesOfControl, } from '@monochromatic-dev/test-harness-core/ts/time-against-control-with-report.ts';
 
@@ -28,132 +22,17 @@ import {
   defaultAppDir,
   defaultNestedWaylandBinary,
   defaultRepoRoot,
-  headlessCompositorSwitches,
-  nestedScreenSize,
   offlineProxySwitch,
-  socketReadyDeadlineMs,
   type WaylandBoundaryFixture,
 } from './wayland-constants.js';
-import {
-  assertPathAccessible,
-  waitForPath,
-} from './wayland-control.js';
-import {
-  millisecondsToFirstWindow,
-  textOf,
-} from './wayland-first-window-of-one-start.js';
+import { assertPathAccessible, } from './wayland-control.js';
+import { emptyElectronWindowSource, } from './wayland-empty-electron-window.js';
+import { millisecondsToFirstWindow, } from './wayland-first-window-of-one-start.js';
 import {
   createWaylandFixture,
   electronBinaryPath,
-  waitForSuccessfulExit,
 } from './wayland-process.js';
-
-//region Constants
-
-/**
- What the hosted Node process runs: it writes the display and the session bus the compositor gave it into the file it is
- given, which appears whole, and ends with status 0 once a file of that name with `.stop` after it is there, so that the
- compositor ends with status 0 too and kills nothing. It also ends, with status 1, when the session file, the test
- process whose number it was given or its compositor is gone. A process left behind holds the test's output open, and
- the push checks then wait for it to the end of their limit and say nothing of what failed.
- */
-const TELL_THE_SESSION = [
-  "const { existsSync, renameSync, writeFileSync } = require('node:fs');",
-  'const [sessionPath, testPid] = process.argv.slice(1);',
-  'const compositorPid = process.ppid;',
-  "writeFileSync(sessionPath + '.new', JSON.stringify([process.env.WAYLAND_DISPLAY, process.env.DBUS_SESSION_BUS_ADDRESS]));",
-  "renameSync(sessionPath + '.new', sessionPath);",
-  'function testRuns() { try { process.kill(Number(testPid), 0); return true; } catch { return false; } }',
-  'setInterval(() => {',
-  "  if (existsSync(sessionPath + '.stop')) process.exit(0);",
-  '  if (!existsSync(sessionPath) || !testRuns() || process.ppid !== compositorPid) process.exit(1);',
-  '}, 100);',
-].join('\n',);
-
-//endregion Constants
-
-//region The smallest Electron window
-
-/**
- What the smallest Electron app runs: one sandboxed window on Wayland with one line in it. Its source is written into the
- test's folder, so it names nothing outside its parameter.
-
- @param electron - the `electron` module of the app's main process
-
- @example
- ```ts
- await openTheSmallestWindow(require('electron'));
- ```
- */
-async function openTheSmallestWindow(electron: {
-  readonly app: typeof app;
-  readonly BrowserWindow: typeof BrowserWindow;
-},): Promise<void> {
-  /**
-   Electron's app object.
-   */
-  const { app: electronApp, } = electron;
-  /**
-   Its command line switches.
-   */
-  const { commandLine, } = electronApp;
-  commandLine.appendSwitch(
-    'ozone-platform',
-    'wayland',
-  );
-  electronApp.enableSandbox();
-  await electronApp.whenReady();
-  /**
-   The window, sandboxed as the apps' windows are.
-   */
-  const shown = new electron.BrowserWindow({
-    width: 800,
-    height: 600,
-    webPreferences: { sandbox: true, },
-  },);
-  await shown.loadURL('data:text/html,<p>smallest window</p>',);
-}
-
-//endregion The smallest Electron window
-
-//region The session
-
-/**
- Reads what the hosted process wrote about its session.
-
- @param said - the value its file holds
-
- @returns the Wayland display and the session bus address
-
- @throws Error when the file does not hold both
-
- @example
- ```ts
- sessionOf(['wayland-1', 'unix:path=/run/bus',]);
- ```
- */
-function sessionOf(said: unknown,): readonly [
-  string,
-  string,
-] {
-  if (Array.isArray(said,)) {
-    /**
-     What the file holds.
-     */
-    const values: readonly unknown[] = said;
-    /**
-     The display and the bus, when the file holds both.
-     */
-    const [display, bus,] = values;
-    if (((typeof display) === 'string') && ((typeof bus) === 'string')) return [
-      display,
-      bus,
-    ];
-  }
-  throw new Error(`The compositor's session was not told: ${JSON.stringify(said,)}`,);
-}
-
-//endregion The session
+import { startTimedWaylandSession, } from './wayland-timed-session.js';
 
 //region The comparison
 
@@ -220,81 +99,17 @@ export async function expectFirstWindowWithinTimesOfSmallest(
    */
   await using fixture: WaylandBoundaryFixture = await createWaylandFixture();
   /**
-   What every program in the session gets.
+   The compositor, hosting nothing but its sleeping Node process, with the session it gives to the apps timed into it.
    */
-  const sessionEnv = {
-    PATH: process.env
-      .PATH
-      ?? '',
-    HOME: fixture.homePath,
-    XDG_RUNTIME_DIR: fixture.runtimePath,
-    XDG_SESSION_TYPE: 'wayland',
-    LANG: 'C.UTF-8',
-    NO_COLOR: '1',
-  };
-  /**
-   Where the hosted process says what the session is.
-   */
-  const sessionPath = join(
-    fixture.root,
-    'session.json',
-  );
-  /**
-   The compositor, hosting the sleeping Node process.
-   */
-  const host = spawn(
-    nestedWaylandBinary,
-    [
-      ...headlessCompositorSwitches,
-      '--socket',
-      fixture.socketPath,
-      '--size',
-      nestedScreenSize,
-      '--',
-      process.execPath,
-      '--eval',
-      TELL_THE_SESSION,
-      sessionPath,
-      String(process.pid,),
-    ],
-    {
-      env: sessionEnv,
-      stdio: 'inherit',
-    },
-  );
-  /**
-   Ends the compositor when the test is over, passed or not: the hosted process is told to stop, and the compositor ends
-   with it.
-   */
-  await using _hostEnd = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await writeFile(
-        `${sessionPath}.stop`,
-        '',
-      );
-      await waitForSuccessfulExit({ child: host, },);
-    },
-  };
-  await waitForPath({
-    path: sessionPath,
-    deadlineMs: socketReadyDeadlineMs,
-  },);
-  /**
-   What the hosted process wrote.
-   */
-  const saidByTheHost: unknown = JSON.parse(await textOf(sessionPath,),);
-  /**
-   The display and the session bus the compositor gave.
-   */
-  const [display, bus,] = sessionOf(saidByTheHost,);
+  await using session = await startTimedWaylandSession({ fixture, nestedWaylandBinary, },);
   /**
    What every timed app gets.
    */
   const appSessionEnv = {
     ...appEnvironment,
-    ...sessionEnv,
-    WAYLAND_DISPLAY: display,
-    DBUS_SESSION_BUS_ADDRESS: bus,
+    ...session.sessionEnv,
+    WAYLAND_DISPLAY: session.display,
+    DBUS_SESSION_BUS_ADDRESS: session.bus,
   };
   /**
    The smallest window's main process.
@@ -305,15 +120,15 @@ export async function expectFirstWindowWithinTimesOfSmallest(
   );
   await writeFile(
     smallestPath,
-    `(${openTheSmallestWindow.toString()})(require('electron'));\n`,
+    emptyElectronWindowSource(),
   );
   /**
    What the smallest window gets: the session without the app's own variables.
    */
   const smallestEnv = {
-    ...sessionEnv,
-    WAYLAND_DISPLAY: display,
-    DBUS_SESSION_BUS_ADDRESS: bus,
+    ...session.sessionEnv,
+    WAYLAND_DISPLAY: session.display,
+    DBUS_SESSION_BUS_ADDRESS: session.bus,
   };
   /**
    Where the timed apps' output goes.
