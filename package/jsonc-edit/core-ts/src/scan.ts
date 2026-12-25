@@ -338,26 +338,6 @@ export type CommentScan = {
  // => { text: ' hi', end: 5 }
  ```
  */
-/**
- Checks whether an offset search found a position.
-
- @param offset - result of `indexOf`
-
- @returns whether the offset is not -1
- */
-function isFoundOffset(offset: number,): boolean {
-  return offset !== (-1);
-}
-
-/**
- Scans a line comment.
-
- @param source - Full JSONC source.
-
- @param index - Offset of the opening slash.
-
- @returns Comment body and end offset.
- */
 export function scanLineComment({
   source,
   index,
@@ -373,33 +353,23 @@ export function scanLineComment({
    stops at the comment's own terminator instead of reading the whole rest of
    the document for a terminator a short comment does not have.
    */
-  /**
-   Offset of the next line feed, or -1 when none follows.
-   */
-  const lineFeed = source.indexOf(
-    '\n',
-    index,
-  );
-  /**
-   Offset of the next carriage return, or -1 when none follows.
-   */
-  const carriageReturn = source.indexOf(
-    '\r',
-    index,
-  );
-  /**
-   Offsets of line endings that actually follow the comment start.
-   */
-  const terminators = [
-    lineFeed,
-    carriageReturn,
-  ].filter(isFoundOffset,);
-  /**
-   Offset of the comment body's end.
-   */
-  const end = (terminators.length === 0)
-    ? source.length
-    : Math.min(...terminators,);
+  const end = (function findCommentEnd(): number {
+    /**
+     Offset of the comment's first line ending, or source length.
+     */
+    let found = source.length;
+    for (let cursor = index + 2; cursor < source.length; cursor += 1) {
+      /**
+       Character under the cursor.
+       */
+      const char = source[cursor];
+      if ((char === '\n') || (char === '\r')) {
+        found = cursor;
+        break;
+      }
+    }
+    return found;
+  })();
   return {
     text: source.slice(
       index + 2,
