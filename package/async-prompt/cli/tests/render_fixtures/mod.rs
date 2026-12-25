@@ -924,7 +924,8 @@ pub struct ShownScreen {
 /// `Vec<u8>`,
 /// owned).
 /// Why:
-/// Bash redraws a line in more than one way:
+/// Bash redraws a line in more than one way
+/// (`doc/troubleshooting/bash-before-5-3-patch-17-prints-a-styled-multibyte-prompt-twice.md`):
 /// bash before 5.3 patch 17 prints a prompt holding color bytes and a character of several bytes a second time
 /// while the typed text arrives,
 /// which leaves the screen as it was.
