@@ -55,9 +55,12 @@ use std::sync::OnceLock;
 /// ```
 pub(crate) fn entry_complete(entry: &CachedFile) -> bool {
     match (&entry.observed, &entry.content) {
-        (Observed::File {
-            ..
-        }, Some(_)) => return true,
+        (
+            Observed::File {
+                ..
+            },
+            Some(_),
+        ) => return true,
         (Observed::Absent, None) => return true,
         (Observed::NotAFile(_), None) => return true,
         _ => return false,

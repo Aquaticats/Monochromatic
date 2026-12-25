@@ -1278,8 +1278,11 @@ fn a_distribution_tool_gets_no_exposure_link_and_an_older_one_is_removed() {
     let system = machine.root.join("usr/bin");
     std::os::unix::fs::symlink(system.join("uv"), machine.rig.scope.exposure_dir.join("uv"))
         .expect("leave an old uv link");
-    std::os::unix::fs::symlink(system.join("uvx"), machine.rig.scope.exposure_dir.join("uvx"))
-        .expect("leave an old uvx link");
+    std::os::unix::fs::symlink(
+        system.join("uvx"),
+        machine.rig.scope.exposure_dir.join("uvx"),
+    )
+    .expect("leave an old uvx link");
     let report = machine.install();
     assert!(report.failed.is_empty(), "{report:?}");
     assert!(

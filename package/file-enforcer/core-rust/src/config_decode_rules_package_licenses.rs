@@ -70,15 +70,27 @@ pub(crate) fn decode_package_licenses(
     reader.reject_unknown(
         object,
         pointer,
-        &["kind", "id", "manifests", "directory", "texts", "packageTexts", "requires"],
+        &[
+            "kind",
+            "id",
+            "manifests",
+            "directory",
+            "texts",
+            "packageTexts",
+            "requires",
+        ],
     );
     let manifests = reader.text_list(object, "manifests", pointer);
     let directory = reader.text(object, "directory", pointer);
     let texts = reader.text_map(object, "texts", pointer);
     for (license, path) in &texts {
         if !is_repo_relative(path) {
-            let message = format!("{path:?} must be a relative path without empty, . or .. segments");
-            reader.error(&format!("{pointer}/texts/{}", pointer_segment(license)), &message);
+            let message =
+                format!("{path:?} must be a relative path without empty, . or .. segments");
+            reader.error(
+                &format!("{pointer}/texts/{}", pointer_segment(license)),
+                &message,
+            );
         }
     }
     let package_texts = decode_package_texts(reader, object, pointer);
@@ -106,7 +118,13 @@ pub(crate) fn decode_package_licenses(
             }
             let needed = reader.text_list(entry, "texts", &item_pointer);
             for license in &needed {
-                check_one_text_source(reader, &texts, package_texts.as_ref(), license, &item_pointer);
+                check_one_text_source(
+                    reader,
+                    &texts,
+                    package_texts.as_ref(),
+                    license,
+                    &item_pointer,
+                );
             }
             requires.push(LicenseRequirement {
                 contains,
@@ -158,13 +176,22 @@ fn decode_package_texts(
         reader.reject_unknown(entry, &license_pointer, &["path", "template", "copyrights"]);
         let path = reader.text(entry, "path", &license_pointer);
         if !is_repo_relative(&path) {
-            let message = format!("{path:?} must be a relative path inside each package without empty, . or .. segments");
+            let message = format!(
+                "{path:?} must be a relative path inside each package without empty, . or .. segments"
+            );
             reader.error(&format!("{license_pointer}/path"), &message);
         }
         let template = repo_path(reader, entry, "template", &license_pointer);
         let copyrights = reader.text_map(entry, "copyrights", &license_pointer);
         check_copyrights(reader, &copyrights, &license_pointer);
-        texts.insert(license.clone(), PackageText { path, template, copyrights });
+        texts.insert(
+            license.clone(),
+            PackageText {
+                path,
+                template,
+                copyrights,
+            },
+        );
     }
     return Some(texts);
 }
@@ -179,15 +206,24 @@ fn decode_package_texts(
 /// ```ts
 /// function checkCopyrights(reader: Reader, copyrights: Record<string, string>, pointer: string): void
 /// ```
-fn check_copyrights(reader: &mut Reader, copyrights: &BTreeMap<String, String>, pointer: &str) {
+fn check_copyrights(
+    reader: &mut Reader,
+    copyrights: &BTreeMap<String, String>,
+    pointer: &str,
+) {
     for (package_dir, line) in copyrights {
         let entry_pointer = format!("{pointer}/copyrights/{}", pointer_segment(package_dir));
         if !is_repo_relative(package_dir) {
-            let message = format!("{package_dir:?} must be a relative package directory without empty, . or .. segments");
+            let message = format!(
+                "{package_dir:?} must be a relative package directory without empty, . or .. segments"
+            );
             reader.error(&entry_pointer, &message);
         }
         if line.trim().is_empty() {
-            reader.error(&entry_pointer, "must name the upstream author's copyright line");
+            reader.error(
+                &entry_pointer,
+                "must name the upstream author's copyright line",
+            );
         }
     }
 }
@@ -222,11 +258,14 @@ fn check_package_text_paths(
         let license_pointer = format!("{pointer}/packageTexts/{}", pointer_segment(license));
         let relative = &package_text.path;
         if !is_repo_relative(relative) {
-            let message = format!("{relative:?} must be a relative path without empty, . or .. segments");
+            let message =
+                format!("{relative:?} must be a relative path without empty, . or .. segments");
             reader.error(&format!("{license_pointer}/path"), &message);
         }
         if let Some(previous) = owners.insert(relative.clone(), license.clone()) {
-            let message = format!("{previous:?} and {license:?} both name {relative:?}; one path holds one text");
+            let message = format!(
+                "{previous:?} and {license:?} both name {relative:?}; one path holds one text"
+            );
             reader.error(&format!("{license_pointer}/path"), &message);
         }
     }
@@ -265,6 +304,6 @@ fn check_one_text_source(
             &texts_pointer,
             &format!("{license:?} is not a key of texts or packageTexts"),
         ),
-        (true, false) | (false, true) => {},
+        (true, false) | (false, true) => {}
     }
 }
