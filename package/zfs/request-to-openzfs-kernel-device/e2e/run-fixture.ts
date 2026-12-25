@@ -130,6 +130,7 @@ import {
   step16Record,
   step16Teardown,
 } from './the-step-16-arm-a-guest-runs.ts';
+import { installZfsAddTestsBuild, } from './what-the-add-tests-build-installs.ts';
 import {
   step3,
   step3Pool,
@@ -1005,63 +1006,6 @@ function buildZfsAddTestsOutsideTheGuest(options: Options,): void {
   console.log(`zfs add tests: built the wrapper and its native_binary test program in ${ZFS_ADD_TESTS_BUILD_CONTAINER_IMAGE} into ${buildDirectory}`,);
 }
 
-/**
- Push the prebuilt add tests build into this guest unless it already holds this exact archive, verify its digest there
- and leave it under `/opt/zfs-add-tests-build` for every arm step that follows.
-
- @param options - guest, backend and the prebuilt build folder
-
- @param logPrefix - the prefix of the three install logs this step writes
-
- @throws Error when the build folder is incomplete or the guest install fails
- */
-function installZfsAddTestsBuild(options: Options, logPrefix: string = 'step10',): void {
-  /**
-   The host build folder named on the command line.
-   */
-  const buildDirectory = options.addTestsBuildDir;
-  if (buildDirectory === undefined)
-    throw new Error('the add tests install needs --add-tests-build-dir <directory>');
-  requireCompleteZfsAddTestsBuild(buildDirectory,);
-  /**
-   This archive's digest, which the guest marker must match before a push is skipped.
-   */
-  const digest = sha256OfFile(join(
-    buildDirectory,
-    ZFS_ADD_TESTS_ARCHIVE_NAME,
-  ),);
-  /**
-   What the guest already holds: the digest marker or nothing.
-   */
-  const installed = guestCapture({
-    options,
-    script: zfsAddTestsGuestInstalledDigestScript(),
-    log: `${logPrefix}-add-tests-check.log`,
-    timeout: RECORD_TIMEOUT_MS,
-  },)
-    .trim();
-  if (installed === digest)
-    return;
-  for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
-    host({
-      options,
-      command: 'mvm',
-      args: [...options.backend.mvmArgumentWords, 'push', options.name, file.localPath, options.backend.pushDestinationOf(file.sharedName),],
-      log: `${logPrefix}-add-tests-push-${file.sharedName.replaceAll('.', '-')}.log`,
-      timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
-    },);
-  }
-  guest({
-    options,
-    script: zfsAddTestsGuestInstallLines({
-      pushedFolder: options.backend.pushedFolder,
-      digest,
-    },)
-      .join('\n',),
-    log: `${logPrefix}-add-tests-install.log`,
-    timeout: RECORD_TIMEOUT_MS,
-  },);
-}
 
 /** The environment the add arms read inside the guest. */
 function step10Environment(options: Options): string {
@@ -1196,7 +1140,7 @@ function runAddTests({
  */
 function step10Arms(options: Options): void {
   if (options.addTestsBuildDir !== undefined)
-    installZfsAddTestsBuild(options,);
+    installZfsAddTestsBuild({ options, guest, guestCapture, },);
   guest({
     options,
     script: worktreeAddModuleStep({ options, },).join('\n',),
@@ -1222,7 +1166,7 @@ function step10Arms(options: Options): void {
  */
 function step10Account(options: Options): void {
   if (options.addTestsBuildDir !== undefined)
-    installZfsAddTestsBuild(options,);
+    installZfsAddTestsBuild({ options, guest, guestCapture, },);
   runAddTests({
     options,
     role: 'account',
@@ -1237,7 +1181,7 @@ function step10Account(options: Options): void {
  */
 function step10SplitArm(options: Options, phase: string, test: string, log: string): void {
   if (options.addTestsBuildDir !== undefined)
-    installZfsAddTestsBuild(options,);
+    installZfsAddTestsBuild({ options, guest, guestCapture, },);
   /**
    Where this arm enters, which environment it reads and which runner starts its one test.
    */
@@ -1264,7 +1208,7 @@ function step10SplitArm(options: Options, phase: string, test: string, log: stri
  */
 function step10SplitArmRed(options: Options, test: string, log: string, refusal: string): void {
   if (options.addTestsBuildDir !== undefined)
-    installZfsAddTestsBuild(options,);
+    installZfsAddTestsBuild({ options, guest, guestCapture, },);
   /**
    Where this refusing arm enters, which environment it reads and which runner starts its one test.
    */
@@ -1374,7 +1318,7 @@ function step10WaitForTheGuest(options: Options, log: string): void {
  */
 function step10PowerBefore(options: Options): void {
   if (options.addTestsBuildDir !== undefined)
-    installZfsAddTestsBuild(options,);
+    installZfsAddTestsBuild({ options, guest, guestCapture, },);
   const log = 'step10-power-before.log';
   const kept = `${STEP10_KEPT}/power.binding`;
   const bootOfTheCut = `${STEP10_KEPT}/power.boot-id`;
@@ -1421,7 +1365,7 @@ function step10PowerAfter(options: Options): void {
 /** The log-only draft arm's first half: a flushed draft in an interrupted clone, then the power cut. */
 function step10LogDraftBefore(options: Options): void {
   if (options.addTestsBuildDir !== undefined)
-    installZfsAddTestsBuild(options,);
+    installZfsAddTestsBuild({ options, guest, guestCapture, },);
   const log = 'step10-log-draft-before.log';
   const kept = `${STEP10_KEPT}/log-draft.bytes`;
   const bootOfTheCut = `${STEP10_KEPT}/log-draft.boot-id`;
@@ -1649,7 +1593,7 @@ function sweepGuestPool(options: Options): void {
 function sweepGuestArm(options: Options): void {
   if (options.addTestsBuildDir === undefined)
     throw new Error(`step 'zfs-sweep-arm' needs --add-tests-build-dir <directory> holding the build 'zfs-add-build' wrote`);
-  installZfsAddTestsBuild(options, 'step8-sweep',);
+  installZfsAddTestsBuild({ options, guest, guestCapture, logPrefix: 'step8-sweep', },);
   const runner = zfsAddTestsNextestRunCommand();
   const script = [
     'set -eu',
