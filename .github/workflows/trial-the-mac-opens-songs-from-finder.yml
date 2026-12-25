@@ -82,38 +82,41 @@ jobs:
         DEVICE=""
         DEVICE_OUT="$(hdiutil attach -nomount ram://131072 2>> "$OUT/ram-disk.txt")"
         DEVICE="$(printf '%s\n' "$DEVICE_OUT" | head -n 1 | tr -d '[:space:]')"
-        if [ -n "$DEVICE" ] && diskutil eraseDisk ExFAT StoredNamesTest MBR "$DEVICE" >> "$OUT/ram-disk.txt" 2>&1; then
-          MOUNT="/Volumes/StoredNamesTest"
+        if [ -n "$DEVICE" ] && diskutil eraseDisk ExFAT StoredTest MBR "$DEVICE" >> "$OUT/ram-disk.txt" 2>&1; then
+          MOUNT="/Volumes/StoredTest"
         fi
         if [ -z "$MOUNT" ] || [ ! -d "$MOUNT" ]; then
           IMAGE="$RUNNER_TEMP/stored-names-exfat.dmg"
           for attempt in 1 2 3 4 5; do
             echo "dmg attempt $attempt" >> "$OUT/ram-disk.txt"
-            if hdiutil create -size 64m -fs ExFAT -volname StoredNamesTest -ov "$IMAGE" >> "$OUT/ram-disk.txt" 2>&1; then
+            if hdiutil create -size 64m -fs ExFAT -volname StoredTest -ov "$IMAGE" >> "$OUT/ram-disk.txt" 2>&1; then
               break
             fi
-            if sudo hdiutil create -size 64m -fs ExFAT -volname StoredNamesTest -ov "$IMAGE" >> "$OUT/ram-disk.txt" 2>&1; then
+            if sudo hdiutil create -size 64m -fs ExFAT -volname StoredTest -ov "$IMAGE" >> "$OUT/ram-disk.txt" 2>&1; then
               break
             fi
             sleep 2
           done
-          MOUNT="$RUNNER_TEMP/stored-names-exfat"
-          mkdir -p "$MOUNT"
+          fallback_mount="$RUNNER_TEMP/stored-names-exfat"
+          mkdir -p "$fallback_mount"
+          MOUNT=""
           for attempt in 1 2 3 4 5; do
-            if hdiutil attach "$IMAGE" -readwrite -nobrowse -mountpoint "$MOUNT" >> "$OUT/ram-disk.txt" 2>&1; then
+            if hdiutil attach "$IMAGE" -readwrite -nobrowse -mountpoint "$fallback_mount" >> "$OUT/ram-disk.txt" 2>&1; then
+              MOUNT="$fallback_mount"
               break
             fi
-            if sudo hdiutil attach "$IMAGE" -readwrite -nobrowse -mountpoint "$MOUNT" >> "$OUT/ram-disk.txt" 2>&1; then
+            if sudo hdiutil attach "$IMAGE" -readwrite -nobrowse -mountpoint "$fallback_mount" >> "$OUT/ram-disk.txt" 2>&1; then
+              MOUNT="$fallback_mount"
               break
             fi
             sleep 2
           done
         fi
         for wait in 1 2 3 4 5 6 7 8 9 10; do
-          if [ -d "$MOUNT" ]; then break; fi
+          if [ -n "$MOUNT" ] && [ -d "$MOUNT" ]; then break; fi
           sleep 1
         done
-        if [ ! -d "$MOUNT" ]; then
+        if [ -z "$MOUNT" ] || [ ! -d "$MOUNT" ]; then
           echo "could not mount an exFAT volume"
           cat "$OUT/ram-disk.txt"
           exit 1
@@ -148,9 +151,9 @@ jobs:
             for name, entry in zip(names, stored):
                 lines.append(f"  asked={name.encode().hex()} stored={entry.hex()}")
             # What a composed spelling finds on this volume.
-            asked = os.path.join(root.encode(), "d2", "MUSIC".encode())
+            asked = os.path.join(root, "d2", "MUSIC").encode()
             lines.append(f"  MUSIC finds Music: {os.path.exists(asked)}")
-            asked_two = os.path.join(root.encode(), "d0", "Lied fu\u0308r Tokyo.wav".encode())
+            asked_two = os.path.join(root, "d0", "Lied fu\u0308r Tokyo.wav").encode()
             lines.append(f"  decomposed finds composed: {os.path.exists(asked_two)}")
         with open(out, "w") as handle:
             handle.write("\n".join(lines) + "\n")
