@@ -206,6 +206,7 @@ fn compared_with_changed_facts(
         current_root_entry: &current_root_entry,
         left_out: None,
         restore: None,
+        clean_removes: &[],
     };
     return compare_walked_trees(trees, &mut kept);
 }

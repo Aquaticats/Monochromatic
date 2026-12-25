@@ -72,6 +72,8 @@ pub(super) struct WalkedTrees<'a> {
     pub(super) left_out: Option<&'a LeftOutChanges>,
     /// The restore record when one stands.
     pub(super) restore: Option<&'a RestoreChanges>,
+    /// The paths the fill's clean was about to remove.
+    pub(super) clean_removes: &'a [Vec<u8>],
 }
 
 /// What:
@@ -96,6 +98,7 @@ pub(super) fn compare_walked_trees(
         current_root_entry,
         left_out,
         restore,
+        clean_removes,
     } = trees;
     if fresh_root_entry.facts != current_root_entry.facts {
         *kept = Some(KeptPathFact {
@@ -255,6 +258,17 @@ pub(super) fn compare_walked_trees(
             &mut current_handled,
             kept,
         )?;
+    }
+    // What the fill's own clean removed is no difference. Only this last judgement passes it over, so the folders the
+    //  leave-out moved are still found by their identity. A path the list names that stands in the clone is judged like
+    //  every other.
+    for removed in clean_removes {
+        if current.contains_key(removed.as_slice()) {
+            continue;
+        }
+        for (path, _) in folder_and_everything_below(fresh, removed.as_slice()) {
+            fresh_handled.insert(path.clone());
+        }
     }
     for (path, entry) in fresh.iter() {
         if fresh_handled.contains(path) {

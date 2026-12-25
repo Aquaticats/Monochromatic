@@ -54,45 +54,6 @@ pub(crate) fn compare_a_clone_with_a_fresh_copy(
     return compare_and_keep_path(clone_root, fresh_root, home, slot, nonce, &mut kept);
 }
 
-/// What:
-///  Take out of the fresh copy each path the clean was about to remove and the clone no longer holds,
-///  with everything below it.
-/// Why:
-///  The wrapper removed it itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function leaveAsideWhatTheCleanRemoved(fresh: Map<Buffer, Entry>, current: Map<Buffer, Entry>, removed: Buffer[]): void;
-/// ```
-fn leave_aside_what_the_clean_removed(
-    fresh: &mut BTreeMap<Vec<u8>, TreeEntry>,
-    current: &BTreeMap<Vec<u8>, TreeEntry>,
-    removed: &[Vec<u8>],
-) {
-    for path in removed {
-        // `contains_key` asks the map whether the clone holds the path.
-        if current.contains_key(path.as_slice()) {
-            continue;
-        }
-        // What: `split_off` cuts a sorted map in two at a key; `append` puts a part back.
-        //  Paths below `a` all start `a/` and end before `a0`, the byte after `/`.
-        // Why:  One cut takes the whole folder, without walking the map once for each removed path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const key of fresh.keys()) if (key === path || key.startsWith(path + '/')) fresh.delete(key);
-        // ```
-        fresh.remove(path.as_slice());
-        let mut first_below: Vec<u8> = path.clone();
-        first_below.push(b'/');
-        let mut first_after: Vec<u8> = path.clone();
-        first_after.push(b'/' + 1);
-        let mut below: BTreeMap<Vec<u8>, TreeEntry> = fresh.split_off(first_below.as_slice());
-        let mut after: BTreeMap<Vec<u8>, TreeEntry> = below.split_off(first_after.as_slice());
-        fresh.append(&mut after);
-    }
-}
-
 /// Compare the two trees and answer the path that kept the tree when one path did.
 pub(super) fn compare_and_keep_path(
     clone_root: &Path,
@@ -104,15 +65,9 @@ pub(super) fn compare_and_keep_path(
 ) -> Result<(), String> {
     let left_out: Option<LeftOutChanges> = read_left_out_changes(home, slot, nonce)?;
     let restore: Option<RestoreChanges> = read_restore_changes(home, slot, nonce)?;
-    let mut fresh: BTreeMap<Vec<u8>, TreeEntry> = entries_of(fresh_root)?;
+    let clean_removes: Vec<Vec<u8>> = read_clean_removes(home, slot, nonce)?;
+    let fresh: BTreeMap<Vec<u8>, TreeEntry> = entries_of(fresh_root)?;
     let current: BTreeMap<Vec<u8>, TreeEntry> = entries_of(clone_root)?;
-    // What the add's own clean removed from the clone is no difference. A path it named that still stands, or
-    //  stands again, is compared like every other.
-    leave_aside_what_the_clean_removed(
-        &mut fresh,
-        &current,
-        read_clean_removes(home, slot, nonce)?.as_slice(),
-    );
     let fresh_root_entry: TreeEntry = root_entry(fresh_root)?;
     let current_root_entry: TreeEntry = root_entry(clone_root)?;
     let trees = WalkedTrees {
@@ -123,6 +78,7 @@ pub(super) fn compare_and_keep_path(
         current_root_entry: &current_root_entry,
         left_out: left_out.as_ref(),
         restore: restore.as_ref(),
+        clean_removes: clean_removes.as_slice(),
     };
     return compare_walked_trees(trees, kept);
 }

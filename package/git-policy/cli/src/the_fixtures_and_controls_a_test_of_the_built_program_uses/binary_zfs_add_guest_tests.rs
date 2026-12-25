@@ -1775,52 +1775,100 @@ impl Fixture {
         return command;
     }
 
+    /// Whether the commit service still has a try to make or is making one.
+    fn a_try_is_owed(&self) -> bool {
+        let work: PathBuf = self
+            .common()
+            .join("monochromatic-git-policy-cli")
+            .join("work");
+        for state in ["pending", "claimed", "recovering"] {
+            let Ok(listing) = std::fs::read_dir(work.join(state)) else {
+                continue;
+            };
+            if listing.flatten().next().is_some() {
+                return true;
+            }
+        }
+        let Ok(records) = std::fs::read_dir(self.home()) else {
+            return false;
+        };
+        for record in records.flatten() {
+            if record.file_name().to_string_lossy().ends_with(".attempt") {
+                let said: String = std::fs::read_to_string(record.path()).unwrap_or_default();
+                if said.contains("state=asked") || said.contains("state=running") {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /// What the commit service of these arms has written in its log.
+    fn the_service_log(&self) -> String {
+        let folder: PathBuf = self.runtime_folder().join("monochromatic-git-policy-cli");
+        let mut said: String = String::new();
+        let Ok(listing) = std::fs::read_dir(folder) else {
+            return said;
+        };
+        for entry in listing.flatten() {
+            if entry
+                .path()
+                .extension()
+                .is_some_and(|found| return found == "log")
+            {
+                said.push_str(
+                    std::fs::read_to_string(entry.path())
+                        .unwrap_or_default()
+                        .as_str(),
+                );
+            }
+        }
+        return said;
+    }
+
     /// What:
-    ///  Make the commit service's one try for each unfinished add of the repository,
-    ///  in this process,
-    ///  while the built root handler serves what the try asks for.
+    ///  Run the next command in the main checkout,
+    ///  serve the built root handler until the commit service it asked has tried,
+    ///  and run one more command,
+    ///  which says what the try came to.
+    ///  The answer is the second command's,
+    ///  with the first one's standard error and what the service logged meanwhile in front of its own.
     /// Why:
-    ///  A command in another worktree makes no try,
-    ///  and these fixtures start no service.
+    ///  A command in another worktree asks the service and does not wait,
+    ///  and a try says why it compares in the service's log.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function settleAsTheServiceDoes(): string[];
+    /// function runTheNextCommand(): Output;
     /// ```
-    fn settle_as_the_service_does(&self) -> Vec<String> {
-        // What: `Arc<AtomicBool>` is a flag two threads share; the handler thread runs until it is set.
-        // Why:  The try waits for the handler's answers, so the handler is served beside it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const stop = { value: false }; const handler = startWorker(() => { while (!stop.value) serve(); });
-        // ```
-        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let stop_thread = std::sync::Arc::clone(&stop);
-        let serving: Fixture = <Fixture as std::clone::Clone>::clone(self);
-        let handler = std::thread::spawn(move || {
-            while !stop_thread.load(std::sync::atomic::Ordering::SeqCst) {
-                serving.run_the_real_handler();
-                std::thread::sleep(POLL);
-            }
+    fn run_the_next_command(&self) -> Output {
+        return self.run_the_next_command_as(&|fixture| {
+            return fixture
+                .run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
         });
-        let lines: Vec<String> =
-            git_policy_cli::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for(
-                self.common().as_path(),
-                Path::new("/usr/bin/git"),
-            );
-        stop.store(true, std::sync::atomic::Ordering::SeqCst);
-        handler.join().expect("the handler serving thread joins");
-        println!("unfinished add settle: {lines:?}");
-        return lines;
     }
 
-    /// The service's try,
-    /// then the next command in the main checkout,
-    /// which says what the try came to.
-    fn run_the_next_command(&self) -> Output {
-        let _lines: Vec<String> = self.settle_as_the_service_does();
-        return self.run_wrapper_at_with_handler(self.root.as_path(), &["status", "--porcelain"]);
+    /// The same around a command a caller makes.
+    fn run_the_next_command_as(
+        &self,
+        command: &dyn Fn(&Fixture) -> Output,
+    ) -> Output {
+        let logged: usize = self.the_service_log().len();
+        let first: Output = command(self);
+        self.serve_the_real_handler_until("the service's try", &|| {
+            return !self.a_try_is_owed();
+        });
+        let mut second: Output = command(self);
+        let mut said: Vec<u8> = first.stderr;
+        let log: String = self.the_service_log();
+        said.extend_from_slice(log.get(logged..).unwrap_or_default().as_bytes());
+        said.append(&mut second.stderr);
+        println!(
+            "the next command said: {}",
+            String::from_utf8_lossy(said.as_slice())
+        );
+        second.stderr = said;
+        return second;
     }
 
     /// One command of the main checkout that can reach a commit service of its own,
@@ -1832,10 +1880,17 @@ impl Fixture {
     ) -> Output {
         let mut command: Command =
             self.wrapper_command_at(self.root.as_path(), &["status", "--porcelain"]);
+        // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
+        let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
+            .join(release.file_name().expect("a release file has a name"));
+        std::fs::create_dir_all(runtime.as_path()).expect("the arm's runtime folder");
+        std::fs::set_permissions(runtime.as_path(), std::fs::Permissions::from_mode(0o700))
+            .expect("the runtime folder is private");
         command
+            .env("XDG_RUNTIME_DIR", runtime.as_path())
             .env(
                 "CLI_GIT_TEST_ONLY_SESSION_RUNTIME_DIRECTORY",
-                self.runtime_folder(),
+                runtime.as_path(),
             )
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", step)
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release);
@@ -5546,8 +5601,9 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     std::fs::remove_file(fixture.home().join(file)).expect("model a missing tree record");
 
     fixture.select_recovery_program();
-    let main =
-        fixture.run_wrapper_at_with_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
+    let main = fixture.run_the_next_command_as(&|arm| {
+        return arm.run_wrapper_at_with_handler(&arm.root, &["rev-parse", "--show-toplevel"]);
+    });
     let said = String::from_utf8_lossy(&main.stderr);
     assert!(
         main.status.success(),

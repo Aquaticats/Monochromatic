@@ -176,7 +176,7 @@ const HOLD_A_TRY_STEP: &str = "unfinished-attempt";
 /// ```ts
 /// function settleTheUnfinishedAddsNoCommandWaitsFor(commonDir: string, realGit: string): string[];
 /// ```
-pub fn settle_the_unfinished_adds_no_command_waits_for(
+pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     common_dir: &Path,
     real_git: &Path,
 ) -> Vec<String> {

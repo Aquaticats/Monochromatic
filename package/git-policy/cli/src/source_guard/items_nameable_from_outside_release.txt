@@ -13112,9 +13112,6 @@ removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_rem
 # service's pass, read the notice it left, and name the switch that ends the pass between two of its steps.
 the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_proof_mounted_at_a_private_slot const SETTLE_STOP_VARIABLE
 the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones fn settle_the_live_proof_refused_clones
-# The commit service's try to settle each unfinished ZFS add: the live guest arms of the native binary test program
-# run the service's pass where their fixture starts no service.
-the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts fn settle_the_unfinished_adds_no_command_waits_for
 # The destination of a retried worktree, added by `9a233683e0e` (issue 7271): the built-program controls build a
 # `LandedSweep` with `..LandedSweep::default()`, which another crate may only do while every field is `pub`.
 extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records field LandedSweep::landed_earlier_on

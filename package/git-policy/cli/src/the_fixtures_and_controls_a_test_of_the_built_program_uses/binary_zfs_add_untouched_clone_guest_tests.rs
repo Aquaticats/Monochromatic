@@ -894,8 +894,9 @@ fn the_next_command_clears_a_left_comparison(
     if clone_already_gone {
         destroy_the_adds_clone(&fixture, name);
     }
-    fixture.settle_as_the_service_does();
-    let next: Output = run_naming_every_clone(&fixture, &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command_as(&|arm| {
+        return run_naming_every_clone(arm, &["status", "--porcelain"]);
+    });
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");
     assert!(
