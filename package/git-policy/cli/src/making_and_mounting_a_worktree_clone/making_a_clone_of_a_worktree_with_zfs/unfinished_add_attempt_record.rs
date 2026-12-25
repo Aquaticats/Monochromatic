@@ -49,19 +49,19 @@ use super::add_capture_store::{
 use super::add_fill_tree_store::fill_tree_name;
 /// Import the reading of the mount table.
 /// What:
-///  `parse_mount_table` turns the text of `MOUNTINFO_PATH` into one `MountFacts` per mount.
+///  `read_staging_mounts` turns the mount table at `MOUNTINFO_PATH` into one `MountFacts` per mount.
 /// Why:
 ///  A reboot or a mount changes what a try would find,
 ///  and the table is read without opening any folder of the clone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MOUNTINFO_PATH, parseMountTable, type MountFacts } from './mounted_disks_and_their_options';
+/// import { MOUNTINFO_PATH, readStagingMounts, type MountFacts } from './mounted_disks_and_their_options';
 /// ```
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MOUNTINFO_PATH,
     MountFacts,
-    parse_mount_table,
+    read_staging_mounts,
 };
 /// Import the add's binding record.
 /// What:
@@ -417,15 +417,15 @@ pub(crate) fn what_the_records_say(
             Err(_missing) => said.push_str(" none"),
         }
     }
-    // What: `std::fs::read` reads the kernel's mount table as bytes; `unwrap_or_default` answers no bytes where it cannot.
+    // What: `read_staging_mounts` reads the kernel's mount table through the plain-file reader;
+    //  `unwrap_or_default` answers no mount where it cannot.
     // Why:  The table answers whether the clone is mounted without opening its folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const table = parseMountTable(readFileSync('/proc/self/mountinfo'));
     // ```
-    let table: Vec<MountFacts> =
-        parse_mount_table(std::fs::read(MOUNTINFO_PATH).unwrap_or_default().as_slice());
+    let table: Vec<MountFacts> = read_staging_mounts(Path::new(MOUNTINFO_PATH)).unwrap_or_default();
     let slot_path: PathBuf = record.slot_path().unwrap_or_default();
     let mut mounted: bool = false;
     for found in &table {
