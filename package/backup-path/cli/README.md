@@ -92,7 +92,8 @@ No environment variables are read.
   that option reads the source's access time after copying it,
   so on a file system mounted with `relatime`,
   the usual Linux default,
-  the backup carried the moment of the copy.
+  the backup carried the moment of the copy
+  ([diagnosis](../../../doc/troubleshooting/node-fs-cp-preserve-timestamps-takes-the-access-time-after-reading.md)).
   A symbolic link is copied as a link and keeps the times of its creation.
 - File permissions and ownership follow the platform default of `fs.cp`
   and are not explicitly preserved.
