@@ -14,13 +14,8 @@ use git_policy_cli_container_tests::fuzz_options_inputs::{
     SnapshotEntry,
     copy_inputs,
 };
-use git_policy_cli_container_tests::fuzz_options_snapshot::{
-    CRATE_ENTRIES,
-    PATH_CRATES,
-    SUBJECT_CRATE,
-    WRAPPER_CRATES,
-    wrapper_snapshot_entries,
-};
+use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
+use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
 use git_policy_cli_container_tests::fuzz_verification_inputs::{
     VERIFICATION_CRATE_ENTRIES,
     VERIFICATION_CRATES,
@@ -165,24 +160,20 @@ fn verification_crates_match_the_fuzz_manifest_path_dependencies() {
     let package_root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let reached: BTreeSet<String> = linked_crates_of_fuzz(package_root.as_path());
     let mut expected: BTreeSet<String> = BTreeSet::<String>::new();
-    for crate_name in [SUBJECT_CRATE]
-        .iter()
-        .copied()
-        .chain(PATH_CRATES.iter().copied())
-        .chain(VERIFICATION_CRATES.iter().copied())
-    {
-        expected.insert(String::from(crate_name));
+    let wrapper_crates: Vec<String> = wrapper_crates_of(package_root.as_path());
+    expected.extend(wrapper_crates.iter().cloned());
+    for crate_name in VERIFICATION_CRATES {
+        expected.insert(String::from(*crate_name));
     }
     assert_eq!(reached, expected);
     for verification_crate in VERIFICATION_CRATES {
-        assert!(!WRAPPER_CRATES.contains(verification_crate));
+        assert!(!wrapper_crates.iter().any(|folder| return folder == verification_crate));
         assert!(
             VERIFICATION_CRATE_ENTRIES
                 .iter()
                 .any(|entry| return entry.crate_folder == *verification_crate)
         );
     }
-    assert_eq!(CRATE_ENTRIES.len(), WRAPPER_CRATES.len());
 }
 
 #[test]

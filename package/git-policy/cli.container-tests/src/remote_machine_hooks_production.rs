@@ -52,6 +52,12 @@ use crate::remote_prepare_release_types::{
 use crate::remote_prepare_snapshot_host::SnapshotPushError;
 /// Import the snapshot push step that runs over the host-command seam.
 use crate::remote_prepare_worktree_snapshot::push_the_worktree_snapshot_with;
+/// Import the push of a list handed in,
+/// the rows such a list is built from and the builders of its pairs.
+use crate::fuzz_options_snapshot::CrateSnapshotEntries;
+use crate::fuzz_options_snapshot::snapshot_entries_of;
+use crate::remote_prepare_snapshot_entries::rented_snapshot_entries_after;
+use crate::remote_prepare_worktree_snapshot::push_the_snapshot_entries_with;
 /// Import the borrowed path type the snapshot root is handed to the push as.
 use std::path::Path;
 
@@ -64,6 +70,9 @@ pub struct ProductionRemoteMachineHooks {
     /// The fixture lockfile path the hooks read when a call names no lock path;
     /// absent means the repository's own lockfile.
     lock_path: Option<String>,
+    /// The wrapper's crates and entries a replayed record holds;
+    /// absent means they are read from the manifests of the worktree pushed.
+    handed_table: Option<&'static [CrateSnapshotEntries]>,
 }
 
 /// Builds the production hooks with the repository's lockfile or with one fixture lockfile path.
@@ -78,7 +87,18 @@ impl ProductionRemoteMachineHooks {
         return Self {
             prepared_guests: PreparedGuests::new(),
             lock_path,
+            handed_table: None,
         };
+    }
+
+    /// Push the snapshot of a table handed in,
+    /// for a test that replays a recorded run.
+    pub fn handing_in(
+        mut self,
+        table: &'static [CrateSnapshotEntries],
+    ) -> Self {
+        self.handed_table = Some(table);
+        return self;
     }
 }
 
@@ -256,11 +276,26 @@ impl RemoteMachineHooks for ProductionRemoteMachineHooks {
         };
         let backend_words: GuestScriptBackendWords = execution_backend_words_of(backend);
         let mut hosts = RunnerSnapshotHosts::new(runner, &mut self.prepared_guests);
-        return push_the_worktree_snapshot_with(
+        let root_path: &Path = Path::new(root);
+        let Some(table) = self.handed_table else {
+            return push_the_worktree_snapshot_with(
+                &chosen_view,
+                root_path,
+                &backend_words,
+                &mut hosts,
+            )
+            .map_err(snapshot_push_failure);
+        };
+        let wrapper_entries =
+            snapshot_entries_of(table, root_path.join("package").as_path(), root_path);
+        let entries = rented_snapshot_entries_after(root_path, wrapper_entries)
+            .map_err(|error| return RemoteMachineFailure::Plain(error.to_string()))?;
+        return push_the_snapshot_entries_with(
             &chosen_view,
-            Path::new(root),
+            root_path,
             &backend_words,
             &mut hosts,
+            entries.as_slice(),
         )
         .map_err(snapshot_push_failure);
     }

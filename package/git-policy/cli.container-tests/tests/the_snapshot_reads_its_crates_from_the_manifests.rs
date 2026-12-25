@@ -1,0 +1,142 @@
+//! What:
+//!  Controls for the crates a container snapshot copies,
+//!  read from the manifests.
+//! Why:
+//!  A new path dependency of any crate the wrapper needs must reach the containers with no change here,
+//!  and Cargo must be able to load the workspace from the snapshot alone.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // test('a new path dependency is copied', ...); test('cargo metadata loads the snapshot', ...);
+//! ```
+
+use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
+use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
+use git_policy_cli_container_tests::remote_prepare_gate_images_context::copy_source_snapshot_from;
+use git_policy_cli_container_tests::source_snapshot_wrapper::copy_snapshot_entries;
+use std::fs;
+use std::path::Path;
+use std::path::PathBuf;
+use std::process::Command;
+
+/// What:
+///  Write a made-up crate:
+///  a manifest with the given dependency tables,
+///  a lock and one source file.
+///  `&str` borrows text.
+/// Why:
+///  The snapshot reads nothing else of a crate that its rule requires.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeCrate(packageRoot: string, folder: string, tables: string): void
+/// ```
+fn write_crate(
+    package_root: &Path,
+    folder: &str,
+    tables: &str,
+) {
+    let source: PathBuf = package_root.join(folder).join("src");
+    fs::create_dir_all(&source).expect("the crate folder is made");
+    fs::write(source.join("lib.rs"), "").expect("the source is written");
+    fs::write(package_root.join(folder).join("Cargo.lock"), "").expect("the lock is written");
+    fs::write(
+        package_root.join(folder).join("Cargo.toml"),
+        format!("[package]\nname = \"made-up\"\nversion = \"0.0.0\"\n{tables}"),
+    )
+    .expect("the manifest is written");
+}
+
+/// What:
+///  Make a wrapper that needs `chain/first`,
+///  which needs `chain/second`,
+///  give `chain/second` one more dependency in `table`,
+///  copy the snapshot,
+///  and check the new crate arrived.
+/// Why:
+///  The new dependency sits two steps from the wrapper,
+///  where no list here names it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function expectCopied(table: string): void
+/// ```
+fn a_new_dependency_is_copied(table: &str) {
+    let scratch = tempfile::tempdir().expect("a scratch folder");
+    let package_root: PathBuf = scratch.path().join("package");
+    let context: PathBuf = scratch.path().join("context");
+    for name in [
+        ".config",
+        "README.md",
+        "SPEC.md",
+        "clippy.toml",
+        "e2e",
+        "layout-allow-list",
+        "layout-placement",
+    ] {
+        let path: PathBuf = package_root.join("git-policy/cli").join(name);
+        fs::create_dir_all(&path).expect("the wrapper's extra entry is made");
+    }
+    write_crate(
+        &package_root,
+        "git-policy/cli",
+        "[dependencies]\nfirst = { path = \"../../chain/first\" }\n",
+    );
+    write_crate(
+        &package_root,
+        "chain/first",
+        "[dependencies]\nsecond = { path = \"../second\" }\nserde = \"1\"\n",
+    );
+    // The new dependency points back at the wrapper too, so a cycle has to end.
+    write_crate(
+        &package_root,
+        "chain/second",
+        &format!("[{table}]\nadded = {{ path = \"../../added/core\" }}\n"),
+    );
+    write_crate(
+        &package_root,
+        "added/core",
+        "[dev-dependencies]\nback = { path = \"../../git-policy/cli\" }\n",
+    );
+    let entries = wrapper_snapshot_entries(&package_root, &context);
+    copy_snapshot_entries(&context, &entries).expect("every entry copies");
+    for name in ["Cargo.toml", "Cargo.lock", "src/lib.rs"] {
+        let copied: PathBuf = context.join("package/added/core").join(name);
+        assert!(copied.is_file(), "[{table}] left out {}", copied.display());
+    }
+}
+
+#[test]
+fn a_new_dependency_of_a_crate_of_the_chain_is_copied() {
+    a_new_dependency_is_copied("dependencies");
+}
+
+#[test]
+fn a_new_dev_dependency_of_a_crate_of_the_chain_is_copied() {
+    a_new_dependency_is_copied("dev-dependencies");
+}
+
+#[test]
+fn a_new_target_dev_dependency_of_a_crate_of_the_chain_is_copied() {
+    a_new_dependency_is_copied("target.'cfg(unix)'.dev-dependencies");
+}
+
+#[test]
+fn cargo_loads_this_repository_from_the_snapshot_alone() {
+    let scratch = tempfile::tempdir().expect("a scratch folder");
+    let context: PathBuf = scratch.path().join("context");
+    copy_source_snapshot_from(&repository_root(), &context).expect("the gate's snapshot copies");
+    let manifest: PathBuf = context.join("package/git-policy/cli/Cargo.toml");
+    let output = Command::new(env!("CARGO"))
+        .args(["metadata", "--offline", "--locked", "--format-version", "1"])
+        .arg("--manifest-path")
+        .arg(&manifest)
+        .current_dir(&context)
+        .output()
+        .expect("cargo starts");
+    assert!(
+        output.status.success(),
+        "cargo metadata failed:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

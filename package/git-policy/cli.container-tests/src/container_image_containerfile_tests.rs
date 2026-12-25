@@ -46,18 +46,11 @@ fn generated_test_containerfile_matches_both_committed_outputs() {
     );
     let constants: &Value = &fixture["constants"];
     assert_eq!(constants["subjectCrate"].as_str(), Some(SUBJECT_CRATE));
-    let mut expected_path_crates: Vec<String> = Vec::new();
-    for crate_directory in PATH_CRATES {
-        expected_path_crates.push(crate_directory.to_string());
-    }
-    assert_eq!(
-        json_string_list(&constants["pathCrates"]),
-        expected_path_crates
-    );
-    assert_eq!(
-        json_string_list(&constants["wrapperCrates"]),
-        wrapper_crates()
-    );
+    // The recorded crates are handed in: the capture is a record, and the gate reads its own from the manifests.
+    let path_crates: Vec<String> = json_string_list(&constants["pathCrates"]);
+    let mut wrapper_crates: Vec<String> = vec![SUBJECT_CRATE.to_string()];
+    wrapper_crates.extend(path_crates.iter().cloned());
+    assert_eq!(json_string_list(&constants["wrapperCrates"]), wrapper_crates);
     let mut expected_run_arguments: Vec<String> = Vec::new();
     for argument in RUN_ARGUMENTS {
         expected_run_arguments.push(argument.to_string());
@@ -76,6 +69,7 @@ fn generated_test_containerfile_matches_both_committed_outputs() {
             settings_file: input["settingsFile"]
                 .as_str()
                 .expect("settings file is a string"),
+            path_crates: path_crates.as_slice(),
         };
         let generated: String = test_containerfile(&containerfile_input);
         let output_file: &str = test_case["outputFile"]
@@ -131,4 +125,17 @@ fn layered_build_lines_match_the_fixture_vectors() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn a_crate_beside_the_wrapper_is_copied_whole_and_not_with_the_wrapper() {
+    let path_crates: Vec<String> = vec![
+        String::from("linter/first"),
+        String::from("linter/second"),
+        String::from("git-policy/helper"),
+    ];
+    assert_eq!(
+        path_crate_roots(&path_crates),
+        vec![String::from("linter"), String::from("git-policy/helper")]
+    );
 }

@@ -58,22 +58,32 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 ///     `IMAGE_ROOT_DIRECTORY` is the directory under a stage's tree root that mirrors the image's `/work`,
 ///     `TestContainerfileInput` is the base image,
 ///     job count and settings file name the file is made from,
-///     `test_containerfile` renders the file's text,
-///     and `wrapper_crates` lists every crate whose manifest the dependency layer reads;
+///     and `test_containerfile` renders the file's text;
 ///     their sibling is the rule for the image run's argument list.
 /// Why:
 ///     the context preparation writes the generated Containerfile after it copies the snapshot and vendors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { testContainerfile, wrapperCrates } from './native-test-containerfile.ts';
+/// import { testContainerfile } from './native-test-containerfile.ts';
 /// ```
 use crate::container_image_containerfile::{
     IMAGE_ROOT_DIRECTORY,
     TestContainerfileInput,
     test_containerfile,
-    wrapper_crates,
 };
+/// Import the reading of the manifests.
+/// What:
+///  `wrapper_crates_of` lists the wrapper and every crate its manifests reach,
+///  the wrapper first.
+/// Why:
+///  The dependency stand-ins and the Containerfile name exactly the crates the snapshot copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperCratesOf } from './crates-read-from-the-manifests';
+/// ```
+use crate::crates_read_from_the_manifests::wrapper_crates_of;
 /// Import the repository settings file name finder.
 ///
 /// What:
@@ -231,7 +241,7 @@ pub fn prepare_gate_live_build_context(
         input.working_directory,
         context.path(),
     )?;
-    let crates: Vec<String> = wrapper_crates();
+    let crates: Vec<String> = wrapper_crates_of(input.package_root);
     write_dependency_stubs_with_program(
         context.path(),
         crates.as_slice(),
@@ -262,6 +272,14 @@ pub fn prepare_gate_live_build_context(
         base: input.base_image_id,
         jobs: parallel_jobs(input.container_limits),
         settings_file: settings_file.as_str(),
+        // What: `&crates[1..]` borrows every member after the first, the wrapper.
+        // Why:  The wrapper's layer is written apart.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pathCrates: crates.slice(1),
+        // ```
+        path_crates: &crates[1..],
     });
     let containerfile_path = context.path().join("Containerfile");
     if let Err(error) = std::fs::write(containerfile_path.as_path(), containerfile_text.as_bytes())
