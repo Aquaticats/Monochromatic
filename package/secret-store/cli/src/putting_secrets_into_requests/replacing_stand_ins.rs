@@ -524,3 +524,17 @@ fn expects(
         Place::TextField(name) => any_fits(&rule.sent_in_text, name),
     };
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // replacing_stand_ins.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "replacing_stand_ins_tests.rs"]
+mod tests;

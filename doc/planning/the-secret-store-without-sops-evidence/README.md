@@ -59,6 +59,9 @@ None of this is code to ship.
   HTTP/3 and websocket,
   and `secret run` with its exceptions.
   `protocols-output.txt` was made before exceptions could be written in the rules file.
+- The files that begin with `group-proof-` show that Linux itself says
+  whether the installed `secret` command is asking,
+  and that nobody can take control of it.
 - The files that begin with `remaining-checks-` try certificates,
   keys in a file,
   containers and one real website.
