@@ -6237,3 +6237,9 @@ so the foreground service and the charging job both measure with several threads
 both jobs' threads are made at `THREAD_PRIORITY_LOWEST` and read behind the playing song,
 and both measure with one thread at Android's thermal status `THERMAL_STATUS_MODERATE` or above,
 asked beside the other conditions in `severalMayMeasure`.
+**Written by Claude** (2026-12-25T14:50:09-05:00):
+the priority follows the count for both jobs:
+nice 9 while `severalMayMeasure` allows several threads,
+`THREAD_PRIORITY_LOWEST` while one thread measures.
+The earlier note that both always run at the lowest priority is superseded;
+`DECISION.peak-sweep-parallelism.md` has the Pixel 6 figures and the Android source lines.

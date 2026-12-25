@@ -50,6 +50,27 @@ import kotlinx.coroutines.asCoroutineDispatcher
 /** Measuring threads of the charging job while several may measure: one for every core. */
 internal val CHARGING_SWEEP_WORKERS: Int = Runtime.getRuntime().availableProcessors()
 
+/**
+ * Priority of a measuring thread while several may measure: 9, one step above `THREAD_PRIORITY_BACKGROUND` (10).
+ *
+ * On Android 8 to 12 `androidSetThreadPriority` puts a thread whose priority is 10 or above into the background
+ * policy, and a lower one back into the foreground policy (`system/core/libutils/Threads.cpp`). The Pixel 6
+ * benchmark in `DECISION.peak-sweep-parallelism.md` measured 4 threads at `THREAD_PRIORITY_DEFAULT` at 130.9
+ * songs a minute, 4 at `THREAD_PRIORITY_LOWEST` at 55.5 and 8 at `THREAD_PRIORITY_LOWEST` at 96.7. Nice 9 itself
+ * was not measured on the phone yet.
+ */
+internal const val SEVERAL_MEASURE_PRIORITY: Int = 9
+
+/**
+ * Decides whether [worker] takes the next song and sets this thread's priority from the same answer: nice 9 while
+ * several may measure, `THREAD_PRIORITY_LOWEST` while one does (D173). Both jobs ask it where they ask how many
+ * threads may measure, before each song.
+ */
+internal fun takeMeasuringSeat(worker: Int, several: Boolean): Boolean {
+    Process.setThreadPriority(if (several) SEVERAL_MEASURE_PRIORITY else Process.THREAD_PRIORITY_LOWEST)
+    return worker == 0 || several
+}
+
 // What:     `class MeasuringSweepThread(...) : Thread` is a kind of thread of its own.
 // Why:      code deep in a measuring asks whether it runs on one, to read behind the playing song.
 //
@@ -58,13 +79,11 @@ internal val CHARGING_SWEEP_WORKERS: Int = Runtime.getRuntime().availableProcess
 // class MeasuringSweepThread extends Worker {}
 // ```
 /**
- * A thread of either measuring job, which runs `work` at the lowest priority.
- *
- * `THREAD_PRIORITY_LOWEST` (nice 19) is below what draws (the screen's `THREAD_PRIORITY_DEFAULT`) and what decodes,
- * and it still runs at full speed when no other thread wants the processor.
+ * A thread of either measuring job, which runs `work`. It starts at `THREAD_PRIORITY_LOWEST`; before each song
+ * [takeMeasuringSeat] sets its priority from whether several threads may measure.
  */
 internal class MeasuringSweepThread(private val work: Runnable, name: String) : Thread(name) {
-    /** Lowers the thread's priority and does the pool's work. */
+    /** Starts at the lowest priority and does the pool's work. */
     override fun run() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_LOWEST)
         work.run()

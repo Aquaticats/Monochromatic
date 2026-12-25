@@ -554,8 +554,9 @@ internal class BackgroundSweepRun(
             },
             onFlush = { flushFolder(context) },
             onProgress = { _, _ -> },
-            // The first worker is the one thread there always was; the others work while several may.
-            seatOpen = { worker -> worker == 0 || several() },
+            // The first worker is the one thread there always was; the others work while several may, and the same
+            // answer sets the thread's priority before each song.
+            seatOpen = { worker -> takeMeasuringSeat(worker, several()) },
             givesUp = { turn.serviceWants },
         )
         /** Ledger with this run's results and the failures that are new. */

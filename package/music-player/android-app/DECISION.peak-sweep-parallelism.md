@@ -299,12 +299,87 @@ so the visible service's reads wait behind the playing song and one another as t
 ### The threads' priority
 
 One maker (`measuringSweepDispatcher` in `MeasuringSweepThreads.kt`) makes every measuring thread of either job.
-All of them run at `Process.THREAD_PRIORITY_LOWEST` (nice 19),
-below what draws (the UI thread's `THREAD_PRIORITY_DEFAULT`) and what decodes,
-so the screen and the playing song win the processor when both want it.
-The visible service's threads keep the lowest priority too:
-the person waits for the sweep to end,
-and the lowest priority still runs at full speed when nothing else wants the processor.
+What decides the number of threads decides their priority too,
+asked in the same place before each song
+(`takeMeasuringSeat` in `MeasuringSweepThreads.kt`,
+called from `seatOpen` of both jobs):
+
+- Several threads may measure (`severalMayMeasure`):
+  nice 9,
+  one step above `Process.THREAD_PRIORITY_BACKGROUND`
+  (10),
+  named `SEVERAL_MEASURE_PRIORITY`.
+  It yields to what draws (`THREAD_PRIORITY_DEFAULT`, 0) and to what plays by its weight,
+  and it is not put among the background threads.
+- One thread measures (another app is in use,
+  or the phone is hot):
+  `Process.THREAD_PRIORITY_LOWEST` (nice 19).
+
+Nice 9 itself was not measured on the phone yet;
+the session that started this work measures it on the owner's Pixel 6.
+
+The phone's figures behind the rule (measured on the owner's Pixel 6,
+fifteen minutes each,
+in "Measured results"):
+
+- `THREAD_PRIORITY_DEFAULT`,
+  4 threads:
+  130.9 songs a minute.
+- `THREAD_PRIORITY_LOWEST`,
+  4 threads:
+  55.5 songs a minute.
+- `THREAD_PRIORITY_LOWEST`,
+  8 threads:
+  96.7 songs a minute.
+
+Thread priority is the dominant lever there:
+nice-19 threads were kept on the four small cores,
+so a visible sweep at the lowest priority took 71 minutes for a library that took 30 at default priority.
+The earlier sentence that the lowest priority runs at full speed when nothing else wants the processor is wrong
+for that phone and is withdrawn.
+
+### Where the background group begins in Android's source
+
+Android 8.0 to 12 put a thread into the background scheduling policy at `pri >= ANDROID_PRIORITY_BACKGROUND`,
+which is 10 (`android.os.Process.THREAD_PRIORITY_BACKGROUND`,
+10,
+beside `THREAD_PRIORITY_DEFAULT` 0 and
+`THREAD_PRIORITY_LOWEST` 19,
+[`Process.java` lines 346 to 371](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-12.0.0_r1/core/java/android/os/Process.java#346)):
+
+- [Android 8.0.0 r1 `libutils/Threads.cpp` lines 304 to 307](https://android.googlesource.com/platform/system/core/+/refs/tags/android-8.0.0_r1/libutils/Threads.cpp#304):
+  `if (pri >= ANDROID_PRIORITY_BACKGROUND)` calls `set_sched_policy(tid, SP_BACKGROUND)`;
+  the `else if (getpriority(PRIO_PROCESS, tid) >= ANDROID_PRIORITY_BACKGROUND)` branch calls
+  `set_sched_policy(tid, SP_FOREGROUND)`,
+  so a thread going back up from 10 or above is taken out of the
+  background policy again.
+  `libutils/Threads.cpp` lines 81 to 86 do the same for a newly created thread.
+- [Android 10.0.0 r1 `libutils/Threads.cpp` lines 299 to 308](https://android.googlesource.com/platform/system/core/+/refs/tags/android-10.0.0_r1/libutils/Threads.cpp#299):
+  the same test and both branches;
+  [`core/jni/android_util_Process.cpp` lines 506 to 524](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-10.0.0_r1/core/jni/android_util_Process.cpp#506)
+  hands `Process.setThreadPriority` to it.
+- [Android 12.0.0 r1 `libutils/Threads.cpp` lines 305 to 321](https://android.googlesource.com/platform/system/core/+/refs/tags/android-12.0.0_r1/libutils/Threads.cpp#305):
+  `pri >= ANDROID_PRIORITY_BACKGROUND` sets the task profile `SCHED_SP_BACKGROUND`,
+  and `curr_pri >= ANDROID_PRIORITY_BACKGROUND` sets the process's foreground policy profile again;
+  [`task_profiles.json` lines 596 to 601 and 620 to 623](https://android.googlesource.com/platform/system/core/+/refs/tags/android-12.0.0_r1/libprocessgroup/profiles/task_profiles.json#596)
+  gives `SCHED_SP_BACKGROUND` the `HighEnergySaving` profile and `CPUSET_SP_BACKGROUND` the
+  `ProcessCapacityLow` profile,
+  which joins the `background` cpuset (lines 307 to 317 of that file).
+  Going back up is therefore a call out of that profile.
+- [Android 14.0.0 r1 `libutils/Threads.cpp` lines 299 to 315](https://android.googlesource.com/platform/system/core/+/refs/tags/android-14.0.0_r1/libutils/Threads.cpp#299),
+  [Android 16.0.0 r1 lines 313 to 323](https://android.googlesource.com/platform/system/core/+/refs/tags/android-16.0.0_r1/libutils/Threads.cpp#313)
+  and
+  [main lines 313 to 322](https://android.googlesource.com/platform/system/core/+/refs/heads/main/libutils/Threads.cpp#313):
+  `androidSetThreadPriority` only calls `setpriority(PRIO_PROCESS, tid, pri)`;
+  it no longer switches policy or cpuset,
+  so a thread keeps the group it had and 10 is no longer a border
+  in that call.
+  Android 16's `android_util_Process.cpp` lines 565 to 583 only checks the guarded-thread rule
+  and calls it.
+
+10 is the border where the source has one (Android 8 to 12),
+and 9 sits one step above it;
+that is the constant `SEVERAL_MEASURE_PRIORITY = 9`.
 
 ### The service and the job
 

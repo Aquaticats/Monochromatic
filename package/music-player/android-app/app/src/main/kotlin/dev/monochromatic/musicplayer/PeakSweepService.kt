@@ -360,8 +360,9 @@ class PeakSweepService : Service() {
                     newPublisher.report(done = done, total = total)
                 },
                 pauseGate = AnalysisControl.pauseGate,
-                // The first worker is the one thread there always was; the rest work while D173 allows several.
-                seatOpen = { worker -> worker == 0 || severalMayMeasure(applicationContext) },
+                // The first worker is the one thread there always was; the rest work while D173 allows several, and
+                // the same answer sets the thread's priority before each song.
+                seatOpen = { worker -> takeMeasuringSeat(worker, severalMayMeasure(applicationContext)) },
             )
         } catch (cancellation: CancellationException) {
             SweepProgress.reset()

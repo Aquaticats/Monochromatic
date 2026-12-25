@@ -73,9 +73,9 @@ import kotlinx.coroutines.withContext
 //
 // Its dispatchers are made by `measuringSweepDispatcher` (`MeasuringSweepThreads.kt`), the one
 // place a measuring thread is made: `sweepDecodeDispatcher` is one daemon thread at
-// `THREAD_PRIORITY_LOWEST`, and `foregroundSweepDispatcher` is `FOREGROUND_SWEEP_WORKERS` of them,
-// also at `THREAD_PRIORITY_LOWEST`. That priority runs full speed when idle and yields whenever a
-// thread that draws or decodes wants the processor.
+// `THREAD_PRIORITY_LOWEST`, and `foregroundSweepDispatcher` is `FOREGROUND_SWEEP_WORKERS` of them.
+// The priority of a measuring thread changes before each song (`takeMeasuringSeat`): nice 9 while
+// several may measure, `THREAD_PRIORITY_LOWEST` while one does.
 //
 // `warmTrack` (the sweep entry point) routes onto `sweepDecodeDispatcher` by default;
 // `warmTrackBlocking` does the actual open-and-warm on whatever thread calls it, so
@@ -99,9 +99,8 @@ internal val FOREGROUND_SWEEP_WORKERS: Int = maxOf(2, Runtime.getRuntime().avail
 
 /**
  * Multi-threaded decode dispatcher for the visible sweep: [FOREGROUND_SWEEP_WORKERS] daemon threads named
- * `peak-sweep-fg`, made by [measuringSweepDispatcher] at the lowest priority like the charging job's threads, so
- * the sweep yields to what draws and what decodes and reads behind the playing song. The lowest priority runs at
- * full speed when nothing else wants the processor.
+ * `peak-sweep-fg`, made by [measuringSweepDispatcher] like the charging job's threads. Their priority is set before
+ * each song by [takeMeasuringSeat], and their reads take turns behind the playing song.
  */
 internal val foregroundSweepDispatcher: CoroutineDispatcher =
     measuringSweepDispatcher(workers = FOREGROUND_SWEEP_WORKERS, name = "peak-sweep-fg")
