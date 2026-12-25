@@ -88,7 +88,7 @@ pub fn fuzz_command_bounds(environment: &FuzzEnvironment) -> FuzzCommandBounds {
     let defaults: ContainerLimits = default_container_limits();
     let mut build_defaults: ContainerLimits = defaults.clone();
     build_defaults.memory = String::from(BUILD_MEMORY);
-    build_defaults.cpus = BUILD_CPUS;
+    build_defaults.cpus = f64::from(BUILD_CPUS);
     return FuzzCommandBounds {
         run_limits: started_container_limits(&defaults, environment),
         build_limits: started_container_limits(&build_defaults, environment),
