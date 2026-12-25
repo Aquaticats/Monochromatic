@@ -119,7 +119,9 @@ pub fn input_as<T: DeserializeOwned>(case: &Value) -> T {
 /// Why:
 ///  A successful result is compared against the recorded output through its own type.
 pub fn expected_value<T: DeserializeOwned>(case: &Value) -> T {
-    let Some(expected) = case.get("expected").and_then(|value| { return value.get("value"); }) else {
+    let Some(expected) = case.get("expected").and_then(|value| {
+        return value.get("value");
+    }) else {
         panic!("fixture case {} expects a value", case_id(case));
     };
     return serde_json::from_value(expected.clone())

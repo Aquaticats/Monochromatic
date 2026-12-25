@@ -1085,6 +1085,47 @@ await describe({
             expect(diagnostics,).toEqual([],);
           },
         },),
+        it({
+          name: 'accepts a trailing comma that follows the closing parenthesis of a last item',
+          fn: async () => {
+            const diagnostics = await lint(
+              'valid/comma-dangle-parenthesized-last-item.ts',
+            );
+            expect(diagnostics,).toEqual([],);
+          },
+        },),
+        it({
+          name: '--fix puts the comma after the parentheses of a last item, never inside them',
+          fn: async () => {
+            /** Source fixture copied so --fix never mutates original fixture. */
+            const parenthesizedSrc = resolve(
+              FIXTURES,
+              'invalid',
+              'comma-dangle-parenthesized-last-item.ts',
+            );
+            /** Temp fixture copy isolated from parallel autofix tests. */
+            await using parenthesizedCopy = await createTempFixtureFile({
+              fileName: 'comma-dangle-parenthesized-last-item.ts',
+              sourcePath: parenthesizedSrc,
+              tempPrefix: 'oxlint-stylistic-autofix-',
+            },);
+
+            await fixUntilStable(parenthesizedCopy.filePath,);
+
+            const fixedContent = readFileSync(parenthesizedCopy.filePath, 'utf8',);
+            expect(fixedContent,).toContain('type OneLineTuple = [(string | number),];',);
+            expect(fixedContent,).toContain('  string,\n  (string | number),\n];',);
+            expect(fixedContent,).toContain('type DoublyParenthesizedTuple = [((string)),];',);
+            expect(fixedContent,).toContain('type NestedTuple = [[(string),],];',);
+            expect(fixedContent,).toContain('type CommentedTuple = [(string), /* kept */];',);
+            expect(fixedContent,).toContain('const arrowDefault = (first = (1 + 2),) => first;',);
+            expect(fixedContent,).toContain('function annotatedParameter(first: (string | number),): void',);
+            expect(fixedContent,).toContain('type AnnotatedFunctionType = (first: (string),) => void;',);
+            expect(fixedContent,).toContain('type DefaultedTypeParameter<Item = (string | number),> = Item;',);
+            expect(fixedContent,).toContain('type ConstrainedTypeParameter<Item extends (string | number),> = Item;',);
+            expect(fixedContent,).toContain('  Sum = (1 + 2),\n}',);
+          },
+        },),
       ],
     },),
 

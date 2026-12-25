@@ -36,6 +36,9 @@ use slint::{
     Model,
 };
 
+use music_player::keymap::ShortcutAction;
+use crate::ui_test_shortcuts::press;
+
 /// Imports what is under test.
 use super::{
     QUIT_WAIT,
@@ -499,4 +502,90 @@ fn a_menu_left_open_over_a_newer_list_trashes_the_song_it_was_opened_on() {
 fn a_menu_opened_between_the_two_messages_of_a_newer_list_trashes_the_song_on_screen() {
     let calls = trashed_after(apply_newer_paths, true);
     assert_eq!(calls[0], "move 02 Fernando.mp3 starts");
+}
+
+// What:     A window wired for keys, with a library and one file of it moved to the played trash, its message showing.
+// Why:      D163 binds the Undo chord to that message, so every test of the chord starts from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function movedWithMessage(): [AppWindow, PlayedTrash, Sender<Played>] { const app = windowWithLibrary(); ask_to_move(app); return [app, trash, answer]; }
+// ```
+fn moved_with_message() -> (AppWindow, Arc<PlayedTrash>, Sender<Played>) {
+    let (app, _host) = crate::ui_test_support::fresh_window_at(1280.0, 800.0);
+    crate::ui_overlays::wire_messages(&app);
+    crate::ui_test_support::load_library(&app);
+    let (trash, answer) = play_a_trash();
+    ask_to_move(&app, LIBRARY[0], &row_path(0));
+    answer.send(Played::Works).expect("the trash waits");
+    deliver_until_shown(&app, &moved_message());
+    return (app, trash, answer);
+}
+
+/// The calls a move that worked leaves in the played trash.
+const MOVED: [&str; 2] = ["move 01 Waterloo.mp3 starts", "move 01 Waterloo.mp3 ends"];
+
+// What:     The Control+Z press as the window reports it to the classifier.
+// Why:      `dispatch` answers whether the player used the key, which is what tells a swallowed key from a passed one.
+fn undo_chord() -> crate::ui_keys::KeyInput {
+    return crate::ui_keys::KeyInput {
+        key: "z".to_string(),
+        ctrl: true,
+        meta: false,
+        alt: false,
+        shift: false,
+        repeat: false,
+        in_popup: false,
+    };
+}
+
+#[test]
+fn the_undo_chord_does_what_the_button_does_and_a_held_one_does_it_once() {
+    crate::ui_test_shortcuts::on_each_keyboard(|| {
+        let (app, trash, answer) = moved_with_message();
+        let held = crate::ui_test_shortcuts::modifier_keys(ShortcutAction::Undo);
+        crate::ui_test_support::key_down(&app, held[0]);
+        crate::ui_test_support::key_down(&app, "z");
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressRepeated {
+                text: "z".into(),
+            });
+        crate::ui_test_support::key_up(&app, "z");
+        crate::ui_test_support::key_up(&app, held[0]);
+        assert!(!messages(&app).contains(&moved_message()), "the message goes as with the button");
+        answer.send(Played::Works).expect("the trash waits");
+        wait_for_calls(&trash, 4);
+        std::thread::sleep(OVERTAKING_TIME);
+        assert_eq!(
+            trash.calls()[MOVED.len()..],
+            ["put back 01 Waterloo.mp3 starts", "put back 01 Waterloo.mp3 ends"]
+        );
+    });
+}
+
+#[test]
+fn without_the_message_the_undo_chord_does_nothing_and_is_not_swallowed() {
+    let (app, trash, _answer) = moved_with_message();
+    let host = RecordingHost::default();
+    let id = crate::ui_overlays::offered_undo().expect("the message offers Undo");
+    app.invoke_feedback_dismiss(id.into());
+    assert!(!crate::ui_keys::dispatch(&app, &host, &undo_chord()));
+    std::thread::sleep(OVERTAKING_TIME);
+    assert_eq!(trash.calls(), MOVED);
+}
+
+#[test]
+fn a_text_field_keeps_its_own_undo_while_the_message_shows() {
+    let (app, trash, _answer) = moved_with_message();
+    let typed = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+    let seen = std::rc::Rc::clone(&typed);
+    app.on_search_query_edited(move |query| seen.borrow_mut().push(query.to_string()));
+    press(&app, ShortcutAction::Search);
+    crate::ui_test_support::settle();
+    crate::ui_test_support::tap(&app, "a");
+    press(&app, ShortcutAction::Undo);
+    assert_eq!(typed.borrow().last().map(String::as_str), Some(""), "the field undid its typing");
+    assert!(messages(&app).contains(&moved_message()));
+    std::thread::sleep(OVERTAKING_TIME);
+    assert_eq!(trash.calls(), MOVED);
 }

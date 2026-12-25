@@ -42,32 +42,44 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 ## Where the work stands
 
 Open branches,
-each with one writer and its own worktree under `.claude/worktrees/ci-*`:
+each with its own worktree under `.claude/worktrees/ci-*`,
+as of 2026-12-24T20:57-05:00.
 
-- `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
-  `test.unit` of every TypeScript package.
-- `refactor/music-player-release-steps-are-tested-programs`:
-  shell into tested programs.
-  Finished;
-  it lands without a second copy of one of the IDE's programs.
-- `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`.
-- `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests`:
-  the first piece of the speed tests.
+With a writer:
+
+- `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`,
+  whose first parts are on `main`,
+  a manual run that names packages among them:
+  Node where `subagent-driver` looks for it,
+  and fewer pushes that test everything.
+- `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`.
+- `fix/monorepo-task-core-exec-its-tests-pass-on-a-github-machine`,
+  `fix/multi-six-packages-pass-their-tests-on-a-github-machine` and
+  `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
+  the packages that are red on GitHub.
+- `feat/test-harness-core-every-passing-file-names-its-test-count`:
+  the owner's answer of 2026-12-24,
+  "Line,
+  and the runner checks it (Recommended)".
 - `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
-- `ci/codeql-reads-the-rust-crates-on-two-machines`:
-  a trial.
-- `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`,
-  `feat/monorepo-task-core-exec-push-checks-lint-every-changed-rust-crate`,
-  `feat/monorepo-task-core-exec-push-checks-test-the-windows-firewall-on-windows`:
-  the Rust crates,
-  all three on top of the TypeScript branch,
-  so they land after it.
-- `feat/config-pnpr-a-package-is-tested-before-it-is-published`:
-  finished,
-  and waits for the TypeScript branch,
-  whose table of what a package's tests need of the runner it should use:
+- `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`.
+- `test/multi-three-web-packages-are-tested-in-a-browser`.
+- `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests`,
+  `test/multi-typescript-functions-over-large-input-have-growth-tests` and
+  `test/multi-rust-functions-over-large-input-have-growth-tests`:
+  the first pieces of the speed tests.
+- `fix/monorepo-task-core-exec-a-push-finds-each-checks-last-pass`.
+- `feat/music-player-release-holds-the-flatpak`
+  ([what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
+  section "What a release entry for this Flatpak needs").
+
+Finished once,
+now being brought up to `main`:
+
+- `feat/config-pnpr-a-package-is-tested-before-it-is-published`.
+  It is to use the table of what a package's tests need of the runner:
   without it eleven packages would be held back.
   Before it lands,
   the tests move to a job without the publishing token,
@@ -75,49 +87,39 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   no credential beside code that does not need it.
   Written by Claude;
   the owner has not been asked about this one.
-- `feat/monorepo-task-core-exec-push-checks-type-check-every-changed-package`:
-  `lint.types` of every TypeScript package.
-- `feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`:
-  [the owner's decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 
-- `feat/ssg-aquati.cat-is-tested-before-it-is-published`.
-- `feat/monorepo-task-core-exec-npm-packages-are-tested-before-they-are-published`,
-  which also takes the inline scripts of `cache-prune.yml` and `kotlin-linter-publish.yml`.
-- `test/multi-every-command-is-started-by-a-test`.
-- `test/multi-three-web-packages-are-tested-in-a-browser`.
-- `feat/test-harness-core-every-passing-file-names-its-test-count`:
-  the owner's answer of 2026-12-24,
-  "Line,
-  and the runner checks it (Recommended)".
+A trial,
+not for landing as it is:
+`ci/codeql-reads-the-rust-crates-on-two-machines`
+(run 51704747571 tries six ways at once).
 
 Next,
 not begun:
-a job that runs the `test.wayland` tasks of the terminal,
-the file manager and `package/nested-wayland-session/starting-a-program-in-a-test-rust`
-(after the Rust tests have landed),
-Gradle builds that check a recorded checksum of every library
-(after they switch library sites by themselves),
-and the Flatpak in the music player's release files
-(after `music-player-release.yml` has landed;
-[what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
-section "What a release entry for this Flatpak needs").
 
-GitHub's machines are what the work waits for most:
-one run at a time for each writer,
-and none for a commit that is no longer the head.
+- a job that runs the `test.wayland` tasks of the terminal,
+  the file manager and `package/nested-wayland-session/starting-a-program-in-a-test-rust`,
+  after the Rust tests have landed.
+- Gradle builds that check a recorded checksum of every library,
+  after they switch library sites by themselves.
+
+This computer is what the work waits for most
+(load 92 on 30 threads at 2026-12-24T20:48-05:00,
+while GitHub had 4 jobs running and none waiting),
+so heavy checks run on GitHub:
+`gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='<folders>'`.
+Branches land side by side,
+each tested on `main` as it is.
+A landing that changes a file other tests import runs every test that imports it:
+on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixture and nobody had run it.
 
 ## Main is red and does not say why
 
-- **One check was red in the newest finished run on `main`** (51690219096,
-  2026-12-24T18:58-05:00):
-  the container start sites test,
-  repaired after that commit.
-  The other 34 passed,
-  the `cargo-shadow` suite and the Android app among them.
-  Run 51699631507 holds that repair and is red for another reason:
-  287 link-style errors in one new research page,
-  repaired in `git log -- doc/research/prior-art-for-a-local-secret-store-2026-12-24.md`.
-  The first run that holds both repairs has not finished.
+- **The checks `main` had on the afternoon of 2026-12-24 are repaired**:
+  run 51699631507 passed all of them but the lint of one research page,
+  whose 287 links are mended since (`git log -- doc/research/prior-art-for-a-local-secret-store-2026-12-24.md`).
+  Run 51706823465 is the first with this evening's new checks,
+  the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
+  and shows the packages listed on this page red.
 - **Every push run on `main` checks the whole tree**,
   more than an hour each,
   because no check finds the record of its last pass
@@ -137,15 +139,44 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **257 packages have test tasks that no workflow runs.**
-  At most 20 have any test in CI.
-  TypeScript in work.
+- **16 TypeScript packages are red on GitHub**,
+  where the push checks test all 211 since 2026-12-24
+  (run 51698837273;
+  until then at most 20 packages had any test in CI).
+  Under `package/`:
+  `backup-path/cli`,
+  `claude-code-plugin/source`,
+  `claude-cpu-cap/daemon`,
+  `doodle-widget/app`,
+  `monorepo-task/core-exec`,
+  `music-player/design`,
+  `music-player/desktop-e2e`,
+  `mutation-test/cli`,
+  `mutation-test/cli-cargo-mutants`,
+  `mvm/cli`,
+  `pi-plugin/openai-fast`,
+  `pi-shared/model-review`,
+  `pi-shared/subagent-driver`,
+  `repository-move/cli`,
+  `wg/core-allowedips`
+  and `zfs/request-to-openzfs-kernel-device`.
+  `subagent-driver` and `mvm` are with the session that owns them,
+  the others in work.
+- **A change to `package/monorepo-task/` tests all 211 packages**,
+  an hour of machine time;
+  18% of the merges of the last two weeks touched it.
+  In work.
 - **65 of 71 Rust crates are never tested in CI**,
   and no check runs `lint.clippy` (62 crates declare it) or `format.rust.check` (27).
   In work;
   issue 1023.
-- **257 of 262 `lint.types` tasks never run in CI**,
-  so a type error reaches `main` unseen.
+- **Two crates are unformatted and show red**:
+  `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
+  found by the Rust lint job that is on `main` since 2026-12-24.
+  Each belongs to a session that changes it.
+- **More than twenty crates have no format check**
+  because they are not formatted,
+  `music-player/desktop-app` (361 files) first among them.
   Open.
 - **The Android app's device tests did not compile**
   (`PeakSweepWorkerTest.kt:271`),
@@ -232,20 +263,20 @@ so each gap is confirmed before a test is written.
   those programs have tests.
 - **CodeQL reads no Rust**,
   though the repository holds 71 crates.
-  Two attempts (run 51677196341) lost their runner at the same place,
-  while the crates were still being read.
-  [The investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md) suspects `package/git-policy/cli`,
-  which alone has 1.7 million lines,
-  and has not proved it.
-  A trial with a machine of its own for `package/git-policy` runs.
+  Two attempts (run 51677196341) lost their runner while the crates were still being read
+  ([the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
+  Run 51701087140 gave `package/git-policy` a machine of its own:
+  it was gone after three minutes,
+  before one crate was loaded.
+  The other machine stopped in `package/music-player/desktop-app/src/slint_generated.rs`,
+  which includes all the Rust Slint generates.
 
 ## Workflows that break the repository's own rules
 
-- **6 jobs have no time limit**,
-  all in `music-player-release.yml`,
-  so one that hangs holds a runner for GitHub's six hours.
-  75 had none on the afternoon of 2026-12-24.
-  In work.
+- **75 jobs had no time limit** on the afternoon of 2026-12-24.
+  None is left,
+  and `every-job-of-a-workflow-has-a-time-limit.unit.test.ts` keeps it so.
+  A run on `main` has not shown the test yet.
 - **18 shell steps are over two lines**
   ([the limit](../planning/workflow-shell-line-limit.md)):
   17 in `music-player-release.yml`,

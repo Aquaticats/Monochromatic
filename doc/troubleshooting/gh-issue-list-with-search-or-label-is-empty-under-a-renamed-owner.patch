@@ -1,0 +1,385 @@
+diff --git a/pkg/cmd/issue/list/http.go b/pkg/cmd/issue/list/http.go
+index 42e5d8d..84e64eb 100644
+--- a/pkg/cmd/issue/list/http.go
++++ b/pkg/cmd/issue/list/http.go
+@@ -135,6 +135,7 @@ func searchIssues(client *api.Client, detector fd.Detector, repo ghrepo.Interfac
+ 		`query IssueSearch($repo: String!, $owner: String!, $type: SearchType!, $limit: Int, $after: String, $query: String!) {
+ 			repository(name: $repo, owner: $owner) {
+ 				hasIssuesEnabled
++				nameWithOwner
+ 			}
+ 			search(type: $type, last: $limit, after: $after, query: $query) {
+ 				issueCount
+@@ -149,6 +150,7 @@ func searchIssues(client *api.Client, detector fd.Detector, repo ghrepo.Interfac
+ 	type response struct {
+ 		Repository struct {
+ 			HasIssuesEnabled bool
++			NameWithOwner    string
+ 		}
+ 		Search struct {
+ 			IssueCount int
+@@ -186,6 +188,7 @@ func searchIssues(client *api.Client, detector fd.Detector, repo ghrepo.Interfac
+ 	}
+ 
+ 	ic := api.IssuesAndTotalCount{SearchCapped: limit > 1000}
++	followedMove := false
+ 
+ loop:
+ 	for {
+@@ -199,6 +202,15 @@ loop:
+ 			return nil, fmt.Errorf("the '%s' repository has disabled issues", ghrepo.FullName(repo))
+ 		}
+ 
++		if !followedMove {
++			if current, moved := prShared.CurrentRepoName(filters.Repo, resp.Repository.NameWithOwner); moved {
++				followedMove = true
++				filters.Repo = current
++				variables["query"] = prShared.SearchQueryBuild(filters, features.AdvancedIssueSearchAPI)
++				continue
++			}
++		}
++
+ 		ic.TotalCount = resp.Search.IssueCount
+ 
+ 		for _, issue := range resp.Search.Nodes {
+diff --git a/pkg/cmd/issue/list/http_test.go b/pkg/cmd/issue/list/http_test.go
+index 4309019..f4c8c83 100644
+--- a/pkg/cmd/issue/list/http_test.go
++++ b/pkg/cmd/issue/list/http_test.go
+@@ -2,6 +2,7 @@ package list
+ 
+ import (
+ 	"encoding/json"
++	"fmt"
+ 	"io"
+ 	"net/http"
+ 	"testing"
+@@ -12,6 +13,7 @@ import (
+ 	prShared "github.com/cli/cli/v2/pkg/cmd/pr/shared"
+ 	"github.com/cli/cli/v2/pkg/httpmock"
+ 	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
+ )
+ 
+ func TestIssueList(t *testing.T) {
+@@ -267,3 +269,50 @@ func TestSearchIssues_rejectsPullRequestQualifiers(t *testing.T) {
+ 		})
+ 	}
+ }
++
++// The two responses stand for GitHub's: `repository` follows a rename or transfer
++// while `search` matches the current name only.
++func TestSearchIssues_followsMovedRepository(t *testing.T) {
++	tests := []struct {
++		name     string
++		reported string
++		moved    bool
++	}{
++		{name: "moved to another owner", reported: "NEW/REPO", moved: true},
++		{name: "only the letter case differs", reported: "owner/repo"},
++		{name: "same name", reported: "OWNER/REPO"},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			reg := &httpmock.Registry{}
++			defer reg.Verify(t)
++
++			found := `[{"number": 7}]`
++			first := found
++			if tt.moved {
++				first = `[]`
++			}
++			reg.Register(
++				httpmock.GraphQL(`query IssueSearch\b`),
++				httpmock.GraphQLQuery(fmt.Sprintf(`{"data":{"repository":{"hasIssuesEnabled":true,"nameWithOwner":%q},"search":{"issueCount":0,"nodes":%s}}}`, tt.reported, first), func(query string, vars map[string]any) {
++					assert.Contains(t, query, "nameWithOwner")
++					assert.Equal(t, "repo:OWNER/REPO state:open type:issue", vars["query"])
++				}))
++			if tt.moved {
++				reg.Register(
++					httpmock.GraphQL(`query IssueSearch\b`),
++					httpmock.GraphQLQuery(fmt.Sprintf(`{"data":{"repository":{"hasIssuesEnabled":true,"nameWithOwner":%q},"search":{"issueCount":1,"nodes":%s}}}`, tt.reported, found), func(_ string, vars map[string]any) {
++						assert.Equal(t, "repo:NEW/REPO state:open type:issue", vars["query"])
++					}))
++			}
++
++			client := api.NewClientFromHTTP(&http.Client{Transport: reg})
++			result, err := searchIssues(client, fd.AdvancedIssueSearchSupportedAsOnlyBackend(), ghrepo.New("OWNER", "REPO"), prShared.FilterOptions{State: "open"}, 30)
++
++			require.NoError(t, err)
++			require.Len(t, result.Issues, 1)
++			assert.Equal(t, 7, result.Issues[0].Number)
++		})
++	}
++}
+diff --git a/pkg/cmd/pr/list/http.go b/pkg/cmd/pr/list/http.go
+index a91bb39..2ed3855 100644
+--- a/pkg/cmd/pr/list/http.go
++++ b/pkg/cmd/pr/list/http.go
+@@ -40,6 +40,9 @@ func searchPullRequests(httpClient *http.Client, detector fd.Detector, repo ghre
+ 	}
+ 
+ 	type response struct {
++		Repository struct {
++			NameWithOwner string
++		}
+ 		Search struct {
+ 			Nodes    []api.PullRequest
+ 			PageInfo struct {
+@@ -53,11 +56,16 @@ func searchPullRequests(httpClient *http.Client, detector fd.Detector, repo ghre
+ 	fragment := fmt.Sprintf("fragment pr on PullRequest{%s}", api.PullRequestGraphQL(filters.Fields))
+ 	query := fragment + `
+ 		query PullRequestSearch(
++			$owner: String!,
++			$repo: String!,
+ 			$q: String!,
+ 			$type: SearchType!,
+ 			$limit: Int!,
+ 			$endCursor: String,
+ 		) {
++			repository(owner: $owner, name: $repo) {
++				nameWithOwner
++			}
+ 			search(query: $q, type: $type, first: $limit, after: $endCursor) {
+ 				issueCount
+ 				nodes {
+@@ -70,7 +78,10 @@ func searchPullRequests(httpClient *http.Client, detector fd.Detector, repo ghre
+ 			}
+ 		}`
+ 
+-	variables := map[string]any{}
++	variables := map[string]any{
++		"owner": repo.RepoOwner(),
++		"repo":  repo.RepoName(),
++	}
+ 
+ 	filters.Repo = ghrepo.FullName(repo)
+ 	filters.Entity = "pr"
+@@ -94,6 +105,7 @@ func searchPullRequests(httpClient *http.Client, detector fd.Detector, repo ghre
+ 	res := api.PullRequestAndTotalCount{SearchCapped: limit > 1000}
+ 	var check = make(map[int]struct{})
+ 	client := api.NewClientFromHTTP(httpClient)
++	followedMove := false
+ 
+ loop:
+ 	for {
+@@ -103,6 +115,14 @@ loop:
+ 		if err != nil {
+ 			return nil, err
+ 		}
++		if !followedMove {
++			if current, moved := prShared.CurrentRepoName(filters.Repo, data.Repository.NameWithOwner); moved {
++				followedMove = true
++				filters.Repo = current
++				variables["q"] = prShared.SearchQueryBuild(filters, features.AdvancedIssueSearchAPI)
++				continue
++			}
++		}
+ 		prData := data.Search
+ 		res.TotalCount = prData.IssueCount
+ 
+diff --git a/pkg/cmd/pr/list/http_test.go b/pkg/cmd/pr/list/http_test.go
+index 9aa55c1..c15136d 100644
+--- a/pkg/cmd/pr/list/http_test.go
++++ b/pkg/cmd/pr/list/http_test.go
+@@ -93,6 +93,8 @@ func Test_ListPullRequests(t *testing.T) {
+ 					httpmock.GraphQL(`query PullRequestSearch\b`),
+ 					httpmock.GraphQLQuery(`{"data":{}}`, func(query string, vars map[string]any) {
+ 						want := map[string]any{
++							"owner": "OWNER",
++							"repo":  "REPO",
+ 							"q":     `label:"one world" label:hello repo:OWNER/REPO state:open type:pr`,
+ 							"type":  "ISSUE_ADVANCED",
+ 							"limit": float64(30),
+@@ -121,6 +123,8 @@ func Test_ListPullRequests(t *testing.T) {
+ 					httpmock.GraphQL(`query PullRequestSearch\b`),
+ 					httpmock.GraphQLQuery(`{"data":{}}`, func(query string, vars map[string]any) {
+ 						want := map[string]any{
++							"owner": "OWNER",
++							"repo":  "REPO",
+ 							"q":     "author:monalisa repo:OWNER/REPO state:open type:pr",
+ 							"type":  "ISSUE_ADVANCED",
+ 							"limit": float64(30),
+@@ -149,6 +153,8 @@ func Test_ListPullRequests(t *testing.T) {
+ 					httpmock.GraphQL(`query PullRequestSearch\b`),
+ 					httpmock.GraphQLQuery(`{"data":{}}`, func(query string, vars map[string]any) {
+ 						want := map[string]any{
++							"owner": "OWNER",
++							"repo":  "REPO",
+ 							"q":     "( one world in:title ) repo:OWNER/REPO state:open type:pr",
+ 							"type":  "ISSUE_ADVANCED",
+ 							"limit": float64(30),
+@@ -224,3 +230,29 @@ func TestSearchPullRequestsAndAdvancedSearch(t *testing.T) {
+ 		})
+ 	}
+ }
++
++// The two responses stand for GitHub's: `repository` follows a rename or transfer
++// while `search` matches the current name only.
++func TestSearchPullRequests_followsMovedRepository(t *testing.T) {
++	reg := &httpmock.Registry{}
++	defer reg.Verify(t)
++
++	reg.Register(
++		httpmock.GraphQL(`query PullRequestSearch\b`),
++		httpmock.GraphQLQuery(`{"data":{"repository":{"nameWithOwner":"NEW/REPO"},"search":{"issueCount":0,"nodes":[]}}}`, func(query string, vars map[string]any) {
++			assert.Contains(t, query, "nameWithOwner")
++			assert.Equal(t, "author:monalisa repo:OWNER/REPO state:open type:pr", vars["q"])
++		}))
++	reg.Register(
++		httpmock.GraphQL(`query PullRequestSearch\b`),
++		httpmock.GraphQLQuery(`{"data":{"repository":{"nameWithOwner":"NEW/REPO"},"search":{"issueCount":1,"nodes":[{"number":7}]}}}`, func(_ string, vars map[string]any) {
++			assert.Equal(t, "author:monalisa repo:NEW/REPO state:open type:pr", vars["q"])
++		}))
++
++	result, err := searchPullRequests(&http.Client{Transport: reg}, fd.AdvancedIssueSearchSupportedAsOnlyBackend(), ghrepo.New("OWNER", "REPO"), prShared.FilterOptions{Author: "monalisa", State: "open"}, 30)
++
++	assert.NoError(t, err)
++	if assert.Len(t, result.PullRequests, 1) {
++		assert.Equal(t, 7, result.PullRequests[0].Number)
++	}
++}
+diff --git a/pkg/cmd/pr/list/list_test.go b/pkg/cmd/pr/list/list_test.go
+index 177163e..5177df3 100644
+--- a/pkg/cmd/pr/list/list_test.go
++++ b/pkg/cmd/pr/list/list_test.go
+@@ -441,6 +441,8 @@ func TestPRList_Search_withProjectItems(t *testing.T) {
+ 		  }`, func(_ string, params map[string]any) {
+ 			require.Equal(t, map[string]any{
+ 				"limit": float64(30),
++				"owner": "OWNER",
++				"repo":  "REPO",
+ 				"q":     "( just used to force the search API branch ) repo:OWNER/REPO state:open type:pr",
+ 				"type":  "ISSUE_ADVANCED",
+ 			}, params)
+diff --git a/pkg/cmd/pr/shared/params.go b/pkg/cmd/pr/shared/params.go
+index 52e956a..134e32f 100644
+--- a/pkg/cmd/pr/shared/params.go
++++ b/pkg/cmd/pr/shared/params.go
+@@ -266,6 +266,17 @@ func SearchQueryBuild(options FilterOptions, advancedIssueSearchSyntax bool) str
+ 	return query.AdvancedIssueSearchString()
+ }
+ 
++// CurrentRepoName compares the name a search was built with against the name the API
++// reports for that repository. GitHub redirects a renamed or transferred repository
++// for object lookups, but its search matches the current name only, so a search under
++// a former name returns nothing and no error.
++func CurrentRepoName(requested, reported string) (string, bool) {
++	if reported == "" || strings.EqualFold(requested, reported) {
++		return requested, false
++	}
++	return reported, true
++}
++
+ func QueryHasStateClause(searchQuery string) bool {
+ 	argv, err := shlex.Split(searchQuery)
+ 	if err != nil {
+diff --git a/pkg/cmd/pr/status/http.go b/pkg/cmd/pr/status/http.go
+index ac32b14..acbf4b2 100644
+--- a/pkg/cmd/pr/status/http.go
++++ b/pkg/cmd/pr/status/http.go
+@@ -7,6 +7,7 @@ import (
+ 
+ 	"github.com/cli/cli/v2/api"
+ 	"github.com/cli/cli/v2/internal/ghrepo"
++	prShared "github.com/cli/cli/v2/pkg/cmd/pr/shared"
+ 	"github.com/cli/cli/v2/pkg/set"
+ 
+ 	ghauth "github.com/cli/go-gh/v2/pkg/auth"
+@@ -40,6 +41,7 @@ func pullRequestStatus(httpClient *http.Client, repo ghrepo.Interface, options r
+ 
+ 	type response struct {
+ 		Repository struct {
++			NameWithOwner    string
+ 			DefaultBranchRef struct {
+ 				Name string
+ 			}
+@@ -69,6 +71,7 @@ func pullRequestStatus(httpClient *http.Client, repo ghrepo.Interface, options r
+ 	queryPrefix := `
+ 	query PullRequestStatus($owner: String!, $repo: String!, $headRefName: String!, $viewerQuery: String!, $reviewerQuery: String!, $per_page: Int = 10) {
+ 		repository(owner: $owner, name: $repo) {
++			nameWithOwner
+ 			defaultBranchRef {
+ 				name
+ 			}
+@@ -86,6 +89,7 @@ func pullRequestStatus(httpClient *http.Client, repo ghrepo.Interface, options r
+ 		queryPrefix = `
+ 		query PullRequestStatus($owner: String!, $repo: String!, $number: Int!, $viewerQuery: String!, $reviewerQuery: String!, $per_page: Int = 10) {
+ 			repository(owner: $owner, name: $repo) {
++				nameWithOwner
+ 				defaultBranchRef {
+ 					name
+ 				}
+@@ -127,8 +131,11 @@ func pullRequestStatus(httpClient *http.Client, repo ghrepo.Interface, options r
+ 		return nil, err
+ 	}
+ 
+-	viewerQuery := fmt.Sprintf("repo:%s state:open is:pr author:%s", ghrepo.FullName(repo), currentUsername)
+-	reviewerQuery := fmt.Sprintf("repo:%s state:open review-requested:%s", ghrepo.FullName(repo), currentUsername)
++	searchQueries := func(repoName string) (string, string) {
++		return fmt.Sprintf("repo:%s state:open is:pr author:%s", repoName, currentUsername),
++			fmt.Sprintf("repo:%s state:open review-requested:%s", repoName, currentUsername)
++	}
++	viewerQuery, reviewerQuery := searchQueries(ghrepo.FullName(repo))
+ 
+ 	currentPRHeadRef := options.HeadRef
+ 	branchWithoutOwner := currentPRHeadRef
+@@ -149,6 +156,13 @@ func pullRequestStatus(httpClient *http.Client, repo ghrepo.Interface, options r
+ 	if err := apiClient.GraphQL(repo.RepoHost(), query, variables, &resp); err != nil {
+ 		return nil, err
+ 	}
++	if current, moved := prShared.CurrentRepoName(ghrepo.FullName(repo), resp.Repository.NameWithOwner); moved {
++		variables["viewerQuery"], variables["reviewerQuery"] = searchQueries(current)
++		resp = response{}
++		if err := apiClient.GraphQL(repo.RepoHost(), query, variables, &resp); err != nil {
++			return nil, err
++		}
++	}
+ 
+ 	var viewerCreated []api.PullRequest
+ 	for _, edge := range resp.ViewerCreated.Edges {
+diff --git a/pkg/cmd/pr/status/http_test.go b/pkg/cmd/pr/status/http_test.go
+index eeb91e9..59db2dc 100644
+--- a/pkg/cmd/pr/status/http_test.go
++++ b/pkg/cmd/pr/status/http_test.go
+@@ -5,8 +5,10 @@ import (
+ 	"testing"
+ 
+ 	"github.com/cli/cli/v2/api"
++	"github.com/cli/cli/v2/internal/ghrepo"
+ 	"github.com/cli/cli/v2/pkg/httpmock"
+ 	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
+ )
+ 
+ func Test_getCurrentUsername(t *testing.T) {
+@@ -60,3 +62,28 @@ func Test_getCurrentUsername(t *testing.T) {
+ 		})
+ 	}
+ }
++
++// The two responses stand for GitHub's: `repository` follows a rename or transfer
++// while `search` matches the current name only.
++func TestPullRequestStatus_followsMovedRepository(t *testing.T) {
++	reg := &httpmock.Registry{}
++	defer reg.Verify(t)
++
++	reg.Register(
++		httpmock.GraphQL(`query PullRequestStatus\b`),
++		httpmock.GraphQLQuery(`{"data":{"repository":{"nameWithOwner":"NEW/REPO"},"viewerCreated":{"totalCount":0,"edges":[]},"reviewRequested":{"totalCount":0,"edges":[]}}}`, func(query string, vars map[string]any) {
++			assert.Contains(t, query, "nameWithOwner")
++			assert.Equal(t, "repo:OWNER/REPO state:open review-requested:monalisa", vars["reviewerQuery"])
++		}))
++	reg.Register(
++		httpmock.GraphQL(`query PullRequestStatus\b`),
++		httpmock.GraphQLQuery(`{"data":{"repository":{"nameWithOwner":"NEW/REPO"},"viewerCreated":{"totalCount":0,"edges":[]},"reviewRequested":{"totalCount":1,"edges":[{"node":{"number":7}}]}}}`, func(_ string, vars map[string]any) {
++			assert.Equal(t, "repo:NEW/REPO state:open is:pr author:monalisa", vars["viewerQuery"])
++			assert.Equal(t, "repo:NEW/REPO state:open review-requested:monalisa", vars["reviewerQuery"])
++		}))
++
++	payload, err := pullRequestStatus(&http.Client{Transport: reg}, ghrepo.New("OWNER", "REPO"), requestOptions{Username: "monalisa", Fields: []string{"number"}})
++
++	require.NoError(t, err)
++	assert.Equal(t, 1, payload.ReviewRequested.TotalCount)
++}

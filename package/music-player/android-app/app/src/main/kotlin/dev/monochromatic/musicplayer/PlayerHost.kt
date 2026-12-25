@@ -140,6 +140,7 @@ import dev.monochromatic.musicplayer.core.trackActionFailureMessage
 import dev.monochromatic.musicplayer.core.trackLoadFailureMessage
 import dev.monochromatic.musicplayer.core.trackMenuActionsFor
 import dev.monochromatic.musicplayer.core.trashRouteFor
+import dev.monochromatic.musicplayer.core.offeredUndoId
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TEMPLATE_PREVIEW_ROW_COUNT
@@ -1782,6 +1783,8 @@ fun playerHost(
         zone = keyZone,
         pickerOpen = pickerOpen,
         numberEditing = route == PlayerRoute.Settings && trackLevelMemoryEditing,
+        // The messages are drawn on the player page only, so the chord is bound there only (D163).
+        undoOffered = route == PlayerRoute.Player && offeredUndoId(feedback.queue.visible()) != null,
     )
 
     // What:     `val keyActions: HostKeyActions` runs each keyboard command through its on-screen control's path.
@@ -2027,6 +2030,18 @@ fun playerHost(
         /** Closes the folder picker, as the Back button does. */
         override fun closePicker() {
             pickerOpen = false
+        }
+
+        // What:     `override fun undoTrash()` presses the message's `Undo` button, if the message is still there.
+        // Why:      The queue is read at the press, so a message that just went leaves nothing to do (D163).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // undoTrash(): void { const id = offeredUndoId(feedback.visible()); if (id) startUndo(id); }
+        // ```
+        /** Does what the message's `Undo` button does. */
+        override fun undoTrash() {
+            offeredUndoId(feedback.queue.visible())?.let { id -> startUndo(id) }
         }
     }
 
