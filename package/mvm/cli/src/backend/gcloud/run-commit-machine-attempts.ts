@@ -90,6 +90,10 @@ export async function runGcloudRunCommitAttempts({
   readonly setup: GcloudRunCommitSetup;
   readonly state: GcloudRunCommitAttemptState;
 },): Promise<void> {
+  /**
+   Reasons the kept template disk's zone could not take the machine.
+   */
+  const keptZoneReasons = new Set<string>();
   while ((state.made === undefined) && (state.interrupted === undefined)) {
     /**
      Information from this pass over the options, including the last family
@@ -145,8 +149,15 @@ export async function runGcloudRunCommitAttempts({
       },)) {
         pass.familyQuota
           .leftOut += 1;
+        if (usesKept)
+          keptZoneReasons.add(`${option.model} in ${zone}: left out because its family's quota is full`,);
         continue;
       }
+      /**
+       Number of refusal sentences recorded before this option's gates and try.
+       */
+      const refusalsBefore = state.refusals
+        .length;
       if (iapNatGate !== undefined) {
         /**
          Whether this region has the router and public NAT the IAP route needs.
@@ -160,6 +171,11 @@ export async function runGcloudRunCommitAttempts({
         },);
         if (!allowed) {
           nonQuotaOutcomes += 1;
+          if (usesKept) {
+            for (const line of state.refusals
+              .slice(refusalsBefore,))
+              keptZoneReasons.add(line,);
+          }
           continue;
         }
       }
@@ -188,6 +204,11 @@ export async function runGcloudRunCommitAttempts({
           option,
         };
         break;
+      }
+      if (usesKept) {
+        for (const line of state.refusals
+          .slice(refusalsBefore,))
+          keptZoneReasons.add(line,);
       }
       if (answer.noDiskRoomIn !== undefined)
         placesWithoutDiskRoom.add(answer.noDiskRoomIn,);
@@ -244,6 +265,26 @@ export async function runGcloudRunCommitAttempts({
     },);
     if (next === 'interrupted')
       break;
+  }
+  /**
+   Kept template disk of this create, when one stands.
+   */
+  const { keptDisk, } = setup;
+  /**
+   Option that made this run's machine, when one was made.
+   */
+  const madeOption = state.made
+    ?.option;
+  if ((keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+    && (madeOption !== undefined)
+    && (madeOption.attempt
+      .zone
+      !== keptDisk.zone)) {
+    rl.info(`leaving the kept template disk ${keptDisk.name} in ${keptDisk.zone} behind: ${
+      (keptZoneReasons.size === 0)
+        ? 'no machine type in that zone meets the ask and can boot the disk'
+        : [...keptZoneReasons,].join('; ')
+    }`,);
   }
 }
 
