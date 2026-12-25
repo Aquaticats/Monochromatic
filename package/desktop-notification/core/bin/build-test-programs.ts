@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  Builds the Rust programs this package's tests run and the library whose every post panics, and prints
- where each is as one line of JSON. Cargo builds only what changed.
+ where each is as one line of JSON. Cargo builds only what changed. With `--recording-service` it builds
+ only the recording service, from the release build the notification package already made.
 
  @module
  */
@@ -58,45 +59,68 @@ function builtFile({
 }
 
 /**
- The two programs under `examples`.
+ Whether only the recording service is built, from the release build the notification package already made.
  */
-const examples = await cargoBuiltFiles([
-  '--locked',
-  '--examples',
-  '--manifest-path',
-  MANIFEST,
-],);
+const RECORDING_SERVICE_ONLY = process.argv.includes('--recording-service',);
+
+/**
+ The two programs under `examples`, or only the recording service from the release profile.
+ */
+const examples = await cargoBuiltFiles(RECORDING_SERVICE_ONLY
+  ? [
+    '--release',
+    '--locked',
+    '--example',
+    'recording_notification_service',
+    '--manifest-path',
+    MANIFEST,
+  ]
+  : [
+    '--locked',
+    '--examples',
+    '--manifest-path',
+    MANIFEST,
+  ],);
 
 /**
  The library whose every post panics, built as the shipped one is but for the feature, in a target folder
- of its own so that neither build overwrites the other.
+ of its own so that neither build overwrites the other. Nothing when only the recording service is asked for.
  */
-const panicking = await cargoBuiltFiles([
-  '--release',
-  '--locked',
-  '--features',
-  'panicking-for-tests',
-  '--target-dir',
-  join(
-    C_LIBRARY,
-    'target',
+const panicking = RECORDING_SERVICE_ONLY
+  ? []
+  : await cargoBuiltFiles([
+    '--release',
+    '--locked',
+    '--features',
     'panicking-for-tests',
-  ),
-  '--manifest-path',
-  MANIFEST,
-],);
+    '--target-dir',
+    join(
+      C_LIBRARY,
+      'target',
+      'panicking-for-tests',
+    ),
+    '--manifest-path',
+    MANIFEST,
+  ],);
 
-console.log(JSON.stringify({
-  recordingService: builtFile({
-    files: examples,
-    ending: '/examples/recording_notification_service',
-  },),
-  postOnce: builtFile({
-    files: examples,
-    ending: '/examples/post_one_notification_and_exit',
-  },),
-  panickingLibrary: builtFile({
-    files: panicking,
-    ending: '/libmonochromatic_desktop_notification_c_library.so',
-  },),
-},),);
+console.log(JSON.stringify(RECORDING_SERVICE_ONLY
+  ? {
+    recordingService: builtFile({
+      files: examples,
+      ending: '/examples/recording_notification_service',
+    },),
+  }
+  : {
+    recordingService: builtFile({
+      files: examples,
+      ending: '/examples/recording_notification_service',
+    },),
+    postOnce: builtFile({
+      files: examples,
+      ending: '/examples/post_one_notification_and_exit',
+    },),
+    panickingLibrary: builtFile({
+      files: panicking,
+      ending: '/libmonochromatic_desktop_notification_c_library.so',
+    },),
+  },),);

@@ -33,18 +33,25 @@ function namesPrograms(value: unknown,): value is RustPrograms {
 }
 
 /**
- Builds the programs and the library the tests use.
+ Checks the line the build script prints when only the recording service is asked for.
 
- @returns where each is
+ @param value - the parsed line
 
- @throws when Cargo is missing or a build fails
-
- @example
- ```ts
- const programs = await buildRustPrograms();
- ```
+ @returns whether it names the recording service
  */
-export async function buildRustPrograms(): Promise<RustPrograms> {
+function namesRecordingService(value: unknown,): value is { readonly recordingService: string; } {
+  return ((typeof value) === 'object') && (value !== null)
+    && ('recordingService' in value);
+}
+
+/**
+ Runs the build script and parses the one line it prints.
+
+ @param args - words after the script path
+
+ @returns the parsed line, empty when the build failed
+ */
+async function builtPrograms(args: readonly string[],): Promise<unknown> {
   /**
    The running build script.
    */
@@ -57,6 +64,7 @@ export async function buildRustPrograms(): Promise<RustPrograms> {
         'bin',
         'build-test-programs.ts',
       ),
+      ...args,
     ],
     {
       stdio: [
@@ -76,11 +84,49 @@ export async function buildRustPrograms(): Promise<RustPrograms> {
       'close',
     ),
   ],);
+  return child.exitCode === 0 ? JSON.parse(printed,) : {};
+}
+
+/**
+ Builds the programs and the library the tests use.
+
+ @returns where each is
+
+ @throws when Cargo is missing or a build fails
+
+ @example
+ ```ts
+ const programs = await buildRustPrograms();
+ ```
+ */
+export async function buildRustPrograms(): Promise<RustPrograms> {
   /**
    The one line, parsed.
    */
-  const programs: unknown = child.exitCode === 0 ? JSON.parse(printed,) : {};
+  const programs = await builtPrograms([],);
   if (!namesPrograms(programs,))
     throw new Error('the Rust programs of the tests could not be built; the words are on standard error',);
   return programs;
+}
+
+/**
+ Builds the recording service alone, from the release build the notification package already made.
+
+ @returns where the service is
+
+ @throws when Cargo is missing or a build fails
+
+ @example
+ ```ts
+ const program = await buildRecordingService();
+ ```
+ */
+export async function buildRecordingService(): Promise<string> {
+  /**
+   The one line, parsed.
+   */
+  const programs = await builtPrograms(['--recording-service',],);
+  if (!namesRecordingService(programs,))
+    throw new Error('the recording service of the tests could not be built; the words are on standard error',);
+  return programs.recordingService;
 }
