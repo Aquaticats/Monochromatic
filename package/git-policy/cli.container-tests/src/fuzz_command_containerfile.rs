@@ -21,10 +21,10 @@ use crate::container_image_base_image_names::{
 use crate::fuzz_command_error::FuzzCommandError;
 /// Import the nextest install lines.
 use crate::fuzz_command_nextest::nextest_copy_lines;
-/// Import the registered target table.
-use crate::fuzz_options_targets::TARGETS;
 /// Import the build image's one-job count beside the campaign bounds.
 use crate::fuzz_options_images::BUILD_JOBS;
+/// Import the registered target table.
+use crate::fuzz_options_targets::TARGETS;
 /// Import path type for the vendored folder.
 use std::path::Path;
 
