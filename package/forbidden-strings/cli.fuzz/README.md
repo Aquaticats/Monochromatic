@@ -191,8 +191,6 @@ for exact campaign results and limitations.
    they copy `seed/<target>/` into their own work folder under the cache and pass only that directory to libFuzzer.
 - `artifacts/` -- libFuzzer's crash reproducers from a direct invocation.
    Always ignored.
-   Each target directory holds a tracked `.gitkeep` so cargo-fuzz creates no new directory inside the checkout during a Pants workspace run;
-   crash artifacts written there stay untracked.
    The smoke and run tasks instead keep crash artifacts in their work folder,
    whose path a failed run prints.
    Open one with `cat <path>/crash-*` ONLY in a private session;
