@@ -263,14 +263,15 @@ await describe({
             /**
              Reading without cgroup usage whose processor seconds come from proc ticks.
              */
-            const procOnly = runUsageFromGuestMetrics({
-              machineCreateSeconds: 0,
-              reading: {
-                ...SYNTHETIC_READING,
-                cpuSeconds: undefined,
-              },
-            },);
-            expect(procOnly.cpuSeconds,).toBeCloseTo(60, 3,);
+            const procReading = parseGuestMetrics(SYNTHETIC_METRICS.replace(/^cpu_usage_usec_.*\n/gmu, '',),);
+            expect(procReading,).toBeDefined();
+            if (procReading !== undefined) {
+              const procOnly = runUsageFromGuestMetrics({
+                machineCreateSeconds: 0,
+                reading: procReading,
+              },);
+              expect(procOnly.cpuSeconds,).toBeCloseTo(60, 3,);
+            }
           },
         },),
       ],
