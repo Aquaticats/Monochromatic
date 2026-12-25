@@ -52,9 +52,36 @@ export const RUN_COMMIT_KEPT_DISK_LIFETIME_MS: number = MS_PER_DAY;
  */
 const backgroundEndsStarted = new Set<string>();
 
+/**
+ Environment variable a test sets to shorten the kept-disk day in milliseconds.
+ */
+const RUN_COMMIT_KEPT_DISK_LIFETIME_ENV = 'MVM_GCLOUD_KEPT_DISK_LIFETIME_MS';
+
 //endregion Constants
 
 //region Lifetime
+
+/**
+ Lifetime of a kept template disk now: the day, or the test override when its
+ environment names a positive number of milliseconds.
+
+ @returns milliseconds after the disk was made when it expires
+ */
+function keptDiskLifetimeMs(): number {
+  /**
+   Configured override text, empty when unset.
+   */
+  const raw = (process.env[RUN_COMMIT_KEPT_DISK_LIFETIME_ENV] ?? '').trim();
+  if (raw !== '') {
+    /**
+     Override value as a number.
+     */
+    const parsed = Number(raw,);
+    if (Number.isFinite(parsed,) && (parsed > 0))
+      return parsed;
+  }
+  return RUN_COMMIT_KEPT_DISK_LIFETIME_MS;
+}
 
 /**
  Whether a disk carries mvm's kept `run-commit` template labels.
@@ -133,7 +160,7 @@ export function isExpiredKeptTemplateDisk({
   const { usedAtMs } = lastUsedAtMsOf({ disk });
   if (usedAtMs === undefined)
     return false;
-  return (nowMs - usedAtMs) >= RUN_COMMIT_KEPT_DISK_LIFETIME_MS;
+  return (nowMs - usedAtMs) >= keptDiskLifetimeMs();
 }
 
 /**

@@ -19,6 +19,7 @@ import {
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -949,6 +950,48 @@ async function waitForWorldDiskGone({
     await wait(BACKGROUND_DISK_POLL_MS,);
   }
   throw new Error(`the disk ${name} still stood after ${String(BACKGROUND_DISK_WAIT_MS,)}ms`,);
+}
+
+/**
+ Waits until the detached kept-disk sweep worker leaves its failure line.
+
+ @param sandbox - test sandbox holding this home's provider records
+
+ @throws Error when no failure line appears at the wait's bound
+ */
+async function waitForKeptDiskFailureLine({
+  sandbox,
+}: {
+  readonly sandbox: Sandbox;
+},): Promise<void> {
+  /**
+   Folder lines of failed kept-disk removals live in.
+   */
+  const dir = join(sandbox.home, 'provider-records', 'gcloud-kept-disk-messages',);
+  /**
+   Time this wait gives up.
+   */
+  const deadline = Date.now() + BACKGROUND_DISK_WAIT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the message folder per interval
+    const entries = await (async function entriesOrNone(): Promise<readonly string[]> {
+      try {
+        return await readdir(dir,);
+      }
+      catch (error: unknown) {
+        if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+          return [];
+        throw error;
+      }
+    })();
+    if (entries.some(function isLine(name,) {
+      return name.startsWith('gcloud-kept-disk.',) && name.endsWith('.txt',);
+    },))
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
+    await wait(BACKGROUND_DISK_POLL_MS,);
+  }
+  throw new Error('no kept-disk failure line appeared',);
 }
 
 /**
@@ -3063,6 +3106,20 @@ await describe({
             expect(result.exitCode,).toBe(0,);
             expect(result.stderr,).toContain('ending the expired kept run-commit disk mvm-another-worktree in northamerica-northeast1-a (template another-worktree) in the background',);
             await waitForGcloudDiskDeleteCall({ name: 'mvm-another-worktree', state, },);
+            await waitForKeptDiskFailureLine({ sandbox, },);
+            /**
+             Next command that lists disks, which tells the refusal once.
+             */
+            const next = await runCli({
+              args: ['leftovers',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(next.exitCode,).toBe(0,);
+            expect(next.stderr,).toContain('could not end the expired kept run-commit disk mvm-another-worktree in northamerica-northeast1-a: gcloud compute disks delete exited 1: ',);
+            expect(next.stderr,).toContain('permission denied',);
           },
         },),
         it({
