@@ -85,8 +85,8 @@ const WHOLE_CHECKOUT_JOB = 'build';
 const NARROW_CHECKOUT_JOB = 'release';
 
 /**
- The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action and the folder of the programs it runs;
- cone mode keeps `chromapm.lock.json` with every file at the root.
+ The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action and the folder of the programs the job runs,
+ the setup action's and the release step's; cone mode keeps `chromapm.lock.json` with every file at the root.
  */
 const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/pants-setup',
