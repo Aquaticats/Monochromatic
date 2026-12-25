@@ -351,9 +351,6 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
           return !done.cutCallKeys
             .has(keyOfCall(call,),);
         },);
-      if ((open.length === 0) && (done.cutRounds === 0)) {
-        done.cutRounds = REPORT_RESERVE_CUT_ROUNDS;
-      }
       if ((open.length > 0)
         && (done.cutRounds < REPORT_RESERVE_CUT_ROUNDS)
         && (!watch.record
