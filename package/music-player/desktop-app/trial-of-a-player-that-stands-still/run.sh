@@ -22,7 +22,9 @@ work="$(mktemp -d)"
 mkdir -p "$work/out"
 cp "$binary" "$work/player"
 cp "$here/trial.py" "$here/server.sh" "$work/"
-as_root podman build -q --build-arg "BASE=docker.io/library/$ID:$VERSION_ID" -t stall-trial -f "$here/Containerfile" "$here" || exit 1
+mkdir -p "$work/context"
+cp "$here/Containerfile" "$here/null-sink.conf" "$work/context/"
+as_root podman build -q --build-arg "BASE=docker.io/library/$ID:$VERSION_ID" -t stall-trial -f "$work/context/Containerfile" "$work/context" >"$work/image.log" 2>&1 || { tail -30 "$work/image.log"; exit 1; }
 as_root podman run --rm stall-trial sh -c 'pipewire --version; wireplumber --version; weston --version' 2>&1 | head -8
 deadline=$((SECONDS + minutes * 60))
 # One lane per line: processors of the player, processors of the server and bus.
