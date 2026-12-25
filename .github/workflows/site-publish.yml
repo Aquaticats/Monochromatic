@@ -248,10 +248,11 @@ jobs:
         persist-credentials: false
         filter: blob:none
         # Only what this job reads (the owner, 2026-12-06: "Check out only what it reads (Recommended)"): the pinned Node
-        # setup action and chromapm.lock.json, which cone mode keeps with every file at the root.
-        # publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
+        # setup action, the programs that action runs, and chromapm.lock.json, which cone mode keeps with every file at the
+        # root. publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
         sparse-checkout: |
           .github/actions/pants-setup
+          package/monorepo-task/core-exec/src
 
     - name: Set up the pinned Node
       uses: ./.github/actions/pants-setup
@@ -376,6 +377,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -395,12 +397,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI
@@ -484,6 +488,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -503,12 +508,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI
@@ -561,6 +568,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -580,12 +588,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI

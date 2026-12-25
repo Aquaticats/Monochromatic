@@ -58,7 +58,7 @@ enum class KeystoreScreenRows {
 //   | { kind: "LockOpened" }
 //   | { kind: "FolderOpened" }
 //   | { kind: "LaunchFolderReopened" }
-//   | { kind: "FirstAlbumListed" }
+//   | { kind: "LastTrackStayedSealed" }
 //   | { kind: "RowsChanged"; rows: KeystoreScreenRows }
 //   | { kind: "NewGenerationStarted"; olderExists: boolean }
 //   | { kind: "SecretOpened" }
@@ -82,8 +82,8 @@ sealed interface KeystoreNoticeEvent {
     /** The launch reopened the saved folder, which also opens a folder. */
     data object LaunchFolderReopened : KeystoreNoticeEvent
 
-    /** The launch's reopened folder listed its first album. */
-    data object FirstAlbumListed : KeystoreNoticeEvent
+    /** The launch's reopened folder is listed and the last track, whose name is kept sealed, did not come back. */
+    data object LastTrackStayedSealed : KeystoreNoticeEvent
 
     /** The rows on the current screen changed state. */
     data class RowsChanged(
@@ -202,8 +202,43 @@ class KeystoreNoticeController(
     /** Shared delay in milliseconds before a timed notice may show. */
     val delayMs: Long get() = decider.delayMs
 
+    /** Whether any folder was listed yet, which tells a first folder from another one. */
+    private var anyFolderListed: Boolean = false
+
+    /** Folder listed last, `null` for the library with no chosen folder. */
+    private var folderListed: String? = null
+
+    /** State of the rows last reported. */
+    private var rowsReported: KeystoreScreenRows = KeystoreScreenRows.MEASURED
+
+    /**
+     * Takes note of the folder now listed and, when it is another one than before, drops what was timed or said for
+     * the one before: the measuring-again notice and the last-track line.
+     *
+     * @param folder folder now listed, `null` for the library with no chosen folder
+     */
+    fun folderListed(folder: String?): KeystoreNoticeDecision {
+        /** Whether this folder takes the place of another one. */
+        val another: Boolean = anyFolderListed && folder != folderListed
+        anyFolderListed = true
+        folderListed = folder
+        if (!another) {
+            return decision
+        }
+        /** Rows last reported, told again so the decider is not left holding the ones reported in between. */
+        val rows: KeystoreScreenRows = rowsReported
+        // Measured rows are what end a measuring-again notice and its timing.
+        observe(KeystoreNoticeEvent.RowsChanged(rows = KeystoreScreenRows.MEASURED))
+        // A picked track is what takes the last-track line down; choosing another folder does the same.
+        observe(KeystoreNoticeEvent.TrackPicked)
+        return observe(KeystoreNoticeEvent.RowsChanged(rows = rows))
+    }
+
     /** Applies [event] at the current clock value and stores the new decision. */
     fun observe(event: KeystoreNoticeEvent): KeystoreNoticeDecision {
+        if (event is KeystoreNoticeEvent.RowsChanged) {
+            rowsReported = event.rows
+        }
         /** Decision the shared decider returned for this event. */
         val next: KeystoreNoticeDecision = decider.observe(event, clockMs())
         decision = next

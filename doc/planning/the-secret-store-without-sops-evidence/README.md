@@ -18,4 +18,10 @@ None of this is code to ship.
 - `review-by-deepseek.txt` is DeepSeek's report on how the layout breaks.
 - `review-attacks-steps.sh.txt` repeats its main attacks on the trial program,
   `review-attacks-before-the-fixes.txt` and `review-attacks-after-the-fixes.txt` are the results.
+- `service-program.rs.txt` is the version where a service holds the key,
+  `service-under-systemd-output.txt` and `alpine-output.txt` are its results,
+  the second beside the version with the group right.
+  The `run0` lines show nothing:
+  the container's message bus did not start.
+- `macos-caller-and-memory.c.txt` and `macos-output.txt` show what macOS 27 lets a program see.
 - `stand-ins-with-real-programs.txt` and `stand-ins-streaming-delay-container-certificate.txt` are the trials of stand-ins.

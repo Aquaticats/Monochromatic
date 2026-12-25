@@ -128,8 +128,13 @@ each open result gets a fresh agent,
 the branch and what stands on it.
 
 V1C:
-Each candidate of a vet is its own task and its own agent,
-even when the candidates share one report.
+Each item judged on its own
+(a candidate of a vet,
+a finding,
+a group of copied code)
+gets its own agent,
+even when one ledger collects the answers.
+Items one change settles are one item.
 
 SWK:
 On starting or resuming work,
@@ -232,7 +237,7 @@ The owner's words and what they replaced:
 
 A writer is a run that changes code or documents.
 Pi has no Claude provider,
-so it is a Claude Code subagent the session starts with the Agent tool,
+so it is a native Claude Code subagent the session starts with the Agent tool,
 `subagent_type: "general-purpose"` and `model: "sonnet"`.
 
 - Its worktree is made for it under `.claude/worktrees/` before the start,
@@ -262,13 +267,17 @@ until Sonnet takes one again.
 
 ### A reviewer
 
-A review belongs to a gate or to an audit:
-an integration pass before main,
-a release,
-a design put to the owner,
-or a long-horizon audit.
-A single change gets none:
+A long review judges a chunk of changes by many writers that interlock,
+all of them together,
+such as an integration pass before main or a release.
+A single change gets no review:
 the session reads the diff itself before it merges.
+Judging code that already stands,
+such as the findings of a tool,
+is investigation and not a review,
+however much of it there is.
+A design still goes to another vendor's model before the owner confirms it,
+as `AGENTS.md` says.
 That holds for good
 ([the owner's answer](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md)).
 
