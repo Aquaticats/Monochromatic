@@ -3,7 +3,8 @@
 /**
  The step of the Rust tests check that says what this leg's crates need of the runner before their tests start: the Ubuntu
  packages their compile and tests need, written as the `libraries` output the install step reads, and the repository tools,
- as the `tools` output the tools step reads.
+ as the `tools` output the tools step reads. The test job of the publish workflow runs it too, with one crate as
+ `PACKAGES`, so a crate's runner is prepared the same way before its release as after its push.
 
  The Ubuntu packages a crate's compile needs are the closure check's own list, and what its tests need beyond that is
  `ci-push-checks-rust-tests-runner-needs.data.ts`. Reads the plan's `PACKAGES` list and the leg's `SHARD` as environment
