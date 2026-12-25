@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 
 /**
- The first step of `.github/workflows/pnpr-publish.yml`: says which commit of `main` is published and what its push checks
- passed there.
+ A step of `.github/workflows/pnpr-publish.yml`: says what the push checks passed of every package in the checked-out
+ commit, the one published.
 
- Reads `GITHUB_REPOSITORY`, `CHECKS_RUN_ID` and `PUBLISH_COMMIT` (both may be empty), `REBUILD_CHECK` and `RESULTS_FILE`,
- the file the results are written to. A publish takes the commit the run ran at; a rebuild check, which uploads nothing,
- may name another to pack. The step's `commit` output is the commit the later steps check out.
+ Reads `GITHUB_REPOSITORY`, `CHECKS_RUN_ID`, `REBUILD_CHECK` and `RESULTS_FILE`, the file the results are written to. It
+ reads the run through the Actions API and the files from the checkout, and fetches nothing.
 
  @example
  ```bash
- GITHUB_REPOSITORY=owner/name RESULTS_FILE=/tmp/results.json node package/monorepo-task/core-exec/src/ci-push-checks-passed-packages.ts
+ GITHUB_REPOSITORY=owner/name CHECKS_RUN_ID=1 RESULTS_FILE=/tmp/results.json node package/monorepo-task/core-exec/src/ci-push-checks-passed-packages.ts
  ```
  */
 
 import { writeFile, } from 'node:fs/promises';
 
+import { commitOf, } from './ci-push-checks-git.ts';
 import {
   packagePushResultsOf,
   pushRunFor,
@@ -23,7 +23,6 @@ import {
 import { runProgram, } from './ci-push-checks-program-run.ts';
 import { READ_ATTEMPTS, } from './ci-push-checks-records.ts';
 import {
-  appendToRunnerFile,
   failWith,
   requiredEnvironment,
   runStep,
@@ -31,7 +30,7 @@ import {
 } from './github-actions-step-support.ts';
 
 /**
- Writes what the push checks passed at the commit to be published.
+ Writes what the push checks passed of the checked-out commit.
 
  @example
  ```ts
@@ -40,32 +39,31 @@ import {
  */
 async function writePassedPackages(): Promise<void> {
   /**
-   The commit named, or an empty string.
-   */
-  const named = process.env
-    .PUBLISH_COMMIT
-    ?? '';
-  /**
    The run whose records decide.
    */
   const run = await pushRunFor({
     runner: runProgram,
     repository: requiredEnvironment('GITHUB_REPOSITORY',),
-    runId: process.env
-      .CHECKS_RUN_ID
-      ?? '',
-    commit: named,
+    runId: requiredEnvironment('CHECKS_RUN_ID',),
+    commit: '',
     attempts: READ_ATTEMPTS,
   },);
   /**
-   Whether nothing is uploaded, so another commit than the run's may be packed.
+   The commit checked out.
    */
-  const rebuildCheck = process.env
+  const head = await commitOf({
+    runner: runProgram,
+    revision: 'HEAD',
+  },);
+  /**
+   Its name, or an empty string for a folder that holds no commit.
+   */
+  const tree = head.present ? head.value : '';
+  if ((tree === '') || ((tree !== run.headSha) && (process.env
     .REBUILD_CHECK
-    === 'true';
-  if ((named !== '') && (named !== run.headSha) && (!rebuildCheck)) {
+    !== 'true'))) {
     failWith({
-      message: `::error::PUBLISH_COMMIT is ${named} and run ${String(run.id,)} tested ${run.headSha}. Only the commit a run tested is published; give the run of the commit, or leave one of the two empty.`,
+      message: `::error::This checkout stands at ${tree === '' ? 'no commit' : tree} and run ${String(run.id,)} tested ${run.headSha}. Check out the commit the run tested before this step.`,
       status: 1,
     },);
   }
@@ -76,28 +74,21 @@ async function writePassedPackages(): Promise<void> {
     runner: runProgram,
     repository: requiredEnvironment('GITHUB_REPOSITORY',),
     run,
+    tree,
     attempts: READ_ATTEMPTS,
   },);
-  /**
-   The commit the later steps check out.
-   */
-  const commit = named === '' ? run.headSha : named;
   await writeFile(
     requiredEnvironment('RESULTS_FILE',),
     `${JSON.stringify(results,)}\n`,
   );
-  say(`Push checks run ${String(run.id,)} at ${run.headSha}: ${String(results.filter(function passed(result,) {
+  say(`Push checks run ${String(run.id,)}: ${String(results.filter(function passed(result,) {
     return result.verdict === 'passed';
   },)
-    .length,)} of ${String(results.length,)} package folders passed. Publishing commit ${commit}.`,);
+    .length,)} of ${String(results.length,)} package folders of commit ${tree} passed.`,);
   for (const result of results) {
     if (result.verdict !== 'passed')
       say(`${result.verdict} ${result.folder}: ${result.reason}`,);
   }
-  await appendToRunnerFile({
-    variable: 'GITHUB_OUTPUT',
-    text: `commit=${commit}\n`,
-  },);
 }
 
 await runStep(writePassedPackages,);

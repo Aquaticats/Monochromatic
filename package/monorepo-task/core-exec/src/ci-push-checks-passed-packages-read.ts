@@ -125,7 +125,11 @@ export function pushRunOfAnswer(answer: unknown,): PushRun {
     || (event !== 'push')
     || (!String(path,)
       .startsWith(`.github/workflows/${PUSH_CHECKS_WORKFLOW}`,)))
-    throw new SelectionError(`run ${String(id,)} is no push run of ${PUSH_CHECKS_WORKFLOW} on main, so it says nothing about what may publish: ${JSON.stringify({ headBranch, event, path, },)}`,);
+    throw new SelectionError(`run ${String(id,)} is no push run of ${PUSH_CHECKS_WORKFLOW} on main, so it says nothing about what may publish: ${JSON.stringify({
+      headBranch,
+      event,
+      path,
+    },)}`,);
   return {
     id,
     headSha,
@@ -191,9 +195,13 @@ export async function pushRunFor({
       key: 'workflow_runs',
     },);
     /**
+     The same, as values not yet narrowed.
+     */
+    const listed: readonly unknown[] = Array.isArray(runs,) ? runs : [];
+    /**
      The newest that was not replaced before it started.
      */
-    const run = (Array.isArray(runs,) ? runs : []).find(function isKept(candidate: unknown,): boolean {
+    const run = listed.find(function isKept(candidate: unknown,): boolean {
       return answerField({
         value: candidate,
         key: 'conclusion',
@@ -269,55 +277,44 @@ function isBuildOrManifest(path: string,): boolean {
 }
 
 /**
- What the push checks of one run say of every package of the commit it ran at.
-
- The commit is fetched first, since the checkout holds only the commit of the workflow that reads it.
+ What the push checks of one run say of every package of one commit, whose files this repository already holds. Nothing
+ is fetched: the publish job checks the commit out first, and a fetch with a depth would cut the history every worktree of
+ a repository shares.
 
  @param runner - the program every read goes through
 
  @param repository - the repository the reads are addressed to
 
- @param run - the run
+ @param run - the run whose record steps decide
+
+ @param tree - the commit whose packages are judged, the run's own for a publish
 
  @param attempts - how many times one read may be tried
 
  @returns one result per folder that holds a manifest
 
- @throws {@link SelectionError} when the commit cannot be fetched or a read fails
+ @throws {@link SelectionError} when a read fails
 
  @example
  ```ts
- await packagePushResultsOf({ runner, repository: 'owner/name', run: { id: 1, headSha }, attempts: 3 });
+ await packagePushResultsOf({ runner, repository: 'owner/name', run: { id: 1, headSha }, tree: headSha, attempts: 3 });
  ```
  */
 export async function packagePushResultsOf({
   runner,
   repository,
   run,
+  tree,
   attempts,
 }: {
   readonly runner: ProgramRunner;
   readonly repository: string;
   readonly run: PushRun;
+  readonly tree: string;
   readonly attempts: number;
 },): Promise<readonly PackagePushResult[]> {
   /**
-   How fetching the commit went.
-   */
-  const fetched = await runner({
-    program: 'git',
-    args: [
-      'fetch',
-      '--no-tags',
-      '--depth=1',
-      'origin',
-      run.headSha,
-    ],
-  },);
-  if (fetched.code !== 0)
-    throw new SelectionError(`commit ${run.headSha} of run ${String(run.id,)} could not be fetched: ${fetched.stderr.trim()}`,);
-  /**
-   The record steps of the run's jobs, and the files of its commit.
+   The record steps of the run's jobs, and the files of the commit.
    */
   const [jobs, manifests, files, excuses,] = await Promise.all([
     readApi({
@@ -326,17 +323,17 @@ export async function packagePushResultsOf({
       attempts,
     },),
     manifestsOf({
-      commit: run.headSha,
+      commit: tree,
       runner,
     },),
     packageFilesOf({
-      commit: run.headSha,
+      commit: tree,
       runner,
       isWanted: isBuildOrManifest,
     },),
     fileTextOf({
       runner,
-      commit: run.headSha,
+      commit: tree,
       path: EXCUSE_LIST,
     },),
   ],);
@@ -344,7 +341,7 @@ export async function packagePushResultsOf({
    What the package tests check can run at that commit, as the push decided it.
    */
   const { testablePackages, } = await packageInputsOf({
-    commit: run.headSha,
+    commit: tree,
     runner,
     namedChecks: '',
     manifests,
@@ -370,8 +367,8 @@ export async function packagePushResultsOf({
       return [
         read.path
           .slice(
-            0,
-            -'/BUILD'.length,
+          0,
+          -'/BUILD'.length,
           ),
         read.text,
       ] as const;
@@ -386,8 +383,8 @@ export async function packagePushResultsOf({
        */
       const folder = read.path
         .slice(
-          0,
-          -'/package.json'.length,
+        0,
+        -'/package.json'.length,
         );
       return packagePushResultOf({
         folder,

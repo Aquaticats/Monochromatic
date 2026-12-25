@@ -31,14 +31,6 @@ import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-n
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
-    folder: 'package/env-local-json/core',
-    needs: [
-      'tool:age',
-      'tool:sops',
-    ],
-    reason: 'its test target runs age-keygen and sops; a push tests it in host-evidence-linux, which installs both, and a publish to pnpr tests it with the other packages',
-  },
-  {
     folder: 'package/monorepo-task/core-exec',
     needs: [
       'history',

@@ -18,10 +18,7 @@ import {
   relative,
 } from 'node:path';
 
-import {
-  pathFacts,
-  runProgramOrEnd,
-} from './github-actions-step-support.ts';
+import { pathFacts, } from './github-actions-step-support.ts';
 
 //region Reading folders
 
@@ -122,49 +119,6 @@ export async function onlyTarball(folder: string,): Promise<string> {
   return join(
     folder,
     tarball,
-  );
-}
-
-/**
- Unpacks a tarball of `pnpm pack`.
-
- @param tarball - The tarball
-
- @param into - Folder to unpack it in
-
- @returns The unpacked package, which such a tarball keeps under `package/`
-
- @throws {@link StepExitError} With tar's status when it cannot unpack it
-
- @example
- ```ts
- const unpacked = await unpackTarball({ tarball: '/tmp/out/a.tgz', into: '/tmp/unpack', });
- ```
- */
-export async function unpackTarball(
-  {
-    tarball,
-    into,
-  }: {
-    readonly tarball: string;
-    readonly into: string;
-  },
-): Promise<string> {
-  await runProgramOrEnd({
-    file: 'tar',
-    args: [
-      '--extract',
-      '--gzip',
-      '--file',
-      tarball,
-      '--directory',
-      into,
-    ],
-    cwd: process.cwd(),
-  },);
-  return join(
-    into,
-    'package',
   );
 }
 
@@ -285,9 +239,6 @@ async function filesOfEntry(path: string,): Promise<readonly string[]> {
 
  @param entries - Names under `dist`
 
- @param onlyPacked - Whether to pass over files the folder holds beside the packed ones, for a package whose manifest
- leaves built files out of its tarball
-
  @returns One line per file that differs, none when the folder holds exactly the packed bytes
 
  @example
@@ -300,12 +251,10 @@ export async function builtDifferences(
     unpacked,
     folder,
     entries,
-    onlyPacked = false,
   }: {
     readonly unpacked: string;
     readonly folder: string;
     readonly entries: readonly string[];
-    readonly onlyPacked?: boolean;
   },
 ): Promise<readonly string[]> {
   /**
@@ -354,7 +303,7 @@ export async function builtDifferences(
      */
     const added = loadedFiles
       .filter(function isAdded(file: string,): boolean {
-        return (!onlyPacked) && (!packedFiles.includes(file,));
+        return !packedFiles.includes(file,);
       },)
       .map(function addedLine(file: string,): string {
         return `${named(file,)} is not in the tarball`;

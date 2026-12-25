@@ -62,6 +62,34 @@ export type PackagePushResult = {
 };
 
 /**
+ A declared task with the task the package tests check runs in its place, empty when it runs none.
+ */
+type DeclaredTask = {
+  /**
+   The task the package declares.
+   */
+  readonly task: string;
+  /**
+   What the package tests check runs of that kind.
+   */
+  readonly here: string;
+};
+
+/**
+ A declared task with the check that runs it.
+ */
+type CheckedTask = {
+  /**
+   The task.
+   */
+  readonly task: string;
+  /**
+   The check's id, or an empty string when none runs it.
+   */
+  readonly checkId: string;
+};
+
+/**
  How many characters of a commit a reason names.
  */
 const SHORT_COMMIT_LENGTH = 11;
@@ -216,7 +244,7 @@ export function packagePushResultOf({
   /**
    Its tasks, each with the check that runs it, or an empty id when none does.
    */
-  const needed = [
+  const needed = ([
     {
       task: declared.typeCheckTask,
       here: inPackageTests?.typeCheckTask ?? '',
@@ -225,13 +253,13 @@ export function packagePushResultOf({
       task: declared.unitTestTask,
       here: inPackageTests?.unitTestTask ?? '',
     },
-  ].filter(function isDeclared({ task, },): boolean {
+  ] satisfies readonly DeclaredTask[]).filter(function isDeclared({ task, }: DeclaredTask,): boolean {
     return task !== '';
   },)
     .map(function checkOfTask({
       task,
       here,
-    },) {
+    }: DeclaredTask,): CheckedTask {
       if (task === here)
         return {
           task,
@@ -253,7 +281,7 @@ export function packagePushResultOf({
   const verdicts = needed.map(function judged({
     task,
     checkId,
-  },) {
+  }: CheckedTask,) {
     return checkId === ''
       ? {
         verdict: 'unproven',
