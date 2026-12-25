@@ -16,8 +16,9 @@ each read or run again.
 A second Claude agent (`claude-sonnet-5-6`) rewrote the harness's waits,
 ran it again and opened the links,
 on 2026-12-25.
-No review of this page,
-and no owner acceptance,
+A reviewer of another model vendor read it on 2026-12-25;
+its findings are worked in.
+No owner acceptance,
 rejection or edit yet.
 Nothing was posted outside this machine.
 
@@ -43,7 +44,7 @@ so it does not show this defect.
 
 The title,
 chart type and sensors arrive,
-and by reading the code the sensor colours do too.
+and by reading the code [the sensor colours][load-colours] do too.
 The options of the chart do not:
 stacked lines,
 Y axis labels,
@@ -578,7 +579,12 @@ Read the values from the `[FaceConfig]` group of the preset's `contents/config/f
 and set them in the settings of the widget you made from it.
 The line,
 bar,
-horizontal bar and pie chart settings pages have a property for each option those charts store.
+horizontal bar and pie chart settings pages hold a control for the options they show.
+The line chart also stores a range for its X axis
+(`rangeAutoX`,
+`rangeFromX`,
+`rangeToX`),
+and [its page has no control for that][x-range].
 
 What was verified is where those settings go:
 with `lineChartStacked=true` and `showYAxisLabels=false`
@@ -755,7 +761,7 @@ index aaf2124..9b6feb5 100644
  
          for (const QString &key : presetGroup.keyList()) {
              KConfigSkeletonItem *item = d->faceConfigLoader->findItemByName(key);
-@@ -1007,6 +1007,7 @@ void KSysGuard::SensorFaceController::savePreset(const std::filesystem::path &pa
+@@ -1007,5 +1007,6 @@ void KSysGuard::SensorFaceController::savePreset(const std::filesystem::path &pa
          {"X-Plasma-MainScript", "ui/main.qml"},
          {"X-Plasma-Provides", "org.kde.plasma.systemmonitor"},
          {"X-Plasma-RootPath", "org.kde.plasma.systemmonitor"},
@@ -803,6 +809,10 @@ Run on 2026-12-24.
 A report or merge request goes under your own name in front of KDE maintainers.
 One judged to be careless LLM output may be ignored or closed,
 and the subject is contested in KDE now.
+Projects also keep trust and block lists,
+some outside their source trees,
+and a listing in one can follow a person to others.
+Look at the live repository and its rules again on the day of posting.
 These drafts were written by an agent:
 check each claim and write it again in your own words.
 Whether to file at all is your decision.
@@ -906,6 +916,8 @@ const KConfigGroup presetGroup(c, QStringLiteral("FaceConfig"));
 [smoke-test]: https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/plasma-windowed/main.cpp#L97-L119
 [widget-init]: https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/applets/systemmonitor/systemmonitor/systemmonitor.cpp#L35-L47
 [load-groups]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/SensorFaceController.cpp#L913-L915
+[load-colours]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/SensorFaceController.cpp#L931-L932
+[x-range]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/facepackages/linechart/contents/ui/Config.qml#L36-L39
 [load-options]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/SensorFaceController.cpp#L934-L949
 [face-package]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/packagestructure/sensorfacepackage.cpp#L35-L36
 [applet-structure]: https://github.com/KDE/libplasma/blob/3e0d12038f6e78a8f5f7cefeb1b1a7e5bd969f0c/src/plasma/packagestructure/plasma_applet_packagestructure.cpp#L21-L31
