@@ -1,10 +1,14 @@
-//! What the programs of this package share:
-//! the messages between the picker server and its client,
-//! the connection that carries them,
-//! and the picker itself
-//! (finding browsers,
+//! What the picker's two programs that show a window share,
+//! the server and the picker on its own:
+//! finding browsers,
 //! reading the address,
-//! showing the window and opening the choice).
+//! showing the window and opening the choice.
+//!
+//! What the server and its client share stands in a crate of its own,
+//! `../shared-by-client-and-server`,
+//! because the client must not link this one:
+//! this library links GIO,
+//! SQLite and Slint.
 //!
 //! What only Linux has stands in files whose names say so,
 //! behind module names that do not,
@@ -13,18 +17,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `lines_written_to_standard_error.rs`:
-//!   a program's own lines.
-//! - `messages_between_client_and_server.rs`:
-//!   how a list of fields travels.
-//! - `native_text_as_bytes_on_unix.rs`:
-//!   paths and arguments as bytes.
-//! - `requests_and_answers_of_client_and_server.rs`:
-//!   what the client and the server say.
-//! - `connection_between_client_and_server_on_linux.rs`:
-//!   the socket and who is on it.
-//! - `desktop_session_on_linux.rs`:
-//!   which screen a program runs on.
+//! - `identity_of_this_build.rs`:
+//!   the text the client and the server of one build agree on
+//!   (part of this library and of the client's program).
 //! - `color_scheme_from_the_desktop_portal_on_linux.rs`:
 //!   dark or light.
 //! - `focus_permission_through_winit_on_linux.rs`:
@@ -43,12 +38,28 @@
 //! - `picker_window.rs`:
 //!   the window.
 //! - `picker_on_its_own.rs`:
-//!   the program the desktop runs.
+//!   the picker in a process of its own,
+//!   without a server.
 //! - `picker_server_open_requests.rs`:
 //!   the server's windows (part of the server's program,
 //!   not of the library).
 //! - `picker_server_conversations.rs`:
 //!   the server's connections (part of the server's program).
+//! - `picker_server.rs`:
+//!   the server's program.
+//! - `picker_client_focus_permission_on_linux.rs`:
+//!   the permission to take the focus that the desktop gave the client
+//!   (part of the client's program,
+//!   as the four that follow are).
+//! - `picker_client_starting_a_program_on_linux.rs`:
+//!   starting what the user chose.
+//! - `picker_client_server_program_on_linux.rs`:
+//!   the server program beside the client,
+//!   started in the background or in the client's place.
+//! - `picker_client_conversation.rs`:
+//!   one link's conversation with the server.
+//! - `picker_client.rs`:
+//!   the program the desktop starts.
 
 /// The color scheme of the desktop.
 /// What:
@@ -63,18 +74,9 @@
 /// ```
 #[path = "color_scheme_from_the_desktop_portal_on_linux.rs"]
 pub mod color_scheme;
-/// The connection between the client and the server.
-#[path = "connection_between_client_and_server_on_linux.rs"]
-pub mod connection_between_client_and_server;
-/// The desktop session a program runs in.
-#[path = "desktop_session_on_linux.rs"]
-pub mod desktop_session;
 /// The permission to take the keyboard focus.
 #[path = "focus_permission_through_winit_on_linux.rs"]
 pub mod focus_permission;
-/// The operating system's text as bytes.
-#[path = "native_text_as_bytes_on_unix.rs"]
-pub mod native_text;
 /// The text the client and the server of one build agree on.
 pub mod identity_of_this_build;
 /// The desktop's registered browsers.
@@ -95,10 +97,6 @@ pub mod browser_discovery;
 /// export * as browserChoices from './browser_choices.ts';
 /// ```
 pub mod browser_choices;
-/// A program's own lines on standard error.
-pub mod lines_written_to_standard_error;
-/// How a list of fields travels.
-pub mod messages_between_client_and_server;
 /// The picker that runs on its own.
 pub mod picker_on_its_own;
 /// The picker window.
@@ -114,8 +112,6 @@ pub mod picker_window;
 /// import * as profiles from './profiles.ts';
 /// ```
 pub(crate) mod profiles;
-/// What the client and the server say to each other.
-pub mod requests_and_answers_of_client_and_server;
 /// Reading the incoming link or path.
 pub(crate) mod target;
 
