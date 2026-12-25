@@ -220,8 +220,8 @@ pub(crate) fn program_files(server_path: &Path) -> io::Result<super::reading_and
     // ```ts
     // const serverPathText = realpathSync(serverPath); const clientPath = join(dirname(serverPath), CLIENT_PROGRAM_NAME);
     // ```
-    let server_path = std::fs::canonicalize(server_path)?;
-    let client_path = server_path.with_file_name(CLIENT_PROGRAM_NAME);
+    let resolved_server_path = std::fs::canonicalize(server_path)?;
+    let client_path = resolved_server_path.with_file_name(CLIENT_PROGRAM_NAME);
     // What:     `.to_string_lossy().into_owned()` turns each path into owned text; `Ok(ProgramFiles { ... })` returns
     //           both paths.
     // Why:      A mapping's path is text in `/proc/self/maps`.
@@ -231,7 +231,7 @@ pub(crate) fn program_files(server_path: &Path) -> io::Result<super::reading_and
     // return { programPath: serverPathText, clientPath: clientPath.toString() };
     // ```
     return Ok(super::reading_and_choosing_pages::ProgramFiles {
-        program_path: server_path.to_string_lossy().into_owned(),
+        program_path: resolved_server_path.to_string_lossy().into_owned(),
         client_path: client_path.to_string_lossy().into_owned(),
     });
 }
