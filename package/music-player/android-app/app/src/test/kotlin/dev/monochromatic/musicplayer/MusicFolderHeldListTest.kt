@@ -152,6 +152,14 @@ import org.junit.runner.RunWith
 // // jsdom, for Android
 // ```
 import org.robolectric.RobolectricTestRunner
+
+// What:     `ShadowLog` exposes the log lines Robolectric captured during the case.
+// Why:      a refused held-list write must leave a line a reader can find.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { capturedLogs } from 'robolectric/shadows';
+// ```
 import org.robolectric.shadows.ShadowLog
 
 /** A folder of a provider that is not the device's own storage, as this device's address text. */
