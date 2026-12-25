@@ -155,5 +155,6 @@ pants --no-pantsd export-codegen //:slopo.analyze
 ## Next steps
 
 1.  Look into the problems the writers reported.
-2.  Ask the owner whether the DeepSeek Harness plugin is meant to write to the cost-dismissal log;
-    #7283 needs the answer.
+The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
+and it was removed from the `web` profile.
+So #7283 waits until a writer is turned on again.
