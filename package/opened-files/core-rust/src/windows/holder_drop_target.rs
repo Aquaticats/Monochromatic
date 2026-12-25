@@ -134,7 +134,7 @@ fn register_drop_target(state: Arc<HolderState>) {
                 // const slot = lockRecovering(state.dropTarget);
                 // ```
                 let mut slot: MutexGuard<'_, DropTargetSlot> =
-                    lock_recovering(&state.drop_target);
+                    lock_recovering(&holder_state.drop_target);
                 if slot.released {
                     // What:     Returns the server to stop outside the lock.
                     // Why:      The holder gave its name up while registration ran.
@@ -252,7 +252,7 @@ pub(crate) fn serve(state: &Arc<HolderState>) {
         // ```ts
         // const state = this.state;
         // ```
-        let state: Arc<HolderState> = Arc::clone(&state);
+        let holder_state: Arc<HolderState> = Arc::clone(state);
         // What:     `thread_state` is the second owner the registration thread receives.
         // Why:      The closure must own its reference to outlive this call.
         //
@@ -260,7 +260,7 @@ pub(crate) fn serve(state: &Arc<HolderState>) {
         // ```ts
         // const threadState = state;
         // ```
-        let thread_state: Arc<HolderState> = Arc::clone(&state);
+        let thread_state: Arc<HolderState> = Arc::clone(&holder_state);
         // What:     `spawned` starts the registration thread.
         // Why:      The player's start goes on to build its window without waiting for the class.
         //
@@ -290,7 +290,7 @@ pub(crate) fn serve(state: &Arc<HolderState>) {
             // const reset = lockRecovering(state.dropTarget);
             // ```
             let mut reset: MutexGuard<'_, DropTargetSlot> =
-                lock_recovering(&state.drop_target);
+                lock_recovering(&holder_state.drop_target);
             if !reset.released {
                 // What:     Clears the started flag when the holder still lives.
                 // Why:      A later call may start registration again after a failed spawn.
