@@ -17,9 +17,6 @@ import {
   fenceAround,
   issueMarker,
   MAXIMUM_MOVE_LINES,
-  NOTIFIER_VARIABLE,
-  notifierEnvironment,
-  notifierProgram,
   pnpmImporterMoves,
   publishIssues,
   type RenderedIssue,
@@ -431,35 +428,6 @@ await describe({
             },);
             expect(world.ghCalls.filter(call => call.args[1] === 'create').length,).toBe(1,);
             expect(world.pending,).toEqual([],);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: notifierProgram.name,
-      children: [
-        it({
-          name: 'runs the configured program when the environment names one, and notify-send otherwise',
-          fn: async () => {
-            expect(NOTIFIER_VARIABLE,).toBe('MONOCHROMATIC_DAILY_UPDATE_NOTIFIER',);
-            expect(notifierProgram({ environment: {}, },),).toBe('notify-send',);
-            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '', }, },),).toBe('notify-send',);
-            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '/stand-in/notifier', }, },),).toBe(
-              '/stand-in/notifier',
-            );
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: notifierEnvironment.name,
-      children: [
-        it({
-          name: 'never invents a session bus address: an unset one stays unset, a set one is passed on unchanged',
-          fn: async () => {
-            expect('DBUS_SESSION_BUS_ADDRESS' in notifierEnvironment({ environment: { PATH: '/bin', }, },),).toBe(false,);
-            const passed = notifierEnvironment({ environment: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nowhere', }, },);
-            expect(passed.DBUS_SESSION_BUS_ADDRESS,).toBe('unix:path=/nowhere',);
           },
         },),
       ],

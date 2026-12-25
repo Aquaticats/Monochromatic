@@ -209,8 +209,11 @@ await describe({
         expect(rented[0]?.cwd,).not.toBe(result.repository,);
         // Only the listing runs the writing program here, and no Gradle and no compiler is started.
         expect(result.asked.filter(request => request.args.includes(CHECKSUM_WRITER,)).length,).toBe(1,);
-        expect(new Set(result.asked.map(request => request.program),),)
-          .toEqual(new Set(['git', 'mvm', process.execPath,],),);
+        /**
+         The programs asked for.
+         */
+        const programs = result.asked.map(request => request.program);
+        expect(new Set(programs,),).toEqual(new Set(['git', 'mvm', process.execPath,],),);
         expect(result.left,).toEqual([],);
       },
     },),

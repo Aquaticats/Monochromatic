@@ -405,12 +405,16 @@ export const PANTS_FIXTURE: string = `${
 }\n`;
 
 /**
- The stand-in direct Node fetch entry the update runs with the changed package directories.
+ The programs of this package that steps of the update run by their path in the repository, each with what stands in for
+ it: the fixture repository holds no crate to fetch for and no Gradle build.
  */
-export const FETCH_RUST_DEPENDENCIES_STAND_IN: string = 'process.exit(0);\n';
-
-/**
- Stands in for the step that writes the Gradle checksum files: the fixture repository holds no Gradle build.
- */
-export const GRADLE_CHECKSUMS_STAND_IN: string =
-  'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n';
+export const CORE_EXEC_STAND_INS: readonly Readonly<Record<'path' | 'content', string>>[] = [
+  {
+    path: 'package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts',
+    content: 'process.exit(0);\n',
+  },
+  {
+    path: 'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
+    content: 'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n',
+  },
+];
