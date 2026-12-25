@@ -497,7 +497,7 @@ fn prepare_desktop_entry(
 /// What:
 ///     Opens `address` through GIO from a fresh helper process,
 ///     checks what GIO was asked to start and what the stand-in client received,
-///     and checks that the client's parent is the helper program and not a shell.
+///     and checks that the client's parent is not a shell.
 /// Why:
 ///     This is the user boundary:
 ///     the desktop entry decides which program GIO starts
@@ -575,7 +575,7 @@ fn open_through_gio(
 ///     and stays alive until the stand-in client has written its record.
 /// Why:
 ///     A fresh process sees the test's XDG folders before GLib reads them once,
-///     and stays as the client's parent while the client records it.
+///     and waits until the stand-in client has written its record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -607,7 +607,7 @@ fn serves_as_the_gio_launch_helper_for_the_desktop_entry_test() {
 /// What:
 ///     An ordinary install path's desktop entry names the client itself,
 ///     GIO starts it directly with the address unchanged,
-///     and the client's parent is the GIO caller and not a shell.
+///     and the client's parent is not a shell.
 /// Why:
 ///     Each link should not start a shell before the client.
 ///
