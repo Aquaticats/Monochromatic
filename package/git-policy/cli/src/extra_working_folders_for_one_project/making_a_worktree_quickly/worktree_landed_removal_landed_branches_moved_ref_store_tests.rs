@@ -41,13 +41,19 @@ fn no_worktree_is_taken_where_the_ref_store_is_moved_to_a_path() {
     let now: String = head(repo.as_path());
     let common: PathBuf = repo.join(".git");
     let found = || {
+        let context = git_context();
+        let lineage = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage::read(
+            &context,
+            common.as_path(),
+        );
         return candidates_landed_by_merge(
-            &git_context(),
+            &context,
             repo.as_path(),
             common.as_path(),
             before.as_str(),
             now.as_str(),
             "main",
+            &lineage,
         )
         .expect("the branches are read")
         .len();

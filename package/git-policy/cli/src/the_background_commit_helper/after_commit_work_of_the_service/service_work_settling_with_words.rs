@@ -274,6 +274,12 @@ fn forget_the_reason(
     kind: &str,
     item: &Claimed,
 ) {
+    if kind == "landed sweep" {
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::forget_sweep_record(
+            item.item.git_dir.as_path(),
+            item.item.id().as_str(),
+        );
+    }
     // A settled removal waits for no other service, so neither does what the person was to hear of it.
     if kind == "subvolume delete" || kind == "landed sweep" {
         crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_waiting_removal_notices::forget_waiting_removal(

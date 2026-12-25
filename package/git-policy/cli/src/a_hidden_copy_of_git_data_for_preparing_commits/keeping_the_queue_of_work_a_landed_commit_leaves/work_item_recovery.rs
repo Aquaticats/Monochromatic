@@ -17,6 +17,10 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::is_valid_id;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::{
+    allowed_tries,
+    forget_sweep_record_and_progress,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
     GAVE_UP_REASON,
@@ -449,7 +453,8 @@ fn recover(
         Ok(mut item) if item.matches_record_name(id) => {
             item.tries += 1;
             let rewritten: PathBuf = recovering.join(format!("{owned_name}{TEMPORARY_SUFFIX}"));
-            let destination: &str = if item.tries >= max_tries {
+            let allowed: u32 = allowed_tries(&item, max_tries);
+            let destination: &str = if item.tries >= allowed {
                 FAILED
             } else {
                 PENDING
@@ -491,6 +496,9 @@ fn recover(
             if destination == FAILED && KILLED_AFTER_THE_WORDS.with(std::cell::Cell::get) {
                 // The control's kill: the words are written and this pass stops here, which is what a killed process leaves.
                 return None;
+            }
+            if destination == FAILED && item.kind == WorkKind::LandedSweep {
+                forget_sweep_record_and_progress(item.git_dir.as_path(), item.id().as_str());
             }
             (destination, (destination == FAILED).then_some(item))
         }
