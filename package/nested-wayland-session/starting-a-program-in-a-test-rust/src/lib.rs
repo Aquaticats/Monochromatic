@@ -2,7 +2,8 @@
 //! as a desktop would start it,
 //! and waits for what it does.
 //!
-//! The window tests of the terminal and of the file manager use this crate.
+//! The window tests of the terminal and of the file managers use this crate,
+//! and the boundary tests of the browser selector and of the sticky file manager take its picture of a failed test.
 //!
 //! The compositor (`package/nested-wayland-session/cli`) runs with `--headless --gpu software`:
 //! it needs no display and no graphics card,
@@ -71,6 +72,17 @@ mod program_in_a_headless_compositor;
 /// export { TestFolder } from './folders_a_test_gets.ts';
 /// ```
 pub use folders_a_test_gets::TestFolder;
+/// Hand the picture of a failed test to a test that starts its compositor itself.
+/// What:
+///     `PictureWhenItsTestFails` is a value that asks a compositor for a picture when the test holding it fails.
+/// Why:
+///     The boundary tests of two packages drive their compositor's socket themselves and have no `Session`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PictureWhenItsTestFails } from './evidence_of_a_failed_test.ts';
+/// ```
+pub use evidence_of_a_failed_test::PictureWhenItsTestFails;
 /// Hand the check of a log to the test.
 /// What:
 ///     `lines_reporting_a_failure` picks the lines of a program's log that report a failure.

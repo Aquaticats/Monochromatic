@@ -31,6 +31,18 @@ use crate::folders_a_test_gets::TestFolder;
 /// import { keepTheLogs } from './evidence_of_a_failed_test.ts';
 /// ```
 use crate::evidence_of_a_failed_test::keep_the_logs;
+/// The picture a failed test keeps,
+/// from the same file.
+/// What:
+///     `take_a_picture` asks a compositor for a picture of its screen over its socket.
+/// Why:
+///     The session knows its compositor's socket.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeAPicture } from './evidence_of_a_failed_test.ts';
+/// ```
+use crate::evidence_of_a_failed_test::take_a_picture;
 /// The type of a value in the environment.
 /// What:
 ///     `OsStr` is text as the operating system holds it,
@@ -731,28 +743,8 @@ impl Session {
         if self.ended().is_some() {
             return;
         }
-        // `.join` names the picture inside the evidence folder.
-        let picture: PathBuf = evidence.join("window.png");
-        // What:     `format!` builds text from a template; `{}` takes the next argument, `.display()` is the
-        //           printable form of a path and `&` lends the text.
-        // Why:      `screenshot <path>` is the compositor's command for a picture of its screen.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const answer = this.ask(`screenshot ${picture}`);
-        // ```
-        let answer: String = self.ask(&format!("screenshot {}", picture.display()));
-        // What:     `eprintln!` prints a line on standard error; `{answer}` puts the variable of that name in.
-        // Why:      The output of a failed test says where its picture is, or why there is none.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.error(`the picture of the window: ${picture} (${answer})`);
-        // ```
-        eprintln!(
-            "the picture of the window: {} ({answer})",
-            picture.display()
-        );
+        // `&` lends the socket's path and the folder.
+        take_a_picture(&self.socket, &evidence);
     }
 }
 
