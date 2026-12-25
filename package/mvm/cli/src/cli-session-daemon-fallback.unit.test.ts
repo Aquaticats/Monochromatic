@@ -14,7 +14,6 @@ import { pathToFileURL, } from 'node:url';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -24,6 +23,7 @@ import {
   runCli,
   writeExecutable,
 } from './fixture.cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
 
