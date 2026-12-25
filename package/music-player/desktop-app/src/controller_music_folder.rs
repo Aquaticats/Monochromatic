@@ -327,6 +327,11 @@ pub(crate) struct MusicFolderStart {
     pub(crate) look_retry: Option<(PathBuf, u64)>,
     /// Looks started again after a stale drop for this opened folder.
     pub(crate) look_retries: u32,
+    /// Whether the last look after bounded retries was already planned on a thread once.
+    /// The second time the list changed under it,
+    /// the plan is made on the controller as before,
+    /// so a pressed song's list and the saved place do not wait for the changes to stop.
+    pub(crate) look_planned_off_thread: bool,
     /// Hears once that the walk which wakes the private cache has ended.
     pub(crate) wake_feed: Option<mpsc::Receiver<()>>,
     /// The walk's list was answered before the private cache had the listing;
@@ -417,6 +422,7 @@ impl MusicFolderStart {
             notifier: None,
             look_retry: None,
             look_retries: 0,
+            look_planned_off_thread: false,
             wake_feed: None,
             listing_settling: None,
             first_restore: None,
