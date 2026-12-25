@@ -238,9 +238,6 @@ function updateRenderedCount(
  ```
  */
 function renderCounterApp(): void {
-  // Planted fault for the speed test: 300 ms of processor time before the first picture.
-  const plantedUntil = Date.now() + 300;
-  while (Date.now() < plantedUntil) { /* spin */ }
   /**
    DOM elements controlled by the renderer.
    */
