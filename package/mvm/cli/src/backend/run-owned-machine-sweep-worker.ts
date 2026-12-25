@@ -10,14 +10,14 @@ import { join, } from 'node:path';
 import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
-} from '../run-commit/run-commit-lock.ts';
+} from './run-commit/run-commit-lock.ts';
 import {
   createProviderRecordStore,
 } from './provider-records.ts';
 import {
   resolveBackendKind,
   selectBackendWithStoredCredentials,
-} from '../registry.ts';
+} from './registry.ts';
 import {
   RUN_SWEEP_LOCK_DIRECTORY_NAME,
   runSweepLockName,
