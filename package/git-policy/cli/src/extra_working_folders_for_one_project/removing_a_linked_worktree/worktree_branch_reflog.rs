@@ -238,8 +238,57 @@ impl<'a> BranchReflogs<'a> {
     }
 
     /// What:
+    ///  The oldest line of `reference`'s reflog,
+    ///  from this sweep's memory or a first-line read of the file.
+    /// Why:
+    ///  Both oldest-entry questions read one word from that same line,
+    ///  so the stamp check and the first-line read stand in one place.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reflogs.oldestLine('refs/heads/feature')
+    /// ```
+    fn oldest_line(
+        &self,
+        reference: &str,
+    ) -> Option<Vec<u8>> {
+        let path: PathBuf = self.path_of(reference);
+        let Some(stamp) = stamp_of(path.as_path()) else {
+            self.learnt.borrow_mut().remove(reference);
+            return None;
+        };
+        {
+            let learnt = self.learnt.borrow();
+            if let Some(knowledge) = learnt.get(reference)
+                && knowledge.stamp == stamp
+            {
+                let oldest: &[u8] = match &knowledge.text {
+                    ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
+                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
+                };
+                // What: `to_vec` copies the borrowed line into an owned list of bytes.
+                // Why:  the borrow of the remembered reflog ends before the caller reads the word.
+                return Some(oldest.to_vec());
+            }
+        }
+        self.learnt.borrow_mut().remove(reference);
+        let Ok(bytes) = read_plain_file_first_line(path.as_path(), REFLOG_LIMIT) else {
+            return None;
+        };
+        let oldest: Vec<u8> = bytes.split(is_line_end).next()?.to_vec();
+        self.learnt.borrow_mut().insert(
+            reference.to_owned(),
+            LearntReflog {
+                stamp,
+                text: ReflogText::FirstLine(bytes),
+            },
+        );
+        return Some(oldest);
+    }
+
+    /// What:
     ///  The commit the branch named by `reference` was made at,
-    ///  from its remembered reflog or a first-line read of it.
+    ///  from the oldest line of its remembered reflog.
     /// Why:
     ///  The answer is the second field of the oldest line,
     ///  and a sweep asks it for each branch whose tip it examines.
@@ -252,44 +301,13 @@ impl<'a> BranchReflogs<'a> {
         &self,
         reference: &str,
     ) -> Option<String> {
-        let path: PathBuf = self.path_of(reference);
-        let Some(stamp) = stamp_of(path.as_path()) else {
-            self.learnt.borrow_mut().remove(reference);
-            return None;
-        };
-        {
-            let learnt = self.learnt.borrow();
-            if let Some(knowledge) = learnt.get(reference)
-                && knowledge.stamp == stamp
-            {
-                let oldest: &[u8] = match &knowledge.text {
-                    ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
-                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
-                };
-                return made_at_in_line(oldest);
-            }
-        }
-        self.learnt.borrow_mut().remove(reference);
-        let Ok(bytes) = read_plain_file_first_line(path.as_path(), REFLOG_LIMIT) else {
-            return None;
-        };
-        let answer: Option<String> = {
-            let oldest: &[u8] = bytes.split(is_line_end).next()?;
-            made_at_in_line(oldest)
-        };
-        self.learnt.borrow_mut().insert(
-            reference.to_owned(),
-            LearntReflog {
-                stamp,
-                text: ReflogText::FirstLine(bytes),
-            },
-        );
-        return answer;
+        let oldest: Vec<u8> = self.oldest_line(reference)?;
+        return made_at_in_line(oldest.as_slice());
     }
 
     /// What:
     ///  The word the branch named by `reference` was made from,
-    ///  from its remembered reflog or a first-line read of it.
+    ///  from the oldest line of its remembered reflog.
     /// Why:
     ///  A chain of start points is walked for each merge judgment,
     ///  and each question needs only the oldest line of one branch.
@@ -302,39 +320,8 @@ impl<'a> BranchReflogs<'a> {
         &self,
         reference: &str,
     ) -> Option<String> {
-        let path: PathBuf = self.path_of(reference);
-        let Some(stamp) = stamp_of(path.as_path()) else {
-            self.learnt.borrow_mut().remove(reference);
-            return None;
-        };
-        {
-            let learnt = self.learnt.borrow();
-            if let Some(knowledge) = learnt.get(reference)
-                && knowledge.stamp == stamp
-            {
-                let oldest: &[u8] = match &knowledge.text {
-                    ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
-                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
-                };
-                return created_from_in_line(oldest);
-            }
-        }
-        self.learnt.borrow_mut().remove(reference);
-        let Ok(bytes) = read_plain_file_first_line(path.as_path(), REFLOG_LIMIT) else {
-            return None;
-        };
-        let answer: Option<String> = {
-            let oldest: &[u8] = bytes.split(is_line_end).next()?;
-            created_from_in_line(oldest)
-        };
-        self.learnt.borrow_mut().insert(
-            reference.to_owned(),
-            LearntReflog {
-                stamp,
-                text: ReflogText::FirstLine(bytes),
-            },
-        );
-        return answer;
+        let oldest: Vec<u8> = self.oldest_line(reference)?;
+        return created_from_in_line(oldest.as_slice());
     }
 
     /// What:
