@@ -1641,6 +1641,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
+        ":build",
         ":build_outputs",
         "//:workspace_sources_package_dom_core",
     ],
