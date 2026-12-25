@@ -3486,10 +3486,19 @@ leaves the machine to whatever the provider does by itself.
    and a forgotten machine of the default size in Montreal costs at most about
    0.71 USD on spot and 4.05 USD on standard until then
    (rates read on 2026-12-19).
+   The day is counted from when the machine starts running,
+   so a wait for quota before it takes nothing from it.
    A `run`'s boot disk goes with its machine.
    A `run-commit`'s disk stays,
-   as the worktree's template or as a leftover the next run of the worktree removes,
-   and bills as a disk until then.
+   and bills as a disk,
+   as the worktree's template or as a leftover that the next run of the worktree
+   or `remove-template` removes.
+   On 2026-12-25 an `e2-micro` spot machine that a `run-commit` with
+   `MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER=8m` made was left by killing `mvm` while
+   its command ran:
+   Google Cloud deleted it eight minutes after it started
+   (`compute.instances.deferredDelete`),
+   and its disk stayed.
 - **Beam machines** (`beam`):
    every create carries `--ttl` 900 with `--idle-action pause`
    (see [The Beam backend](#the-beam-backend)),
