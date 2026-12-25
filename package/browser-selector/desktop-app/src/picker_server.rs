@@ -25,6 +25,9 @@
 //! - `picker_server.rs`:
 //!   the command line,
 //!   the start and the end.
+//!
+//! The Linux file that keeps the client's program in memory is part of this program
+//! and stands in `client_file_kept_in_memory_on_linux.rs`.
 
 /// Read the command line.
 /// What:
@@ -206,6 +209,17 @@ use std::os::fd::OwnedFd;
 mod picker_server_conversations;
 /// The windows that are open and what happens to each.
 mod picker_server_open_requests;
+/// What:
+///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.
+/// Why:
+///     The file's name says it is for Linux and the module's name does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as clientFileKeptInMemory from './client_file_kept_in_memory_on_linux.ts';
+/// ```
+#[path = "client_file_kept_in_memory_on_linux.rs"]
+mod client_file_kept_in_memory;
 
 /// What:
 ///     How long the server runs without a window before it ends,
@@ -381,6 +395,20 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     // process.chdir('/');
     // ```
     std::env::set_current_dir("/")?;
+    // What:     Starts the thread that maps the client's program file beside this one and locks its pages in
+    //           memory; `if let Err(error) = ...` writes one line when no such thread could be started.
+    // Why:      A link must not wait for the client's own file to come back from the disk, and the address is
+    //           free by now so a second server leaves before it touches any file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { keepClientFileBeside(thisProgram); } catch (error) { writeLine(`picker server: ${error}`); }
+    // ```
+    if let Err(error) = client_file_kept_in_memory::keep_client_file_beside(&this_program) {
+        write_line(&format!(
+            "picker server: the client file is not kept in memory: {error}"
+        ));
+    }
     // What:     Reads the desktop's color scheme, sets up the windowing system, then makes Slint's context (its
     //           global state) and gives it the scheme. `.map_err(|error| ...)` turns Slint's error into
     //           `anyhow`'s; `|error|` is the arrow function's parameter.
