@@ -7,14 +7,14 @@
   "dependencies": {
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "nano-spawn": "catalog:",
+    "oxlint": "catalog:",
     "string-dedent": "catalog:"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@types/node": "catalog:",
-    "oxlint": "catalog:"
+    "@types/node": "catalog:"
   },
   "files": [
     "dist/final",

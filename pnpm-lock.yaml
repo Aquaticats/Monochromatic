@@ -4395,6 +4395,9 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.99.0
       string-dedent:
         specifier: 'catalog:'
         version: 3.0.2
@@ -4411,9 +4414,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      oxlint:
-        specifier: 'catalog:'
-        version: 1.99.0
 
   package/oxlint-plugin/tsdoc:
     dependencies:

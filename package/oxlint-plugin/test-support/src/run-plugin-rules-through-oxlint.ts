@@ -111,13 +111,21 @@ function contextCountingReports({
   readonly context: RuleContext;
   readonly reported: ReportCounter;
 },): RuleContext {
-  const counted = context.extend({
-    report(): void {
-      reported.count += 1;
-    },
-  },);
+  const counted: unknown = context.extend({},);
   if (!isRuleContext(counted,))
     throw new Error('extended rule context lacks the fields a rule context exposes',);
+  Object.defineProperty(
+    counted,
+    'report',
+    {
+      value: function countReport(): void {
+        reported.count += 1;
+      },
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    },
+  );
   return counted;
 }
 
