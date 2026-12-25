@@ -50,10 +50,196 @@ const PROGRAMS: readonly string[] = [
 ];
 
 /**
- A call of a glob function whose first pattern, or a pattern of its first list,
- begins with every folder below `package/`.
+ Characters a pattern is written between.
  */
-const WALK_OF_EVERY_FOLDER = /\b(?:glob|globSync|new (?:Bun\.)?Glob)\s*\(\s*(?:\[\s*(?:(?:'[^'\n]*'|"[^"\n]*")\s*,\s*)*)?['"`]package\/\*\*/u;
+const QUOTES: ReadonlySet<string> = new Set([
+  "'",
+  '"',
+  '`',
+],);
+
+/**
+ Functions that walk the folders their pattern names.
+ */
+const GLOB_FUNCTIONS: ReadonlySet<string> = new Set([
+  'glob',
+  'globSync',
+],);
+
+/**
+ What stands before `Glob` where one is made.
+ */
+const WHERE_A_GLOB_IS_MADE: readonly string[] = [
+  'new ',
+  'new Bun.',
+];
+
+/**
+ Index of the last character before another that is not white space.
+
+ @param text - Text looked in
+
+ @param end - Index searched back from, itself left out
+
+ @returns That index, or -1 when only white space is before
+
+ @example
+ ```ts
+ lastMarkBefore({ text: 'a  b', end: 3, },); // 0
+ ```
+ */
+function lastMarkBefore({
+  text,
+  end,
+}: {
+  readonly text: string;
+  readonly end: number;
+},): number {
+  /**
+   Index being looked at.
+   */
+  let index = end - 1;
+  while ((index >= 0) && (text.charAt(index,).trim() === ''))
+    index -= 1;
+  return index;
+}
+
+/**
+ Whether a character can be part of the name of a function.
+
+ @param character - One character, or the empty text
+
+ @returns Whether it is a letter, a digit, `_` or `$`
+
+ @example
+ ```ts
+ isNameCharacter('b',); // true
+ ```
+ */
+function isNameCharacter(character: string,): boolean {
+  return (character.toLowerCase() !== character.toUpperCase())
+    || ((character >= '0') && (character <= '9'))
+    || (character === '_')
+    || (character === '$');
+}
+
+/**
+ Whether the pattern written at an index is one a glob is given: its first
+ argument, or a member of a list that is.
+
+ @param text - Program's text
+
+ @param at - Index where the pattern begins, just after its quote
+
+ @returns Whether a call of `glob`, `globSync` or `new Glob` is given it
+
+ @example
+ ```ts
+ isGivenToAGlob({ text: "glob('x')", at: 6, },); // true
+ ```
+ */
+function isGivenToAGlob({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+},): boolean {
+  if (!QUOTES.has(text.charAt(at - 1,),))
+    return false;
+  /**
+   Index of the mark before the pattern's quote, moved back over the patterns
+   before it in a list.
+   */
+  let mark = lastMarkBefore({
+    text,
+    end: at - 1,
+  },);
+  while (text.charAt(mark,) === ',') {
+    /**
+     Index of the closing quote of the pattern before.
+     */
+    const closing = lastMarkBefore({
+      text,
+      end: mark,
+    },);
+    if (!QUOTES.has(text.charAt(closing,),))
+      return false;
+    mark = lastMarkBefore({
+      text,
+      end: text.lastIndexOf(
+        text.charAt(closing,),
+        closing - 1,
+      ),
+    },);
+  }
+  if (text.charAt(mark,) === '[') {
+    mark = lastMarkBefore({
+      text,
+      end: mark,
+    },);
+  }
+  if (text.charAt(mark,) !== '(')
+    return false;
+  /**
+   Index after the last character of the called name.
+   */
+  const end = lastMarkBefore({
+    text,
+    end: mark,
+  },) + 1;
+  /**
+   Index of the first character of the called name.
+   */
+  let start = end;
+  while ((start > 0) && isNameCharacter(text.charAt(start - 1,),))
+    start -= 1;
+  /**
+   Called name.
+   */
+  const name = text.slice(
+    start,
+    end,
+  );
+  return GLOB_FUNCTIONS.has(name,) || ((name === 'Glob') && WHERE_A_GLOB_IS_MADE.some(function precedes(making,) {
+    return text.slice(
+      0,
+      start,
+    )
+      .endsWith(making,);
+  },));
+}
+
+/**
+ Whether a program walks every folder below `package/`.
+
+ @param text - Program's text
+
+ @returns Whether a glob is given a pattern that begins there
+
+ @example
+ ```ts
+ walksEveryFolder("glob('x')",); // false
+ ```
+ */
+function walksEveryFolder(text: string,): boolean {
+  /**
+   Index of the next place the text holds the beginning of such a pattern.
+   */
+  let at = text.indexOf(EVERY_FOLDER,);
+  while (at !== (-1)) {
+    if (isGivenToAGlob({
+      text,
+      at,
+    },))
+      return true;
+    at = text.indexOf(
+      EVERY_FOLDER,
+      at + 1,
+    );
+  }
+  return false;
+}
 
 /**
  Most characters of one of Git's listings.
@@ -121,15 +307,18 @@ await describe({
           `globSync(\n  "${EVERY_FOLDER}/*.ts",\n)`,
           `glob(['BUILD', '${EVERY_FOLDER}/BUILD',],)`,
           `new Glob(\`${EVERY_FOLDER}/package.json\`)`,
+          `new Bun.Glob('${EVERY_FOLDER}/package.json',)`,
+          `await fs.glob("${EVERY_FOLDER}/*.ts",)`,
         ]) {
-          expect(WALK_OF_EVERY_FOLDER.test(walk,),).toBe(true,);
+          expect(walksEveryFolder(walk,),).toBe(true,);
         }
         for (const other of [
           `glob('package/*/*/BUILD', { cwd, },)`,
           `listFilesWithGit({ pathspecs: [':(glob)${EVERY_FOLDER}/BUILD',], },)`,
           `const reads = ['${EVERY_FOLDER}/*.kt',];`,
+          `isGlob('${EVERY_FOLDER}/*.kt',)`,
         ]) {
-          expect(WALK_OF_EVERY_FOLDER.test(other,),).toBe(false,);
+          expect(walksEveryFolder(other,),).toBe(false,);
         }
       },
     },),
@@ -152,7 +341,7 @@ await describe({
               ),
               'utf8',
             );
-            return WALK_OF_EVERY_FOLDER.test(text,) ? [path,] : [];
+            return walksEveryFolder(text,) ? [path,] : [];
           },),)).flat();
         expect(walking,).toEqual([],);
       },

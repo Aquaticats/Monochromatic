@@ -64,10 +64,6 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
  */
 async function nonstandardWildcardTargets(): Promise<readonly string[]> {
   /**
-   Differing manifest entries gathered so far.
-   */
-  const violations: string[] = [];
-  /**
    Manifests of the packages, asked of Git: a walk below `package/` lists every
    folder of every installed dependency. A manifest counts once Git tracks it.
    */
@@ -76,7 +72,12 @@ async function nonstandardWildcardTargets(): Promise<readonly string[]> {
     filesAskedFor: 'tracked',
     pathspecs: [':(glob)package/**/package.json',],
   },);
-  for (const manifestPath of manifestPaths) {
+  /**
+   Differing entry of each manifest, none for a manifest that has no other target.
+   */
+  const violations = await Promise.all(manifestPaths.map(async function violationOf(
+    manifestPath: string,
+  ): Promise<readonly string[]> {
     /**
      Text of the manifest being checked.
      */
@@ -86,24 +87,24 @@ async function nonstandardWildcardTargets(): Promise<readonly string[]> {
      */
     const manifest: unknown = JSON.parse(manifestText,);
     if (!isRecord(manifest,))
-      continue;
+      return [];
     /**
      Export map field of the manifest.
      */
     const exportField = manifest.exports;
     if (!isRecord(exportField,))
-      continue;
+      return [];
     /**
      Target the manifest names for `./ts/*`.
      */
     const target = exportField[sourceWildcardKey];
-    if ((typeof target) !== 'string')
-      continue;
-    if (target === standardSourceWildcardTarget)
-      continue;
-    violations.push(`${relative(repositoryRoot, `${repositoryRoot}/${manifestPath}`,)}: ${target}`,);
-  }
-  return violations.toSorted();
+    if (((typeof target) !== 'string') || (target === standardSourceWildcardTarget))
+      return [];
+    return [`${relative(repositoryRoot, `${repositoryRoot}/${manifestPath}`,)}: ${target}`,];
+  },),);
+  return violations
+    .flat()
+    .toSorted();
 }
 
 await describe({
