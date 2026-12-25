@@ -295,6 +295,20 @@ await describe({
           },
         },),
         it({
+          name: 'lets a red package go once the tree holds no crate there, which would otherwise fail for ever',
+          fn: async () => {
+            /**
+             The decision for a push that changed a document while the record still named a removed crate.
+             */
+            const decision = await closureDecisionAfter({
+              paths: ['doc/note.md',],
+              state: encodeClosureRecordState(['package/gone/core',],),
+            },);
+            expect(decision?.run,).toBe(false,);
+            expect(decision?.packages,).toBe('',);
+          },
+        },),
+        it({
           name: 'checks every Rust package when the record carries no usable state token',
           fn: async () => {
             /**
