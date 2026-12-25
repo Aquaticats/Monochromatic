@@ -32,7 +32,7 @@ function printed(stdout: string,): GhResult {
 /**
  Answers one `gh api` path from the runs, where a run and its one job are numbered by the run's place, from one.
 
- @param path - the API path
+ @param args - arguments of the call, the API path last
 
  @param runs - the push runs, newest first
 
@@ -40,22 +40,38 @@ function printed(stdout: string,): GhResult {
 
  @example
  ```ts
- answerApi({ path: 'repos/{owner}/{repo}/actions/runs/1/jobs', runs: [], },);
+ answerApi({ args: ['api', 'repos/{owner}/{repo}/actions/runs/1/jobs',], runs: [], },);
  ```
  */
 export function answerApi({
-  path,
+  args,
   runs,
 }: {
-  readonly path: string;
+  readonly args: readonly string[];
   readonly runs: readonly FixtureRun[];
 },): GhResult {
+  /**
+   The API path asked for.
+   */
+  const path = args.at(-1,) ?? '';
   /**
    The log asked for, by job number.
    */
   const logOfJob = /\/actions\/jobs\/(\d+)\/logs/u.exec(path,)?.[1];
-  if (logOfJob !== undefined)
-    return printed(runs[Number(logOfJob,) - 1]?.log ?? '',);
+  if (logOfJob !== undefined) {
+    /**
+     The log of that job.
+     */
+    const log = runs[Number(logOfJob,) - 1]?.log ?? '';
+    // `gh` 2.108.0 prints no body that holds terminal escape sequences unless it is told to.
+    return log.includes('\u001B',) && (!args.includes('--allow-escape-sequences',))
+      ? {
+        exitCode: 1,
+        stdout: '',
+        stderr: 'the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway',
+      }
+      : printed(log,);
+  }
   /**
    The run whose jobs are asked for.
    */

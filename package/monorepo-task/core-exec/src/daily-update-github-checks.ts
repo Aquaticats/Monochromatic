@@ -27,6 +27,7 @@ import {
   present,
   type ProgramRunner,
 } from './ci-push-checks-types.ts';
+import { stripAnsi, } from './oxlint-augment.ts';
 import type {
   CheckEffects,
   GithubCheckId,
@@ -55,7 +56,16 @@ const REPOSITORY = '{owner}/{repo}';
 /**
  Most lines of a job's log kept for one package.
  */
-const KEPT_LOG_LINES = 20;
+export const KEPT_LOG_LINES = 20;
+
+/**
+ Most characters kept of one of those lines.
+
+ The lines go into an issue body, which GitHub refuses past 65,536 characters. Measured on 2026-12-25 on the package
+ tests job of run 51733266028, a line naming a red package was up to 7,156 characters; twenty lines cut here hold
+ 20,000 at most and leave the rest of the body room.
+ */
+export const KEPT_LINE_CHARACTERS = 1_000;
 
 /**
  What one check says.
@@ -300,9 +310,14 @@ function listOf({
  */
 export type LogAnswer = {
   /**
-   Whether the job had no time left for the package, so it is red without having been looked at.
+   Whether the job had no time left to start the package, which leaves it red without having been looked at. A later run
+   starts it.
    */
-  readonly notLookedAt: boolean;
+  readonly outOfTime: boolean;
+  /**
+   Whether the job says the package's build cannot run on GitHub's runner, which leaves it red however it fares.
+   */
+  readonly cannotBuild: boolean;
   /**
    The lines that name what failed, empty when no line does.
    */
@@ -312,11 +327,14 @@ export type LogAnswer = {
 /**
  The lines of one job's log that say what became of one package.
 
+ The words it looks for are the ones the jobs print (`ci-push-checks-package-tests-run.ts`,
+ `ci-push-checks-rust-lint-job-run.ts` and `ci-push-checks-oxlint-packages.ts`).
+
  @param log - the log text
 
  @param folder - the package folder
 
- @returns whether it was not looked at, and the failing lines
+ @returns why it was not looked at, if it was not, and the failing lines
 
  @example
  ```ts
@@ -335,9 +353,14 @@ export function packageLinesOf({
    */
   const lines: string[] = [];
   /**
-   Whether the lines read now are the indented ones of the package's summary entry.
+   What has been read so far: whether the lines read now are the indented ones of the package's summary entry, and why the
+   job did not look at the package.
    */
-  const reading = { summary: false, notLookedAt: false, };
+  const reading = {
+    summary: false,
+    outOfTime: false,
+    cannotBuild: false,
+  };
   for (const whole of log.split('\n',)) {
     /**
      Where the log's own time stamp ends, when the line begins with one.
@@ -347,25 +370,28 @@ export function packageLinesOf({
      The line without its time stamp.
      */
     const line = (stampEnd > 0) && (whole.indexOf(' ',) === (stampEnd + 1)) ? whole.slice(stampEnd + 2,) : whole;
-    if (line.includes(`${folder} was not looked at`,)) reading.notLookedAt = true;
+    if (line.includes(`${folder} was not looked at: the shard's time ran out`,)) reading.outOfTime = true;
+    if (line.includes(`${folder} was not looked at: its build cannot run`,)) reading.cannotBuild = true;
     /**
      Whether this line begins the package's entry in the run's last lines.
      */
     const startsSummary = line.startsWith(`red ${folder}:`,);
-    if (startsSummary || (reading.summary && line.startsWith('    ',))) {
-      lines.push(line,);
-      reading.summary = true;
-      continue;
-    }
-    reading.summary = false;
-    if (line.includes(`${folder} is red`,) || line.includes(`${folder} failed`,)) lines.push(line,);
+    /**
+     Whether this line is part of that entry.
+     */
+    const ofSummary = startsSummary || (reading.summary && line.startsWith('    ',));
+    reading.summary = ofSummary;
+    if ((lines.length < KEPT_LOG_LINES)
+      && (ofSummary || line.includes(`${folder} is red`,) || line.includes(`${folder} failed`,)))
+      lines.push(line.slice(
+        0,
+        KEPT_LINE_CHARACTERS,
+      ),);
   }
   return {
-    notLookedAt: reading.notLookedAt,
-    lines: lines.slice(
-      0,
-      KEPT_LOG_LINES,
-    ),
+    outOfTime: reading.outOfTime,
+    cannotBuild: reading.cannotBuild,
+    lines,
   };
 }
 
@@ -463,6 +489,8 @@ export async function readCheckLog({
         'api',
         '--method',
         'GET',
+        // A job's log carries terminal colors, and `gh` refuses to print them without this flag (2.108.0).
+        '--allow-escape-sequences',
         `repos/${REPOSITORY}/actions/jobs/${id}/logs`,
       ],
       stdin: '',
@@ -471,5 +499,5 @@ export async function readCheckLog({
       throw new Error(`the log of job ${id} could not be read: ${answer.stderr.trim()}`,);
     return answer.stdout;
   },),);
-  return logs.join('\n',);
+  return stripAnsi(logs.join('\n',),);
 }

@@ -180,7 +180,12 @@ await describe({
         expect(result.commitSubjects.length,).toBe(5,);
         expect(callsOf({ calls: result.ghCalls, verb: 'issue create', },).length,).toBe(0,);
         expect(result.pendingText,).toBe('',);
-        expect(result.checkStateText,).toContain('"awaiting"',);
+        // Nothing could be read, so the night before still waits, with this night's two commits behind its own.
+        const { awaiting, } = JSON.parse(result.checkStateText,) as {
+          readonly awaiting: Readonly<Record<string, { readonly commits: readonly string[]; }>>;
+        };
+        const nightsCommits = result.commitSubjects.length - EARLIER_SUBJECTS.length + 1;
+        expect(awaiting['rust-lint']?.commits.length,).toBe(nightsCommits,);
         expect(result.journal,).toContain('error connecting to api.github.com',);
         expect(result.notifications.length,).toBe(1,);
         expect(result.notifications[0]?.body,).toContain('error connecting to api.github.com',);

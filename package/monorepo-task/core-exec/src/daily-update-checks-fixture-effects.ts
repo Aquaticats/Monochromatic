@@ -247,8 +247,7 @@ export function githubEffects({
         world.apiCalls
           .push(request,);
         return Promise.resolve(answerApi({
-          path: request.args
-            .at(-1,) ?? '',
+          args: request.args,
           runs: options.runs ?? [],
         },),);
       }

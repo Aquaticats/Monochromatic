@@ -22,7 +22,6 @@ import {
 } from './daily-update-github-checks.ts';
 import { publishIssues, } from './daily-update-issue-publish.ts';
 import { renderIssue, } from './daily-update-issue-text.ts';
-import { knownRedOxlintPackageOf, } from './known-red-oxlint-packages.ts';
 import { historyForReport, } from './daily-update-landed-commits.ts';
 import {
   pnpmImporterMoves,
@@ -41,13 +40,6 @@ import type {
   DailyUpdateEffects,
   GroupReport,
 } from './daily-update-run-types.ts';
-
-export {
-  LISTED_ISSUE_LINES,
-  numberWords,
-  outcomeWords,
-  problemsOf,
-} from './daily-update-check-outcome-words.ts';
 
 /**
  What the journal says on every run about where the packages are checked.
@@ -96,16 +88,17 @@ type Judged = {
    */
   readonly broken: readonly Broken[];
   /**
-   Whether a later run must look at the update's commits again for this check.
+   Whether a later run must look at the waiting commits again for this check.
    */
-  readonly unsettled: boolean;
+  readonly waits: boolean;
 };
 
 /**
- Judges one check: which red packages are new since the record and broke on the update's commits.
+ Judges one check: which red packages are new since the record and turned red on a tree that holds the update's commits.
 
- A package the job had no time left to look at is red on GitHub without having been looked at; it is neither remembered
- nor reported, so a later run judges it again.
+ A package the job had no time left to start is red on GitHub without having been looked at; it is neither remembered nor
+ reported, so a later run judges it. A package whose build cannot run on GitHub's runner is remembered and not reported,
+ because no result of it says anything about the update.
 
  @param checkEffects - the outside world of the report
 
@@ -113,7 +106,7 @@ type Judged = {
 
  @param remembered - the red packages of the record, absent when it holds none of this check
 
- @param awaiting - the update's commits waiting for results, absent when none waits
+ @param awaiting - the update's commits this check has no result of, absent when none waits
 
  @param problems - where problems for the owner are collected
 
@@ -137,13 +130,15 @@ async function judgeCheck({
   readonly awaiting: AwaitingCommits | undefined;
   readonly problems: string[];
 },): Promise<Judged> {
-  if (!verdict.found) {
-    return {
-      ...(remembered === undefined ? {} : { red: remembered, }),
-      broken: [],
-      unsettled: awaiting !== undefined,
-    };
-  }
+  /**
+   The answer when nothing new was learned: keep what was remembered.
+   */
+  const unchanged: Judged = {
+    ...(remembered === undefined ? {} : { red: remembered, }),
+    broken: [],
+    waits: awaiting !== undefined,
+  };
+  if (!verdict.found) return unchanged;
   /**
    Whether the result covers every commit that waits.
    */
@@ -153,28 +148,26 @@ async function judgeCheck({
     descendant: verdict.commit,
   },);
   /**
-   Whether the result is of a tree that holds any of the update's commits, so a new red one can be the update's.
+   Whether the result is of a tree that holds any of the waiting commits, so a new red one can be the update's.
    */
   const afterTheUpdate = (awaiting !== undefined) && await checkEffects.isAncestor({
     ancestor: awaiting.commits[0] ?? '',
     descendant: verdict.commit,
   },);
   /**
-   The red packages that were not red before, leaving out those already known to fail the linter.
+   The red packages that were not red before.
    */
   const candidates = afterTheUpdate && (remembered !== undefined)
     ? verdict.red
       .filter(function isNew(folder: string,): boolean {
-        return (!remembered.includes(folder,)) && (!((verdict.check === 'oxlint-packages')
-          && knownRedOxlintPackageOf(folder,)
-            .present));
+        return !remembered.includes(folder,);
       },)
     : [];
   if (candidates.length === 0) {
     return {
       red: verdict.red,
       broken: [],
-      unsettled: !covers,
+      waits: !covers,
     };
   }
   try {
@@ -199,21 +192,21 @@ async function judgeCheck({
       };
     },);
     /**
-     The packages the job did not look at.
+     The packages the job had no time left to start.
      */
-    const notLookedAt = new Set(read.filter(function unseen({ notLookedAt: unseenOne, },): boolean {
-      return unseenOne;
+    const outOfTime = new Set(read.filter(function unstarted(one,): boolean {
+      return one.outOfTime;
     },)
       .map(function folderOf({ folder, },): string {
         return folder;
       },),);
     return {
       red: verdict.red
-        .filter(function wasSeen(folder: string,): boolean {
-          return !notLookedAt.has(folder,);
+        .filter(function wasStarted(folder: string,): boolean {
+          return !outOfTime.has(folder,);
         },),
-      broken: read.filter(function wasSeen({ folder, },): boolean {
-        return !notLookedAt.has(folder,);
+      broken: read.filter(function wasChecked(one,): boolean {
+        return (!one.outOfTime) && (!one.cannotBuild);
       },)
         .map(function brokenOne({
           folder,
@@ -226,15 +219,14 @@ async function judgeCheck({
             lines,
           };
         },),
-      unsettled: (!covers) || (notLookedAt.size > 0),
+      waits: (!covers) || (outOfTime.size > 0),
     };
   }
   catch (error) {
     problems.push(`The log of GitHub's ${verdict.check} check could not be read, so its new red packages wait for the next run: ${String(error,)}`,);
     return {
-      red: remembered ?? [],
-      broken: [],
-      unsettled: true,
+      ...unchanged,
+      waits: true,
     };
   }
 }
@@ -265,6 +257,9 @@ function noticeLine(verdict: GithubVerdict,): string {
 /**
  Reads GitHub's results, compares them with what an earlier run recorded and publishes an issue for each package that
  turned red on the update's commits.
+
+ The record is written after the issues are published or kept, so a run that dies in between judges the same results
+ again, and an issue that is already open gets a comment instead of a second issue.
 
  @param effects - the outside world of the update
 
@@ -304,9 +299,9 @@ export async function reportGithubChecks({
   if (state.kind === 'unreadable')
     problems.push(`The record of GitHub's checks could not be read (${state.reason}), so this run records it anew and opens no issue.`,);
   /**
-   The commits of an earlier run that no result of every check includes yet.
+   The commits of earlier runs each check has no result of.
    */
-  const awaiting = state.kind === 'present' ? state.awaiting : undefined;
+  const awaiting: Readonly<Record<string, AwaitingCommits>> = state.kind === 'present' ? state.awaiting : {};
   /**
    What each check says now.
    */
@@ -322,19 +317,10 @@ export async function reportGithubChecks({
       checkEffects,
       verdict,
       remembered: state.kind === 'present' ? state.redPackages[verdict.check] : undefined,
-      awaiting,
+      awaiting: awaiting[verdict.check],
       problems,
     },);
   },),);
-  /**
-   The checks a later run must look at again.
-   */
-  const unsettled: readonly GithubCheckId[] = GITHUB_CHECK_IDS.filter(function waits(
-    _check,
-    at,
-  ): boolean {
-    return judged[at]?.unsettled ?? false;
-  },);
   /**
    The commits this run made.
    */
@@ -345,37 +331,43 @@ export async function reportGithubChecks({
       return commit !== '';
     },);
   /**
-   The commits that wait for the next run.
+   The checks that still have no result of an earlier run's commits.
    */
-  const commits = [
-    ...(unsettled.length === 0 ? [] : awaiting?.commits ?? []),
-    ...made,
-  ];
-  await checkEffects.writeCheckState({
-    kind: 'present',
-    redPackages: Object.fromEntries(GITHUB_CHECK_IDS.flatMap(function remembered(
+  const unsettled: readonly GithubCheckId[] = GITHUB_CHECK_IDS.filter(function waits(
+    check,
+    at,
+  ): boolean {
+    return (awaiting[check] !== undefined) && (judged[at]?.waits ?? false);
+  },);
+  /**
+   What each check waits for after this run: what it still waited for, then this run's commits.
+   */
+  const nextAwaiting = Object.fromEntries(GITHUB_CHECK_IDS.flatMap(function waiting(check,) {
+    /**
+     What the check keeps waiting for.
+     */
+    const kept = unsettled.includes(check,) ? awaiting[check] : undefined;
+    /**
+     The kept commits, then this run's.
+     */
+    const commits = [
+      ...kept?.commits ?? [],
+      ...made,
+    ];
+    return commits.length === 0 ? [] : [[
       check,
-      at,
-    ) {
-      /**
-       The red packages of this check.
-       */
-      const red = judged[at]?.red;
-      return red === undefined ? [] : [[
-        check,
-        red,
-      ] as const,];
-    },),),
-    ...(commits.length === 0 ? {} : {
-      awaiting: {
-        before: (unsettled.length === 0 ? undefined : awaiting?.before) ?? headBefore,
+      {
+        before: kept?.before ?? headBefore,
         commits,
       },
-    }),
-  },);
-  if ((awaiting !== undefined) && (unsettled.length > 0)) {
-    problems.push(`GitHub has no full result yet for the update's commit ${awaiting.commits
-      .at(-1,) ?? ''} from: ${unsettled.join(', ',)}. A later run reads it; if this repeats, look at the runs of ${PUSH_CHECKS_WORKFLOW} and whether the commit was pushed.`,);
+    ] as const,];
+  },),);
+  if (unsettled.length > 0) {
+    problems.push(`GitHub has no full result yet for the update's commits from: ${unsettled.map(function named(check,) {
+      return `${check} (${awaiting[check]?.commits
+        .at(-1,) ?? ''})`;
+    },)
+      .join(', ',)}. A later run reads it; if this repeats, look at the runs of ${PUSH_CHECKS_WORKFLOW} and whether the commit was pushed.`,);
   }
   /**
    Every package that gets an issue.
@@ -384,15 +376,29 @@ export async function reportGithubChecks({
     return one.broken;
   },);
   /**
-   What the issues name beside the update's commits.
+   The issues, check by check, because each check has its own waiting commits.
    */
-  const issues = broken.length === 0 || awaiting === undefined ? [] : await issuesFor({
-    effects,
-    checkEffects,
-    broken,
-    awaiting,
-    problems,
-  },);
+  const issues = (await Promise.all(GITHUB_CHECK_IDS.map(async function issuesOfCheck(check,) {
+    /**
+     The commits this check waited for.
+     */
+    const waited = awaiting[check];
+    /**
+     The check's broken packages.
+     */
+    const ofCheck = broken.filter(function isOfCheck(one,) {
+      return one.check === check;
+    },);
+    return (waited === undefined) || (ofCheck.length === 0)
+      ? []
+      : await issuesFor({
+        effects,
+        checkEffects,
+        broken: ofCheck,
+        awaiting: waited,
+        problems,
+      },);
+  },),)).flat();
   /**
    What came of publishing them.
    */
@@ -414,6 +420,23 @@ export async function reportGithubChecks({
       },),
     ],),);
   }
+  await checkEffects.writeCheckState({
+    kind: 'present',
+    redPackages: Object.fromEntries(GITHUB_CHECK_IDS.flatMap(function remembered(
+      check,
+      at,
+    ) {
+      /**
+       The red packages of this check.
+       */
+      const red = judged[at]?.red;
+      return red === undefined ? [] : [[
+        check,
+        red,
+      ] as const,];
+    },),),
+    awaiting: nextAwaiting,
+  },);
   for (const outcome of outcomes) {
     effects.log(
       `issue ${outcome.issue
@@ -449,15 +472,15 @@ export async function reportGithubChecks({
 }
 
 /**
- Writes the issue of each package that broke.
+ Writes the issue of each package one check found broken.
 
  @param effects - the outside world of the update
 
  @param checkEffects - the outside world of the report
 
- @param broken - the packages
+ @param broken - the packages, all of one check
 
- @param awaiting - the update's commits the results cover
+ @param awaiting - the update's commits that check had no result of
 
  @param problems - where problems for the owner are collected
 

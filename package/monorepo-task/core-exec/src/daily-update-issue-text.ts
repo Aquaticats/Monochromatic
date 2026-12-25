@@ -23,6 +23,19 @@ import type { LandedCommit, } from './daily-update-run-types.ts';
 export const MAXIMUM_MOVE_LINES = 100;
 
 /**
+ Commits an issue names among those the update did not make.
+
+ The result an issue is written from is read a day after the update, and `main` took 2,922 commits in the day before
+ 2026-12-25: all of them would pass the 65,536 characters GitHub accepts several times over.
+ */
+export const LISTED_LANDED_COMMITS = 20;
+
+/**
+ The shortest fence a Markdown code block takes.
+ */
+const SHORTEST_FENCE = '```';
+
+/**
  The label every issue carries: nobody has evaluated an automatic report yet (`doc/agent/triage-labels.md`).
  */
 export const REPORT_LABEL = 'needs-triage';
@@ -249,6 +262,42 @@ export function landedCommitsText(commits: readonly LandedCommit[],): string {
 }
 
 /**
+ A code fence no line of a text can close: longer than every run of backticks that begins a line of it.
+
+ @param text - the text that goes inside
+
+ @returns the fence
+
+ @example
+ ```ts
+ fenceAround('plain',); // '```'
+ ```
+ */
+export function fenceAround(text: string,): string {
+  return text.split('\n',)
+    .reduce(
+    function longer(
+      fence: string,
+      line: string,
+    ): string {
+      /**
+       Where the line's first character past its indentation is.
+       */
+      const start = line.length - line.trimStart()
+        .length;
+      /**
+       How many backticks begin the line there.
+       */
+      let run = 0;
+      while (line.charAt(start + run,) === '`')
+        run += 1;
+      return run < fence.length ? fence : '`'.repeat(run + 1,);
+    },
+    SHORTEST_FENCE,
+    );
+}
+
+/**
  The commands that run one check again for one package on GitHub, so nothing is built here.
 
  @param check - the check
@@ -342,15 +391,26 @@ export function renderIssue({
   },)
     .join(', ',);
   /**
+   How many of the other commits are not named.
+   */
+  const unnamed = landedCommits.length - LISTED_LANDED_COMMITS;
+  /**
    Line naming other commits, so the package is not blamed on the update alone.
    */
   const landedLines = landedCommits.length === 0 ? [] : [
-    `- Other commits on the branch since then, not made by the update: ${landedCommitsText(landedCommits,)}.`,
+    `- Other commits on the branch since then, not made by the update: ${landedCommitsText(landedCommits.slice(
+      0,
+      LISTED_LANDED_COMMITS,
+    ),)}${unnamed > 0 ? `; and ${unnamed} older ones, which \`git log ${baselineCommit}..${resultCommit}\` lists` : ''}.`,
   ];
   /**
    The log's lines, or that none names the failure.
    */
   const excerpt = logLines.length === 0 ? 'No line of the job log names this package.' : logLines.join('\n',);
+  /**
+   The fence around those lines.
+   */
+  const fence = fenceAround(excerpt,);
   /**
    How to run the check again.
    */
@@ -383,9 +443,9 @@ export function renderIssue({
     '',
     '## What the job said',
     '',
-    '```text',
+    `${fence}text`,
     excerpt,
-    '```',
+    fence,
     '',
     '## Run the check again on GitHub',
     '',
@@ -408,9 +468,9 @@ export function renderIssue({
     `- The repository was at \`${baselineCommit}\` before them.`,
     ...landedLines,
     '',
-    '```text',
+    `${fence}text`,
     excerpt,
-    '```',
+    fence,
     '',
     `Run it again: \`${rerun}\``,
   ].join('\n',);

@@ -31,7 +31,7 @@ import {
 } from './daily-update-whole-path-github-fixture.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  FAILED_PACKAGES_PATH,
+  GITHUB_CHECKS_STATE_PATH,
   NOTIFIER_VARIABLE,
 } from '../dist/final/node/testing.mjs';
 import type {
@@ -347,7 +347,7 @@ export async function runWholePath({
   await put({
     path: join(
       root,
-      FAILED_PACKAGES_PATH,
+      GITHUB_CHECKS_STATE_PATH,
     ),
     content: `${JSON.stringify(
       {
@@ -356,10 +356,15 @@ export async function runWholePath({
           'package-tests': [],
           'rust-lint': ['package/c/red-crate',],
         },
-        awaiting: {
-          before,
-          commits: [checked,],
-        },
+        awaiting: Object.fromEntries(['package-tests', 'rust-lint', 'oxlint-packages',].map(function waits(check,) {
+          return [
+            check,
+            {
+              before,
+              commits: [checked,],
+            },
+          ] as const;
+        },),),
       },
       undefined,
       2,
@@ -456,7 +461,7 @@ export async function runWholePath({
       },),
     checkStateText: await readTextOrEmpty(join(
       root,
-      FAILED_PACKAGES_PATH,
+      GITHUB_CHECKS_STATE_PATH,
     ),),
     mvmCalls: parseMvmCalls(await readTextOrEmpty(mvmFixture.mvmLog,),),
     systemdRunCalls: parseSystemdRunCalls(await readTextOrEmpty(mvmFixture.systemdRunLog,),),

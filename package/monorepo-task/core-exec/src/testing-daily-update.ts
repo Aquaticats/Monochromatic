@@ -122,7 +122,7 @@ export {
   writeCheckState,
 } from './daily-update-check-state.ts';
 export {
-  FAILED_PACKAGES_PATH,
+  GITHUB_CHECKS_STATE_PATH,
   readPending,
   GH_ENVIRONMENT,
   isAncestorCommit,
@@ -132,6 +132,8 @@ export {
 export {
   GITHUB_CHECK_IDS,
   type GithubVerdict,
+  KEPT_LINE_CHARACTERS,
+  KEPT_LOG_LINES,
   packageLinesOf,
   PUSH_CHECKS_WORKFLOW,
   readGithubVerdicts,
@@ -139,14 +141,16 @@ export {
 export {
   reportGithubChecks,
   WHERE_CHECKS_RUN,
-} from './daily-update-check-after-update.ts';
+} from './daily-update-github-report.ts';
 export {
   runUpdateWithChecks,
   type UpdateWithChecksResult,
 } from './daily-update-check-phase.ts';
 export {
+  fenceAround,
   issueMarker,
   landedCommitsText,
+  LISTED_LANDED_COMMITS,
   MAXIMUM_MOVE_LINES,
   renderIssue,
   rerunCommand,
@@ -166,11 +170,6 @@ export {
   pnpmImporterMoves,
   toolchainLockMoves,
 } from './daily-update-lock-moves.ts';
-export {
-  KNOWN_RED_OXLINT_PACKAGES,
-  knownRedOxlintPackageOf,
-  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
-} from './known-red-oxlint-packages.ts';
 export { FETCH_RUST_DEPENDENCIES_PROGRAM, } from './daily-update-fetch-changed-cargo-locks.ts';
 export type {
   CheckEffects,
@@ -183,7 +182,7 @@ export type {
   PublishOutcome,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
-export { LISTED_ISSUE_LINES, } from './daily-update-check-after-update.ts';
+export { LISTED_ISSUE_LINES, } from './daily-update-check-outcome-words.ts';
 export {
   NOTIFIER_VARIABLE,
   notifierEnvironment,

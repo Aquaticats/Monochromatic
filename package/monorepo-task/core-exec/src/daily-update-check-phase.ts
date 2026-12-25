@@ -14,7 +14,7 @@
 import {
   NO_CHECK_REPORT,
   reportGithubChecks,
-} from './daily-update-check-after-update.ts';
+} from './daily-update-github-report.ts';
 import {
   landedCommitsLogLines,
   historyForReport,

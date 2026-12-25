@@ -21,7 +21,11 @@ import {
   FETCH_RUST_DEPENDENCIES_PROGRAM,
   type GhRequest,
   type GhResult,
+  KEPT_LINE_CHARACTERS,
+  KEPT_LOG_LINES,
+  LISTED_LANDED_COMMITS,
   packageLinesOf,
+  renderIssue,
   rerunCommand,
   runUpdateWithChecks,
   WHERE_CHECKS_RUN,
@@ -85,7 +89,15 @@ function records({
 }
 
 /**
- The state an earlier night left: one crate already red, and its commit waiting for results.
+ The earlier update's commit, waiting for one check's result.
+ */
+const WAITS = {
+  before: 'c0',
+  commits: [UPDATED,],
+};
+
+/**
+ The state an earlier night left: one crate already red, and its commit waiting for every check.
  */
 const WAITING: CheckState = {
   kind: 'present',
@@ -95,8 +107,9 @@ const WAITING: CheckState = {
     'oxlint-packages': [],
   },
   awaiting: {
-    before: 'c0',
-    commits: [UPDATED,],
+    'package-tests': WAITS,
+    'rust-lint': WAITS,
+    'oxlint-packages': WAITS,
   },
 };
 
@@ -194,6 +207,7 @@ await describe({
             'rust-lint': [BROKEN, OLD_RED,],
             'oxlint-packages': [],
           },
+          awaiting: {},
         },);
         expect(world.notifications[0]?.body,).toContain(WHERE_CHECKS_RUN,);
         expect(world.notifications[0]?.body,).toContain('issue opened',);
@@ -247,10 +261,10 @@ await describe({
         expect(createdBodies(world.ghCalls,),).toEqual([],);
         expect(result.checks.unsettled,).toEqual(['package-tests', 'rust-lint', 'oxlint-packages',],);
         expect(world.notifications[0]?.body,).toContain('GitHub has no full result yet',);
-        expect(world.checkState.kind === 'present' ? world.checkState.awaiting : undefined,).toEqual({
-          before: 'c0',
-          commits: [UPDATED,],
-        },);
+        expect(world.checkState.kind === 'present' ? world.checkState.awaiting : undefined,).toEqual(WAITING.kind
+          === 'present'
+          ? WAITING.awaiting
+          : undefined,);
       },
     },),
     it({
@@ -267,15 +281,150 @@ await describe({
         expect(result.checks.unsettled,).toEqual(['rust-lint',],);
         expect(world.checkState.kind === 'present' ? world.checkState.redPackages['rust-lint'] : undefined,)
           .toEqual([OLD_RED,],);
+        expect(world.checkState.kind === 'present' ? Object.keys(world.checkState.awaiting,) : [],)
+          .toEqual(['rust-lint',],);
       },
     },),
     it({
-      name: 'opens no issue for a package on the known-red Oxlint list',
+      name: 'remembers a package whose build cannot run on GitHub and opens no issue for it',
       fn: async () => {
-        const { world, } = await night({
-          runs: [{ commit: UPDATED, records: records({ rust: `state=1:${OLD_RED}`, oxlint: 'state=1:package/config/oxlint', },), },],
+        const { world, result, } = await night({
+          runs: [{
+            commit: UPDATED,
+            records: records({ oxlint: `state=1:${BROKEN}`, },),
+            log: `##[error]${BROKEN} was not looked at: its build cannot run on this CI runner (it needs a display); that is neither a pass nor a finding of the package`,
+          },],
         },);
         expect(createdBodies(world.ghCalls,),).toEqual([],);
+        expect(result.checks.unsettled,).toEqual([],);
+        expect(world.checkState.kind === 'present' ? world.checkState.redPackages['oxlint-packages'] : undefined,)
+          .toEqual([BROKEN,],);
+      },
+    },),
+    it({
+      name: 'does not blame the update for a package that turned red after a check had already covered its commits',
+      fn: async () => {
+        const { world, } = await night({
+          runs: [{ commit: UPDATED, records: records({ rust: TWO_RED_CRATES, types: `state=1:${BROKEN}`, },), },],
+          checkState: {
+            kind: 'present',
+            redPackages: {
+              'rust-lint': [BROKEN, OLD_RED,],
+              'package-tests': [],
+              'oxlint-packages': [],
+            },
+            awaiting: { 'rust-lint': WAITS, },
+          },
+        },);
+        expect(createdBodies(world.ghCalls,),).toEqual([],);
+        expect(world.checkState.kind === 'present' ? world.checkState.redPackages['package-tests'] : undefined,)
+          .toEqual([BROKEN,],);
+      },
+    },),
+    it({
+      name: 'keeps the record until the issues are published, so a run that dies in between judges them again',
+      fn: async () => {
+        /**
+         What the record held each time an issue was created.
+         */
+        const heldAtCreation: CheckState[] = [];
+        /**
+         The night's world, read while the night runs.
+         */
+        const held: { state?: () => CheckState; } = {};
+        const { effects, checkEffects, world, } = fixture({
+          tracked: {},
+          earlierCommits: [UPDATED,],
+          runs: [{ commit: UPDATED, records: records({ rust: TWO_RED_CRATES, },), },],
+          checkState: WAITING,
+          gh: request => {
+            if ((request.args[1] === 'create') && (held.state !== undefined))
+              heldAtCreation.push(held.state(),);
+            return answerLikeAnEmptyTracker(request,);
+          },
+        },);
+        held.state = () => world.checkState;
+        await runUpdateWithChecks({
+          effects,
+          checkEffects,
+          groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+        },);
+        expect(heldAtCreation,).toEqual([WAITING,],);
+      },
+    },),
+    it({
+      name: 'asks for a job log with the flag `gh` needs to print terminal colors, and drops the colors',
+      fn: async () => {
+        const { world, } = await night({
+          runs: [{
+            commit: UPDATED,
+            records: records({ rust: TWO_RED_CRATES, },),
+            log: `##[error]${BROKEN} failed the Rust lint: \u001B[31mclippy\u001B[0m ended with status 101`,
+          },],
+        },);
+        expect(createdBodies(world.ghCalls,)[0],).toContain('failed the Rust lint: clippy ended with status 101',);
+        expect(world.apiCalls
+          .filter(call => call.args.at(-1,)?.endsWith('/logs',) === true)
+          .every(call => call.args.includes('--allow-escape-sequences',)),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'keeps the first lines of a long log entry, each cut, inside a fence no line of them can close',
+      fn: async () => {
+        /**
+         More lines than are kept, the first of them longer than one is kept and one opening a code fence.
+         */
+        const log = [
+          `red ${BROKEN}: its tests failed`,
+          `    ${'x'.repeat(KEPT_LINE_CHARACTERS * 2,)}`,
+          '    ```',
+          ...Array.from({ length: KEPT_LOG_LINES, }, (_, index,) => `    line ${String(index,)}`,),
+        ].join('\n',);
+        const answer = packageLinesOf({ log, folder: BROKEN, },);
+        expect(answer.lines.length,).toBe(KEPT_LOG_LINES,);
+        expect(Math.max(...answer.lines.map(line => line.length,),),).toBe(KEPT_LINE_CHARACTERS,);
+        const { world, } = await night({
+          runs: [{ commit: UPDATED, records: records({ rust: TWO_RED_CRATES, },), log, },],
+        },);
+        const [body = '',] = createdBodies(world.ghCalls,);
+        expect(body,).toContain('\n````text\n',);
+        expect(body,).toContain('\n    ```\n',);
+        expect(body.length,).toBeLessThan(KEPT_LOG_LINES * KEPT_LINE_CHARACTERS * 2,);
+      },
+    },),
+    it({
+      name: 'names only the newest of many other commits in an issue, and says how to list the rest',
+      fn: async () => {
+        /**
+         More commits than an issue names.
+         */
+        const many = Array.from({ length: LISTED_LANDED_COMMITS + 3, }, (_, index,) => ({
+          commit: `commit-${String(index,).padStart(3, '0',)}`,
+          subject: 'a change',
+        }),);
+        const issue = renderIssue({
+          check: 'rust-lint',
+          package: BROKEN,
+          resultCommit: 'ddd',
+          logLines: [],
+          updateCommits: [UPDATED,],
+          baselineCommit: 'ccc',
+          moves: [],
+          landedCommits: many,
+        },);
+        expect(issue.body.split('a change',).length - 1,).toBe(LISTED_LANDED_COMMITS,);
+        expect(issue.body,).toContain('and 3 older ones, which `git log ccc..ddd` lists',);
+      },
+    },),
+    it({
+      name: 'tells the owner when the record cannot be read, and opens no issue from it',
+      fn: async () => {
+        const { world, } = await night({
+          runs: [{ commit: UPDATED, records: records({ rust: TWO_RED_CRATES, },), },],
+          checkState: { kind: 'unreadable', reason: 'it is not JSON', },
+        },);
+        expect(createdBodies(world.ghCalls,),).toEqual([],);
+        expect(world.notifications[0]?.body,).toContain('could not be read (it is not JSON)',);
       },
     },),
     it({
@@ -304,7 +453,8 @@ await describe({
           '2026-12-26T02:00:00.0000000Z done',
         ].join('\n',);
         expect(packageLinesOf({ log, folder: BROKEN, },),).toEqual({
-          notLookedAt: false,
+          outOfTime: false,
+          cannotBuild: false,
           lines: ['red package/a/broken: its tests failed', '    error TS2307: missing',],
         },);
       },
@@ -315,7 +465,13 @@ await describe({
         if (WAITING.kind !== 'present')
           throw new Error('the waiting state is present',);
         expect(decodeCheckState(encodeCheckState(WAITING,),),).toEqual(WAITING,);
-        expect(decodeCheckState('{"failedPackages":[],"lastFullRustPassAt":"x"}',).kind,).toBe('unreadable',);
+        for (const other of [
+          '{"failedPackages":[],"lastFullRustPassAt":"x"}',
+          '{"redPackages":{"rust-lint":[1]},"awaiting":{}}',
+          '{"redPackages":{},"awaiting":{"rust-lint":{"before":"c0","commits":[]}}}',
+          'not JSON',
+        ])
+          expect(decodeCheckState(other,).kind,).toBe('unreadable',);
       },
     },),
   ],

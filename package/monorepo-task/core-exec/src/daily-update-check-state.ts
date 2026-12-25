@@ -1,6 +1,6 @@
 /**
- What the daily update keeps of GitHub's push checks between two runs: the packages each check last found red, and the
- commits the update made that no result of every check includes yet.
+ What the daily update keeps of GitHub's push checks between two runs: the packages each check last found red, and for
+ each check the commits the update made that no result of it includes yet.
 
  A missing or unreadable state is not an error: the run that finds none records what GitHub says now and opens no issue,
  because nothing tells which of the red packages were red before.
@@ -22,7 +22,7 @@ import {
 import { dirname, } from 'node:path';
 
 /**
- The update's commits that wait for results.
+ The update's commits that wait for one check's result.
  */
 export type AwaitingCommits = {
   /**
@@ -49,9 +49,9 @@ export type CheckState =
      */
     readonly redPackages: Readonly<Record<string, readonly string[]>>;
     /**
-     The commits waiting for results, absent when none waits.
+     The commits each check has no result of yet, by check id; a check with none has no entry.
      */
-    readonly awaiting?: AwaitingCommits;
+    readonly awaiting: Readonly<Record<string, AwaitingCommits>>;
   }
     | {
       /**
@@ -89,6 +89,26 @@ function isTextList(value: unknown,): value is readonly string[] {
 }
 
 /**
+ Whether a value is the commits that wait for one check.
+
+ @param value - a parsed value
+
+ @returns whether it names the commit before and at least one commit of the update
+
+ @example
+ ```ts
+ isAwaitingCommits({ before: 'a', commits: ['b',], },); // true
+ ```
+ */
+function isAwaitingCommits(value: unknown,): value is AwaitingCommits {
+  return ((typeof value) === 'object') && (value !== null)
+    && ('before' in value) && ((typeof value.before) === 'string')
+    && ('commits' in value) && isTextList(value.commits,)
+    && (value.commits
+      .length > 0);
+}
+
+/**
  The JSON text one state file holds.
 
  @param state - the state to write
@@ -97,14 +117,14 @@ function isTextList(value: unknown,): value is readonly string[] {
 
  @example
  ```ts
- const text = encodeCheckState({ kind: 'present', redPackages: { 'rust-lint': ['package/a/b',], }, },);
+ const text = encodeCheckState({ kind: 'present', redPackages: { 'rust-lint': ['package/a/b',], }, awaiting: {}, },);
  ```
  */
 export function encodeCheckState(state: Extract<CheckState, { readonly kind: 'present' }>,): string {
   return `${JSON.stringify(
     {
       redPackages: state.redPackages,
-      ...(state.awaiting === undefined ? {} : { awaiting: state.awaiting, }),
+      awaiting: state.awaiting,
     },
     undefined,
     2,
@@ -120,7 +140,7 @@ export function encodeCheckState(state: Extract<CheckState, { readonly kind: 'pr
 
  @example
  ```ts
- decodeCheckState('{"redPackages":{}}');
+ decodeCheckState('{"redPackages":{},"awaiting":{}}');
  ```
  */
 export function decodeCheckState(text: string,): CheckState {
@@ -129,16 +149,20 @@ export function decodeCheckState(text: string,): CheckState {
      The parsed text.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (((typeof parsed) !== 'object') || (parsed === null) || (!('redPackages' in parsed))) {
+    if (((typeof parsed) !== 'object') || (parsed === null) || (!('redPackages' in parsed))
+      || (!('awaiting' in parsed))) {
       return {
         kind: 'unreadable',
-        reason: 'it holds no redPackages object',
+        reason: 'it holds no redPackages and awaiting objects',
       };
     }
     /**
-     The red packages by check, narrowed below.
+     Both objects, narrowed below.
      */
-    const { redPackages, } = parsed;
+    const {
+      redPackages,
+      awaiting,
+    } = parsed;
     if (((typeof redPackages) !== 'object') || (redPackages === null)
       || (!Object.values(redPackages,)
         .every(isTextList,))) {
@@ -147,37 +171,18 @@ export function decodeCheckState(text: string,): CheckState {
         reason: 'its redPackages is not a list of folders for each check',
       };
     }
-    /**
-     The red packages, known to be lists of folders.
-     */
-    const red = redPackages as Readonly<Record<string, readonly string[]>>;
-    /**
-     The commits that wait, absent when none does.
-     */
-    const awaiting: unknown = 'awaiting' in parsed ? parsed.awaiting : undefined;
-    if (awaiting === undefined) {
-      return {
-        kind: 'present',
-        redPackages: red,
-      };
-    }
     if (((typeof awaiting) !== 'object') || (awaiting === null)
-      || (!('before' in awaiting)) || ((typeof awaiting.before) !== 'string')
-      || (!('commits' in awaiting)) || (!isTextList(awaiting.commits,))
-      || (awaiting.commits
-        .length === 0)) {
+      || (!Object.values(awaiting,)
+        .every(isAwaitingCommits,))) {
       return {
         kind: 'unreadable',
-        reason: 'its awaiting is not a commit with a list of commits',
+        reason: 'its awaiting is not a commit with a list of commits for each check',
       };
     }
     return {
       kind: 'present',
-      redPackages: red,
-      awaiting: {
-        before: awaiting.before,
-        commits: awaiting.commits,
-      },
+      redPackages: redPackages as Readonly<Record<string, readonly string[]>>,
+      awaiting: awaiting as Readonly<Record<string, AwaitingCommits>>,
     };
   }
   catch (error) {
@@ -197,7 +202,7 @@ export function decodeCheckState(text: string,): CheckState {
 
  @example
  ```ts
- const state = await readCheckState('/r/.cache/chromapm-daily-update-failed-packages.json',);
+ const state = await readCheckState('/r/.cache/chromapm-daily-update-github-checks.json',);
  ```
  */
 export async function readCheckState(path: string,): Promise<CheckState> {
@@ -226,7 +231,7 @@ export async function readCheckState(path: string,): Promise<CheckState> {
 
  @example
  ```ts
- await writeCheckState({ path: '/r/.cache/state.json', state: { kind: 'present', redPackages: {}, }, },);
+ await writeCheckState({ path: '/r/.cache/state.json', state: { kind: 'present', redPackages: {}, awaiting: {}, }, },);
  ```
  */
 export async function writeCheckState({

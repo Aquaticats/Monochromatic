@@ -25,7 +25,7 @@ import {
   writeCheckState,
 } from './daily-update-check-state.ts';
 import {
-  FAILED_PACKAGES_PATH,
+  GITHUB_CHECKS_STATE_PATH,
   PENDING_ISSUES_PATH,
 } from './cache-folder-paths.ts';
 import type {
@@ -43,7 +43,7 @@ export { PENDING_ISSUES_PATH, } from './cache-folder-paths.ts';
 /**
  Repository-relative path of the file that keeps what the run before read of GitHub's checks.
  */
-export { FAILED_PACKAGES_PATH, } from './cache-folder-paths.ts';
+export { GITHUB_CHECKS_STATE_PATH, } from './cache-folder-paths.ts';
 
 /**
  Environment `gh` runs with: it reads its own credentials, never asks a question, and never looks for an update.
@@ -97,7 +97,9 @@ export async function runGh({
         ...(destination === '' ? {} : { GH_REPO: destination, }),
       },
       stdio: [
-        'pipe', (x3 repeated lines)
+        'pipe',
+        'pipe',
+        'pipe',
       ],
       timeout: GH_CALL_TIMEOUT_MS,
       killSignal: 'SIGKILL',
@@ -323,7 +325,7 @@ export function realCheckEffects(repository: string,): CheckEffects {
    */
   const statePath = join(
     repository,
-    FAILED_PACKAGES_PATH,
+    GITHUB_CHECKS_STATE_PATH,
   );
   return {
     fileAt: function fileAt({
