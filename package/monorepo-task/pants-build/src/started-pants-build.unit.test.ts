@@ -150,12 +150,16 @@ async function startCommand({
     timeout: COMMAND_DEADLINE_MS,
   },);
   /**
-   What it printed and how it ended.
+   Arguments of the close event, of which the first is the exit status.
+   */
+  const closed: Promise<readonly unknown[]> = once(child, 'close',);
+  /**
+   What it printed and how it ended, read together so a full pipe never holds it.
    */
   const [stdout, stderr, [status,],] = await Promise.all([
     text(child.stdout,),
     text(child.stderr,),
-    once(child, 'close',),
+    closed,
   ],);
   return {
     status,

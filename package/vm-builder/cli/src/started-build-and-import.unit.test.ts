@@ -47,7 +47,7 @@ import {
 /**
  Command file the package's manifest names.
  */
-const COMMAND_PATH = fileURLToPath(new URL('./build-and-import.ts', import.meta.url,),);
+const COMMAND_PATH = fileURLToPath(new URL('build-and-import.ts', import.meta.url,),);
 
 /**
  This package's folder, whose `output` folder older versions granted to the virt-manager Flatpak.
@@ -248,12 +248,16 @@ async function startCommand({
     timeout: COMMAND_DEADLINE_MS,
   },);
   /**
-   What it printed and how it ended.
+   Arguments of the close event, of which the first is the exit status.
+   */
+  const closed: Promise<readonly unknown[]> = once(child, 'close',);
+  /**
+   What it printed and how it ended, read together so a full pipe never holds it.
    */
   const [stdout, stderr, [status,],] = await Promise.all([
     text(child.stdout,),
     text(child.stderr,),
-    once(child, 'close',),
+    closed,
   ],);
   return {
     status,
@@ -351,7 +355,11 @@ await describe({
         expect(starts[9]?.saw,).toContain(`<name>${DEV_VM_NAME}</name>`,);
         expect(starts[9]?.saw,).toContain(booted,);
         expect(await readFile(built, 'utf8',),).toBe(IMAGE_BYTES,);
-        expect(await readdir(join(cache, 'building',),),).toEqual([],);
+        /**
+         What is left of this run's staging folders.
+         */
+        const staged = await readdir(join(cache, 'building',),);
+        expect(staged,).toEqual([],);
         expect(stdout,).toContain(
           `[vm-builder] done. Start the VM with: ${virsh(`start ${DEV_VM_NAME}`,)}\n`,
         );
@@ -373,7 +381,11 @@ await describe({
           `sudo podman run ... ${DEV_VM_IMAGE_TAG}`,
           `sudo chown --recursive ${ACCOUNT}:${ACCOUNT} ${cache}`,
         ],);
-        expect(await readdir(join(cache, 'building',),),).toEqual([],);
+        /**
+         What is left of this run's staging folders.
+         */
+        const staged = await readdir(join(cache, 'building',),);
+        expect(staged,).toEqual([],);
         expect(await readdir(cache,),).toEqual(['building',],);
       },
       timeout: COMMAND_DEADLINE_MS,

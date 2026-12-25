@@ -87,7 +87,7 @@ setTimeout(() => process.exit(1), ${String(COMMAND_DEADLINE_MS,)}).unref()`;
 /**
  Gated program that says it ran.
  */
-const RAN_PROGRAM = "process.stdout.write('ran\\n')";
+const RAN_PROGRAM = String.raw`process.stdout.write('ran\n')`;
 
 //endregion Constants
 
@@ -185,8 +185,11 @@ function startGate({
     child,
     printed,
     ended: (async function exitStatus(): Promise<unknown> {
-      const [status,] = await once(child, 'close',);
-      return status;
+      /**
+       Arguments of the close event, of which the first is the exit status.
+       */
+      const closed: readonly unknown[] = await once(child, 'close',);
+      return closed[0];
     })(),
   };
 }
@@ -228,7 +231,7 @@ async function printedBy({
         return 'ended';
       })(),
     ],);
-    if (happened === 'ended' && !gate.printed[stream].includes(wanted,)) {
+    if ((happened === 'ended') && (!gate.printed[stream].includes(wanted,))) {
       throw new Error(
         `the gate ended without printing ${JSON.stringify(wanted,)}; standard error: ${gate.printed.stderr}`,
       );

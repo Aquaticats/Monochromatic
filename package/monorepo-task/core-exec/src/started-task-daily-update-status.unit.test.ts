@@ -52,7 +52,7 @@ import {
 /**
  Command file the package's manifest names.
  */
-const COMMAND_PATH = fileURLToPath(new URL('./daily-update-status.ts', import.meta.url,),);
+const COMMAND_PATH = fileURLToPath(new URL('daily-update-status.ts', import.meta.url,),);
 
 /**
  Folder of the captured answers.
@@ -378,12 +378,16 @@ async function startCommand({
     timeout: COMMAND_DEADLINE_MS,
   },);
   /**
-   What it printed and how it ended.
+   Arguments of the close event, of which the first is the exit status.
+   */
+  const closed: Promise<readonly unknown[]> = once(child, 'close',);
+  /**
+   What it printed and how it ended, read together so a full pipe never holds it.
    */
   const [stdout, stderr, [status,],] = await Promise.all([
     text(child.stdout,),
     text(child.stderr,),
-    once(child, 'close',),
+    closed,
   ],);
   /**
    One line per start of a stand-in.
@@ -475,7 +479,7 @@ await describe({
         expect(stdout,).toBe(
           [
             'The daily update timer is off: the service manager reports the timer unit disabled, so nothing has updated '
-            + 'the toolchain, the machine-global tools or the dependency locks.',
+              + 'the toolchain, the machine-global tools or the dependency locks.',
             lastMoveLine(checkouts,),
             `Restore it with: \`systemctl --user enable --now ${TIMER_UNIT}\``,
             '',
@@ -501,7 +505,7 @@ await describe({
         expect(stdout,).toBe(
           [
             "The daily update's last run failed: the service manager reports result exit-code with main process status "
-            + '1, and that run ended Sat 2026-11-28 18:02:22 EST.',
+              + '1, and that run ended Sat 2026-11-28 18:02:22 EST.',
             `Read why with: \`journalctl --user --unit ${SERVICE_UNIT} --invocation=50ebf7304ee743409a4f43d9a56cd821\``,
             '',
           ].join('\n',),
@@ -542,7 +546,7 @@ await describe({
         expect(stdout,).toBe(
           [
             'The daily update timer could not be read: Failed to connect to user scope bus via local transport: '
-            + 'Argument list too long. Nothing is known about it here, and that is not counted as a fault.',
+              + 'Argument list too long. Nothing is known about it here, and that is not counted as a fault.',
             lastMoveLine(checkouts,),
             '',
           ].join('\n',),
