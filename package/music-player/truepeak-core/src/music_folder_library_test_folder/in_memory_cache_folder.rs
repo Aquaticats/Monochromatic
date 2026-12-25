@@ -25,11 +25,7 @@
 /// ```ts
 /// import type { RecordFile } from "../appended_records";
 /// ```
-use crate::appended_records::{
-    FileKind,
-    RecordFile,
-    parse_file_name,
-};
+use crate::appended_records::RecordFile;
 
 /// Import the cache file entry shape and the cache-folder trait this fixture implements.
 /// What:
@@ -818,7 +814,7 @@ impl CacheFolder for InMemoryCache {
     }
 
     /// What:
-    /// `fn create_new_file(&self, final_name: &OsStr, write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>) -> io::Result<()>`
+    /// `fn create_new_file(&self, final_name: &OsStr, force_folder: bool, write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>) -> io::Result<()>`
     /// makes a temporary file,
     /// runs `write` on its handle,
     /// and renames it to `final_name` when that name is unused.
@@ -830,7 +826,7 @@ impl CacheFolder for InMemoryCache {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// createNewFile(finalName: string, write: (file: RecordFile) => void): void {
+    /// createNewFile(finalName: string, forceFolder: boolean, write: (file: RecordFile) => void): void {
     ///   this.faults.maybe("createTemp");
     ///   const temp = `.${finalName}.${this.nextTemp++}.tmp`;
     ///   this.files.set(temp, empty());
@@ -845,6 +841,7 @@ impl CacheFolder for InMemoryCache {
     fn create_new_file(
         &self,
         final_name: &OsStr,
+        force_folder: bool,
         write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
     ) -> io::Result<()> {
         // What:     Lock the cache state for the whole create-and-rename sequence.
@@ -1057,22 +1054,9 @@ impl CacheFolder for InMemoryCache {
         {
             let mut journal = guard.journal.lock().expect("journal");
             journal.push(Step::Renamed { from: temp_name.clone(), to: final_name.to_os_string() });
-            // As `DesktopCacheFolder` does: the folder is forced after a facts file that replaces an
-            // older own facts file is renamed.
-            if let Some(parsed) = parse_file_name(final_name)
-                && parsed.kind == FileKind::Facts
-            {
-                let older_exists: bool = guard.files.keys().any(|name| {
-                    let Some(other) = parse_file_name(name.as_os_str()) else {
-                        return false;
-                    };
-                    return other.kind == FileKind::Facts
-                        && other.installation_number == parsed.installation_number
-                        && other.file_number != parsed.file_number;
-                });
-                if older_exists {
-                    journal.push(Step::FolderForced);
-                }
+            // As `DesktopCacheFolder` does.
+            if force_folder {
+                journal.push(Step::FolderForced);
             }
         }
         // What:     Fire an armed `AfterRename` fault; `?` returns that error early.

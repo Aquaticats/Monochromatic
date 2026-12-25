@@ -347,7 +347,7 @@ fn write_one_file(
     let kind: FileKind = slot.kind;
     let force_to_disk: bool = kind == FileKind::Facts && slot.exists;
     let writer = if force_to_disk { write_new_file } else { write_new_file_unforced };
-    let write_result = folder.create_new_file(final_name.as_os_str(), &mut |file| {
+    let write_result = folder.create_new_file(final_name.as_os_str(), force_to_disk, &mut |file| {
         // `&` reads through the box to the list it holds.
         // What:     `if checked_after_closing` picks the writer that reads nothing back.
         // Why:      Such a folder reads the file only once it is closed.

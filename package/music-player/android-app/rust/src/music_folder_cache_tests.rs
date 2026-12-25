@@ -545,7 +545,7 @@ fn non_utf8_names_are_refused_by_every_folder_call() {
         Err(error) => error,
     };
     assert_eq!(append_error.kind(), io::ErrorKind::InvalidInput);
-    let create_error = cache.create_new_file(bad, &mut |_| return Ok(())).expect_err("create refused");
+    let create_error = cache.create_new_file(bad, false, &mut |_| return Ok(())).expect_err("create refused");
     assert_eq!(create_error.kind(), io::ErrorKind::InvalidInput);
     let delete_error = cache.delete(bad).expect_err("delete refused");
     assert_eq!(delete_error.kind(), io::ErrorKind::InvalidInput);
