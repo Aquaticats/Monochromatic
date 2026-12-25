@@ -268,6 +268,9 @@ All runs used hidden sessions while other work loaded the machine.
   The loader,
   the C library and libgcc_s are not locked.
   The server's own pages are not built yet.
+  Small helper programs are to lock its files,
+  because the limit for locked memory counts for each process,
+  and the server locks its private memory itself.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:
@@ -315,7 +318,9 @@ All runs used hidden sessions while other work loaded the machine.
   a server whose memory had been taken read 14.4 MB back for one window,
   in 383 page faults at the median,
   against none with its memory in place;
-  196 faults and 12.7 MB were left when its private memory could not be swapped
+  196 faults and 12.7 MB were left when its private memory could not be swapped,
+  and none when other processes also locked the server's files,
+  each within its own 8 MiB
   ([what a waiting server reads back](../../package/browser-selector/desktop-app/doc/what-a-waiting-server-reads-back-after-its-memory-was-taken.md)).
   The drives of the owner's computer took 0.27 and 0.29 ms for a read on average since its last start,
   so 196 reads one after another come to about 55 ms.
@@ -336,3 +341,11 @@ All runs used hidden sessions while other work loaded the machine.
 - The nested session of this repository makes programs draw their own title bar,
   which starts helper programs and adds tens of milliseconds or more per window.
   Time the picker in a hidden KWin.
+  The programs are `dbus-send`,
+  twice,
+  and `gsettings`,
+  started by the crate `sctk-adwaita`.
+  KWin draws the title bar itself,
+  and no traced link there started a program.
+  A desktop that leaves title bars to programs would pay for them with every link:
+  the picker has not been timed on one.

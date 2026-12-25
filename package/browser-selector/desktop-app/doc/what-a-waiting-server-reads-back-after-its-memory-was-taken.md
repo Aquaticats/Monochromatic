@@ -372,9 +372,16 @@ in about 160 ranges,
 and none was refused.
 The client's file was among them,
 which the server holds by itself.
-With both held the server still read about 242 kB for the window with ordinary reads,
-which cause no page fault:
-the measurement did not say of which files.
+With both held about 242 kB were still read for the window with ordinary reads,
+which cause no page fault.
+A second run on the same day traced them.
+Apart from `/proc/filesystems` and less than 1 kB of the fixture's browser list,
+they were the starts of three programs,
+which load their libraries:
+`sctk-adwaita` draws the title bar in this nested session and asks `dbus-send` twice and `gsettings` once how.
+Where the desktop draws the title bar,
+as KWin does,
+these programs are not started.
 
 So a page of a file that another process locked stays in memory for the server too,
 and the limit for each process does not stop that.
