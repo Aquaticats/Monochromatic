@@ -37,7 +37,6 @@
 /* oxlint-disable stylistic/chain-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable stylistic/no-mixed-operators -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable stylistic/object-property-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
-/* oxlint-disable typescript/no-unsafe-assignment -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable typescript/no-unsafe-type-assertion -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable unicorn/prefer-code-point -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 
@@ -369,7 +368,7 @@ async function fileWorkerPlan(fileCount: number,): Promise<{
 
  @throws {@link Error} when the variable that replaces it holds no whole number above 0
  */
-function testFileLimit(env: NodeJS.ProcessEnv,): number {
+function testFileLimit(env: Readonly<Record<string, string | undefined>>,): number {
   /**
    What the variable holds.
    */
@@ -394,11 +393,11 @@ function testFileLimit(env: NodeJS.ProcessEnv,): number {
  */
 async function written(stream: NodeJS.WriteStream,): Promise<void> {
   // A write's callback is the only thing that says so, which this bridges once.
-  await new Promise<void>(function bridge(resolve,) {
-    stream.write('', function leftTheProgram(): void {
-      resolve();
-    },);
+  const flushed = Promise.withResolvers<void>();
+  stream.write('', function leftTheProgram(): void {
+    flushed.resolve();
   },);
+  await flushed.promise;
 }
 
 /**
@@ -542,12 +541,15 @@ async function runTestFiles({
     },);
     console.log(`unit test files still running: ${names.join(', ',)}`,);
   }, fileLimit / STILL_RUNNING_LINES_PER_LIMIT,);
-  try {
-    await Promise.all(Array.from({ length: limit, }, worker,),);
-  }
-  finally {
-    clearInterval(stillRunning,);
-  }
+  /**
+   What stops naming the files still running when this run ends.
+   */
+  using _stillRunningCleanup = {
+    [Symbol.dispose](): void {
+      clearInterval(stillRunning,);
+    },
+  };
+  await Promise.all(Array.from({ length: limit, }, worker,),);
   if (failures.length > 0) {
     // What the files printed went through this program, and an error thrown here ends it without the rest.
     await Promise.all([
