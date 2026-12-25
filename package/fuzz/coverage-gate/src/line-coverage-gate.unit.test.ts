@@ -474,7 +474,7 @@ await describe({
         expect((caught as Error).message,).toContain('Coverage regressed in 2 file(s):',);
         expect((caught as Error).message,).toContain('src/gone.ts: 1 -> 0 covered lines',);
         expect((caught as Error).message,).toContain('src/widget.ts: 4 -> 3 covered lines',);
-        expect((caught as Error).message,).toContain('fuzz:coverage --write',);
+        expect((caught as Error).message,).toContain(':fuzz.coverage -- --write',);
       },
     },),
 

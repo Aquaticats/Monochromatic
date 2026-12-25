@@ -327,18 +327,20 @@ fn read_the_head_tree(
     )?;
     let commit_name: Vec<u8> =
         or_unreadable_head(from_hex(commit.as_bytes(), format), "HEAD names no object")?;
-    let commit_object = or_unreadable_head(
-        database.read(commit_name.as_slice()),
-        "the commit of HEAD is unreadable",
-    )?;
+    let Some(commit_object) = database.read(commit_name.as_slice()) else {
+        return Err(CleanRefusal::unreadable(
+            database.unreadable_words("the commit of HEAD"),
+        ));
+    };
     let commit_fields = or_unreadable_head(
         parse_commit(commit_object.bytes.as_slice(), format),
         "the commit of HEAD has a layout the reader does not know",
     )?;
-    let tree: Vec<FlatEntry> = or_unreadable_head(
-        flatten_tree(&database, commit_fields.tree.as_slice(), format),
-        "the tree of HEAD is unreadable",
-    )?;
+    let Some(tree) = flatten_tree(&database, commit_fields.tree.as_slice(), format) else {
+        return Err(CleanRefusal::unreadable(
+            database.unreadable_words("the tree of HEAD"),
+        ));
+    };
     return Ok(tree);
 }
 

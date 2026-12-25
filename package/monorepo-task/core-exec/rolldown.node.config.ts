@@ -20,6 +20,8 @@ import {
  entries land under `dist/final/node/` as `.mjs`; command-line shebangs remain
  preserved.
  `testing-release-step-programs.ts` carries the rules of the release step programs.
+ `testing-publish-and-cache-steps.ts` carries the rules of the cache prune step, of the npm package test step and of
+ the Kotlin linter's publish steps.
  node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
  `package.json#bin` names the source command-line files, and the build writes
  launchers at the old built paths for shims from older installs. Bootstrap-critical
@@ -50,8 +52,12 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-chromapm.ts',
     './src/ci-push-checks-testing.ts',
     './src/ci-push-checks-closure-testing.ts',
+    './src/ci-push-checks-package-testing.ts',
+    './src/ci-push-checks-rust-lint-testing.ts',
+    './src/ci-push-checks-rust-tests-testing.ts',
     './src/ci-push-checks-android-app-testing.ts',
-    './src/rust-closure-ubuntu-packages.ts',
+    './src/ci-push-checks-windows-firewall-testing.ts',
+    './src/rust-ubuntu-packages.ts',
     './src/rust-closure-preparation.ts',
     './src/prepare-rust-closure-packages.ts',
     './src/testing-music-player-release.ts',
@@ -59,6 +65,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-crate-release.ts',
     './src/testing-release-step-programs.ts',
     './src/package-test-kinds-testing.ts',
+    './src/testing-publish-and-cache-steps.ts',
   ],
 },);
 

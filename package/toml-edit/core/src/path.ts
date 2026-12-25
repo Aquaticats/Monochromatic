@@ -73,6 +73,33 @@ export function keysOf({ key, }: { readonly key: TomlKeyView; },): readonly stri
 }
 
 /**
+ Keys a table header spells: its resolved segments without the element indices.
+
+ A table's `headerSegments` keeps the index of each array-of-tables element
+ the header passes through, so a path can select that element.
+ TOML text never writes those indices:
+ a header belongs to the last element of every array it passes through.
+ A key is always a string, so every number is such an index.
+
+ @param headerSegments - resolved header of one table, indices included for element selection
+
+ @returns keys to write or to fold the table's body under
+
+ @example
+ ```ts
+ headerKeysOf({ headerSegments: ['a', 0, 'b'], },); // ['a', 'b']
+ ```
+ */
+export function headerKeysOf(
+  { headerSegments, }: { readonly headerSegments: TomlPath; },
+): readonly string[] {
+  return headerSegments
+    .filter(function isKey(segment,): segment is string {
+      return (typeof segment) === 'string';
+    },);
+}
+
+/**
  Render a `TomlPath` as a human-readable string for error messages.
  
  @returns Computed string.

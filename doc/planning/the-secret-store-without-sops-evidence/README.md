@@ -40,6 +40,12 @@ None of this is code to ship.
 - The files that begin with `macos-service-` and `windows-` are the service started when needed,
   tried on a real Mac and a real Windows computer on 2026-12-24.
   `macos-and-windows-go-between.mjs.txt` is the go-between both used.
-  In `linux-certificate-by-settings-only-output.txt` Python fails
-  because the trial's certificate lacked a field Python wants.
+- The files that begin with `recordings-` made the recordings on
+  [the page that shows the prototype in use](../the-secret-store-without-sops-recorded-in-use.html).
+- The files that begin with `labels-` try AppArmor on Ubuntu 24.04 and SELinux on Fedora 43,
+  in virtual machines.
+  `that-only-names` gives an app a label,
+  `that-restricts` also limits what it may do.
+  The `labels-recorded-` files made the two recordings of apps written in Node.js.
+- `linux-gh-under-apparmor-output.txt` is `gh` with the certificate in three folders.
 - `stand-ins-with-real-programs.txt` and `stand-ins-streaming-delay-container-certificate.txt` are the trials of stand-ins.

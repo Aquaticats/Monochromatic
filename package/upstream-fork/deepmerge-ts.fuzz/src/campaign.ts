@@ -110,7 +110,11 @@ async function runFile(
    */
   const child = spawn(
     'node',
-    [file,],
+    [
+      // A property file that runs no property would otherwise read as a round that passed.
+      '--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts',
+      file,
+    ],
     {
       env: {
         ...process.env,

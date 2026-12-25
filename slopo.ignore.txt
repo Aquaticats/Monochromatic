@@ -72,7 +72,8 @@ f8cbcd443ae9
 # (src/dfa/sheng2.rs) are the per-strategy platform dispatchers: each builds its tables,
 # then selects AVX-512 (three feature detections), NEON per line, or the scalar fallback,
 # and sheng2 falls back to sheng rather than to scalar.
-5678f2672a8c
+# Was 5678f2672a8c until the code changed; the report of 2026-12-24 lists the same pair under this hash.
+fe8df3e29e5c
 # trySpawn (upstream-fork/p-map/src/p-map-iterable.ts) and pullNext (src/p-map.ts) are the two
 # concurrency engines of the fork's two public entry points.
 # Verified in package/upstream-fork/p-map/README.md: pMap({iterable, mapper,

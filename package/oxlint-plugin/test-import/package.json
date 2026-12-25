@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-test-import",
-  "version": "0.0.79",
+  "version": "0.0.82",
   "private": false,
   "keywords": [
     "oxlint",

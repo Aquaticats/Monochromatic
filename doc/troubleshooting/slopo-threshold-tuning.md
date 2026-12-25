@@ -377,7 +377,7 @@ each learned from a defect:
 6.  Verify by hash-set diff,
     not by the logged count.
     Capture the hashes in `.slopo.local.dir/index.md`,
-    run `mise run slopo:analyze`,
+    run `pants --no-pantsd export-codegen //:slopo.analyze`,
     and require the removed set to equal exactly the accepted hashes.
     `Ignored N previously reviewed clusters.` is an aggregate over every matching key
     and is not printed at all when the count is zero.

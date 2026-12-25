@@ -14,6 +14,7 @@ import {
   readFile,
   readdir,
   stat,
+  symlink,
   utimes,
   writeFile,
 } from 'node:fs/promises';
@@ -215,6 +216,142 @@ await describe({
             );
             expect(copiedText,)
               .toBe('nested content',);
+          },
+        },),
+        it({
+          name: 'gives every file and folder of a copied tree the times it had before the copy',
+          fn: async () => {
+            await using fixture = await mkdtempDisposable(join(
+              scratchRoot(),
+              'backup-path-tree-times-',
+            ),);
+            const fixturePath = fixture.path;
+            const sourcePath = join(
+              fixturePath,
+              'notes',
+            );
+            const innerPath = join(
+              sourcePath,
+              'inner',
+            );
+            await mkdir(
+              innerPath,
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                innerPath,
+                'read-only.txt',
+              ),
+              'nested content',
+              { mode: 0o400, },
+            );
+            /**
+             Times planted on every entry once all of them exist, because
+             writing into a folder moves its modification time. The access time
+             is older than the entry's last change, so a file system mounted
+             with `relatime` moves it when the copy reads the entry.
+             */
+            const mtime = new Date('2021-03-04T05:06:07.000Z',);
+            const atime = new Date('2021-04-05T06:07:08.000Z',);
+            const entries = [
+              join(
+                'inner',
+                'read-only.txt',
+              ),
+              'inner',
+              '.',
+            ];
+            await Promise.all(entries.map(async function plantTimes(entry,) {
+              await utimes(
+                join(
+                  sourcePath,
+                  entry,
+                ),
+                atime,
+                mtime,
+              );
+            },),);
+
+            const destination = await backupPath({
+              sourcePath,
+              backupRoot: join(
+                fixturePath,
+                'bak',
+              ),
+              now: fixedNow,
+            },);
+
+            // Every entry is stated before anything reads the copy.
+            const copied = await Promise.all(entries.map(async function statCopy(entry,) {
+              const times = await stat(join(
+                destination,
+                entry,
+              ),);
+              return {
+                entry,
+                atime: times.atime.toISOString(),
+                mtime: times.mtime.toISOString(),
+              };
+            },),);
+            expect(copied,)
+              .toEqual(entries.map(function planted(entry,) {
+                return {
+                  entry,
+                  atime: atime.toISOString(),
+                  mtime: mtime.toISOString(),
+                };
+              },),);
+          },
+        },),
+        it({
+          name: 'leaves what a symbolic link in a copied tree points at as it was',
+          fn: async () => {
+            await using fixture = await mkdtempDisposable(join(
+              scratchRoot(),
+              'backup-path-link-',
+            ),);
+            const fixturePath = fixture.path;
+            const sourcePath = join(
+              fixturePath,
+              'notes',
+            );
+            await mkdir(sourcePath,);
+            const outsidePath = join(
+              fixturePath,
+              'outside.txt',
+            );
+            await writeFile(
+              outsidePath,
+              'outside the backed up tree',
+            );
+            const mtime = new Date('2021-03-04T05:06:07.000Z',);
+            const atime = new Date('2021-04-05T06:07:08.000Z',);
+            await utimes(
+              outsidePath,
+              atime,
+              mtime,
+            );
+            await symlink(
+              outsidePath,
+              join(
+                sourcePath,
+                'link.txt',
+              ),
+            );
+
+            await backupPath({
+              sourcePath,
+              backupRoot: join(
+                fixturePath,
+                'bak',
+              ),
+              now: fixedNow,
+            },);
+
+            const outside = await stat(outsidePath,);
+            expect(outside.mtime.toISOString(),)
+              .toBe(mtime.toISOString(),);
           },
         },),
         it({

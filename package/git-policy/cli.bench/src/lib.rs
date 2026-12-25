@@ -272,6 +272,10 @@ pub mod measure_git_options;
 /// The two signed repositories share one temporary key pair.
 mod measure_git_signed_pair;
 
+/// Every scenario a run asks for is measured one after the other,
+/// with the commit services they need.
+mod measure_git_every_scenario;
+
 /// What:
 ///  The latency program's orchestration with injected clocks and random sources.
 /// Why:

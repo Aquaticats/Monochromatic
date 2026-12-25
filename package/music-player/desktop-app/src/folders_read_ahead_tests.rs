@@ -4,7 +4,7 @@
 // ```ts
 // // folders_read_ahead.test.ts
 // ```
-use super::{AsksFolders, FoldersReadAhead, HowFoldersAreAsked, Waited};
+use super::{AsksFolders, Folder, FoldersReadAhead, HowFoldersAreAsked, ReaderCount, Waited};
 use crate::folder_listing::{FolderRead, ScannedFolder};
 use crate::scan_stream::{BatchListener, LATER_BATCH_AFTER, scan_streaming};
 use crate::what_is_heard_goes_first::HeardFirst;
@@ -36,11 +36,6 @@ struct DriveInMemory {
     folders: HashMap<PathBuf, (usize, Vec<PathBuf>)>,
     /// The counts.
     counted: Mutex<Counted>,
-    /// When given,
-    /// answers come on a beat counted from this moment:
-    /// all questions on the way are answered together,
-    /// as a drive that serves a queue in turns answers them.
-    beat_from: Option<std::time::Instant>,
 }
 
 impl AsksFolders for DriveInMemory {
@@ -55,15 +50,7 @@ impl AsksFolders for DriveInMemory {
             counted.most_at_once = counted.most_at_once.max(counted.in_flight);
             counted.longest + 1
         };
-        let wait: Duration = match self.beat_from {
-            None => A_QUESTION_TAKES,
-            // `%` leaves how far into its beat the question came; the rest of that beat is waited.
-            Some(from) => {
-                let into: u128 = from.elapsed().as_nanos() % A_QUESTION_TAKES.as_nanos();
-                A_QUESTION_TAKES - Duration::from_nanos(u64::try_from(into).expect("less than a beat"))
-            }
-        };
-        std::thread::sleep(wait);
+        std::thread::sleep(A_QUESTION_TAKES);
         {
             let mut counted = self.counted.lock().expect("the counts are not poisoned");
             counted.longest = counted.longest.max(chain);
@@ -100,7 +87,7 @@ fn drive_of(wide: &[usize]) -> Arc<DriveInMemory> {
         }
         level = below;
     }
-    return Arc::new(DriveInMemory { folders, counted: Mutex::new(Counted::default()), beat_from: None });
+    return Arc::new(DriveInMemory { folders, counted: Mutex::new(Counted::default()) });
 }
 
 /// A drive in memory whose held folders are answered only once `release` is called for them,
@@ -427,11 +414,7 @@ fn rows_in_walk_order(drive: &DriveInMemory) -> Vec<PathBuf> {
 /// the rows in walk order,
 /// and no chain longer than a quarter of the folders.
 fn walk_a_tree(wide: &[usize]) {
-    walk_a_drive(drive_of(wide));
-}
-
-/// Walk the whole of `drive` and hold what it counted to the bar.
-fn walk_a_drive(drive: Arc<DriveInMemory>) {
+    let drive: Arc<DriveInMemory> = drive_of(wide);
     let mut listener = OnTheDriveInMemory(Arc::clone(&drive));
     let found: Vec<PathBuf> = scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener);
     assert_eq!(found, rows_in_walk_order(&drive), "the list keeps its order");
@@ -445,6 +428,47 @@ fn walk_a_drive(drive: Arc<DriveInMemory>) {
     );
 }
 
+/// An asker keeps its turn from one question to the next:
+/// whoever looks while folders wait finds a question under way.
+///
+/// A gap there is what `judge_rate` takes for an asker with nothing to do,
+/// which throws the window away.
+/// Gaps at most answers kept the count small on the release's Windows job,
+/// where a flat tree was then read a few folders at a time.
+#[test]
+fn an_asker_is_never_seen_idle_while_folders_wait() {
+    let drive: Arc<DriveInMemory> = drive_of(&[100]);
+    let how: HowFoldersAreAsked = OnTheDriveInMemory(Arc::clone(&drive)).how_folders_are_asked();
+    let ahead: FoldersReadAhead = FoldersReadAhead::new(how, Path::new("/in-memory"));
+    {
+        let mut questions = ahead.shared.lock();
+        // One asker, so any moment without a question is its own gap.
+        questions.count = ReaderCount::new(1);
+        // `.cloned()` copies each path, so the drive's list stays whole.
+        for (number, folder) in drive.folders[Path::new("/in-memory")].1.iter().cloned().enumerate() {
+            let place: Vec<u32> = vec![u32::try_from(number).expect("a small tree")];
+            questions.folders.insert(folder.clone(), Folder::Waiting(place.clone()));
+            questions.waiting.insert((place, folder));
+        }
+        ahead.shared.start_askers(&mut questions);
+    }
+    wait_until("the first question is under way", || return !ahead.shared.lock().in_flight.is_empty());
+    let mut idle: usize = 0;
+    loop {
+        let questions = ahead.shared.lock();
+        if questions.waiting.is_empty() {
+            break;
+        }
+        if questions.in_flight.is_empty() {
+            idle += 1;
+        }
+        drop(questions);
+        // Let the asker have the next turn.
+        std::thread::yield_now();
+    }
+    assert_eq!(idle, 0, "looks that found no question under way while folders waited");
+}
+
 #[test]
 fn a_deep_tree_is_read_several_folders_at_once() {
     walk_a_tree(&[3, 3, 3, 3, 3, 3]);
@@ -453,16 +477,6 @@ fn a_deep_tree_is_read_several_folders_at_once() {
 #[test]
 fn a_flat_tree_is_read_several_folders_at_once() {
     walk_a_tree(&[2000]);
-}
-
-/// Answers that come together leave no moment in which every asker's question is on the way,
-/// after the first answer of the bunch.
-/// The number of folders asked at once rises all the same.
-#[test]
-fn answers_that_come_together_still_let_more_folders_be_asked_at_once() {
-    let mut drive: Arc<DriveInMemory> = drive_of(&[2000]);
-    Arc::get_mut(&mut drive).expect("not yet shared").beat_from = Some(std::time::Instant::now());
-    walk_a_drive(drive);
 }
 
 #[test]
