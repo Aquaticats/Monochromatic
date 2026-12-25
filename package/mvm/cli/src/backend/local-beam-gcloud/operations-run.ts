@@ -21,6 +21,7 @@ import {
 import { offerPriceLine, } from './create-offer-lines.ts';
 import { gatherCloudOffers, } from './gather-offers.ts';
 import { imageExclusions, } from './image-exclusions.ts';
+import { LISTED_SIZES, } from '../sizes-listing.ts';
 import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
@@ -28,12 +29,6 @@ import {
 } from '../machine-kind.ts';
 
 //region Sizes, update and run
-
-/**
- How many offers a listing prints. Google Cloud alone has thousands, and a create
- takes one of the first.
- */
-const OFFERS_SHOWN = 20;
 
 /**
  Lists the cloud offers one request may take, first the one a create asks first.
@@ -98,17 +93,17 @@ async function cloudSizes({
       ...plan.offers
         .slice(
           0,
-          OFFERS_SHOWN,
+          LISTED_SIZES,
         )
         .map(function oneOffer(offer,) {
           return offerPriceLine(offer,);
         },),
       ...((plan.offers
         .length
-        > OFFERS_SHOWN)
+        > LISTED_SIZES)
         ? [`and ${String(plan.offers
           .length
-          - OFFERS_SHOWN,)} more, none of them asked before these`,]
+          - LISTED_SIZES,)} more, none of them asked before these`,]
         : []),
       ...plan.leftOut
         .map(function whyLeftOut({
