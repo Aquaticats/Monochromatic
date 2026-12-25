@@ -105,7 +105,7 @@ function describeMiss({
  bounded by the run limit. A run whose manifest cannot be read is passed over with its reason, because a commit that no
  longer exists would otherwise hide every later run.
 
- @param listing - JSON text printed by `gh run list --event workflow_dispatch --json databaseId,headSha,createdAt`
+ @param listing - JSON text of GitHub's listing of the workflow's runs on the release branch
 
  @param notBefore - creation time of the release run, as the API wrote it
 

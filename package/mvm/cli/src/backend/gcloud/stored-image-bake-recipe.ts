@@ -9,6 +9,7 @@ import {
   type DevToolsRecipe,
 } from '../../dev-tools-recipe.ts';
 import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
 import { toolchainLockOnMain, } from '../../toolchain-lock-on-main.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 
@@ -17,7 +18,8 @@ import type { GcloudLog, } from './machine-presence.ts';
  `main` holds when the bake runs, because every checkout's creates boot the
  newest stored image. The CachyOS image keeps the checkout's own lock: its
  create compares recipe digests, and would bake again for a checkout that
- differs from `main`.
+ differs from `main`. Both hold virtualization tools, which work on the
+ machines made for a job that needs KVM.
 
  @param rl - logger that says which lock the recipe was read from
 
@@ -44,8 +46,11 @@ export async function storedImageBakeRecipeOf({
   readonly system: DevToolsSystem;
 },): Promise<DevToolsRecipe> {
   if (system !== 'ubuntu') {
-    return await devToolsRecipeOf({
-      root,
+    return withVirtualizationTools({
+      recipe: await devToolsRecipeOf({
+        root,
+        system,
+      },),
       system,
     },);
   }
@@ -59,9 +64,12 @@ export async function storedImageBakeRecipeOf({
   rl.info((fromMain.lockText === undefined)
     ? `the dev-tools image bake could not read the lock on the branch main of ${root}, so it reads the folder's own lock file`
     : `the dev-tools image bake reads the lock the branch main holds in ${root}`,);
-  return await devToolsRecipeOf({
-    ...fromMain,
-    root,
+  return withVirtualizationTools({
+    recipe: await devToolsRecipeOf({
+      ...fromMain,
+      root,
+      system,
+    },),
     system,
   },);
 }

@@ -187,6 +187,12 @@ export {
   type VirtualCreateRequest,
 } from './create.ts';
 export {
+  askOrder,
+  describeAskOrder,
+  type AskPlace,
+  type WorkstationStanding,
+} from './creation-order.ts';
+export {
   localPriceLine,
   offerPriceLine,
 } from './create-offer-lines.ts';
@@ -199,6 +205,15 @@ export {
   type CloudOffer,
   type CloudOfferPlan,
 } from './create-offers.ts';
+export {
+  offersWorthTheirPrice,
+  type OfferWithAPrice,
+} from '../offers-worth-their-price.ts';
+export {
+  providersWithoutTheNeed,
+  refuseANeedTheProviderLacks,
+} from '../which-providers-meet-a-need.ts';
+export { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 export {
   allProvidersFullBody,
   notifyOwnerAllFull,

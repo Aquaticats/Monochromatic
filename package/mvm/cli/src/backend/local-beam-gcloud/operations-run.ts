@@ -16,19 +16,107 @@ import type {
 } from '../types.ts';
 import {
   localOnlyReason,
-  localRefusalReason,
   type VirtualContext,
 } from './chain.ts';
+import { describeAskOrder, } from './creation-order.ts';
 import { offerPriceLine, } from './create-offer-lines.ts';
-import { planCloudOffers, } from './create-offers.ts';
+import { gatherCloudOffers, } from './gather-offers.ts';
 import { imageExclusions, } from './image-exclusions.ts';
-import { jobAsk, } from './job-ask.ts';
+import { admitThisWorkstation, } from './run-commit-local-admission.ts';
+import { LISTED_SIZES, } from '../sizes-listing.ts';
 import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
+  type VirtualMachineNeed,
 } from '../machine-kind.ts';
 
 //region Sizes, update and run
+
+/**
+ Lists the cloud offers one request may take, first the one a create asks first.
+
+ @param args - the floors and image a create takes
+
+ @param ctx - virtual context
+
+ @param needs - validated needs of the request
+
+ @param what - line that says what is listed
+
+ @returns the listing's lines
+
+ @example
+ ```ts
+ const answer = await cloudSizes({ args: {}, ctx, needs: [], what: 'offers:' });
+ ```
+ */
+async function cloudSizes({
+  args,
+  ctx,
+  needs,
+  what,
+}: {
+  readonly args: SizesRequest;
+  readonly ctx: VirtualContext;
+  readonly needs: readonly VirtualMachineNeed[];
+  readonly what: string;
+},): Promise<SizesAnswer> {
+  /**
+   Providers whose offers could not be listed, with why.
+   */
+  const failures: string[] = [];
+  /**
+   Every offer in the order a create asks them.
+   */
+  const plan = await gatherCloudOffers({
+    args: {
+      ...args,
+      name: 'sizes',
+      needs,
+    },
+    ctx,
+    exclusions: imageExclusions({
+      image: args.image ?? '',
+      kind: machineKindForNeeds(needs,),
+      providers: ctx.providers,
+    },),
+    listingFailed: function noteFailure({
+      provider,
+      reason,
+    },) {
+      failures.push(`the offers of ${provider} could not be listed: ${reason}`,);
+    },
+  },);
+  /**
+   How many offers stay unprinted.
+   */
+  const unprinted = plan.offers
+    .length
+    - LISTED_SIZES;
+  return {
+    lines: [
+      what,
+      ...plan.notes,
+      ...failures,
+      ...plan.offers
+        .slice(
+        0,
+        LISTED_SIZES,
+        )
+        .map(function oneOffer(offer,) {
+          return offerPriceLine(offer,);
+        },),
+      ...((unprinted > 0) ? [`and ${String(unprinted,)} more, none of them asked before these`,] : []),
+      ...plan.leftOut
+        .map(function whyLeftOut({
+          cheaperMachine,
+          offer,
+        },) {
+          return `never taken: ${offer.description}, because ${cheaperMachine.description} costs less`;
+        },),
+    ],
+  };
+}
 
 /**
  Answers what a create would take: the local guest when local admits it, or
@@ -67,164 +155,47 @@ export async function sizesOverChain({
    Machine kind this request asks for.
    */
   const kind = (localOnly === '') ? machineKindForNeeds(needs,) : 'virtual-machine';
-  if (kind === 'container') {
-    /**
-     What the local container toolchain check answered.
-     */
-    const containerToolchain = await ctx.containerToolchain();
-    if (containerToolchain.usable) {
-      /**
-       This machine's readings, which say whether local admits the work.
-       */
-      const probe = await ctx.probeResources();
-      if (localRefusalReason({
-        ask: jobAsk({
-          kind,
-          ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-          ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-        },),
-        probe,
-      },) === '') {
-        return await ctx.providers
-          .podman
-          .sizes(args,);
-      }
-    }
-    /**
-     Beam's published tier prices read at this listing's choice.
-     */
-    const beamPrices = await ctx.readBeamPriceList();
-    /**
-     Cloud Run's prices read at this listing's choice.
-     */
-    const cloudRunPrices = await ctx.readCloudRunPriceList();
-    /**
-     Container offers in hourly price order.
-     */
-    const plan = planCloudOffers({
-      args: {
-        name: 'sizes',
-        needs,
-        ...((args.image === undefined) ? {} : { image: args.image, }),
-        ...((args.location === undefined) ? {} : { location: args.location, }),
-        ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-        ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
-        ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-      },
-      beamPrices,
-      cloudRunPrices,
-      exclusions: imageExclusions({
-        image: args.image ?? '',
-        providers: ctx.providers,
-      },),
-      gcloudOffers: [],
-      gcloudPrices: {
-        reason: 'a container job uses no Compute Engine offer',
-        status: 'unavailable',
-      },
-    },);
-    return {
-      lines: [
-        'the cheapest container offers this workstation, Beam and Google Cloud offer, in hourly price order; this workstation`s Podman is first while the LXO lines admit the job, last when its load passed it over, and costs nothing by the hour:',
-        ...plan.notes,
-        ...plan.offers
-          .map(function oneOffer(offer,) {
-            return offerPriceLine(offer,);
-          },),
-      ],
-    };
-  }
-  /**
-   What the local toolchain check answered.
-   */
-  const toolchain = await ctx.toolchain();
   if (localOnly !== '')
     return await ctx.providers
       .libvirt
       .sizes(args,);
-  if (toolchain.usable) {
-    /**
-     This machine's readings, which say whether local admits the work.
-     */
-    const probe = await ctx.probeResources();
-    if (localRefusalReason({
-      ask: jobAsk({
-        kind,
-        ...((args.image === undefined) ? {} : { image: args.image, }),
-        ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-        ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-      },),
-      probe,
-    },) === '') {
-      return await ctx.providers
-        .libvirt
-        .sizes(args,);
-    }
-  }
   /**
-   Beam's published tier prices read at this listing's choice.
-   */
-  const beamPrices = await ctx.readBeamPriceList();
-  /**
-   Google Cloud's Compute Engine prices read at this listing's choice.
-   */
-  const gcloudPrices = await ctx.readGcloudPriceList();
-  /**
-   Places that cannot make the image asked about.
+   Places that cannot make the image the request names.
    */
   const exclusions = imageExclusions({
     image: args.image ?? '',
+    kind,
     providers: ctx.providers,
   },);
   /**
-   Google Cloud offers built from its catalogue and price list.
+   Where this workstation stands, read as a create reads it.
    */
-  const gcloudOffers = exclusions.has('gcloud',) ? [] : await ctx.listGcloudOffers({
-    args: {
-      name: 'sizes',
-      needs,
-      ...((args.image === undefined) ? {} : { image: args.image, }),
-      ...((args.location === undefined) ? {} : { location: args.location, }),
-      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-      ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
-      ...((args.serverType === undefined) ? {} : { serverType: args.serverType, }),
-      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-    },
-    prices: gcloudPrices,
-  },);
-  /**
-   Every cloud virtual-machine offer in hourly price order and the named fallback notes.
-   */
-  const plan = planCloudOffers({
-    args: {
-      name: 'sizes',
-      needs,
-      ...((args.image === undefined) ? {} : { image: args.image, }),
-      ...((args.location === undefined) ? {} : { location: args.location, }),
-      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-      ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
-      ...((args.serverType === undefined) ? {} : { serverType: args.serverType, }),
-      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-    },
-    beamPrices,
-    cloudRunPrices: {
-      reason: 'a virtual machine job uses no Cloud Run offer',
-      status: 'unavailable',
-    },
+  const admission = await admitThisWorkstation({
+    ctx,
     exclusions,
-    gcloudOffers,
-    gcloudPrices,
+    ...((args.image === undefined) ? {} : { image: args.image, }),
+    kind,
+    ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
   },);
-  return {
-    lines: [
-      'the cheapest available machines this workstation, Beam and Google Cloud offer, in hourly price order; this workstation is first while the LXO lines admit the job, last when its load passed it over, and costs nothing by the hour:',
-      ...plan.notes,
-      ...plan.offers
-        .map(function oneOffer(offer,) {
-          return offerPriceLine(offer,);
-        },),
-    ],
-  };
+  if (admission.order === 'first') {
+    return await ((kind === 'container')
+      ? ctx.providers
+        .podman
+        .sizes(args,)
+      : ctx.providers
+        .libvirt
+        .sizes(args,));
+  }
+  return await cloudSizes({
+    args,
+    ctx,
+    needs,
+    what: `${describeAskOrder({
+      kind,
+      standing: admission.order,
+    },)}:`,
+  },);
 }
 
 /**

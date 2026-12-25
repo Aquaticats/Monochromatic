@@ -391,6 +391,16 @@ object SafTreeSource {
          * answers it with the differences in it, so no second list of its songs is built.
          */
         listed: List<Track>? = null,
+        // What:     `startDocumentId: String? = null` is an optional argument, the document id of a folder
+        //           below the tree root.
+        // Why:      A song opened from a file manager gets its own folder listed, with paths relative to that
+        //           folder and addresses under the granted tree. Left out, the whole tree is walked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // startDocumentId: string | null = null,
+        // ```
+        startDocumentId: String? = null,
     ): FolderWalkResult = withContext(Dispatchers.IO) {
         // What:     `val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)`
         //           declares a read-only `String` local `rootDocumentId`.
@@ -406,7 +416,7 @@ object SafTreeSource {
          * Defines root document id value for this music-player component; the TypeScript-oriented notes above
          * explain its source and use.
          */
-        val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)
+        val rootDocumentId: String = startDocumentId ?: DocumentsContract.getTreeDocumentId(treeUri)
         // What:     `val pending: ArrayDeque<Frame> = ArrayDeque()` declares a read-only
         //           binding `pending` (the `val` locks the NAME, not the contents) of type
         //           `ArrayDeque<Frame>`, a DOUBLE-ENDED QUEUE (you can push/pop at either

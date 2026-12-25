@@ -18,7 +18,6 @@
 //!   sourceRoot: string | null;
 //!   selected: string | null;
 //!   positionSecs: number;
-//!   volume: number;
 //!   playbackMode: PlaybackMode;
 //!   trackRowsTemplate: string | null;
 //!   playingTemplate: string | null;
@@ -28,7 +27,7 @@
 //! // The permissive read shape holds every field of Session as optional, plus the former
 //! // `shuffle` and `repeat_track` keys the migration still reads.
 //! type StoredSession = { playbackMode?: string; shuffle?: string; repeatTrack?: boolean };
-//! const firstRunSession = (): Session => ({ positionSecs: 0, volume: 1, /* ... */ });
+//! const firstRunSession = (): Session => ({ positionSecs: 0, /* ... */ });
 //! ```
 
 /// Owned filesystem path used for the source root and selected track.
@@ -107,8 +106,6 @@ pub struct Session {
     /// when this record came from a new save.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position_written_at_nanos: Option<u64>,
-    /// Output gain from zero to one.
-    pub volume: f32,
     /// Single selected completion and transport behavior.
     pub playback_mode: PlaybackMode,
     /// Track rows template text the user edited,
@@ -163,8 +160,6 @@ pub(super) struct StoredSession {
     /// Time the position was written,
     /// when the record carries one.
     pub(super) position_written_at_nanos: Option<u64>,
-    /// Current output gain.
-    pub(super) volume: f32,
     /// Current wire text when it is a string.
     pub(super) playback_mode: Option<String>,
     /// Former shuffle enum text,
@@ -212,7 +207,6 @@ impl Default for StoredSession {
             visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
-            volume: 1.0,
             playback_mode: None,
             shuffle: None,
             repeat_track: None,
@@ -238,7 +232,6 @@ impl Default for Session {
             visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
-            volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
             track_rows_template: None,
             playing_template: None,

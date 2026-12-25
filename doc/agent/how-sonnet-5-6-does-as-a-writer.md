@@ -1749,6 +1749,53 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android opens songs from another app, 2026-12-25
+
+- **Asked:**
+  to let the Android player open songs another app hands over,
+  in their real folder where it was given one,
+  and to try on an emulator first what apps really send.
+- **Time:**
+  an hour and eight minutes for this last part,
+  ended by itself.
+- **Done:**
+  took the captured intents as test fixtures,
+  opened the deepest given folder that holds all songs,
+  kept the read permission with the playback service,
+  and found on the emulator that a rescan replaced the opened songs
+  and that the second of two shared songs never started.
+- **Report against diff:**
+  held.
+  It also found a fault that was on main before it:
+  the place in a song is lost at the second restart.
+- **Found by the session:**
+  three comments that had moved away from their code.
+- **Rounds:**
+  more than one,
+  the trial and the building apart.
+
+### A million songs in the running Android app, 2026-12-25
+
+- **Asked:**
+  to find in the running app where the memory goes at 100,000 and at a million songs.
+- **Time:**
+  three hours and five minutes,
+  ended by itself.
+- **Done:**
+  wrote a test tool that serves a million invented songs without storing them,
+  measured every step at three sizes,
+  showed that 100,000 songs hold and a million do not,
+  and named what fills the memory at each of six steps from heap dumps.
+- **Report against diff:**
+  held.
+  It said which figures come from one run,
+  which from a raised limit,
+  and what it did not trace.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### What notifications are for, said while the system asks, 2026-12-25
 
 - **Asked:**
@@ -7954,8 +8001,17 @@ which did the same for the container tests.
 - **What to watch:**
   its README said that such a release passes;
   no test asked.
+- **After the review:**
+  105 minutes more and 452,086 tokens.
+  All five findings are mended,
+  each with a test,
+  and an alpha of a library went through a rehearsal on GitHub.
+  The session read the upload guard and the new way of asking GitHub before it landed,
+  and they bore the report out.
+  The report names what no rehearsal can show:
+  the upload itself.
 - **Rounds:**
-  sent back once so far.
+  sent back once.
 
 ### The picker's first window without a wait for the system fonts, 2026-12-25
 
@@ -8062,3 +8118,208 @@ which did the same for the container tests.
 - **Rounds:**
   one,
   and one more for the linter.
+
+### The daily update builds and tests elsewhere, 2026-12-25
+
+- **Asked:**
+  the daily update never compiles on this computer;
+  GitHub's checks or a rented machine do it.
+- **Time:**
+  175 minutes;
+  585,932 tokens.
+- **Done:**
+  the builds and tests of our own packages,
+  and the checksums of the Gradle libraries.
+  It said itself what still compiles here:
+  the images of `mvm`,
+  a new version of `node-pty`,
+  and tools without a finished download.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  one of its speed tests was red on a faster machine,
+  because the measured work ended under a millisecond.
+  The fault lay in the shared measuring tool,
+  which now raises such a size by itself.
+- **Rounds:**
+  one;
+  the landing took two tries,
+  because the session's own check left out a build step.
+
+### A restarted worktree add waits for a busy copy, 2026-12-25
+
+- **Asked:**
+  a worktree add that starts again waits for a program that still sits in its first copy,
+  and gets a finished worktree also when that program stays.
+- **Time:**
+  232 minutes,
+  a restart of the harness and a local machine of its own included;
+  829,360 tokens.
+- **Done:**
+  that,
+  for each way a copy can be held,
+  shown in a guest with ZFS:
+  93 of 93 tests of the add,
+  11 of them new.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it took each guard out and named the test that failed,
+  and it names the one guard that has no test.
+  It found an error of its own first version that way.
+  It did not run its four red unit tests on the base and says so.
+  It listed what it had run on the owner's computer for over a minute.
+- **Rounds:**
+  one.
+
+### The sandbox setup reads the checkout's own install and not the whole package store, 2026-12-25
+
+- **Asked:**
+  a sandboxed build step finds its packages without reading the whole store of the computer
+  (`package/monorepo-task/pants-build`).
+- **Time:**
+  99 minutes and 698,523 tokens,
+  then 34 minutes and 906,104 tokens for the correction.
+- **Done:**
+  that,
+  with a program that counts which entries of the store belong to no checkout any more.
+- **Report against diff:**
+  the session read the diff before it went into a bundle.
+- **Rounds:**
+  sent back once.
+
+### Which tests are red now and then on GitHub, 2026-12-25
+
+- **Asked:**
+  read the finished runs and write down which tests were red without a cause in the change.
+- **Time:**
+  134 minutes;
+  912,351 tokens.
+- **Done:**
+  the record,
+  `doc/audit/tests-red-now-and-then-on-github-2026-12-25.md`.
+- **What to watch:**
+  it fetched about 3,300 logs,
+  which with two watched runs used up the account's calls of GitHub for that hour,
+  and every session stood still.
+  The brief had named no limit;
+  a brief that has run history read must name one.
+- **Rounds:**
+  one.
+
+### No build empties its folder before it writes, 2026-12-25
+
+- **Asked:**
+  a build replaces its output in one step,
+  so that a program reading the folder never finds it empty.
+- **Time:**
+  145 minutes;
+  907,390 tokens.
+- **Done:**
+  that,
+  with a test that reads every `BUILD` file for a step that deletes first.
+- **What to watch:**
+  that test and the change "Programs ask Git for the files of the repository" were each green alone and red together:
+  its fixture was a plain folder,
+  and the shared reader had begun to ask Git.
+  Nobody had run the two merged,
+  the session included,
+  so `main` was red there for half an hour.
+- **Rounds:**
+  one.
+
+### Programs ask Git for the files of the repository, 2026-12-25
+
+- **Asked:**
+  the programs that walked every folder of the checkout ask Git for its files.
+- **Time:**
+  177 minutes;
+  453,251 tokens.
+- **Done:**
+  ten programs,
+  through one shared function in `package/test-harness/core`.
+  One test still walks the folders
+  (`release-workflow.unit.test.ts`).
+- **Report against diff:**
+  the session read the diff before it landed.
+- **Rounds:**
+  one.
+
+### Every test task is run or says why not, 2026-12-25
+
+- **Asked:**
+  a check that is red when a package has a test task no job runs and no entry gives the reason.
+- **Time:**
+  388 minutes,
+  far past the hour one task may take;
+  566,358 tokens.
+- **Done:**
+  that,
+  for all 664 test tasks.
+- **What to watch:**
+  while it worked,
+  another branch made the container tests run every night,
+  so the two had to be fitted to each other afterwards by a run of its own.
+  Two tasks that decide the same list belong one after the other.
+- **Rounds:**
+  one.
+
+### Comparing two programs in turns is a crate of its own, 2026-12-25
+
+- **Asked:**
+  take the code that times two programs alternately out of `package/async-prompt/cli`.
+- **Time:**
+  151 minutes;
+  420,260 tokens.
+- **Done:**
+  `package/speed-comparison-in-turns/core-rust`,
+  with the prompt's test as its first user.
+- **Report against diff:**
+  the session read the diff before it landed,
+  and two runs on GitHub were green.
+- **Rounds:**
+  one.
+
+### The longest job of the push checks is three, 2026-12-25
+
+- **Asked:**
+  one job ran for 61 minutes while the others had ended;
+  let it end with them.
+- **Time:**
+  132 minutes;
+  735,565 tokens.
+- **Done:**
+  three jobs of about 13,
+  19 and 14 minutes,
+  and a test that keeps each within the longest leg a check aims for.
+- **What to watch:**
+  ten lines of its tests were not indented as Oxlint asks.
+  They reached `main`,
+  because the session's landing check does not run Oxlint on packages.
+- **Rounds:**
+  one.
+
+### A hanging mvm test file is named, 2026-12-25
+
+- **Asked:**
+  a test file of `package/mvm/cli` that hangs is ended and named instead of taking the whole task with it,
+  and the waits in those tests get an end.
+- **Time:**
+  188 minutes;
+  624,235 tokens.
+- **Done:**
+  that,
+  in the runner every package shares,
+  and beyond it the cause of the red check on `main`:
+  one case waited 300 s for a stand-in that waited for it.
+- **Report against diff:**
+  the session read the runner's source and it bore the report out.
+- **What to watch:**
+  it opened with what mattered most and was not asked for:
+  `main` was red and passed with five seconds to spare.
+  It called the 300 s case "very likely" the hang asked about and said that the log could not prove it.
+  It took each guard out and named the test that failed.
+  It started a run on GitHub without being asked and said so.
+  It listed about 12,700 log folders on the owner's computer for two minutes before it stopped that itself.
+- **Rounds:**
+  one.

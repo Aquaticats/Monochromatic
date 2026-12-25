@@ -10,13 +10,15 @@
  */
 
 import {
+  type MeasurementClock,
+  resolveClock,
+} from './measurement-clock.ts';
+import {
   assertMeasurableRequest,
   assertUsableBound,
   baseTimingIsReadable,
   MAX_SIZE_DOUBLINGS,
-  type MeasurementClock,
   measurementFromRounds,
-  resolveClock,
   type TimedPair,
   TwoSizeRatioError,
   type TwoSizeMeasurement,

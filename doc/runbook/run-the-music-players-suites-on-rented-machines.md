@@ -41,6 +41,17 @@ delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
   "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
 
+Android's lint and detekt follow in the same command line,
+joined by `&&`.
+detekt is a Gradle project of its own:
+
+```sh
+# package/music-player/android-app, on the rented machine
+./gradlew --console=plain :app:lintDebug
+../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck \
+  -PdetektInput=../../music-player/android-app/app/src --no-daemon --console=plain
+```
+
 The command line names Gradle,
 so the machine gets the Android SDK and the JDK by itself.
 It also gets a Gradle init script that loads Maven Central's libraries from Google's mirror,
