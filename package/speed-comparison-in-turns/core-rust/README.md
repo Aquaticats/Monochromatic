@@ -1,0 +1,76 @@
+# Comparing how long programs take, by turns
+
+Lets programs take turns,
+and judges how many times a subject took what a control took,
+or says that the run says nothing.
+For tests that hold a program's speed to a bound.
+The library is `monochromatic_speed_comparison_in_turns`.
+
+A time alone says nothing on a computer that other work shares.
+So the subject takes turns with a control in the same run,
+in an order that changes every round,
+and the control also runs against itself:
+when two runs of one program differ by more than the caller allows,
+the verdict is `SaysNothing`,
+never a pass or a failure.
+
+```rust
+//! Holds a program to 1.25 times another (`tests/example.rs`).
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
+    Rounds, Side, TimeASide, compare_two_programs,
+};
+use monochromatic_speed_comparison_in_turns::judging_the_turns::{Bounds, Figure, Verdict};
+
+struct Programs;
+
+impl TimeASide for Programs {
+    fn time(&mut self, side: Side) -> Duration {
+        let program = if side == Side::Subject { "new-build" } else { "last-release" };
+        let started = Instant::now();
+        assert!(Command::new(program).status().expect("start it").success());
+        return started.elapsed();
+    }
+}
+
+fn main() {
+    let judged = compare_two_programs(
+        &mut Programs,
+        Rounds { warm_up: 1, at_least: 5, at_most: 15 },
+        Bounds { figure: Figure::Fastest, most_times: 1.25, most_control_spread: 1.1 },
+    );
+    assert_eq!(judged.verdict, Verdict::Within, "{}", judged.line("new-build"));
+}
+```
+
+## What a caller chooses
+
+- **The figure** that stands for an arm:
+  the fastest turn,
+  nearest to what the program itself takes,
+  or the middle turn,
+  which one held-up turn does not move.
+- **The bound** (`most_times`) and **the control's spread** (`most_control_spread`),
+  each from what the caller measured.
+- **What a run that says nothing does**:
+  a Rust test can only pass or fail.
+  `Judgement::expect_within` stops the test,
+  in words that say nothing was learned about the program;
+  a caller that wants something else reads `verdict` itself.
+- **Rounds**:
+  a comparison that is not within its bound takes more rounds,
+  up to `at_most`.
+
+One turn can time several things:
+implement `TakeATurn` with any number of arms,
+keep the times with `Turns` and judge each measure with `judge`.
+
+## Limits
+
+- Times are the caller's:
+  the clock,
+  or the processor time it reads for itself.
+- A spread within the allowed one does not prove a quiet computer:
+  it only shows that two runs of the control agreed.
