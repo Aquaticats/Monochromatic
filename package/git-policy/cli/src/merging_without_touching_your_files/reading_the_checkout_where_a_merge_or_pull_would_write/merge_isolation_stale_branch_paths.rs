@@ -18,11 +18,6 @@
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// The failure a merge hands back to native Git.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::Bail;
-/// What the worktree holds at one path.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::{
-    WorktreeState,
-    worktree_state,
-};
 /// Reading the word-level result of a three-way text merge.
 use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_word::word_merge::{
     WordMerge,
@@ -86,49 +81,6 @@ fn run_arguments(
         Ok(output) => Ok(output),
         Err(error) => Err(format!("git could not start: {error}")),
     };
-}
-
-/// What:
-///  The stage-zero index entry of one path,
-///  or nothing when the index holds none.
-/// Why:
-///  A path whose index entry is the branch's or the worktree's old bytes holds no staging of a person.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const entry = (await git(['ls-files', '-s', '-z', '--full-name', '--', spec]))[0];
-/// ```
-fn index_entry_of(
-    session: &Session,
-    path: &[u8],
-) -> Result<Option<(String, String)>, String> {
-    let arguments: Vec<OsString> = vec![
-        OsString::from("ls-files"),
-        OsString::from("-s"),
-        OsString::from("-z"),
-        OsString::from("--full-name"),
-        OsString::from("--"),
-        literal_spec(path),
-    ];
-    let output: GitOutput = run_arguments(session, arguments)?;
-    if !output.succeeded() {
-        return Err(format!("git ls-files failed: {}", output.error_text()));
-    }
-    for record in output.stdout.split(|byte| {
-        return *byte == 0;
-    }) {
-        let Some(tab) = record.iter().position(|byte| {
-            return *byte == b'\t';
-        }) else {
-            continue;
-        };
-        let header: String = String::from_utf8_lossy(&record[..tab]).into_owned();
-        let fields: Vec<&str> = header.split(' ').collect();
-        if fields.len() == 3 && fields[2] == "0" {
-            return Ok(Some((String::from(fields[0]), String::from(fields[1]))));
-        }
-    }
-    return Ok(None);
 }
 
 /// What:
@@ -248,7 +200,7 @@ fn disk_entry(
         )
     } else if metadata.is_file() {
         (
-            std::fs::read(location.as_path()).ok()?,
+            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(location.as_path(), crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::MAX_FIXED_BYTES as u64).ok()?,
             if metadata.permissions().mode() & 0o111 != 0 {
                 "100755"
             } else {

@@ -185,9 +185,9 @@ pub enum RefFormat {
 pub struct AddedPath {
     /// Repository-relative path,
     /// the exact bytes Git reported.
-    pub path: Vec<u8>,
+    pub(crate) path: Vec<u8>,
     /// `100644` or `100755`.
-    pub git_mode: String,
+    pub(crate) git_mode: String,
     /// Blob at `HEAD`,
     ///  in the real index and in the worktree before the commit.
     pub original_oid: String,
@@ -211,22 +211,22 @@ pub struct AddedPath {
 /// type CorrectionDebt = { path: Uint8Array; gitMode: string; beforeOid: string; afterOid: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CorrectionDebt {
+pub(crate) struct CorrectionDebt {
     /// Repository-relative path bytes.
-    pub path: Vec<u8>,
+    pub(crate) path: Vec<u8>,
     /// `100644` or `100755`.
-    pub git_mode: String,
+    pub(crate) git_mode: String,
     /// Object name of the bytes the worktree held when read for the correction.
-    pub before_oid: String,
+    pub(crate) before_oid: String,
     /// Object name of the bytes the commit lands for that path.
-    pub after_oid: String,
+    pub(crate) after_oid: String,
 }
 
 /// The name of the corrections file in a request's scratch directory.
-pub const CORRECTIONS_FILE_NAME: &str = "worktree-corrections.json";
+pub(crate) const CORRECTIONS_FILE_NAME: &str = "worktree-corrections.json";
 
 /// The JSON text of correction debts.
-pub fn correction_debts_json(records: &[CorrectionDebt]) -> String {
+pub(crate) fn correction_debts_json(records: &[CorrectionDebt]) -> String {
     use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as pb;
     let mut items: Vec<serde_json::Value> = Vec::new();
     for record in records {
@@ -254,7 +254,7 @@ pub fn correction_debts_json(records: &[CorrectionDebt]) -> String {
 
 /// Reads correction debts from their JSON text,
 /// or none when damaged.
-pub fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
+pub(crate) fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
     use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as pb;
     let Ok(serde_json::Value::Array(items)) = serde_json::from_str(text) else {
         return Vec::new();
@@ -288,7 +288,7 @@ pub fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
 }
 
 /// Writes the corrections a request carries into its scratch directory.
-pub fn write_correction_debts(
+pub(crate) fn write_correction_debts(
     scratch: &std::path::Path,
     records: &[AddedPath],
     format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat,
@@ -313,7 +313,7 @@ pub fn write_correction_debts(
 
 /// Reads the corrections a request carried,
 /// or none when it carried none.
-pub fn read_correction_debts(scratch: &std::path::Path) -> Vec<CorrectionDebt> {
+pub(crate) fn read_correction_debts(scratch: &std::path::Path) -> Vec<CorrectionDebt> {
     let text: String =
         std::fs::read_to_string(scratch.join(CORRECTIONS_FILE_NAME)).unwrap_or_default();
     return correction_debts_of_json(text.as_str());

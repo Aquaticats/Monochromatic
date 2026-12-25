@@ -92,7 +92,7 @@ fn update_correction_debt(
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Ok(false);
     }
-    let current: Vec<u8> = std::fs::read(location.as_path())
+    let current: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(location.as_path(), crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::MAX_FIXED_BYTES as u64)
         .map_err(|error| format!("{} cannot be read: {error}", location.display()))?;
     let format = if debt.before_oid.len() == 64 {
         crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
