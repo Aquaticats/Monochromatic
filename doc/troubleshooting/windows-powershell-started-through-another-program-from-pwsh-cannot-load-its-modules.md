@@ -61,6 +61,11 @@ and Windows PowerShell makes its own value when it starts.
   runner image `windows-2025-vs2026` 20261213.340.1,
   PowerShell 7.6.11 by that image's list of installed software.
   Both tests failed with the message in "Symptom".
+- Passing with the workaround:
+  [run 51693217456](https://github.com/Aquaticats/Monochromatic/actions/runs/51693217456)
+  on the same kind of runner,
+  where both tests passed.
+  The step's shell was still `pwsh`.
 - No smaller harness was run:
   this machine has no Windows,
   and a hosted runner costs minutes.
