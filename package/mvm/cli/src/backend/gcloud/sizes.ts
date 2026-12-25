@@ -122,7 +122,16 @@ function sizesRow({
     : `${String(candidate.priceRow
       .spotUsdPerHour,)} USD per hour spot at the rate read on ${candidate.priceRow
         .readOn} from the ${listClause}${staleClause}, excluding tax`;
-  return `${(taken) ? '* ' : NOT_TAKEN_MARK}${candidate.machineType} in ${candidate.region} (${size}, ${diskType} boot disk): ${price}${(taken) ? TAKEN_MARK : ''}`;
+  /**
+   Clause naming the attached card and its spot rate, empty when no card is
+   needed.
+   */
+  const cardClause = (candidate.graphicsCardType === undefined)
+    ? ''
+    : (candidate.graphicsCardSpotUsdPerHour === undefined)
+      ? ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card whose spot price was not read`
+      : ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card at ${String(candidate.graphicsCardSpotUsdPerHour,)} USD per hour spot${(candidate.totalSpotUsdPerHour === undefined) ? '' : `, ${String(candidate.totalSpotUsdPerHour,)} USD per hour for machine and card together`}`;
+  return `${(taken) ? '* ' : NOT_TAKEN_MARK}${candidate.machineType} in ${candidate.region} (${size}, ${diskType} boot disk): ${price}${cardClause}${(taken) ? TAKEN_MARK : ''}`;
 }
 
 /**
@@ -234,6 +243,11 @@ export async function gcloudSizes({
     },),
   },);
   /**
+   Whether the job needs a graphics card, so each candidate names the card it
+   attaches and is priced with it.
+   */
+  const graphicsCard = needs.includes('graphics-card',);
+  /**
    Machine types grouped by the zone that offered them.
    */
   const grouped = typesByZone(types,);
@@ -242,6 +256,7 @@ export async function gcloudSizes({
      The named machine type in the first selected zone offering it, or absent.
      */
     const candidate = namedCandidate({
+      graphicsCard,
       grouped,
       named,
       prices,
@@ -301,6 +316,7 @@ export async function gcloudSizes({
         continue;
       seen.add(key,);
       candidates.push(candidateOf({
+        graphicsCard,
         prices,
         type,
       },),);

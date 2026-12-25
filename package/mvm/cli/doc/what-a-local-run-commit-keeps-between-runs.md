@@ -81,7 +81,7 @@ remove the old template first.
 
 ## The local branch of the virtual provider
 
-`mvm --backend local-beam-gcloud run-commit` runs the shared preflight once,
+`mvm --backend auto run-commit` runs the shared preflight once,
 measures this workstation with the `LXO` probe,
 and adds this workstation's port only while the probe admits it and the local
 toolchain is usable.

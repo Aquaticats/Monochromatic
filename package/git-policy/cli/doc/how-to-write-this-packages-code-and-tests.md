@@ -1926,8 +1926,8 @@ and a call that names neither is refused before anything reaches a provider.
 The kinds are `beam`,
 `gcloud`,
 `libvirt`,
-`local-beam-gcloud` and `ovh`;
-`local-beam-gcloud` tries this machine first under the `LXO` threshold,
+`auto` and `ovh`;
+`auto` tries this machine first under the `LXO` threshold,
 then Beam,
 then Google Cloud,
 and records which provider each machine went to;

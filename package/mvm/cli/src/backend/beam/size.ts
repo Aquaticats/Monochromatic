@@ -18,7 +18,9 @@ import {
 } from '../price-lists/beam-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
-  DEFAULT_FLOOR_MEMORY_GIB,
+  memoryGiBForProcessors,
+} from '../memory-for-a-rented-machine.ts';
+import {
   DEFAULT_FLOOR_VCPUS,
   describeFloors,
   type SizeFloors,
@@ -81,7 +83,7 @@ export type BeamAllocation = {
  @example
  ```ts
  beamAllocation({ request: {} }); // { memoryGiB: 8, vcpus: 4 }
- beamAllocation({ request: { vcpus: 2 } }); // { memoryGiB: 8, vcpus: 2 }
+ beamAllocation({ request: { vcpus: 2 } }); // { memoryGiB: 4, vcpus: 2 }
  ```
  */
 export function beamAllocation({
@@ -92,9 +94,16 @@ export function beamAllocation({
     readonly memoryGiB?: number;
   };
 },): BeamAllocation {
+  /**
+   Processors the machine is made with.
+   */
+  const vcpus = request.vcpus ?? DEFAULT_FLOOR_VCPUS;
   return {
-    memoryGiB: request.memoryGiB ?? DEFAULT_FLOOR_MEMORY_GIB,
-    vcpus: request.vcpus ?? DEFAULT_FLOOR_VCPUS,
+    memoryGiB: memoryGiBForProcessors({
+      ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
+      vcpus,
+    },),
+    vcpus,
   };
 }
 

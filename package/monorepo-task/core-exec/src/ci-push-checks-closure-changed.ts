@@ -5,7 +5,8 @@
  checked with `rust/avoidable-closure` alone.
 
  This entry reads the plan's `PACKAGES` list and the matrix's `SHARD` value, warms the Dylint driver the rule loads with
- the same warm command `lint-monochromatic-lint.ts` runs, checks each package through
+ the same warm command `lint-monochromatic-lint.ts` runs, gives that run and every package the one Cargo target folder
+ `ci-push-checks-closure-build-folder.ts` names, checks each package through
  `ci-push-checks-closure-packages.ts`, writes the state token the record step carries, and turns the check's status into
  the step's. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.
 
@@ -15,6 +16,7 @@
  ```
  */
 
+import { closureBuildEnvironmentOf, } from './ci-push-checks-closure-build-folder.ts';
 import { closureChangedPackages, } from './ci-push-checks-closure-packages.ts';
 import { encodeClosureRecordState, } from './ci-push-checks-closure-record-state.ts';
 import {
@@ -54,20 +56,31 @@ const OUTPUT_VARIABLE = 'GITHUB_OUTPUT';
 
  @param cwd - the checkout root
 
+ @param build - the variables that name the folder the job builds into
+
  @returns the environment with the lock's toolchain and the rustup proxies first on `PATH`
 
  @example
  ```ts
- const environment = await warmedEnvironment(process.cwd());
+ const environment = await warmedEnvironment({ cwd: process.cwd(), build: {} });
  ```
  */
-async function warmedEnvironment(cwd: string,): Promise<NodeJS.ProcessEnv> {
+async function warmedEnvironment({
+  cwd,
+  build,
+}: {
+  readonly cwd: string;
+  readonly build: Readonly<Record<string, string>>;
+},): Promise<NodeJS.ProcessEnv> {
   /**
    The warm run's answer, with the environment the linter and Cargo must use.
    */
   const warm = await warmClosureDriver({
     cwd,
-    baseEnvironment: process.env,
+    baseEnvironment: {
+      ...process.env,
+      ...build,
+    },
     holdsProgram: isProgramFile,
     library: CLOSURE_LIBRARY_PATH,
   },);
@@ -98,12 +111,13 @@ async function runClosureCheck(): Promise<void> {
    */
   const cwd = process.cwd();
   /**
-   The plan's package list, the matrix shard and the runner output file.
+   The plan's package list, the matrix shard, the runner output file and the runner's temporary folder.
    */
   const {
     PACKAGES,
     SHARD,
     GITHUB_OUTPUT,
+    RUNNER_TEMP,
   } = process.env;
   /**
    The shard this matrix leg checks, or the one only shard when the variable is unset.
@@ -114,9 +128,16 @@ async function runClosureCheck(): Promise<void> {
    */
   const partToken = shardTokenOf({ shard, },);
   /**
+   The folder the warm run and every package build into.
+   */
+  const build = closureBuildEnvironmentOf({ runnerTemp: RUNNER_TEMP ?? '', },);
+  /**
    The environment every child of the check reads.
    */
-  const environment = await warmedEnvironment(cwd,);
+  const environment = await warmedEnvironment({
+    cwd,
+    build,
+  },);
   /**
    The status the check ended with.
    */
@@ -135,6 +156,7 @@ async function runClosureCheck(): Promise<void> {
         env: {
           PATH: environment.PATH ?? '',
           RUSTUP_TOOLCHAIN: environment.RUSTUP_TOOLCHAIN ?? '',
+          ...build,
         },
       },);
       return {

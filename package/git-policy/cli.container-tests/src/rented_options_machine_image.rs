@@ -153,7 +153,7 @@ pub fn gate_machine_image_line_of(
         GuestBackendKind::Gcloud => format!(
             "git-policy rented gate: '{name}' is made from Google Cloud's {RENTED_GATE_GCLOUD_GUEST_IMAGE} Ubuntu 24.04 image family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
         ),
-        GuestBackendKind::LocalBeamGcloud => format!(
+        GuestBackendKind::AsksEachPlaceInTurn => format!(
             "git-policy rented gate: '{name}' is made from the Ubuntu 24.04 image of the provider the virtual provider chooses: libvirt's default, Beam's own default, or Google Cloud's {RENTED_GATE_GCLOUD_GUEST_IMAGE} family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
         ),
         GuestBackendKind::Libvirt => format!(

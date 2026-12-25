@@ -79,7 +79,11 @@ pub(super) fn announce_open_writes(
     }
     for path in blocked {
         if !announced.contains(path) {
+            #[cfg(test)]
+            crate::test_support::delay_watch_step("before-waiting-event");
             emit_waiting(sink, path, "its write is still open");
+            #[cfg(test)]
+            crate::test_support::delay_watch_step("after-waiting-event");
             announced.insert(path.clone());
         }
     }
