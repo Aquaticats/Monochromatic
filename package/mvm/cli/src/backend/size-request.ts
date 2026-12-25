@@ -15,10 +15,6 @@
  @module
  */
 
-import { memoryGiBForProcessors, } from './memory-for-a-rented-machine.ts';
-
-export { memoryGiBForProcessors, } from './memory-for-a-rented-machine.ts';
-
 //region Names
 
 /**
@@ -337,26 +333,10 @@ export function floorsInEffect({
   readonly named: boolean;
   readonly request: SizeRequest;
 },): SizeFloors {
-  if (named) {
+  if (named || (!isEmptySizeRequest({ request, },))) {
     return {
       fromDefault: false,
       request,
-    };
-  }
-  if (!isEmptySizeRequest({ request, },)) {
-    /**
-     Processors in effect for the memory ratio, defaulting when the caller named only memory.
-     */
-    const vcpus = request.vcpus ?? DEFAULT_FLOOR_VCPUS;
-    return {
-      fromDefault: false,
-      request: {
-        ...request,
-        memoryGiB: memoryGiBForProcessors({
-          ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
-          vcpus,
-        },),
-      },
     };
   }
   return {

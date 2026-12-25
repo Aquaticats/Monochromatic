@@ -24,10 +24,6 @@ import {
   buildRunReportFromUsage,
   emitRunReport,
 } from './backend/run-report/run-report.ts';
-import {
-  memoryKillLineIfAny,
-  NO_MEMORY_KILL_LINE,
-} from './backend/run-report/memory-kill-line.ts';
 import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.ts';
 
 /**
@@ -129,7 +125,7 @@ export async function runOneShotInAMachine({
     ...(args.from !== undefined ? { from: args.from, } : {}),
     ...(args.image !== undefined ? { image: args.image, } : {}),
     ...(args.needs !== undefined ? { needs: args.needs, } : {}),
-    measure: true,
+    ...(args.quietReport === true ? {} : { measure: true, }),
     ...(args.network !== undefined ? { network: args.network, } : {}),
     ...(args.screen !== undefined ? { screen: args.screen, } : {}),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
@@ -142,30 +138,7 @@ export async function runOneShotInAMachine({
    */
   const { result, } = outcome;
   forwardBackendResult(result,);
-  /**
-   Measured usage the run reported, when it measured.
-   */
-  const { usage, } = outcome;
-  /**
-   Memory of the machine that ran, when its create knew it.
-   */
-  const memoryGiB = outcome.created
-    .size
-    ?.memoryGiB;
-  /**
-   Plain line saying the command ran out of memory, even when no report is asked for.
-   */
-  const killLine = (usage === undefined)
-    ? NO_MEMORY_KILL_LINE
-    : memoryKillLineIfAny({
-      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-      memoryKills: usage.memoryKills,
-    },);
-  if ((typeof killLine) === 'string') {
-    process.stderr
-      .write(`${killLine}\n`,);
-  }
-  if ((usage !== undefined) && (outcome.machineCreateMilliseconds !== undefined)) {
+  if ((outcome.usage !== undefined) && (outcome.machineCreateMilliseconds !== undefined)) {
     try {
       /**
        Job identity this run's record belongs to.
@@ -188,7 +161,7 @@ export async function runOneShotInAMachine({
             .provider
             ?? 'unknown',
           status: result.exitCode,
-          usage,
+          usage: outcome.usage,
         },),
         quiet: args.quietReport === true,
       },);

@@ -8,9 +8,7 @@
 
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import {
-  memoryGiBForProcessors,
-} from '../memory-for-a-rented-machine.ts';
-import {
+  DEFAULT_FLOOR_MEMORY_GIB,
   DEFAULT_FLOOR_VCPUS,
   type SizeFloors,
   type SizeRequest,
@@ -349,26 +347,13 @@ export function floorAttempts({
    Custom dimensions used when no predefined type meets the floors: each number
    the caller wrote, or the default floor for the one it left out.
    */
-  /**
-   Processors the custom type is made with.
-   */
-  const customVcpus = floors.request
-    .vcpus
-    ?? DEFAULT_FLOOR_VCPUS;
-  /**
-   Custom machine dimensions used when no predefined type meets the floors.
-   */
   const custom: GcloudCustomType = {
-    memoryGiB: memoryGiBForProcessors({
-      ...((floors.request
-        .memoryGiB
-        === undefined)
-        ? {}
-        : { memoryGiB: floors.request
-          .memoryGiB, }),
-      vcpus: customVcpus,
-    },),
-    vcpus: customVcpus,
+    memoryGiB: floors.request
+      .memoryGiB
+      ?? DEFAULT_FLOOR_MEMORY_GIB,
+    vcpus: floors.request
+      .vcpus
+      ?? DEFAULT_FLOOR_VCPUS,
     vmType: GCLOUD_CUSTOM_VM_TYPE,
   };
   return customAttempts({

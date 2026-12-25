@@ -6,6 +6,7 @@
  @module
  */
 
+import type { RunJob, } from '../run-report/job.ts';
 import type { RunCommitPort, } from './port.ts';
 import { runCommitMetricsTextOf, } from './run-commit-report.ts';
 import { bringBackRunCommitResults, } from './run-commit-results.ts';
@@ -31,9 +32,13 @@ const NO_METRICS: { readonly text?: string } = {};
 
  @param interrupted - whether a signal ended the run
 
+ @param job - job the run belongs to, absent when it could not be named
+
  @param machineName - ephemeral machine name without mvm's prefix
 
  @param port - chosen provider port
+
+ @param quietReport - whether the caller asked for no report
 
  @param results - guest files the caller named with `--pull`
 
@@ -41,28 +46,33 @@ const NO_METRICS: { readonly text?: string } = {};
 
  @example
  ```ts
- const { failures, metricsText, } = await readWhatTheCommandLeft({ commandWasLost: false, interrupted: false, machineName: 'wt-1', port, results: [] });
+ const { failures, metricsText, } = await readWhatTheCommandLeft({ commandWasLost: false, interrupted: false, job, machineName: 'wt-1', port, quietReport: false, results: [] });
  ```
  */
 export async function readWhatTheCommandLeft({
   commandWasLost,
   interrupted,
+  job,
   machineName,
   port,
+  quietReport,
   results,
 }: {
   readonly commandWasLost: boolean;
   readonly interrupted: boolean;
+  readonly job?: RunJob;
   readonly machineName: string;
   readonly port: RunCommitPort;
+  readonly quietReport: boolean;
   readonly results: Parameters<typeof bringBackRunCommitResults>[0]['targets'];
 },): Promise<WhatTheCommandLeft> {
   if (commandWasLost)
     return { failures: [], };
   /**
-   Whether the guest measurements are worth pulling, which a memory kill is even without a report.
+   Whether a report of this run will be made, which is all the metrics are for.
    */
-  const reports = !interrupted;
+  const reports = (!interrupted) && (!quietReport)
+    && (job !== undefined);
   /**
    Files that did not come back, and the metrics, asked for side by side.
    */
