@@ -644,6 +644,6 @@ class TrackFileOpsTest {
      */
     @Test
     fun aLentSongHasNoTrash() {
-        assertEquals(TrashRoute.UNAVAILABLE, trashRouteFor(MEDIA_TRACK, null, writableGrant = false, lent = true))
+        assertEquals(TrashRoute.UNAVAILABLE, trashRouteFor(MEDIA_TRACK, null, writableGrant = false, visitWithoutFolder = true))
     }
 }

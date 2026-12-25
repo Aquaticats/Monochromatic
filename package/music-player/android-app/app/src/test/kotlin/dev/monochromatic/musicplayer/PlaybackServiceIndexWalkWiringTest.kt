@@ -256,8 +256,8 @@ class PlaybackServiceIndexWalkWiringTest {
     fun everyListingTellsHowTheLibraryWasWhenItBegan() {
         val service: String = codeOnly(source("PlaybackService.kt"))
         assertEquals(
-            "the unseen walk, whole or not, the rescan and the rescan of a visited folder",
-            4,
+            "the unseen walk, whole or not, and the rescan",
+            3,
             Regex("""controller\.reconcileFromScan\([^)]*since = since\)""").findAll(service).count(),
         )
         assertEquals(

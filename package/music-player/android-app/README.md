@@ -61,7 +61,7 @@ so a running player takes them.
 - Songs of two given folders,
   or of none,
   are listed alone under "Opened songs".
-  Songs of no given folder are only lent and have no trash.
+  Songs listed alone have no trash.
 - It is a visit:
   the chosen folder,
   the track and the position saved in it stay as they were,

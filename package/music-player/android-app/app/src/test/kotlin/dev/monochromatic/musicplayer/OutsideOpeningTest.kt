@@ -247,7 +247,7 @@ class OutsideOpeningTest {
         assertEquals(underTree("primary:Music", "primary:Music/probe/two.flac"), engine.loadedUri)
         assertTrue(engine.playWhenReadyValue)
         assertEquals("probe", controller.visit?.name)
-        assertFalse(controller.visit?.lent ?: true)
+        assertEquals("primary:Music/probe", controller.visit?.folder?.documentId)
         assertEquals(listOf("one.flac", "sub/deep.flac", "two.flac"), shownPaths())
         assertEquals(underTree("primary:Music", "primary:Music/probe"), controller.listedFolder())
         assertEquals(engine.loadedUri, selectedUri())
@@ -297,18 +297,18 @@ class OutsideOpeningTest {
         assertEquals(underTree("primary:Music", "primary:Music/probe/two.flac"), engine.loadedUri)
     }
 
-    /** A song outside every given folder is listed alone and counts as only lent. */
+    /** A song outside every given folder is listed alone, in a visit without a folder. */
     @Test
     fun aSongInNoGivenFolderPlaysAlone() {
         open("primary:Download/four.flac")
         assertEquals(document("primary:Download/four.flac").toString(), engine.loadedUri)
         assertEquals(OPENED_SONGS_NAME, controller.visit?.name)
-        assertTrue(controller.visit?.lent ?: false)
+        assertNull(controller.visit?.folder)
         assertEquals(listOf("four.flac"), shownPaths())
         assertNull(controller.listedFolder())
     }
 
-    /** Songs of two given folders have no real folder, and are not lent. */
+    /** Songs of two given folders have no real folder. */
     @Test
     fun songsOfTwoGivenFoldersAreListedAlone() {
         grant("primary:Books")
@@ -316,7 +316,7 @@ class OutsideOpeningTest {
         assertEquals(listOf("five.flac", "one.flac"), shownPaths())
         assertEquals(underTree("primary:Music", "primary:Music/probe/one.flac"), selectedUri())
         assertEquals(OPENED_SONGS_NAME, controller.visit?.name)
-        assertFalse(controller.visit?.lent ?: true)
+        assertNull(controller.visit?.folder)
     }
 
     /** A provider that tells no paths, as one with opaque ids, has its folders searched. */
@@ -361,10 +361,30 @@ class OutsideOpeningTest {
         SessionStore.save(app, SessionStore.read(app).session.copy(positionSecs = 42.0))
         controller.setVolume(0.25f)
         assertFalse(savedSettingsOfVisit(app, controller))
-        controller.visit = OutsideVisit(name = "probe", lent = false)
+        controller.visit = OutsideVisit(name = "probe")
         assertTrue(savedSettingsOfVisit(app, controller))
         assertEquals(42.0, SessionStore.read(app).session.positionSecs, 0.0)
         assertEquals(0.25f, SessionStore.read(app).session.volume)
+    }
+
+    /** A rescan during a visit lists the visited folder: a new song appears, and the playing one goes on. */
+    @Test
+    fun aVisitIsListedAgainFromItsOwnFolder() {
+        assertFalse(runBlocking { relistVisit(app, controller) })
+        open("primary:Music/probe/two.flac")
+        val loads: Int = engine.loadCount
+        provider.files["primary:Music/probe/new.flac"] = "audio/flac"
+        assertTrue(runBlocking { relistVisit(app, controller) })
+        assertEquals(listOf("new.flac", "one.flac", "sub/deep.flac", "two.flac"), shownPaths())
+        assertEquals(loads, engine.loadCount)
+    }
+
+    /** Songs in no one folder stay as they are through a rescan. */
+    @Test
+    fun aVisitWithoutAFolderIsNotListedAgain() {
+        open("primary:Download/four.flac")
+        assertTrue(runBlocking { relistVisit(app, controller) })
+        assertEquals(listOf("four.flac"), shownPaths())
     }
 
     /** Takes the grant of a folder, as after the folder picker. */

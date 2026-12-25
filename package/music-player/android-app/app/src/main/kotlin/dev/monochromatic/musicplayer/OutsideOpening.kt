@@ -46,6 +46,15 @@ import android.provider.DocumentsContract
 // ```
 import android.util.Log
 
+// What:     The error that ends a cancelled coroutine.
+// Why:      A catch of everything must pass it on, or cancelling stops working.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// if (e.name === "AbortError") throw e;
+// ```
+import kotlinx.coroutines.CancellationException
+
 // What:     `Dispatchers.IO` names the threads for waiting work.
 // Why:      No provider is asked on the main thread.
 //
@@ -88,14 +97,14 @@ internal const val OPENED_SONGS_NAME: String = "Opened songs"
 
 /**
  * What:     What the screen knows about a visit. `data class` is a plain record.
- * Why:      The header shows the name, and songs that are only lent get no trash.
+ * Why:      The header shows the name, and a visit that has a real folder is listed again from it.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * type OutsideVisit = { name: string; lent: boolean; folder: OutsideFolder | null };
+ * type OutsideVisit = { name: string; folder: OutsideFolder | null };
  * ```
  */
-internal data class OutsideVisit(val name: String, val lent: Boolean, val folder: OutsideFolder? = null)
+internal data class OutsideVisit(val name: String, val folder: OutsideFolder? = null)
 
 /**
  * What:     While a visit is showing, stores the volume and playback mode and says it did; otherwise stores
@@ -178,9 +187,7 @@ internal class OutsideOpening(
         val allListed: Boolean = !controller.uiState.loading &&
             tracks.all { track -> controller.indexOfUri(track.uri) >= 0 }
         leaveOwnFolder()
-        /** Whether a song lies in no granted folder. */
-        val lent: Boolean = placed.any { song -> song.trees.isEmpty() }
-        controller.visit = OutsideVisit(name = controller.visit?.name ?: OPENED_SONGS_NAME, lent = lent)
+        controller.visit = OutsideVisit(name = controller.visit?.name ?: OPENED_SONGS_NAME)
         /** The person's "Auto-play on select". */
         val autoPlay: Boolean = SessionStore.loadAutoPlayOnSelect(context)
         if (!allListed) {
@@ -193,10 +200,10 @@ internal class OutsideOpening(
             if (allListed) {
                 showAlone(tracks)
             }
-            withoutARealFolder(tracks, lent)
+            withoutARealFolder(tracks)
             return true
         }
-        controller.visit = OutsideVisit(name = folder.name, lent = false, folder = folder)
+        controller.visit = OutsideVisit(name = folder.name, folder = folder)
         if (allListed && folder.key == controller.listedFolder()) {
             Log.i(TAG, "the folder of the opened songs is open already: ${folder.key}")
             return true
@@ -226,11 +233,11 @@ internal class OutsideOpening(
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * function withoutARealFolder(tracks: Track[], lent: boolean): void
+     * function withoutARealFolder(tracks: Track[]): void
      * ```
      */
-    private fun withoutARealFolder(tracks: List<Track>, lent: Boolean) {
-        controller.visit = OutsideVisit(name = OPENED_SONGS_NAME, lent = lent)
+    private fun withoutARealFolder(tracks: List<Track>) {
+        controller.visit = OutsideVisit(name = OPENED_SONGS_NAME)
         Log.i(TAG, "${tracks.size} opened songs lie in no one given folder; they are listed alone")
     }
 
@@ -304,5 +311,49 @@ internal suspend fun listingOfOutsideFolder(context: Context, folder: OutsideFol
             return rowsOfFileList(kept, facts = emptyMap(), unit = "")
         }
     }
-    return SafTreeSource.query(context.contentResolver, folder.tree, startDocumentId = folder.documentId).tracks
+    return walkOfOutsideFolder(context, folder).tracks
+}
+
+/**
+ * What:     Lists a visited folder. `runCatching { ... }.getOrElse { e -> ... }` is `try`/`catch` written as a value; a cancellation is thrown on.
+ * Why:      A provider can refuse or fail; the answer is then an incomplete listing, never a crash.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * async function walkOfOutsideFolder(context, folder: OutsideFolder): Promise<FolderWalkResult>
+ * ```
+ */
+internal suspend fun walkOfOutsideFolder(context: Context, folder: OutsideFolder): FolderWalkResult = runCatching {
+    SafTreeSource.query(context.contentResolver, folder.tree, startDocumentId = folder.documentId)
+}.getOrElse { failure ->
+    if (failure is CancellationException) {
+        throw failure
+    }
+    Log.w(TAG, "the visited folder did not list: ${folder.key}", failure)
+    FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = false)
+}
+
+/**
+ * What:     Brings the list of a visit up to date with its folder, and says whether a visit is showing. Without a visit it does nothing and answers false. A visit of songs in no one folder stays as it is.
+ * Why:      A rescan, and the reload after a trash, would otherwise put the person's own folder in the place of the opened songs.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * async function relistVisit(context, controller): Promise<boolean>
+ * ```
+ */
+internal suspend fun relistVisit(context: Context, controller: PlayerController): Boolean {
+    /** The visit that is showing. */
+    val visit: OutsideVisit = controller.visit ?: return false
+    /** Its real folder, when it has one. */
+    val folder: OutsideFolder = visit.folder ?: return true
+    /** The library as the listing begins: what leaves it while the listing is read stays gone. */
+    val since: LibraryAsItWas = controller.libraryNow()
+    /** The folder's songs now. */
+    val walk: FolderWalkResult = withContext(Dispatchers.IO) { walkOfOutsideFolder(context, folder) }
+    if (walk.complete || walk.tracks.isNotEmpty()) {
+        TruePeakGain.registerViews(context, walk.tracks)
+        controller.reconcileFromScan(walk.tracks, since = since)
+    }
+    return true
 }
