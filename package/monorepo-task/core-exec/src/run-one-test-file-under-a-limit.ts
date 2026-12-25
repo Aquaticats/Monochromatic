@@ -26,13 +26,16 @@ import { once, } from 'node:events';
 /**
  How long one test file may run before it is ended.
 
- Measured on the slowest file of all the runner starts, `package/mvm/cli/src/run-commit.unit.test.ts`, with 4 files
- running at a time: 157 s and 219 s on GitHub's 4 processor runners (jobs 159761248699 and 159783484441, from the
- timestamps of the lines around the file's end), and MEASURED_ON_A_RENTED_MACHINE on a rented 4 processor machine. In
- the GitHub jobs read then, no other package's whole test task took longer than 311 s.
+ Measured with 4 files running at a time on 2026-12-25. The slowest files of all the runner starts are those of
+ `package/mvm/cli`: 324 s (`an-update-renews-the-cachyos-images`) and 320 s (`run-commit`) on GitHub's 4 processor
+ runners (job 160061127082), and 376 s (`run-commit`, and `an-update-renews-the-cachyos-images` in a run of the whole
+ package) on a rented 4 processor Google Cloud machine. No timing was taken on the development workstation. Of the
+ other packages read that day, the slowest file of `monorepo-task/core-exec` took 184 s on GitHub, and no other
+ package's whole test task but that one's took longer than 231 s.
 
- The package tests check stops a whole task at 1200 s and then prints nothing of it, so a hung file has to be ended well
- before that: one that starts later than 750 s into the task is still stopped with the task.
+ So the limit is less than half as much again as the slowest file took on the slower machine. The package tests check
+ stops a whole task at 1200 s and then prints nothing of it, so a hung file has to be ended well before that: one that
+ starts later than 750 s into the task is still stopped with the task.
  */
 export const TEST_FILE_LIMIT_MILLISECONDS = 450_000;
 
