@@ -108,7 +108,9 @@ fn decimal(
     };
     if value == u64::MAX {
         // systemd set pids.max to max for this decimal spelling in the isolated manager.
-        return Err(io::Error::other(format!("{key} must be finite. The maximum unsigned value means infinity.")));
+        return Err(io::Error::other(format!(
+            "{key} must be finite. The maximum unsigned value means infinity."
+        )));
     }
     if value == 0 && key != "MemorySwapMax" {
         // Preserve zero as the supported way to disable swap.
@@ -127,7 +129,9 @@ fn value_in_control_units(
         // Require the explicit percentage sign systemd expects.
         let Some(percentage) = raw.strip_suffix('%') else {
             // Explain how to correct the assignment.
-            return Err(io::Error::other("CPUQuota needs a whole percentage ending in %."));
+            return Err(io::Error::other(
+                "CPUQuota needs a whole percentage ending in %.",
+            ));
         };
         return decimal(key, percentage);
     }
@@ -206,7 +210,9 @@ fn parse(unit: &str) -> io::Result<Budget> {
         // Split just once so an extra equals sign stays in the value and fails numeric validation.
         let Some((left, right)) = line.split_once('=') else {
             // A missing equals sign is never a valid setting.
-            return Err(io::Error::other(format!("Expected a [Slice] assignment in {line:?}.")));
+            return Err(io::Error::other(format!(
+                "Expected a [Slice] assignment in {line:?}."
+            )));
         };
         let key = left.trim();
         if key != "MemoryMax" && key != "MemorySwapMax" && key != "CPUQuota" && key != "TasksMax" {
@@ -216,7 +222,9 @@ fn parse(unit: &str) -> io::Result<Budget> {
         let value = value_in_control_units(key, right.trim())?;
         if settings.insert(key, value).is_some() {
             // A second value could silently replace the one the operator intended.
-            return Err(io::Error::other(format!("Specify {key} only once in [Slice].")));
+            return Err(io::Error::other(format!(
+                "Specify {key} only once in [Slice]."
+            )));
         }
     }
     // Lend the map to each lookup and return the fully validated record.
