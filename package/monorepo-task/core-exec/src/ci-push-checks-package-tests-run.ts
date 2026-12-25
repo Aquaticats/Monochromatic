@@ -40,6 +40,8 @@ import {
   type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
+import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
+import { containerTestTaskNamesOf, } from './ci-push-checks-container-tests-targets.ts';
 import {
   leftOutAddressesOf,
   packageTasksOf,
@@ -215,13 +217,32 @@ export async function testPackages({
       },);
     },
     checksOf: async function checking(folder: string,): Promise<PackageTasks> {
+      /**
+       The package's targets.
+       */
+      const targets = await targetsOf({
+        folder,
+        cwd,
+      },);
+      /**
+       The tests of its that the container tests job runs, which this job leaves out.
+       */
+      const containerTaskAddresses = containerTestTaskNamesOf({
+        folder,
+        targets,
+        otherChecksTasks: OTHER_CHECKS_TASKS,
+        exemptions: CONTAINER_TEST_EXEMPTIONS,
+      },)
+        .map(function addressOfTask(name: string,): string {
+          return `//${folder}:${name}`;
+        },);
       return packageTasksOf({
         folder,
-        targets: await targetsOf({
-          folder,
-          cwd,
-        },),
-        leftOutAddresses,
+        targets,
+        leftOutAddresses: new Set([
+          ...leftOutAddresses,
+          ...containerTaskAddresses,
+        ],),
       },);
     },
     runTypeCheck: async function typeChecking(task: string,): Promise<PackageTestRun> {

@@ -32,6 +32,7 @@ import {
 import {
   packageTasksOf,
   targetsIn,
+  testedPackagesOf,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
 //region Planting
@@ -44,6 +45,7 @@ type Planted = {
   readonly runnable?: string;
   readonly args?: readonly string[];
   readonly after?: readonly string[];
+  readonly programs?: readonly string[];
   readonly kind?: string;
 };
 
@@ -65,13 +67,16 @@ function buildFileOf(targets: readonly Planted[],): string {
     runnable = 'node',
     args = ['src/check.ts',],
     after = [],
+    programs = [],
     kind = 'adhoc_tool',
   }: Planted,): string {
     return `${kind}(
     name="${name}",
     runnable="//:${runnable}",
     args=${JSON.stringify(args,)},
-    execution_dependencies=${JSON.stringify(after,)},
+    execution_dependencies=${JSON.stringify(after,)},${programs.length === 0
+  ? ''
+  : `\n    runnable_dependencies=${JSON.stringify(programs,)},`}
 )
 `;
   },)
@@ -582,6 +587,65 @@ run_shell_command(
                 tasks: ['//package/demo/one:test.scripts',],
               },],
             },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a task the container tests job runs as run, by its name or by its declared Podman need',
+          fn: async () => {
+            const result = await checkTestTasks({
+              tree: plantedTreeOf({
+                files: {
+                  'package/demo/one/BUILD': buildFileOf([
+                    { name: 'test.container', },
+                    { name: 'test.wrap', programs: ['//:podman',], },
+                  ],),
+                },
+              },),
+              groups: [],
+              programs: [],
+              coveredElsewhere: [],
+            },);
+            expect(result.run,).toBe(2,);
+            expect(result.findings,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves a task the container tests job runs out of the package tests job',
+          fn: async () => {
+            const testable = testedPackagesOf({
+              buildFiles: new Map([[
+                'package/demo/one',
+                buildFileOf([
+                  { name: 'test.unit', },
+                  { name: 'test.container', },
+                  { name: 'test.scripts', },
+                ],),
+              ],],),
+              tsconfigTexts: new Map(),
+              rootBuildText: '',
+              otherChecksTasks: [],
+              exemptions: [],
+            },);
+            expect(testable.tested
+              .get('package/demo/one',)
+              ?.testTasks,).toStrictEqual(['//package/demo/one:test:scripts',],);
+          },
+        },),
+        it({
+          name: 'refuses a container task the list names, since a job runs it',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/one/BUILD': buildFileOf([
+                  { name: 'test.unit', },
+                  { name: 'test.container', },
+                ],),
+              },
+              groups: [{
+                reason: 'needs a container',
+                tasks: ['//package/demo/one:test.container',],
+              },],
+            },),).toStrictEqual(['listed-and-run //package/demo/one:test.container',],);
           },
         },),
         it({

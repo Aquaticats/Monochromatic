@@ -15,6 +15,8 @@ import {
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
+import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
 import {
   PLAYWRIGHT_TEST_KINDS,
@@ -205,11 +207,21 @@ export function tasksJobsRun({
     return isPackageFolder(folder,);
   },),);
   /**
+   What the container tests job runs, chosen from the same inputs the plan gives it.
+   */
+  const containerTasks = testableContainerTasksOf({
+    buildFiles: packageBuildTexts,
+    rootBuildText: buildTexts.get('',) ?? '',
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: CONTAINER_TEST_EXEMPTIONS,
+  },);
+  /**
    What the package tests job leaves to others.
    */
   const leftOutAddresses = leftOutAddressesOf({
     otherChecksTasks: OTHER_CHECKS_TASKS,
     exemptions: PACKAGE_TEST_EXEMPTIONS,
+    containerTasks,
   },);
   /**
    What the package tests job runs of each package: its choice is the job's own.
@@ -279,6 +291,7 @@ export function tasksJobsRun({
     ...addressesNamedByPrograms(),
     ...packageTasks,
     ...crates,
+    ...containerTasks.tested.keys(),
   ];
   while (pending.length > 0) {
     /**

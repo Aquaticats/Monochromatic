@@ -15,6 +15,11 @@
  */
 
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
+import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
+import {
+  testableContainerTasksOf,
+  type TestableContainerTasks,
+} from './ci-push-checks-container-tests-targets.ts';
 import {
   packageTasksOf,
 } from './ci-push-checks-package-tests-tasks-of-a-package.ts';
@@ -216,25 +221,30 @@ export function packageTestTargetOf({
 
  @param exemptions - the tasks that cannot run on a hosted runner
 
+ @param containerTasks - the tasks the container tests check runs, which this check leaves to that job
+
  @returns each address
 
  @example
  ```ts
- leftOutAddressesOf({ otherChecksTasks: ['//package/a/core:test:unit'], exemptions: [] }); // new Set(['//package/a/core:test.unit'])
+ leftOutAddressesOf({ otherChecksTasks: ['//package/a/core:test:unit'], exemptions: [], containerTasks: { tested: new Map() } }); // new Set(['//package/a/core:test.unit'])
  ```
  */
 export function leftOutAddressesOf({
   otherChecksTasks,
   exemptions,
+  containerTasks = { tested: new Map(), },
 }: {
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly PackageTestExemption[];
+  readonly containerTasks?: TestableContainerTasks;
 },): ReadonlySet<string> {
   return new Set([
     ...otherChecksTasks,
     ...exemptions.map(function taskOfExemption(entry,): string {
       return entry.task;
     },),
+    ...containerTasks.tested.keys(),
   ].map(function addressOfTask(task: string,): string {
     return pantsTargetAddressOf({ task, },);
   },),);
@@ -295,6 +305,8 @@ export type TestablePackages = {
 
  @param exemptions - the tasks that cannot run on a hosted runner
 
+ @param containerTasks - the tasks the container tests check runs, read from the same inputs when left out
+
  @returns the targets by package folder, the folders left out and the shared inputs
 
  @example
@@ -308,19 +320,31 @@ export function testedPackagesOf({
   rootBuildText,
   otherChecksTasks,
   exemptions,
+  containerTasks,
 }: {
   readonly buildFiles: ReadonlyMap<string, string>;
   readonly tsconfigTexts: ReadonlyMap<string, string>;
   readonly rootBuildText: string;
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly PackageTestExemption[];
+  readonly containerTasks?: TestableContainerTasks;
 },): TestablePackages {
+  /**
+   The tasks the container tests check runs, which no job of this check runs.
+   */
+  const containerTasksUsed = containerTasks ?? testableContainerTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks,
+    exemptions: CONTAINER_TEST_EXEMPTIONS,
+  },);
   /**
    Every Pants address that is not this check's to run.
    */
   const leftOutAddresses = leftOutAddressesOf({
     otherChecksTasks,
     exemptions,
+    containerTasks: containerTasksUsed,
   },);
   /**
    What the root `BUILD` declares.

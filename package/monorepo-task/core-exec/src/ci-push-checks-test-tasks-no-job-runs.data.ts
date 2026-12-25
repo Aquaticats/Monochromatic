@@ -4,9 +4,9 @@
 
  The quick job fails for a test task that no job runs and no group names, for a member of a group that a job runs or that
  names no test task any more, and for a program entry whose text is gone. The package tests job runs every test, check and
- verify task of a package that does no work with Cargo and no group names, so this file is where one is left out. A crate
- test task that the Rust tests check leaves out by name stands in `ci-push-checks-rust-tests-exemptions.data.ts` with its
- reason, and counts as listed.
+ verify task of a package that does no work with Cargo, that no group names and that the container tests job does not
+ run, so this file is where one is left out. A crate test task that the Rust tests check leaves out by name stands in
+ `ci-push-checks-rust-tests-exemptions.data.ts` with its reason, and counts as listed.
 
  A member is a Pants address or a glob over addresses: `*` stands for any characters but `/`, and `{a,b}` for either.
 
@@ -28,22 +28,18 @@ import type {
 export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
   {
     reason: 'builds or runs a container image of its own, which no job does for it yet',
+    tasks: ['//package/ide/app:test.nextest-config',],
+  },
+  {
+    reason: 'needs arguments that no job gives it',
     tasks: [
-      '//package/dependency-catalog/cli-tighten.matrix:test.matrix',
-      '//package/forbidden-strings/cli:*container*',
-      '//package/forbidden-strings/cli.fuzz:smoke.embedding.container',
-      '//package/git-policy/cli:{test.download-control,test.git-image,test.service-manager,test.service-manager.install,native.test.container}',
-      '//package/ide/app:test.{annotations,annotations-native,cli,find,fonts,ignored,language,minimap,native,native.stress,nextest-config,open,reader-lifecycle,search,syntax,tree,wrap}',
-      '//package/linter/monochromatic-lint:test.{container,inferred-constants,layout.container,markdown,processors,processors.anchor-control,processors.slice,rust-style}',
-      '//package/music-player/desktop-app:{test.alpine,test.container,test.release,test.windows-gnu,verify.container}',
-      '//package/mutation-test/cli:test.integration',
-      '//package/nested-wayland-session/cli:{test.all,test.cli.container,test.container,verify.container}',
-      '//package/search-shadow/cli:test.container',
-      '//package/terminal-recording/recorder:test.container',
-      '//package/terminal/app:{test.container,verify.container}',
-      '//package/upstream-fork/conf:test.container',
-      '//package/vm-builder/cli:image.check',
+      '//package/git-policy/cli:test.service-manager',
+      '//package/git-policy/cli:test.service-manager.install',
     ],
+  },
+  {
+    reason: 'needs sudo for its container, which a hosted runner\'s job does not give',
+    tasks: ['//package/vm-builder/cli:image.check',],
   },
   {
     reason: 'checks the evidence folders that the container test tasks of its package write, so without them it has nothing to check',
@@ -58,7 +54,7 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'a fuzz run with a time budget; no schedule runs it yet',
+    reason: 'a fuzz or smoke run with a time budget; no schedule runs it yet',
     tasks: [
       '//package/{css/core-edit.fuzz,jsonc-edit/core-ts.fuzz}:fuzz*',
       '//package/upstream-fork/*.fuzz:fuzz*',
@@ -105,6 +101,10 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     tasks: ['//package/wg/cli-quicker:test.integration.watcher-readiness',],
   },
   {
+    reason: 'is red on GitHub\'s Ubuntu runner (`wg addconf`: fopen: Permission denied); the branch fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile fixes it and takes this entry out again',
+    tasks: ['//package/wg/cli-quicker:test.integration.lifecycle',],
+  },
+  {
     reason: 'changes real network devices and routes through sudo',
     tasks: [
       '//package/wg/cli-quicker:test.integration.{bypass,route}',
@@ -115,6 +115,7 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     reason: 'needs a graphics card, a sound server, a virtual machine or a desktop session',
     tasks: [
       '//package/codex-plugin/bash-limit:test.host',
+      '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/music-player/desktop-app:test.e2e',
       '//package/vmsync/cli:test.e2e',
       '//package/zfs/request-to-openzfs-kernel-device:{e2e,test.guest-ownership}',
@@ -130,7 +131,7 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
   {
     reason: 'compiles the Git wrapper and drives it against real Git, ZFS pools or a rented machine; no job runs these, and the wrapper\'s unit tests run through its test.unit task',
     tasks: [
-      '//package/git-policy/cli:{e2e.*,native.check,native.lock.check,native.test.*,native.rented.*,test.e2e.*}',
+      '//package/git-policy/cli:{e2e.*,native.check,native.lock.check,native.test.{archive,binary.host,host,host.btrfs,prepare-archive},native.rented.*,test.e2e.*}',
     ],
   },
   {

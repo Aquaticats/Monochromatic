@@ -295,6 +295,15 @@ export async function packageInputsOf({
       .endsWith('/Cargo.toml',);
   },);
   /**
+   What the container tests check can run, which the package tests check leaves to it.
+   */
+  const containerTasks = testableContainerTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: CONTAINER_TEST_EXEMPTIONS,
+  },);
+  /**
    What the package tests check can test.
    */
   const testable = testedPackagesOf({
@@ -303,6 +312,7 @@ export async function packageInputsOf({
     rootBuildText,
     otherChecksTasks: OTHER_CHECKS_TASKS,
     exemptions: PACKAGE_TEST_EXEMPTIONS,
+    containerTasks,
   },);
   /**
    Reads files of the commit under test.
@@ -387,12 +397,7 @@ export async function packageInputsOf({
     },),
   };
   return {
-    testableContainerTasks: testableContainerTasksOf({
-      buildFiles,
-      rootBuildText,
-      otherChecksTasks: OTHER_CHECKS_TASKS,
-      exemptions: CONTAINER_TEST_EXEMPTIONS,
-    },),
+    testableContainerTasks: containerTasks,
     testableCrates: testedCratesOf({
       buildFiles,
       rootBuildText,
