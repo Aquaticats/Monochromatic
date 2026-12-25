@@ -91,7 +91,7 @@ const l = tagged({ tag: 'mvm', },);
  create bound the repository's guest recipe uses (`CREATE_BOUNDS.createMs`,
  300,000 ms).
  */
-const CREATE_TIMEOUT_MS = 300_000;
+export const CREATE_TIMEOUT_MS = 300_000;
 
 //endregion Constants
 

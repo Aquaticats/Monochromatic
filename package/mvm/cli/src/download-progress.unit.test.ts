@@ -33,6 +33,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from './fixture.test-limits.ts';
+import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
 
 //region Disposable home
 
@@ -140,6 +141,8 @@ await describe({
             'ipc',
           ], },
         );
+        // Ends the child should it never close.
+        endAtTheLastResort({ child, },);
         /**
          How the child ends, captured as a value whether it exits cleanly or
          fails.

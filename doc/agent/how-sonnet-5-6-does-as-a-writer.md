@@ -8298,3 +8298,83 @@ which did the same for the container tests.
   because the session's landing check does not run Oxlint on packages.
 - **Rounds:**
   one.
+
+### A hanging mvm test file is named, 2026-12-25
+
+- **Asked:**
+  a test file of `package/mvm/cli` that hangs is ended and named instead of taking the whole task with it,
+  and the waits in those tests get an end.
+- **Time:**
+  188 minutes;
+  624,235 tokens.
+- **Done:**
+  that,
+  in the runner every package shares,
+  and beyond it the cause of the red check on `main`:
+  one case waited 300 s for a stand-in that waited for it.
+- **Report against diff:**
+  the session read the runner's source and it bore the report out.
+- **What to watch:**
+  it opened with what mattered most and was not asked for:
+  `main` was red and passed with five seconds to spare.
+  It called the 300 s case "very likely" the hang asked about and said that the log could not prove it.
+  It took each guard out and named the test that failed.
+  It started a run on GitHub without being asked and said so.
+  It listed about 12,700 log folders on the owner's computer for two minutes before it stopped that itself.
+- **Rounds:**
+  one.
+
+### An add keeps the large files its copy already holds, 2026-12-25
+
+- **Asked:**
+  a new worktree no longer writes the large files again that its copy of the main checkout already holds right.
+- **Time:**
+  222 minutes;
+  787,116 tokens.
+- **Done:**
+  that for the ZFS route,
+  measured in a guest by turns of old and new:
+  3,030 files written against none,
+  397 MB against 1.8 MB,
+  about 2.4 s against 0.6 s.
+- **Report against diff:**
+  the session read both new files and they bore the report out.
+- **What to watch:**
+  its first version left nothing in folders,
+  because it looked only at names at the top,
+  and its unit tests kept their files there too.
+  The run in a real guest caught that,
+  and it added the test that fails without the mend.
+  It says which failures of the placement test come from the base,
+  and names what it only expects and has not measured.
+- **Rounds:**
+  one.
+
+### A test times a link from its call to its shown window, 2026-12-25
+
+- **Asked:**
+  a test in a hidden KWin session that times a link from its call to its shown window,
+  splits that time,
+  and fails when the picker takes longer than its budget.
+- **Time:**
+  232 minutes,
+  a stop by the usage limit among them;
+  209,000 tokens.
+- **Done:**
+  that,
+  with one target that judges and one that only prints,
+  and the start of programs in a hidden KWin session as a crate of its own.
+- **Report against diff:**
+  the session read the diff and ran the test on the owner's computer.
+  It gave whole times there,
+  and named the part of a link that was over the budget.
+- **What to watch:**
+  it showed the test red for a slower server,
+  an additional file,
+  a missing focus token,
+  a helper program and a missing title bar,
+  and wrote down how a slower program could still get past the judged figure.
+  One test of the package was red on its branch after it had ended,
+  because its own report named only the targets it had been given.
+- **Rounds:**
+  one.

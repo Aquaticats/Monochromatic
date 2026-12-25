@@ -6,6 +6,7 @@
  @module
  */
 
+import { PNPM_OVERRIDE_FOLDER, } from './ci-push-checks-catalogue.data.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { CHECK_CATALOGUE_DATA_PATH, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 
@@ -50,12 +51,14 @@ export const INPUTS_READ_BY_CONTENT: ReadonlySet<string> = new Set([
 
 /**
  The inputs that select every package's type check and tests beside those the root `BUILD` declares for every test and
- the files the job itself runs: the root `BUILD`, whose targets the job runs, and the folder of the compiler options every
- package's type check reads, which some packages take without declaring the dependency.
+ the files the job itself runs: the root `BUILD`, whose targets the job runs, the folder of the compiler options every
+ package's type check reads, which some packages take without declaring the dependency, and the packages that overrides
+ put in place of others in every sandbox.
  */
 export const PACKAGE_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   ROOT_BUILD_PATH,
   SHARED_COMPILER_OPTIONS_FOLDER,
+  PNPM_OVERRIDE_FOLDER,
 ];
 
 /**

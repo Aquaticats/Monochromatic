@@ -33,6 +33,7 @@ import {
   type MvmFolders,
 } from './fixture.mvm-folders-inside-home.ts';
 import { it, } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region Fixtures
 
@@ -145,20 +146,22 @@ async function runChild({
     /**
      Completed child with exit status 0.
      */
-    const result = await spawn(
-      process.execPath,
-      [
-        '--input-type=module-typescript',
-        '-e',
-        script,
-      ],
-      {
-        env: {
-          ...process.env,
-          ...env,
+    const result = await finishedInTime({
+      running: spawn(
+        process.execPath,
+        [
+          '--input-type=module-typescript',
+          '-e',
+          script,
+        ],
+        {
+          env: {
+            ...process.env,
+            ...env,
+          },
         },
-      },
-    );
+      ),
+    },);
     return {
       exitCode: 0,
       stderr: result.stderr,
