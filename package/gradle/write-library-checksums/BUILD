@@ -15,7 +15,7 @@ adhoc_tool(
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools",
+        "//:sandbox_tools_without_built_config_oxlint",
         "//:workspace_sources_package_gradle_write-library-checksums",
     ],
     workdir=".",
