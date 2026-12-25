@@ -163,12 +163,21 @@ pants --no-pantsd export-codegen //:slopo.analyze
     The crate creates a channel by itself and sends `<` and `&` so that they show.
     A writer writes the troubleshooting page on `kwriteconfig6 --notify`,
     which the decision and the CPU watcher's runbook link to.
-    Ten writers move the ten programs,
-    each on a branch `feat/<package>-posts-through-the-notification-package` or `-crate`
-    (the hardware watcher:
-    `feat/hardware-error-watch-shows-its-findings`).
-    They start from `chore/eight-programs-may-use-the-notification-package` (`ef37c54e5d7`),
-    which `main` could not take while another session's lock file changes were uncommitted.
+    No program has moved yet.
+    Ten briefs are written,
+    in `~/temp/agent/briefs-ten-programs-off-notify-send-2026-12-25/keep/`
+    (that folder expires a day after its last change).
+    The eight TypeScript programs depend on the package since `ef37c54e5d7`.
+    Ten worktree copies at once were a large part of the disk load that made the owner's typing lag
+    in the night of 2026-12-25,
+    so the programs now move one after another in one worktree,
+    and builds and tests run on rented machines with `mvm run-commit`.
+    The stopped copies left empty worktrees behind,
+    named `*-posts-through-the-notification-package`,
+    `*-posts-through-the-notification-crate` and `hardware-error-watch-shows-its-findings`:
+    remove all but the one in use,
+    with `git worktree remove --force`,
+    when the disk is calm.
     Left over:
     Plasma's job view reads markup too,
     so a `<` in a job's message can lose words
