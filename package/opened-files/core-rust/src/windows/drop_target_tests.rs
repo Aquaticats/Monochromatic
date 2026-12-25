@@ -295,7 +295,6 @@ const LONE_LOW_SURROGATE: u16 = 0xDC00;
 /// ```ts
 /// class FakeDropData implements IDataObject { constructor(private paths: number[][]) {} }
 /// ```
-#[expect(clippy::shadow_reuse, reason = "the windows implement macro generates a binding beside the interface name it expands")]
 #[implement(IDataObject)]
 struct FakeDropData {
     /// Each path as its exact UTF-16 code units.

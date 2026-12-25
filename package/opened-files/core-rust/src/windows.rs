@@ -133,6 +133,8 @@ use windows::Win32::System::Threading::SetEvent;
 /// ```
 mod client;
 /// The COM drop target Explorer calls for the player's open verb.
+/// The windows implement macro gets this allowance because it expands a binding beside the interface name.
+#[allow(clippy::shadow_reuse)]
 mod drop_target;
 /// The drop data object path extraction.
 mod drop_target_paths;

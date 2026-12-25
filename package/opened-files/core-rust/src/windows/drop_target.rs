@@ -201,7 +201,6 @@ pub(crate) type DropDeliver = Arc<dyn Fn(Vec<PathBuf>) + Send + Sync>;
 /// ```ts
 /// class DropTarget implements IDropTarget { constructor(private deliver: DropDeliver) {} }
 /// ```
-#[expect(clippy::shadow_reuse, reason = "the windows implement macro generates a binding beside the interface name it expands")]
 #[implement(IDropTarget)]
 pub(super) struct DropTarget {
     /// The callback that takes one dropped path list.
@@ -457,7 +456,6 @@ fn set_copy_effect(effect: *mut DROPEFFECT) -> windows_core::Result<()> {
 /// ```ts
 /// class DropTargetClassFactory implements IClassFactory { constructor(private deliver: DropDeliver) {} }
 /// ```
-#[expect(clippy::shadow_reuse, reason = "the windows implement macro generates a binding beside the interface name it expands")]
 #[implement(IClassFactory)]
 pub(crate) struct DropTargetClassFactory {
     /// The callback every created drop target receives.
