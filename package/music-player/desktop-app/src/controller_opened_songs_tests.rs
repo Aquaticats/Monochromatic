@@ -435,9 +435,9 @@ fn a_rescan_and_a_change_told_by_the_drive_ask_each_opened_song_once() {
     let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(rig.tree.path("two/b.flac"), true);
     rig.controller
         .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
-    let deadline = Instant::now() + PROMPT;
+    let deadline_again = Instant::now() + PROMPT;
     while asked.lock().expect("asked log").len() < 3 {
-        assert!(Instant::now() < deadline, "a change told by the drive did not ask each song");
+        assert!(Instant::now() < deadline_again, "a change told by the drive did not ask each song");
         rig.turn();
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -499,9 +499,9 @@ fn a_trash_move_leaves_the_list_and_undo_puts_the_song_back_at_its_place() {
     assert!(trash.exists(), "the moved song still lies where Undo can put it back");
     assert!(rig.controller.playing, "the playing song goes on");
     std::fs::rename(&trash, &moved).expect("Undo puts the song back");
-    let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(moved.clone(), true);
+    let dirty_back = monochromatic_debounced_folder_watch::DirtyPaths::single(moved.clone(), true);
     rig.controller
-        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
+        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty_back)));
     rig.turn_until("Undo did not put the song back at its place", |controller| {
         return controller.queue.names().to_vec()
             == vec!["b.flac".to_string(), "a.flac".to_string(), "c.flac".to_string()];

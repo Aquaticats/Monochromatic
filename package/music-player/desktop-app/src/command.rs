@@ -1205,6 +1205,20 @@ pub enum Update {
     /// { kind: "anotherFolderOpened" }
     /// ```
     AnotherFolderOpened,
+    /// Whether the source is now a list of opened songs in place of a folder (D171).
+    /// Why:
+    /// the window names the folder in the header and in the media controls,
+    /// and tells apart two songs of one name by their folders only in such a list;
+    /// a move to the trash there asks the engine to refresh the list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openedSongs"; opened: boolean }
+    /// ```
+    OpenedSongs(
+        /// `true` while the source is a list of opened songs.
+        bool,
+    ),
     /// The Settings line for a folder that cannot be written,
     /// or absent when it can.
     /// Why:

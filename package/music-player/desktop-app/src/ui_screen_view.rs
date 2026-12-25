@@ -26,6 +26,9 @@ pub use self::projection::view;
 
 /// Imports the playback mode that the view shows.
 use music_player::command::PlaybackMode;
+/// Imports the menu actions the open track menu offers,
+/// which may leave out the trash entry.
+use music_player::track_menu::TrackMenuAction;
 /// Imports the page index that the state caches.
 use music_player::page_index::PageIndex;
 /// Imports the shared ownership type of the name list that the state shares.
@@ -170,6 +173,11 @@ pub struct ScreenState {
     pub paths_to_come: Option<Arc<Vec<std::path::PathBuf>>>,
     /// Whether the engine has reported the library at least once.
     pub loaded: bool,
+    /// Whether the source is a list of opened songs in place of a folder (D171).
+    pub opened_songs: bool,
+    /// The actions the open track menu offers,
+    /// in the order shown.
+    pub menu_actions: Vec<TrackMenuAction>,
     /// Whether the engine is reading a folder right now:
     /// set when the walk starts,
     /// cleared when its queue arrives.

@@ -149,7 +149,14 @@ impl Controller {
         let handled_listing: bool = self.poll_private_listing();
         let handled_answers: bool = self.poll_folder_answers();
         let handled_names: bool = self.poll_sealed_names();
-        return handled_events || handled_look || listening_due || handled_listing || handled_answers || handled_names;
+        let handled_opened: bool = self.poll_opened_songs_refresh();
+        return handled_events
+            || handled_look
+            || listening_due
+            || handled_listing
+            || handled_answers
+            || handled_names
+            || handled_opened;
     }
 
     /// Route one worker message.

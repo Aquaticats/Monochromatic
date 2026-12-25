@@ -666,14 +666,14 @@ fn a_song_in_a_folder_that_may_not_be_written_has_no_trash_row() {
     std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).expect("writes come back");
     app.invoke_menu_request(0);
     crate::ui_test_support::settle();
-    let labels: Vec<String> = app
+    let labels_after_writes: Vec<String> = app
         .get_menu_items()
         .iter()
         .map(|item| return item.label.to_string())
         .collect();
     assert!(
-        labels.iter().any(|label| return label == trash_label),
-        "a writable folder offers the trash entry again: {labels:?}"
+        labels_after_writes.iter().any(|label| return label == trash_label),
+        "a writable folder offers the trash entry again: {labels_after_writes:?}"
     );
     drop(cleanup);
 }

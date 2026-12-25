@@ -111,13 +111,20 @@ impl Controller {
         // A list is another source beside a folder, so the window is told in both directions.
         // At the launch's first source neither a folder nor a list was open yet.
         let was_a_list: bool = self.source_is_opened_songs;
+        let is_a_list: bool = root.is_none();
         let had_a_source: bool = self.music_folder_start.root.is_some() || was_a_list;
-        let changed: bool = self.music_folder_start.root.as_deref() != root || (was_a_list && root.is_none());
+        let changed: bool = self.music_folder_start.root.as_deref() != root || (was_a_list && is_a_list);
         if had_a_source && changed {
             self.emit(Update::AnotherFolderOpened);
         }
+        if was_a_list != is_a_list {
+            self.emit(Update::OpenedSongs(is_a_list));
+        }
+        if !is_a_list {
+            self.forget_opened_songs();
+        }
         self.music_folder_start.root = root.map(Path::to_path_buf);
-        self.source_is_opened_songs = root.is_none();
+        self.source_is_opened_songs = is_a_list;
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;

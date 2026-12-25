@@ -26,7 +26,7 @@ use search_core::track_entries::track_title_for;
 /// Imports the menu actions and the list of them for a track.
 use music_player::track_menu::{
     TrackMenuAction,
-    track_menu_actions_for,
+    track_menu_actions_offering,
 };
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
@@ -43,7 +43,7 @@ use crate::ui_host::Host;
 use crate::ui_menu_model::{
     copied_text,
     human_size,
-    menu_items,
+    menu_items_offering,
     moved_to_trash_text,
     shown_in_file_manager_text,
 };
@@ -100,7 +100,7 @@ pub(crate) fn wire(
     app.on_menu_select(move |position| {
         if let Some(window) = select_weak.upgrade() {
             let chosen = match usize::try_from(position) {
-                Ok(at) => track_menu_actions_for().get(at).copied(),
+                Ok(at) => read_screen().menu_actions.get(at).copied(),
                 Err(_error) => None,
             };
             if let Some(action) = chosen {
@@ -153,8 +153,11 @@ fn fill_menu(
     };
     // The size when the drive has it at once; a later answer fills its row by itself.
     let size = crate::ui_menu_size::ask(window, &path);
+    let offer_trash: bool = crate::ui_files::folder_of_song_may_be_written(&path);
+    let actions = track_menu_actions_offering(offer_trash);
+    write_screen().menu_actions = actions.to_vec();
     let mut rows: Vec<TrackMenuItem> = Vec::new();
-    for row in menu_items(size.as_deref(), crate::ui_keys::platform()) {
+    for row in menu_items_offering(offer_trash, size.as_deref(), crate::ui_keys::platform()) {
         rows.push(TrackMenuItem {
             label: row.label.as_str().into(),
             label_before: row.label_before.as_str().into(),
@@ -275,7 +278,13 @@ pub(crate) fn run_action_with(
             }
         }
         // The trash is asked on its own thread, and the message comes with its answer.
-        TrackMenuAction::MoveToTrash => crate::ui_trash::ask_to_move(window, &name, &path),
+        TrackMenuAction::MoveToTrash => {
+            if !crate::ui_files::folder_of_song_may_be_written(&path) {
+                tracing::info!(path = %path.display(), "the song's folder may not be written; no trash move is offered");
+                return;
+            }
+            crate::ui_trash::ask_to_move(window, &name, &path);
+        }
     }
 }
 

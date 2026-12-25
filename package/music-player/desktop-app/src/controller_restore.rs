@@ -156,6 +156,10 @@ impl Controller {
         });
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
+        if self.source_is_opened_songs {
+            self.forget_opened_songs();
+            self.emit(Update::OpenedSongs(false));
+        }
         self.source_is_opened_songs = false;
         {
             let mut reported =

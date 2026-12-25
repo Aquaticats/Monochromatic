@@ -33,7 +33,7 @@ use music_player::track_menu::{
     TrackMenuAction,
     access_label,
     label,
-    track_menu_actions_for,
+    track_menu_actions_offering,
     track_menu_divider_flags,
 };
 
@@ -136,7 +136,25 @@ pub fn menu_items(
     size_text: Option<&str>,
     platform: KeyboardPlatform,
 ) -> Vec<MenuItemView> {
-    let actions = track_menu_actions_for();
+    return menu_items_offering(true, size_text, platform);
+}
+
+/// What:
+/// `menu_items_offering` builds the menu rows,
+/// with the trash row left out when `offer_trash` is false.
+/// Why:
+/// D171 hides the trash entry where the song's folder may not be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const menuItemsOffering = (offerTrash: boolean, size: string | null, platform: KeyboardPlatform): MenuItemView[] => { ... };
+/// ```
+pub fn menu_items_offering(
+    offer_trash: bool,
+    size_text: Option<&str>,
+    platform: KeyboardPlatform,
+) -> Vec<MenuItemView> {
+    let actions = track_menu_actions_offering(offer_trash);
     let dividers = track_menu_divider_flags(actions);
     let mut items: Vec<MenuItemView> = Vec::with_capacity(actions.len());
     for (action, divider) in actions.iter().zip(dividers) {

@@ -437,6 +437,45 @@ pub fn restore_from_trash(path: &Path) -> Result<(), FileActionError> {
     };
 }
 
+/// Whether the folder around `song` may be written,
+/// so a trash move can be offered and Undone.
+/// What:
+///     a missing or unnamed folder answers `true` because the offer is unchanged where nothing can be learned;
+///     an existing folder is asked with the system's own write check.
+/// Why:
+///     D171 offers the trash only where the song's folder may be written,
+///     and the entry is left out where the system refuses writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderOfSongMayBeWritten(song: string): boolean { /* access(dirname(song), W_OK) */ }
+/// ```
+pub(crate) fn folder_of_song_may_be_written(song: &Path) -> bool {
+    let Some(parent) = song.parent() else {
+        return true;
+    };
+    let metadata = match std::fs::metadata(parent) {
+        Ok(metadata) => metadata,
+        Err(_) => return true,
+    };
+    if !metadata.is_dir() {
+        return true;
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+        let Ok(text) = CString::new(parent.as_os_str().as_bytes()) else {
+            return !metadata.permissions().readonly();
+        };
+        return unsafe { libc::access(text.as_ptr(), libc::W_OK) } == 0;
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        return !metadata.permissions().readonly();
+    }
+}
+
 /// Unit tests of `ui_files`,
 /// in the sidecar file `ui_files_tests.rs`.
 /// Role of the module:
