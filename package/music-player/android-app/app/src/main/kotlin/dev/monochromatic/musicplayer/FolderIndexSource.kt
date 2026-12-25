@@ -340,20 +340,26 @@ object FolderIndexSource {
      *
      * @param context context whose audio permission gates the query
      * @param treeUri granted folder tree URI
+     * @param held the list the app holds of the folder, answered in place of a second one when the index lists the
+     *   same files with the same signatures
      */
-    suspend fun query(context: Context, treeUri: Uri): List<Track>? = withContext(Dispatchers.IO) {
+    suspend fun query(context: Context, treeUri: Uri, held: PackedTracks? = null): List<Track>? =
+        withContext(Dispatchers.IO) { listFrom(context, treeUri, held) }
+
+    /** The body of [query]. */
+    private suspend fun listFrom(context: Context, treeUri: Uri, held: PackedTracks?): List<Track>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return@withContext null
+            return null
         }
         if (!hasAudioPermission(context)) {
             Log.i(SOURCE_TAG, "audio permission is not held; the folder walk lists the library")
-            return@withContext null
+            return null
         }
         /** The chosen folder resolved to the media index, or null when the index does not cover it. */
-        val folder: IndexFolder = indexFolderOf(treeUri) ?: return@withContext null
+        val folder: IndexFolder = indexFolderOf(treeUri) ?: return null
         /** Rows the media index answered for the chosen folder, or null when the query failed. */
         val listing: MediaIndexListing? = try {
-            readFolder(context = context, treeUri = treeUri, folder = folder)
+            readFolder(context = context, treeUri = treeUri, folder = folder, held = held)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (expectedFailure: Exception) {
@@ -365,14 +371,14 @@ object FolderIndexSource {
             null
         }
         if (listing == null) {
-            return@withContext null
+            return null
         }
         if (listing.size == 0) {
             Log.i(
                 SOURCE_TAG,
                 "the media index holds no track under the chosen folder; the folder walk lists the library",
             )
-            return@withContext null
+            return null
         }
         Log.i(SOURCE_TAG, "the media index listed ${listing.size} tracks for the chosen folder")
         // What:     `listing.tracks()` is a read-only `List<Track>` over the packed rows, sorted by display path in
@@ -385,7 +391,7 @@ object FolderIndexSource {
         // ```ts
         // return listing.tracks();
         // ```
-        listing.tracks()
+        return listing.tracks()
     }
 
     // What:     `suspend fun readFolder(context, treeUri, folder): MediaIndexListing?` runs the volume's audio query
@@ -409,7 +415,12 @@ object FolderIndexSource {
      * @param treeUri granted folder tree URI
      * @param folder chosen folder resolved to the media index volume
      */
-    private suspend fun readFolder(context: Context, treeUri: Uri, folder: IndexFolder): MediaIndexListing? {
+    private suspend fun readFolder(
+        context: Context,
+        treeUri: Uri,
+        folder: IndexFolder,
+        held: PackedTracks?,
+    ): MediaIndexListing? {
         /** Whether the trashed column exists on this release. */
         val hasTrashed: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
         /** Columns the query asks for, in projection order. */
@@ -454,7 +465,7 @@ object FolderIndexSource {
         // const listing = new MediaIndexListing(null);
         // ```
         /** The songs converted from the rows under the chosen folder. */
-        val listing = MediaIndexListing(null)
+        val listing = MediaIndexListing(null, held)
         cursor.use {
             /** Positions of the columns this release's projection asked for. */
             val columns = RowColumns(

@@ -1,0 +1,137 @@
+// The heap the app holds on its whole way at a million songs: listed, installed, taken in by Search, shuffled,
+// the folder's file read, walked and measured, and then listed again while the first list plays.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the file's folder is its namespace
+// ```
+package dev.monochromatic.musicplayer
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.core.TrackSignatures
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Songs of the library. */
+private const val SONGS: Int = 1_000_000
+
+/** Bytes of Java heap the phone gives the app, without `largeHeap`. */
+private const val PHONE_HEAP_BYTES: Long = 256L * 1024L * 1024L
+
+/** Bytes a song the whole way may hold at the most while one list is installed. */
+private const val PEAK_CEILING: Long = 200L
+
+/** Bytes a song the app may rest in with everything read. */
+private const val SETTLED_CEILING: Long = 160L
+
+/** Bytes a song while a list of wholly different songs is taken in as the first still plays. */
+private const val SECOND_LIST_CEILING: Long = 400L
+
+/** How many levels apart the ones looked up are. */
+private const val LOOKED_UP_EVERY: Int = 99_991
+
+/** A million songs stay within the heap the phone gives, on the way of a start with a kept folder. */
+@RunWith(RobolectricTestRunner::class)
+class MillionSongsHeapTest {
+    private val application: Application = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun clear() {
+        TrackSignatures.clear()
+        TrackCacheMetadata.clear()
+        ChosenFolderWalks.receiver = null
+        MeasureInvalidation.take()
+    }
+
+    @Test
+    fun theWholeWayAtAMillion() {
+        val tree: Uri = listedTree()
+        installListing(0 until SONGS)
+        LibraryRoot.save(application, tree)
+        application.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val states = States("a million", SONGS)
+        val scanned: ListedScan = scanTheIndexedFolder()
+        scanned.answer = null
+        scanned.library = null
+        var listed: PackedTracks? = scanned.controller.listedRows()!!.packedRows()!!
+        assertEquals(SONGS, listed!!.size)
+        states.settled("listed and installed")
+
+        SearchService(deliver = {}).use { search ->
+            search.replaceLibrary(listed!!)
+            assertEquals(SONGS, search.trackCount)
+            states.settled("search has taken the list in")
+            scanned.controller.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)
+            states.settled("shuffled over all")
+
+            val known = MusicFolderKnownLevels(later = { action -> action() })
+            known.changed = { uris -> MeasureInvalidation.report(uris) }
+            val native = AnsweringNative()
+            val owner: MusicFolderOwner = heapTestOwner(application, native, known, states, NoHeldLists)
+            owner.follow { tree.toString() }
+            known.adopt(listed)
+            native.opens(SONGS, listed!!::pathAt) { run ->
+                if (run == keptListRunCount(SONGS) - 1) {
+                    states.between("the last run of the kept list is in")
+                } else if (run == keptListRunCount(SONGS) / 2) {
+                    states.between("half of the kept list is in")
+                }
+            }
+            states.settled("kept list read")
+            var walk: FolderWalkResult? = walkOver(listed!!, tree)
+            states.between("the walk's answer is held")
+            owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
+            walk = null
+            native.answer(::lookedAnswer)
+            states.settled("levels known")
+            for (song in 0 until SONGS step LOOKED_UP_EVERY) {
+                assertEquals(if (song % 2 == 0) 0.5f else null, known.trackOf(listed!!.uriAt(song))?.gain)
+            }
+            measureTheFirst(
+                application,
+                known,
+                atListed = { states.between("the sweep has listed the index") },
+            ) { states.settled("measuring") }
+
+            // A rescan of the folder as it was, while the list plays.
+            walk = walkOver(listed!!, tree)
+            states.between("the rescan's answer is held")
+            owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
+            walk = null
+            native.answer(::lookedAnswer)
+            val settled: Long = states.settled("rescanned")
+            val peak: Long = states.peak
+
+            // The worst case: another million songs listed while these still play.
+            installListing(SONGS until 2 * SONGS)
+            listed = null
+            scanListing(into = scanned) { onBatch ->
+                val anew: List<Track> = FolderIndexSource.query(application, tree)!!
+                states.between("a second list is in hand beside the first")
+                onBatch(anew)
+                anew
+            }.also { again ->
+                again.answer = null
+                again.library = null
+            }
+            states.settled("the second list in the first one's place")
+
+            println("a million: highest $peak, settled $settled, with a second list ${states.peak} bytes a song")
+            assertTrue("${peak * SONGS} bytes at once", peak * SONGS < PHONE_HEAP_BYTES)
+            assertTrue("a million held $peak bytes a song at once", peak <= PEAK_CEILING)
+            assertTrue("a million rests in $settled bytes a song", settled <= SETTLED_CEILING)
+            assertTrue("a second list made ${states.peak} bytes a song", states.peak <= SECOND_LIST_CEILING)
+            owner.follow { null }
+        }
+        scanned.search.close()
+    }
+}

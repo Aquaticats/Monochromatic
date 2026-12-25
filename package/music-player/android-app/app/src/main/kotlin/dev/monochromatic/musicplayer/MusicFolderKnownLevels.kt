@@ -295,6 +295,42 @@ internal class MusicFolderKnownLevels(
     /** How often a folder was switched so far. */
     fun switches(): Int = synchronized(lock) { switches }
 
+    /** Whether no list holds levels in its columns, so that a level would go into the map by address. */
+    fun holdsNoList(): Boolean = synchronized(lock) { current == null && former == null }
+
+    /**
+     * Takes over the levels standing in [kept], the rows of an opening of [opened] read while no list was installed.
+     * With still none installed, [kept] holds them until one is; else each goes into the list installed meanwhile.
+     * Nothing is written over what was learned since.
+     */
+    fun holdOpening(opened: String, kept: PackedTracks, ticket: Int) {
+        // Made outside the lock: it reads every row.
+        val levels: LevelsOfPackedList = kept.byAddress
+        synchronized(lock) {
+            if (!wanted(opened, ticket)) {
+                return
+            }
+            if (current == null && former == null) {
+                current = levels
+                return
+            }
+        }
+        for (from in 0 until kept.size step APPLIED_AT_ONCE) {
+            synchronized(lock) {
+                if (!wanted(opened, ticket)) {
+                    return
+                }
+                for (position in from until minOf(from + APPLIED_AT_ONCE, kept.size)) {
+                    val track: KnownTrack = kept.knownAt(position) ?: continue
+                    val uri: String = kept.uriAt(position)
+                    if (fromFile(uri) == null) {
+                        hold(uri, track)
+                    }
+                }
+            }
+        }
+    }
+
     /** Whether an answer of [from], read at [ticket] switches, is still wanted. Called with [lock] held. */
     private fun wanted(from: String, ticket: Int?): Boolean =
         from == folder && (ticket == null || ticket == switches)
@@ -314,6 +350,11 @@ internal class MusicFolderKnownLevels(
         first: Boolean = true,
         /** Whether no more follow, so that the folder's file has been read. */
         last: Boolean = true,
+        /**
+         * Whether the levels of [tracks] stand in the rows of the reading, which [holdOpening] takes over, so that
+         * they are only told of here.
+         */
+        inRows: Boolean = false,
     ) {
         if (failed) {
             ended(opened)
@@ -327,14 +368,14 @@ internal class MusicFolderKnownLevels(
                 return
             }
             // The opening's answer is the whole of what the file holds, so nothing from before it stays.
-            if (first) {
+            if (first && !inRows) {
                 reported = HashMap()
                 current?.list?.forgetAllKnown()
                 former?.list?.forgetAllKnown()
             }
         }
         // `chunked` cuts the list into pieces; the lock is taken anew for each, so the main thread waits for one.
-        for (part in tracks.entries.chunked(APPLIED_AT_ONCE)) {
+        for (part in (if (inRows) emptyMap() else tracks).entries.chunked(APPLIED_AT_ONCE)) {
             synchronized(lock) {
                 if (!wanted(opened, ticket)) {
                     return

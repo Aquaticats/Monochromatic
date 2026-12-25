@@ -66,6 +66,9 @@ internal class PackedTracksBuilder {
     // ```
     /** Rows added. */
     private var count: Int = 0
+
+    /** Rows added so far, which is the place the next row gets. */
+    val size: Int get() = count
     /** Path order of the rows in the last snapshot. */
     private var order = IntArray(0)
 
@@ -200,6 +203,24 @@ internal class PackedTracksBuilder {
         }
         units.addAll(rows.units)
         count = rows.count
+    }
+
+    /**
+     * Makes [unit] one the rows know before any row is under it, so that a later [PackedRows.setFirstFacts] can put a
+     * row under it in place.
+     */
+    fun knowsUnit(unit: String) {
+        unitNumber(unit)
+    }
+
+    /** Writes what is known about the song at [place] into its row. */
+    fun setKnown(place: Int, known: KnownTrack) {
+        blocks[place / ROWS_PER_BLOCK].setKnown(place % ROWS_PER_BLOCK, known)
+    }
+
+    /** Gives a row this builder holds its first size, time and unit, as [PackedRows.setFirstFacts] does. */
+    fun setFirstFacts(place: Int, unit: Int, sizeBytes: Long, modifiedMs: Long) {
+        blocks[place / ROWS_PER_BLOCK].setFirstFacts(place % ROWS_PER_BLOCK, unit, sizeBytes, modifiedMs)
     }
 
     /** Writes the size and time of a row this builder holds, as [PackedRows.setFacts] does. */
