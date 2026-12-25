@@ -35,6 +35,11 @@ import {
 } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
+import {
+  NO_BUS,
+  startRecordingService,
+} from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
+import { buildRustPrograms, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import { createSopsFixture, } from '@monochromatic-dev/env-local-json-core/ts/fixture.ts';
 import { SOPS_TIMEOUT_MS, } from '@monochromatic-dev/env-local-json-core/ts/constants.ts';
 import {
@@ -52,9 +57,6 @@ import {
   NESTED_RUN_VARIABLE,
   NEURALWATT_DEEPSEEK_FLEX,
   NEURALWATT_STANDARD,
-  NAMED_CALL_NOTIFICATION_APP_NAME,
-  NAMED_CALL_NOTIFICATION_COMMAND,
-  NAMED_CALL_NOTIFICATION_TITLE,
   OPENCODE_GO,
   OVERDUE_CALL_FILE_NAME,
   POLL_MILLISECONDS,
@@ -377,9 +379,26 @@ const NAMING_WALL_SECONDS = 30;
 const CLOSED_CALL_LIMIT_MILLISECONDS = 2 * MILLISECONDS_PER_SECOND;
 
 /**
- The variable that names the file the stand-in `notify-send` of these tests records each call in, so no case reaches a desktop.
+ The notification service of these tests, which runs a private bus of its own and records each call. Cargo builds it once,
+ before the first case. A case that asks what a driver posted starts one; every other case is given a bus address that leads
+ nowhere, so no case reaches a desktop.
  */
-const DESKTOP_NOTIFICATION_LOG_VARIABLE = 'DESKTOP_NOTIFICATION_LOG';
+const { recordingService, } = await buildRustPrograms();
+
+/**
+ The byte of the urgency hint that stands for a normal urgency, as the notification specification counts them.
+ */
+const NORMAL_URGENCY_BYTE = 1;
+
+/**
+ The expiry that leaves it to the notification server how long a notification stays on the screen.
+ */
+const SERVER_DEFAULT_EXPIRY = -1;
+
+/**
+ What the channel of a call named as open too long is known by, which names the channel's file and the person's switches.
+ */
+const STUCK_CHANNEL_NAME = 'monochromatic-pi-agent-stuck';
 
 /**
  Milliseconds a driver is given for one run before the test kills it: the run's own wall limit, and everything the driver does
@@ -517,14 +536,6 @@ type Finished = {
    Every file the run wrote, whole, which is what a test of what a run leaves behind reads.
    */
   readonly runFiles: Readonly<Record<string, string>>;
-
-  /**
-   One entry per `notify-send` this run's driver ran, each holding the arguments that call was given, in order.
-
-   The driver's `PATH` holds a recording stand-in under that name, so what these hold is what a real desktop would have been told,
-   and no test sends a notification.
-   */
-  readonly desktopNotifications: readonly (readonly string[])[];
 };
 
 type RunPaths = {
@@ -881,15 +892,6 @@ async function installStandIn(folder: string,): Promise<void> {
   const launcher = join(folder, 'pi',);
   await writeFile(launcher, `#!/usr/bin/env bash\nexec '${process.execPath}' '${STAND_IN}' "$@"\n`,);
   await chmod(launcher, 0o700,);
-  // The driver's `PATH` is this folder and nothing else, so a `notify-send` found here is the one its naming runs, and `/usr/bin`
-  // behind it holds this machine's own. The stand-in records the arguments of each call and tells no desktop anything, which is
-  // what keeps every case of this file off the owner's desktop.
-  const notifier = join(folder, 'notify-send',);
-  await writeFile(
-    notifier,
-    `#!/usr/bin/env bash\nexec '${process.execPath}' -e 'require("node:fs").appendFileSync(process.env.${DESKTOP_NOTIFICATION_LOG_VARIABLE}, JSON.stringify(process.argv.slice(1)) + "\\n");' -- "$@"\n`,
-  );
-  await chmod(notifier, 0o700,);
 }
 
 async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<readonly [number, string, string,]> {
@@ -1041,9 +1043,10 @@ async function runDriver(
   }
   const log = join(folder.path, 'commands.log',);
   /**
-   Where the stand-in `notify-send` records what a real desktop would have been told, one JSON array of arguments per line.
+   The home folder of this run, its own, so nothing the driver posts or logs reaches the files of the person running the tests.
    */
-  const notificationsLog = join(folder.path, 'desktop-notifications.log',);
+  const home = join(folder.path, 'home',);
+  await mkdir(home,);
   /**
    Where a stand-in counts the starts of this run, which the separate processes of one run share.
    */
@@ -1080,11 +1083,15 @@ async function runDriver(
   ], {
     env: {
       PATH: withoutPi ? withoutExecutables : pathWithStandIn,
-      HOME: process.env.HOME,
+      // The folders a notification's channel is written in are this run's own, and its session bus address leads nowhere: the
+      // notification library finds the real ones by itself when it is not told.
+      HOME: home,
+      XDG_DATA_HOME: join(folder.path, 'data',),
+      XDG_CONFIG_HOME: join(folder.path, 'config',),
+      DBUS_SESSION_BUS_ADDRESS: NO_BUS,
       // The test's own scratch folder, so the link a run's temporary folder is handed stands beside the test's files rather than
       // among the links of the runs this machine keeps.
       [SCRATCH_ROOT_VARIABLE]: folder.path,
-      [DESKTOP_NOTIFICATION_LOG_VARIABLE]: notificationsLog,
       STAND_IN_PI_SCENARIO: scenario,
       STAND_IN_PI_INBOX_FILE: join(runFolder, 'inbox', 'before-settle.txt',),
       STAND_IN_PI_LOG: log,
@@ -1148,9 +1155,6 @@ async function runDriver(
     logWasWritten: logged.length > 0,
     runFolderWasMade: await exists(runFolder,),
     runFiles: await textsOfEveryFileIn({ folder: runFolder, },),
-    desktopNotifications: (await readLines(notificationsLog,)).map(function argumentsOf(line,) {
-      return JSON.parse(line,) as readonly string[];
-    },),
   };
 }
 
@@ -3542,7 +3546,20 @@ await describe({
     it({
       name: 'names a call it holds open past the limit the finished runs give, in the run folder, with no watch running',
       fn: async () => {
+        /**
+         The folder that holds what the desktop of this case keeps, which outlives the run so the channel's file can be read.
+         */
+        await using person = await makeFolder();
+        await using desktop = await startRecordingService({
+          program: recordingService,
+          args: ['--plasma',],
+        },);
         const run = await runDriver({
+          environment: {
+            DBUS_SESSION_BUS_ADDRESS: desktop.address,
+            XDG_DATA_HOME: join(person.path, 'data',),
+            XDG_CONFIG_HOME: join(person.path, 'config',),
+          },
           scenario: 'call-never-returns',
           wallSeconds: NAMING_WALL_SECONDS,
           // The finished run that says how long a call may stay open is beside this run before its driver starts, so the first look
@@ -3583,13 +3600,85 @@ await describe({
         // One line for one call, however many looks of the watch followed it.
         expect(named.trim().split('\n',),).toHaveLength(1,);
         // The desktop is told once about that one naming, with the run named and the folder's line in front of it: a desktop
-        // showing several runs has nothing else to tell them by.
-        expect(run.desktopNotifications,).toHaveLength(1,);
-        expect(run.desktopNotifications[0]?.[0],).toBe(`--app-name=${NAMED_CALL_NOTIFICATION_APP_NAME}`,);
-        expect(run.desktopNotifications[0]?.[1],).toBe(NAMED_CALL_NOTIFICATION_TITLE,);
-        expect(run.desktopNotifications[0]?.at(-1,),).toBe(`${basename(run.runFolder,)}: ${named.trim()}`,);
-        // No line of a delivery that did not go out: the stand-in took the notification the driver handed it.
-        expect(run.standardError,).not.toContain(NAMED_CALL_NOTIFICATION_COMMAND,);
+        // showing several runs has nothing else to tell them by. It pops up and goes away as the server's own rule says, and
+        // the channel's name is what the person's switches for it go by.
+        expect(await desktop.calls(),).toStrictEqual([
+          {
+            appName: 'Pi',
+            replacesId: 0,
+            appIcon: '',
+            summary: 'Pi agent stuck?',
+            body: `${basename(run.runFolder,)}: ${named.trim()}`,
+            actions: [],
+            hintNames: [
+              'desktop-entry',
+              'urgency',
+              'x-kde-appname',
+            ],
+            urgency: NORMAL_URGENCY_BYTE,
+            channel: STUCK_CHANNEL_NAME,
+            expireTimeout: SERVER_DEFAULT_EXPIRY,
+          },
+        ],);
+        // No line of a delivery that did not go out.
+        expect(run.standardError,).not.toContain('did not go out',);
+        /**
+         What System Settings lists the channel by.
+         */
+        const channelFile = await readFile(
+          join(person.path, 'data', 'knotifications6', `${STUCK_CHANNEL_NAME}.notifyrc`,),
+          'utf8',
+        );
+        expect(channelFile,).toContain('Name=Pi agent stuck\n',);
+        expect(channelFile,).toContain('Comment=A tool call stayed open far past what finished calls take\n',);
+        // The channel starts with its pop-up on, so no switch of the person's is written.
+        expect(existsSync(join(person.path, 'config', 'plasmanotifyrc',),),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'goes on when the desktop cannot be told about a call it names, and says why in one line on standard error',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: 'call-never-returns',
+          wallSeconds: NAMING_WALL_SECONDS,
+          prepare: async function plantTheLimit({ runFolder, }) {
+            await plantAFinishedCall({
+              runsFolder: dirname(runFolder,),
+              closedCallMilliseconds: CLOSED_CALL_LIMIT_MILLISECONDS,
+            },);
+          },
+          whileRunning: async function waitForTheLine({ runFolder, driverHasStopped, }) {
+            await waitForLine({
+              file: join(
+                runFolder,
+                OVERDUE_CALL_FILE_NAME,
+              ),
+              text: 'STUCK?',
+              driverHasStopped,
+            },);
+            await writeFile(
+              join(
+                runFolder,
+                STOP_FILE_NAME,
+              ),
+              '',
+            );
+          },
+        },);
+        // The session bus address of this run leads nowhere, and the run ends as it would have.
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('stop-file',);
+        /**
+         The lines about a notification that did not go out, which the unit's journal takes from standard error.
+         */
+        const refusals = run.standardError.split('\n',)
+          .filter(function saysItDidNotGoOut(line,) {
+            return line.includes('did not go out',);
+          },);
+        expect(refusals,).toHaveLength(1,);
+        expect(refusals[0],).toContain(
+          `${basename(run.runFolder,)}: the call named as open too long is in the run's folder, but its desktop notification did not go out: the desktop notification was not shown`,
+        );
       },
     },),
     it({
@@ -3648,7 +3737,9 @@ await describe({
     it({
       name: 'names no call that is still inside the limit the finished runs give',
       fn: async () => {
+        await using desktop = await startRecordingService({ program: recordingService, },);
         const run = await runDriver({
+          environment: { DBUS_SESSION_BUS_ADDRESS: desktop.address, },
           scenario: 'call-never-returns',
           wallSeconds: NAMING_WALL_SECONDS,
           prepare: async function plantAnHourLongLimit({ runFolder, }) {
@@ -3676,7 +3767,7 @@ await describe({
         expect(run.summary.endReason,).toBe('stop-file',);
         expect(run.runFiles[OVERDUE_CALL_FILE_NAME],).toBeUndefined();
         // A run that names no call tells no desktop anything.
-        expect(run.desktopNotifications,).toEqual([],);
+        expect(await desktop.calls(),).toStrictEqual([],);
       },
     },),
   ],
