@@ -33,7 +33,7 @@ use std::ffi::OsString;
 /// ```ts
 /// const VARIABLES = ['XDG_ACTIVATION_TOKEN', 'DESKTOP_STARTUP_ID'] as const;
 /// ```
-const VARIABLES: [&str; 2] = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"];
+pub(crate) const VARIABLES: [&str; 2] = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"];
 
 /// What:
 ///     The permission this process was started with,

@@ -218,11 +218,14 @@ use std::time::Duration;
 /// Why:
 ///     The server listens before it loads anything,
 ///     so it answers as soon as its program runs:
-///     in SERVER_WAIT_MEASUREMENT.
+///     on a rented 4-processor machine that ran nothing else,
+///     inside the nested compositor,
+///     30 starts answered a connection after 2.9 ms at the median and 5.2 ms at the slowest (2026-12-25).
 ///     A wait that runs out costs a picker on its own,
 ///     which opens all the same,
 ///     so the bound is far above the measurement:
-///     a machine under memory pressure reads the program from disk again.
+///     a machine under memory pressure reads the program from disk again,
+///     which was not measured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

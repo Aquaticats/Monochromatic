@@ -25,6 +25,18 @@ use super::LONGEST_REASON;
 /// import { start } from './picker_client_starting_a_program_on_linux.ts';
 /// ```
 use super::start;
+/// The description of a program to start.
+/// What:
+///     `program_to_start` of the file under test.
+/// Why:
+///     Its environment is checked without setting a variable in this process,
+/// which other tests read at the same time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { programToStart } from './picker_client_starting_a_program_on_linux.ts';
+/// ```
+use super::program_to_start;
 /// Whether to wait for a program.
 /// What:
 ///     `HowToStart` of the shared crate.
@@ -198,4 +210,39 @@ fn a_program_that_does_not_exist_is_named_either_way() {
             "{text}"
         );
     }
+}
+
+/// What:
+///     A started program's environment leaves out both variables of the permission to take the focus and changes
+///     nothing else.
+/// Why:
+///     The permission was used on the picker's window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the permission is not passed on', () => { });
+/// ```
+#[test]
+fn a_started_program_does_not_get_the_permission_to_take_the_focus() {
+    let command = program_to_start(OsStr::new("/bin/true"), &[OsString::from("an argument")]);
+    // What:     `.get_envs()` walks the changes this description makes to the environment: a name with `None` is one
+    //           that is left out. `.map(...)` turns each pair into the name and whether it has a value, and
+    //           `.collect()` gathers them into a list; `Vec<(&OsStr, bool)>` is that list's type.
+    // Why:      Nothing else may be changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changes = [...command.environmentChanges()];
+    // ```
+    let changes: Vec<(&OsStr, bool)> = command
+        .get_envs()
+        .map(|(name, value)| return (name, value.is_some()))
+        .collect();
+    assert_eq!(
+        changes,
+        [
+            (OsStr::new("DESKTOP_STARTUP_ID"), false),
+            (OsStr::new("XDG_ACTIVATION_TOKEN"), false)
+        ]
+    );
 }

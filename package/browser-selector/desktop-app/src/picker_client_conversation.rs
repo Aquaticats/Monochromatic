@@ -265,7 +265,7 @@ pub(crate) fn have_the_picker_shown(
         }
     }
     return Err(format!(
-        "the picker server left {ASKS_PER_LINK} times before it answered"
+        "no picker server took the link in {ASKS_PER_LINK} tries: each one left or is of another build"
     ));
 }
 
