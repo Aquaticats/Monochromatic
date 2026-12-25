@@ -459,6 +459,9 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
  ```
  */
 export function typeCheckRedReasonOf({ run, }: { readonly run: PackageTestRun; },): string {
+  if (run.stoppedAfterMilliseconds !== undefined) {
+    return `its type check was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
+  }
   if (run.status !== 0) return `its type check ended with exit status ${String(run.status,)}`;
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'its type check ran no target';

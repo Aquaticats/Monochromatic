@@ -31,6 +31,7 @@ import {
   runStreamed,
   summaryLinesOf,
   testPackages,
+  typeCheckRedReasonOf,
   type PackageNeeds,
   type PackageNeedsReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
@@ -468,6 +469,14 @@ await describe({
             expect(outcomes[0]?.failingLines,).toStrictEqual([
               'src/a.ts(1,14): error TS2322: Type \'string\' is not assignable to type \'number\'.',
             ],);
+            // A check the leg stopped is named as stopped, whatever status the stopping left.
+            expect(typeCheckRedReasonOf({
+              run: {
+                status: 1,
+                output: '',
+                stoppedAfterMilliseconds: 2_000,
+              },
+            },),).toBe('its type check was stopped after running for 2 s',);
           },
         },),
         it({
