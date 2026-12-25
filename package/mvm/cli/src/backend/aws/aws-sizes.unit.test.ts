@@ -938,13 +938,13 @@ await describe({
         /**
          Refusal long enough that quoting it whole would bury a message.
          */
-        const said = `User: arn:aws:iam::${ACCOUNT}:user/a-persons-name ${
+        const longRefusal = `User: arn:aws:iam::${ACCOUNT}:user/a-persons-name ${
           'ordinary words '.repeat(QUOTED_END_CHARACTERS,)
         }end of refusal`;
         /**
          The refusal as a message quotes it.
          */
-        const quoted = maskAwsText(said,);
+        const quoted = maskAwsText(longRefusal,);
         expect(quoted,).toContain('characters left out',);
         expect(quoted,).toContain('end of refusal',);
         expect(quoted,).not.toContain(ACCOUNT,);

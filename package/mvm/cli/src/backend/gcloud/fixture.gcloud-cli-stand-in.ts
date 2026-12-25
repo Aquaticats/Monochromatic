@@ -2035,7 +2035,7 @@ async function createDisk({
   },)) {
     // The words Google Cloud printed for asia-south2 on 2026-12-25.
     fail(`(gcloud.compute.disks.create) Could not fetch resource:
- - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${zone.replace(/-[a-z]$/u, '',)}.`,);
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${regionOfZone(zone,)}.`,);
     return;
   }
   if ((world.diskCapacityZones ?? []).includes(zone,)) {

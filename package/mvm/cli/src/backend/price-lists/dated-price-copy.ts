@@ -152,8 +152,14 @@ async function readDatedCopyFile<Entries>({
     };
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
-      return { absent: true, problem: '', };
+    if (Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT')) {
+      return {
+        absent: true,
+        problem: '',
+      };
+    }
     return { problem: caughtValueText(error,), };
   }
 }
