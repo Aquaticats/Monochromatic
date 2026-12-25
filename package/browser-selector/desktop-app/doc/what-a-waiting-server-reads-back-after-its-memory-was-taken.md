@@ -314,6 +314,32 @@ and the missing 1.5 MiB still comes from disk or swap.
 Nothing here needs an administrator at 8 MiB;
 locking more would need a higher limit or a privileged process.
 
+### Choosing single pages inside the server was tried
+
+A run through Pi built this on the branch
+`perf/browser-selector-desktop-app-the-waiting-server-holds-what-a-window-needs`
+on 2026-12-25,
+and the branch is not merged.
+The server marked its pages as unreferenced,
+let a window open and close,
+and locked the pages the kernel had marked since,
+ordered by how much another program would hold them anyway.
+
+It stayed far from the goal:
+
+- Each run found more than one process may lock:
+  a window needed between 10,051,584 and 15,056,896 bytes,
+  and 7,467,008 bytes are left beside the client's file.
+- After the server's memory was taken,
+  the second window took between 181 and 260 major faults,
+  where the test allowed 64.
+- The order in which pages were chosen changed from run to run and did not change that.
+
+So no choice of pages inside one process holds what a window needs here.
+The limit counts for each process,
+and the pages of a file are shared by every process that maps it:
+several processes that each lock a part of the files can hold all of them.
+
 ### memory.swap.max of 0 on the server's own scope
 
 Tried on the server under test for three trials.
