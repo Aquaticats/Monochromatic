@@ -30,4 +30,11 @@ None of this is code to ship.
   and both ways an app gets its secret.
   `combined-trial-steps.sh.txt` is what was run,
   `combined-trial-cachyos-output.txt` and `combined-trial-alpine-output.txt` are the results.
+- The files that begin with `everyday-use-` are ordinary tasks done with real `tofu`,
+  `hcloud`,
+  `gh` and `node`.
+  `real-values` is `secret` handing out real values,
+  `thief` is an unlisted program using the listed tools,
+  `stand-ins` is the same day with stand-ins,
+  `start-when-needed` is the go-between started and stopped the way Bazel does it.
 - `stand-ins-with-real-programs.txt` and `stand-ins-streaming-delay-container-certificate.txt` are the trials of stand-ins.
