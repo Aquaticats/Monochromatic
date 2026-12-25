@@ -8,11 +8,9 @@ import {
   appendToRunnerFile,
   requiredEnvironment,
   runProgram,
-  runProgramOrEnd,
   say,
-  StepExitError,
-  withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
+import { installNextestOnWindows, } from './windows-nextest-install.ts';
 
 /**
  Installs cargo-nextest and verifies its archive's SHA-256 before unpacking it, the "Install cargo-nextest" step.
@@ -41,76 +39,11 @@ export async function installWindowsNextest(): Promise<void> {
    The runner temporary folder.
    */
   const runnerTemp = requiredEnvironment('RUNNER_TEMP',);
-  /**
-   The archive file name.
-   */
-  const archive = `cargo-nextest-${nextestVersion}-${nextestTarget}.tar.gz`;
-  /**
-   Where nextest is unpacked and put on PATH.
-   */
-  const dest = `${runnerTemp}/nextest`;
-  await runProgramOrEnd({
-    file: 'mkdir',
-    args: [
-      '-p',
-      dest,
-    ],
-    cwd: process.cwd(),
-  },);
-  await runProgramOrEnd({
-    file: 'curl',
-    args: [
-      '--proto',
-      '=https',
-      '--tlsv1.2',
-      '--location',
-      '--silent',
-      '--show-error',
-      '--fail',
-      '--output',
-      `${dest}/${archive}`,
-      `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${nextestVersion}/${archive}`,
-    ],
-    cwd: process.cwd(),
-  },);
-  /**
-   Status of the checksum check; the archive is not unpacked when it fails.
-   */
-  const checksum = await runProgram({
-    file: 'sha256sum',
-    args: ['--check',],
-    input: `${nextestSha256}  ${dest}/${archive}\n`,
-    cwd: process.cwd(),
-  },);
-  if (checksum.status !== 0)
-    throw new StepExitError(checksum.status,);
-  await runProgramOrEnd({
-    file: 'tar',
-    args: [
-      '--extract',
-      '--gzip',
-      '--file',
-      archive,
-    ],
-    cwd: dest,
-  },);
-  /**
-   What `cygpath --windows` prints for the unpacked directory.
-   */
-  const windowsPathRun = await runProgram({
-    file: 'cygpath',
-    args: [
-      '--windows',
-      dest,
-    ],
-    captureStdout: true,
-    cwd: process.cwd(),
-  },);
-  if (windowsPathRun.status !== 0)
-    throw new StepExitError(windowsPathRun.status,);
-  await appendToRunnerFile({
-    variable: 'GITHUB_PATH',
-    text: `${withoutTrailingLineBreaks(windowsPathRun.stdout,)}\n`,
+  await installNextestOnWindows({
+    version: nextestVersion,
+    target: nextestTarget,
+    sha256: nextestSha256,
+    runnerTemp,
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_ENV',
