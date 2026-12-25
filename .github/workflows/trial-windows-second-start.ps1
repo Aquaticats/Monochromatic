@@ -72,10 +72,13 @@ function Start-Player([string]$binary, [AllowEmptyCollection()][string[]]$argume
   return $p
 }
 function Wait-Text([string]$file, [string]$pattern, [int]$seconds) {
+  return Wait-TextAfter $file 0 $pattern $seconds
+}
+function Wait-TextAfter([string]$file, [int]$afterLine, [string]$pattern, [int]$seconds) {
   $until = (Get-Date).AddSeconds($seconds)
   while ((Get-Date) -lt $until) {
     if (Test-Path $file) {
-      $hit = Select-String -Path $file -Pattern $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
+      $hit = Select-String -Path $file -Pattern $pattern -ErrorAction SilentlyContinue | Where-Object { $_.LineNumber -gt $afterLine } | Select-Object -First 1
       if ($hit) { return $true }
     }
     Start-Sleep -Milliseconds 200
@@ -88,11 +91,11 @@ function Count-Players {
 function Player-Pids {
   return @(Get-Process music-player -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
 }
-function Make-Songs([string]$folder) {
+function Make-Songs([string]$folder, [int]$count) {
   New-Item -ItemType Directory -Force -Path $folder | Out-Null
   $rate = 8000; $channels = 1; $bits = 16; $seconds = 10
   $dataSize = [int64]($rate * $channels * ($bits / 8) * $seconds)
-  for ($i = 0; $i -lt 20; $i++) {
+  for ($i = 0; $i -lt $count; $i++) {
     $name = 'song {0:D2}.wav' -f $i
     $path = Join-Path $folder $name
     if (Test-Path $path) { continue }
@@ -113,8 +116,11 @@ function Stop-Started([int[]]$ids) {
     Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
   }
 }
-$music = 'C:\trial-second-start\music'
-Make-Songs $music
+$oneDir = 'C:\trial-second-start\one'
+Make-Songs $oneDir 1
+$oneSong = Join-Path $oneDir 'song 00.wav'
+$music = 'C:\trial-second-start\many'
+Make-Songs $music 20
 $songs = @(Get-ChildItem $music -Filter '*.wav' | Sort-Object Name | ForEach-Object { $_.FullName })
 Trace "after binary version: $(& $AfterBinary --version 2>&1 | Out-String)"
 
@@ -135,19 +141,21 @@ $beforeLines = @(Get-Content $err1 -ErrorAction SilentlyContinue).Count
 $p2 = Start-Player $AfterBinary @() 'after-empty'
 $exited2 = $p2.WaitForExit(15000)
 $code2 = if ($exited2) { $p2.ExitCode } else { -999 }
-$handed0 = Wait-Text $err1 'the running player took songs from a later start.*files=0' 10
+$handed0 = Wait-TextAfter $err1 $beforeLines 'the running player was asked to come forward' 10
 Trace "after-empty exited=$exited2 code=$code2 count=$(Count-Players) mainWindows=$([StartTool]::MainWindowCount([uint32]$p1.Id)) handed0=$handed0"
 if (-not $exited2) { Stop-Started @($p2.Id) }
 
 Trace '=== AFTER: second start with one song'
-$p3 = Start-Player $AfterBinary @($songs[0]) 'after-one'
+$beforeOne = @(Get-Content $err1 -ErrorAction SilentlyContinue).Count
+$p3 = Start-Player $AfterBinary @($oneSong) 'after-one'
 $exited3 = $p3.WaitForExit(15000)
 $code3 = if ($exited3) { $p3.ExitCode } else { -999 }
-$handed1 = Wait-Text $err1 'the running player took songs from a later start.*files=1' 10
-$played0 = Wait-Text $err1 'now playing emitted name=song 00\.wav' 15
-Trace "after-one exited=$exited3 code=$code3 count=$(Count-Players) mainWindows=$([StartTool]::MainWindowCount([uint32]$p1.Id)) handed1=$handed1 played0=$played0"
+$handed1 = Wait-TextAfter $err1 $beforeOne 'the running player took songs from a later start.*files=1' 10
+$played0 = Wait-TextAfter $err1 $beforeOne 'now playing emitted name=song 00\.wav' 15
+$queued1 = Wait-TextAfter $err1 $beforeOne 'queue applied; the library rows are projected next.*names=1' 15
+Trace "after-one exited=$exited3 code=$code3 count=$(Count-Players) mainWindows=$([StartTool]::MainWindowCount([uint32]$p1.Id)) handed1=$handed1 played0=$played0 queued1=$queued1"
 if (-not $exited3) { Stop-Started @($p3.Id) }
-Select-String -Path $err1 -Pattern 'the running player took songs|now playing emitted|ui_state' -ErrorAction SilentlyContinue | Select-Object -Last 8 | ForEach-Object { Trace "  log $($_.Line)" }
+Select-String -Path $err1 -Pattern 'the running player took songs|now playing emitted|queue applied|ui_state' -ErrorAction SilentlyContinue | Select-Object -Last 8 | ForEach-Object { Trace "  log $($_.Line)" }
 
 Trace '=== AFTER: twenty songs opened together as twenty processes'
 $beforeTwenty = @(Get-Content $err1 -ErrorAction SilentlyContinue).Count
@@ -160,16 +168,14 @@ $exitedAll = $true
 foreach ($p in $started) {
   if (-not $p.HasExited) { $exitedAll = $false }
 }
-$handed20 = Wait-Text $err1 'the running player took songs from a later start.*files=20' 15
-Start-Sleep -Seconds 2
-$played20 = Wait-Text $err1 'now playing emitted name=song 00\.wav' 5
-Trace "after-twenty exitedAll=$exitedAll count=$(Count-Players) mainWindows=$([StartTool]::MainWindowCount([uint32]$p1.Id)) handed20=$handed20 played20=$played20"
+$handed20 = Wait-TextAfter $err1 $beforeTwenty 'the running player took songs from a later start.*files=20' 15
+$played20 = Wait-TextAfter $err1 $beforeTwenty 'now playing emitted name=song 00\.wav' 10
+$queued20 = Wait-TextAfter $err1 $beforeTwenty 'queue applied; the library rows are projected next.*names=20' 15
+Trace "after-twenty exitedAll=$exitedAll count=$(Count-Players) mainWindows=$([StartTool]::MainWindowCount([uint32]$p1.Id)) handed20=$handed20 played20=$played20 queued20=$queued20"
 foreach ($p in $started) { if (-not $p.HasExited) { Stop-Started @($p.Id) } }
-Select-String -Path $err1 -Pattern 'the running player took songs|now playing emitted|ui_state' -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { Trace "  log $($_.Line)" }
-$uiOk = Select-String -Path $err1 -Pattern 'ui_state .*"ring_track_title":"song 00\.wav"' -ErrorAction SilentlyContinue | Select-Object -Last 1
-Trace "after-twenty ringTitleSeen=$([bool]$uiOk)"
+Select-String -Path $err1 -Pattern 'the running player took songs|now playing emitted|queue applied|ui_state' -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { Trace "  log $($_.Line)" }
 
-if (-not $alive1 -or $main1 -lt 1 -or -not $exited2 -or $code2 -ne 0 -or -not $handed0 -or -not $exited3 -or $code3 -ne 0 -or -not $handed1 -or -not $played0 -or -not $exitedAll -or -not $handed20 -or -not $played20) {
+if (-not $alive1 -or $main1 -lt 1 -or -not $exited2 -or $code2 -ne 0 -or -not $handed0 -or -not $exited3 -or $code3 -ne 0 -or -not $handed1 -or -not $played0 -or -not $queued1 -or -not $exitedAll -or -not $handed20 -or -not $played20 -or -not $queued20) {
   Trace 'AFTER RESULT: FAIL'
 } else {
   Trace 'AFTER RESULT: PASS'
@@ -187,11 +193,11 @@ if ($BeforeBinary -ne '') {
   Start-Sleep -Seconds 2
   $b2 = Start-Player $BeforeBinary @() 'before-empty'
   Start-Sleep -Seconds 2
-  $b3 = Start-Player $BeforeBinary @($songs[0]) 'before-one'
+  $b3 = Start-Player $BeforeBinary @($oneSong) 'before-one'
   Start-Sleep -Seconds 2
-  $b4 = Start-Player $BeforeBinary @($songs[1]) 'before-two'
+  $b4 = Start-Player $BeforeBinary @($songs[0]) 'before-two'
   Start-Sleep -Seconds 2
-  $b5 = Start-Player $BeforeBinary @($songs[2]) 'before-three'
+  $b5 = Start-Player $BeforeBinary @($songs[1]) 'before-three'
   Start-Sleep -Seconds 2
   $beforePids = Player-Pids
   Trace "before count=$($beforePids.Count) pids=$($beforePids -join ',') firstMain=$([StartTool]::MainWindowCount([uint32]$b1.Id))"

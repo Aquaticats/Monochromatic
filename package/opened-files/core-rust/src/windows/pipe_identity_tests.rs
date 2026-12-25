@@ -23,10 +23,11 @@ use super::pipe_identity::address_of;
 /// import { createListeningPipe } from './server';
 /// ```
 use super::server::create_listening_pipe;
-/// Imports the Win32 calls that read the pipe's DACL back as SDDL text.
+/// Imports the Win32 calls that read the pipe's DACL and its access entry.
 /// What:
 ///     `GetSecurityInfo` reads the kernel object's DACL;
-///     `ConvertSecurityDescriptorToStringSecurityDescriptorW` prints it;
+///     `GetAce` takes one entry;
+///     `EqualSid` compares its SID with the current user's SID;
 ///     `SE_KERNEL_OBJECT` and `DACL_SECURITY_INFORMATION` select the object and part.
 /// Why:
 ///     The test observes the permission list the OS actually stored on the pipe.
@@ -40,14 +41,18 @@ use windows::Win32::Foundation::{
     LocalFree,
 };
 use windows::Win32::Security::Authorization::{
-    ConvertSecurityDescriptorToStringSecurityDescriptorW,
+    ConvertStringSidToSidW,
     GetSecurityInfo,
-    SDDL_REVISION_1,
     SE_KERNEL_OBJECT,
 };
 use windows::Win32::Security::{
+    ACCESS_ALLOWED_ACE,
+    ACL,
     DACL_SECURITY_INFORMATION,
+    EqualSid,
+    GetAce,
     PSECURITY_DESCRIPTOR,
+    PSID,
 };
 /// Imports the process,
 /// session and SID readers for the expected session number.
@@ -88,7 +93,22 @@ use windows::Win32::System::Threading::{
 /// ```
 use super::pipe_io::OwnedHandle;
 use windows::Win32::Foundation::HANDLE;
-use windows::core::PWSTR;
+use windows::core::{
+    HSTRING,
+    PCWSTR,
+    PWSTR,
+};
+
+/// What:
+///     `ACCESS_ALLOWED_ACE_TYPE` is the Win32 ACE type of an allow entry.
+/// Why:
+///     The one entry on the pipe's DACL must be an allow entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ACCESS_ALLOWED_ACE_TYPE = 0;
+/// ```
+const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 
 /// What:
 ///     `current_sid_text` reads this process's user SID as `S-1-...` text.
@@ -347,15 +367,23 @@ fn the_pipe_permission_list_allows_only_this_person() {
     // ```ts
     // let descriptor: PSECURITY_DESCRIPTOR = null;
     // ```
+    // What:     `descriptor` receives the pipe's security descriptor and `dacl_pointer` its DACL.
+    // Why:      The test compares the one access entry's SID with this person's SID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let descriptor: PSECURITY_DESCRIPTOR = null; let daclPointer: ACL | null = null;
+    // ```
     let mut descriptor: PSECURITY_DESCRIPTOR = PSECURITY_DESCRIPTOR::default();
-    // What:     Reads the pipe object's DACL.
+    let mut dacl_pointer: *mut ACL = std::ptr::null_mut();
+    // What:     Reads the pipe object's DACL through `GetSecurityInfo`.
     // Why:      This is the permission list Windows actually enforces.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const status = getSecurityInfo(pipe.raw(), SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, ..., descriptor);
+    // const status = getSecurityInfo(pipe.raw(), SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, null, null, daclPointer, null, descriptor);
     // ```
-    // SAFETY: the pipe handle is open and the descriptor out slot is writable.
+    // SAFETY: the pipe handle is open and the descriptor and DACL out slots are writable.
     let status = unsafe {
         GetSecurityInfo(
             pipe.raw(),
@@ -363,7 +391,7 @@ fn the_pipe_permission_list_allows_only_this_person() {
             DACL_SECURITY_INFORMATION,
             None,
             None,
-            None,
+            Some(&mut dacl_pointer),
             None,
             Some(&mut descriptor),
         )
@@ -376,77 +404,114 @@ fn the_pipe_permission_list_allows_only_this_person() {
     // expect(status).toBe(ERROR_SUCCESS);
     // ```
     assert_eq!(status.0, 0, "the pipe DACL is read back");
-    // What:     `dacl_text` receives the allocated SDDL string.
-    // Why:      The test checks the one ACE names only this person.
+    // What:     Asserts the pipe has a DACL.
+    // Why:      An absent DACL would allow everyone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let daclText: PWSTR = null;
+    // expect(daclPointer).not.toBeNull();
     // ```
-    let mut dacl_text = PWSTR::null();
-    // What:     Converts the security descriptor's DACL to SDDL text.
-    // Why:      SDDL shows every access-control entry plainly.
+    assert!(!dacl_pointer.is_null(), "the pipe has a DACL");
+    // What:     `ace_count` is the number of entries in the DACL.
+    // Why:      Only one entry, for this person, is allowed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // convertSecurityDescriptorToStringSecurityDescriptorW(descriptor, SDDL_REVISION_1, DACL_SECURITY_INFORMATION, daclText);
+    // const aceCount = daclPointer.aceCount;
     // ```
-    // SAFETY: the descriptor is live and the text out slot is writable.
-    unsafe {
-        ConvertSecurityDescriptorToStringSecurityDescriptorW(
-            descriptor,
-            SDDL_REVISION_1,
-            DACL_SECURITY_INFORMATION,
-            &mut dacl_text,
-            None,
-        )
-    }
-    .expect("the pipe DACL prints as SDDL");
-    // What:     Copies the DACL text into an owned string.
-    // Why:      The native allocation is freed below.
+    // SAFETY: the DACL pointer came from GetSecurityInfo and is live until the descriptor is freed.
+    let ace_count: u16 = unsafe { (*dacl_pointer).AceCount };
+    assert_eq!(ace_count, 1, "the DACL has one access entry");
+    // What:     `ace_pointer` receives the first access-control entry.
+    // Why:      Its SID is compared with this person's token SID.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const dacl = daclText.toString();
+    // let acePointer: void* = null; getAce(daclPointer, 0, acePointer);
     // ```
-    // SAFETY: the pointer is the NUL-terminated string just allocated.
-    let dacl: String = unsafe { dacl_text.to_string() }.expect("the DACL text is valid UTF-16");
-    // What:     `sid` is this process's user SID text.
-    // Why:      The single ACE must name this SID and nobody else.
+    let mut ace_pointer: *mut core::ffi::c_void = std::ptr::null_mut();
+    // SAFETY: the DACL is live and the entry index is within its count.
+    unsafe { GetAce(dacl_pointer as *const ACL, 0, &mut ace_pointer) }
+        .expect("the DACL entry is read");
+    // What:     Views the entry as an allow-access ACE.
+    // Why:      The SID starts at the record's `SidStart` field.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const sid = currentSidText();
+    // const ace = readAccessAllowedAce(acePointer);
     // ```
-    let sid: String = current_sid_text();
-    // What:     Frees the DACL text and security descriptor allocations.
+    // SAFETY: GetAce returned a pointer inside the live DACL to an ACCESS_ALLOWED_ACE.
+    let ace = unsafe { &*(ace_pointer as *const ACCESS_ALLOWED_ACE) };
+    // What:     Asserts the entry is an allow entry.
+    // Why:      A deny entry would not grant this person access.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(ace.header.aceType).toBe(ACCESS_ALLOWED_ACE_TYPE);
+    // ```
+    assert_eq!(ace.Header.AceType, ACCESS_ALLOWED_ACE_TYPE, "the entry allows this person");
+    // What:     `ace_sid` points at the SID inside the ACE record.
+    // Why:      `EqualSid` compares it with the current token's SID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const aceSid = ace.sidStartAddress;
+    // ```
+    let ace_sid: PSID = PSID(std::ptr::addr_of!(ace.SidStart) as *mut core::ffi::c_void);
+    // What:     `sid_text` is this process token's user SID in text.
+    // Why:      `ConvertStringSidToSidW` turns it back into a binary SID for comparison.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sidText = currentSidText();
+    // ```
+    let sid_text: String = current_sid_text();
+    // What:     `wide_sid` holds the SID text as UTF-16.
+    // Why:      The conversion call reads UTF-16.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wideSid = toUtf16(sidText);
+    // ```
+    let wide_sid: HSTRING = HSTRING::from(sid_text.as_str());
+    // What:     `current_sid` receives this person's binary SID.
+    // Why:      `EqualSid` needs it as a binary pointer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let currentSid: PSID = null;
+    // ```
+    let mut current_sid: PSID = PSID::default();
+    // SAFETY: the UTF-16 text outlives the call and the out slot is writable.
+    unsafe { ConvertStringSidToSidW(PCWSTR(wide_sid.as_ptr()), &mut current_sid) }
+        .expect("this person's SID parses");
+    // What:     `same` is true when Windows says the ACE's SID equals this person's SID.
+    // Why:      Windows may print a SID as an alias, so comparison uses `EqualSid`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const same = equalSid(currentSid, aceSid);
+    // ```
+    let same: bool = unsafe { EqualSid(current_sid, ace_sid) }.is_ok();
+    // What:     Frees the binary SID and the security descriptor.
     // Why:      The test owns both native allocations.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // localFree(daclText); localFree(descriptor);
+    // localFree(currentSid); localFree(descriptor);
     // ```
-    // SAFETY: both pointers came from the conversion and GetSecurityInfo and are freed once.
+    // SAFETY: both pointers came from Windows allocations and are freed once.
     unsafe {
-        let _ = LocalFree(Some(HLOCAL(dacl_text.0.cast())));
+        let _ = LocalFree(Some(HLOCAL(current_sid.0)));
         let _ = LocalFree(Some(HLOCAL(descriptor.0)));
     }
-    // What:     Asserts the DACL has one entry naming this person's SID.
+    // What:     Asserts the single ACE names this person's SID.
     // Why:      Only this person may connect to the pipe.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(dacl).toContain(`;;;${sid})`);
-    // expect([...dacl].filter((c) => c === '(').length).toBe(1);
+    // expect(same).toBe(true);
     // ```
-    assert!(dacl.contains(&format!(";;;{sid})")), "the DACL names this person: {dacl}");
-    assert_eq!(dacl.matches('(').count(), 1, "the DACL has one access entry: {dacl}");
-    // What:     Drops the pipe after its handle served the check.
-    // Why:      The test name is released for any later test.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // pipe.close();
-    // ```
+    assert!(same, "the single ACE names this person's SID");
     drop(pipe);
 }
