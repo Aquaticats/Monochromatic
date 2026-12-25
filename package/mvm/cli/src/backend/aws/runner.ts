@@ -83,21 +83,11 @@ export async function runAws({
    */
   const deadlineMs = awsCallDeadlineMs();
   /**
-   What the command answered, and how long it ran once its turn came.
+   What the command answered.
    */
-  const {
-    answer,
-    elapsedMs,
-  } = await inLine(async function call() {
+  const answer = await inLine(async function call() {
     l.debug(`aws ${what}`,);
-    /**
-     When the command was started.
-     */
-    const startedAt = Date.now();
-    /**
-     What it answered.
-     */
-    const said = await runProviderCommand({
+    return await runProviderCommand({
       args: [
         ...args,
         ...((profile === '') ? [] : [
@@ -115,14 +105,8 @@ export async function runAws({
       env: awsCallEnvironment(),
       remedy: AWS_REMEDY,
     },);
-    return {
-      answer: said,
-      elapsedMs: Date.now() - startedAt,
-    };
   },);
-  // nano-spawn marks a command cancelled only for its abort signal, so one its deadline killed reads as one that a
-  // signal ended. The time it ran tells them apart.
-  if ((answer.status === undefined) && (elapsedMs >= deadlineMs)) {
+  if (answer.timedOut) {
     throw new AwsCallError(
       `aws ${what} did not finish before its ${String(deadlineMs,)}ms deadline; set ${AWS_CALL_DEADLINE_ENV} to give it longer`,
     );

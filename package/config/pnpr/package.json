@@ -25,30 +25,6 @@
           "RUNNER_TEMP"
         ]
       },
-      "publish": {
-        "env": [
-          "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
-          "ACTIONS_ID_TOKEN_REQUEST_URL",
-          "FORBIDDEN_STRINGS_RULES",
-          "PNPM_CONFIG_STORE_DIR",
-          "PNPR_PUBLISH_ONLY",
-          "PNPR_REGISTRY_ORIGIN",
-          "SLINT_EMIT_DEBUG_INFO",
-          "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
-          "pnpm_config_dedupe_direct_deps"
-        ]
-      },
-      "publish:dry-run": {
-        "env": [
-          "FORBIDDEN_STRINGS_RULES",
-          "PNPM_CONFIG_STORE_DIR",
-          "PNPR_PUBLISH_ONLY",
-          "PNPR_REGISTRY_ORIGIN",
-          "SLINT_EMIT_DEBUG_INFO",
-          "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
-          "pnpm_config_dedupe_direct_deps"
-        ]
-      },
       "build:image": {
         "manual": true,
         "binaries": [

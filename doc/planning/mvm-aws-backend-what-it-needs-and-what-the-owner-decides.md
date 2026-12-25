@@ -182,7 +182,9 @@ Asked through the question tool between 00:26 and 00:36-05:00;
 2.  Limit:
     none of the options,
     but "Take what AWS reports,
-    no matter how high/low."
+    no matter how high/low.",
+    made clearer a minute later:
+    "reports (allows)".
     So `mvm` reads the account's limits from Amazon when it chooses a machine,
     holds no number of its own,
     and asks Amazon for no raise.
@@ -200,6 +202,20 @@ Asked through the question tool between 00:26 and 00:36-05:00;
     each deleted by the run that made it,
     the limit as the ceiling,
     leftovers listed and deleted.
+
+At about 02:28 the limit was asked again,
+because every session had begun to send its builds to the clouds:
+"A:
+Ask for 64 spot processors (Recommended)".
+Its text:
+in one region,
+the cheapest one for these jobs;
+ordinary machines and graphics cards stay as they are;
+where the account already has 64 or more,
+nothing is asked.
+So answer 2 holds for what `mvm` reads,
+and the one request is made by hand after the first sign-in
+([the steps](../runbook/let-mvm-rent-machines-at-amazon.md)).
 
 So the backend may be built.
 What was chosen and why stands in the decision file once the backend is on `main`.
@@ -228,6 +244,39 @@ What was chosen and why stands in the decision file once the backend is on `main
     as it does with the routers at Google.
 4.  **Whether jobs may rent there without a question each time.**
     The standing yes of 2026-12-20 names Google Cloud only.
+
+## Rounds
+
+Each is one task with its own check.
+Everything but the last line of each is shown with a stand-in for the `aws` command;
+the last line waits for the owner's sign-in.
+
+1.  **Asking Amazon.**
+    The one place that runs `aws`;
+    a plain answer when nobody is signed in;
+    what the account may use,
+    read from Amazon;
+    which kinds of machine fit a request,
+    with their price;
+    the list of permissions `mvm` needs,
+    as a file the sign-in is set up from.
+    Shown for real:
+    `mvm --backend aws sizes`.
+2.  **A machine.**
+    Made,
+    reached,
+    given files,
+    listed,
+    ended by itself and destroyed,
+    with the roles and network rules it needs.
+    Shown for real:
+    a command that says nothing for 70 minutes.
+3.  **`run-commit`** with its template image.
+4.  **Containers** on Fargate.
+5.  **In the lineup**,
+    by price,
+    beside this computer,
+    Beam and Google Cloud.
 
 ## What the first version had wrong
 

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of p-memoize (by Sindre Sorhus, MIT) rewritten to TypeScript: memoize promise-returning and async functions with pluggable cache keys, cache storage, write predicates, a class-method decorator, and cache clearing.",
   "type": "module",
-  "version": "0.0.15",
+  "version": "0.0.17",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {

@@ -6,3 +6,4 @@
 
 export { createCallLine, } from './calls-in-line.ts';
 export { AWS_CALL_ATTEMPTS, } from './config.ts';
+export { maskAwsText, } from './masking.ts';

@@ -250,12 +250,16 @@ The same AVD booted cleanly when launched headfully as its own systemd user unit
 on the host GPU:
 
 ```bash
-systemd-run --user --unit=agent-fold-headful --collect --property=MemoryMax=12G \
+# <scratch> is the run's own folder, <job> its name; both ports are ones nobody listens on
+systemd-run --user --unit=<job>-emulator --collect --expand-environment=no \
+  --property=MemoryMax=12G --property=CPUQuota=800% --property=TasksMax=4096 --property=IOWeight=1 \
+  --setenv=HOME=<scratch>/emulator-home --setenv=ANDROID_USER_HOME=<scratch>/emulator-home/.android \
+  --setenv=ANDROID_AVD_HOME=<scratch>/emulator-home/.android/avd \
   --setenv=DISPLAY=:0 --setenv=WAYLAND_DISPLAY=wayland-0 --setenv=XDG_RUNTIME_DIR=/run/user/1000 \
   --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus --setenv=ANDROID_HOME=~/Android/Sdk \
   --setenv=ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL=90 --setenv=ANDROID_ADB_SERVER_PORT=5052 \
-  --setenv=ANDROID_EMU_CRASH_REPORTING_DATABASE="${HOME}/temp/agent/fold-run/crash-database" \
-  ~/Android/Sdk/emulator/emulator -avd Pixel9ProFold_Fresh_5FXdOc -ports 5652,5653 \
+  --setenv=ANDROID_EMU_CRASH_REPORTING_DATABASE=<scratch>/crash-database \
+  ~/Android/Sdk/emulator/emulator -avd <job> -ports 5652,5653 \
   -no-snapshot -no-audio -no-boot-anim -gpu host -camera-back none -camera-front none -memory 4096 -cores 4 -no-metrics
 ```
 
@@ -263,10 +267,8 @@ systemd-run --user --unit=agent-fold-headful --collect --property=MemoryMax=12G 
 Without it the emulator can stop at
 [a consent dialog about an earlier crash](android-emulator-crash-consent-dialog-blocks-a-launch.md).)
 
-(The owned AVD also needs its own `HOME`,
-`ANDROID_USER_HOME` and `ANDROID_AVD_HOME`,
-and a private adb server port,
-as in the agent's notes.
+(The limits and the three home variables are those of the emulators that ran side by side on 2026-12-25;
+the first run had `MemoryMax` alone.
 Every `adb` call for that emulator,
 including `emu kill`,
 must run with the same `HOME` and port:
@@ -304,6 +306,39 @@ no container,
 Vulkan left at its default.
 The window opens on the human's session;
 close it with `adb emu kill` after `sync`.
+
+## A second emulator on taken ports starts, stays active and answers from the first one (2026-12-25)
+
+Emulator 37.3.10.0 (build 16970787) was started with `-ports 5672,5673` at 01:31:16
+while another run's emulator had been listening on both since before.
+It did not refuse:
+its log warns only that 5673 is
+"outside the recommended range [5555,5586]",
+which it does for every port above that range,
+and says nothing of a port in use.
+Its unit was active until 01:35:17,
+when it ended with `status=11/SEGV`
+after "detected a hanging thread 'QEMU2 main loop'" and the same for each processor.
+Whether the taken ports caused the hang was not looked into.
+
+Until then,
+and after it,
+`emulator-5672` answered every `adb` command,
+from the other run's emulator.
+The script went on for 13 minutes,
+cleared that run's app data 14 times
+and changed its fold state,
+rotation,
+font scale and dark mode.
+
+So neither an active unit nor an answering serial shows whose emulator it is.
+Asked of the three emulators running at that time:
+
+- `adb emu avd name` answered `Pixel_9_Pro_Fold` for two of them,
+  because a copy keeps the name of its source.
+- `adb emu avd path` answered each run's own folder.
+
+The check is in the `android-emulator` skill.
 
 ## Separate incident: SIGABRT in a gRPC callback of the headful launch (2026-10-14)
 

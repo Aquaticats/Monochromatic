@@ -20,6 +20,7 @@ import {
   alpineTestLegs,
   CHECKSUMS_RELEASE_FILE,
   DESKTOP_NOTICES_RELEASE_FILE,
+  desktopHosts,
   desktopLegs,
   MACOS_PLATFORM_ID,
   muslLegs,
@@ -42,6 +43,7 @@ const VERSION = '0.1.15';
  "What a release is", with the checksums file the release job adds beside them.
  */
 const RELEASE_FILES = [
+  'dev.monochromatic.musicplayer.flatpak',
   'music-player-0.1.15-android-arm64-v8a.apk',
   'music-player-0.1.15-android-third-party-licenses.txt',
   'music-player-0.1.15-android-x86_64.apk',
@@ -76,12 +78,12 @@ await describe({
         it({
           name: 'holds one record per platform the release publishes, each with a name of its own',
           fn: async function oneRecordPerPlatform() {
-            expect(IDS.length,).toBe(9,);
+            expect(IDS.length,).toBe(10,);
             expect(new Set(IDS,).size,).toBe(IDS.length,);
           },
         },),
         it({
-          name: 'puts every desktop platform in one of the two desktop families and the Android app in the third',
+          name: 'puts every desktop platform in one of the two desktop families, and the Flatpak and Android in their own',
           fn: async function families() {
             expect(PLATFORMS.filter(function isDesktop(platform: Platform,): boolean {
               return platform.family === 'desktop';
@@ -89,6 +91,11 @@ await describe({
             expect(PLATFORMS.filter(function isAlpine(platform: Platform,): boolean {
               return platform.family === 'musl';
             },).length,).toBe(2,);
+            expect(PLATFORMS.filter(function isFlatpak(platform: Platform,): boolean {
+              return platform.family === 'flatpak';
+            },).map(function idOf(platform: Platform,): string {
+              return platform.id;
+            },),).toEqual(['linux-flatpak-x64',],);
             expect(PLATFORMS.filter(function isAndroid(platform: Platform,): boolean {
               return platform.family === 'android';
             },).map(function idOf(platform: Platform,): string {
@@ -238,6 +245,25 @@ await describe({
               platforms: platformsOf(['linux-musl-x64',],),
               version: VERSION,
             },),).toContain(`music-player-${VERSION}-${DESKTOP_NOTICES_RELEASE_FILE}`,);
+          },
+        },),
+        it({
+          name: 'give the Flatpak its single file under the application ID, with the desktop notices it embeds',
+          fn: async function flatpakFiles() {
+            expect(releaseFilesOf({
+              platforms: platformsOf(['linux-flatpak-x64',],),
+              version: VERSION,
+            },),).toEqual([
+              'dev.monochromatic.musicplayer.flatpak',
+              'music-player-0.1.15-desktop-third-party-licenses.txt',
+            ],);
+          },
+        },),
+        it({
+          name: 'leave the Flatpak out of the desktop job, which has no leg for it',
+          fn: async function flatpakHasNoLeg() {
+            const chosen = platformsOf(['linux-flatpak-x64',],);
+            expect(desktopHosts(chosen,),).toEqual([],);
           },
         },),
         it({

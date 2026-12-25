@@ -269,7 +269,7 @@ await describe({
             },);
             expect(run.status,).toBe(1,);
             expect(run.stderr,)
-              .toContain('::error::A real release carries every platform, and this run built 1 of 9: android.',);
+              .toContain('::error::A real release carries every platform, and this run built 1 of 10: android.',);
           },
         },),
         it({

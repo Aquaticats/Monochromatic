@@ -90,7 +90,8 @@ Garage cannot notify a client that the bucket changed.
 - `src/alert-message.ts`:
   the notification text.
 - `src/alert-notify.ts`:
-  `notify-send`.
+  posts the notice through `package/desktop-notification/core`,
+  on one channel for failures and one for recoveries.
 - `src/run-command.ts`:
   one asynchronous command with a timeout.
 - `src/units.ts`:
@@ -100,6 +101,10 @@ Garage cannot notify a client that the bucket changed.
 - `src/*.unit.test.ts`:
   the tests,
   which inject a disposable home and never touch `~/.local/state`.
+  `alert-entry-on-a-private-bus.unit.test.ts` runs the entry with the command lines of the alert units
+  and the watcher's hooks against a private bus,
+  never the session's;
+  it needs Cargo and `dbus-daemon`.
 
 ## Alerts
 
@@ -128,10 +133,19 @@ Garage cannot notify a client that the bucket changed.
   The sync and trigger units still close their streak with the recovery notice.
   directory-watcher runs the hook only after the watches are in place,
   so a watcher that fails while adding them reports no recovery.
-- A recovery notice uses normal urgency and an information icon;
-  a failure uses critical urgency and an error icon.
-- The state file is written only after `notify-send` exits 0,
-  so a failed notification does not silence the next attempt.
+- A failure is posted on the channel `monochromatic-file-sync-failed`,
+  which System Settings lists as "File sync failed":
+  critical,
+  with an error icon,
+  and it stays until dismissed.
+- A recovery is posted on the channel `monochromatic-file-sync-recovered`,
+  "File sync recovered":
+  normal urgency,
+  with an information icon.
+- Both channels pop up until the person switches one off in System Settings.
+- The state file is written only after the desktop took the notice,
+  so a notice that was not shown does not silence the next attempt.
+  Why it was not shown goes to the alert unit's journal.
 
 Names that start with `.` or `_` are not watched by directory-watcher 3.2.1 and cannot
 be re-included (`docs/guide/events.md` at `v3.2.1`);
@@ -171,6 +185,15 @@ because the user manager loads those too and a stale one keeps acting beside the
 The install writes into `$HOME`;
 `-- --home=<folder>` installs into another home folder,
 which is how the tests run it.
+
+The units and the watcher run `src/alert.ts` from this checkout,
+so a change of the source is live at the next alert once the checkout holds it.
+The entry also needs,
+in the same checkout,
+the package's link to `package/desktop-notification/core` in `node_modules`,
+and the library that the install task builds before it copies the files
+(`pants --no-pantsd export-codegen //package/desktop-notification/core:build` alone builds it too).
+A change of a unit file needs the install task and `systemctl --user daemon-reload` again.
 
 ## Go-live order
 

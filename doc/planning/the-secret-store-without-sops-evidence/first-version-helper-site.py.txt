@@ -1,0 +1,8 @@
+# Pretend sites that say what they received.
+import http.server, ssl, sys
+class Answer(http.server.BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    def do_GET(self):
+        text = (self.headers.get('host', '?') + ' received: ' + self.headers.get('authorization', 'nothing') + '\n').encode(); self.send_response(200); self.send_header('content-length', str(len(text))); self.end_headers(); self.wfile.write(text)
+    def log_message(self, *a): pass
+s = http.server.ThreadingHTTPServer(('127.0.0.2', 443), Answer); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain('/opt/t/site.pem', '/opt/t/site.key'); s.socket = c.wrap_socket(s.socket, server_side=True); s.serve_forever()

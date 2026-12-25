@@ -2299,7 +2299,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'machine-types') && (call[2] === 'list');
         },);
         expect(typeCall,).toContain('--zones=northamerica-northeast1-a,northamerica-northeast1-b,northamerica-northeast1-c,us-central1-a,us-central1-b',);
-        expect(typeCall,).toContain('--format=json',);
+        expect(typeCall,).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture)',);
       },
     },),
     it({

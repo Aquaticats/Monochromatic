@@ -53,10 +53,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/before-enter/cli',
     needs: [
+      'apt:dbus',
       'apt:fish',
       'apt:zsh',
     ],
-    reason: 'its tests start fish and zsh',
+    reason: 'its tests start fish, zsh and a private dbus-daemon',
   },
   // The Rust tests check leaves this crate to the cargo-shadow-suite check, whose job has these as steps of its own; the
   // publish workflow's test job reads them here.
@@ -74,6 +75,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/browser-selector/desktop-app',
     needs: [...WINDOW_TEST_NEEDS,],
     reason: WINDOW_TEST_REASON,
+  },
+  {
+    folder: 'package/desktop-notification/core-rust',
+    needs: ['apt:libkf6config-bin',],
+    reason: 'its tests read and write plasmanotifyrc with kreadconfig6 and kwriteconfig6 of KDE',
   },
   {
     folder: 'package/file-enforcer/cli',

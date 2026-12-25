@@ -73,6 +73,18 @@ and a stand-in package in two checkouts must write its
 built file in both.
 The same test checks the committed targets whose responses stay cached across checkouts.
 
+`src/no-task-lists-a-folder-while-it-is-built.unit.test.ts` guards the lists a task names.
+No task may name a `files` list holding what one of its build steps writes,
+because Pants reads the listed files while that step runs
+([why](../../../doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md)).
+A list that leaves a built folder out is allowed only where the task rebuilds that folder in every run
+and declares what the rebuild reads.
+A task that runs in a sandbox takes a built folder from a step that copies it after the build.
+The test names the task,
+the build step and the list.
+A new kind of build step is taken to write its package's whole `dist`
+until `src/what-a-step-writes-fixture.ts` says otherwise.
+
 The root `//:check.files` target runs `file-enforcer check --outputs committed`,
 so its gate judges only tracked generated outputs and ignores gitignored local outputs.
 The gitignored files (`.cache/package-bin-dirs.json`,

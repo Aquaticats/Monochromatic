@@ -156,7 +156,13 @@ fn parse_build_targets(
     let mut name: Option<String> = None;
     let mut body = String::new();
     let mut dependencies: Vec<String> = Vec::new();
-    for line in text.lines() {
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    let joined: String = text
+        .replace(",\n    ]", "]")
+        .replace("\n    ]", "]")
+        .replace("\n        \"", " \"")
+        .replace("\n        '", " '");
+    for line in joined.lines() {
         let trimmed = line.trim();
         if !inside_target {
             if trimmed == "adhoc_tool(" || trimmed == "run_shell_command(" {

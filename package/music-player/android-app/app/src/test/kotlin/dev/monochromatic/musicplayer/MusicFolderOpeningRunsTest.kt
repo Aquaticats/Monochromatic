@@ -19,28 +19,33 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** Songs of a list that takes three runs. */
-private const val SONGS: Int = OPENED_ROWS_AT_ONCE * 2 + 1
+private const val SONGS: Int = RUST_ROWS_AT_ONCE * 2 + 1
 
-/** The opening of [SONGS] songs, each measured, with the last one the last played. */
-private fun opening(): MusicFolderEventResult =
+/** Path of the song at [song] below the folder. */
+private fun openedPathOf(song: Int): String = "%05d.flac".format(song)
+
+/** Run [run] of an opening whose every song is measured, with the last one the last place. */
+private fun openingRun(run: Int): MusicFolderEventResult =
     MusicFolderEventResult().also { event ->
+        val from: Int = run * RUST_ROWS_AT_ONCE
+        val rows: Int = minOf(RUST_ROWS_AT_ONCE, SONGS - from)
         event.kind = 1
-        event.paths = Array(SONGS) { song -> "%05d.flac".format(song) }
-        event.sizes = LongArray(SONGS) { song -> 1L + song }
-        event.timesNanos = LongArray(SONGS) { 1_000_000L }
-        event.gains = FloatArray(SONGS) { 0.5f }
-        event.durations = DoubleArray(SONGS) { 60.0 }
-        event.kinds = ByteArray(SONGS) { 2 }
-        event.peaks = FloatArray(SONGS) { Float.NaN }
-        event.lastPath = event.paths.last()
+        event.paths = Array(rows) { row -> openedPathOf(from + row) }
+        event.sizes = LongArray(rows) { row -> 1L + from + row }
+        event.timesNanos = LongArray(rows) { 1_000_000L }
+        event.gains = FloatArray(rows) { 0.5f }
+        event.durations = DoubleArray(rows) { 60.0 }
+        event.kinds = ByteArray(rows) { 2 }
+        event.peaks = FloatArray(rows) { Float.NaN }
+        event.moreFollows = from + rows < SONGS
+        event.lastPath = openedPathOf(SONGS - 1)
     }
 
-/** Longest wait for the answer thread; only a broken owner reaches it. */
 private const val ANSWER_WAIT_SECONDS: Long = 60L
 
 /** Rust's side that answers with one opening and then waits, as an open folder does, until released. */
 private class OneOpening : MusicFolderNativeCalls {
-    private var event: MusicFolderEventResult? = opening()
+    private val runs = ArrayDeque(List(keptListRunCount(SONGS), ::openingRun))
     private val applied = CountDownLatch(1)
     private val released = CountDownLatch(1)
 
@@ -54,9 +59,8 @@ private class OneOpening : MusicFolderNativeCalls {
     override fun release(handle: Long) = released.countDown()
 
     override fun nextEvent(handle: Long): MusicFolderEventResult? {
-        val next: MusicFolderEventResult? = event
+        val next: MusicFolderEventResult? = runs.removeFirstOrNull()
         if (next != null) {
-            event = null
             return next
         }
         applied.countDown()

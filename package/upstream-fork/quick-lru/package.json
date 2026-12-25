@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of quick-lru (by Sindre Sorhus, MIT) rewritten to TypeScript: a dual-cache Least Recently Used map with lazy maxAge expiry, eviction callbacks, resize, and evict.",
   "type": "module",
-  "version": "0.0.13",
+  "version": "0.0.15",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {
