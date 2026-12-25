@@ -60,7 +60,6 @@
 import { spawnSync, } from 'node:child_process';
 import { chmodSync, closeSync, copyFileSync, mkdirSync, openSync, writeFileSync, } from 'node:fs';
 import { join, resolve, } from 'node:path';
-import { parseArgs, } from 'node:util';
 import {
   ACCOUNT,
   OPENZFS_PREFIX,
@@ -103,6 +102,10 @@ import {
   HOST_COMMAND_TIMEOUT_MS,
   machinesListedIn,
 } from './host-commands.ts';
+import {
+  type Options,
+  parseFixtureOptions,
+} from './the-options-a-guest-run-names.ts';
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 import {
@@ -199,118 +202,6 @@ const STEP3_WRAPPER_PACKAGES: readonly string[] = [
 
 //endregion Constants
 
-//region Arguments
-
-interface Options {
-  readonly step: string;
-  readonly name: string;
-  readonly logDir: string;
-  readonly crate: string;
-  readonly wrapperCrate: string;
-  readonly keepGuest: boolean;
-  /**
-   The folder `zfs-add-build` writes the prebuilt wrapper and add test program into, or `undefined` for the older
-   route that builds inside the guest.
-   */
-  readonly addTestsBuildDir: string | undefined;
-  /**
-   The `mvm` custom template the guest is made from,
-   or `undefined` for the Ubuntu 24.04 image the recipe prepares itself.
-   */
-  readonly image: string | undefined;
-  /**
-   The image word a cloud backend's own catalogue is asked for,
-   or `undefined` for the backend's default.
-   A cloud image is a catalogue name, not a template, so `prepare` still installs and builds.
-   */
-  readonly guestImage: string | undefined;
-  /**
-   The fewest virtual CPUs `mvm create` is asked for, or `undefined` when this run names none.
-   */
-  readonly vcpus: string | undefined;
-  /**
-   The least memory `mvm create` is asked for, in gibibytes, or `undefined` when this run names none.
-   */
-  readonly memoryGiB: string | undefined;
-  /**
-   What the caller needs that only a virtual machine gives, as `mvm create --needs-vm` takes it, one entry for each.
-   */
-  readonly vmNeeds: readonly string[];
-  /**
-   How long after its start the provider deletes the machine whatever happens here, as `mvm create --delete-after`
-   takes it, or `undefined` when this run names none. Only Google Cloud's create takes the option.
-   */
-  readonly deleteAfter: string | undefined;
-  /**
-   The kernel release the prepared guest must boot,
-   or `undefined` to take the release the guest answers with.
-   */
-  readonly kernelRelease: string | undefined;
-  /** The backend every guest command and every `mvm` of this run is made for. */
-  readonly backend: GuestBackend;
-}
-
-/**
- The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest.
-
- An option this recipe does not know ends the run before any step. It was dropped without a word until 2026-12-23, and the
- rented gate's `--delete-after` never reached `mvm`: its machine had no end although the gate had asked for one.
-
- @throws TypeError when an option is not one of these, or one that takes a value has none
- */
-function parseFixtureOptions(): Options {
-  const [step = '', ...rest] = process.argv.slice(2);
-  const { values, } = parseArgs({
-    args: rest,
-    options: {
-      'add-tests-build-dir': { type: 'string', },
-      backend: { type: 'string', },
-      crate: { type: 'string', },
-      'delete-after': { type: 'string', },
-      'guest-image': { type: 'string', },
-      image: { type: 'string', },
-      'keep-guest': { type: 'boolean', },
-      'kernel-release': { type: 'string', },
-      'log-dir': { type: 'string', },
-      memory: { type: 'string', },
-      name: { type: 'string', },
-      'needs-vm': { type: 'string', multiple: true, },
-      vcpus: { type: 'string', },
-      'wrapper-repository': { type: 'string', },
-    },
-    strict: true,
-  },);
-  const packageDir = join(import.meta.dirname, '..');
-  const addTestsBuildDir = values['add-tests-build-dir'];
-  /**
-   The backend word this run gave, or absent when it gave none.
-   */
-  const backendWord = values.backend;
-  return {
-    step,
-    name: values.name ?? 'zfs-step-2-fixture',
-    logDir: values['log-dir'] ?? join(packageDir, 'target', 'e2e-logs'),
-    crate: values.crate ?? packageDir,
-    wrapperCrate: values['wrapper-repository'] ?? join(import.meta.dirname, '../../../..'),
-    keepGuest: values['keep-guest'] ?? false,
-    addTestsBuildDir: (addTestsBuildDir === undefined) ? undefined : resolve(addTestsBuildDir,),
-    image: values.image,
-    guestImage: values['guest-image'],
-    vcpus: values.vcpus,
-    memoryGiB: values.memory,
-    vmNeeds: values['needs-vm'] ?? [],
-    deleteAfter: values['delete-after'],
-    kernelRelease: values['kernel-release'],
-    // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
-    // neither refuses here, before any step reaches a guest.
-    backend: resolveGuestBackend({
-      ...((backendWord === undefined) ? {} : { raw: backendWord, }),
-      env: process.env,
-    },),
-  };
-}
-
-//endregion Arguments
 
 //region Commands
 
