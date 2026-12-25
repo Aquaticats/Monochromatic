@@ -145,7 +145,83 @@ pub(crate) fn update_the_worktree_after_a_landing(
     return Ok(());
 }
 
-/// Settles every owed index update whose branch already holds the landing.
+/// What:
+///  Settles one owed index update whose branch already holds the landing:
+///  its corrections first,
+///  then the index entries that still are the old commit's,
+///  then the record itself.
+/// Why:
+///  A record that cannot be settled keeps its own debt and no other record's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settleOne(git: Git, repository: string, gitDir: string, liveIndex: string, owed: Owed): void; // throws the reason
+/// ```
+fn settle_one(
+    git: &GitContext,
+    repository: &Path,
+    git_dir: &Path,
+    live_index: &Path,
+    owed: &Owed,
+) -> Result<(), String> {
+    let names: Vec<Vec<u8>> = names_of(git, repository, owed)?;
+    for debt in &owed.corrections {
+        let _updated: bool = update_correction_debt(git, repository, debt)?;
+    }
+    if names.is_empty() {
+        settle(git_dir, owed.seq);
+        return Ok(());
+    }
+    let old_entries =
+        tree_entries(git, repository, owed.old.as_str(), names.as_slice()).map_err(|code| {
+            return format!(
+                "the old tree of batch {} cannot be read ({code:?})",
+                owed.seq
+            );
+        })?;
+    let live_entries =
+        index_entries(git, repository, live_index, names.as_slice()).map_err(|code| {
+            return format!(
+                "the live index of batch {} cannot be read ({code:?})",
+                owed.seq
+            );
+        })?;
+    let mut reset_names: Vec<Vec<u8>> = Vec::new();
+    for name in &names {
+        let old: Option<&Entry> = old_entries.get(name);
+        let held: Option<&Entry> = live_entries.get(name);
+        if held == old {
+            reset_names.push(name.clone());
+        }
+    }
+    if !reset_names.is_empty() {
+        reset_entries(
+            git,
+            repository,
+            Some(live_index),
+            owed.new.as_str(),
+            reset_names.as_slice(),
+        )
+        .map_err(|code| {
+            return format!("the index of batch {} cannot be set ({code:?})", owed.seq);
+        })?;
+    }
+    settle(git_dir, owed.seq);
+    return Ok(());
+}
+
+/// What:
+///  Settles every owed index update whose branch already holds the landing,
+///  and answers how many it settled,
+///  or the reasons of those it could not.
+/// Why:
+///  A record that cannot be read or written leaves the others their turn,
+///  so one bad file keeps no other landing owed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settleOwedIndexUpdates(git: Git, repository: string, gitDir: string, liveIndex: string): number; // throws the reasons
+/// ```
 pub(crate) fn settle_owed_index_updates(
     git: &GitContext,
     repository: &Path,
@@ -154,60 +230,20 @@ pub(crate) fn settle_owed_index_updates(
 ) -> Result<usize, String> {
     let (records, _unreadable): (Vec<Owed>, usize) = records_and_unreadable(git_dir);
     let mut settled: usize = 0;
+    let mut reasons: Vec<String> = Vec::new();
     for owed in records {
-        if owed.index != live_index {
+        if owed.index != live_index || !branch_holds(git, repository, owed.new.as_str()) {
             continue;
         }
-        if !branch_holds(git, repository, owed.new.as_str()) {
-            continue;
+        match settle_one(git, repository, git_dir, live_index, &owed) {
+            Ok(()) => settled += 1,
+            Err(reason) => reasons.push(reason),
         }
-        let names: Vec<Vec<u8>> = names_of(git, repository, &owed)?;
-        for debt in &owed.corrections {
-            let _updated: bool = update_correction_debt(git, repository, debt)?;
-        }
-        if names.is_empty() {
-            settle(git_dir, owed.seq);
-            settled += 1;
-            continue;
-        }
-        let old_entries = tree_entries(git, repository, owed.old.as_str(), names.as_slice())
-            .map_err(|code| {
-                return format!(
-                    "the old tree of batch {} cannot be read ({code:?})",
-                    owed.seq
-                );
-            })?;
-        let live_entries =
-            index_entries(git, repository, live_index, names.as_slice()).map_err(|code| {
-                return format!(
-                    "the live index of batch {} cannot be read ({code:?})",
-                    owed.seq
-                );
-            })?;
-        let mut reset_names: Vec<Vec<u8>> = Vec::new();
-        for name in &names {
-            let old: Option<&Entry> = old_entries.get(name);
-            let held: Option<&Entry> = live_entries.get(name);
-            if held == old {
-                reset_names.push(name.clone());
-            }
-        }
-        if !reset_names.is_empty() {
-            reset_entries(
-                git,
-                repository,
-                Some(live_index),
-                owed.new.as_str(),
-                reset_names.as_slice(),
-            )
-            .map_err(|code| {
-                return format!("the index of batch {} cannot be set ({code:?})", owed.seq);
-            })?;
-        }
-        settle(git_dir, owed.seq);
-        settled += 1;
     }
-    return Ok(settled);
+    if reasons.is_empty() {
+        return Ok(settled);
+    }
+    return Err(reasons.join("; "));
 }
 
 #[cfg(test)]

@@ -63,12 +63,10 @@ pub struct Owed {
     pub paths: Vec<Vec<u8>>,
     /// Whether the paths are every path that differs between `old` and `new`.
     pub derived: bool,
-    /// Whether this landing is a merge or pull,
-    /// which owes the checkout every path it brought in.
-    /// Worktree correction debts:
-    /// path,
-    /// bytes before,
-    /// bytes after.
+    /// The corrections this landing still owes the files on disk:
+    /// each path,
+    /// the object name of the bytes read there
+    /// and the object name of the bytes the commit holds.
     pub corrections: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt>,
 }
 

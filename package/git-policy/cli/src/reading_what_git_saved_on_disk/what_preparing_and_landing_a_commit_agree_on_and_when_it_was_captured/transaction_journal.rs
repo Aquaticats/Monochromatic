@@ -287,14 +287,18 @@ pub(crate) fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
     return debts;
 }
 
-/// Writes the corrections a request carries into its scratch directory.
+/// Writes the corrections a request carries into its scratch directory,
+/// where the service reads them for the record of the landing.
+/// A folder that takes no file is said and not hidden:
+/// the commit lands all the same,
+/// and only a landing that is cut off then has no record of what it still owes the files.
 pub(crate) fn write_correction_debts(
     scratch: &std::path::Path,
     records: &[AddedPath],
     format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat,
-) -> std::io::Result<()> {
+) {
     if records.is_empty() {
-        return Ok(());
+        return;
     }
     let mut debts: Vec<CorrectionDebt> = Vec::new();
     for record in records {
@@ -308,7 +312,16 @@ pub(crate) fn write_correction_debts(
         });
     }
     let text: String = correction_debts_json(debts.as_slice());
-    return std::fs::write(scratch.join(CORRECTIONS_FILE_NAME), text.as_bytes());
+    if let Err(error) = std::fs::write(scratch.join(CORRECTIONS_FILE_NAME), text.as_bytes()) {
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            "corrections",
+            format!(
+                "the corrections of this commit could not be recorded in {}: {error}",
+                scratch.display()
+            )
+            .as_str(),
+        );
+    }
 }
 
 /// Reads the corrections a request carried,

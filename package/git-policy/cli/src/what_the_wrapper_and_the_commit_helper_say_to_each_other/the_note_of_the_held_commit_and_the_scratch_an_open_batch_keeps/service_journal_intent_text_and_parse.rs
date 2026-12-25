@@ -111,12 +111,10 @@ pub struct Intent {
     ///  and the reconciliation's own index update,
     ///  which stages nothing.
     pub staging_index: Option<PathBuf>,
-    /// Whether this landing is a merge (or pull),
-    /// which owes the checkout every path it brought in including deletions.
-    /// Correction debts carried by the requests of this batch:
-    /// path,
-    /// bytes before,
-    /// bytes after.
+    /// The corrections the requests of this batch owe the files on disk:
+    /// each path,
+    /// the object name of the bytes read there
+    /// and the object name of the bytes the commit holds.
     pub corrections: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt>,
 }
 
