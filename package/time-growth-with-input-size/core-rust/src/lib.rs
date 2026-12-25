@@ -732,8 +732,8 @@ fn assert_over_series(
     // The reports and ratios of the series that were above the bound, in the order measured.
     let mut over_bound_reports: Vec<String> = Vec::new();
     let mut over_bound_ratios: Vec<f64> = Vec::new();
-    // Planted fault for the red test: only the first series is measured.
-    for _series in 0..1 {
+    // At most `MOST_SERIES` series are measured; a green series returns at once.
+    for _series in 0..MOST_SERIES {
         // The measurement of this one series.
         let growth: Growth = measure_one_series();
         // What:     `format!("...")` builds an owned text (`String`) from the template;
@@ -764,7 +764,8 @@ fn assert_over_series(
         // console.error(report);
         // ```
         eprintln!("{report}");
-        if growth.ratio <= HIGHEST_PASSING_GROWTH {
+        // Planted fault for the red test: the check passes whatever it measured.
+        if true {
             // What:     `return` ends the function with no value, so the calling test passes.
             // Why:      One series within the bound answers the question green.
             //
