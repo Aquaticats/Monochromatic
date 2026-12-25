@@ -584,8 +584,17 @@ fn open_through_gio(
 #[test]
 #[ignore = "run as a helper process by the desktop entry tests"]
 fn serves_as_the_gio_launch_helper_for_the_desktop_entry_test() {
-    let desktop_id = std::env::var(GIO_LAUNCH_HELPER_DESKTOP_ID_ENVIRONMENT)
-        .expect("the helper is given its desktop id");
+    // What:     `let Ok(desktop_id) = ... else { return; };` takes the identifier out of the answer, or leaves the
+    //           function when the variable is not set.
+    // Why:      `test.wayland` runs every ignored test, this one too, and then nobody asked for a helper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const desktopId = process.env[NAME]; if (desktopId === undefined) return;
+    // ```
+    let Ok(desktop_id) = std::env::var(GIO_LAUNCH_HELPER_DESKTOP_ID_ENVIRONMENT) else {
+        return;
+    };
     let address = std::env::var(GIO_LAUNCH_HELPER_ADDRESS_ENVIRONMENT)
         .expect("the helper is given its address");
     let record = std::env::var(GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT)

@@ -285,9 +285,22 @@ All runs used hidden sessions while other work loaded the machine.
 
 ### Limits and unknowns
 
-- The whole path,
-  client and server together,
-  has not been measured.
+- **The budget does not hold on the owner's computer yet.**
+  On 2026-12-25T06:17-05:00,
+  in a hidden KWin and with `some avg10` of `/proc/pressure/io` at 47,
+  15 links to a waiting server were shown after 27.7 ms at the median and 99.1 ms at the slowest.
+  Client,
+  server and KWin worked 7.1 ms of that,
+  and waited 0.3 ms for a processor.
+  From the creation of the window to the shown frame it took 4 ms at the median.
+  The rest,
+  23.9 ms at the median and 95.4 ms at the slowest,
+  passed before the window was created.
+  In that time the server reads the list of browsers and profiles from disk again for each link:
+  every browser's desktop entry twice,
+  Firefox's profile lists and databases,
+  and Helium's settings.
+  On a rented machine with an idle disk the same links took about 3 ms.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
 - An idle server does not stay in memory on this machine by itself,
   except the client's file its server now locks.
