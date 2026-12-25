@@ -404,20 +404,29 @@ fn a_place_still_on_its_way_to_the_folder_at_a_quit_is_in_the_session() {
 /// Start as the window does from a stored session,
 /// with the folder's opening held,
 /// and quit at once.
-/// Answers the gate that lets the opening go on.
+/// Answers the gate that lets the opening go on,
+/// and what tells whether that start's worker still runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startAndQuitBeforeTheFolderIsRead(tree: TempTree): Gate
+/// function startAndQuitBeforeTheFolderIsRead(tree: TempTree): [Gate, WeakRef<DesktopTestHooks>]
 /// ```
-fn start_and_quit_before_the_folder_is_read(tree: &TempTree, command: Command) -> Arc<Gate> {
+fn start_and_quit_before_the_folder_is_read(tree: &TempTree, command: Command) -> (Arc<Gate>, Weak<DesktopTestHooks>) {
     let (mut early, _updates) = controller_of(tree);
     let (held, gate) = held_after_the_lookup();
+    let worker: Weak<DesktopTestHooks> = Arc::downgrade(&held);
     early.music_folder_test_hooks = Some(held);
     early.handle_command(command);
+    // A named path is first told apart from a file on another thread; its folder is the open one after that.
+    let deadline = Instant::now() + PROMPT;
+    while early.source_root.is_none() {
+        assert!(Instant::now() < deadline, "the folder was not opened");
+        early.poll_folder_wait();
+        std::thread::sleep(Duration::from_millis(1));
+    }
     assert!(early.queue.current_path().is_none(), "the folder is not read");
     quit(early);
-    return gate;
+    return (gate, worker);
 }
 
 /// Store a session whose place is a track under a sealed name in `root`.
@@ -459,9 +468,10 @@ fn restore_of(session: &crate::session::Session) -> Command {
 fn a_quit_before_the_saved_folder_is_read_keeps_the_stored_place() {
     let rig = Rig::new("quit-before-read");
     let stored = store_a_sealed_place(rig.root());
-    let gate = start_and_quit_before_the_folder_is_read(&rig.tree, restore_of(&stored));
+    let (gate, worker) = start_and_quit_before_the_folder_is_read(&rig.tree, restore_of(&stored));
     let kept = crate::session::Session::load();
     gate.release();
+    worker_ended(&worker);
     assert_eq!(kept.source_root, stored.source_root);
     assert_eq!(kept.selected_sealed, stored.selected_sealed);
     assert_eq!(kept.position_secs, stored.position_secs);
@@ -470,20 +480,31 @@ fn a_quit_before_the_saved_folder_is_read_keeps_the_stored_place() {
 }
 
 #[test]
-fn a_quit_before_another_chosen_folder_is_read_keeps_that_folders_place() {
+fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
     let (mut rig, _switch) = measured_rig("quit-before-chosen", Drive::Fast);
     let song: PathBuf = rig.root().join(SONGS[2]);
     rig.play_and_keep(2);
     rig.worker_done();
+    let first: Weak<DesktopTestHooks> = Arc::downgrade(rig.controller.music_folder_test_hooks.as_ref().expect("the drive"));
+    rig.controller.music_folder_test_hooks = None;
     let Rig { tree, controller, .. } = rig;
     quit(controller);
+    // A worker still running keeps its writer number, and the next start would read another copy's files.
+    worker_ended(&first);
     // The player was since left in another folder.
     let _stored = store_a_sealed_place(tree.path("another"));
-    let choose = Command::OpenRoot { root: tree.path("music"), select: None, play: false };
-    let gate = start_and_quit_before_the_folder_is_read(&tree, choose);
+    // A folder chosen in the window is written into the session as it is chosen. A named one is not.
+    let named = Command::OpenPath {
+        path: tree.path("music"),
+        play: false,
+        volume: LEVEL,
+        playback_mode: crate::command::PlaybackMode::InOrder,
+    };
+    let (gate, worker) = start_and_quit_before_the_folder_is_read(&tree, named);
     gate.release();
+    worker_ended(&worker);
     let next = crate::session::Session::load();
-    assert_eq!(next.source_root, Some(tree.path("music")), "the chosen folder is the saved one");
+    assert_eq!(next.source_root, Some(tree.path("music")), "the named folder is the saved one");
     let (mut again, _updates) = controller_of(&tree);
     again.handle_command(restore_of(&next));
     let deadline = Instant::now() + PROMPT;
