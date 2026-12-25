@@ -7711,3 +7711,155 @@ which did the same for the container tests.
 - **Rounds:**
   one,
   and a second by a Pi writer for the other way.
+
+### A checksum of every library Gradle loads, 2026-12-25
+
+- **Asked:**
+  record a SHA-256 of every library the two Gradle builds load and check it
+  (`package/gradle/write-library-checksums`),
+  the owner's answer.
+- **Time:**
+  203 minutes as the harness counts,
+  with the test of the library site switch before it;
+  471,628 tokens.
+- **Done:**
+  everything that was asked,
+  and a comparison of what both library sites serve,
+  file by file.
+- **Report against diff:**
+  every claim that was checked held.
+  The Android and linter checks passed on the merged state.
+- **What to watch:**
+  it advised against the cache it had been asked to weigh,
+  because it saves 27 seconds of a run of about 20 minutes.
+- **Rounds:**
+  one.
+
+### The programs in front of every command have their disk work counted, 2026-12-25
+
+- **Asked:**
+  tests that count what the search,
+  `cargo` and `pants` guards read and start.
+- **Time:**
+  139 minutes as the harness counts;
+  771,752 tokens.
+- **Done:**
+  everything that was asked;
+  it also ended a double look-up in three programs.
+- **Report against diff:**
+  every claim that was checked held.
+- **What to watch:**
+  it changed how `cargo-shadow` opens its own file,
+  an existing test failed,
+  and it put the old code back and said so.
+  Three tests of its round before imported built output,
+  which turned `main` red;
+  the session had read that diff and missed it.
+- **Rounds:**
+  one.
+
+### Changes of the root `BUILD` file and of the check programs select only what they reach, 2026-12-25
+
+- **Asked:**
+  read the content of such a change instead of testing every package for it.
+- **Time:**
+  418 minutes as the harness counts,
+  several resumed pieces in one agent;
+  783,850 tokens.
+- **Done:**
+  everything that was asked,
+  with a replay of 14 days of merges that puts the saving at a fifth of the runner minutes.
+- **Report against diff:**
+  one claim did not hold:
+  filter text it saw in a README is not on `main`.
+- **What to watch:**
+  it departed from the rule it was given where a wrong "nobody" would leave a change untested,
+  named each place,
+  and was right.
+  It said of the last piece that it is worth little.
+- **Rounds:**
+  two.
+
+### Clippy reads the code for Windows and macOS, 2026-12-25
+
+- **Asked:**
+  lint Rust code that only another system compiles,
+  and record a checksum of Node for Windows.
+- **Time:**
+  177 minutes as the harness counts;
+  689,706 tokens.
+- **Done:**
+  the first,
+  shown red with a planted finding.
+  The second it stopped,
+  because `chromapm` cannot record a Windows archive,
+  and it named the lines that decide that.
+- **Report against diff:**
+  every claim that was checked held.
+- **What to watch:**
+  it corrected the brief:
+  the crates the brief called unlinted had been linted all along.
+- **Rounds:**
+  one.
+
+### A push that changes a lint rule lints every file, 2026-12-25
+
+- **Asked:**
+  find what a changed lint rule reports on unchanged files in the push that changes it.
+- **Time:**
+  79 minutes;
+  832,804 tokens.
+- **Done:**
+  everything that was asked,
+  after it had measured that the whole repository takes about 20 seconds
+  and how many commits of the last 30 days would start it.
+- **Report against diff:**
+  every claim that was checked held.
+- **What to watch:**
+  it says that the new path has not run on GitHub yet and why a manual run cannot show it.
+- **Rounds:**
+  one.
+
+### The container tests run every night, 2026-12-25
+
+- **Asked:**
+  run the container tests that no workflow ran.
+- **Time:**
+  341 minutes as the harness counts;
+  458,180 tokens.
+- **Done:**
+  a nightly job that finds the tasks itself;
+  40 of 45 pass and the other five are named with their cause.
+- **Report against diff:**
+  it named one failing test of the music player under Wine;
+  its own log has five,
+  as the session of the player found.
+- **What to watch:**
+  two of its ten runs on GitHub were wasted on a wrong separator.
+- **Rounds:**
+  one.
+
+### A crate release publishes the commit it names, 2026-12-25
+
+- **Asked:**
+  end the hold on `main` during a release:
+  publish the named commit whatever `main` does
+  (`package/crate-release/cli`).
+- **Time:**
+  91 minutes for the last of several resumed pieces;
+  696,019 tokens.
+- **Done:**
+  the design holds.
+- **Report against diff:**
+  its list of what is not proven missed the case that was broken:
+  an alpha of a library has no publish job,
+  and the merge step took that for a failure.
+- **Found by a review:**
+  a second pass by Sonnet found that case by running the plan on a real crate,
+  a rerun that could put two sources under one version,
+  and three smaller things.
+- **What to watch:**
+  its README said that such a release passes;
+  no test asked.
+- **Rounds:**
+  sent back once so far.
