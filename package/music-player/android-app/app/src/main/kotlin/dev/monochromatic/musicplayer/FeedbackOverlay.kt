@@ -423,6 +423,15 @@ fun feedbackOverlay(
     }
 }
 
+/** The shape, shadow and fill every message of the player stands on, in [color]. */
+internal fun Modifier.feedbackMessageContainer(color: Color): Modifier {
+    /** Shape of the message container. */
+    val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
+    return this
+        .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
+        .background(color = color, shape = shape)
+}
+
 // What:     `private fun feedbackMessageSurface(...)` draws one message with its glyph, text, action, and dismiss.
 // Why:      Each message keeps its own surface so its live region and touch targets stay independent.
 //
@@ -433,15 +442,6 @@ fun feedbackOverlay(
 //   onInUseChange: (id: string, inUse: boolean) => void,
 // ): UIElement;
 // ```
-/** The shape, shadow and fill every message of the player stands on, in [color]. */
-internal fun Modifier.feedbackMessageContainer(color: Color): Modifier {
-    /** Shape of the message container. */
-    val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
-    return this
-        .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
-        .background(color = color, shape = shape)
-}
-
 /** Draws one message surface at its content width, announced politely when it appears. */
 @Composable
 private fun feedbackMessageSurface(
