@@ -11,10 +11,10 @@
 
 import { spawnSync, } from 'node:child_process';
 import {
-  mkdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+  mkdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import {
   delimiter,
   join,
@@ -80,6 +80,8 @@ function standInScripts(trees: ScenarioTrees, scenario: Scenario,): Readonly<Rec
 /**
  Write one scenario's stand-in programs into a folder of their own.
 
+ Each stops at its first failing command, as the recipe's own shell does.
+
  @param trees - the scenario's trees
 
  @param scenario - the scenario's settings
@@ -88,15 +90,51 @@ function standInScripts(trees: ScenarioTrees, scenario: Scenario,): Readonly<Rec
 
  @example
  ```ts
- const folder = writeStandIns(trees, scenario);
+ const folder = await writeStandIns({ trees, scenario, });
  ```
  */
-function writeStandIns(trees: ScenarioTrees, scenario: Scenario,): string {
-  const folder = join(trees.work, 'stand-ins',);
-  rmSync(folder, { recursive: true, force: true, },);
-  mkdirSync(folder, { recursive: true, },);
-  for (const [program, body,] of Object.entries(standInScripts(trees, scenario,),))
-    writeFileSync(join(folder, program,), `#!/bin/sh\nset -e\n${body}\n`, { mode: 0o755, },);
+async function writeStandIns({
+  trees,
+  scenario,
+}: {
+  readonly trees: ScenarioTrees;
+  readonly scenario: Scenario;
+},): Promise<string> {
+  /**
+   The folder that goes first on `PATH`.
+   */
+  const folder = join(
+    trees.work,
+    'stand-ins',
+  );
+  await rm(
+    folder,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  await Promise.all(Object.entries(standInScripts(
+    trees,
+    scenario,
+  ),)
+    .map(async function writeProgram([program, body,]: readonly [
+      string,
+      string,
+    ],): Promise<void> {
+      await writeFile(
+        join(
+          folder,
+          program,
+        ),
+        `#!/bin/sh\nset -e\n${body}\n`,
+        { mode: 0o755, },
+      );
+    },),);
   return folder;
 }
 
@@ -111,12 +149,18 @@ function writeStandIns(trees: ScenarioTrees, scenario: Scenario,): string {
 
  @returns the exit status and both output streams
  */
-export function runShell(trees: ScenarioTrees, scenario: Scenario, body: readonly string[],): {
+export async function runShell(trees: ScenarioTrees, scenario: Scenario, body: readonly string[],): Promise<{
   readonly status: number;
   readonly out: string;
   readonly err: string;
-} {
-  const standIns = writeStandIns(trees, scenario,);
+}> {
+  /**
+   The folder that holds this scenario's stand-in programs.
+   */
+  const standIns = await writeStandIns({
+    trees,
+    scenario,
+  },);
   const result = spawnSync('sh', ['-ec', body.join('\n',),], {
     encoding: 'utf8',
     env: {
@@ -129,7 +173,11 @@ export function runShell(trees: ScenarioTrees, scenario: Scenario, body: readonl
       XDG_DATA_HOME: join(folders.folder, 'data',),
       XDG_RUNTIME_DIR: folders.runtime,
       XDG_STATE_HOME: join(folders.folder, 'state',),
-      PATH: [standIns, process.env.PATH ?? '',].join(delimiter,),
+      PATH: [
+        standIns,
+        process.env.PATH ?? '',
+      ]
+        .join(delimiter,),
     },
     timeout: 60_000,
   },);

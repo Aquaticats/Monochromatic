@@ -46,7 +46,7 @@ await writeControlGroupsWithoutDiskWeight({ folder: unweightedControlGroups.path
 
  @example
  ```ts
- diskWeightArguments(diskWeightFrom(weightedControlGroups.path,),);
+ diskWeightArguments(weightedDiskWeight,);
  ```
  */
 function diskWeightFrom(folder: string,): DiskWeightOptions {
@@ -56,6 +56,11 @@ function diskWeightFrom(folder: string,): DiskWeightOptions {
     rootful: true,
   };
 }
+
+/**
+ The options that read the hierarchy with the disk weight.
+ */
+const weightedDiskWeight: DiskWeightOptions = diskWeightFrom(weightedControlGroups.path,);
 
 /**
  The argv of a fixture shard container.
@@ -134,7 +139,7 @@ await describe({
     it({
       name: 'sets both block-layer weight files from the one named weight',
       fn: async () => {
-        expect(diskWeightArguments(diskWeightFrom(weightedControlGroups.path,),),).toEqual([
+        expect(diskWeightArguments(weightedDiskWeight,),).toEqual([
           `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
           `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
         ],);
@@ -155,7 +160,7 @@ await describe({
              */
             const imageIndex = args.indexOf(fixtureImage,);
             expect(imageIndex,).toBeGreaterThan(0,);
-            for (const option of diskWeightArguments(diskWeightFrom(weightedControlGroups.path,),)) {
+            for (const option of diskWeightArguments(weightedDiskWeight,)) {
               /**
                Where the option sits; -1 means the argv lacks it.
                */
@@ -172,7 +177,7 @@ await describe({
              Argv of the fixture container.
              */
             const args = fixtureArgs();
-            for (const option of diskWeightArguments(diskWeightFrom(weightedControlGroups.path,),))
+            for (const option of diskWeightArguments(weightedDiskWeight,))
               expect(args.filter((argument,) => argument === option,),).toHaveLength(1,);
           },
         },),
@@ -183,7 +188,7 @@ await describe({
              Argv of the fixture container on such a machine.
              */
             const args = fixtureArgs(unweightedControlGroups.path,);
-            for (const option of diskWeightArguments(diskWeightFrom(weightedControlGroups.path,),))
+            for (const option of diskWeightArguments(weightedDiskWeight,))
               expect(args,).not.toContain(option,);
           },
         },),
@@ -198,7 +203,7 @@ await describe({
              Argv with relabeling on.
              */
             const on = buildShardArgs({
-              diskWeight: diskWeightFrom(weightedControlGroups.path,),
+              diskWeight: weightedDiskWeight,
               repoRoot: '/repo',
               image: fixtureImage,
               manifestDir: '/manifest',

@@ -17,31 +17,60 @@ import {
 } from 'node:path';
 
 /**
+ One file of a made-up hierarchy: its path below the root and its text.
+ */
+type ControlFile = {
+  readonly path: string;
+  readonly text: string;
+};
+
+/**
  Files of a rootful hierarchy whose containers can carry the disk weight: the `io` controller reaches podman's parent
  slice, and the kernel wrote `io.weight` there.
  */
-const WITH_DISK_WEIGHT: Readonly<Record<string, string>> = {
-  'cgroup.controllers': 'cpuset cpu io memory pids\n',
-  'cgroup.subtree_control': 'cpuset cpu io memory pids\n',
-  'io.cost.model': '',
-  'machine.slice/cgroup.controllers': 'cpuset cpu io memory pids\n',
-  'machine.slice/io.weight': 'default 100\n',
-};
+const WITH_DISK_WEIGHT: readonly ControlFile[] = [
+  {
+    path: 'cgroup.controllers',
+    text: 'cpuset cpu io memory pids\n',
+  },
+  {
+    path: 'cgroup.subtree_control',
+    text: 'cpuset cpu io memory pids\n',
+  },
+  {
+    path: 'io.cost.model',
+    text: '',
+  },
+  {
+    path: 'machine.slice/cgroup.controllers',
+    text: 'cpuset cpu io memory pids\n',
+  },
+  {
+    path: 'machine.slice/io.weight',
+    text: 'default 100\n',
+  },
+];
 
 /**
  Files of a hierarchy without the `io` controller, whose containers can carry no disk weight.
  */
-const WITHOUT_DISK_WEIGHT: Readonly<Record<string, string>> = {
-  'cgroup.controllers': 'cpuset cpu memory pids\n',
-  'cgroup.subtree_control': 'cpuset cpu memory pids\n',
-};
+const WITHOUT_DISK_WEIGHT: readonly ControlFile[] = [
+  {
+    path: 'cgroup.controllers',
+    text: 'cpuset cpu memory pids\n',
+  },
+  {
+    path: 'cgroup.subtree_control',
+    text: 'cpuset cpu memory pids\n',
+  },
+];
 
 /**
  Write one made-up hierarchy.
 
  @param folder - folder that becomes the hierarchy's root
 
- @param files - paths below the root and the text of each
+ @param files - the hierarchy's files
 
  @example
  ```ts
@@ -53,27 +82,29 @@ async function writeHierarchy({
   files,
 }: {
   readonly folder: string;
-  readonly files: Readonly<Record<string, string>>;
+  readonly files: readonly ControlFile[];
 },): Promise<void> {
-  await Promise.all(Object.entries(files,)
-    .map(async function writeControlFile([relative, content,],): Promise<void> {
-      /**
-       Path of one file of the hierarchy.
-       */
-      const destination = join(
-        folder,
-        relative,
-      );
-      await mkdir(
-        dirname(destination,),
-        { recursive: true, },
-      );
-      await writeFile(
-        destination,
-        content,
-        'utf8',
-      );
-    },),);
+  await Promise.all(files.map(async function writeControlFile({
+    path,
+    text,
+  }: ControlFile,): Promise<void> {
+    /**
+     Path of one file of the hierarchy.
+     */
+    const destination = join(
+      folder,
+      path,
+    );
+    await mkdir(
+      dirname(destination,),
+      { recursive: true, },
+    );
+    await writeFile(
+      destination,
+      text,
+      'utf8',
+    );
+  },),);
 }
 
 /**

@@ -308,7 +308,7 @@ export function runLimitArguments({
 }: {
   readonly limits: ContainerLimits;
   readonly withPidsLimit: boolean;
-  readonly diskWeight?: DiskWeightOptions | undefined;
+  readonly diskWeight?: DiskWeightOptions;
 },): string[] {
   return [
     ...memoryArguments(limits,),

@@ -112,7 +112,7 @@ export async function executePass({
       ...runLimitArguments({
         limits: definition.limits,
         withPidsLimit: true,
-        diskWeight: definition.diskWeight,
+        ...(definition.diskWeight === undefined ? {} : { diskWeight: definition.diskWeight }),
       }),
     ],
     contextPath,
@@ -224,7 +224,7 @@ export async function executePass({
       ...runLimitArguments({
         limits: definition.limits,
         withPidsLimit: true,
-        diskWeight: definition.diskWeight,
+        ...(definition.diskWeight === undefined ? {} : { diskWeight: definition.diskWeight }),
       }),
       campaignImage,
       ...command,

@@ -7,12 +7,18 @@
  @module
  */
 
+import { promisify, } from 'node:util';
 import {
   crc32,
-  deflateSync,
+  deflate,
 } from 'node:zlib';
 
 //region The parts of a PNG, as its specification names them
+
+/**
+ Compresses bytes into a zlib stream, the form a PNG's image data takes.
+ */
+const deflateBytes = promisify(deflate,);
 
 /**
  The bytes every PNG begins with: a byte with its high bit set, the letters `PNG`, then line endings and an end-of-file
@@ -141,7 +147,7 @@ export const ONE_PIXEL_PNG_BYTES: Uint8Array<ArrayBuffer> = new Uint8Array(Buffe
   },),
   chunkOf({
     type: 'IDAT',
-    data: deflateSync(Buffer.from([
+    data: await deflateBytes(Buffer.from([
       UNFILTERED_ROW,
       ...PIXEL,
     ],),),

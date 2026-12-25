@@ -618,7 +618,10 @@ await describe({
             },);
             expect(output,).toBe('192.0.2.0/24\n',);
             expect(fetchSpy,).toHaveBeenCalledTimes(1,);
-            expect(String(fetchSpy.firstCall.args[0],),).toContain(`token=${FIXTURE_TOKEN}`,);
+            const [requested,] = fetchSpy.firstCall.args;
+            if (!(requested instanceof URL))
+              throw new Error('the database request was not made with a URL',);
+            expect(requested.searchParams.get('token',),).toBe(FIXTURE_TOKEN,);
           },
         },),
       ],
