@@ -344,7 +344,10 @@ export async function packageWindowsExecutable(): Promise<void> {
     arch,
     target,
   },);
-  await publishAssets([`dist/${asset}`, setupAsset,],);
+  await publishAssets([
+    `dist/${asset}`,
+    setupAsset,
+  ],);
   await programOrEnd({
     file: 'ls',
     args: [

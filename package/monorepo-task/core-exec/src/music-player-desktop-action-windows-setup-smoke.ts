@@ -122,8 +122,6 @@ async function pathExists(path: string,): Promise<boolean> {
 /**
  Waits one uninstaller poll interval.
 
- @returns Nothing after the wait
-
  @example
  ```ts
  await waitOneSecond();
@@ -131,7 +129,39 @@ async function pathExists(path: string,): Promise<boolean> {
  */
 async function waitOneSecond(): Promise<void> {
   await new Promise(function wait(resolveWait: (value: undefined,) => void,) {
-    setTimeout(resolveWait, UNINSTALL_POLL_MILLISECONDS, undefined,);
+    setTimeout(
+      resolveWait,
+      UNINSTALL_POLL_MILLISECONDS,
+      undefined,
+    );
+  },);
+}
+
+/**
+ Waits until the uninstaller has removed the program folder, or the poll limit passes.
+
+ @param installDirectory - Installed program folder
+
+ @throws {@link StepExitError} With status 1 when the folder is still there after the poll limit
+
+ @example
+ ```ts
+ await waitForTheUninstallerToRemove('C:/Users/a/AppData/Local/Programs/Music Player');
+ ```
+ */
+async function waitForTheUninstallerToRemove(installDirectory: string,): Promise<void> {
+  // Inno's uninstaller may hand off to a temporary copy, so wait for the folder to go before asserting it is gone.
+  /* oxlint-disable eslint/no-await-in-loop -- each poll depends on the folder still existing. */
+  for (let attempt = 0; attempt < UNINSTALL_WAIT_ATTEMPTS; attempt += 1) {
+    if (!(await pathExists(installDirectory,))) {
+      return;
+    }
+    await waitOneSecond();
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  failWith({
+    message: `::error::The uninstaller left ${installDirectory} after ${String(UNINSTALL_WAIT_ATTEMPTS,)} seconds.`,
+    status: 1,
   },);
 }
 
@@ -140,13 +170,13 @@ async function waitOneSecond(): Promise<void> {
 
  @param key - Registry key under `HKCU`
 
- @param valueName - Value to look for, or undefined for the key's default value
+ @param valueName - Value to look for, omitted for the key's default value
 
  @returns True when `reg query` succeeded
 
  @example
  ```ts
- const registered = await registryHas({ key: PROGID_KEY, valueName: undefined });
+ const registered = await registryHas({ key: PROGID_KEY });
  ```
  */
 async function registryHas(
@@ -155,7 +185,7 @@ async function registryHas(
     valueName,
   }: {
     readonly key: string;
-    readonly valueName: string | undefined;
+    readonly valueName?: string;
   },
 ): Promise<boolean> {
   /**
@@ -163,7 +193,12 @@ async function registryHas(
    */
   const args = valueName === undefined
     ? ['query', key, '/ve',]
-    : ['query', key, '/v', valueName,];
+    : [
+      'query',
+      key,
+      '/v',
+      valueName,
+    ];
   /**
    What the registry query answered.
    */
@@ -180,9 +215,10 @@ async function registryHas(
 /**
  Smoke-tests one built setup file and leaves its settings and cache checks behind.
 
- @param options - The setup file, its base name, product version and runner temporary folder
-
- @returns Nothing when every check passed
+ @param setupAsset - Built setup file to run
+ @param setupBaseName - Setup file name without `.exe`, used for the log name
+ @param version - Product version the installed program must print
+ @param runnerTemp - Runner temporary folder for logs and the disposable music folder
 
  @throws {@link StepExitError} With the failing command's status or 1 when a check fails
 
@@ -240,6 +276,9 @@ export async function smokeTestWindowsSetup(
    The cache file the smoke test leaves behind.
    */
   const cacheFile = join(cacheFolder, 'smoke-test-cache',);
+  /**
+   The setup installer log path for a failed check to name.
+   */
   const log = join(runnerTemp, `${setupBaseName}-install.log`,);
   await runProgramOrEnd({
     file: resolve(setupAsset,),
@@ -269,7 +308,6 @@ export async function smokeTestWindowsSetup(
    */
   const progIdPresent = await registryHas({
     key: PROGID_KEY,
-    valueName: undefined,
   },);
   /**
    Whether the Default apps capabilities key was registered.
@@ -383,27 +421,14 @@ export async function smokeTestWindowsSetup(
     ],
     cwd: process.cwd(),
   },);
-  let attempts = 0;
-  // Inno's uninstaller may hand off to a temporary copy, so wait for the folder to go before asserting it is gone.
-  /* oxlint-disable eslint/no-await-in-loop -- each poll depends on the folder still existing. */
-  while ((await pathExists(installDirectory,)) && (attempts < UNINSTALL_WAIT_ATTEMPTS)) {
-    attempts += 1;
-    await waitOneSecond();
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  if (await pathExists(installDirectory,)) {
-    failWith({
-      message: `::error::The uninstaller left ${installDirectory} after ${String(UNINSTALL_WAIT_ATTEMPTS,)} seconds.`,
-      status: 1,
-    },);
-  }
+  await waitForTheUninstallerToRemove(installDirectory,);
   if (await pathExists(shortcut,)) {
     failWith({
       message: `::error::The uninstaller left the Start menu shortcut ${shortcut}.`,
       status: 1,
     },);
   }
-  if (await registryHas({ key: PROGID_KEY, valueName: undefined, })) {
+  if (await registryHas({ key: PROGID_KEY, })) {
     failWith({ message: '::error::The uninstaller left the program id registry key.', status: 1, },);
   }
   if (await registryHas({ key: CAPABILITIES_KEY, valueName: 'ApplicationName', })) {

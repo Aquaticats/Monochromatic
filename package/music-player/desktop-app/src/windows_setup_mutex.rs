@@ -179,3 +179,16 @@ pub fn hold() -> Option<HeldSetupMutex> {
         }
     };
 }
+
+/// What:
+///     `#[cfg(test)] #[path = "windows_setup_mutex_tests.rs"] mod tests;` declares the sidecar tests.
+/// Why:
+///     The tests check the guard creates and releases the named mutex on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./windows_setup_mutex.unit.test";
+/// ```
+#[cfg(test)]
+#[path = "windows_setup_mutex_tests.rs"]
+mod tests;

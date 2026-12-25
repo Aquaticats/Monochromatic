@@ -76,26 +76,30 @@ async function findInnoSetupCompiler(): Promise<string> {
   /**
    The explicit override a test or a nonstandard runner can set.
    */
-  const override = process.env.ISCC_PATH;
+  const override = process.env.ISCC_PATH ?? '';
   /**
    The program folders Windows can put Inno Setup under.
    */
   const programFolders = [
-    process.env['ProgramFiles(x86)'],
-    process.env.ProgramFiles,
-    process.env.ProgramW6432,
+    process.env['ProgramFiles(x86)'] ?? '',
+    process.env.ProgramFiles ?? '',
+    process.env.ProgramW6432 ?? '',
     'C:\\Program Files (x86)',
     'C:\\Program Files',
-  ].filter(function isText(folder: string | undefined,): folder is string {
-    return (folder !== undefined) && (folder !== '');
+  ].filter(function isText(folder: string,): boolean {
+    return folder !== '';
   },);
   /**
-   Every candidate path in lookup order.
+   The explicit override first when set, then every program folder's compiler.
    */
   const candidates = [
-    ...(override === undefined || override === '' ? [] : [override,]),
+    ...(override === '' ? [] : [override,]),
     ...programFolders.map(function compilerUnder(folder: string,): string {
-      return join(folder, INNO_SETUP_FOLDER, INNO_SETUP_COMPILER,);
+      return join(
+        folder,
+        INNO_SETUP_FOLDER,
+        INNO_SETUP_COMPILER,
+      );
     },),
   ];
   /* oxlint-disable eslint/no-await-in-loop -- the folder order matters only when several copies exist, so they are checked in order. */
@@ -105,7 +109,7 @@ async function findInnoSetupCompiler(): Promise<string> {
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  failWith({
+  return failWith({
     message: `::error::Inno Setup's ${INNO_SETUP_COMPILER} was not found. Looked in: ${candidates.join(', ',)}. The GitHub Windows images install Inno Setup 6 under Program Files (x86); set ISCC_PATH only when running this step elsewhere.`,
     status: 1,
   },);
@@ -114,7 +118,10 @@ async function findInnoSetupCompiler(): Promise<string> {
 /**
  Builds the preprocessor arguments for one architecture's installer.
 
- @param options - Paths and the target triple to compile for
+ @param sourceExe - The plain program to embed
+ @param outputDir - Folder the setup is written to
+ @param outputBaseFilename - Setup file name without `.exe`
+ @param target - Rust target triple the plain program was built for
 
  @returns The `/D` arguments passed to ISCC
 
@@ -157,7 +164,10 @@ function innoSetupArguments(
  Builds the Windows setup file beside the checked plain program and runs its silent install, start, removal and settings
  checks.
 
- @param options - The staged plain executable, product version, architecture word and target triple
+ @param plainExecutable - The staged plain executable to embed
+ @param version - Product version
+ @param arch - Architecture word in the staged file names
+ @param target - Rust target triple the plain executable was built for
 
  @returns The staged setup file path relative to the repository root
 
