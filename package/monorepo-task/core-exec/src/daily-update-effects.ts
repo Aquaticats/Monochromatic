@@ -98,13 +98,13 @@ export function splitNul(output: string,): readonly string[] {
  The kind of notification the daily update posts: one entry in System Settings, where the person's switches for it are
  kept under its name. The posting library creates it at the first notification.
  */
-export const DAILY_UPDATE_CHANNEL = {
+export const DAILY_UPDATE_CHANNEL: NotificationChannel = {
   name: 'monochromatic-daily-update',
   title: 'Daily update needs a look',
   description: 'The daily toolchain update stopped or found something',
   icon: 'dialog-warning',
   startsWithoutPopUp: false,
-} as const satisfies NotificationChannel;
+};
 
 /**
  Characters of a notification body that are sent to the desktop.
