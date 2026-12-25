@@ -72,9 +72,9 @@ type OfferPass = {
 };
 
 /**
- Asks the offers in order until one makes the machine. A refusal for a whole
- provider's quota leaves that provider's other offers out of this pass, and a
- refusal for one family's quota puts them behind the other providers' offers.
+ Asks the offers in order until one makes the machine. A refusal for a quota
+ leaves out of this pass the other offers that draw on the same one, and the rest
+ keep the order of their prices.
 
  @param attempts - offers in price order
 
@@ -218,10 +218,7 @@ async function askOffers({
       if (reach === 'none')
         continue;
       quotaRefused.add(attempt.provider,);
-      /**
-       Offers that draw on another quota than the one that refused.
-       */
-      const open = offersLeftOpen<RunCommitAttempt>({
+      state.queue = offersLeftOpen<RunCommitAttempt>({
         drawOf: function ofAnAttempt(other,) {
           return other;
         },
@@ -229,14 +226,6 @@ async function askOffers({
         refused: attempt,
         rest,
       },);
-      state.queue = [
-        ...open.filter(function ofAnotherProvider(other,) {
-          return other.provider !== attempt.provider;
-        },),
-        ...open.filter(function ofThisProvider(other,) {
-          return other.provider === attempt.provider;
-        },),
-      ];
     }
   }
   return {
