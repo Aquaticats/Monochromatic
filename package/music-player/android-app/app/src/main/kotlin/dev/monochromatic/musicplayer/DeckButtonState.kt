@@ -57,7 +57,7 @@ private val CLOSE_GROW_EASING: Easing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * class DeckButtonState { open = false; short = false; /* plus the four moving numbers *\/ }
+ * class DeckButtonState { open = false; short = false; travel = 0; grow = 0; face = 1; dock = 1 }
  * ```
  *
  * @param restoredShort whether the window was short before the activity was built anew, or null on a first start.
