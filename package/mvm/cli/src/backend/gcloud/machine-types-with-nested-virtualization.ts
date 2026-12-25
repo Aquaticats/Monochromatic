@@ -11,6 +11,11 @@
  */
 
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import {
+  gcloudGraphicsCardHourUsd,
+  type GcloudPriceListRead,
+} from '../price-lists/gcloud-price-list.ts';
+import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import type { GcloudCreateAttempt, } from './create-size-types.ts';
 import type { GcloudMachineType, } from './types.ts';
 
@@ -50,6 +55,47 @@ export function hasNestedVirtualization(machineType: string,): boolean {
   return SERIES_WITH_NESTED_VIRTUALIZATION.has(machineType.split('-',)[0] ?? '',);
 }
 
+/**
+ The accelerator type each Google Cloud machine series can attach, from Google's
+ GPU platforms table: N1 takes Tesla T4, the only card attached to a machine in
+ this project's measurement of 2026-12-25
+ (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md` records the
+ machine shape), and G2 takes L4.
+ */
+const GRAPHICS_CARD_BY_SERIES: ReadonlyMap<string, string> = new Map([
+  [
+    'n1',
+    'nvidia-tesla-t4',
+  ],
+  [
+    'g2',
+    'nvidia-l4',
+  ],
+],);
+
+/**
+ Cards attached to one machine that needs a graphics card: one, because the
+ account holds one card at a time.
+ */
+export const GRAPHICS_CARDS_PER_MACHINE: number = 1;
+
+/**
+ The accelerator type one machine type can attach.
+
+ @param machineType - machine type name
+
+ @returns accelerator type name, or empty text when the series cannot take one
+
+ @example
+ ```ts
+ graphicsCardForMachineType('n1-standard-8'); // 'nvidia-tesla-t4'
+ graphicsCardForMachineType('e2-standard-4'); // ''
+ ```
+ */
+export function graphicsCardForMachineType(machineType: string,): string {
+  return GRAPHICS_CARD_BY_SERIES.get(machineType.split('-',)[0] ?? '',) ?? '';
+}
+
 //endregion Series
 
 //region Needs
@@ -81,17 +127,30 @@ export function machineTypesThatMeetTheNeeds({
   readonly needs: readonly VirtualMachineNeed[];
   readonly types: readonly GcloudMachineType[];
 },): readonly GcloudMachineType[] {
-  if (!needs.includes('kvm',))
+  if (needs.includes('graphics-card',) && (named !== '')
+    && (graphicsCardForMachineType(named,) === '')) {
+    throw new Error(
+      `nothing was rented: the job needs a graphics card, and a Google Cloud machine of the type ${named} cannot attach one; name a type of one of the series ${
+        [...GRAPHICS_CARD_BY_SERIES.keys(),].join(', ',)
+      }, or name none and let the floors choose one`,
+    );
+  }
+  if ((!needs.includes('kvm',)) && (!needs.includes('graphics-card',)))
     return types;
-  if ((named !== '') && (!hasNestedVirtualization(named,))) {
+  if ((named !== '') && needs.includes('kvm',)
+    && (!hasNestedVirtualization(named,))) {
     throw new Error(
       `nothing was rented: the job needs KVM, and a Google Cloud machine of the type ${named} has no /dev/kvm; name a type of one of the series ${
         [...SERIES_WITH_NESTED_VIRTUALIZATION,].join(', ',)
       }, or name none and let the floors choose one`,
     );
   }
-  return types.filter(function canRunMachinesInside(type,) {
-    return hasNestedVirtualization(type.name,);
+  return types.filter(function canMeetNeeds(type,) {
+    if (needs.includes('kvm',) && (!hasNestedVirtualization(type.name,)))
+      return false;
+    if (needs.includes('graphics-card',) && (graphicsCardForMachineType(type.name,) === ''))
+      return false;
+    return true;
   },);
 }
 
@@ -115,21 +174,72 @@ export function machineTypesThatMeetTheNeeds({
 export function attemptsThatMeetTheNeeds({
   attempts,
   needs,
+  prices,
 }: {
   readonly attempts: readonly GcloudCreateAttempt[];
   readonly needs: readonly VirtualMachineNeed[];
+  readonly prices?: GcloudPriceListRead;
 },): readonly GcloudCreateAttempt[] {
-  if (!needs.includes('kvm',))
+  if ((!needs.includes('kvm',)) && (!needs.includes('graphics-card',)))
     return attempts;
   return attempts.map(function askForNested(attempt,): GcloudCreateAttempt {
-    if (!hasNestedVirtualization(attempt.machineType,)) {
+    /**
+     Whether the attempt asks for a guest that can run virtual machines inside.
+     */
+    const nested = needs.includes('kvm',);
+    if (nested && (!hasNestedVirtualization(attempt.machineType,))) {
       throw new Error(
         `nothing was rented: the job needs KVM, and no Google Cloud machine type with /dev/kvm has ${String(attempt.vcpus,)} vCPUs and ${String(attempt.memoryGiB,)} GiB in the selected zones; ask for less or name other zones`,
       );
     }
+    /**
+     Accelerator type the attempt's machine type can attach, when a card is needed.
+     */
+    const card = needs.includes('graphics-card',)
+      ? graphicsCardForMachineType(attempt.machineType,)
+      : '';
+    if (needs.includes('graphics-card',) && (card === '')) {
+      throw new Error(
+        `nothing was rented: the job needs a graphics card, and no Google Cloud machine type that can attach one has ${String(attempt.vcpus,)} vCPUs and ${String(attempt.memoryGiB,)} GiB in the selected zones; ask for less or name other zones`,
+      );
+    }
+    if (card === '') {
+      return {
+        ...attempt,
+        ...(nested ? { nestedVirtualization: true as const, } : {}),
+      };
+    }
+    /**
+     Spot rate of the card in this region, when the price list carries one.
+     */
+    const spot = (prices === undefined)
+      ? NO_PRICE_RATE
+      : gcloudGraphicsCardHourUsd({
+        accelerator: card,
+        prices,
+        region: attempt.region,
+        usage: 'Preemptible',
+      },);
+    /**
+     Standard rate of the card in this region, when the price list carries one.
+     */
+    const standard = (prices === undefined)
+      ? NO_PRICE_RATE
+      : gcloudGraphicsCardHourUsd({
+        accelerator: card,
+        prices,
+        region: attempt.region,
+        usage: 'OnDemand',
+      },);
     return {
       ...attempt,
-      nestedVirtualization: true,
+      ...(nested ? { nestedVirtualization: true as const, } : {}),
+      graphicsCard: {
+        count: GRAPHICS_CARDS_PER_MACHINE,
+        ...((spot === NO_PRICE_RATE) ? {} : { spotUsdPerHour: spot, }),
+        ...((standard === NO_PRICE_RATE) ? {} : { standardUsdPerHour: standard, }),
+        type: card,
+      },
     };
   },);
 }

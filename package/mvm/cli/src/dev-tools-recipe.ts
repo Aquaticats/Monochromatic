@@ -12,6 +12,10 @@
 
 import { createHash, } from 'node:crypto';
 
+import {
+  COMPILED_PROGRAM_BUILD_VERSION,
+  type CompiledProgramRecipeEntries,
+} from './dev-tools-compiled-programs.ts';
 import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
   devToolsPinsOf,
@@ -21,7 +25,7 @@ import {
   devToolsPackagesOf,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
-import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-tool-lines.ts';
+import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-guest-lines.ts';
 import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 import type { PacmanKeyringMaker, } from './pacman-keyring.ts';
 
@@ -54,6 +58,10 @@ export type DevToolsRecipe = {
   when run as root.
    */
   readonly script: string;
+  /**
+   Finished archives the script installs instead of compiling Git and OpenSSH.
+   */
+  readonly compiledPrograms?: CompiledProgramRecipeEntries;
 };
 
 //endregion Shapes
@@ -70,6 +78,8 @@ export type DevToolsRecipe = {
 
  @param lockText - lock text to read instead of the folder's own file
 
+ @param compiledPrograms - finished archives to install instead of compiling, absent to compile
+
  @returns the recipe's digest and shell script, with the digest written into the
  script's marker
 
@@ -81,10 +91,12 @@ export type DevToolsRecipe = {
  ```
  */
 export async function devToolsRecipeOf({
+  compiledPrograms,
   root,
   system = 'ubuntu',
   lockText,
 }: {
+  readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly root: string;
   readonly system?: DevToolsSystem;
   readonly lockText?: string;
@@ -98,11 +110,23 @@ export async function devToolsRecipeOf({
   },);
   /**
    Script with the digest left as a placeholder so the digest covers every line.
+   The digest uses the source-build form either way, so a cached bake and a
+   cloud source bake of one lock carry the same recipe digest.
    */
-  const template = devToolsRecipeTemplateOf({
+  const digestTemplate = devToolsRecipeTemplateOf({
     pins,
     system,
   },);
+  /**
+   Script the caller receives, installing finished archives when given.
+   */
+  const template = (compiledPrograms === undefined)
+    ? digestTemplate
+    : devToolsRecipeTemplateOf({
+      compiledPrograms,
+      pins,
+      system,
+    },);
   /**
    Package names the script installs on this system.
    */
@@ -122,17 +146,19 @@ export async function devToolsRecipeOf({
         : machineTracesRemovalScript(),
       // What the CachyOS container image adds around the recipe, so a change to it bakes the image anew.
       ...((system === 'cachyos') ? { containerImageSteps: PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } : {}),
+      compiledProgramDeliveryVersion: COMPILED_PROGRAM_BUILD_VERSION,
       packages,
       pins,
     },),)
     .update('\n',)
-    .update(template,)
+    .update(digestTemplate,)
     .digest('hex',)
     .slice(
     0,
     DIGEST_HEX_LENGTH,
     );
   return {
+    ...(compiledPrograms === undefined ? {} : { compiledPrograms, }),
     digest,
     script: template.replaceAll(
       DEV_TOOLS_DIGEST_PLACEHOLDER,

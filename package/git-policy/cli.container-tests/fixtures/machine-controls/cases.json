@@ -804,13 +804,13 @@
         "prefix": "zh-",
         "removeWords": [
           "--backend",
-          "local-beam-gcloud"
+          "auto"
         ],
-        "backendKind": "local-beam-gcloud"
+        "backendKind": "auto"
       },
       "expected": {
         "kind": "ok",
-        "value": "the round's prefix 'zh-' on the local-beam-gcloud backend already holds 'zh-r2', 'zh-r3', and one round keeps one machine at a time, so this call made no machine: end them with: mvm --backend local-beam-gcloud destroy zh-r2, mvm --backend local-beam-gcloud destroy zh-r3, and run this call again"
+        "value": "the round's prefix 'zh-' on the auto backend already holds 'zh-r2', 'zh-r3', and one round keeps one machine at a time, so this call made no machine: end them with: mvm --backend auto destroy zh-r2, mvm --backend auto destroy zh-r3, and run this call again"
       }
     },
     {
@@ -2763,17 +2763,17 @@
       }
     },
     {
-      "id": "as-the-account/local-beam-gcloud",
+      "id": "as-the-account/auto",
       "group": "orchestration",
       "sourceTest": "native-rented-machine.unit.test.ts",
       "operation": "asTheAccount",
       "input": {
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": {
         "kind": "ok",
         "value": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "rootWords": [
             "sudo",
             "--non-interactive",
@@ -3484,7 +3484,7 @@
         },
         "failures": {},
         "callName": "zh-r1",
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": {
         "kind": "ok",
@@ -3492,14 +3492,14 @@
           "outcome": {
             "kind": "error",
             "name": "RentedMachineError",
-            "message": "the round's prefix 'zh-' on the local-beam-gcloud backend already holds 'zh-r2', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend local-beam-gcloud destroy zh-r2, and run this call again"
+            "message": "the round's prefix 'zh-' on the auto backend already holds 'zh-r2', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend auto destroy zh-r2, and run this call again"
           },
           "mvmCalls": [
             {
               "verb": "list",
               "args": [
                 "--backend",
-                "local-beam-gcloud",
+                "auto",
                 "list",
                 "--prefix",
                 "zh-"
@@ -4237,7 +4237,7 @@
         },
         "failures": {},
         "callName": "zh-r1",
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": {
         "kind": "ok",
@@ -4253,7 +4253,7 @@
               "verb": "list",
               "args": [
                 "--backend",
-                "local-beam-gcloud",
+                "auto",
                 "list",
                 "--prefix",
                 "zh-"
@@ -4263,7 +4263,7 @@
               "verb": "list",
               "args": [
                 "--backend",
-                "local-beam-gcloud",
+                "auto",
                 "list",
                 "--prefix",
                 "zh-"
@@ -4306,7 +4306,7 @@
           "outcome": {
             "kind": "error",
             "name": "Error",
-            "message": "unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+            "message": "unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
           },
           "mvmCalls": [],
           "recipeCalls": []

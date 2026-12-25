@@ -1207,6 +1207,14 @@ with the reason for each:
   Cargo names no current unit without a build,
   and a wrong guess compiles a library again.
 
+## What to measure again
+
+- The pool's write cycles stretched to 49 s with `0.6.1-alpha.143`.
+- From 16:20 to 19:35 on 2026-12-24,
+  50 of 563 commits spent more than ten seconds writing the prepared index
+  (`index_before_lock_ms` in the service's journal,
+  44 minutes in all).
+
 ## What is open
 
 - The host's 984,756-entry cycle and the guest's per-1,000-block rates agree in order of magnitude,

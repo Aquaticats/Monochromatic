@@ -176,8 +176,9 @@ interface AudioEngine {
     //           engine both use 32-bit floating-point gain values at the output boundary; matching that
     //           type avoids a narrowing conversion at the boundary. It is not `Int` because the gain is a
     //           fraction in `0.0..1.0`.
-    // Why:      We need this so the caller can set the output loudness as a linear gain between `0.0`
-    //           (silent) and `1.0` (full), e.g. to honor a volume slider or duck during a notification.
+    // Why:      We need this so the engine can be set to a linear gain between `0.0` (silent) and
+    //           `1.0` (full); the duck rule lowers it while another app speaks, and on-device tests
+    //           silence it.
     // Gotcha:   The value is a LINEAR gain in `0.0..1.0`, not decibels and not a 0..100 percentage.
     //           Passing `100` here would be wildly out of range, not "100%".
     //
@@ -187,8 +188,7 @@ interface AudioEngine {
     // setVolume(volume: number): void;
     // ```
     /**
-     * Defines set volume behavior for this music-player component; the TypeScript-oriented notes above explain
-     * its call shape and effects.
+     * Sets the engine's linear output gain, in `0.0..1.0`; the duck rule is its production caller.
      */
     fun setVolume(volume: Float)
 

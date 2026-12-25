@@ -355,4 +355,117 @@ export async function acquireRunCommitLock({
   throw new RunCommitMachineBusyError(name,);
 }
 
+/**
+ Reads the process start id from `/proc/<pid>/stat` synchronously, for a
+ caller that checks a lock without waiting.
+
+ @param pid - process id to read
+
+ @returns the start time field, or empty text when it cannot be read
+ */
+async function processStartIdOfSync(pid: number,): Promise<string> {
+  if (process.platform !== 'linux')
+    return '';
+  try {
+    /**
+     The process's stat line.
+     */
+    const stat = await readFile(
+      `/proc/${String(pid,)}/stat`,
+      'utf8',
+    );
+    /**
+     Where the command name's closing parenthesis stands; the command can hold parentheses.
+     */
+    const closeAt = stat.lastIndexOf(')',);
+    if (closeAt === (-1))
+      return '';
+    /**
+     Fields after the command name, starting with state as field 3.
+     */
+    const fields = stat.slice(closeAt + 2,)
+      .trim()
+      .split(' ',);
+    // Field 22 is starttime; field 3 is fields[0], so starttime is fields[19].
+    return fields[PROC_STAT_STARTTIME_INDEX] ?? '';
+  }
+  catch (error: unknown) {
+    // A process that vanished, or a platform without procfs, has no start id here.
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return '';
+    return '';
+  }
+}
+
+/**
+ Whether a live process holds the local lock for one machine or template. A
+ lock that cannot be read is treated as held, so a disk it may name is left
+ alone.
+
+ @param name - machine or template name without mvm's prefix
+
+ @param lockDirectory - folder holding lock links, defaulting to mvm's data folder
+
+ @returns whether a live owner holds the lock
+
+ @example
+ ```ts
+ const held = isRunCommitLockHeld({ name: 'wt-0123456789ab' });
+ ```
+ */
+export async function isRunCommitLockHeld({
+  name,
+  lockDirectory = join(
+    DATA_DIR,
+    LOCK_DIRECTORY_NAME,
+  ),
+}: {
+  readonly name: string;
+  readonly lockDirectory?: string;
+},): Promise<boolean> {
+  try {
+    /**
+     Target text of the lock link.
+     */
+    const target = await readlink(join(
+      lockDirectory,
+      `${name}.lock`,
+    ),);
+    /**
+     Parsed owner record, or unknown.
+     */
+    const owner = parseOwnerText(target,);
+    if (owner.kind === 'unknown')
+      return true;
+    try {
+      process.kill(
+        owner.pid,
+        0,
+      );
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,) && ('code' in error)
+        && (error.code === 'ESRCH'))
+        return false;
+      return true;
+    }
+    if ((process.platform === 'linux') && (owner.startId !== '')) {
+      /**
+       Start id of the live process in the owner's place.
+       */
+      const liveStartId = await processStartIdOfSync(owner.pid,);
+      if ((liveStartId !== '') && (liveStartId !== owner.startId))
+        return false;
+    }
+    return true;
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return false;
+    return true;
+  }
+}
+
 //endregion Lock

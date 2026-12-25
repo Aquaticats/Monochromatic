@@ -2,9 +2,12 @@
  Sharding for the closure rule check: how many matrix jobs a run starts from the measured package times, and the
  matrix the workflow expands.
 
- Each package has the measured check time {@link closurePackageMillisecondsOf} reads, so a shard's parts are filled
- longest first onto the lightest shard rather than dealt round-robin over equal estimates. That keeps every part's
- estimated time within the even share of the whole selection the test pins.
+ The packages of one shard build into one Cargo target folder, so a dependency that two of them build with the same
+ version and features is compiled once in the shard. The packages of one folder below `package/`, such as the crates of
+ `package/git-policy`, depend on much the same, so they stay together: split over shards, each shard compiles those
+ dependencies again.
+ Each such family has the sum of its measured package times {@link closurePackageMillisecondsOf} reads, and the families
+ are filled longest first onto the lightest shard.
 
  @module
  */
@@ -25,10 +28,11 @@ import {
 export const CLOSURE_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
 
 /**
- The time one shard spends before its first package is checked: tool install, system libraries, driver warm and the
- first package's cargo fetch.
+ The time one shard spends before its first package is checked: checkout, system libraries, tool install and the warm
+ run, which builds the rule's library and the Dylint driver. The three shards of GitHub Actions run 51794114335 on
+ 2026-12-25 took 156, 185 and 372 seconds, the longest of them preparing `package/terminal/app`.
  */
-export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 120_000;
+export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 
 //endregion The measured shard sizing
 
@@ -79,6 +83,35 @@ function millisecondsOfClosureFolder(folder: string,): number {
 }
 
 /**
+ The selected package folders, grouped by the folder below `package/` that holds them.
+
+ @param packages - the plan's package list
+
+ @returns each family, such as `package/git-policy`, with its folders sorted by path
+
+ @example
+ ```ts
+ familiesOf({ packages: 'package/a/cli package/b/core package/a/core' });
+ // Map { 'package/a' => ['package/a/cli', 'package/a/core'], 'package/b' => ['package/b/core'] }
+ ```
+ */
+function familiesOf({ packages, }: { readonly packages: string; },): ReadonlyMap<string, readonly string[]> {
+  return Map.groupBy(
+    selectedFoldersOf({ packages, },),
+    function familyOf(folder: string,): string {
+      /**
+       The folder's first two segments, such as `package` and `git-policy`.
+       */
+      const segments = folder.split(
+        '/',
+        2,
+      );
+      return segments.join('/',);
+    },
+  );
+}
+
+/**
  The package folders one matrix leg checks.
 
  The step that installs the system libraries and the step that checks the packages both ask here, so a leg installs
@@ -102,11 +135,35 @@ export function closureShardFoldersOf({
   readonly packages: string;
   readonly shard: PackageShard;
 },): readonly string[] {
-  return longestFirstShardFoldersOf({
-    folders: selectedFoldersOf({ packages, },),
+  /**
+   The selection's families with their folders.
+   */
+  const families = familiesOf({ packages, },);
+  /**
+   The families this leg takes.
+   */
+  const taken = longestFirstShardFoldersOf({
+    folders: [...families.keys(),],
     shard,
-    millisecondsOf: millisecondsOfClosureFolder,
+    millisecondsOf: function millisecondsOfFamily(family: string,): number {
+      /**
+       The family's total so far.
+       */
+      let total = 0;
+      for (const folder of families.get(family,) ?? []) total += millisecondsOfClosureFolder(folder,);
+      return total;
+    },
   },);
+  return taken
+    .flatMap(function foldersOfFamily(family: string,): readonly string[] {
+      return families.get(family,) ?? [];
+    },)
+    .toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
 }
 
 /**
@@ -118,7 +175,7 @@ export function closureShardFoldersOf({
 
  @example
  ```ts
- estimatedMillisecondsOf({ packages: 'package/wg/cli-quicker-exempt' }); // 60000
+ estimatedMillisecondsOf({ packages: 'package/wg/cli-quicker-exempt' }); // 1000
  ```
  */
 function estimatedMillisecondsOf({ packages, }: { readonly packages: string; },): number {
@@ -151,12 +208,16 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
    What the selected packages are estimated to take.
    */
   const estimated = estimatedMillisecondsOf({ packages, },);
+  /**
+   The selection's families: a shard takes whole families, so more shards than families would leave one with nothing to
+   check, which fails.
+   */
+  const families = familiesOf({ packages, },);
   return shardCountOfWork({
     estimatedMilliseconds: estimated,
     targetMilliseconds: CLOSURE_SHARD_TARGET_MILLISECONDS,
     setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
-    packageCount: selectedFoldersOf({ packages, },)
-      .length,
+    packageCount: families.size,
   },);
 }
 
