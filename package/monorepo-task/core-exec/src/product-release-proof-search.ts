@@ -17,7 +17,7 @@ import {
 } from './product-release-proof-needs.ts';
 import {
   mayStillRecord,
-  recordsOfRun,
+  recordsReaderOf,
   sameSuitesFilterOf,
 } from './product-release-proof-runs-that-count.ts';
 import {
@@ -211,6 +211,15 @@ export function proofSearchOf({
     runner,
     needs,
   },);
+  /**
+   Reads a run's records, once for a run that ended: the job's token has a thousand requests an hour for the whole
+   repository, and a release looks every minute for as long as it waits.
+   */
+  const recordsOf = recordsReaderOf({
+    runner,
+    repository,
+    attempts,
+  },);
   return async function look(startedRef: string,): Promise<ProofAnswer> {
     /**
      The manual runs of the commit and the push runs that count, newest first.
@@ -256,12 +265,7 @@ export function proofSearchOf({
       /**
        What the run recorded.
        */
-      const records = await recordsOfRun({
-        runner,
-        repository,
-        run,
-        attempts,
-      },);
+      const records = await recordsOf(run,);
       for (const suite of suites) {
         if (said.has(suite.name,))
           continue;

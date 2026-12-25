@@ -104,7 +104,7 @@ async function holdCommit({
  await recordsOfRun({ runner, repository: 'o/n', run, attempts: 3 });
  ```
  */
-export async function recordsOfRun({
+async function recordsOfRun({
   runner,
   repository,
   run,
@@ -123,6 +123,70 @@ export async function recordsOfRun({
     },),),
     checks: CHECK_CATALOGUE,
   },);
+}
+
+/**
+ Makes the reading of runs' records that reads a run that ended once. A run that is re-run is under way again and is
+ read anew, at each look until it ends.
+
+ @param runner - the program every read goes through
+
+ @param repository - the repository
+
+ @param attempts - how many times one read may be tried
+
+ @returns the function that answers one run's records
+
+ @example
+ ```ts
+ const recordsOf = recordsReaderOf({ runner, repository: 'o/n', attempts: 3 });
+ await recordsOf(run);
+ ```
+ */
+export function recordsReaderOf({
+  runner,
+  repository,
+  attempts,
+}: {
+  readonly runner: ProgramRunner;
+  readonly repository: string;
+  readonly attempts: number;
+},): (run: ProofRun,) => Promise<ReadonlyMap<string, RecordMark>> {
+  /**
+   The records of runs that ended, by run.
+   */
+  const ended = new Map<number, ReadonlyMap<string, RecordMark>>();
+  return async function recordsOf(run: ProofRun,): Promise<ReadonlyMap<string, RecordMark>> {
+    if (run.status !== 'completed') {
+      ended.delete(run.id,);
+      return await recordsOfRun({
+        runner,
+        repository,
+        run,
+        attempts,
+      },);
+    }
+    /**
+     What an earlier look read of it.
+     */
+    const held = ended.get(run.id,);
+    if (held !== undefined)
+      return held;
+    /**
+     What it records.
+     */
+    const records = await recordsOfRun({
+      runner,
+      repository,
+      run,
+      attempts,
+    },);
+    ended.set(
+      run.id,
+      records,
+    );
+    return records;
+  };
 }
 
 //endregion Reading one run
