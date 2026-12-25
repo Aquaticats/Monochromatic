@@ -1,11 +1,21 @@
 {
+  "package/browser-selector/desktop-app": {
+    "rust-format-check": "branch feat/browser-selector-desktop-app-client-and-server is changing the crate"
+  },
   "package/claude-code-plugin/hook-type": {
     "own-tests": "the package is type declarations only, which lint.types checks"
+  },
+  "package/codex-plugin/bash-limit": {
+    "rust-format-check": "branch fix/multi-four-crates-pass-their-tests-on-a-github-machine is changing the crate"
+  },
+  "package/desktop-notification/core-rust": {
+    "rust-format-check": "branch feat/desktop-notification-core-loads-the-rust-crate-into-node is working on the crate"
   },
   "package/file-manager/variant-qt": {
     "starts-the-command": {
       "monochromatic-file-manager-qt": "open gap found on 2026-12-24, no branch closes it: no test starts the Qt window program"
-    }
+    },
+    "rust-format-check": "branch feat/monorepo-task-core-exec-push-checks-start-the-window-programs has uncommitted changes to the crate"
   },
   "package/music-player/android-app/rust": {
     "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
@@ -25,6 +35,9 @@
   "package/music-player/truepeak-core.bench": {
     "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
   },
+  "package/mutation-test/cli-cargo-mutants": {
+    "rust-format-check": "branch fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github is changing the crate"
+  },
   "package/nested-wayland-session/cli": {
     "rust-format-check": "branch test/music-player-desktop-app-a-click-lost-just-after-the-list-appears has an unmerged change to the crate"
   },
@@ -36,5 +49,8 @@
       "check-a-start-after-a-merge-to-the-drivers-source": "open gap found on 2026-12-24, no branch closes it: no test starts it",
       "hold-the-write-and-sync-probe": "open gap found on 2026-12-24, no branch closes it: its test reads the unit that would start it"
     }
+  },
+  "package/wg/cli-quicker-exempt": {
+    "rust-format-check": "branch fix/multi-crates-whose-tests-lack-something-pass-on-a-github-machine is changing the crate"
   }
 }
