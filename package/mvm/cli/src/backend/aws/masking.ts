@@ -22,6 +22,30 @@ const ACCOUNT_NUMBER_DIGITS = 12;
 const ACCESS_KEY_ID_LENGTH = 20;
 
 /**
+ Prefixes of the ids of a user, a role and a session's principal at IAM, which
+ name who is signed in.
+ */
+const PRINCIPAL_ID_PREFIXES: readonly string[] = [
+  'AIDA',
+  'AROA',
+];
+
+/**
+ Fewest characters of such an id.
+ */
+const PRINCIPAL_ID_LENGTH = 16;
+
+/**
+ Words of a host that names who signs in: the address of an organisation's
+ sign-in page, and the sign-in pages themselves.
+ */
+const SIGN_IN_HOST_WORDS: readonly string[] = [
+  '.awsapps.com',
+  'signin.aws',
+  '.app.aws',
+];
+
+/**
  Words after which an authorization failure carries an encoded account of who was
  refused what.
  */
@@ -38,6 +62,33 @@ function looksLikeAccessKeyId(token: string,): boolean {
   return (token.length >= ACCESS_KEY_ID_LENGTH)
     && (token.startsWith('AKIA',) || token.startsWith('ASIA',))
     && (token.toUpperCase() === token);
+}
+
+/**
+ Whether a token names who is signed in, or holds a machine's public address:
+ a principal id (with the session name after a colon), a sign-in host, or the
+ public name Amazon gives a machine, which spells its address.
+
+ @param token - one token of output
+
+ @returns whether the token is masked whole
+ */
+function namesAPerson(token: string,): boolean {
+  return ((token.length >= PRINCIPAL_ID_LENGTH)
+    && PRINCIPAL_ID_PREFIXES.some(function isPrefix(prefix,) {
+      return token.startsWith(prefix,);
+    },) && (token.slice(
+      0,
+      PRINCIPAL_ID_LENGTH,
+    )
+      .toUpperCase() === token.slice(
+        0,
+        PRINCIPAL_ID_LENGTH,
+      )))
+    || SIGN_IN_HOST_WORDS.some(function isThere(word,) {
+      return token.includes(word,);
+    },)
+    || (token.startsWith('ec2-',) && token.includes('.amazonaws.com',));
 }
 
 /**
@@ -90,6 +141,7 @@ export function withoutAccountNumbers(token: string,): string {
  */
 function maskedAwsToken(token: string,): string {
   if (token.startsWith('arn:',) || looksLikeAccessKeyId(token,)
+    || namesAPerson(token,)
     || looksMaskedWhole(token,))
     return '<masked>';
   return withoutAccountNumbers(token,);
