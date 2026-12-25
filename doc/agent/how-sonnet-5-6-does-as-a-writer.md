@@ -6913,3 +6913,26 @@ which did the same for the container tests.
   two for two of the records,
   one for the third,
   with small corrections by the session.
+
+### The texts of a Plasma job view, 2026-12-25
+
+- **Asked:**
+  a job's count and why it failed arrive as written,
+  also with `<` and `&`,
+  with nothing built or tested on the owner's computer.
+- **Time:**
+  32 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tested on a rented machine with and without the change.
+  It found that only Plasma's own job server may be sent entities,
+  and asks that server who it is.
+- **Report against diff:**
+  the diff bore it out.
+- **What to watch:**
+  it worked on `main`,
+  so the first commit stood there with a Clippy error until its run had ended.
+  The brief had allowed that and asked for the commit message to say so.
+- **Rounds:**
+  one.
