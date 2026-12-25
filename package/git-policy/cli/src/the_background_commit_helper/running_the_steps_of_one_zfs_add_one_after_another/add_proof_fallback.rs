@@ -32,18 +32,17 @@ use super::add_proof_kept_clone::{
 };
 use super::add_proof_objects::{
     destroy_the_added_objects,
-    keep_a_tree_the_add_did_not_write,
     remove_a_record,
 };
 use super::add_proof_untouched_clone::{
     AsItWasMade,
     unmount_the_added_clone_if_nobody_wrote_into_it,
 };
-use super::add_proof_unmount::{
-    AddedCloneUnmount,
-    unmount_the_added_clone,
+use super::add_proof_set_the_refused_clone_aside::{
+    AsideEnd,
+    ask_for_the_clone_to_be_looked_through,
+    set_the_refused_clone_aside,
 };
-use super::add_proof_keep_tree_after_a_late_write::keep_the_tree_if_written_after_the_comparison_at_slot;
 use super::add_route_report::end_step_with;
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
@@ -66,6 +65,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     SettleReason,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_destruction_proof::{
+    CloneDestructionProof,
     TheLiveCloneAnswer,
     prove_the_recorded_clone_is_gone,
 };
@@ -89,6 +89,28 @@ use std::path::{
 };
 
 /// What:
+///  What became of the clone whose worktree Git's own checkout is about to fill.
+///  An `enum` is one of several shapes,
+///  like a TypeScript union.
+/// Why:
+///  The managed lock is released on the word that the clone was destroyed,
+///  or that it was set aside and is this worktree's no longer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheClonesFate = 'destroyed' | 'set-aside';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum TheClonesFate {
+    /// The clone and its origin snapshot are destroyed.
+    Destroyed,
+    /// The clone stands,
+    /// unmounted,
+    /// for the commit service.
+    SetAside,
+}
+
+/// What:
 ///  Release the managed lock and run Git's own checkout in the kept slot.
 /// Why:
 ///  The fallback's next step needs the registration,
@@ -97,11 +119,12 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lines = await releaseAndCheckoutWithGit(steps, record);
+/// const lines = await releaseAndCheckoutWithGit(steps, record, fate);
 /// ```
 pub(super) fn release_and_checkout_with_git(
     steps: &Steps<'_>,
     record: &BindingRecord,
+    fate: TheClonesFate,
 ) -> Result<Vec<String>, StepRefusal> {
     let mut lines: Vec<String> = Vec::new();
     let home_path: PathBuf = home_folder(steps.route.common_dir.as_path());
@@ -148,13 +171,28 @@ pub(super) fn release_and_checkout_with_git(
             )));
         }
     }
-    let proof = match prove_the_recorded_clone_is_gone(
-        steps.route.slot.as_str(),
-        &facts.clone,
-        &TheLiveCloneAnswer::Absent,
-    ) {
-        Ok(proof) => proof,
-        Err(refusal) => return Err(StepRefusal::refused(refusal.words())),
+    // `match` takes the two variants apart: a destroyed clone is proved gone, a clone set aside still stands.
+    let proof: CloneDestructionProof = match fate {
+        TheClonesFate::Destroyed => match prove_the_recorded_clone_is_gone(
+            steps.route.slot.as_str(),
+            &facts.clone,
+            &TheLiveCloneAnswer::Absent,
+        ) {
+            Ok(proof) => proof,
+            Err(refusal) => return Err(StepRefusal::refused(refusal.words())),
+        },
+        TheClonesFate::SetAside => {
+            let Some(guid) = facts.clone.guid else {
+                return Err(StepRefusal::refused(String::from(
+                    "the record names no clone GUID, so the managed lock cannot be released for the clone set aside",
+                )));
+            };
+            CloneDestructionProof::a_clone_set_aside(
+                steps.route.slot.as_str(),
+                facts.clone.dataset.as_str(),
+                guid,
+            )
+        }
     };
     let released = match release_the_managed_lock(
         &registration,
@@ -307,15 +345,19 @@ pub(crate) fn finish_with_gits_own_checkout(
             )?;
             return Ok(FallbackEnd::Filled(trash));
         }
+        // Nobody waits for a look at every entry: a clone the pool cannot show untouched at once is set aside.
         let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
+        // `mut` lets the two answers below change.
         let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
+        // `None` while the clone is not set aside; its dataset name once it is.
+        let mut set_aside: Option<String> = None;
         if made == AsItWasMade::ProveIt {
-            let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            held_elsewhere = unmount_the_added_clone(steps, record)?
-                == AddedCloneUnmount::HeldByAnotherNamespace;
-            if !held_elsewhere {
-                keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
-                    .map_err(StepRefusal::refused)?;
+            // `match` takes the three ends apart.
+            match set_the_refused_clone_aside(steps, record)? {
+                AsideEnd::SetAside(dataset) => set_aside = Some(dataset),
+                AsideEnd::HeldByAnotherNamespace => held_elsewhere = true,
+                // Nothing stands to set aside, and the destroy below finds nothing either.
+                AsideEnd::NoCloneStands => {}
             }
         }
         if held_elsewhere {
@@ -328,9 +370,21 @@ pub(crate) fn finish_with_gits_own_checkout(
             )?;
             return Ok(FallbackEnd::Filled(trash));
         }
-        destroy_the_added_objects(steps, record)?;
-        let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
+        // What became of the clone decides how the managed lock is released.
+        let fate: TheClonesFate = match set_aside {
+            Some(_) => TheClonesFate::SetAside,
+            None => {
+                destroy_the_added_objects(steps, record)?;
+                TheClonesFate::Destroyed
+            }
+        };
+        let lines: Vec<String> = release_and_checkout_with_git(steps, record, fate)?;
         remove_the_adds_records(steps)?;
+        // `if let Some(...)` runs only for a clone that was set aside; the service takes it once no
+        // binding of a slot names it.
+        if let Some(dataset) = set_aside {
+            ask_for_the_clone_to_be_looked_through(steps, dataset.as_str());
+        }
         return Ok(FallbackEnd::FellBack(lines));
     }
     let result: Result<FallbackEnd, StepRefusal> =

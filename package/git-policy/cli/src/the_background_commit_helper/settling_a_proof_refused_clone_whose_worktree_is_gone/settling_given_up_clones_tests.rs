@@ -1,0 +1,305 @@
+//! What:
+//!  Controls of the look through the clones adds gave up,
+//!  over a pool that answers what a control states.
+//! Why:
+//!  What is removed,
+//!  what is kept and named,
+//!  and what is left for later must hold without a pool;
+//!  the guest controls of `binary_zfs_add_untouched_clone_guest_tests.rs` ask a real one.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! import { describe, expect, test } from 'module-test';
+//! ```
+
+/// Import what is under test.
+/// What:
+///     `super` is the module this test module is a child of.
+/// Why:
+///     The controls call its pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleTheGivenUpClones } from './settling_given_up_clones';
+/// ```
+use super::settle_the_given_up_clones;
+/// Import the pool's side of a settle.
+/// What:
+///     The trait a scripted pool answers,
+///     and its values.
+/// Why:
+///     No control opens a device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SettlingClonePool } from './settling_clone_pool';
+/// ```
+use super::super::settling_clone_pool::{
+    CloneAtName,
+    ListedSnapshot,
+    SettlingClonePool,
+    TheSettleProofRequest,
+};
+/// Import the records a control plants.
+/// What:
+///     The record fixtures,
+///     the writes of a binding and the folders of given-up clones.
+/// Why:
+///     The pass reads real files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as records from '../records';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::kept_path_name;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    common_directory_in,
+    publish_under,
+    record_naming,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
+    given_up_folder,
+    given_up_key,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices;
+use std::cell::RefCell;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What the scripted proof does.
+#[derive(Clone, Copy)]
+enum Proof {
+    /// The clone holds only what its snapshot held.
+    Holds,
+    /// A path differs,
+    /// which the proof records.
+    Differs,
+    /// The clone could not be looked through.
+    CouldNotLook,
+}
+
+/// One scripted pool.
+struct Scripted {
+    live: Option<CloneAtName>,
+    proof: Proof,
+    calls: RefCell<Vec<String>>,
+}
+
+impl Scripted {
+    /// Note one call.
+    fn note(
+        &self,
+        call: &str,
+    ) {
+        // `borrow_mut` lends the list for one push.
+        self.calls.borrow_mut().push(String::from(call));
+    }
+
+    /// The calls made so far,
+    /// and forget them.
+    fn taken(&self) -> Vec<String> {
+        return std::mem::take(&mut *self.calls.borrow_mut());
+    }
+}
+
+impl SettlingClonePool for Scripted {
+    fn clone_at_name(
+        &self,
+        _name: &str,
+    ) -> Result<Option<CloneAtName>, String> {
+        return Ok(self.live.clone());
+    }
+
+    fn prove_the_clone_holds_only_the_adds_changes(
+        &self,
+        request: TheSettleProofRequest<'_>,
+    ) -> Result<(), String> {
+        self.note("prove");
+        return match self.proof {
+            Proof::Holds => Ok(()),
+            Proof::Differs => {
+                // The real proof records the path that differs.
+                std::fs::write(request.home.join(kept_path_name(request.slot)), b"a path\n")
+                    .expect("the kept path");
+                Err(String::from("person-note.txt is not in the fresh copy"))
+            }
+            Proof::CouldNotLook => Err(String::from("the root handler did not mount the clone")),
+        };
+    }
+
+    fn listed_snapshots(
+        &self,
+        _clone: &str,
+    ) -> Result<Vec<ListedSnapshot>, String> {
+        return Ok(Vec::new());
+    }
+
+    fn destroy_snapshots(
+        &self,
+        _pool: &str,
+        _names: &[String],
+    ) -> Result<(), String> {
+        return Ok(());
+    }
+
+    fn destroy_clone(
+        &self,
+        _record: &BindingRecord,
+    ) -> Result<(), String> {
+        self.note("destroy-clone");
+        return Ok(());
+    }
+
+    fn destroy_origin_snapshot(
+        &self,
+        _record: &BindingRecord,
+    ) -> Result<(), String> {
+        self.note("destroy-origin");
+        return Ok(());
+    }
+}
+
+/// One repository with one given-up clone of the slot `one`.
+struct Planted {
+    common: PathBuf,
+    folder: PathBuf,
+    record: BindingRecord,
+}
+
+/// Plant one given-up clone under a fixture's own folder.
+fn plant(name: &str) -> Planted {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let common: PathBuf = common_directory_in(&root);
+    let record: BindingRecord = record_naming(
+        Phase::Settling,
+        &root.join("one"),
+        &common.join("worktrees").join("one"),
+        None,
+    );
+    let key: String = given_up_key(record.clone_guid.expect("a settling record names its clone"));
+    let folder: PathBuf = given_up_folder(&common).join(&key);
+    std::fs::create_dir_all(&folder).expect("the clone's folder");
+    let held: std::fs::File = std::fs::File::open(&folder).expect("the folder opens");
+    write_binding(&held, &key, &record).expect("the binding writes");
+    return Planted {
+        common,
+        folder,
+        record,
+    };
+}
+
+/// The pool's answer for the clone the record names.
+fn standing(record: &BindingRecord) -> Option<CloneAtName> {
+    return Some(CloneAtName {
+        guid: record.clone_guid.expect("the clone"),
+        createtxg: record.clone_createtxg.expect("the creation group"),
+        origin: record.origin_snapshot.clone(),
+    });
+}
+
+/// What a person would be shown now.
+fn shown(common: &Path) -> String {
+    let mut out: Vec<u8> = Vec::new();
+    for notice in settling_clone_notices(common) {
+        notice.show(&mut out).expect("the notice shows");
+    }
+    return String::from_utf8(out).expect("text");
+}
+
+/// What:
+///     A clone that holds only what its snapshot held is destroyed with its snapshot and records,
+///     and one that is gone already loses its snapshot and records.
+/// Why:
+///     Each keeps room on the pool.
+#[test]
+fn a_clone_nobody_wrote_into_and_a_gone_clone_are_removed() {
+    let planted: Planted = plant("given-up-removed");
+    let pool: Scripted = Scripted {
+        live: standing(&planted.record),
+        proof: Proof::Holds,
+        calls: RefCell::new(Vec::new()),
+    };
+    let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    assert_eq!(
+        pool.taken(),
+        ["prove", "destroy-clone", "destroy-origin"],
+        "{lines:?}"
+    );
+    assert!(!planted.folder.exists(), "{lines:?}");
+    assert_eq!(shown(&planted.common), "");
+
+    let gone: Planted = plant("given-up-gone");
+    let empty: Scripted = Scripted {
+        live: None,
+        proof: Proof::Holds,
+        calls: RefCell::new(Vec::new()),
+    };
+    let lines: Vec<String> = settle_the_given_up_clones(&gone.common, &empty);
+    assert_eq!(empty.taken(), ["destroy-origin"], "{lines:?}");
+    assert!(!gone.folder.exists(), "{lines:?}");
+}
+
+/// What:
+///     A clone that holds something else is kept,
+///     named to the person once,
+///     and not read again while nothing about it changed;
+///     a clone that could not be looked through is tried again.
+/// Why:
+///     What somebody wrote is theirs,
+///     and a large clone read on every pass would find the same.
+#[test]
+fn a_clone_with_something_else_is_kept_named_once_and_not_read_again() {
+    let planted: Planted = plant("given-up-kept");
+    let pool: Scripted = Scripted {
+        live: standing(&planted.record),
+        proof: Proof::Differs,
+        calls: RefCell::new(Vec::new()),
+    };
+    let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    assert_eq!(pool.taken(), ["prove"], "{lines:?}");
+    assert!(planted.folder.exists());
+    let said: String = shown(&planted.common);
+    assert!(said.contains("person-note.txt"), "{said}");
+    assert!(said.contains(&planted.record.clone_dataset), "{said}");
+    assert!(said.contains("mount --types zfs"), "{said}");
+    assert_eq!(settle_the_given_up_clones(&planted.common, &pool), Vec::<String>::new());
+    assert_eq!(pool.taken(), Vec::<String>::new());
+    assert_eq!(shown(&planted.common), "", "said once");
+
+    let blocked: Planted = plant("given-up-could-not-look");
+    let unable: Scripted = Scripted {
+        live: standing(&blocked.record),
+        proof: Proof::CouldNotLook,
+        calls: RefCell::new(Vec::new()),
+    };
+    let _first: Vec<String> = settle_the_given_up_clones(&blocked.common, &unable);
+    let _second: Vec<String> = settle_the_given_up_clones(&blocked.common, &unable);
+    assert_eq!(unable.taken(), ["prove", "prove"]);
+    assert!(blocked.folder.exists());
+}
+
+/// What:
+///     A clone the slot's own binding still names is left alone.
+/// Why:
+///     The add that set it aside has not let go of it.
+#[test]
+fn a_clone_its_slot_still_names_is_left_alone() {
+    let planted: Planted = plant("given-up-still-named");
+    publish_under(&planted.common, &planted.record, "one");
+    let pool: Scripted = Scripted {
+        live: standing(&planted.record),
+        proof: Proof::Holds,
+        calls: RefCell::new(Vec::new()),
+    };
+    assert_eq!(
+        settle_the_given_up_clones(&planted.common, &pool),
+        Vec::<String>::new()
+    );
+    assert_eq!(pool.taken(), Vec::<String>::new());
+    assert!(planted.folder.exists());
+}

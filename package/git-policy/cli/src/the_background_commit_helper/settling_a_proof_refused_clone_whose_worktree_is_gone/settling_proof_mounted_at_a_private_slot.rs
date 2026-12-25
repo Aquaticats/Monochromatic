@@ -258,6 +258,11 @@ pub(crate) fn prove_the_gone_clones_tree(
         None => return Err(String::from(THE_SLOT_PATH_IS_NOT_TEXT)),
     };
     let private_slot: String = private_slot_name(request.slot);
+    // The sentences name the worktree the add was making. For a clone set aside that is not the name the records are
+    //  filed under. `unwrap_or_else` takes the fallback when the record names no slot.
+    let shown_slot: String = record
+        .slot_name()
+        .unwrap_or_else(|| return String::from(request.slot));
     // What:     `?` hands a refusal to the caller at once; the call answers nothing on success.
     // Why:      A pass that died while the clone was mounted at the private slot left it there,
     //           and the next line refuses a slot folder that shows the clone's files.
@@ -274,7 +279,13 @@ pub(crate) fn prove_the_gone_clones_tree(
         device,
     )?;
     // A clone nobody wrote into since it was made is proved without a mount.
-    if a_gone_clone_needs_no_proof(device, request.home, record, private_slot.as_str())? {
+    if a_gone_clone_needs_no_proof(
+        device,
+        request.home,
+        request.slot,
+        record,
+        private_slot.as_str(),
+    )? {
         return Ok(());
     }
     let fills = fill_proof_for_settle(request.home, request.slot, record)?;
@@ -326,7 +337,7 @@ pub(crate) fn prove_the_gone_clones_tree(
                 Ok(writes) => writes,
                 Err(reason) => {
                     let kept: String = the_tree_the_add_cannot_prove(
-                        request.slot,
+                        shown_slot.as_str(),
                         slot_path.as_path(),
                         record.clone_dataset.as_str(),
                         record.origin_snapshot.as_str(),
@@ -372,7 +383,7 @@ pub(crate) fn prove_the_gone_clones_tree(
                 Ok(()) => armed,
                 Err(reason) => {
                     let kept: String = the_tree_the_add_cannot_prove(
-                        request.slot,
+                        shown_slot.as_str(),
                         slot_path.as_path(),
                         record.clone_dataset.as_str(),
                         record.origin_snapshot.as_str(),
@@ -410,7 +421,7 @@ pub(crate) fn prove_the_gone_clones_tree(
         Err(reason) => format!("the write watch could not be read after the unmount ({reason})"),
     };
     return Err(the_tree_the_add_cannot_prove(
-        request.slot,
+        shown_slot.as_str(),
         slot_path.as_path(),
         record.clone_dataset.as_str(),
         record.origin_snapshot.as_str(),

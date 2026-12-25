@@ -385,38 +385,43 @@ pub(super) fn snapshot_ahead_awaiting<'a>(
 }
 
 /// What:
-///  Make the service's one try for each unfinished ZFS add of a repository,
-///  on a thread of its own,
-///  and write what each came to in the service's log.
+///  Run one job of the upkeep on a thread of its own,
+///  wait for it up to the ceiling,
+///  and write what it came to in the service's log.
+///  `J: FnOnce() -> Vec<String> + Send + 'static` says the job is a function called once,
+///  which may move to another thread and borrows nothing that could end before it.
 /// Why:
 ///  Finishing an exchange starts Git,
 ///  which a thread of the blocking pool cannot do,
-///  and a try reads every file of a clone,
+///  and both jobs may read every file of a clone,
 ///  which no worker of the runtime may do.
-///  A try that outlasts the ceiling goes on,
-///  and its record keeps a second one from starting.
+///  A job that outlasts the ceiling goes on,
+///  and its records keep a second one from starting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function settleUnfinishedAddsAwaiting(common: string, realGit: string): Promise<void>;
+/// async function onAThreadOfItsOwn(threadName: string, what: string, job: () => string[]): Promise<void>;
 /// ```
-async fn settle_unfinished_adds_awaiting(
-    common: std::path::PathBuf,
-    real_git: std::path::PathBuf,
-) {
+async fn on_a_thread_of_its_own_awaiting<J>(
+    thread_name: &'static str,
+    what: &'static str,
+    job: J,
+) where
+    J: FnOnce() -> Vec<String> + Send + 'static,
+{
     let (sender, receiver): (
         tokio::sync::oneshot::Sender<Vec<String>>,
         tokio::sync::oneshot::Receiver<Vec<String>>,
     ) = tokio::sync::oneshot::channel::<Vec<String>>();
     let started = std::thread::Builder::new()
-        .name(String::from(UNFINISHED_ADD_THREAD_NAME))
+        .name(String::from(thread_name))
         .spawn(move || {
-            let _sent = sender.send(
-                crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for(
-                    common.as_path(),
-                    real_git.as_path(),
-                ),
-            );
+            // Nobody waits for this work, so it yields the processor to everybody else; the thread ends with it,
+            // and threads it starts inherit the same.
+            // SAFETY: `setpriority` takes plain numbers and changes only the calling thread's scheduling.
+            let _lowered: libc::c_int =
+                unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, UPKEEP_NICENESS) };
+            let _sent = sender.send(job());
         });
     let lines: Vec<String> = if started.is_err() {
         vec![String::from("the system refused a thread for it")]
@@ -428,20 +433,26 @@ async fn settle_unfinished_adds_awaiting(
         .await
         {
             Ok(Ok(found)) => found,
-            Ok(Err(_dropped)) => vec![String::from("the try gave no answer")],
-            Err(_expired) => vec![String::from("the try still runs")],
+            Ok(Err(_dropped)) => vec![String::from("the job gave no answer")],
+            Err(_expired) => vec![String::from("the job still runs")],
         }
     };
     for line in lines {
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
-            format!("the unfinished add settle: {line}").as_str(),
+            format!("{what}: {line}").as_str(),
         );
     }
     return;
 }
 
-/// The name of that thread.
+/// The name of the thread the unfinished adds are tried on.
 const UNFINISHED_ADD_THREAD_NAME: &str = "unfinished-add";
+
+/// The name of the thread the refused clones are settled and looked through on.
+const REFUSED_CLONE_THREAD_NAME: &str = "refused-clone";
+
+/// The lowest scheduling priority Linux gives a thread.
+const UPKEEP_NICENESS: libc::c_int = 19;
 
 /// The common Git directory of a worktree's own Git directory.
 fn common_directory_of(git_dir: &std::path::Path) -> std::path::PathBuf {
@@ -504,14 +515,29 @@ pub(crate) fn maintenance_awaiting<'a>(
                 format!("the removal plan pass: {line}").as_str(),
             );
         }
-        for line in crate::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones::settle_the_live_proof_refused_clones(
-            common.as_path(),
-        ) {
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
-                format!("the proof-refused clone settle: {line}").as_str(),
-            );
-        }
-        settle_unfinished_adds_awaiting(common, handlers.context.real_git.clone()).await;
+        let for_the_clones: std::path::PathBuf = common.clone();
+        on_a_thread_of_its_own_awaiting(
+            REFUSED_CLONE_THREAD_NAME,
+            "the proof-refused clone settle",
+            move || {
+                return crate::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones::settle_the_live_proof_refused_clones(
+                    for_the_clones.as_path(),
+                );
+            },
+        )
+        .await;
+        let real_git: std::path::PathBuf = handlers.context.real_git.clone();
+        on_a_thread_of_its_own_awaiting(
+            UNFINISHED_ADD_THREAD_NAME,
+            "the unfinished add settle",
+            move || {
+                return crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for(
+                    common.as_path(),
+                    real_git.as_path(),
+                );
+            },
+        )
+        .await;
         return answer;
     });
 }

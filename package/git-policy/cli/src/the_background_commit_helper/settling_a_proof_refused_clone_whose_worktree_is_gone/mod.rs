@@ -44,9 +44,13 @@
 //!   one settling clone taken through proof,
 //!   snapshots,
 //!   destroys and records.
+//! - `settling_given_up_clones.rs`:
+//!   the clones an add set aside,
+//!   looked through one at a time and slowly.
 //! - `the_live_settling_proof_refused_clones.rs`:
 //!   the service's entry over this machine's own seams.
 
+pub(crate) mod settling_given_up_clones;
 pub mod putting_the_private_proof_slot_away;
 pub mod settling_clone_pool;
 pub mod settling_proof_mounted_at_a_private_slot;

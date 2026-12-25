@@ -26,24 +26,23 @@ use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_fallback::{
     FallbackEnd,
+    TheClonesFate,
     finish_with_gits_own_checkout,
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
 use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_will_not_go;
-use super::add_proof_objects::{
-    keep_a_tree_the_add_did_not_write,
-    remove_a_record,
-};
+use super::add_proof_objects::remove_a_record;
 use super::add_proof_untouched_clone::{
     AsItWasMade,
     unmount_the_added_clone_if_nobody_wrote_into_it,
 };
-use super::add_proof_unmount::{
-    AddedCloneUnmount,
-    unmount_the_added_clone,
+use super::add_proof_set_the_refused_clone_aside::{
+    AsideEnd,
+    ask_for_the_clone_to_be_looked_through,
+    give_the_add_new_names,
+    set_the_refused_clone_aside,
 };
-use super::add_proof_keep_tree_after_a_late_write::keep_the_tree_if_written_after_the_comparison_at_slot;
 use super::add_proof_kept_clone::{
     KeptCloneFill,
     a_verified_mounted_clone_is_held,
@@ -194,15 +193,19 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
+    // Nobody waits for a look at every entry: a clone the pool cannot show untouched at once is set aside.
     let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
+    // `mut` lets the two answers below change.
     let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
+    // `None` while the clone is not set aside; its dataset name once it is.
+    let mut set_aside: Option<String> = None;
     if made == AsItWasMade::ProveIt {
-        let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-        held_elsewhere =
-            unmount_the_added_clone(steps, record)? == AddedCloneUnmount::HeldByAnotherNamespace;
-        if !held_elsewhere {
-            keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
-                .map_err(StepRefusal::refused)?;
+        // `match` takes the three ends apart.
+        match set_the_refused_clone_aside(steps, record)? {
+            AsideEnd::SetAside(dataset) => set_aside = Some(dataset),
+            AsideEnd::HeldByAnotherNamespace => held_elsewhere = true,
+            // Nothing stands to set aside, and the destroy below finds nothing either.
+            AsideEnd::NoCloneStands => {}
         }
     }
     if held_elsewhere {
@@ -214,6 +217,12 @@ fn run_the_retry_settle(
             tree.as_deref(),
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
+    }
+    // `if let Some(...)` runs only for a clone that was set aside.
+    if let Some(dataset) = set_aside {
+        start_over_beside_the_set_aside_clone(steps, record)?;
+        ask_for_the_clone_to_be_looked_through(steps, dataset.as_str());
+        return Ok(RetrySettleEnd::Retry);
     }
     if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
         steps
@@ -231,7 +240,8 @@ fn run_the_retry_settle(
     if hand_over_a_second_clone_that_will_not_go(steps.device, record)
         .map_err(StepRefusal::refused)?
     {
-        let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
+        let lines: Vec<String> =
+            release_and_checkout_with_git(steps, record, TheClonesFate::Destroyed)?;
         remove_the_adds_records(steps)?;
         return Ok(RetrySettleEnd::FellBack(lines));
     }
@@ -268,6 +278,41 @@ fn run_the_retry_settle(
     remove_settle_marker(steps.home_path, steps.route.slot.as_str())
         .map_err(StepRefusal::refused)?;
     return Ok(RetrySettleEnd::Retry);
+}
+
+/// What:
+///  Take away this attempt's own records and give the add new names,
+///  leaving the set-aside clone,
+///  its origin snapshot and its records to the commit service.
+/// Why:
+///  The next attempt takes a new capture,
+///  snapshot and clone,
+///  and none of them may read what was recorded for the clone set aside.
+///  The settle marker goes last,
+///  so a kill in between is finished by the next add.
+///
+/// # Errors
+/// A record cannot be removed or written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startOverBesideTheSetAsideClone(steps: Steps, record: BindingRecord): void
+/// ```
+fn start_over_beside_the_set_aside_clone(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+) -> Result<(), StepRefusal> {
+    // `as_str` lends the slot's name.
+    let slot: &str = steps.route.slot.as_str();
+    remove_a_record(steps.home_path, clone_inventory_name(slot).as_str())?;
+    remove_a_record(steps.home_path, origin_inventory_name(slot).as_str())?;
+    remove_capture(steps.home_path, slot);
+    remove_kept_path(steps.home_path, slot);
+    // `map_err` turns a refusal's text into the step's refusal.
+    give_the_add_new_names(slot, record).map_err(StepRefusal::refused)?;
+    write_the_record(steps, record)?;
+    remove_settle_marker(steps.home_path, slot).map_err(StepRefusal::refused)?;
+    return Ok(());
 }
 
 /// What:

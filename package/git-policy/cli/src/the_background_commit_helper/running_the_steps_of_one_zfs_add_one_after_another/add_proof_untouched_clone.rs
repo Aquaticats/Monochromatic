@@ -13,11 +13,13 @@
 //!  so a higher value only asks the next question:
 //!  did any entry's change time move since the copy was made?
 //!  The pool is asked for the objects it rewrote since the copy's origin snapshot,
-//!  where the account may ask that,
-//!  and every entry is walked where it may not.
+//!  where the account may ask that.
+//!  Where it may not,
+//!  every entry is walked only where no person waits for the answer:
+//!  a walk of a large checkout takes many minutes (issue 7310).
 //!  A settle that finds none destroys the copy with no second copy to compare.
-//!  Any other answer goes the way of the frozen proof,
-//!  which compares,
+//!  Any other answer leaves the copy to the frozen proof's own look:
+//!  an add that was refused sets the copy aside for the commit service,
 //!  and the add's timing record says why.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,7 +32,8 @@
 /// What:
 ///  `show_the_mounted_copy_untouched` asks the pool or walks the copy,
 ///  `why_it_changed_since_it_was_shown` asks once more after the unmount,
-///  and `Shown` is what the first leaves for the second.
+///  `Shown` is what the first leaves for the second,
+///  and `EveryEntry` says whether the walk is allowed.
 /// Why:
 ///  A copy that counts more written space than when it was made needs one of them.
 ///
@@ -39,6 +42,7 @@
 /// import { showTheMountedCopyUntouched, whyItChangedSinceItWasShown, type Shown } from './add_proof_shown_untouched';
 /// ```
 use super::add_proof_shown_untouched::{
+    EveryEntry,
     Shown,
     show_the_mounted_copy_untouched,
     why_it_changed_since_it_was_shown,
@@ -109,14 +113,14 @@ pub(crate) fn the_copy_holds_what_it_was_made_with(
         Ok(now) if now == made_with => true,
         Ok(now) => {
             say(format!(
-                "the first copy for `{slot}` counts {now} bytes as written and counted {made_with} when it was made, so something wrote into it. It is compared with what the add recorded before anything is thrown away, which reads every file's facts and takes longer the larger the checkout is"
+                "the first copy for `{slot}` counts {now} bytes as written and counted {made_with} when it was made, so something may have written into it"
             )
             .as_str());
             false
         }
         Err(reason) => {
             say(format!(
-                "the pool cannot say what was written into the first copy for `{slot}` ({reason}). It is compared with what the add recorded before anything is thrown away, which reads every file's facts and takes longer the larger the checkout is"
+                "the pool cannot say what was written into the first copy for `{slot}` ({reason})"
             )
             .as_str());
             false
@@ -153,17 +157,24 @@ fn hold_at(step: &str) -> Result<(), StepRefusal> {
     return stops.hold(step).map_err(StepRefusal::refused);
 }
 
-/// Why a copy is compared after all,
+/// Why a copy is not thrown away at once,
 /// said to the person and written in the add's timing record.
 fn compare_after_all(
     slot: &str,
     reason: &str,
+    every_entry: EveryEntry,
 ) -> AsItWasMade {
     note(COMPARE_REASON_NOTE, reason);
-    say(format!(
-        "the first copy for `{slot}` is not thrown away at once: {reason}. It is compared with what the add recorded before anything is thrown away, which reads every file's facts and takes longer the larger the checkout is"
-    )
-    .as_str());
+    // What happens to the copy next depends on whether somebody is waiting.
+    let next: &str = match every_entry {
+        EveryEntry::MayBeRead => {
+            "It is compared with what the add recorded before anything is thrown away, which reads every file's facts and takes longer the larger the checkout is"
+        }
+        EveryEntry::IsNotReadWhileSomebodyWaits => {
+            "It is set aside, and the commit service looks through it later"
+        }
+    };
+    say(format!("the first copy for `{slot}` is not thrown away at once: {reason}. {next}").as_str());
     return AsItWasMade::ProveIt;
 }
 
@@ -191,6 +202,7 @@ fn ask_and_unmount(
     place: TheProofPlace<'_>,
     record: &BindingRecord,
     made_with: u64,
+    every_entry: EveryEntry,
 ) -> Result<(AsItWasMade, Vec<String>), StepRefusal> {
     let mut mounted: bool =
         the_clone_is_mounted(place.destination, record).map_err(StepRefusal::refused)?;
@@ -225,18 +237,22 @@ fn ask_and_unmount(
     if mounted {
         // Pages written through `mmap` move their file's times and take their space only once written out.
         if let Err(reason) = sync_the_folder(place.destination) {
-            return Ok((compare_after_all(place.slot, reason.as_str()), lines));
+            return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
         }
         // A read while mounted only spares a touched copy an unmount and a mount. It proves nothing by itself:
         // a writer may stand.
         let counted: u64 = match written_now(place, record) {
             Ok(now) => now,
-            Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
+            Err(reason) => {
+                return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
+            }
         };
         if counted != made_with {
-            match show_the_mounted_copy_untouched(place, record) {
+            match show_the_mounted_copy_untouched(place, record, every_entry) {
                 Ok(found) => shown = Some(found),
-                Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
+                Err(reason) => {
+                    return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
+                }
             }
         }
         hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
@@ -255,7 +271,7 @@ fn ask_and_unmount(
             let changed: Option<String> =
                 why_it_changed_since_it_was_shown(found, record).map_err(StepRefusal::refused)?;
             if let Some(reason) = changed {
-                return Ok((compare_after_all(place.slot, reason.as_str()), lines));
+                return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
             }
         }
         None => {
@@ -278,7 +294,9 @@ fn ask_and_unmount(
 ///  so the same written space proves the copy untouched,
 ///  however many files it holds.
 ///  A copy that ZFS itself wrote into counts more,
-///  and its change times then answer.
+///  and the pool's list of rewritten objects or,
+///  where `every_entry` allows it,
+///  every change time then answers.
 ///  A copy that the add has filled and a copy somebody wrote into hold entries changed since.
 ///
 /// # Errors
@@ -292,6 +310,7 @@ fn ask_and_unmount(
 pub(crate) fn unmount_a_clone_nobody_wrote_into(
     place: TheProofPlace<'_>,
     record: &BindingRecord,
+    every_entry: EveryEntry,
 ) -> Result<(AsItWasMade, Vec<String>), StepRefusal> {
     if record.clone_guid.is_none()
         || !the_clone_stands(place.device, record).map_err(StepRefusal::refused)?
@@ -303,11 +322,14 @@ pub(crate) fn unmount_a_clone_nobody_wrote_into(
             "no record says what the first copy for `{}` counted as written when it was made",
             place.slot
         );
-        return Ok((compare_after_all(place.slot, reason.as_str()), Vec::new()));
+        return Ok((
+            compare_after_all(place.slot, reason.as_str(), every_entry),
+            Vec::new(),
+        ));
     };
     let entered: bool = begin_step("zfsProofUntouched");
     let asked: Result<(AsItWasMade, Vec<String>), StepRefusal> =
-        ask_and_unmount(place, record, made_with);
+        ask_and_unmount(place, record, made_with, every_entry);
     end_step(entered);
     return asked;
 }
@@ -316,7 +338,9 @@ pub(crate) fn unmount_a_clone_nobody_wrote_into(
 ///  [`unmount_a_clone_nobody_wrote_into`] over one add's own steps,
 ///  keeping the unmount's lines with the add's others.
 /// Why:
-///  The retry settle and the fallback ask the same question.
+///  The retry settle and the fallback ask the same question,
+///  and a person waits for both,
+///  so neither reads every entry.
 ///
 /// # Errors
 /// The same refusals.
@@ -331,8 +355,11 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
         destination: steps.route.destination.as_path(),
         device: steps.device,
     };
-    let (made, lines): (AsItWasMade, Vec<String>) =
-        unmount_a_clone_nobody_wrote_into(place, record)?;
+    let (made, lines): (AsItWasMade, Vec<String>) = unmount_a_clone_nobody_wrote_into(
+        place,
+        record,
+        EveryEntry::IsNotReadWhileSomebodyWaits,
+    )?;
     for line in lines {
         steps.out.borrow_mut().push(line);
     }
@@ -357,17 +384,20 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
 pub(crate) fn a_gone_clone_needs_no_proof(
     device: &OpenedDevice,
     home: &Path,
+    slot: &str,
     record: &BindingRecord,
     private_slot: &str,
 ) -> Result<bool, String> {
-    let (Some(slot_path), Some(slot)) = (record.slot_path(), record.slot_name()) else {
+    let Some(slot_path) = record.slot_path() else {
         return Ok(false);
     };
     let private_at: PathBuf = slot_path.with_file_name(private_slot);
     if std::fs::symlink_metadata(private_at.as_path()).is_ok() {
         return Ok(false);
     }
-    let Some(made_with) = written_space_when_made(home, slot.as_str(), record) else {
+    // `slot` is the name the copy's records are filed under, which for a copy an add gave up is not the
+    // worktree's.
+    let Some(made_with) = written_space_when_made(home, slot, record) else {
         return Ok(false);
     };
     for place in [slot_path.as_path(), private_at.as_path()] {
@@ -380,7 +410,7 @@ pub(crate) fn a_gone_clone_needs_no_proof(
     cancel_a_pending_mount(device, record.clone_dataset.as_str())?;
     return Ok(the_copy_holds_what_it_was_made_with(
         device,
-        slot.as_str(),
+        slot,
         record,
         made_with,
     ));

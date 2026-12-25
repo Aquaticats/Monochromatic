@@ -27,6 +27,19 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     GIVE_WAY_SUFFIX,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::FILL_TREE_SUFFIX;
+/// Import the folder of the clones an add gave up.
+/// What:
+///     `GIVEN_UP_FOLDER` is the name of the folder of the record folder
+///     that holds one folder for each of them.
+/// Why:
+///     It is a folder of records and no record of a slot,
+///     so this reading passes over it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GIVEN_UP_FOLDER } from './given_up_clone_records';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::GIVEN_UP_FOLDER;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLAIM_PREFIX_SEPARATOR,
     CLAIM_WORD,
@@ -203,7 +216,9 @@ fn read_name(
     name: &str,
 ) {
     // The two folders the wrapper itself keeps beside its records hold no slot's record.
-    if is_known_staging_name(name) || name == FORCED_ACTS_FOLDER || name == LEFT_OVER_FOLDER {
+    if is_known_staging_name(name) || name == FORCED_ACTS_FOLDER || name == LEFT_OVER_FOLDER
+        || name == GIVEN_UP_FOLDER
+    {
         return;
     }
     if let Some((slot, generation)) = claimed_slot(name) {

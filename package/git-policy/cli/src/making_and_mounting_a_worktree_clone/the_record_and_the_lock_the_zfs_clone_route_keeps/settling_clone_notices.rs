@@ -25,6 +25,17 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::wrapper_folder;
+/// Import where the records of a given-up clone are kept.
+/// What:
+///     `given_up_folder` answers the folder that holds one folder for each clone an add gave up.
+/// Why:
+///     A notice about such a clone has no binding among the slots' own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { givenUpFolder } from './given_up_clone_records';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder;
 /// Import the writer that replaces a record in one step.
 /// What:
 ///     `replace_private_file` writes beside the file and renames over it,
@@ -194,6 +205,13 @@ fn the_settling_still_stands(
     slot: &str,
     clone: &str,
 ) -> bool {
+    // A clone an add gave up is noticed under the name its records are filed under,
+    // and its notice stands while those records do.
+    let given_up: PathBuf = given_up_folder(common_dir).join(slot);
+    // `is_ok` answers whether the question about the name succeeded.
+    if std::fs::symlink_metadata(given_up.join(binding_name(slot))).is_ok() {
+        return true;
+    }
     let home: PathBuf = home_folder(common_dir);
     // `symlink_metadata` asks about the name itself; `if let Err(error)` runs only when it cannot.
     if let Err(error) = std::fs::symlink_metadata(home.join(binding_name(slot)))
