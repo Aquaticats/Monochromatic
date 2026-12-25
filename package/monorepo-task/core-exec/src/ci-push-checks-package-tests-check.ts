@@ -178,7 +178,7 @@ async function lockImpactOfRange({
  keptRedPackagesOf({ redPackages: ['package/a/core'], testable, graph });
  ```
  */
-function keptRedPackagesOf({
+export function keptRedPackagesOf({
   redPackages,
   testable,
   graph,
@@ -215,7 +215,7 @@ function keptRedPackagesOf({
  readersOf({ paths: ['.github/workflows/push-checks.yml'], tested });
  ```
  */
-function readersOf({
+export function readersOf({
   paths,
   tested,
 }: {

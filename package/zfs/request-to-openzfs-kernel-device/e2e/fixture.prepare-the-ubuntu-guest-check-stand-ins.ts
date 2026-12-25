@@ -43,8 +43,9 @@ function standInLines(trees: ScenarioTrees, scenario: Scenario,): readonly strin
     : `0000000000000000000000000000000000000000000000000000000000000000  linux-6.17.0.tar.xz`;
   const dpkgInstalled = scenario.dpkgInstalled === true;
   const dpkgMissing = (scenario.dpkgMissing ?? []).join(' ',);
+  const headersState = scenario.dpkgHeadersInstalled === true ? 'ii  %s installed' : 'un  %s not installed';
   return [
-    `dpkg-query() { printf 'dpkg-query %s\\n' "$*" >> '${trees.calls}'; case "$2" in linux-headers-*) printf 'un  %s not installed\\n' "$2" ;; *) if test '${dpkgInstalled ? 'yes' : 'no'}' = yes; then case " ${dpkgMissing} " in *" $2 "*) printf 'un  %s not installed\\n' "$2" ;; *) printf 'ii  %s installed\\n' "$2" ;; esac; else printf 'un  %s not installed\\n' "$2"; fi ;; esac; return 0; }`,
+    `dpkg-query() { printf 'dpkg-query %s\\n' "$*" >> '${trees.calls}'; case "$2" in linux-headers-*) printf '${headersState}\\n' "$2" ;; *) if test '${dpkgInstalled ? 'yes' : 'no'}' = yes; then case " ${dpkgMissing} " in *" $2 "*) printf 'un  %s not installed\\n' "$2" ;; *) printf 'ii  %s installed\\n' "$2" ;; esac; else printf 'un  %s not installed\\n' "$2"; fi ;; esac; return 0; }`,
     ...(scenario.acceptAnyChecksum === true
       ? [`sha256sum() { printf 'sha256sum %s\\n' "$*" >> '${trees.calls}'; cat > /dev/null; return 0; }`]
       : []),

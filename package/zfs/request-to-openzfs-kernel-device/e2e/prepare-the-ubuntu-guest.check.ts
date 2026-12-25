@@ -368,6 +368,23 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
   ok(!firstInstallLine.includes('build-essential'), 'an installed package is not installed again',);
 }
 
+// An image that brings the kernel's headers and no build tools still gets the build tools.
+{
+  const scenario: Scenario = { ...BASE_SCENARIO, name: 'image-headers-and-no-packages', dpkgHeadersInstalled: true, };
+  const trees = makeTrees(scenario,);
+  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  strictEqual(result.status, 0, result.err,);
+  const installLines = readText(trees.calls,)
+    .split('\n',)
+    .filter(function installs(line: string,): boolean {
+      return line.startsWith('apt-get ',) && line.includes('--yes install');
+    },);
+  strictEqual(installLines.length, 1, installLines.join('\n',),);
+  const onlyInstallLine = installLines.at(0,) ?? '';
+  ok(onlyInstallLine.includes('build-essential'), 'the missing build tools are installed',);
+  ok(!onlyInstallLine.includes('linux-headers-'), 'the headers the image brings are not installed again',);
+}
+
 // Without a marker and with missing packages, the package list is installed as before.
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'no-marker-packages-installed', };

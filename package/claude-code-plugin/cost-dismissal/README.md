@@ -125,6 +125,10 @@ A removal renames the lock directory aside and compares its inode and owner
 record with the one judged gone before discarding it,
 so a peer's freshly taken
 lock is put back rather than deleted.
+The Claude Code writer compares the modification time too,
+because a file system such as ext4 gives a new directory the inode number of one just removed,
+and a lock that has no owner record yet then reads as the removed one.
+The writers of the other two packages do not compare it.
 
 ### What one record costs
 

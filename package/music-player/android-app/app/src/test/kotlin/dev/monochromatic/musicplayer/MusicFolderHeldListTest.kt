@@ -443,9 +443,10 @@ class MusicFolderHeldListTest {
     @Test
     fun theListIsOnTheDiskOnlySealedAndSurvivesTheProcess() {
         val directory: File = scratch.newFolder()
+        // In path order, which is how the app writes a list and how it is read.
         val tracks: List<Pair<String, String>> = listOf(
-            "content://dev.probe.files.docs/tree/hang/document/x7" to "é\n\tsecret.flac",
             "content://dev.probe.files.docs/tree/hang/document/y" to "c.flac",
+            "content://dev.probe.files.docs/tree/hang/document/x7" to "é\n\tsecret.flac",
         )
         assertTrue(files(directory).write(OTHER_FOLDER, tracks))
         val disk: String = directory.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)

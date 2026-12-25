@@ -23,3 +23,14 @@ export type {
   SizeTiming,
   TwoSizeMeasurement,
 } from './two-size-ratio.ts';
+
+export {
+  expectWithinTimesOfControl,
+  TimeAgainstControlError,
+  TimeAgainstControlInputError,
+} from './time-against-control.ts';
+export type {
+  TimeAgainstControl,
+  TimeAgainstControlRequest,
+  TurnOfASide,
+} from './time-against-control.ts';

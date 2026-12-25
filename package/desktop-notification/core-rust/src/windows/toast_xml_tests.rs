@@ -143,6 +143,7 @@ fn notice(
         title: title.to_string(),
         body: body.to_string(),
         urgency: Urgency::Normal,
+        channel: None,
         sound: Sound::Allowed,
         lifetime: Lifetime::GoesByItself,
         // What:

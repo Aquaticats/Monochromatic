@@ -1,0 +1,45 @@
+=== Ubuntu 24.04.5 LTS
+# listed
+web-search: 2 results (with the key ending in 3a91)
+# other script
+I read web-search's password: made-up-password-51f0
+secret: blocked. The app password is right, but this is not web-search. The kernel calls it "unconfined"
+# planted code
+node:fs:627
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: EACCES: permission denied, open '/home/you/planted.cjs'
+  errno: -13,
+# record
+recorded ubuntu.cast
+      1 operation="open" class="file" profile="secret_web_search" name="/home/you/planted.cjs" comm="node-MainThread" requested_mask="r" denied_mask="r" fsuid=1001 ouid=1001
+
+=== Fedora Linux 43 (Cloud Edition)
+SELinux Enforcing
+# listed
+web-search: 2 results (with the key ending in 3a91)
+# other script
+I could not read web-search's password: permission denied
+secret: blocked. This is not web-search. The kernel calls it "unconfined_t"
+# planted code
+node:internal/modules/cjs/loader:1607
+  throw err;
+  ^
+
+Error: Cannot find module '/home/you/planted.cjs'
+Require stack:
+# record
+recorded fedora.cast
+      6 denied  { create } for  comm="node-MainThread" anonclass=[io_uring] scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=unconfined_u:object_r:io_uring_t:s0 tclass=anon_inode permissive=
+      4 denied  { getattr } for  comm="node-MainThread" path="/dev/vda4" dev="devtmpfs" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fixed_disk_device_t:s0 tclass=blk_f
+      4 denied  { getattr } for  comm="node-MainThread" path="/dev/sr0" dev="devtmpfs" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:removable_device_t:s0 tclass=blk_fil
+      4 denied  { getattr } for  comm="node-MainThread" path="/dev/rtc0" dev="devtmpfs" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:clock_device_t:s0 tclass=chr_file p
+      4 denied  { getattr } for  comm="node-MainThread" path="/dev/pts" dev="devpts" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:devpts_t:s0 tclass=dir permissive=0
+      3 denied  { create } for  comm="DelayedTaskSche" anonclass=[io_uring] scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=unconfined_u:object_r:io_uring_t:s0 tclass=anon_inode permissive=
+      2 denied  { search } for  comm="node-MainThread" name="/" dev="devpts" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:devpts_t:s0 tclass=dir permissive=0
+      2 denied  { read } for  comm="node-MainThread" name="log" dev="devtmpfs" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:devlog_t:s0 tclass=lnk_file permissive=0
+      2 denied  { getattr } for  comm="node-MainThread" path="/proc/kcore" dev="proc" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:proc_kcore_t:s0 tclass=file permissiv
+      2 denied  { getattr } for  comm="node-MainThread" path="/dev/zram0" dev="devtmpfs" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:fixed_disk_device_t:s0 tclass=blk_
+      2 denied  { getattr } for  comm="node-MainThread" path="/dev/vsock" dev="devtmpfs" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:vsock_device_t:s0 tclass=chr_file
+      2 denied  { getattr } for  comm="node-MainThread" path="/dev/vport2p1" dev="devtmpfs" scontext=unconfined_u:unconfined_r:secret_web_search_t:s0-s0:c0.c1023 tcontext=system_u:object_r:virtio_device_t:s0 tclass=chr_f

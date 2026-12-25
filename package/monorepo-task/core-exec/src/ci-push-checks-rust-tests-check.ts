@@ -1,0 +1,430 @@
+/**
+ What the Rust tests check brings to the shared per-package decision: which paths every crate's tests read, how a change of
+ the tool lock reaches only some crates, and which crates a push can have changed.
+
+ @module
+ */
+
+import {
+  TOOL_LOCK_PATH,
+  toolRowsOf,
+} from './ci-push-checks-package-tests-shared-inputs.ts';
+import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
+import {
+  graphWithTaskEdges,
+  keptRedPackagesOf,
+  readersOf,
+  type CommitTextReader,
+} from './ci-push-checks-package-tests-check.ts';
+import {
+  decidePackageCheck,
+  type PackageDecision,
+} from './ci-push-checks-per-package-decision.ts';
+import {
+  changedFoldersOf,
+  isAmongSharedPaths,
+  orderedFoldersOf,
+  withDependentsOf,
+  type PackageSelection,
+} from './ci-push-checks-per-package-selection.ts';
+import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
+import {
+  WHOLE_TREE_START,
+  type ChangedPaths,
+  type RecordState,
+} from './ci-push-checks-types.ts';
+
+//region Constants
+
+/**
+ The id of the Rust tests check in the catalogue.
+ */
+export const RUST_TESTS_CHECK_ID = 'rust-tests';
+
+/**
+ The files whose change selects every crate: Cargo's repository settings and the settings of the program that starts the
+ tests. A lint or format setting changes no test.
+ */
+export const RUST_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
+  '.cargo/',
+  'pants.toml',
+];
+
+/**
+ The tool lock's rows every crate's tests run with: the compiler, the test runner and the program that starts them.
+ */
+const TOOLS_EVERY_CRATE_RUNS_WITH: readonly string[] = [
+  'rust',
+  'cargo-nextest',
+  'pants',
+];
+
+/**
+ The mark before a tool's name in a crate's runner needs.
+ */
+const TOOL_NEED = 'tool:';
+
+//endregion Constants
+
+//region What a change of the tool lock reaches
+
+/**
+ The names of the lock's tools one crate's tests need beside the ones every crate runs with.
+
+ @param folder - the crate folder
+
+ @param needs - the runner needs data
+
+ @returns each tool name
+
+ @example
+ ```ts
+ toolsOfCrate({ folder: 'package/terminal/app', needs: CRATE_TEST_RUNNER_NEEDS }); // ['zig']
+ ```
+ */
+function toolsOfCrate({
+  folder,
+  needs,
+}: {
+  readonly folder: string;
+  readonly needs: readonly PackageRunnerNeed[];
+},): readonly string[] {
+  return needs
+    .filter(function isOfCrate(need: PackageRunnerNeed,): boolean {
+      return need.folder === folder;
+    },)
+    .flatMap(function needsOfCrate(need: PackageRunnerNeed,): readonly string[] {
+      return need.needs;
+    },)
+    .filter(function isTool(need: string,): boolean {
+      return need.startsWith(TOOL_NEED,);
+    },)
+    .map(function nameOfTool(need: string,): string {
+      return need.slice(TOOL_NEED.length,);
+    },);
+}
+
+/**
+ Whether some rows of the tool lock differ between two texts of it. A lock that cannot be read counts as a difference.
+
+ @param before - the lock at the range's start
+
+ @param after - the lock at its head
+
+ @param names - the rows' names
+
+ @returns whether they differ
+
+ @example
+ ```ts
+ rowsDiffer({ before: '{}', after: '{}', names: ['rust'] }); // true, a text without tool rows cannot be compared
+ ```
+ */
+function rowsDiffer({
+  before,
+  after,
+  names,
+}: {
+  readonly before: string;
+  readonly after: string;
+  readonly names: readonly string[];
+},): boolean {
+  /**
+   The rows at the start.
+   */
+  const rowsBefore = toolRowsOf({
+    text: before,
+    names,
+  },);
+  return (rowsBefore === '') || (rowsBefore !== toolRowsOf({
+    text: after,
+    names,
+  },));
+}
+
+/**
+ What a change of the tool lock reaches: every crate, or the crates that name a tool that moved.
+
+ @param start - the commit the range starts at
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @param crates - the tested crate folders
+
+ @param needs - the runner needs data
+
+ @returns every crate, or the folders whose own tools moved
+
+ @example
+ ```ts
+ await toolLockImpactOf({ start, headCommit, textAt, crates, needs: CRATE_TEST_RUNNER_NEEDS });
+ ```
+ */
+async function toolLockImpactOf({
+  start,
+  headCommit,
+  textAt,
+  crates,
+  needs,
+}: {
+  readonly start: string;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
+  readonly crates: readonly string[];
+  readonly needs: readonly PackageRunnerNeed[];
+},): Promise<{
+  readonly all: boolean;
+  readonly folders: readonly string[];
+}> {
+  /**
+   The lock at each end of the range.
+   */
+  const [before, after,] = await Promise.all([
+    textAt({
+      commit: start,
+      path: TOOL_LOCK_PATH,
+    },),
+    textAt({
+      commit: headCommit,
+      path: TOOL_LOCK_PATH,
+    },),
+  ],);
+  if (rowsDiffer({
+    before,
+    after,
+    names: TOOLS_EVERY_CRATE_RUNS_WITH,
+  },)) return {
+    all: true,
+    folders: [],
+  };
+  return {
+    all: false,
+    folders: crates.filter(function namesAMovedTool(folder: string,): boolean {
+      /**
+       The tools this crate names.
+       */
+      const names = toolsOfCrate({
+        folder,
+        needs,
+      },);
+      return (names.length > 0) && rowsDiffer({
+        before,
+        after,
+        names,
+      },);
+    },),
+  };
+}
+
+//endregion What a change of the tool lock reaches
+
+//region Selecting the crates one range tests
+
+/**
+ The crates one range tests: the changed ones, every crate that depends on one of those through `path =` entries, every
+ crate whose test declares it reads a changed path or runs a changed package's task first, those a moved tool reaches, and
+ the red ones.
+
+ @param changed - the check's range, or `start: whole-tree` for every crate
+
+ @param redPackages - crates the last record said were red
+
+ @param testable - what can be tested
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @param needs - the runner needs data
+
+ @returns every crate, or the selected crate folders ordered
+
+ @example
+ ```ts
+ await selectTestedCrates({ changed, redPackages: [], testable, headCommit, textAt });
+ ```
+ */
+export async function selectTestedCrates({
+  changed,
+  redPackages,
+  testable,
+  headCommit,
+  textAt,
+  needs = CRATE_TEST_RUNNER_NEEDS,
+}: {
+  readonly changed: ChangedPaths;
+  readonly redPackages: readonly string[];
+  readonly testable: TestableCrates;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
+  readonly needs?: readonly PackageRunnerNeed[];
+},): Promise<PackageSelection> {
+  /**
+   The changed paths, in the order the range listed them.
+   */
+  const paths = [...changed.paths,];
+  if ((changed.start === WHOLE_TREE_START)
+    || paths.some(function isShared(path: string,): boolean {
+      return isAmongSharedPaths({
+        path,
+        patterns: RUST_TESTS_SHARED_INPUT_PATTERNS,
+      },);
+    },)) {
+    return {
+      all: true,
+      packages: [],
+    };
+  }
+  /**
+   What a change of the tool lock reaches, when the range changed it.
+   */
+  const tools = paths.includes(TOOL_LOCK_PATH,)
+    ? await toolLockImpactOf({
+      start: changed.start,
+      headCommit,
+      textAt,
+      crates: [...testable.tested
+        .keys(),],
+      needs,
+    },)
+    : {
+      all: false,
+      folders: [],
+    } as const;
+  if (tools.all) {
+    return {
+      all: true,
+      packages: [],
+      reason: 'the tool lock moved the compiler or a program that runs the tests, so it tests every crate',
+    };
+  }
+  /**
+   Every folder a change reaches through the crate graph and the tasks the test targets run first.
+   */
+  const reached = withDependentsOf({
+    folders: [
+      ...changedFoldersOf(paths,),
+      ...tools.folders,
+    ],
+    graph: graphWithTaskEdges({
+      graph: testable.cargoGraph,
+      tested: testable.tested,
+    },),
+  },);
+  return {
+    all: false,
+    packages: orderedFoldersOf([
+      ...[
+        ...reached,
+        ...readersOf({
+          paths,
+          tested: testable.tested,
+        },),
+      ].filter(function isTested(folder: string,): boolean {
+        return testable.tested
+          .has(folder,);
+      },),
+      ...keptRedPackagesOf({
+        redPackages,
+        testable,
+        graph: testable.cargoGraph,
+      },),
+    ],),
+  };
+}
+
+//endregion Selecting the crates one range tests
+
+//region The plan's decision for this check
+
+/**
+ The plan's decision for the Rust tests check on one run.
+
+ The check is heavy, so a record store that cannot be read fails it without running anything.
+
+ @param record - what the record store answered for this check
+
+ @param kind - the kind of run being decided
+
+ @param requestChanged - the request's cumulative range, or no range when it has none
+
+ @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
+
+ @param testable - what can be tested
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
+ @returns the check's decision, with its crate list when it runs
+
+ @example
+ ```ts
+ await decideRustTestsCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, testable, headCommit, textAt });
+ ```
+ */
+export async function decideRustTestsCheck({
+  record,
+  kind,
+  requestChanged,
+  changedPathsFrom,
+  testable,
+  headCommit,
+  textAt,
+}: {
+  readonly record: RecordState;
+  readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
+  readonly requestChanged: ChangedPaths;
+  readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
+  readonly testable: TestableCrates;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
+},): Promise<PackageDecision> {
+  return await decidePackageCheck({
+    check: {
+      id: RUST_TESTS_CHECK_ID,
+      words: {
+        does: 'tests',
+        reads: 'tests read',
+        subjects: 'Rust crates',
+      },
+      everyPackage: function everyTestedCrate(redPackages: readonly string[],): string {
+        return orderedFoldersOf([
+          ...testable.tested
+            .keys(),
+          ...keptRedPackagesOf({
+            redPackages,
+            testable,
+            graph: testable.cargoGraph,
+          },),
+        ],)
+          .join(' ',);
+      },
+      unreadableStore: 'fails',
+      select: async function selectForTests({
+        changed,
+        redPackages,
+      }: {
+        readonly changed: ChangedPaths;
+        readonly redPackages: readonly string[];
+      },): Promise<PackageSelection> {
+        return await selectTestedCrates({
+          changed,
+          redPackages,
+          testable,
+          headCommit,
+          textAt,
+        },);
+      },
+    },
+    record,
+    kind,
+    requestChanged,
+    changedPathsFrom,
+  },);
+}
+
+//endregion The plan's decision for this check
