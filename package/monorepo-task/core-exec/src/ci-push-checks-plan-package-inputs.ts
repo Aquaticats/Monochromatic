@@ -29,6 +29,8 @@ import {
   PACKAGE_TESTS_CHECK_ID,
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
+import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import { jobFilesReadersOf, } from './ci-push-checks-job-files-of-the-other-checks.ts';
 import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
 import { rootImpactReadersOf, } from './ci-push-checks-root-build-reading-of-each-check.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
@@ -181,6 +183,7 @@ export async function packageInputsOf({
   readonly namedPackages: readonly string[];
   readonly lintedFolders: ReadonlySet<string>;
   readonly rootImpactReaders: ReadonlyMap<string, RootBuildImpactReader>;
+  readonly jobFilesReaders: ReadonlyMap<string, JobFilesReader>;
 }> {
   /**
    Every package's `BUILD` file, by its folder.
@@ -369,6 +372,21 @@ export async function packageInputsOf({
     },),
     testablePackages,
     textAt,
+    jobFilesReaders: jobFilesReadersOf({
+      lintedFolders: [...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
+        return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
+      },),
+      suiteFolders: [...testTexts.keys(),].flatMap(function folderOfSuite(path: string,): readonly string[] {
+        /**
+         The package folder the test file sits in.
+         */
+        const folder = folderOfPath(path,);
+        return folder.present ? [folder.value,] : [];
+      },),
+      buildTextOf,
+      textsOf,
+      folderOfName,
+    },),
     rootImpactReaders: rootImpactReadersOf({
       testable: testablePackages,
       folders: [...buildFiles.keys(),],

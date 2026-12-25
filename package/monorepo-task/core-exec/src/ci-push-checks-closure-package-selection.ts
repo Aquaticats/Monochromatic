@@ -12,6 +12,7 @@ import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
 import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
+import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
@@ -175,6 +176,9 @@ export function allClosurePackages({ cargoFolders, }: {
  @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
    leaves that file a shared input
 
+ @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
+   a shared input
+
  @returns every Rust package, or the selected package folders ordered
 
  @example
@@ -188,12 +192,14 @@ export function selectClosurePackages({
   cargoFolders,
   redPackages,
   rootBuild,
+  jobFiles,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
   readonly redPackages: readonly string[];
   readonly rootBuild?: RootBuildImpact;
+  readonly jobFiles?: readonly string[];
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -205,12 +211,22 @@ export function selectClosurePackages({
    The changed paths, in the order the range listed them.
    */
   const paths = [...changed.paths,];
+  /**
+   The inputs that select every package.
+   */
+  const shared = sharedPatternsWithJobFiles({
+    patterns: CLOSURE_SHARED_READ_PATTERNS,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+  },);
   if (pathsForSharedInputsOf({
     paths,
     rootBuildWasRead: rootBuild !== undefined,
   },)
     .some(function isShared(path: string,): boolean {
-      return isClosureSharedReadPath(path,);
+      return isAmongSharedPaths({
+        path,
+        patterns: shared,
+      },);
     },)) {
     return {
       all: true,
