@@ -46,7 +46,19 @@
 #[cfg(target_os = "windows")]
 extern crate self as windows_core;
 /// What:
-///     `pub use windows::core::*;` puts the COM support library's public names at this crate's root
+///     `extern crate windows as windows_support;` gives the external `windows` crate a name
+///     that this crate's own `windows` module does not hide.
+/// Why:
+///     At the crate root `windows::core` would name this crate's module instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Import the external Win32 bindings under another name.
+/// ```
+#[cfg(target_os = "windows")]
+extern crate windows as windows_support;
+/// What:
+///     `pub use windows_support::core::*;` puts the COM support library's public names at this crate's root
 ///     for the alias above.
 /// Why:
 ///     The generated COM vtable code names `Interface`,
@@ -59,7 +71,7 @@ extern crate self as windows_core;
 /// ```
 #[cfg(target_os = "windows")]
 #[doc(hidden)]
-pub use windows::core::*;
+pub use windows_support::core::*;
 
 /// Imports the owned path type.
 /// What:
