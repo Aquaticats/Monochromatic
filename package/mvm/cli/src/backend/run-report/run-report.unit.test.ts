@@ -19,7 +19,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -55,17 +54,10 @@ import {
   type RunRecord,
   type RunUsage,
 } from '../../../dist/final/node/index.mjs';
-import {
-  it,
-  LAST_RESORT_MS,
-} from '../../fixture.test-limits.ts';
+import { it, } from '../../fixture.test-limits.ts';
+import { until, } from '../gcloud/fixture.gcloud-ended-run.ts';
 
 //region Fixtures
-
-/**
- Milliseconds between two looks at whether the sampler's process is still there.
- */
-const LOOK_MS = 100;
 
 /**
  Commands that keep the wrapper's own exit trap from running. Each prints the sampler's process first.
@@ -314,10 +306,10 @@ await describe({
                Folder the system keeps for the sampler's process while it runs.
                */
               const samplerFolder = `/proc/${String(sampler,)}`;
-              const deadline = Date.now() + LAST_RESORT_MS;
-              while (existsSync(samplerFolder,) && (Date.now() < deadline))
-                await wait(LOOK_MS,);
-              expect(existsSync(samplerFolder,),).toBe(false,);
+              await until({
+                holds: () => !existsSync(samplerFolder,),
+                what: `the end of the sampler ${String(sampler,)}`,
+              },);
             },
           },);
         },),
