@@ -318,6 +318,18 @@ and why:
   the number of installed applications and fonts,
   and whatever else KWin draws.
 
+It can also miss time:
+
+- waits of threads that wait at the same moment are added up,
+  so on a busy machine more can be taken off than passed,
+  and a program slowed by a wait for a disk,
+  a lock or another program can hide behind that,
+  down to the time the three programs ran;
+- what KWin does after the first picture:
+  KWin 6.8.4 brings a new window in with an animation of 200 ms by default
+  (its Scale effect),
+  which is not counted.
+
 A busy machine can still make it fail:
 waits for the disk,
 a page fault of a program swapped out,
