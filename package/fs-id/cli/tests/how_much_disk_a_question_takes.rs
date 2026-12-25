@@ -305,8 +305,8 @@ fn allowance_for_target(target: &Path) -> String {
 }
 
 #[test]
-fn one_plain_start_looks_at_the_path_once_reads_its_findmnt_once_and_starts_it_once() -> io::Result<()>
-{
+fn one_plain_start_looks_at_the_path_once_reads_its_findmnt_once_and_starts_it_once()
+-> io::Result<()> {
     // What:     `tempdir_in` makes an empty folder under the one given, removed when `scratch` goes out of use.
     // Why:      The test's counted folder, its working folder and its stand-in program live in it.
     //
