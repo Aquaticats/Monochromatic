@@ -252,6 +252,12 @@ fn a_list_that_changed_while_paths_were_planned_is_planned_again() {
 
 #[test]
 fn a_playing_track_removed_is_told_when_the_late_answer_comes() {
+    // Wine keeps the deleted playing track's name while the decoder holds it open,
+    // so the late answer still finds the file on disk.
+    if crate::wine_for_tests::runs_under_wine() {
+        eprintln!("skipped: under Wine a deleted file the decoder still holds open keeps its name until the handle closes");
+        return;
+    }
     let mut rig = Rig::new("hung-removed");
     let drive = HungDrive::hang(&rig.tree.root);
     std::fs::remove_file(rig.tree.path("a1.flac")).expect("removed");

@@ -591,11 +591,32 @@ fn file_identity(path: &Path) -> Option<(u32, u64)> {
     // return [information.volumeSerialNumber, index];
     // ```
     let index: u64 = (u64::from(information.nFileIndexHigh) << 32) | u64::from(information.nFileIndexLow);
-    // A drive that keeps no file numbers answers 0 for every folder, which would make any two of them the same.
+    return folder_identity(information.dwVolumeSerialNumber, index);
+}
+
+/// What:
+///     `folder_identity` turns a disk serial number and file index into the pair that names one folder,
+///     or `None` when the drive keeps no file number.
+/// Why:
+///     a drive that answers 0 for every index would otherwise make any two folders the same;
+///     keeping the rule pure lets a test cover that answer without such a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderIdentity = (serial: number, index: bigint): [number, bigint] | undefined => {
+///   if (index === 0n) return undefined;
+///   return [serial, index];
+/// };
+/// ```
+#[cfg(windows)]
+fn folder_identity(
+    serial: u32,
+    index: u64,
+) -> Option<(u32, u64)> {
     if index == 0 {
         return None;
     }
-    return Some((information.dwVolumeSerialNumber, index));
+    return Some((serial, index));
 }
 
 /// Tests of the search on played drives.

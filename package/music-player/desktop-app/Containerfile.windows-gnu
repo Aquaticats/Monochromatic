@@ -34,9 +34,10 @@ FROM ${CACHYOS_IMAGE}
 RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
       gcc cmake ninja make \
       mingw-w64-gcc mingw-w64-binutils mingw-w64-crt mingw-w64-headers mingw-w64-winpthreads \
-      wine noto-fonts \
+      wine noto-fonts noto-fonts-cjk inter-font \
       xorg-server-xvfb xdotool mesa \
       curl tar gzip which file \
+    && fc-cache --force \
     && rm --recursive --force /var/cache/pacman/pkg/*
 
 # Rust through rustup, as in the Linux Containerfile. The toolchain is the dated nightly the repository
