@@ -75,7 +75,7 @@ async function initScriptWrittenBy({
     {
       env: {
         HOME: home.path,
-        PATH: process.env['PATH'],
+        PATH: process.env.PATH,
         ...((gradleUserHome === '') ? {} : { GRADLE_USER_HOME: join(home.path, gradleUserHome,), }),
       },
       stdio: 'pipe',

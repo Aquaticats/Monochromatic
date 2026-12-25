@@ -60,7 +60,7 @@ afterProject { repositories.thenCentral() }`;
 /**
  Folder Gradle reads init scripts from, as the machine's shell expands it.
  */
-const INIT_FOLDER = '"${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"';
+const INIT_FOLDER = `"\${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"`;
 
 /**
  Delimiter of the init script's here-document, which no script line equals.
