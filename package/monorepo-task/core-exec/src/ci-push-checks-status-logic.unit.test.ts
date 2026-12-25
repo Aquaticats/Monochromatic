@@ -661,6 +661,7 @@ await describe({
               'music-player-android-app',
               'oxlint-packages',
               'package-tests',
+              'rust-lint',
               'semantic-bridge-macos',
               'semantic-bridge-windows',
               'windows-firewall-tests',

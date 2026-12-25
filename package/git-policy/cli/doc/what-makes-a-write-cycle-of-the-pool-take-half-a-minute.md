@@ -1121,6 +1121,33 @@ The sample is one day on which most writers build in a folder of their own
 (`CARGO_BUILD_BUILD_DIR`) or on a rented machine;
 a person who builds in a new worktree by hand uses a filling more often than this count says.
 
+## Removing a filled worktree costs the same kind of cycle
+
+Written by the session on 2026-12-24T20:58-05:00.
+The internal history of the pool (`zpool history -i`) holds four worktree clones destroyed one after another by the commit
+service,
+each with its hourly snapshots and its origin snapshot:
+
+- 20:49:50 `ci-test-tasks-that-test-nothing`
+- 20:50:38 `ci-window-programs-are-started`
+- 20:50:52 `ci-typescript-packages-pass-their-type-check-on-every-change`
+- 20:51:15 `ci-the-website-is-tested-before-it-is-published`
+
+The write cycle that opened at 20:53:07 (972835) then took 142.5 s and read 2,442,471 blocks,
+and the one after it 61.3 s and 1,013,469.
+A file of a few kilobytes that a program wrote to the home folder at 20:54:59 was on disk at 20:56:47.
+
+A destroy itself answers within a second and frees the blocks afterwards,
+so nothing in the wrapper's own log shows the cost.
+That these cycles are the frees of the four clones follows from their place in time and from the rates of the guest
+("The rates the guest gives");
+it was not shown by a trace.
+Beside them the service had 49 items of housekeeping open,
+fillings among them.
+
+A worktree that is filled with 47,392 blocks in place of 1,967,003 has as much less to free when it goes.
+Worktrees filled before that release keep the old cost until the last of them is gone.
+
 ## What the Git wrapper could do, ranked
 
 Each option says how it works,

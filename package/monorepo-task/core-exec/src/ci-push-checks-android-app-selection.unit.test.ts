@@ -210,14 +210,19 @@ await describe({
           },
         },),
         it({
-          name: 'leaves every check but the three whose jobs cost the most on the shared inputs',
+          name: 'leaves every check on the shared inputs but those of its own job and the two Rust checks with jobs of their own',
           fn: async () => {
             expect(CHECK_CATALOGUE.filter(function replacesShared(check: PushCheck,): boolean {
               return check.sharedInputs !== undefined;
             },)
               .map(function idOf(check: PushCheck,): string {
                 return check.id;
-              },),).toStrictEqual(['linter-kotlin', 'music-player-android-app', 'windows-firewall-tests',],);
+              },),).toStrictEqual([
+                'linter-kotlin',
+                'music-player-android-app',
+                'rust-lint',
+                'windows-firewall-tests',
+              ],);
           },
         },),
         it({

@@ -85,6 +85,7 @@ export {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
+export { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 export {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,

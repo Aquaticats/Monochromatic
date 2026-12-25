@@ -381,6 +381,7 @@ export async function decideWindowsFirewallCheck({
       words: {
         does: 'tests',
         reads: 'tests on Windows read',
+        subjects: 'Windows firewall crates',
       },
       everyPackage: function everyCrate(): string {
         return crates.join(' ',);

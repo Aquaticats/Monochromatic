@@ -10,7 +10,7 @@
 
 import { readFile, } from 'node:fs/promises';
 
-import { errorTextOf, } from './ci-push-checks-closure-bounded-program.ts';
+import { errorTextOf, } from './ci-push-checks-bounded-program.ts';
 import {
   sayOnStandardError,
   StepExitError,
@@ -230,7 +230,7 @@ export async function readMirrorsOf({
       && ('code' in error)
       && (error.code === 'ENOENT'))
       return [];
-    sayOnStandardError(`::error::The Ubuntu mirror list ${path} could not be read (${errorTextOf(error,)}), so the step cannot know which mirrors to try. Restore the runner's ${path}, or unset CLOSURE_APT_MIRRORS_FILE to use the standard path.`,);
+    sayOnStandardError(`::error::The Ubuntu mirror list ${path} could not be read (${errorTextOf(error,)}), so the step cannot know which mirrors to try. Restore the runner's ${path}, or unset APT_MIRRORS_FILE to use the standard path.`,);
     throw new StepExitError(1,);
   }
 }

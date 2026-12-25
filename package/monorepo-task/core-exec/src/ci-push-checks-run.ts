@@ -522,6 +522,7 @@ export async function decideRun({
     commit: head,
     runner,
     namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
+    namedPackages: environmentOf('CI_PUSH_CHECKS_PACKAGES',),
   },);
   /**
    Every check's answer for this run.

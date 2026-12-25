@@ -98,6 +98,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'oxlint-packages',
   'closure-rust',
   'package-tests',
+  'rust-lint',
   'windows-firewall-tests',
 ]);
 /**
@@ -1065,13 +1066,13 @@ await describe({
              */
             const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
               return step.lines.some(function namesInstall(line: string,): boolean {
-                return line.includes('ci-push-checks-closure-install.ts',);
+                return line.includes('ci-push-checks-system-libraries-install.ts',);
               },);
             },);
             expect(install,).toBeDefined();
             const installText = (install?.lines ?? []).join('\n',);
             expect(installText,).toContain(`LIBRARIES: \${{ steps.closure-libraries.outputs.libraries }}`,);
-            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts',);
+            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts',);
             // The command holds no expression; the value reaches the step only through the environment.
             expect(install?.fields.get('run',) ?? '',).not.toContain('${{');
             /**
@@ -1168,7 +1169,7 @@ await describe({
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
-                  || (check.id === 'windows-firewall-tests')) {
+                  || (check.id === 'rust-lint') || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.

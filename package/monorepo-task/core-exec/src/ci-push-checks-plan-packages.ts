@@ -17,6 +17,11 @@ import {
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
+import {
+  decideRustLintCheck,
+  RUST_LINT_CHECK_ID,
+} from './ci-push-checks-rust-lint-check.ts';
+import { rustLintShardMatrixOf, } from './ci-push-checks-rust-lint-shards.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
   decideWindowsFirewallCheck,
@@ -228,6 +233,19 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: packageTestsShardMatrixOf,
+    },);
+  }
+  if (id === RUST_LINT_CHECK_ID) {
+    return present({
+      decision: async function decideLintOfRust(): Promise<PackageDecision> {
+        return await decideRustLintCheck({
+          ...run,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: rustLintShardMatrixOf,
     },);
   }
   if (id === WINDOWS_FIREWALL_CHECK_ID) {
