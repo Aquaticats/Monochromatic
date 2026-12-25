@@ -376,6 +376,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -395,12 +396,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI
@@ -484,6 +487,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -503,12 +507,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI
@@ -561,6 +567,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -580,12 +587,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI
