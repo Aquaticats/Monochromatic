@@ -68,7 +68,8 @@ because Maven Central refuses some downloads to Beam's machines
    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
       build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev \
       libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libegl1-mesa-dev libgl1-mesa-dev \
-      fonts-noto-cjk dbus xdg-user-dirs strace \
+      fonts-noto-cjk dbus xdg-user-dirs strace unzip zstd ffmpeg imagemagick libavif-bin \
+      pipewire pipewire-pulse wireplumber pulseaudio-utils \
    && mkdir --parents --mode=700 /run/mp && cd package/music-player/desktop-app \
    && SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo clippy --release --all-targets -- -D warnings \
    && SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types SLINT_EMIT_DEBUG_INFO=1 \
