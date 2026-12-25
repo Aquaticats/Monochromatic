@@ -261,18 +261,20 @@ fn a_link_in_several_scripts_is_drawn_in_the_first_window_as_in_a_later_one() {
     let empty = picture(&mut server);
     let link = "https://example.test/Ärger-中文-かな-한글-مرحبا-नमस्ते-😀";
     let first = picture_of_the_window_of(&mut server, link, &empty);
+    // The later window has every system font: they are loaded by now.
+    wait_for_line(&mut server, LOADED);
+    let later = picture_of_the_window_of(&mut server, link, &empty);
+    assert!(
+        first == later,
+        "the first window looks unlike a later one; pictures in {}",
+        server.folder.path.display()
+    );
     let logs = server.session.logs();
     // `.find(...)` answers where a text stands, or nothing.
     let in_place = logs.find(IN_PLACE);
     assert!(
         in_place.is_some() && in_place < logs.find(FIRST_WINDOW),
         "the interface font lacks some of these scripts, so every font had to be in place first:\n{logs}"
-    );
-    let later = picture_of_the_window_of(&mut server, link, &empty);
-    assert!(
-        first == later,
-        "the first window looks unlike a later one; pictures in {}",
-        server.folder.path.display()
     );
 }
 

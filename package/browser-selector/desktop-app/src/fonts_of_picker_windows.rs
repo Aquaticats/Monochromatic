@@ -223,6 +223,41 @@ thread_local! {
 }
 
 /// What:
+///     A value to keep for as long as the program shows windows.
+///     Dropping it waits for the thread that loads every system font,
+///     when one still runs.
+///     `#[must_use]` makes the compiler complain when the value is thrown away at once.
+/// Why:
+///     A program that ends while another thread is inside a C library can crash on its way out,
+///     and a program ends by more than one way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using loading = startWithTheInterfaceFont(); // disposed when the block is left
+/// ```
+#[must_use]
+pub struct LoadingOfEveryFont;
+
+/// What:
+///     `impl Drop` names what happens when the value goes out of use:
+///     Rust calls `drop` then,
+///     by itself.
+///     `&mut self` is `this`,
+///     lent to change.
+/// Why:
+///     Every way out of the function that keeps the value passes here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// loading[Symbol.dispose] = () => finishLoading();
+/// ```
+impl Drop for LoadingOfEveryFont {
+    fn drop(&mut self) {
+        finish_loading();
+    }
+}
+
+/// What:
 ///     Hands Slint the desktop's interface font alone and starts loading every system font beside it.
 ///     Has to be called before anything starts Slint's platform.
 ///     `pub` offers it to the programs.
@@ -233,9 +268,9 @@ thread_local! {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function startWithTheInterfaceFont(): void
+/// export function startWithTheInterfaceFont(): Disposable
 /// ```
-pub fn start_with_the_interface_font() {
+pub fn start_with_the_interface_font() -> LoadingOfEveryFont {
     // What:     `.iter()` walks the names; `.any(|name| ...)` is true when one passes, with `|name| ...` an
     //           arrow function. `std::env::var_os` reads a variable as "a value or nothing".
     // Why:      Fonts of the user's choosing are Slint's to load.
@@ -248,7 +283,7 @@ pub fn start_with_the_interface_font() {
         .iter()
         .any(|name| return std::env::var_os(name).is_some())
     {
-        return;
+        return LoadingOfEveryFont;
     }
     // What:     `let Some(faces) = ... else { ... };` takes the value out of the `Option`, or runs the block,
     //           which leaves the function.
@@ -260,7 +295,7 @@ pub fn start_with_the_interface_font() {
     // ```
     let Some(faces) = supply_the_interface_font() else {
         write_line("picker: the interface font cannot be used on its own; every system font is loaded first");
-        return;
+        return LoadingOfEveryFont;
     };
     // What:     `std::thread::Builder::new().name(...).spawn(|| { ... })` starts a named thread that runs the
     //           arrow function (`|| ...` has no parameters); `.ok()` turns a failure to start into nothing.
@@ -282,6 +317,7 @@ pub fn start_with_the_interface_font() {
     INTERFACE_FONT_ONLY.with_borrow_mut(|state| {
         *state = Some(InterfaceFontOnly { faces, loading });
     });
+    return LoadingOfEveryFont;
 }
 
 /// What:
@@ -707,13 +743,13 @@ fn put_every_font_in_place(loading: Option<JoinHandle<EveryFont>>) {
 ///     Waits for the loading thread,
 ///     when one still runs.
 /// Why:
-///     A program that ends while another thread is inside a C library can crash on its way out.
+///     The program's end must not find that thread still reading fonts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export async function finishLoading(): Promise<void>
+/// async function finishLoading(): Promise<void>
 /// ```
-pub fn finish_loading() {
+fn finish_loading() {
     // `.and_then` chains two "a value or nothing" steps: the state, then its thread.
     let loading = INTERFACE_FONT_ONLY
         .with_borrow_mut(|state| return state.take().and_then(|only| return only.loading));

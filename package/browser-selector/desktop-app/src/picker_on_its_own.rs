@@ -117,14 +117,16 @@ pub fn run() -> anyhow::Result<()> {
         return Ok(());
     }
 
-    // What:     Hands Slint the desktop's interface font before anything starts Slint.
-    // Why:      The window does not wait for every system font.
+    // What:     Hands Slint the desktop's interface font before anything starts Slint. `let _every_font = ...`
+    //           keeps the answered value to the end of this function, where dropping it waits for the thread
+    //           that loads the other fonts.
+    // Why:      The window does not wait for every system font, and no way out leaves the thread running.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // startWithTheInterfaceFont();
+    // using everyFont = startWithTheInterfaceFont();
     // ```
-    fonts_of_picker_windows::start_with_the_interface_font();
+    let _every_font = fonts_of_picker_windows::start_with_the_interface_font();
     // What:     The portal's answer is read first, then Slint's context (its global state) is made or reused and
     //           given the scheme. `.map_err(|error| ...)` turns Slint's error into `anyhow`'s, with the arrow
     //           function's parameter between the bars, and `?` returns it at once.
@@ -230,7 +232,5 @@ pub fn run() -> anyhow::Result<()> {
     picker
         .run()
         .map_err(|error| return anyhow::anyhow!("{error}"))?;
-    // The window is gone; the program ends once no thread still reads fonts.
-    fonts_of_picker_windows::finish_loading();
     return Ok(());
 }

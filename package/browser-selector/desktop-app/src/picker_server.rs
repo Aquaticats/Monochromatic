@@ -323,8 +323,9 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     // ```
     let scheme = color_scheme::color_scheme_of_the_desktop();
     // Slint gets the desktop's interface font before the windowing system starts, so it loads no system fonts
-    // itself; the first window does not wait for them.
-    fonts_of_picker_windows::start_with_the_interface_font();
+    // itself; the first window does not wait for them. `_every_font` is kept to the end of this function,
+    // where dropping it waits for the thread that loads the other fonts.
+    let _every_font = fonts_of_picker_windows::start_with_the_interface_font();
     let permissions = focus_permission::select_window_system()
         .map_err(|error| return anyhow::anyhow!("{error}"))?;
     slint::private_unstable_api::ensure_context()
