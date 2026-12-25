@@ -403,4 +403,50 @@ class ChargingSweepWorkersTest {
         runBlocking { runWith(context, Int.MAX_VALUE) { false }.run() }
         everySongOnce()
     }
+
+    /** The foreground service asks for the turn before it measures. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theServiceWaitsForTheTurn() {
+        val ends = CountDownLatch(1)
+        val holds = AtomicBoolean(false)
+        val charging: Job = CoroutineScope(Dispatchers.IO).launch {
+            SweepTurn.shared.forCharging {
+                holds.set(true)
+                ends.await()
+            }
+        }
+        await("the charging run holds the turn") { holds.get() }
+        val service = Robolectric.buildService(PeakSweepService::class.java).create().startCommand(0, 1)
+        try {
+            await("the service waits for it") { SweepTurn.shared.serviceWants }
+        } finally {
+            service.destroy()
+            ends.countDown()
+            runBlocking { charging.join() }
+        }
+        await("the service gave up its wish") { !SweepTurn.shared.serviceWants }
+    }
+
+    /** The measuring of a file of the chosen folder reads behind the playing song on the charging job's threads. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theFolderMeasuringReadsBehindThePlayingSong() {
+        val gaveWayFirst = AtomicBoolean(false)
+        MusicFolderMeasuring.measureDescriptor = { _, _, _, _ ->
+            gaveWayFirst.set(Thread.currentThread().toString() in gaveWay)
+            null
+        }
+        try {
+            runBlocking(chargingSweepDispatcher) {
+                MusicFolderMeasuring.measure(
+                    context,
+                    "folder",
+                    Uri.parse("content://$SONGS_AUTHORITY/Music/one.flac"),
+                    full = true,
+                )
+            }
+        } finally {
+            MusicFolderMeasuring.resetForTests()
+        }
+        assertTrue(gaveWayFirst.get())
+    }
 }
