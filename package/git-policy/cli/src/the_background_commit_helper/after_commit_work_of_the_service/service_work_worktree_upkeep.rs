@@ -474,11 +474,11 @@ pub(crate) fn maintenance_awaiting<'a>(
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
         // `(skip, line)` takes the pair apart; `if let Some(..)` runs only where there is a line to log.
-        let (skip, line) = maintenance_while_shallow(
+        let (skip, skip_line) = maintenance_while_shallow(
             common_directory_of(item.git_dir.as_path()).as_path(),
             &SAID_THE_SHALLOW_SKIP,
         );
-        if let Some(said) = line {
+        if let Some(said) = skip_line {
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
                 said.as_str(),
             );

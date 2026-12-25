@@ -113,7 +113,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 // import { whyNoObjectDatabase } from './the-object-database';
 // ```
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::why_no_object_database;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_no_object_database;
 // What:     `use` imports the hex-object reader.
 // Why:      The commit name `HEAD` prints is converted to the bytes the database reads.
 //

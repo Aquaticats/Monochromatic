@@ -22,10 +22,6 @@
 
 #![cfg(unix)]
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
-    ReadRefusal,
-    read_regular_file,
-};
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::applying_a_git_delta::BaseByName;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     OBJECT_SIZE_LIMIT,
@@ -48,24 +44,20 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whet
     refs_or_objects_are_elsewhere,
     the_repository_moved_its_refs_or_objects,
 };
+// What: The question whether the repository's files change what an object name means, from the sibling file.
+// Why:  A database is not opened over such a repository.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { whyTheObjectsAreReplaced } from './why-the-object-reader-stands-down';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_the_objects_are_replaced;
 use std::cell::RefCell;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::rc::Rc;
-
-/// The largest `packed-refs` file the reader scans for replace refs.
-///  Exempt from a citation under `LQM` (class:
-/// reader fallback):
-/// a file,
-/// chain or count past this bound makes the reader decline and real Git answer,
-/// so a Git start is added and no result changes.
-/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
-/// "Exempt limits";
-/// the coordinator's pick under the owner's delegation,
-///  open to the owner's veto.
-const PACKED_REFS_LIMIT: u64 = 256 << 20;
 
 #[cfg(test)]
 thread_local! {
@@ -120,97 +112,6 @@ pub struct ObjectDatabase {
 fn objects_are_replaced(common_dir: &Path) -> bool {
     // `.is_some()` asks whether a reason was found; the reason's words are not needed here.
     return why_the_objects_are_replaced(common_dir).is_some();
-}
-
-/// What:
-///  Which of the repository's own files changes what an object name means,
-///  as a sentence,
-///  or nothing.
-///  `Option<String>` is "owned text or nothing".
-/// Why:
-///  A refusal has to say the one that applies:
-///  "a layout the reader does not know" sent three sessions looking for five minutes
-///  for a `shallow` file (issue 7298).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function whyTheObjectsAreReplaced(commonDir: string): string | undefined;
-/// ```
-pub(crate) fn why_the_objects_are_replaced(common_dir: &Path) -> Option<String> {
-    let shallow: PathBuf = common_dir.join("shallow");
-    if shallow.exists() {
-        // What: `Some(..)` is the "present" case; `format!` builds an owned `String`; `.display()` prints a path.
-        // Why:  The person needs the file and the command that ends the state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `the repository is shallow (${shallow} ...)`;
-        // ```
-        return Some(format!(
-            "the repository is shallow ({} cuts its history), so the object reader stands down; \
-             `git fetch --unshallow` brings the whole history back",
-            shallow.display()
-        ));
-    }
-    let grafts: PathBuf = common_dir.join("info/grafts");
-    if grafts.exists() {
-        return Some(format!(
-            "{} grafts other parents onto commits, so the object reader stands down",
-            grafts.display()
-        ));
-    }
-    let replace_dir: PathBuf = common_dir.join("refs/replace");
-    if let Ok(mut entries) = std::fs::read_dir(&replace_dir)
-        && entries.next().is_some()
-    {
-        return Some(format!(
-            "{} holds replaced objects, so the object reader stands down",
-            replace_dir.display()
-        ));
-    }
-    let packed: PathBuf = common_dir.join("packed-refs");
-    return match read_regular_file(packed.as_path(), PACKED_REFS_LIMIT) {
-        Ok(bytes) => {
-            let mut names_replace_refs: bool = false;
-            for window in bytes.windows(b" refs/replace/".len()) {
-                if window == b" refs/replace/" {
-                    names_replace_refs = true;
-                    break;
-                }
-            }
-            // `.then(..)` answers `Some` of what the closure `||` builds when the flag is true, else `None`.
-            names_replace_refs.then(|| {
-                return format!(
-                    "{} names replaced objects, so the object reader stands down",
-                    packed.display()
-                );
-            })
-        }
-        Err(ReadRefusal::Missing) => None,
-        // `Err(_)` is every other failure; `_` discards which one.
-        Err(_) => Some(format!(
-            "{} could not be read, so the object reader cannot tell whether objects are replaced",
-            packed.display()
-        )),
-    };
-}
-
-/// What:
-///  What to say when the database of a repository did not open.
-/// Why:
-///  The reason the repository's files give,
-///  and where they give none (a format or a listing the reader cannot follow),
-///  the general sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const words = whyTheObjectsAreReplaced(commonDir) ?? 'the object database has a layout the reader does not know';
-/// ```
-pub(crate) fn why_no_object_database(common_dir: &Path) -> String {
-    // `.unwrap_or_else(..)` takes the text inside `Some`, or builds the fallback for `None`.
-    return why_the_objects_are_replaced(common_dir).unwrap_or_else(|| {
-        return String::from("the object database has a layout the reader does not know");
-    });
 }
 
 /// What:

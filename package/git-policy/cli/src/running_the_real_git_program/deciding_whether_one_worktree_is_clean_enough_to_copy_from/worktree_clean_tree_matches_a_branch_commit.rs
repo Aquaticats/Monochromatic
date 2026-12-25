@@ -44,7 +44,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 // import { whyNoObjectDatabase } from './the-object-database';
 // ```
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::why_no_object_database;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_no_object_database;
 // What:     `use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{FlatEntry, MODE_GITLINK, flatten_tree};`
 //           imports the flattened tree entry type, the submodule mode and the tree flattener.
 // Why:      A matched commit whose tree holds a submodule entry is refused before any folder is removed.

@@ -211,8 +211,7 @@ run the real Git unchanged.
   a deletion,
   a tag or a dry run passes.
   The rule does not look at deletions.
-  `shallow-fetch`
-  refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
+  `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,

@@ -85,9 +85,9 @@
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { whyNoObjectDatabase } from './the-object-database';
+// import { whyNoObjectDatabase } from './why-the-object-reader-stands-down';
 // ```
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::why_no_object_database;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_no_object_database;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::the_repository_moved_its_refs_or_objects;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;

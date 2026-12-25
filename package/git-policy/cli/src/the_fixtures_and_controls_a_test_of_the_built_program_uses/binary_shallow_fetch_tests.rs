@@ -154,8 +154,7 @@ const CUTTING: &[&[&str]] = &[
 ];
 
 /// Every spelling is refused in the main checkout and in the linked worktree,
-/// and goes through with the option of the
-/// refusal.
+/// and goes through with the option of the refusal.
 #[test]
 fn every_cutting_fetch_is_refused_and_its_opt_out_passes() {
     let fixture: Fixture = fixture("shallow-fetch-refused");

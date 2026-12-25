@@ -21961,8 +21961,7 @@ at `pre-forward`,
 a `git fetch` or `git pull` with `--depth`,
 `--shallow-since`,
 `--shallow-exclude`,
-`--deepen` or `--update-shallow`
-in a repository that is not shallow and has a linked worktree
+`--deepen` or `--update-shallow` in a repository that is not shallow and has a linked worktree
 (`src/running_every_check_in_order/the_built_in_policies/policy_shallow_fetch.rs`).
 It runs without being listed and accepts no options.
 The words are read with Git's own option tables
