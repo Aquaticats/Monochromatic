@@ -34,6 +34,12 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 const GUEST_ROOT_PREFIX = '/root/';
 
 /**
+ Where the guest's login account home begins in a path the guest is asked
+ about.
+ */
+const GUEST_HOME_PREFIX = '/home/ubuntu/';
+
+/**
  Permissions of the guest's `/root` while no `sudo` command runs.
  */
 const CLOSED = 0o000;
@@ -300,6 +306,17 @@ export async function prepareStandInGuest({
       },),
   ],);
   /**
+   The login account's home on the guest.
+   */
+  await mkdir(
+    join(
+      folder,
+      'home',
+      'ubuntu',
+    ),
+    { recursive: true, },
+  );
+  /**
    The guest's closed folder.
    */
   const root = join(
@@ -338,9 +355,11 @@ export async function prepareStandInGuest({
 export async function answerStandInGuestCommand({
   command,
   folder,
+  input,
 }: {
   readonly command: string;
   readonly folder: string;
+  readonly input?: string;
 },): Promise<void> {
   /**
    Where the guest's temporary files go.
@@ -371,12 +390,24 @@ export async function answerStandInGuestCommand({
         TMPDIR: temporary,
       },
       stdio: [
-        'ignore',
+        (input === undefined) ? 'ignore' : 'pipe',
         'inherit',
         'inherit',
       ],
     },
   );
+  if (input !== undefined) {
+    child.stdin
+      ?.on(
+      'error',
+      function ignoreClosedInput() {
+          // A command that reads nothing may have ended before its input is
+          // written, so the closed pipe's error event is expected.
+      },
+      );
+    child.stdin
+      ?.end(input,);
+  }
   /**
    What the close event carried.
    */
@@ -428,15 +459,83 @@ export async function answerStandInGuestCopy({
     process.exitCode = 1;
     return;
   }
+  /**
+   Host path the guest path names: the login home maps into the guest folder.
+   */
+  const hostPath = guestPath.startsWith(GUEST_HOME_PREFIX,)
+    ? join(
+      folder,
+      'home',
+      'ubuntu',
+      guestPath.slice(GUEST_HOME_PREFIX.length,),
+    )
+    : guestPath;
   try {
     await copyFile(
-      guestPath,
+      hostPath,
       destination,
     );
   }
   catch (error: unknown) {
     process.stderr
       .write(`${refusal}stand-in: ${caughtValueText(error,)}\n`,);
+    process.exitCode = 1;
+  }
+}
+
+/**
+ Answers one copy into the guest, made as its login account.
+
+ @param source - host path the file is read from
+
+ @param destination - `account@machine:path` word of the copy
+
+ @param folder - folder holding the guest
+
+ @example
+ ```ts
+ await answerStandInGuestPush({ source: '/tmp/a', destination: 'ubuntu@mvm-dev:/root/a', folder });
+ ```
+ */
+export async function answerStandInGuestPush({
+  source,
+  destination,
+  folder,
+}: {
+  readonly source: string;
+  readonly destination: string;
+  readonly folder: string;
+},): Promise<void> {
+  /**
+   Path asked for, after the colon that ends the machine's name.
+   */
+  const guestPath = destination.slice(destination.indexOf(':',) + 1,);
+  if (guestPath.startsWith(GUEST_ROOT_PREFIX,) && (!guestPath.startsWith(`${folder}/`,))) {
+    process.stderr
+      .write(`scp: dest open "${guestPath}": Permission denied\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   Host path the guest path names: the login home maps into the guest folder.
+   */
+  const hostPath = guestPath.startsWith(GUEST_HOME_PREFIX,)
+    ? join(
+      folder,
+      'home',
+      'ubuntu',
+      guestPath.slice(GUEST_HOME_PREFIX.length,),
+    )
+    : guestPath;
+  try {
+    await copyFile(
+      source,
+      hostPath,
+    );
+  }
+  catch (error: unknown) {
+    process.stderr
+      .write(`scp: ${guestPath}: ${caughtValueText(error,)} (stand-in)\n`,);
     process.exitCode = 1;
   }
 }

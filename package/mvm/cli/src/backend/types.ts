@@ -55,7 +55,13 @@ export type BackendKind =
  const kind: LeftoverKind = 'run-commit-template';
  ```
  */
-export type LeftoverKind = 'iap-nat-pair' | 'machine-folder' | 'run-commit-template' | 'stored-image';
+export type LeftoverKind =
+  | 'aws-kept'
+    | 'aws-left-by-create'
+    | 'iap-nat-pair'
+    | 'machine-folder'
+    | 'run-commit-template'
+    | 'stored-image';
 
 /**
  One leftover a backend names, rendered with the command that removes its kind.

@@ -30,6 +30,13 @@ export const LAST_RESORT_MS = 300_000;
 export const HANG_LIMIT_MS: number = LAST_RESORT_MS * 2;
 
 /**
+ Longest a process ended with the one it belongs to may take to disappear: far
+ above the one look of the supervisor that ends it, and still short enough for a
+ broken case to report.
+ */
+export const PLUGIN_END_MS = 10_000;
+
+/**
  `--quota-wait-seconds` of a case in which the wait for room must never be what
  decides: the create is accepted, or ends for another reason, long before.
  */
