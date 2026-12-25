@@ -187,6 +187,10 @@ pub(crate) const GIVEN_UP_CLONE_LOOK_LIMIT: u32 = 3;
 pub(crate) const GAVE_WAY: &str =
     "a removal of this worktree was asked for, so this try to settle the add let go";
 
+/// The words a try that lets go because the service is stopping answers with.
+pub(crate) const SERVICE_STOPPED: &str =
+    "the commit service is stopping, so this try to settle the add let go";
+
 /// What:
 ///  Where one try stands.
 ///  An `enum` is a value that is one of the listed names.
@@ -587,6 +591,10 @@ pub(crate) fn give_way_if_asked() -> Result<(), String> {
     // `.with_borrow` lends the boxed value to a named function and answers what it answers.
     if WATCHED_WORD.with_borrow(the_word_stands) {
         return Err(String::from(GAVE_WAY));
+    }
+    // A service that was told to stop lets its looks end between two folders as a removal asks it to.
+    if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+        return Err(String::from(SERVICE_STOPPED));
     }
     return Ok(());
 }

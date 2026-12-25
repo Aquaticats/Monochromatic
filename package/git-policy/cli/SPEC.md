@@ -6930,9 +6930,13 @@ the line of an add that stays,
 and once the line a finished try left.
 Every other command elsewhere asks the service in the same way and prints nothing;
 a command that stands in the slot or names it prints the finished try's line too.
-The service,
-after its upkeep,
-makes one try for each unfinished add on a thread of its own:
+The service
+starts its tries at unfinished adds on a thread of its own beside its other work,
+under one pass claim per repository,
+so the repository's relink,
+prewarm,
+sweep and trash go on while it runs.
+It makes one try for each unfinished add:
 `state=running` with its process number,
 then `state=done` with the line a command that hears of it prints once,
 or `state=stays` with the reason and a digest of the release,
@@ -7302,10 +7306,13 @@ the add queues one upkeep record of reference `refs/worktree/cli-git-service/giv
 and wakes the commit service,
 which does not make the add wait.
 
-The service looks through the set-aside clones after its upkeep,
+The service looks through the set-aside clones on a thread of its own beside its other work,
 under one claim,
 one clone at a time,
 at lowered processor and disk priority.
+The service stays alive while either look runs,
+and a stop ends it cleanly at its next step,
+leaving its records for the next service to take it up.
 It asks what the settle of a clone whose worktree is gone asks:
 a clone that holds only what the add made it with is destroyed with its origin snapshot and records;
 a clone that holds anything else is kept,
