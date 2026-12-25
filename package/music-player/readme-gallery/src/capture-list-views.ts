@@ -46,6 +46,9 @@ export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
   editor: 'the narrow window\'s template editor page, opened from a Settings row',
   'template-none':
     'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
+  permissions: 'the Permissions page beside the settings list',
+  'round-button': 'the short window with its round playback button closed',
+  'deck-open': 'the short window with the deck open over the track list',
 };
 
 /**
@@ -131,4 +134,7 @@ export const DESKTOP_VIEW_ORDER: readonly ViewName[] = [
   'mode-repeat',
   'mode-shuffle-folder',
   'mode-shuffle-all',
+  'permissions',
+  'round-button',
+  'deck-open',
 ];
