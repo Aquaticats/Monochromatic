@@ -3,13 +3,14 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { existsSync, } from 'node:fs';
 import {
   mkdtemp,
   readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import { dirname, join, } from 'node:path';
 
 import {
   findRootCached,
@@ -21,6 +22,12 @@ import spawn, { type SubprocessError, } from 'nano-spawn';
 /** Workspace root for spawn cwd, so the built bin path is invariant to the task's launch directory. */
 const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
+/**
+ Definitions in a chain the built bin must follow, more than ten times what a
+ walk that nests one call per definition survives on Node's default stack.
+ */
+const LONG_CHAIN = 20_000;
+
 /** Built bin path, resolved from the monorepo root. */
 const BIN_PATH = 'package/css/cli/dist/final/node/cli.mjs';
 
@@ -28,6 +35,7 @@ const BIN_PATH = 'package/css/cli/dist/final/node/cli.mjs';
  Runs the built build-css bin as a subprocess and returns stdout, stderr, and exit code.
  
  @param args - CLI arguments to pass after `build-css`
+ @param home - Home directory the run is given, when it must not see the caller's
  @returns Stdout text, stderr text, and numeric exit code
  
  @example
@@ -36,13 +44,22 @@ const BIN_PATH = 'package/css/cli/dist/final/node/cli.mjs';
  // result.exitCode === 0
  ```
  */
-async function runBuildCss({ args, }: { args: readonly string[]; },): Promise<{
+async function runBuildCss({
+  args,
+  home,
+}: {
+  args: readonly string[];
+  home?: string;
+},): Promise<{
   stdout: string;
   stderr: string;
   exitCode: number;
 }> {
   try {
-    const result = await spawn('node', [BIN_PATH, ...args,], { cwd: REPO_ROOT, },);
+    const result = await spawn('node', [BIN_PATH, ...args,], {
+      cwd: REPO_ROOT,
+      ...(home === undefined ? {} : { env: { HOME: home, }, }),
+    },);
     return {
       exitCode: 0,
       stderr: result.stderr,
@@ -182,5 +199,57 @@ await describe({
     },),
 
     //endregion Build
+
+    //region Large and broken input
+
+    it({
+      name: 'refuses a sheet that ends inside a comment, naming the parse error, and writes nothing',
+      fn: async () => {
+        await using build = await disposableBuildDirectory();
+        await writeFile(
+          build.inputPath,
+          '.a { color: red; } /* never closed',
+        );
+        const result = await runBuildCss({
+          args: [build.inputPath, build.outputPath,],
+          home: dirname(build.inputPath,),
+        },);
+
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('CssParseError',);
+        expect(result.stderr,).toContain('consuming a comment',);
+        expect(existsSync(build.outputPath,),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'builds a chain of definitions longer than the call stack is deep',
+      fn: async () => {
+        await using build = await disposableBuildDirectory();
+        const definitions = Array.from(
+          { length: LONG_CHAIN - 1, },
+          function definition(_unused, index,) {
+            return `@mixin --m${String(index,)} { @apply --m${String(index + 1,)}; }\n`;
+          },
+        )
+          .join('',);
+        await writeFile(
+          build.inputPath,
+          `${definitions}@mixin --m${String(LONG_CHAIN - 1,)} { color: red; }\n.component { @apply --m0; }\n`,
+        );
+        const result = await runBuildCss({
+          args: [build.inputPath, build.outputPath,],
+          home: dirname(build.inputPath,),
+        },);
+
+        expect(result.exitCode,).toBe(0,);
+        const written = await readFile(build.outputPath, 'utf8',);
+        expect(written,).toContain('color: red;',);
+        expect(written,).not.toContain('@apply',);
+        expect(written,).not.toContain('@mixin',);
+      },
+    },),
+
+    //endregion Large and broken input
   ],
 },);

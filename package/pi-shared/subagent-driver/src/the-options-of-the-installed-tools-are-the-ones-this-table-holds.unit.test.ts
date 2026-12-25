@@ -20,6 +20,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   OPTIONS_OF_SYSTEMCTL,
@@ -29,8 +31,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import {
   SYSTEM_MANAGER_TOOLS_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 //region Constants
@@ -243,13 +244,13 @@ await describe({
         return [
           it({
             name: `${tool.program} is here to be probed`,
-            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
               expect(isInstalled({ program: tool.program, },),).toBe(true,);
             }, },),
           },),
           it({
             name: `every long name ${tool.program} reads takes the value this table says it takes`,
-            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
               /**
                The rows whose long name the tool and this table read differently.
                */
@@ -274,7 +275,7 @@ await describe({
           },),
           it({
             name: `every short letter ${tool.program} reads takes the value this table says it takes`,
-            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
               /**
                The letters whose own handler answered first, so that the table can be held to the list of them.
                */

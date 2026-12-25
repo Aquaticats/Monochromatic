@@ -2,7 +2,6 @@ import { resolve, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   asCssSource,
   parseCss,
-  stringifyNodes,
 } from '@monochromatic-dev/css-core-edit/ts';
 import {
   readTextFile,
@@ -90,12 +89,9 @@ export async function buildCss(options: CssBuildOptions,): Promise<string> {
   /**
    Final CSS with all imports inlined and mixins expanded.
    */
-  const result = stringifyNodes({
-    nodes: expandApplyRules({
-      root: collected.root,
-      mixins: expandMixinRegistry({ mixins: collected.mixins, },),
-    },)
-      .children,
+  const result = expandApplyRules({
+    root: collected.root,
+    mixins: expandMixinRegistry({ mixins: collected.mixins, },),
   },);
 
   /**

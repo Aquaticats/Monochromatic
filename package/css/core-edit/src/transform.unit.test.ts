@@ -28,6 +28,12 @@ import {
 //region Test helpers
 
 /**
+ Length of a replacement list that overflowed the call stack when it was passed as arguments:
+ the rules of the imported file with which `build-css` ended in a `RangeError`.
+ */
+const LONG_LIST = 200_000;
+
+/**
  Parses a plain string as CSS, asserting the brand at the test boundary.
  
  @param source - CSS text under test.
@@ -170,6 +176,28 @@ await describe({
           },
         },),
 
+        it({
+          name: 'splices an array longer than a call can take arguments',
+          fn: async () => {
+            /**
+             Node put in place of the import many times over.
+             */
+            const rule = nodeFrom('a{}',);
+            /**
+             More nodes than Node passes to one call before its stack is full.
+             */
+            const replacements = Array.from({ length: LONG_LIST, }, function sameRule() {
+              return rule;
+            },);
+            const nodes = transformNodes({
+              nodes: parse('@import "all.css";',).root.children,
+              visit: function replaceImport(node,) {
+                return isCssAtRule(node,) ? replacements : node;
+              },
+            },);
+            expect(nodes.length,).toBe(LONG_LIST,);
+          },
+        },),
         it({
           name: 'splices a multi-node array in place',
           fn: async () => {

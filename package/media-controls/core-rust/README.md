@@ -1,0 +1,146 @@
+# monochromatic-media-controls
+
+What a desktop app plays,
+shown in the system's media controls,
+and the media keys and buttons that come back:
+MPRIS on Linux,
+the System Media Transport Controls on Windows,
+Now Playing on macOS,
+through [`playwire`](https://github.com/SFG5453/playwire).
+All talking to the system happens on a thread of the crate's own,
+so no caller waits.
+It has no timer:
+a paused app publishes nothing and nothing wakes.
+
+**Written by Claude**,
+unapproved and non-final.
+Linux was tested on a private `dbus-daemon`.
+The Windows code was only compiled (`cargo check --target x86_64-pc-windows-gnu`);
+the macOS code was not compiled.
+No desktop's panel was looked at.
+
+## Use
+
+```rust monochromatic-lint-skip-rustdoc
+// in the app
+use monochromatic_media_controls::{Identity, MediaControlsThread, NowPlaying, Request};
+
+let controls = MediaControlsThread::spawn(
+    Identity {
+        app_name: "Music Player".to_string(),
+        app_id: app_id.to_string(),
+        desktop_entry: app_id.to_string(),
+        windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
+        windows_window_handle,
+    },
+    move |request: Request| {
+        // Called on the crate's thread: hand it to the window's thread and return.
+    },
+);
+
+controls.publish(Some(NowPlaying {
+    track_number,
+    title,
+    artist_line,
+    duration: Some(duration),
+    position,
+    playing,
+}));
+// Nothing chosen:
+controls.publish(None);
+```
+
+- Call `publish` on every change and on every position update;
+  it returns at once.
+  The crate decides what reaches the system.
+- Raise `track_number` each time another track is on,
+  also one with the same title.
+- `duration` `None` means the length is unknown:
+  nothing can be sought.
+- `publish(None)` takes the player out of the system's controls;
+  the next `Some` brings it back.
+- Dropping the handle ends the thread without waiting for it.
+- On Windows,
+  give the window's handle:
+  make the thread at the first publication that has one,
+  because without it the controls do not start.
+- `app_id` is part of the bus name:
+  letters,
+  digits,
+  `_` and `-`,
+  parts joined by dots,
+  none starting with a digit.
+
+A test or tool that runs an app using this crate points `DBUS_SESSION_BUS_ADDRESS` at a private bus,
+or the run takes the person's media keys.
+
+## Requests
+
+`Play`,
+`Pause`,
+`PlayPause`,
+`Stop`,
+`Next`,
+`Previous`,
+`SeekTo(position)`,
+`Raise` and `Quit`.
+The app answers all of them;
+a panel is told that it can quit and raise the app.
+
+A relative seek becomes `SeekTo`,
+counted from the last published position and never before the start.
+Past the end it becomes `Next`
+([MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/Player_Interface.html#Method:Seek)).
+A `SeekTo` past the end,
+and any seek in a track of unknown length,
+is dropped.
+
+## What reaches the system
+
+At once:
+the first publication,
+another track,
+title,
+artist line,
+length or playing state,
+a paused position that moved,
+and a position two seconds or more from where playing would have brought it.
+Otherwise,
+while playing:
+every second on Linux,
+every five seconds on Windows,
+never on macOS,
+which moves the position itself.
+
+A failure to start the controls is warned about once and tried again only after a `publish(None)`.
+
+## Limits
+
+- A panel may offer shuffle,
+  repeat and volume,
+  which `playwire` cannot switch off.
+  Nothing is asked of the app for them.
+  A panel that set one can show it until the track or state changes,
+  or longer.
+- No cover and no album are sent.
+- A track with an empty title is named after the app.
+- On Linux a jump is announced (`Seeked`) when the position differs by more than a second and a half from the one
+  told before,
+  which is `playwire`'s rule:
+  a paused seek shorter than that sends no signal,
+  and a panel sees it when it reads `Position`.
+  An app that stops publishing for longer than that while playing causes one `Seeked` with the right position.
+- Each running copy has its own bus name,
+  `org.mpris.MediaPlayer2.<app id>.instance<process id>_<start time>`,
+  because `playwire` would otherwise let one copy take another's:
+  see [the bus name page](../../../doc/troubleshooting/playwire-2-2-0-a-second-copy-takes-the-first-ones-bus-name.md).
+
+## Checks
+
+```sh
+# from the repository root; the tests need dbus-daemon
+pants --no-pantsd export-codegen //package/media-controls/core-rust:test
+pants --no-pantsd export-codegen //package/media-controls/core-rust:lint
+pants --no-pantsd export-codegen //package/media-controls/core-rust:lint.clippy
+pants --no-pantsd export-codegen //package/media-controls/core-rust:format.rust.check
+```

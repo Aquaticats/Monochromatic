@@ -99,12 +99,11 @@ and name in the brief each package that already does part of it.
 
 A1T:
 One agent gets one task:
-one result that one check shows done.
-A brief that lists results,
-or joins two with "then" or "also",
-is several briefs:
+one question answered or one change made.
+When half of it could go to another agent with nothing lost,
+it is several:
 split it first,
-even when one waits on another.
+even when one file collects the answers.
 
 K1T:
 Building code,
@@ -130,6 +129,13 @@ the branch and what stands on it.
 V1C:
 Each candidate of a vet is its own task and its own agent,
 even when the candidates share one report.
+
+FBR:
+Briefs of one shape start with one run.
+Read its answer as its user would,
+with the source open behind each conclusion.
+Start the rest when the conclusions hold:
+filled-in rows show only that it ran.
 
 SWK:
 On starting or resuming work,
@@ -183,6 +189,8 @@ Start each independent queued item as soon as it is queued,
 each start standing for itself,
 and keep the slots filled,
 because dozens of agents at once is normal operation.
+Runs on briefs of one shape are the exception:
+the others are ready only when the first one's answer has been read and holds.
 Each provider pool's own measured limit still bounds its runs
 (`package/pi-shared/subagent-driver/src/pool-limits.ts`).
 Work that fills free slots is the Git wrapper's and nothing else unless the owner names it (scope in `doc/handover/cli-git-rust-implementation.md`).
@@ -232,7 +240,7 @@ The owner's words and what they replaced:
 
 A writer is a run that changes code or documents.
 Pi has no Claude provider,
-so it is a Claude Code subagent the session starts with the Agent tool,
+so it is a native Claude Code subagent the session starts with the Agent tool,
 `subagent_type: "general-purpose"` and `model: "sonnet"`.
 
 - Its worktree is made for it under `.claude/worktrees/` before the start,
@@ -262,13 +270,17 @@ until Sonnet takes one again.
 
 ### A reviewer
 
-A review belongs to a gate or to an audit:
-an integration pass before main,
-a release,
-a design put to the owner,
-or a long-horizon audit.
-A single change gets none:
+A long review judges a chunk of changes by many writers that interlock,
+all of them together,
+such as an integration pass before main or a release.
+A single change gets no review:
 the session reads the diff itself before it merges.
+Judging code that already stands,
+such as the findings of a tool,
+is investigation and not a review,
+however much of it there is.
+A design still goes to another vendor's model before the owner confirms it,
+as `AGENTS.md` says.
 That holds for good
 ([the owner's answer](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md)).
 
@@ -337,7 +349,13 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     such as "`mvm leftovers` deletes nothing,
     shown by its unit test".
     When it needs an "and",
-    split the run now.
+    split the run now,
+    even when one part waits on the other.
+    When it says "each",
+    "every" or a count of things,
+    it is that many tasks:
+    split it,
+    or write into the brief what an agent that saw only half of them would get wrong.
     Compare its size with finished runs of the same kind,
     which `totalMilliseconds` in their `summary.json` gives,
     and split again when it would pass an hour.

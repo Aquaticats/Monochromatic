@@ -107,11 +107,17 @@ impl Rig {
         return self.tree.path("music");
     }
 
-    /// The drive takes `FIRST_BATCH_AFTER` for each listing,
-    /// so the walk has run long enough for a first report once it has read the first folder.
+    /// The drive takes twice `FIRST_BATCH_AFTER` for each listing,
+    /// so every folder arrives after a first batch is due
+    /// and the first folder's songs are reported as they arrive.
     fn slow_drive(&self) -> SlowDrive {
+        return self.drive_taking(2 * crate::scan_stream::FIRST_BATCH_AFTER);
+    }
+
+    /// A drive that takes `each` for each listing and does not answer for the held folder.
+    fn drive_taking(&self, each: Duration) -> SlowDrive {
         let held: PathBuf = self.root().join(LATER_FOLDERS[HELD]);
-        return SlowDrive::new(&self.root(), crate::scan_stream::FIRST_BATCH_AFTER, &held);
+        return SlowDrive::new(&self.root(), each, &held);
     }
 
     fn open(&mut self) {
@@ -198,6 +204,47 @@ fn a_restart_without_a_kept_list_shows_its_first_songs_while_the_walk_reads_on()
     rig.first_songs_come_while_the_walk_reads_on();
     drop(drive);
     rig.whole_list_arrives();
+}
+
+/// Every song found before the folder that does not answer gets on the list:
+/// those of the first folder and the one of the folder after it.
+///
+/// With `each` zero the folders answer before a first batch is due.
+/// With more the first folder's songs are reported on arrival,
+/// and the one song after them is too few to be reported for arriving.
+fn what_was_found_gets_listed(tag: &str, restart: bool, each: Duration) {
+    let mut rig = Rig::new(tag);
+    let drive = rig.drive_taking(each);
+    if restart {
+        rig.restart();
+    } else {
+        rig.open();
+    }
+    rig.poll_until("a song found before the held folder is not listed", |seen| {
+        return seen.songs_on_the_list() == FIRST_FOLDER.len() + HELD;
+    });
+    drop(drive);
+    rig.whole_list_arrives();
+}
+
+#[test]
+fn an_opened_folder_lists_what_a_fast_drive_found_before_a_silent_folder() {
+    what_was_found_gets_listed("found-open-at-once", false, Duration::ZERO);
+}
+
+#[test]
+fn a_restart_lists_what_a_fast_drive_found_before_a_silent_folder() {
+    what_was_found_gets_listed("found-restart-at-once", true, Duration::ZERO);
+}
+
+#[test]
+fn an_opened_folder_lists_what_was_found_after_its_first_batch() {
+    what_was_found_gets_listed("found-open-later", false, 2 * crate::scan_stream::FIRST_BATCH_AFTER);
+}
+
+#[test]
+fn a_restart_lists_what_was_found_after_its_first_batch() {
+    what_was_found_gets_listed("found-restart-later", true, 2 * crate::scan_stream::FIRST_BATCH_AFTER);
 }
 
 /// Windows opens a folder under any upper and lower case,

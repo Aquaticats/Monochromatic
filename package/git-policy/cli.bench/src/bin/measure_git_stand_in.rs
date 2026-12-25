@@ -108,7 +108,9 @@ fn invoked_name() -> String {
     return match first {
         Some(path) => Path::new(path.as_os_str())
             .file_name()
-            .map(|name| { return name.to_string_lossy().into_owned(); })
+            .map(|name| {
+                return name.to_string_lossy().into_owned();
+            })
             .unwrap_or_default(),
         None => String::new(),
     };
@@ -237,8 +239,7 @@ fn status_mode() -> ! {
         Ok(text) => text.trim().to_string(),
         Err(_) => String::from("0"),
     };
-    let stderr_text: String =
-        std::fs::read_to_string(home.join("stderr")).unwrap_or_default();
+    let stderr_text: String = std::fs::read_to_string(home.join("stderr")).unwrap_or_default();
     let _written = std::io::stderr().write_all(stderr_text.as_bytes());
     if status_text.as_str() == "signal" {
         // What: End this process by SIGTERM.
@@ -341,16 +342,16 @@ fn git_mode(arguments: &[String]) -> ! {
     if let Ok(text) = std::fs::read_to_string(home.join("git-stand-in-config.json"))
         && let Ok(config) = serde_json::from_str::<serde_json::Value>(text.as_str())
     {
-            fail_on_call = config.get("failOnCall").and_then(serde_json::Value::as_i64);
-            fail_status = config
-                .get("failStatus")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(1) as i32;
-            fail_stderr = config
-                .get("failStderr")
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or("")
-                .to_string();
+        fail_on_call = config.get("failOnCall").and_then(serde_json::Value::as_i64);
+        fail_status = config
+            .get("failStatus")
+            .and_then(serde_json::Value::as_i64)
+            .unwrap_or(1) as i32;
+        fail_stderr = config
+            .get("failStderr")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_string();
     }
     // What: Increment and store the wrapped invocation count.
     // Why:  a configured failure triggers on one chosen call number.
@@ -497,10 +498,8 @@ fn ssh_keygen_mode(
                 // ```ts
                 // writeFileSync(key + '.pub', 'ssh-ed25519 AAAATESTFIXED perf\n');
                 // ```
-                let _written = std::fs::write(
-                    format!("{key}.pub"),
-                    "ssh-ed25519 AAAATESTFIXED perf\n",
-                );
+                let _written =
+                    std::fs::write(format!("{key}.pub"), "ssh-ed25519 AAAATESTFIXED perf\n");
             }
             break;
         }
@@ -528,7 +527,9 @@ fn write_holder_mode(arguments: &[String]) -> ! {
     // ```
     let hold_milliseconds: u64 = arguments
         .get(1)
-        .and_then(|text| { return text.parse::<u64>().ok(); })
+        .and_then(|text| {
+            return text.parse::<u64>().ok();
+        })
         .unwrap_or(30_000);
     // What: Start from the repository directory the parent set as cwd.
     // Why:  the writer's working directory is the tree it holds.
@@ -610,7 +611,9 @@ fn main() {
     let name: String = invoked_name();
     let arguments: Vec<String> = std::env::args_os()
         .skip(1)
-        .map(|value| { return value.to_string_lossy().into_owned(); })
+        .map(|value| {
+            return value.to_string_lossy().into_owned();
+        })
         .collect();
     if name.as_str() == "failing-service" {
         // What: End immediately without listening.

@@ -2137,6 +2137,11 @@ Browsing:
 - Alt+Up and Alt+Down show the previous and the next folder;
   Ctrl+G reveals the playing track (macOS:
   Command+L) and Ctrl+Shift+G shows the playing track's folder.
+- Ctrl+Z (macOS:
+  Command+Z) does what the `Undo` button of the message does,
+  while that message is on the screen and no text field holds the keyboard (D163);
+  otherwise the key is left alone.
+  The button's tooltip and its key hint badge show it.
 - Ctrl+Q quits.
   There is no key for refreshing the library or for measuring a track again:
   both happen by themselves
@@ -2359,6 +2364,8 @@ so Japanese and other scripts still fall back to a system font.
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
+The four sizes a person can change are in `ui/text_size.slint`.
+No other file types a font size in (D161).
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,
@@ -2371,8 +2378,8 @@ Wide windows show the folder picker beside the selected folder's rows as two ind
 so the picker and the track list scroll separately;
 narrow windows show one pane at a time with a folder button in the header.
 In a header that is too narrow for the folder title,
-the `Open folder` button shows its glyph alone when that lets the title show whole,
-and keeps its label when the title would stay cut anyway (D139).
+the `Open folder` button shows its glyph alone whenever the title then gets more room,
+also when the title stays cut (D166).
 The glyph-only button keeps its 48 px target,
 its tooltip and its spoken name `Open folder`.
 The picker lists every folder,
@@ -2532,7 +2539,16 @@ run it only against a server of its own.
 The opened folder can be renamed,
 or its drive detached or unmounted,
 while the player runs.
-Then:
+
+Where the system announces an eject,
+the player closes its files there,
+ends the FFmpeg that decodes a track there,
+reads no further folder of that drive,
+and answers once nothing is open;
+a folder being read counts as open.
+A called-off eject goes on where it stood.
+
+Once the drive or folder is gone:
 
 - the list stays,
    with the lengths and peaks it had,
@@ -3110,9 +3126,10 @@ the device flags from `/sys/dev/block`,
 the btrfs subvolume read-only flag,
 the folder's owner,
 the system's own error message and the class of the write error.
-`/proc/self/mountinfo` octal escapes are decoded,
-the deepest matching mount wins with the later line on top when two mounts stack on one point,
-and a folder that vanished leaves its signs unknown.
+The package `mounted-volumes` reads that table and chooses the mount:
+the one on top where mounts stack,
+also where one mounted over a parent folder hides those below it.
+A folder that vanished leaves its signs unknown.
 - `decide_folder_write_failure(facts)` is the pure decision.
 Every row of the Linux measurement is a test of this function in `src/folder_write_failure_tests.rs`.
 It says only what the signs settle and falls back to `FolderWriteFailureSituation::AnythingElse` with the system's own reason when they do not.

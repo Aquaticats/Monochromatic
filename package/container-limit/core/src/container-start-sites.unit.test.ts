@@ -475,6 +475,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // stand-in program named `podman` in a scratch folder under the build directory, so they start nothing either. The
   // cleanup's tests drive a fake Podman, hold a sample source line whose `podman build` is text and write a made-up
   // `podman build` process (`SAMPLE_COMMAND_LINES`), and the run's mechanism labels of `cargo-shadow` name no start.
+  // The bounded runs under the real Podman wait for a command their callers build, `systemctl` and `loginctl` of
+  // `service-install` among them.
   ...[
     'package/podman/lean/src/podman_cleanup_tests.rs',
     'package/podman/lean/src/podman_real.rs',

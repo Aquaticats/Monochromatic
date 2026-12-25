@@ -1,0 +1,12 @@
+# overwriting a program of the service
+Access is denied.
+        0 file(s) copied.
+# reading the store
+Access is denied.
+done
+# told by variables only, nothing changed in Windows
+node: works   [34 ms]
+gh:   {"login":"you","works":true}
+curl that comes with Windows: curl: (60) schannel: SEC_E_UNTRUSTED_ROOT (0x80090325) - The certificate chain was issued by an authority that is not trusted.
+gh version 2.108.0 (2026-12-16)
+trial exit 0

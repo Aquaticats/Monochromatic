@@ -41,7 +41,8 @@ source_dir_exclude:
 - 'corpus'
 - '*.out'
 - '*.old'
-- 'done-*'
+# The PostCSS copy of package/done/app is kept for comparison and mirrors that package's changes.
+- 'package/done/variant-postcss'
 
 # Approved embedding model in LiteLLM format.
 # For all supported providers see

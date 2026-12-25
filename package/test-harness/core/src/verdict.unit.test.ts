@@ -137,6 +137,39 @@ function recordContaining({
   return record;
 }
 
+/**
+ Summary records of one suite, as level and message with the trailing duration cut off.
+
+ @param records - captured records to search
+
+ @param suite - text between the brackets of the suite's tag chain
+
+ @returns summaries in the order they were logged, each test's own records left out
+
+ @example
+ ```ts
+ summariesOf({ records, suite: 'math', }); // ['info [math] [PASS] adds']
+ ```
+ */
+function summariesOf({
+  records,
+  suite,
+}: {
+  readonly records: readonly LogRecord[];
+  readonly suite: string;
+},): readonly string[] {
+  return records.flatMap(function summary(record,) {
+    const verdictFollows = ['PASS', 'SKIP',].some(function follows(verdict,) {
+      return record.message.startsWith(`[${suite}] [${verdict}] `,);
+    },);
+    if (!verdictFollows)
+      return [];
+    /** Message up to its duration, which differs between runs; no name in these cases holds ` (`. */
+    const summaryText = record.message.split(' (', 1,).join('',);
+    return [`${record.level} ${summaryText}`,];
+  },);
+}
+
 await describe({
   name: 'verdict tags',
   children: [
@@ -597,6 +630,102 @@ await describe({
         expect(skips[1]?.message,).toBe(
           '[boolean skipped suite] [SKIP] suite "boolean skipped suite"',
         );
+      },
+    },),
+
+    it({
+      name: 'names only passed children on the pass line, and the skipped ones on a skip line',
+      fn: async () => {
+        /** Capture for a suite holding passed and skipped children. */
+        const capture = await createCapture();
+
+        await describe({
+          name: 'partly skipped',
+          l: capture.logger,
+          concurrency: 1,
+          children: [
+            it({ name: 'ran', fn: async () => {}, },),
+            it({ name: 'left out', skip: 'not here', fn: async () => {}, },),
+            describe({ name: 'skipped suite', skip: true, children: [], },),
+          ],
+        },);
+        await capture.logger.flush();
+
+        expect(summariesOf({ records: capture.records, suite: 'partly skipped', },),).toEqual([
+          'info [partly skipped] [PASS] ran',
+          'info [partly skipped] [SKIP] skipped: left out, skipped suite',
+        ],);
+      },
+    },),
+
+    it({
+      name: 'prints no pass line for a suite whose every child was skipped, nor lists it as passed in its parent',
+      fn: async () => {
+        /** Capture for suites in which nothing ran. */
+        const capture = await createCapture();
+
+        /** Resolves although nothing ran, so the exit status of such a file stays 0. */
+        const result = await describe({
+          name: 'outer',
+          l: capture.logger,
+          children: [
+            describe({
+              name: 'inner',
+              children: [
+                it({ name: 'first', skip: true, fn: async () => {}, },),
+                it({ name: 'second', skip: true, fn: async () => {}, },),
+              ],
+            },),
+          ],
+        },);
+        await capture.logger.flush();
+
+        expect(result.name,).toBe('outer',);
+        expect(recordsForVerdict({ records: capture.records, verdict: 'PASS', },),).toEqual([],);
+        expect(summariesOf({ records: capture.records, suite: 'outer] [inner', },),).toEqual([
+          'info [outer] [inner] [SKIP] all skipped: first, second',
+        ],);
+        expect(summariesOf({ records: capture.records, suite: 'outer', },),).toEqual([
+          'info [outer] [SKIP] all skipped: inner',
+        ],);
+      },
+    },),
+
+    it({
+      name: 'names skipped children beside a failure, without a pass line',
+      fn: async () => {
+        /** Capture for a suite of one failure and one skip. */
+        const capture = await createCapture();
+        /** Suite that fails while another child is skipped. */
+        const suite = describe({
+          name: 'failed and skipped',
+          l: capture.logger,
+          concurrency: 1,
+          children: [
+            it({ name: 'left out', skip: true, fn: async () => {}, },),
+            it({
+              name: 'broken',
+              fn: async () => {
+                throw new Error('broken child',);
+              },
+            },),
+          ],
+        },);
+        let caughtError: unknown;
+        try {
+          await suite;
+        }
+        catch (error: unknown) {
+          caughtError = error;
+        }
+        expect(caughtError,).toBeInstanceOf(Error,);
+        await capture.logger.flush();
+
+        expect(recordContaining({
+          records: capture.records,
+          fragment: '[failed and skipped] [SKIP] skipped: left out',
+        },).level,).toBe('info',);
+        expect(recordsForVerdict({ records: capture.records, verdict: 'PASS', },),).toEqual([],);
       },
     },),
   ],

@@ -33,6 +33,16 @@ use crate::measure_git_error::MeasureGitError;
 /// ```
 use crate::measure_git_paths::resolve_path;
 /// What:
+///  `PermissionsExt` sets the copied wrapper's executable mode explicitly.
+/// Why:
+///  the copied wrapper must be executable regardless of the process's file mask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await chmod(wrapperBinary, 0o755);
+/// ```
+use std::os::unix::fs::PermissionsExt;
+/// What:
 ///  `Path` and `PathBuf` name the scratch parent,
 ///  the new root and its files.
 /// Why:
@@ -46,16 +56,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-///  `PermissionsExt` sets the copied wrapper's executable mode explicitly.
-/// Why:
-///  the copied wrapper must be executable regardless of the process's file mask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await chmod(wrapperBinary, 0o755);
-/// ```
-use std::os::unix::fs::PermissionsExt;
 
 /// What:
 ///  `EXECUTABLE_MODE` is the permission mode of the copied wrapper binary.
@@ -130,7 +130,8 @@ pub fn make_root(
             // ```ts
             // throw new Error(`tool path has no name: ${tool}`);
             // ```
-            let message: String = format!("the tool path {} has no file name", tool.to_string_lossy());
+            let message: String =
+                format!("the tool path {} has no file name", tool.to_string_lossy());
             return Err(MeasureGitError::message(message));
         };
         // What: Link the tool into `root/tools` under its own name.
@@ -170,9 +171,6 @@ pub fn make_root(
     // ```ts
     // await symlink(wrapperBinary, join(root, 'bin', 'git'));
     // ```
-    std::os::unix::fs::symlink(
-        wrapper_binary.as_path(),
-        root.join("bin").join("git"),
-    )?;
+    std::os::unix::fs::symlink(wrapper_binary.as_path(), root.join("bin").join("git"))?;
     return Ok(temporary.keep());
 }

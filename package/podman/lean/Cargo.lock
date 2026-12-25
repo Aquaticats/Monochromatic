@@ -232,6 +232,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-installing-a-user-unit"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustix",
+]
+
+[[package]]
 name = "monochromatic-old-leftover-removal"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -252,10 +259,11 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-podman-lean"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "clap",
  "libc",
+ "monochromatic-installing-a-user-unit",
  "monochromatic-old-leftover-removal",
  "monochromatic-starting-and-watching-programs",
  "rustix",

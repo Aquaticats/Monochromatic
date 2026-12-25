@@ -70,6 +70,9 @@ pub(crate) enum RestoreEvent {
         /// The files of those names,
         /// so that one can be played before the walk ends.
         paths: Vec<PathBuf>,
+        /// Whether the walk sends it because it waits for a folder,
+        /// so the window lists what it has although the rows have not doubled.
+        walk_waits: bool,
     },
     /// The whole opened folder has been walked.
     WalkDone {
@@ -89,6 +92,10 @@ pub(crate) enum RestoreEvent {
     },
 }
 
+/// Declares what one folder holds,
+/// as the restore walk keeps it.
+#[path = "restore_folder_read.rs"]
+mod folder_read;
 /// Declares the folder listing and batch state module.
 #[path = "restore_folder_walk.rs"]
 mod folder_walk;
@@ -96,11 +103,14 @@ mod folder_walk;
 #[path = "restore_page_plan.rs"]
 mod page_plan;
 
+/// Imports the record of one folder and the reading of one.
+use self::folder_read::{
+    FolderListing,
+    read_folder,
+};
 /// Imports the folder listing and batch walk state.
 use self::folder_walk::{
-    FolderListing,
     RestWalk,
-    read_folder,
     report_folder_listing,
 };
 /// Imports the page plan and its root walk.

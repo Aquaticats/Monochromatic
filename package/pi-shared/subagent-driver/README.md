@@ -48,11 +48,6 @@ The `rg` command reads `endReason`,
 `idle` means that Pi finished by itself with an answer,
 and the last field is that answer.
 
-The recording shows the line an empty scratch folder got before
-[issue 7247](https://github.com/Aquaticats/Monochromatic/issues/7247),
-`held no keep/, so it was removed: nothing was removed`;
-the line now reads `the scratch folder ... was empty, so it was removed`.
-
 See which running runs are past a limit their finished runs set:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run.cast">
@@ -8886,11 +8881,11 @@ Without one of them such a test fails and names what is missing and what was ans
 It is passed over only when the run states that it knows of that absence,
 by setting the variable of that thing to anything but the empty text,
 and then the harness prints a `[SKIP]` line naming the test,
-the reason and the variable.
+the reason and the variable,
+and the suite lists the test on a `[SKIP]` line of its own,
+never on its `[PASS]` line.
 A variable whose thing is there changes nothing:
 the test runs.
-The harness's suite line still lists a skipped test's name under `[PASS]`,
-so read the `[SKIP]` lines.
 
 - `PI_SUBAGENT_USER_MANAGER_ABSENT_ACKNOWLEDGED`:
   no systemd user manager answers `systemd-run --user`.

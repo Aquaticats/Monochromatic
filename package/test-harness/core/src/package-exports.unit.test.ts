@@ -12,6 +12,7 @@ await describe({
       const exportNames = Object.keys(harness,).toSorted();
       expect(exportNames,).toEqual([
         'DEFAULT_CONCURRENCY',
+        'NeedAbsentError',
         'RUNTIME_KEY',
         'caught',
         'createScopedExpect',
@@ -25,6 +26,7 @@ await describe({
         'isIntegerString',
         'it',
         'readAssertionSites',
+        'testWithItsNeeds',
       ],);
       harness.expect('forwarded',).toBe('forwarded',);
       harness.expectTypeOf<string>().toEqualTypeOf<string>();

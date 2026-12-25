@@ -16,7 +16,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/terminal-recording-recorder": "workspace:*"
   },
-  "version": "0.0.78",
+  "version": "0.0.79",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

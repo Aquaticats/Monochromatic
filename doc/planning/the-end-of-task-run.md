@@ -1450,7 +1450,7 @@ The package steps use this check sequence before committing a package's `BUILD`:
     `mise.toml`,
     `BUILD`,
     `chromapm.plan.jsonc` and `chromapm.lock.json`);
-    `pants --no-pantsd export-codegen //package/monorepo-task/pants-build:check.builds`
+    `pants --no-pantsd run //package/monorepo-task/pants-build:check.builds`
     prints `Pants BUILD files match the generator`;
     `pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit` and
     `//package/monorepo-task/pants-build:test.unit` pass;
