@@ -23,8 +23,23 @@ Read from the source on the branch on 2026-12-25:
   so a dropped connection ended the command with SSH's
   own 255 and the work was lost.
   It now runs the detached guest runner and reconnects from committed offsets;
-  a machine the listing no longer names ends the run with exit status 121 and
-  a sentence saying the machine is gone.
+  a machine the listing no longer names,
+  or names stopped or terminated,
+  ends
+  the run with exit status 121 and a sentence saying the machine is gone.
+  Before a reconnect the listing is asked again with pauses for a bounded time
+  when it got no answer (its own deadline ended it,
+  a signal ended it,
+  its JSON
+  stopped in the middle,
+  or the command could not start):
+  a late listing on this computer says nothing about the machine,
+  so the
+  connection keeps trying instead of ending the run.
+  When every try stayed without an answer,
+  the line says this computer got no
+  answer from gcloud,
+  not that the machine is gone.
   Its streamed connection now passes `ServerAliveInterval=15` and
   `ServerAliveCountMax=3`:
   to `ssh` itself where the account's runtime folder
@@ -148,6 +163,12 @@ matching the
 measured SSH readiness bound of 120 seconds in `run-commit-ssh-ready.ts`),
 overridable for tests through `MVM_GCLOUD_STREAM_GIVE_UP_MS`.
 The pause between connection attempts starts at 250 ms and doubles up to 5 s.
+One listing call that gets no answer is asked again with pauses inside a
+bounded wait of two minutes (`a-gcloud-call-that-got-no-answer.ts`),
+overridable for tests through `MVM_GCLOUD_ANSWER_WAIT_MS` and
+`MVM_GCLOUD_ANSWER_PAUSE_MS`,
+and one listing command's own deadline is `LIST_TIMEOUT_MS`,
+overridable through `MVM_GCLOUD_LIST_TIMEOUT_MS`.
 The caller sees one line when the connection breaks off and one when it
 stands again,
 and the final give-up line carries SSH's last lines.
