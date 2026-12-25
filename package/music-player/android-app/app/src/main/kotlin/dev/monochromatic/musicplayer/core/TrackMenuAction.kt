@@ -121,8 +121,14 @@ fun label(action: TrackMenuAction): String = when (action) {
 // ```ts
 // function trackMenuActionsFor(): readonly TrackMenuAction[] { return allActions; }
 // ```
-/** Returns the six D7 actions in display order; decision D7 defines no current-track variant. */
-fun trackMenuActionsFor(): List<TrackMenuAction> = TrackMenuAction.entries
+/**
+ * Returns the D7 actions in display order; decision D7 defines no current-track variant.
+ * With [includeTrash] false the destructive trash entry is left out for a song whose trash Undo could not restore.
+ */
+fun trackMenuActionsFor(includeTrash: Boolean = true): List<TrackMenuAction> =
+    if (includeTrash) TrackMenuAction.entries else TrackMenuAction.entries.filter { action ->
+        action != TrackMenuAction.MOVE_TO_TRASH
+    }
 
 // What:     `data class TrackMenuAccessKey(val letter: Char, val labelIndex: Int)` is the access key of one menu row:
 //           the

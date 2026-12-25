@@ -693,27 +693,33 @@ class RustEngineTest {
         // instrumentation.runOnMainSync(() => { ... });
         // ```
         instrumentation.runOnMainSync {
-            // What:     `val controller = PlayerController(RustEngine(context))` constructs a
-            //           `PlayerController`, passing a freshly constructed `RustEngine(context)` as its
-            //           engine (both are constructor calls, written without `new`).
+            // What:     `val engine = RustEngine(context)` constructs the native engine directly.
+            // Why:      The test silences the engine before handing it to the controller.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const engine = new RustEngine(context);
+            // ```
+            val engine = RustEngine(context)
+            // What:     `engine.setVolume(0.0f)` sets the engine's output gain using the `Float` literal `0.0f`
+            //           (the `f` suffix = 32-bit single precision; sibling `0.0` would be a 64-bit `Double`).
+            // Why:      Silence again (resident-noise rule). `Float` because the engine gain API takes a 32-bit
+            //           `Float` to match the native side.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // engine.setVolume(0.0);
+            // ```
+            engine.setVolume(0.0f)
+            // What:     `PlayerController(engine)` constructs the controller around that silenced engine.
             // Why:      The controller is the production layer above the raw engine; we test that layer's
             //           auto-advance behavior over a real native engine.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const controller = new PlayerController(new RustEngine(context));
+            // const controller = new PlayerController(engine);
             // ```
-            val controller = PlayerController(RustEngine(context))
-            // What:     `controller.setVolume(0.0f)` sets volume using the `Float` literal `0.0f` (the `f`
-            //           suffix = 32-bit single precision; sibling `0.0` would be a 64-bit `Double`).
-            // Why:      Silence again (resident-noise rule). `Float` because the volume API takes a 32-bit
-            //           `Float` to match the native side.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // controller.setVolume(0.0);
-            // ```
-            controller.setVolume(0.0f)
+            val controller = PlayerController(engine)
             // What:     `controller.openLibrary(tracks)` hands the controller the `List<Track>` playlist
             //           built above.
             // Why:      Load the playlist so the controller has a page to advance through.

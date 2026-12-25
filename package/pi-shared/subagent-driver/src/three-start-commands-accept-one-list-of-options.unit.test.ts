@@ -26,6 +26,7 @@ import {
   parsePoolGateOptions,
   parseRetryStartOptions,
   parseWorktreeLauncherOptions,
+  unitCommandOf,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -185,6 +186,56 @@ await describe({
               expect(Object.keys(parser.specs,).toSorted(),).toEqual(expected,);
             },
           },);
+        },),
+        it({
+          name: 'reads the last-stretch options at the worktree launcher and writes them onto the driver unit',
+          fn: async () => {
+            const lastStretchSeconds = 90;
+            const reportReserveSeconds = 30;
+            const options = parseWorktreeLauncherOptions({
+              commandLine: [
+                '--name=a',
+                '--branch=b',
+                '--prompt=p',
+                '--cpu-percent=100',
+                '--memory=1G',
+                '--tasks=256',
+                '--wall=600',
+                `--last-stretch-seconds=${String(lastStretchSeconds,)}`,
+                `--report-reserve-seconds=${String(reportReserveSeconds,)}`,
+              ],
+              checkoutFolder: '/repo',
+            },);
+            expect(options.lastStretchSeconds,).toBe(lastStretchSeconds,);
+            expect(options.reportReserveSeconds,).toBe(reportReserveSeconds,);
+            const unit = unitCommandOf({
+              runName: 'a',
+              cpuPercent: 100,
+              memory: '1G',
+              taskCount: 256,
+              wallSeconds: 600,
+              pathOfSession: '/bin',
+              home: '~',
+              node: '/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: '/runs/a-1',
+              workingFolder: '/work/a',
+              promptFile: '/runs/prompt.md',
+              scratchFolder: '~/temp/agent/a-scratch',
+              provider: 'stand-in',
+              model: 'stand-in-model',
+              idleSeconds: 0,
+              lastStretchSeconds,
+              reportReserveSeconds,
+              turnCap: 100,
+              fileSystem: {
+                foldersAUnitCannotWrite: ['/repo',],
+                foldersAUnitMustWrite: ['/work/a',],
+              },
+            },);
+            expect(unit.words,).toContain(`--last-stretch-seconds=${String(lastStretchSeconds,)}`,);
+            expect(unit.words,).toContain(`--report-reserve-seconds=${String(reportReserveSeconds,)}`,);
+          },
         },),
         it({
           name: 'keeps the pool gate taking an empty --session-of for its own refusal while the retrying start refuses it at the parser',
