@@ -2854,6 +2854,10 @@ async function computeSsh({
     && command.includes(world.sshCommandFails,)) {
     process.stderr
       .write(`${world.sshCommandFails} failed in the stand-in guest\n`,);
+    // The detached runner frames the failed command's status too.
+    if (command.includes('mvm-detached-runner',))
+      process.stdout
+        .write('MVM1 END 1\n',);
     process.exitCode = 1;
     return;
   }
