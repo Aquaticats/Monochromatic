@@ -314,6 +314,49 @@ impl SupportingLine for FolderSupportingLine<'_> {
     }
 }
 
+/// RED:
+/// the old per-drawing count of repeated song names.
+/// Why:
+/// only the breakage test of the arrival count uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function redDuplicateSongFolders(names: string[], paths: string[]): Array<string | null> { /* count */ }
+/// ```
+fn red_duplicate_song_folders(
+    names: &[String],
+    paths: &[std::path::PathBuf],
+) -> Vec<Option<String>> {
+    let mut counts: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for name in names.iter() {
+        let count: &mut usize = counts.entry(name.as_str()).or_default();
+        *count += 1;
+    }
+    let mut folders: Vec<Option<String>> = Vec::with_capacity(names.len());
+    for (index, name) in names.iter().enumerate() {
+        let repeated: bool = counts.get(name.as_str()).copied().unwrap_or(0) > 1;
+        if !repeated {
+            folders.push(None);
+            continue;
+        }
+        let folder: Option<String> = match paths.get(index) {
+            Some(path) => match path.parent() {
+                Some(parent) => match parent.file_name() {
+                    Some(file_name) => {
+                        let text: String = file_name.to_string_lossy().into_owned();
+                        if text.is_empty() { None } else { Some(text) }
+                    }
+                    None => None,
+                },
+                None => None,
+            },
+            None => None,
+        };
+        folders.push(folder);
+    }
+    return folders;
+}
+
 /// What:
 /// `label_of` is the label of a page.
 /// Why:
@@ -383,15 +426,13 @@ pub fn view(
         duration_sec: state.duration,
         measures,
     };
-    let content = if state.opened_songs {
-        let folder_lines = FolderSupportingLine {
-            inner: supporting_line,
-            folders: &state.opened_song_folders,
-        };
-        build_player_content(&input, &folder_lines)
-    } else {
-        build_player_content(&input, supporting_line)
+    // RED: without the stored list, drawing counts and applies folder names for every state.
+    let folders: Vec<Option<String>> = red_duplicate_song_folders(state.names.as_slice(), state.paths.as_slice());
+    let folder_lines = FolderSupportingLine {
+        inner: supporting_line,
+        folders: &folders,
     };
+    let content = build_player_content(&input, &folder_lines);
     // A virtual letter folder (loose files) is not a directory, so its name is never stripped from a title.
     let strip_folder: &str = if matches!(all_pages.page(selected), Some(page) if page.identity.starts_with("root:"))
     {

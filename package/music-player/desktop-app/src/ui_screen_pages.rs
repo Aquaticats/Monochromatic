@@ -190,11 +190,8 @@ impl ScreenState {
         let old_names: Arc<Vec<String>> = std::mem::replace(&mut self.names, Arc::clone(&shared));
         let old_pages: Arc<PageIndex> = std::mem::replace(&mut self.page_index, pages);
         free_elsewhere((old_names, old_pages));
-        if self.opened_songs {
-            self.opened_song_folders = duplicate_song_folders(shared.as_slice(), self.paths.as_slice());
-        } else {
-            self.opened_song_folders.clear();
-        }
+        // RED: without counting on arrival nothing is counted here.
+        self.opened_song_folders.clear();
         self.queue_generation += 1;
         self.watched_page = None;
         return shared;
