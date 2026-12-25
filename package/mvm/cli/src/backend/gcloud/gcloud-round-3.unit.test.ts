@@ -1052,7 +1052,7 @@ await describe({
           },
         },);
         const result = await runGcloudCli({
-          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', '5',],
+          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS,],
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
