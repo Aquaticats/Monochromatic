@@ -165,6 +165,9 @@ await describe({
                 1,
               );
             expect(store.size,).toBe(entries,);
+            // Drop the entries this round made, so a collection during the
+            // larger round does not scan the kept round before it.
+            store.clear();
           },
           size: 20_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
@@ -240,6 +243,9 @@ await describe({
                 1,
               );
             expect(backend.size,).toBe(entries,);
+            // Drop the entries this round made, so a collection during the
+            // larger round does not scan the kept round before it.
+            await store.clear();
           },
           size: 5_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
