@@ -190,14 +190,14 @@ fn option_scan_default_folder_and_backend_terms_match_typescript() {
     assert_eq!(missing.name(), "Error");
     assert_eq!(
         missing.message(),
-        "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
     );
     let unknown = check_guest_snapshot_schedule_backend(no_args.as_slice(), Some("hetzner"))
         .expect_err("an unknown backend refuses");
     assert_eq!(unknown.name(), "Error");
     assert_eq!(
         unknown.message(),
-        "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
     );
     assert_eq!(
         unknown_check_guest_snapshot_schedule_step_message("frobnicate"),

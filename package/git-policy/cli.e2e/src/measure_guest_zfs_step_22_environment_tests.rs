@@ -41,7 +41,7 @@ fn backend_hostname_reads_the_virtual_provider_record() {
     .expect("unknown record");
     let libvirt = guest_backend_of(GuestBackendKind::Libvirt);
     let ovh = guest_backend_of(GuestBackendKind::Ovh);
-    let virtual_backend = guest_backend_of(GuestBackendKind::LocalBeamGcloud);
+    let virtual_backend = guest_backend_of(GuestBackendKind::AsksEachPlaceInTurn);
     assert_eq!(
         backend_hostname_of(&libvirt, "guest-a", records.as_path()),
         "guest-a"

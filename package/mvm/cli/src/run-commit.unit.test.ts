@@ -51,7 +51,7 @@ import {
   runCommitScriptOf,
   worktreeMachineNameOf,
   LXO_THRESHOLD_PERCENT,
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   type RunCommitCreateRequest,
   type RunCommitPort,
@@ -2387,7 +2387,7 @@ await describe({
               },
             },);
             expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and local-beam-gcloud backends',);
+            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and auto backends',);
           },
         },),
       ],
@@ -3431,7 +3431,7 @@ await describe({
                 isRecoverableCreateFailure: () => false,
               }
             );
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               logReadings: () => {},
               probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
@@ -3497,7 +3497,7 @@ await describe({
                 isRecoverableCreateFailure: () => false,
               }
             );
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3538,7 +3538,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3585,7 +3585,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3640,7 +3640,7 @@ await describe({
               const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
               const calls: string[] = [];
               const recordedProviders: string[] = [];
-              const backend = createLocalBeamGcloudBackend({
+              const backend = createAsksEachPlaceInTurnBackend({
                 containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
                 listGcloudOffers: () => Promise.resolve([],),
                 logReadings: () => {},
@@ -3682,7 +3682,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               listGcloudOffers: () => Promise.resolve([],),
               logReadings: () => {},
@@ -3728,7 +3728,7 @@ await describe({
             const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
             const calls: string[] = [];
             const recordedProviders: string[] = [];
-            const backend = createLocalBeamGcloudBackend({
+            const backend = createAsksEachPlaceInTurnBackend({
               containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
               logReadings: () => {},
               probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),

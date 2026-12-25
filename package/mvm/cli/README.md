@@ -64,7 +64,7 @@ a command that names neither is refused before any backend is asked anything,
 with the words
 
 ```text
-no backend named: mvm drives aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman, and MVM_BACKEND or --backend must name one of those
+no backend named: mvm drives auto, aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, ovh, podman, and MVM_BACKEND or --backend must name one of those
 ```
 
 The owner's answer of 2026-11-28 refused to let a guest start by omission
@@ -150,7 +150,7 @@ and guest agent.
    Linux only;
    its `run-commit` boots its guest from the worktree's qcow2 template under
    `~/.local/share/mvm/run-commit/`.
-- **local-beam-gcloud**:
+- **auto**:
    the virtual provider that runs a job on the kind of machine its declared
    needs select,
    cheapest first across the hosts that offer it.
@@ -215,14 +215,14 @@ and guest agent.
    billed instances,
    metered by the second.
 
-Under `local-beam-gcloud` the provider record routes follow-up commands (`exec`,
+Under `auto` the provider record routes follow-up commands (`exec`,
 `push`,
 `pull`,
 `shell`,
 `list`,
 `destroy`,
 etc.) to the machine create landed on,
-and callers still name `local-beam-gcloud` on every call.
+and callers still name `auto` on every call.
 A concrete backend keeps no record,
 so pass the same `--backend` to follow-up commands that you used to create the VM on `libvirt`,
 `beam`,
@@ -258,8 +258,8 @@ The package's own calls:
 
 ```sh
 # package/mvm/cli: a container job, the default, and the same job declaring a VM need
-mvm --backend local-beam-gcloud run -- true
-mvm --backend local-beam-gcloud run --needs-vm own-kernel -- true
+mvm --backend auto run -- true
+mvm --backend auto run --needs-vm own-kernel -- true
 mvm --backend podman run --vcpus 1 --memory 1 -- true
 mvm --backend beam-container run --vcpus 1 --memory 1 -- true
 mvm --backend gcloud-run run --vcpus 1 --memory 1 -- true
@@ -398,7 +398,7 @@ kept in dated copies beside the Compute Engine and Beam ones.
 ### What a container may cost
 
 A container takes less of anyone's computer than a whole machine,
-so `local-beam-gcloud` prefers one,
+so `auto` prefers one,
 but never at a higher price than the machine it replaces
 ([decision](../../../doc/decision/a-container-never-costs-more-than-the-machine-it-replaces.md)):
 
@@ -420,7 +420,7 @@ because no virtual machine boots one.
 `cachyos` and `cachyos-plain` mean the same system on both,
 so a machine takes those too.
 
-`mvm --backend local-beam-gcloud sizes` prints the order,
+`mvm --backend auto sizes` prints the order,
 and names each container that is never taken with the machine that costs less.
 A container runs commands as root.
 A Google Cloud machine that takes a container's job runs them as an ordinary account,
@@ -432,7 +432,7 @@ and the answer says so.
 
 ```sh
 # package/mvm/cli: a rented machine that can start virtual machines of its own
-mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
+mvm --backend auto run --needs-vm kvm -- ls -l /dev/kvm
 ```
 
 - **This workstation** (`libvirt`) hands its guests the real processor,
@@ -459,7 +459,7 @@ mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
    No machine at AWS was yet tried with `/dev/kvm`.
 - **Beam** and **Hetzner** have no `/dev/kvm` on any machine that was tried,
    so `--backend beam` and `--backend hetzner` refuse the job before anything is rented,
-   and `--backend local-beam-gcloud` does not send it to Beam.
+   and `--backend auto` does not send it to Beam.
 
 ## Prerequisites
 
@@ -788,7 +788,7 @@ join steps with `&&` when a failure is to end the line.
 mvm --backend beam run-commit -- uname -a
 
 # Keep the job on a virtual machine when a virtual-machine need is declared
-mvm --backend local-beam-gcloud run-commit --needs-vm kernel-modules -- uname -a
+mvm --backend auto run-commit --needs-vm kernel-modules -- uname -a
 
 # Give the worktree's template and fresh machine a round's two-letter prefix
 mvm --backend beam run-commit --prefix qd -- pnpm test
@@ -803,7 +803,7 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 
 The command runs on `beam`,
 `gcloud`,
-`libvirt` and `local-beam-gcloud`.
+`libvirt` and `auto`.
 After a measured run on `run` or `run-commit`,
 `mvm` prints one line on standard error naming the machine kind and size,
 setup and command time,
@@ -1645,7 +1645,7 @@ or its JSON stops in the middle)
 is asked for once more before the listing is given up,
 and a message that quotes `gcloud` shows the beginning,
 the end and the length of a long output.
-Under `local-beam-gcloud` a zone that does not answer is said,
+Under `auto` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
 Google Cloud machines the listing no longer carries,
@@ -1721,7 +1721,7 @@ and the MCP server lists it among the backends it accepts.
 
 ## The virtual provider
 
-`mvm --backend local-beam-gcloud` tries this machine's `libvirt` first while the
+`mvm --backend auto` tries this machine's `libvirt` first while the
 `LXO` probe admits it and its cost is zero by the hour,
 then orders every fitting Beam and Google Cloud offer in every region each
 provider can reach by what it is worth
@@ -1735,7 +1735,7 @@ fires the all-full notification only after every offer refuses,
 and records which provider made each machine in
 `~/.local/share/mvm/provider-records/<name>.json`
 (moved by `MVM_PROVIDER_RECORDS_DIR`).
-Every follow-up call still names `local-beam-gcloud` and reads that record to reach
+Every follow-up call still names `auto` and reads that record to reach
 `exec`,
 `push`,
 `pull`,
@@ -2084,7 +2084,7 @@ A create or clone stops before `qemu-img` can recreate or convert over that disk
 The refusal names the machine and the command `mvm --backend libvirt destroy <name>`.
 Cloud checks depend on the provider.
 OVHcloud checks its instance listing before creating a machine or cloning into that name.
-The `local-beam-gcloud` create checks the providers in the chain.
+The `auto` create checks the providers in the chain.
 A provider may also reject a name during provisioning.
 
 `mvm --backend libvirt leftovers` names folders with no domain behind them,
@@ -2291,12 +2291,12 @@ What each backend prints:
   and its accepted boot disk type,
   with the one a create would take marked the same way;
   a type with no price row names the price-list read date or the named fallback.
-- **local-beam-gcloud**:
+- **auto**:
   every priced Beam and Google Cloud offer of the kind a create asks for,
   in the order a create asks them,
   and a header line saying which place comes when,
   read from the same order a create follows
-  (`src/backend/local-beam-gcloud/creation-order.ts`):
+  (`src/backend/asks-each-place-in-turn/creation-order.ts`):
   this workstation first while its room allows it,
   last when only its load sent the job away,
   or not asked when its route cannot run the job;
@@ -4036,7 +4036,7 @@ a power loss)
 leaves the machine to whatever the provider does by itself.
 
 - **Google Cloud** (`gcloud`,
-   and `local-beam-gcloud` when it takes Google Cloud):
+   and `auto` when it takes Google Cloud):
    every machine `run` and `run-commit` make carries `--max-run-duration=24h`
    with `--instance-termination-action=DELETE`,
    so Google Cloud deletes it a day after it starts,

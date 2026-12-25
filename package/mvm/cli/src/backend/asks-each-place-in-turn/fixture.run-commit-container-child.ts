@@ -24,7 +24,7 @@ import {
   beamContainerBackend,
   ContainerRouteFailureError,
   LXO_THRESHOLD_PERCENT,
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   type Backend,
   type CreatedMachine,
   type Leftover,
@@ -125,7 +125,7 @@ function refuseCalls(kind: string,): Backend {
  The virtual provider under test, with the real Beam container backend and
  every other provider refusing calls.
  */
-const backend = createLocalBeamGcloudBackend({
+const backend = createAsksEachPlaceInTurnBackend({
   containerToolchain: function containerToolchain() {
     return Promise.resolve({
       platform: 'linux',
