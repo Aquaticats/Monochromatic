@@ -198,12 +198,12 @@ const PAGE_ARTICLES_BASE = 100;
 /**
  Articles the smaller timed tag grouping holds, each with its own tag.
  */
-const TAG_ARTICLES_BASE = 4_000;
+const TAG_ARTICLES_BASE = 10_000;
 
 /**
  Articles the smaller timed loader fixture holds.
  */
-const LOAD_ARTICLES_BASE = 100;
+const LOAD_ARTICLES_BASE = 200;
 
 /**
  Characters the smaller timed article body holds.
@@ -340,7 +340,10 @@ await describe({
          Fixture folders already made, by article count.
          */
         const folders = new Map<number, string>();
-        for (const count of [LOAD_ARTICLES_BASE, LOAD_ARTICLES_BASE * 2,] as const) {
+        await Promise.all([
+          LOAD_ARTICLES_BASE,
+          LOAD_ARTICLES_BASE * 2,
+        ].map(async function makeArticlesFolder(count,) {
           /**
            Content folder holding this count of made-up articles.
            */
@@ -357,7 +360,7 @@ await describe({
             },
           ),);
           folders.set(count, contentDir,);
-        }
+        },),);
         const measurement = await expectLinearTimeGrowthAsync({
           grow: (count,) => ({
             count,

@@ -210,7 +210,12 @@ export function groupByTag(posts: readonly Post[],): Record<string, Post[]> {
     },),
   );
   for (const post of posts) {
-    for (const tag of new Set(post.data.tags,)) {
+    /**
+     Tags of this post, each counted once so a repeated tag cannot add the post twice.
+     */
+    const postTags = post.data
+      .tags;
+    for (const tag of new Set(postTags,)) {
       /**
        Bucket for one tag of this post, always present because it came from the same tags universe.
        */
