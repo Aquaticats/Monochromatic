@@ -6813,3 +6813,65 @@ which did the same for the container tests.
   tests and record could have been three tasks.
 - **Rounds:**
   one.
+
+### Markup characters in a notification, 2026-12-25
+
+- **Asked:**
+  a notification's text arrives as the caller wrote it,
+  also with `<`,
+  `>` and `&`,
+  tests first.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It ran Plasma's own function to see what is lost,
+  and asks the server once for each connection.
+- **Report against diff:**
+  the diff bore it out.
+  It named the one place it left,
+  Plasma's job view,
+  because the brief had limited it to notifications.
+- **Rounds:**
+  one.
+
+### A program creates its notification channel, 2026-12-25
+
+- **Asked:**
+  the crate creates the channel a program posts on,
+  and never overwrites the person's choice.
+- **Time:**
+  80 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tried on a real Plasma at the end.
+  It rejected the brief's suggestion to start `kwriteconfig6`,
+  after measuring writes of 3 to 91 seconds here,
+  and took KConfig's own lock instead.
+- **Report against diff:**
+  the diff bore it out.
+- **What to watch:**
+  it read 740,000 tokens and ran past the hour.
+  Writing the file and switching the pop-up off could have been two tasks.
+- **Rounds:**
+  one.
+
+### The page on `kwriteconfig6 --notify`, 2026-12-25
+
+- **Asked:**
+  one troubleshooting page after its skill,
+  with the cause shown by a run and not only read.
+- **Time:**
+  two and a half hours,
+  ended after the session told it to start nothing more on the overloaded computer.
+- **Done:**
+  the page and a patch.
+  It showed the cause three ways and that a patched QtDBus loses nothing.
+- **What to watch:**
+  the page was committed only at the end,
+  so for two and a half hours two documents linked to nothing.
+  The brief should have asked for the workaround first and the cause after it.
+- **Rounds:**
+  one.
