@@ -17,7 +17,16 @@ import { randomBytes, } from 'node:crypto';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { isoWithOffset, } from './local-beam-gcloud/chain-records.ts';
+import {
+  createProviderRecordStore,
+  isRecordProviderName,
+  PROVIDER_RECORD_VERSION,
+  type ProviderRecord,
+  type ProviderRecordStore,
+} from './provider-records.ts';
 import { machineMayStillStandSentence, } from '../machine-may-still-stand.ts';
+import { VM_PREFIX, } from '../config.ts';
 import type {
   Backend,
   BackendKind,
@@ -269,6 +278,13 @@ export async function ephemeralRun(
    Ephemeral VM name; unique per invocation so concurrent runs do not collide.
    */
   const name = generateEphemeralName();
+  /**
+   Record store and record of a run-owned machine, when this provider keeps one.
+   */
+  const owned: {
+    record?: ProviderRecord;
+    store?: ProviderRecordStore;
+  } = {};
 
   rl.info(
     `ephemeral VM: ${name}${from !== undefined ? ` (cloned from ${from})` : ' (fresh)'}`,
@@ -300,6 +316,14 @@ export async function ephemeralRun(
     rl.info(`destroying ephemeral VM ${name}`,);
     try {
       await ops.destroy({ word: name, },);
+      if ((owned.store !== undefined) && (owned.record !== undefined)) {
+        try {
+          await owned.store.remove(name,);
+        }
+        catch (error: unknown) {
+          rl.info(`could not remove the provider record of ${name}: ${caughtValueText(error,)}`,);
+        }
+      }
     }
     catch (err: unknown) {
       rl.info(
@@ -388,23 +412,81 @@ export async function ephemeralRun(
    `run`, which parses no option that names a size outright, so its refusals name
    only the environment variable.
    */
-  const created: CreatedMachine = (from === undefined)
-    ? await ops.create({
-      forOneCommand: true,
-      name,
-      ...((image === undefined) ? {} : { image, }),
-      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-      ...((needs === undefined) ? {} : { needs, }),
-      ...(network === undefined ? {} : { network, }),
-      ...((screen === undefined) ? {} : { screen, }),
-      ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-      ...((vcpus === undefined) ? {} : { vcpus, }),
-    },)
-    : await cloneKeepingSourceSize({
-      name,
-      ops,
-      source: from,
-    },);
+  const created: CreatedMachine = await (async function makeMachine(): Promise<CreatedMachine> {
+    /**
+     Backend kind this run makes its machine on.
+     */
+    const kind = ops.kind;
+    if ((kind !== 'local-beam-gcloud') && isRecordProviderName(kind,)) {
+      /**
+       Record store this run's machine records into.
+       */
+      const store = createProviderRecordStore();
+      /**
+       This process's identity, including its start time.
+       */
+      const identity = await store.identity();
+      /**
+       Record written before the machine is made.
+       */
+      const record: ProviderRecord = {
+        attempt: name,
+        createdAt: isoWithOffset(new Date(),),
+        name,
+        owner: 'run',
+        pid: identity.pid,
+        processStart: identity.processStart,
+        provider: kind,
+        providerName: `${VM_PREFIX}${name}`,
+        state: 'creating',
+        version: PROVIDER_RECORD_VERSION,
+      };
+      await store.writeCreating(record,);
+      owned.record = record;
+      owned.store = store;
+    }
+    try {
+      /**
+       What the create or clone of the ephemeral machine answered.
+       */
+      const made: CreatedMachine = (from === undefined)
+        ? await ops.create({
+          forOneCommand: true,
+          name,
+          ...((image === undefined) ? {} : { image, }),
+          ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+          ...((needs === undefined) ? {} : { needs, }),
+          ...(network === undefined ? {} : { network, }),
+          ...((screen === undefined) ? {} : { screen, }),
+          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+          ...((vcpus === undefined) ? {} : { vcpus, }),
+        },)
+        : await cloneKeepingSourceSize({
+          name,
+          ops,
+          source: from,
+        },);
+      if ((owned.store !== undefined) && (owned.record !== undefined)) {
+        owned.record = {
+          ...owned.record,
+          state: 'ready',
+        };
+        await owned.store.writeReplacing(owned.record,);
+      }
+      return made;
+    }
+    catch (error: unknown) {
+      if (owned.store !== undefined) {
+        try {
+          await owned.store.remove(name,);
+        }
+        catch (removeError: unknown) {
+          rl.info(`could not remove the provider record of ${name}: ${caughtValueText(removeError,)}`,);
+        }
+      }
+      throw error;
+    }
+  })();
 
   /**
    Captured stdio and exit code from the guest command; returned to the caller.

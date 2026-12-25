@@ -154,6 +154,11 @@ export type RunCommitPort = {
    Whether one create failure may move the run to the next priced offer.
    */
   readonly isRecoverableCreateFailure: (error: unknown,) => boolean;
+  /**
+   Whether this port writes the run-owned provider record itself, so the core
+   must not write a second one for it.
+   */
+  readonly recordsOwnMachine?: boolean;
 };
 
 /**

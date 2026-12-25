@@ -92,6 +92,7 @@ export function recordedRunCommitPort({
   }
   return {
     ...port,
+    recordsOwnMachine: true,
     async createMachine(request,): Promise<CreatedMachine> {
       /**
        Creating record written before the provider is asked.
@@ -99,6 +100,7 @@ export function recordedRunCommitPort({
       const creating = await newRecord({
         ctx,
         name: machineName,
+        owner: 'run',
         provider,
         state: 'creating',
       },);

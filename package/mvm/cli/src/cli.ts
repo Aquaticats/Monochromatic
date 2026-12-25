@@ -41,6 +41,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
+import { sweepEndedRunMachines, } from './backend/run-owned-machines.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import {
   forwardBackendResult,
@@ -169,6 +170,14 @@ async function dispatch(): Promise<void> {
    credentials are read.
    */
   const backend = await selectBackendWithStoredCredentials(kind,);
+  void sweepEndedRunMachines({
+    backend,
+    kind,
+  },)
+    .catch(function reportSweepFailure(error: unknown,): void {
+      process.stderr.write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}
+`,);
+    },);
 
   if (args.cmd
     === 'create') {
