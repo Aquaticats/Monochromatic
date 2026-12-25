@@ -414,12 +414,14 @@ await describe({
       fn: async () => {
         await using world = await buildWorld({
           awsOffers: async function offers(): Promise<AwsChainOffers> {
-            return { offers: [amazonOfferAt(0.2,),], };
+            return { offers: [amazonOfferAt(0.002,),], };
           },
           gcloudError: new GcloudCreateFailureError({
             kind: 'capacity',
             message: 'stand-in Google Cloud has no room',
           },),
+          // Both prices stand under the one of the Beam fixture, so Beam is asked after them.
+          gcloudPrice: 0.001,
         },);
         const made = await world.backend.create({
           name: 'dev-02',
@@ -437,6 +439,7 @@ await describe({
           awsOffers: async function offers(): Promise<AwsChainOffers> {
             throw new AwsSignInError('nobody is signed in to AWS: type `aws sso login --profile mvm`',);
           },
+          gcloudPrice: 0.001,
         },);
         const made = await world.backend.create({
           name: 'dev-03',

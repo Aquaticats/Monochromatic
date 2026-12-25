@@ -276,7 +276,8 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
         /**
          One line saying why AWS was left out.
          */
-        const why = answer.reason.message;
+        const why = answer.reason
+          .message;
         rl.info(`leaving AWS out of this sweep: ${why}`,);
         return;
       }

@@ -176,7 +176,8 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
         /**
          One line saying why AWS was left out.
          */
-        const why = answer.reason.message;
+        const why = answer.reason
+          .message;
         l.info(`leaving AWS out of this leftovers listing: ${why}`,);
         return;
       }
