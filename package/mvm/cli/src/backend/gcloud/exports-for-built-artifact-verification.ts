@@ -100,27 +100,7 @@ export {
   regionOfZone,
   zoneNameOf,
 } from './record-fields.ts';
-/**
- Google Cloud record reading, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  diskOfRecord,
-  disksFromListAnswer,
-  machineOfRecord as gcloudMachineOfRecord,
-  machineTypeOfRecord,
-  machineTypesFromListAnswer,
-  zoneOfRecord,
-  zonesFromListAnswer,
-} from './records.ts';
-export {
-  GcloudAnswerNotWholeError,
-  parseGcloudJson,
-} from './gcloud-answer-json.ts';
-export {
-  machinesFromListAnswer as gcloudMachinesFromListAnswer,
-} from './instance-list-records.ts';
+export * from './exports-of-answer-reading-for-built-artifact-verification.ts';
 /**
  Google Cloud record shapes, exposed for built-artifact verification.
 
