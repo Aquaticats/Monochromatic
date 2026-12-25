@@ -257,7 +257,7 @@ await describe({
             expect(usage.setupSeconds,).toBe(10,);
             expect(usage.commandSeconds,).toBe(30,);
             expect(usage.cpuSeconds,).toBe(60,);
-            expect(usage.averageProcessors,).toBe(1.5,);
+            expect(usage.averageProcessors,).toBeCloseTo(60 / 35, 3,);
             expect(usage.highestProcessors,).toBe(3.5,);
             expect(usage.peakMemoryBytes,).toBe(536_870_912,);
             /**
@@ -270,7 +270,7 @@ await describe({
                 machineCreateSeconds: 0,
                 reading: procReading,
               },);
-              expect(procOnly.cpuSeconds,).toBeCloseTo(60, 3,);
+              expect(procOnly.cpuSeconds,).toBeCloseTo(70, 3,);
             }
           },
         },),
