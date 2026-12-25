@@ -31,8 +31,8 @@ import {
 
 /**
  Time ratio per doubling that separates the two growths. The bound is the
- repository's usual one; three GitHub runs on 2026-12-25 measured 1.91 to 2.12
- for the balanced object scan and 1.90 to 2.09 for the refusal figures.
+ repository's usual one; a Google Cloud run on 2026-12-25 measured 1.57 for
+ reviewer text and 1.78 for refusal figures.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 

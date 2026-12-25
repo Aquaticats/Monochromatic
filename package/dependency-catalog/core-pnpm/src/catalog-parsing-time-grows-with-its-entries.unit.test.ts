@@ -30,8 +30,7 @@ import {
 
 /**
  Time ratio per doubling that separates the two growths. The bound is the
- repository's usual one; three GitHub runs on 2026-12-25 measured 1.91 to 2.14
- for the catalog parse and flatten.
+ repository's usual one; measured on a Google Cloud machine on 2026-12-25.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
@@ -41,6 +40,28 @@ const MAX_GROWTH_PER_DOUBLING = 3;
 const CATALOG_ENTRY_COUNT = 2_000;
 
 //endregion Bound
+
+/**
+ Package key of the catalog entry at a position.
+
+ @param index - Position of the entry
+
+ @returns Package name
+ */
+function packageNameOf(index: number,): string {
+  return `package-${String(index,)}`;
+}
+
+/**
+ Range value of the catalog entry at a position.
+
+ @param index - Position of the entry
+
+ @returns Range text
+ */
+function rangeOf(index: number,): string {
+  return `^${String(index,)}.0.0`;
+}
 
 /**
  Builds workspace YAML carrying one default catalog entry per key.
@@ -56,7 +77,7 @@ function catalogYaml({ entryCount, }: { readonly entryCount: number; },): string
   const lines = ['catalog:',];
   for (let index = 0; index < entryCount; index += 1) {
     lines.push(
-      `  'package-${String(index,)}': '^${String(index,)}.0.0'`,
+      `  '${packageNameOf(index,)}': '${rangeOf(index,)}'`,
     );
   }
   return `${lines.join('\n',)}\n`;
@@ -98,29 +119,38 @@ await describe({
         /**
          Workspace files already made, by size.
          */
-        const made = new Map<number, string>();
+        const made = new Map<number, {
+          readonly content: string;
+          readonly entryCount: number;
+        }>();
         /**
          Timings of the two sizes.
          */
         const measurement = expectLinearTimeGrowth({
           grow: (entryCount,) => {
             /**
-             Workspace text of this size, made on the first round that asks.
+             Workspace of this size, made on the first round that asks.
              */
             const existing = made.get(entryCount,);
             if (existing !== undefined)
               return existing;
             /**
-             Newly made workspace text for this size.
+             Newly made workspace for this size.
              */
-            const created = catalogYaml({ entryCount, },);
+            const created = {
+              content: catalogYaml({ entryCount, },),
+              entryCount,
+            };
             made.set(
               entryCount,
               created,
             );
             return created;
           },
-          run: (content,) => {
+          run: ({
+            content,
+            entryCount,
+          },) => {
             /**
              Parsed catalog document.
              */
@@ -129,10 +159,14 @@ await describe({
              Flat catalog entries in map order.
              */
             const entries = flattenCatalogEntries({ document, },);
-            expect(entries.length,).toBeGreaterThan(0,);
+            expect(entries.length,).toBe(entryCount,);
+            /**
+             Position of the last entry in the document.
+             */
+            const last = entryCount - 1;
             expect(entries.at(-1,),).toEqual({
-              catalogKey: expect.stringContaining('package-',),
-              catalogValue: expect.stringContaining('^',),
+              catalogKey: packageNameOf(last,),
+              catalogValue: rangeOf(last,),
             },);
           },
           size: CATALOG_ENTRY_COUNT,

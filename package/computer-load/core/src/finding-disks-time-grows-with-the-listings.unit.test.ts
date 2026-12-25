@@ -34,8 +34,9 @@ import {
 
 /**
  Time ratio per doubling that separates the two growths. The bound is the
- repository's usual one; three GitHub runs on 2026-12-25 measured 1.93 to 2.18
- for the mount table and 1.90 to 2.10 for the device listing.
+ repository's usual one; a Google Cloud run on 2026-12-25 measured 1.90 for
+ the mount table and 2.03 for the device listing, and 3.80 to 3.96 for the
+ mapped chain before its shared ancestor set.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 

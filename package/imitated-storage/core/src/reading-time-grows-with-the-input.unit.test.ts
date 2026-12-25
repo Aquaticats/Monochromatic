@@ -31,8 +31,8 @@ import { storageCalls, } from './trace.ts';
 
 /**
  Time ratio per doubling that separates the two growths. The bound is the
- repository's usual one; three GitHub runs on 2026-12-25 measured 1.93 to 2.18
- for a trace and 1.88 to 2.08 for `ldd` output.
+ repository's usual one; a Google Cloud run on 2026-12-25 measured 1.65 for a
+ trace and 1.85 for `ldd` output.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
@@ -54,7 +54,7 @@ const STREAM_CHUNK_COUNT = 400;
 /**
  Bytes in one socket chunk.
  */
-const STREAM_CHUNK_BYTES = 512;
+const STREAM_CHUNK_BYTES = 2_048;
 
 /**
  Byte every socket chunk carries, so no chunk is the empty buffer.

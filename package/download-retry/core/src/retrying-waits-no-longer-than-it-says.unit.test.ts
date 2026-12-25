@@ -32,8 +32,8 @@ import {
 
 /**
  Most the subject's fastest turn may take of the control's fastest turn. On
- 2026-12-25 a Google Cloud machine measured 1.00 to 1.02 on unchanged code;
- the control waits the same declared total in one plain timer.
+ 2026-12-25 a Google Cloud machine measured 1.00 on unchanged code (151.0 ms
+ against 150.3 ms); the control waits the same declared total in one plain timer.
  */
 const MOST_TIMES_CONTROL = 1.5;
 
