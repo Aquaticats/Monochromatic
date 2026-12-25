@@ -5925,3 +5925,20 @@ on letting the Flatpak talk to UDisks so that it lets go of a drive that is ejec
 The package names that one permission,
 and what for,
 beside those of D153.
+
+### D169. Other apps on Android see a part of a long queue (2026-12-24T20:03:15-05:00)
+
+The owner,
+on what an app that controls the player gets to see of the queue:
+"a part".
+
+That is up to 1,000 songs around the one playing,
+and the part moves with it.
+With shuffle over everything the whole queue would take more memory than Android gives the app
+from about 180,000 songs on (worked out,
+not seen).
+The notification,
+the lock screen,
+the car,
+watches and headphones show no list,
+so nothing changes there.
