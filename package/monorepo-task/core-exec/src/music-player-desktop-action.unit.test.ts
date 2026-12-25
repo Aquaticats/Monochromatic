@@ -616,16 +616,24 @@ process.exit(fs.existsSync(process.env.FAKE_REGISTRY_MARKER) ? 0 : 1);
         expect((check[0] ?? '').endsWith('music-player-desktop-action-windows-pe-check.py',),).toBe(true,);
         expect(check.slice(1,),).toEqual(['dist/music-player-1.2.3-windows-x64.exe', 'x86_64-pc-windows-msvc',],);
         expect(await readFile(join(fixture.checkout, 'dist/music-player-1.2.3-windows-x64.exe',), 'utf8',),).toBe('MZ\n',);
-        expect(await exists(join(fixture.checkout, 'dist/music-player-1.2.3-windows-x64-setup.exe',),),).toBe(true,);
+        expect(
+          await exists(join(fixture.checkout, 'dist/music-player-1.2.3-windows-x64-setup.exe',),),
+        ).toBe(true,);
         const iscc = await recordsOf(fixture, 'iscc',);
         expect(iscc,).toHaveLength(1,);
         const isccArgs = iscc[0] as readonly string[];
         expect(isccArgs.some((word) => word === '/DOutputBaseFilename=music-player-1.2.3-windows-x64-setup',),).toBe(true,);
         expect(isccArgs.some((word) => word.endsWith('package/music-player/desktop-app/windows/music-player.iss',),),).toBe(true,);
         expect(isccArgs.includes('/DArm64Build=1',),).toBe(false,);
-        expect(await exists(join(fixture.root, 'localappdata/Programs/Music Player',),),).toBe(false,);
-        expect(await exists(join(fixture.root, 'appdata/monochromatic/musicplayer/config/session.json',),),).toBe(true,);
-        expect(await exists(join(fixture.root, 'localappdata/monochromatic/musicplayer/cache/smoke-test-cache',),),).toBe(true,);
+        expect(
+          await exists(join(fixture.root, 'localappdata/Programs/Music Player',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(fixture.root, 'appdata/monochromatic/musicplayer/config/session.json',),),
+        ).toBe(true,);
+        expect(
+          await exists(join(fixture.root, 'localappdata/monochromatic/musicplayer/cache/smoke-test-cache',),),
+        ).toBe(true,);
       },
     },),
     it({

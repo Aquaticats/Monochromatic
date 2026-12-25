@@ -8,7 +8,10 @@ import {
   access,
 } from 'node:fs/promises';
 import { constants as fileConstants, } from 'node:fs';
-import { join, resolve, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
 import {
   failWith,
@@ -42,18 +45,16 @@ const INNO_SETUP_COMPILER = 'ISCC.exe';
  */
 async function pathExists(path: string,): Promise<boolean> {
   try {
-    await access(path, fileConstants.F_OK,);
+    await access(
+      path,
+      fileConstants.F_OK,
+    );
     return true;
   }
   catch (error) {
-    if ((typeof error) === 'object') {
-      if (error !== null) {
-        if ('code' in error) {
-          if ((error.code === 'ENOENT') || (error.code === 'ENOTDIR')) {
-            return false;
-          }
-        }
-      }
+    if (Error.isError(error,) && ('code' in error)
+      && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) {
+      return false;
     }
     throw error;
   }
@@ -76,16 +77,22 @@ async function findInnoSetupCompiler(): Promise<string> {
   /**
    The explicit override a test or a nonstandard runner can set.
    */
-  const override = process.env.ISCC_PATH ?? '';
+  const override = process.env
+    .ISCC_PATH
+    ?? '';
   /**
    The program folders Windows can put Inno Setup under.
    */
   const programFolders = [
     process.env['ProgramFiles(x86)'] ?? '',
-    process.env.ProgramFiles ?? '',
-    process.env.ProgramW6432 ?? '',
-    'C:\\Program Files (x86)',
-    'C:\\Program Files',
+    process.env
+      .ProgramFiles
+      ?? '',
+    process.env
+      .ProgramW6432
+      ?? '',
+    String.raw`C:\Program Files (x86)`,
+    String.raw`C:\Program Files`,
   ].filter(function isText(folder: string,): boolean {
     return folder !== '';
   },);
@@ -119,8 +126,11 @@ async function findInnoSetupCompiler(): Promise<string> {
  Builds the preprocessor arguments for one architecture's installer.
 
  @param sourceExe - The plain program to embed
+
  @param outputDir - Folder the setup is written to
+
  @param outputBaseFilename - Setup file name without `.exe`
+
  @param target - Rust target triple the plain program was built for
 
  @returns The `/D` arguments passed to ISCC
@@ -165,8 +175,11 @@ function innoSetupArguments(
  checks.
 
  @param plainExecutable - The staged plain executable to embed
+
  @param version - Product version
+
  @param arch - Architecture word in the staged file names
+
  @param target - Rust target triple the plain executable was built for
 
  @returns The staged setup file path relative to the repository root

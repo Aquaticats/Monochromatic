@@ -16,7 +16,11 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { constants as fileConstants, } from 'node:fs';
-import { join, resolve, } from 'node:path';
+import { setTimeout as waitForMilliseconds, } from 'node:timers/promises';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
 import {
   failWith,
@@ -41,22 +45,25 @@ const INSTALLED_EXECUTABLE = 'music-player.exe';
 /**
  Namespace folder the player writes its settings and cache under.
  */
-const PLAYER_DATA_FOLDER = join('monochromatic', 'musicplayer',);
+const PLAYER_DATA_FOLDER = join(
+  'monochromatic',
+  'musicplayer',
+);
 
 /**
  Registry key the open command and file types register under.
  */
-const PROGID_KEY = 'HKCU\\Software\\Classes\\Monochromatic.MusicPlayer.Song';
+const PROGID_KEY = String.raw`HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`;
 
 /**
  Registry key the Default apps page reads.
  */
-const CAPABILITIES_KEY = 'HKCU\\Software\\Monochromatic\\MusicPlayer\\Capabilities';
+const CAPABILITIES_KEY = String.raw`HKCU\Software\Monochromatic\MusicPlayer\Capabilities`;
 
 /**
  Registry key that lists registered applications.
  */
-const REGISTERED_APPLICATIONS_KEY = 'HKCU\\Software\\RegisteredApplications';
+const REGISTERED_APPLICATIONS_KEY = String.raw`HKCU\Software\RegisteredApplications`;
 
 /**
  Registry value name the player registers in the capabilities list.
@@ -86,7 +93,7 @@ const UNINSTALL_WAIT_ATTEMPTS = 30;
 /**
  Milliseconds between uninstaller checks.
  */
-const UNINSTALL_POLL_MILLISECONDS = 1000;
+const UNINSTALL_POLL_MILLISECONDS = 1_000;
 
 /**
  Whether a path exists.
@@ -102,18 +109,16 @@ const UNINSTALL_POLL_MILLISECONDS = 1000;
  */
 async function pathExists(path: string,): Promise<boolean> {
   try {
-    await access(path, fileConstants.F_OK,);
+    await access(
+      path,
+      fileConstants.F_OK,
+    );
     return true;
   }
   catch (error) {
-    if ((typeof error) === 'object') {
-      if (error !== null) {
-        if ('code' in error) {
-          if ((error.code === 'ENOENT') || (error.code === 'ENOTDIR')) {
-            return false;
-          }
-        }
-      }
+    if (Error.isError(error,) && ('code' in error)
+      && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) {
+      return false;
     }
     throw error;
   }
@@ -128,13 +133,7 @@ async function pathExists(path: string,): Promise<boolean> {
  ```
  */
 async function waitOneSecond(): Promise<void> {
-  await new Promise(function wait(resolveWait: (value: undefined,) => void,) {
-    setTimeout(
-      resolveWait,
-      UNINSTALL_POLL_MILLISECONDS,
-      undefined,
-    );
-  },);
+  await waitForMilliseconds(UNINSTALL_POLL_MILLISECONDS,);
 }
 
 /**
@@ -192,7 +191,11 @@ async function registryHas(
    The words `reg query` takes for a key or one named value.
    */
   const args = valueName === undefined
-    ? ['query', key, '/ve',]
+    ? [
+      'query',
+      key,
+      '/ve',
+    ]
     : [
       'query',
       key,
@@ -216,8 +219,11 @@ async function registryHas(
  Smoke-tests one built setup file and leaves its settings and cache checks behind.
 
  @param setupAsset - Built setup file to run
+
  @param setupBaseName - Setup file name without `.exe`, used for the log name
+
  @param version - Product version the installed program must print
+
  @param runnerTemp - Runner temporary folder for logs and the disposable music folder
 
  @throws {@link StepExitError} With the failing command's status or 1 when a check fails
@@ -251,35 +257,66 @@ export async function smokeTestWindowsSetup(
   /**
    Where the setup installs the program under the current user.
    */
-  const installDirectory = join(localAppData, 'Programs', INSTALLED_PROGRAM_FOLDER,);
+  const installDirectory = join(
+    localAppData,
+    'Programs',
+    INSTALLED_PROGRAM_FOLDER,
+  );
   /**
    The installed executable.
    */
-  const installedExecutable = join(installDirectory, INSTALLED_EXECUTABLE,);
+  const installedExecutable = join(
+    installDirectory,
+    INSTALLED_EXECUTABLE,
+  );
   /**
    The per-user Start menu shortcut.
    */
-  const shortcut = join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Music Player.lnk',);
+  const shortcut = join(
+    appData,
+    'Microsoft',
+    'Windows',
+    'Start Menu',
+    'Programs',
+    'Music Player.lnk',
+  );
   /**
    The settings folder the player keeps across removal.
    */
-  const settingsFolder = join(appData, PLAYER_DATA_FOLDER, 'config',);
+  const settingsFolder = join(
+    appData,
+    PLAYER_DATA_FOLDER,
+    'config',
+  );
   /**
    The cache folder the player keeps across removal.
    */
-  const cacheFolder = join(localAppData, PLAYER_DATA_FOLDER, 'cache',);
+  const cacheFolder = join(
+    localAppData,
+    PLAYER_DATA_FOLDER,
+    'cache',
+  );
   /**
    The settings file the smoke test leaves behind.
    */
-  const settingsFile = join(settingsFolder, 'session.json',);
+  const settingsFile = join(
+    settingsFolder,
+    'session.json',
+  );
   /**
    The cache file the smoke test leaves behind.
    */
-  const cacheFile = join(cacheFolder, 'smoke-test-cache',);
+  const cacheFile = join(
+    cacheFolder,
+    'smoke-test-cache',
+  );
   /**
    The setup installer log path for a failed check to name.
    */
-  const log = join(runnerTemp, `${setupBaseName}-install.log`,);
+  const log = join(
+    runnerTemp,
+    `${setupBaseName}-install.log`,
+  );
   await runProgramOrEnd({
     file: resolve(setupAsset,),
     args: [
@@ -330,7 +367,9 @@ export async function smokeTestWindowsSetup(
     key: `HKCU\\Software\\Classes\\${SMOKE_EXTENSION}\\OpenWithProgids`,
     valueName: SONG_PROGID,
   },);
-  if (!(progIdPresent && capabilitiesPresent && registeredPresent && flacPresent)) {
+  if (!(progIdPresent && capabilitiesPresent
+    && registeredPresent
+    && flacPresent)) {
     failWith({
       message: `::error::The setup left the Windows registration incomplete: ProgID=${String(progIdPresent,)}, Capabilities=${String(capabilitiesPresent,)}, RegisteredApplications=${String(registeredPresent,)}, .flac OpenWithProgids=${String(flacPresent,)}.`,
       status: 1,
@@ -361,7 +400,10 @@ export async function smokeTestWindowsSetup(
   /**
    A disposable folder to start the installed player on.
    */
-  const musicFolder = await mkdtemp(join(runnerTemp, 'setup-music-',),);
+  const musicFolder = await mkdtemp(join(
+    runnerTemp,
+    'setup-music-',
+  ),);
   /**
    The started installed player.
    */
@@ -376,7 +418,10 @@ export async function smokeTestWindowsSetup(
   /**
    The promise that settles when the launched player has gone.
    */
-  const playerClosed = once(launched, 'close',);
+  const playerClosed = once(
+    launched,
+    'close',
+  );
   await runProgramOrEnd({
     file: 'sleep',
     args: [String(PLAYER_LAUNCH_WAIT_SECONDS,),],
@@ -390,7 +435,10 @@ export async function smokeTestWindowsSetup(
   }
   await runProgram({
     file: 'taskkill',
-    args: ['/PID', String(launched.pid ?? (-1),),],
+    args: [
+      '/PID',
+      String(launched.pid ?? (-1),),
+    ],
     cwd: process.cwd(),
     discardStderr: true,
   },);
@@ -403,15 +451,38 @@ export async function smokeTestWindowsSetup(
     launched.kill('SIGKILL',);
   }
   await playerClosed;
-  await rm(musicFolder, { recursive: true, force: true, },);
-  await mkdir(settingsFolder, { recursive: true, },);
-  await writeFile(settingsFile, '{}\n', 'utf8',);
-  await mkdir(cacheFolder, { recursive: true, },);
-  await writeFile(cacheFile, 'keep\n', 'utf8',);
+  await rm(
+    musicFolder,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+  await mkdir(
+    settingsFolder,
+    { recursive: true, },
+  );
+  await writeFile(
+    settingsFile,
+    '{}\n',
+    'utf8',
+  );
+  await mkdir(
+    cacheFolder,
+    { recursive: true, },
+  );
+  await writeFile(
+    cacheFile,
+    'keep\n',
+    'utf8',
+  );
   /**
    The uninstaller beside the installed program.
    */
-  const uninstaller = join(installDirectory, 'unins000.exe',);
+  const uninstaller = join(
+    installDirectory,
+    'unins000.exe',
+  );
   await runProgramOrEnd({
     file: uninstaller,
     args: [
@@ -429,19 +500,37 @@ export async function smokeTestWindowsSetup(
     },);
   }
   if (await registryHas({ key: PROGID_KEY, })) {
-    failWith({ message: '::error::The uninstaller left the program id registry key.', status: 1, },);
+    failWith({
+      message: '::error::The uninstaller left the program id registry key.',
+      status: 1,
+    },);
   }
-  if (await registryHas({ key: CAPABILITIES_KEY, valueName: 'ApplicationName', })) {
-    failWith({ message: '::error::The uninstaller left the Default apps capabilities key.', status: 1, },);
+  if (await registryHas({
+    key: CAPABILITIES_KEY,
+    valueName: 'ApplicationName',
+  })) {
+    failWith({
+      message: '::error::The uninstaller left the Default apps capabilities key.',
+      status: 1,
+    },);
   }
-  if (await registryHas({ key: REGISTERED_APPLICATIONS_KEY, valueName: REGISTERED_APPLICATION_NAME, })) {
-    failWith({ message: '::error::The uninstaller left the RegisteredApplications value.', status: 1, },);
+  if (await registryHas({
+    key: REGISTERED_APPLICATIONS_KEY,
+    valueName: REGISTERED_APPLICATION_NAME,
+  })) {
+    failWith({
+      message: '::error::The uninstaller left the RegisteredApplications value.',
+      status: 1,
+    },);
   }
   if (await registryHas({
     key: `HKCU\\Software\\Classes\\${SMOKE_EXTENSION}\\OpenWithProgids`,
     valueName: SONG_PROGID,
   },)) {
-    failWith({ message: '::error::The uninstaller left the .flac OpenWithProgids value.', status: 1, },);
+    failWith({
+      message: '::error::The uninstaller left the .flac OpenWithProgids value.',
+      status: 1,
+    },);
   }
   if (!(await pathExists(settingsFile,))) {
     failWith({
@@ -458,9 +547,15 @@ export async function smokeTestWindowsSetup(
   /**
    The settings text after removal.
    */
-  const keptSettings = await readFile(settingsFile, 'utf8',);
+  const keptSettings = await readFile(
+    settingsFile,
+    'utf8',
+  );
   if (keptSettings !== '{}\n') {
-    failWith({ message: '::error::The settings file changed during removal.', status: 1, },);
+    failWith({
+      message: '::error::The settings file changed during removal.',
+      status: 1,
+    },);
   }
   say(`setup smoke test passed: installed ${installedExecutable}, started it once, removed it and kept ${settingsFolder} and ${cacheFolder}`,);
 }
