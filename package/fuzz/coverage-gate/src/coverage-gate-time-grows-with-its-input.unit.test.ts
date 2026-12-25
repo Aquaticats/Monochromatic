@@ -331,7 +331,7 @@ await describe({
                 baselinePath,
               ],
             },),
-          size: 10_000,
+          size: 20_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
