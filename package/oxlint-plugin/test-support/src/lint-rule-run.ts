@@ -162,7 +162,7 @@ function walkSource({
     },);
     const childKeys = visitorKeys[nodeType] ?? [];
     for (let keyIndex = childKeys.length - 1; keyIndex >= 0; keyIndex -= 1) {
-      const childValue = nodeRecord[childKeys[keyIndex] ?? '',];
+      const childValue = nodeRecord[childKeys[keyIndex] ?? ''];
       if (Array.isArray(childValue,)) {
         for (let childIndex = childValue.length - 1; childIndex >= 0; childIndex -= 1) {
           const child = childValue[childIndex];

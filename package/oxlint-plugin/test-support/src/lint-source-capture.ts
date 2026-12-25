@@ -192,7 +192,7 @@ function collectNodes({
     const childKeys = visitorKeys[nodeType]
       ?? [];
     for (let keyIndex = childKeys.length - 1; keyIndex >= 0; keyIndex -= 1) {
-      const value = current[childKeys[keyIndex] ?? '',];
+      const value = current[childKeys[keyIndex] ?? ''];
       if (Array.isArray(value,)) {
         for (let childIndex = value.length - 1; childIndex >= 0; childIndex -= 1)
           pending.push(value[childIndex],);
