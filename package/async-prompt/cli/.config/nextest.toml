@@ -2,5 +2,3 @@
 # (doc/troubleshooting/nextest-hides-a-passing-tests-output.md), so the test log would show only the test names.
 [profile.default]
 success-output = "final"
-# Temporary, for one diagnostic run of the push checks: every test runs, whatever fails before it. To be removed.
-fail-fast = false

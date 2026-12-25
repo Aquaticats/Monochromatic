@@ -1,4 +1,2 @@
 [profile.default]
 slow-timeout = { period = "30s", terminate-after = 2 }
-# Temporary, for one diagnostic run of the push checks: every test runs, whatever fails before it. To be removed.
-fail-fast = false
