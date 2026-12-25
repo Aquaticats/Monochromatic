@@ -307,6 +307,11 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     // Slots whose running add typed this command: the add holds their claim, so nothing here settles them.
     let mut own: Vec<PathBuf> = Vec::new();
     for directory in &common_dirs {
+        lines.extend(what_the_service_settled(
+            directory.as_path(),
+            a_worktree_command,
+            targeted.as_slice(),
+        ));
         let routed = [direct_add_destination, direct_removal_destination];
         let meetings = match scan_and_judge_the_folder(
             directory,
@@ -325,11 +330,6 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 continue;
             }
         };
-        lines.extend(what_the_service_settled(
-            directory.as_path(),
-            a_worktree_command,
-            targeted.as_slice(),
-        ));
         for (common, slot, record) in &meetings {
             // The running add typed this command, and holds the claim the settling would ask for.
             if is_the_adds_own(&own, slot) {
