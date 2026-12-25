@@ -45,7 +45,7 @@ Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
 as of 2026-12-25T07:36-05:00.
 as of 2026-12-25T08:33-05:00.
-as of 2026-12-25T10:45-05:00.
+as of 2026-12-25T11:00-05:00.
 
 With a writer:
 
@@ -70,9 +70,20 @@ With a writer:
   with the disk count of `terminal-exec/cli`.
 - a growth test for `forbidden-strings/cli`,
   which waits for the growth check to measure again before it fails.
-- speed tests for the Pi and DSH plugins,
+- speed tests for the DSH plugins,
   four lint plugins,
-  the forked libraries and thirteen small ones.
+  the forked libraries and thirteen small ones;
+  those of the Pi plugins are written,
+  and their comparison is being made to leave out the time Pi itself takes to load.
+- `perf/monorepo-task-core-exec-the-two-slowest-test-files-no-longer-hold-up-the-suite`:
+  one file takes 218 of the 250 seconds of the suite of `core-exec`.
+- `perf/monorepo-task-core-exec-the-tests-fetch-the-history-of-main-alone`:
+  its job fetches 3,351 branches first,
+  in a step of 76 to 110 s.
+- `perf/push-checks-no-job-downloads-files-its-checks-never-read`:
+  every job downloads 930 MB,
+  38 to 73 s each time.
+- `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
 - the fuzz runs no job starts,
   every night
   (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
@@ -344,13 +355,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Dry runs of both showed it,
   one proven and one refused;
   no real release has.
-- **The signed Android files of a release can be fetched before its tests ended**,
-  because the builds upload them as artifacts of a public repository's run.
-  On `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed` the Android build waits for the proof;
-  its tests run on GitHub.
-  The other files carry no signature of ours,
-  and anyone can build them from the public source,
-  so they stay beside the proof.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
@@ -434,7 +438,7 @@ and names each one it left out.
   `crate-release/cli`,
   `test-container/core` and one program of `terminal/app`.
   Every download of `core-exec` tries again since 2026-12-25T10:00-05:00.
-  Open.
+  In work.
 - **Every start of a built command reads its own sources again**,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,
