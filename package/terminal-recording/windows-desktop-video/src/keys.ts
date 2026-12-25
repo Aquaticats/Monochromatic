@@ -2,7 +2,7 @@
  QEMU monitor key names for typed characters and named keys.
  */
 
-import { ScenarioError, } from '@monochromatic-dev/terminal-recording-recorder/ts';
+import { ScenarioError, } from '@monochromatic-dev/terminal-recording-recorder/ts/errors.ts';
 
 /**
  Punctuation that differs from its QEMU key name.

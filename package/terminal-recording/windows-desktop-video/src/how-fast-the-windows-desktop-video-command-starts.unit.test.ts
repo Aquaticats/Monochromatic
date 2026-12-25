@@ -54,7 +54,7 @@ const SENTENCE = 'Firewall is on for this profile';
 
  Placeholder until measured on a rented machine: replaced with one and a half times the highest of five measured ratios.
  */
-const MOST_TIMES_EMPTY_NODE = 1000;
+const MOST_TIMES_EMPTY_NODE = 1_000;
 
 await describe({
   name: 'how fast the windows-desktop-video command starts',

@@ -30,7 +30,7 @@ import { fileURLToPath, } from 'node:url';
 /**
  Update command the root `deps:update` task starts from its TypeScript source.
  */
-const COMMAND_PATH = fileURLToPath(new URL('./index.ts', import.meta.url,),);
+const COMMAND_PATH = fileURLToPath(new URL('index.ts', import.meta.url,),);
 
 /**
  Line the stand-in `pnpm` writes to standard error once its update is done.
@@ -42,7 +42,7 @@ const STAND_IN_PNPM_OUTPUT = 'stand-in pnpm update succeeded';
 
  Placeholder until measured on a rented machine: replaced with one and a half times the highest of five measured ratios.
  */
-const MOST_TIMES_EMPTY_NODE = 1000;
+const MOST_TIMES_EMPTY_NODE = 1_000;
 
 await describe({
   name: 'how fast the deps-update command starts',
