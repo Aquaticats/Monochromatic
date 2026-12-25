@@ -96,8 +96,8 @@ internal fun heldSweepList(context: Context): PackedTracks? =
     MusicFolderProcessOwner.of(context).known.listHeld()
 
 /**
- * The list to measure: the app's held rows when [fresh] names the same signed files, or when there is no [fresh]
- * listing at all, and [fresh] otherwise.
+ * The list to measure: the app's held rows when [fresh] names the same signed files, and [fresh] otherwise. Without
+ * a [fresh] listing there is nothing to measure, whatever the app holds: the folder left or its grant did.
  *
  * In TS you'd write (pseudocode):
  * ```ts
