@@ -1412,10 +1412,8 @@ jobs:
             cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-
       - name: Fetch the locked crates the sidecar compiles against
         if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
-        continue-on-error: true
 # The sidecar's own type check runs offline and locked, so every crate both manifests lock must be in the registry
-# cache first, and a stale sidecar lock fails here too. The job goes on after a failure, which the type check then
-# reports, so that the tests of the wrapper's tools still run.
+# cache first, and a stale sidecar lock fails here too.
         run: |
           cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml
           cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml
@@ -1440,8 +1438,10 @@ jobs:
           path: package/git-policy/cli.fuzz/target
           key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
       - name: Fetch the locked crates the tests of the wrapper's tools compile against
-        if: ${{ needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' }}
-# Those tests run offline and locked, so every crate their manifests lock must be in the registry cache first.
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' }}
+# Those tests run offline and locked, so every crate their manifests lock must be in the registry cache first. This step
+# and the loop start whatever the fuzz sidecar's steps did, so that a failure there keeps no test of the tools from
+# running.
 # Three crates and their tests build here at once. With debugging data and incremental caches that filled a disk of
 # 50 GB on a rented machine, so Cargo's settings turn both off. The same settings give the three crates one build
 # folder and one build-script optimization level, so that what they share is compiled once. A file carries them,
@@ -1456,6 +1456,7 @@ jobs:
 # selected task starts whatever the tasks before it did, and the step publishes which of them passed, so each task
 # keeps its own record.
         id: tasks
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
