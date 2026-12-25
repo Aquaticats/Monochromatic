@@ -463,7 +463,10 @@ export async function awsRunCommitCase({
   );
   await rm(
     guestGitDirectory,
-    { force: true, recursive: true, },
+    {
+      force: true,
+      recursive: true,
+    },
   );
   /**
    Worktree and pushed commit.

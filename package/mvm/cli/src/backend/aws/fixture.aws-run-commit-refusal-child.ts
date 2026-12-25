@@ -30,5 +30,6 @@ catch (error: unknown) {
    Whether the refusal is recoverable.
    */
   const recoverable = String(isRecoverableAwsRunCommitFailure(error,),);
-  process.stdout.write(`\nfailure kind: ${kind} recoverable: ${recoverable}\n`,);
+  process.stdout
+    .write(`\nfailure kind: ${kind} recoverable: ${recoverable}\n`,);
 }

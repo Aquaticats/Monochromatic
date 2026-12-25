@@ -442,10 +442,20 @@ async function main(): Promise<void> {
       }
     }
     else if (guestFolder !== undefined) {
+      /**
+       Folder of the guest's own stand-in programs, such as `git`.
+       */
+      const guestBin = join(
+        guestFolder,
+        'bin',
+      );
       await answerStandInGuestCommand({
-        // The stand-in guest has no dev-tools folder; its own bin folder
-        // holds the stand-in `git` where the setup phase looks first.
-        command: command.replaceAll('/opt/mvm-dev-tools/bin', join(guestFolder, 'bin',),),
+        // The guest script resets PATH to the fixed tool folders; its own bin
+        // folder goes first so the stand-in `git` wins over the host's.
+        command: command.replaceAll(
+          'export PATH=/usr/local/bin',
+          `export PATH=${guestBin}:/usr/local/bin`,
+        ),
         folder: guestFolder,
       },);
     }
