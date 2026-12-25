@@ -57,9 +57,14 @@ export async function openKvmForTheLoginAccount({
     words: [OPEN_KVM_LINE,],
   },);
   if (answer.exitCode !== 0) {
+    /**
+     What the instance said on standard error, often nothing.
+     */
+    const said = answer.stderr
+      .trim();
     throw new Error(
       `the job needs KVM, and this instance has no /dev/kvm that ${user} can use; a d2-4 had one on 2026-12-25, so name it with --server-type d2-4, or use --backend gcloud${
-        (answer.stderr === '') ? '' : ` (${answer.stderr.trim()})`
+        (said === '') ? '' : ` (${said})`
       }`,
     );
   }

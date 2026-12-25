@@ -393,15 +393,21 @@ await describe({
           using _standIn = installStandIn(routed(createRoutes(),),);
           await ovhCreate({ name: 'dev', },);
         }
-        expect((await sshCalls({ dir: env.dir, },)).map(function lineOf(call,) {
-          return call.at(-1,);
-        },),).toEqual(['true',],);
+        /**
+         Every line the first create ran on its machine.
+         */
+        const linesWithoutTheNeed = (await sshCalls({ dir: env.dir, },))
+          .map(function lineOf(call,) {
+            return call.at(-1,);
+          },);
+        expect(linesWithoutTheNeed,).toEqual(['true',],);
         using _standIn = installStandIn(routed(createRoutes(),),);
         await ovhCreate({ name: 'dev', needs: ['kvm',], },);
         /**
          The command after the second create's own readiness probe.
          */
-        const opening = (await sshCalls({ dir: env.dir, },)).at(-1,);
+        const opening = (await sshCalls({ dir: env.dir, },))
+          .at(-1,);
         expect(opening?.at(-2,),).toBe('ubuntu@192.0.2.10',);
         expect(opening?.at(-1,),).toContain('test -e /dev/kvm',);
         expect(opening?.at(-1,),).toContain('test -w /dev/kvm',);
@@ -423,9 +429,14 @@ await describe({
             path: cloudPath('/instance/instance-1',),
           },).length,
         ).toBe(1,);
-        expect((await sshCalls({ dir: env.dir, },)).some(function ranTheJob(call,) {
-          return (call.at(-1,) ?? '').includes('echo ran',);
-        },),).toBe(false,);
+        /**
+         Whether the job's own command reached the machine.
+         */
+        const ranTheJob = (await sshCalls({ dir: env.dir, },))
+          .some(function isTheJob(call,) {
+            return (call.at(-1,) ?? '').includes('echo ran',);
+          },);
+        expect(ranTheJob,).toBe(false,);
       },
     },),
     it({
