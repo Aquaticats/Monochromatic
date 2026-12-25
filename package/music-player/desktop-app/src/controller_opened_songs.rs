@@ -171,7 +171,7 @@ impl Controller {
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
         // Ask each folder holding an opened song whether it may be written, on its drive's own thread.
-        self.start_opened_songs_ask(false);
+        self.start_opened_songs_ask(false, None);
         // `start_playing || auto_play` is true when the first song is to sound at once.
         let play: bool = start_playing || auto_play;
         match self.queue.position_of_path(&first) {
@@ -250,7 +250,7 @@ impl Controller {
         }
         // Drain what already arrived so a drive whose thread just ended is free to be asked again.
         let _already_arrived: bool = self.poll_opened_songs_refresh();
-        self.start_opened_songs_ask(true);
+        self.start_opened_songs_ask(true, None);
     }
 
     /// Apply every answer that has arrived from the asking threads.
@@ -328,7 +328,7 @@ impl Controller {
             self.show_opened_songs_again();
         }
         if !wanted_done.is_empty() && self.source_is_opened_songs && !self.opened_songs.is_empty() {
-            self.start_opened_songs_ask_for_drives(&wanted_done);
+            self.start_opened_songs_ask(true, Some(wanted_done.as_slice()));
         }
         return handled;
     }

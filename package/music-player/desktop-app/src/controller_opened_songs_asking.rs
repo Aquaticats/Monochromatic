@@ -349,82 +349,35 @@ fn folder_may_be_written(folder: &Path) -> bool {
 
 /// The controller's methods that start the asking threads.
 impl Controller {
-    /// Start one asking thread for each drive that has no ask in flight,
-    /// asking songs when `ask_songs` is true and each unique parent folder's writability always.
+    /// Start one asking thread for each drive that has no ask in flight:
+    /// for every drive of the list,
+    /// or for those in `only` alone.
+    /// It asks the songs when `ask_songs` is true and whether each folder may be written always.
     /// Why:
     /// the drive's own thread keeps the window free and one pending drive is never asked twice;
-    /// a refresh wanted for a pending drive is remembered for its `DriveDone`.
+    /// a refresh wanted for a pending drive is remembered for its `DriveDone`,
+    /// which then asks that drive again and no other.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// startOpenedSongsAsk(askSongs: boolean): void { /* channel, driveGroups, thread per free drive */ }
+    /// startOpenedSongsAsk(askSongs: boolean, only: Array<Drive | null> | null): void { /* thread per free drive */ }
     /// ```
     pub(crate) fn start_opened_songs_ask(
         &mut self,
         ask_songs: bool,
-    ) {
-        if self.opened_songs_refresh.is_none() {
-            let (sender, answers) = mpsc::channel::<OpenedSongAnswer>();
-            self.opened_songs_refresh = Some(OpenedSongsRefresh { answers, sender });
-        }
-        let reply: Sender<OpenedSongAnswer> = {
-            let Some(refresh) = self.opened_songs_refresh.as_ref() else {
-                return;
-            };
-            refresh.sender.clone()
-        };
-        let mount_points: Vec<PathBuf> = mount_points_for_opened_ask(self);
-        let groups = crate::named_paths::drive_groups(&self.opened_songs, &mount_points);
-        let ask: Arc<OpenedSongAsker> = opened_song_asker_for(self);
-        self.start_drive_asks(groups, None, &reply, &ask, ask_songs);
-    }
-
-    /// Start asking threads only for the drives named in `drives`.
-    /// Why:
-    /// a wanted refresh after a drive's `DriveDone` asks that drive again and no other.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// startOpenedSongsAskForDrives(drives: Array<Drive | null>): void { /* thread per free named drive */ }
-    /// ```
-    pub(crate) fn start_opened_songs_ask_for_drives(
-        &mut self,
-        drives: &[Option<PathBuf>],
-    ) {
-        if self.opened_songs_refresh.is_none() {
-            let (sender, answers) = mpsc::channel::<OpenedSongAnswer>();
-            self.opened_songs_refresh = Some(OpenedSongsRefresh { answers, sender });
-        }
-        let reply: Sender<OpenedSongAnswer> = {
-            let Some(refresh) = self.opened_songs_refresh.as_ref() else {
-                return;
-            };
-            refresh.sender.clone()
-        };
-        let mount_points: Vec<PathBuf> = mount_points_for_opened_ask(self);
-        let groups = crate::named_paths::drive_groups(&self.opened_songs, &mount_points);
-        let ask: Arc<OpenedSongAsker> = opened_song_asker_for(self);
-        self.start_drive_asks(groups, Some(drives), &reply, &ask, true);
-    }
-
-    /// Spawn one asking thread for each drive in `groups` that is free,
-    /// or remember that a songs refresh is wanted when it still answers.
-    /// Why:
-    /// the spawning rule is one place for a list opening,
-    /// a refresh and a wanted drive's second ask.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// startDriveAsks(groups, only: DriveKey[] | null, reply, ask, askSongs): void { /* spawn or remember */ }
-    /// ```
-    fn start_drive_asks(
-        &mut self,
-        groups: std::collections::BTreeMap<Option<PathBuf>, Vec<usize>>,
         only: Option<&[Option<PathBuf>]>,
-        reply: &Sender<OpenedSongAnswer>,
-        ask: &Arc<OpenedSongAsker>,
-        ask_songs: bool,
     ) {
+        if self.opened_songs_refresh.is_none() {
+            let (sender, answers) = mpsc::channel::<OpenedSongAnswer>();
+            self.opened_songs_refresh = Some(OpenedSongsRefresh { answers, sender });
+        }
+        let Some(refresh) = self.opened_songs_refresh.as_ref() else {
+            return;
+        };
+        let reply: Sender<OpenedSongAnswer> = refresh.sender.clone();
+        let mount_points: Vec<PathBuf> = mount_points_for_opened_ask(self);
+        let groups = crate::named_paths::drive_groups(&self.opened_songs, &mount_points);
+        let ask: Arc<OpenedSongAsker> = opened_song_asker_for(self);
         for (drive, places) in groups {
             if let Some(named) = only
                 && !named.contains(&drive)
@@ -450,7 +403,7 @@ impl Controller {
             let folders: Vec<PathBuf> = folder_set.into_iter().collect();
             self.opened_songs_pending_drives.insert(drive.clone());
             let answers: Sender<OpenedSongAnswer> = reply.clone();
-            let asker: Arc<OpenedSongAsker> = Arc::clone(ask);
+            let asker: Arc<OpenedSongAsker> = Arc::clone(&ask);
             let done_drive: Option<PathBuf> = drive.clone();
             let spawned = std::thread::Builder::new()
                 .name("opened-song-ask".to_owned())
