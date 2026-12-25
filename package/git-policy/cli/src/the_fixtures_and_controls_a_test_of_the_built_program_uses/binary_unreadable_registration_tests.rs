@@ -263,3 +263,48 @@ fn a_worktree_inside_whose_record_names_no_folder_keeps_the_outer_one() {
         remove(&fixture);
     }
 }
+
+/// The two typed removals the wrapper hands to real Git without its own walk keep it too:
+/// one whose name a second registration ends in,
+/// ignoring case,
+/// and one typed from outside every worktree.
+#[test]
+fn a_removal_git_alone_performs_keeps_a_worktree_inside_whose_record_is_gone() {
+    let (fixture, repo, first, _second) = two_worktrees("leftover-git-alone");
+    let inside: PathBuf = first.join(".claude/worktrees/nested");
+    let text: &str = inside.to_str().expect("a fixture path is text");
+    git(
+        &fixture,
+        &first,
+        &["worktree", "add", "--quiet", "--detach", text],
+    );
+    std::fs::write(inside.join("draft"), "nobody else has this\n").expect("work inside");
+    assert!(break_record(&repo, "nested", Record::Missing));
+    let twin: PathBuf = fixture.root.join("elsewhere/TOPIC-A");
+    git(
+        &fixture,
+        &repo,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            twin.to_str().expect("a fixture path is text"),
+        ],
+    );
+    let git_dir: String = format!("--git-dir={}", repo.join(".git").display());
+    let target: &str = first.to_str().expect("a fixture path is text");
+    let from_outside: [&str; 4] = [git_dir.as_str(), "worktree", "remove", target];
+    let ambiguous: [&str; 3] = ["worktree", "remove", "topic-a"];
+    for (directory, arguments) in [
+        (repo.as_path(), ambiguous.as_slice()),
+        (fixture.root.as_path(), from_outside.as_slice()),
+    ] {
+        let typed: Observed = run_wrapped(&fixture, directory, arguments);
+        let said: String = stderr_of(&typed);
+        assert_ne!(typed.code, Some(0), "{arguments:?}: {said}");
+        assert!(said.contains("is inside it"), "{arguments:?}: {said}");
+        assert!(inside.join("draft").exists(), "{arguments:?}: {said}");
+    }
+    remove(&fixture);
+}
