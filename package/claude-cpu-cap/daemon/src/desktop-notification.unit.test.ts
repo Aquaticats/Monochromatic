@@ -4,6 +4,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  CHANNEL_HINT,
   desktopNotifier,
   notificationArgumentsOf,
   notificationNotSentReasonOf,
@@ -11,6 +12,7 @@ import {
   sendNotification,
   NOTIFICATION_APP_NAME,
   NOTIFICATION_ATTEMPT_MILLISECONDS,
+  SESSION_LIMITS_CHANNEL,
 } from '../dist/final/node/index.mjs';
 
 import { recordingLogger, } from './test-fixture.ts';
@@ -58,6 +60,21 @@ await describe({
           `--app-name=${NOTIFICATION_APP_NAME}`,
           'Host memory running short',
           body,
+        ],);
+      },
+    },),
+    it({
+      name: 'a notification with a channel carries it as the hint Plasma reads, before the title',
+      fn: async function channelHint(): Promise<void> {
+        expect(notificationArgumentsOf({
+          title: 'Claude Code session over its limits',
+          body: 'ALERT session 4242',
+          channel: SESSION_LIMITS_CHANNEL,
+        },),).toEqual([
+          `--app-name=${NOTIFICATION_APP_NAME}`,
+          `--hint=string:${CHANNEL_HINT}:${SESSION_LIMITS_CHANNEL}`,
+          'Claude Code session over its limits',
+          'ALERT session 4242',
         ],);
       },
     },),

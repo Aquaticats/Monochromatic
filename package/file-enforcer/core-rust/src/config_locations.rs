@@ -231,7 +231,8 @@ impl ConfigLocations {
         if !pointer.is_empty() && !pointer.starts_with('/') {
             let message = format!("JSON pointer {pointer:?} must be empty or start with '/'");
             return Err(Diagnostic::new("pointer-invalid", &message));
-        }        let mut node = &self.root;
+        }
+        let mut node = &self.root;
         if pointer.is_empty() {
             return Ok((node, true));
         }

@@ -67,6 +67,11 @@ use file_manager::types::{
 ///  reconciliation converts model panes into placements for the layout and state output.
 use crate::band::Placement;
 /// What:
+///  imports the loading directory pane builder.
+/// Why:
+///  a directory pane starts its worker read and keeps a focusable placeholder.
+use crate::directory_pane::build_directory_pane;
+/// What:
 ///  imports the sticky layout adapter.
 /// Why:
 ///  this controller delegates GTK reconciliation and reveal to it.
@@ -74,11 +79,6 @@ use crate::layout::{
     PaneWidgetBuilder,
     StickyLayout,
 };
-/// What:
-///  imports the loading directory pane builder.
-/// Why:
-///  a directory pane starts its worker read and keeps a focusable placeholder.
-use crate::directory_pane::build_directory_pane;
 /// What:
 ///  imports the preview pane builder.
 /// Why:
@@ -510,7 +510,6 @@ pub(crate) fn close_pane(
         "closed pane"
     );
 }
-
 
 /// Unit tests for the close-focus survivor choice.
 #[cfg(test)]

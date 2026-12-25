@@ -5,6 +5,9 @@
 //! The recovery and its newest-only removal run before the sync's own install,
 //! so the steps that decide them sit apart from the sync loop.
 
+/// Imports the root that holds the winning copy of a repository-published tool,
+/// and the check that a tool's link is settled by a repository release.
+use super::super::across_roots::winning_version;
 /// Imports the hidden siblings a killed install leaves,
 /// what a recovery that failed answers,
 /// the rule that keeps an older repository tool out of the way,
@@ -16,9 +19,6 @@ use super::super::archive_staging::{
     Recovered,
     recover_leftovers,
 };
-/// Imports the root that holds the winning copy of a repository-published tool,
-/// and the check that a tool's link is settled by a repository release.
-use super::super::across_roots::winning_version;
 /// Imports the checks a repository-published tool's link is settled with.
 use super::super::cargo_installs::{
     is_repository_published,
