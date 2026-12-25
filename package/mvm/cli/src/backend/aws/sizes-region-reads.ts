@@ -146,10 +146,12 @@ async function readRegion({
     ...((onDemandPrices === undefined) ? {} : { onDemandPrices, }),
     region,
     spotPrices,
-    ...((spot === undefined) ? {} : {
-      spotPricesReadAt: spot.readAt,
-      ...((spot.reason === undefined) ? {} : { spotPricesReason: spot.reason, }),
-    },),
+    ...((spot === undefined)
+      ? {}
+      : {
+        spotPricesReadAt: spot.readAt,
+        ...((spot.reason === undefined) ? {} : { spotPricesReason: spot.reason, }),
+      }),
     types: types.filter(function isOffered(type,) {
       return offered.has(type.name,);
     },),
