@@ -3001,7 +3001,7 @@ and a crate red for Clippy would have been checked again by the closure rule on 
 because the two would share one record.
 
 The two checks share no build as they stand:
-most targets lint the release profile,
+29 of the 83 `lint.clippy` targets lint the release profile (counted on 2026-12-25),
 and Pants hands a task no `CARGO_TARGET_DIR`.
 `cargo clippy` in the dev profile,
 run by hand in the folder the closure rule had just built,
@@ -3654,13 +3654,22 @@ runs 51785226513 (a folder per package) and 51785346971 (one folder per shard) p
 for 71 packages,
 the planted one among them.
 They took 111 and 73 job minutes,
-and their longest shards 23 and 15 minutes.
+and their longest shards 23 and 15 minutes,
+with the shards sized as before.
+Run 51794114335 kept the packages of one folder below `package/` together
+and sized three shards where there had been six:
+56 job minutes,
+and 22 minutes for the longest shard.
+The two `main` runs before this,
+51739747663 and 51733266028,
+took 104 and 113 job minutes on six shards,
+with 21 and 29 minutes for the longest.
 
 Two further savings were weighed and left:
 
 - Keeping the folder between runs.
   The library's build folder is 160 MB,
-  and a shard spends about a minute building the library and the Dylint driver,
+  and a shard spends about a minute and a half building the library and the Dylint driver,
   so a cache would save a few job minutes a run.
 - Running the rule in the Rust lint job,
   where Clippy compiles most of these crates.

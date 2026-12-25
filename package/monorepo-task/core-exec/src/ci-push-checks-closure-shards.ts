@@ -28,8 +28,8 @@ export const CLOSURE_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
 
 /**
  The time one shard spends before its first package is checked: checkout, system libraries, tool install and the warm
- run, which builds the rule's library and the Dylint driver. Five of the six shards of GitHub Actions run 51772888643
- on 2026-12-25 took between 151 and 260 seconds.
+ run, which builds the rule's library and the Dylint driver. The three shards of GitHub Actions run 51794114335 on
+ 2026-12-25 took 156, 185 and 372 seconds, the longest of them preparing `package/terminal/app`.
  */
 export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 
