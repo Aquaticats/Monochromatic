@@ -141,7 +141,7 @@ Status:
 DONE
 
 - `aws sts get-caller-identity --profile mvm --query Arn --output text` names `AWSReservedSSO_mvm_`.
-- `MVM_AWS_PROFILE=mvm mvm --backend aws sizes` lists machines with their price.
+- `mvm --backend aws sizes` lists machines with their price.
 - `aws iam list-users --profile mvm` is refused with `AccessDenied`:
   the sign-in can do no more than it should.
 
