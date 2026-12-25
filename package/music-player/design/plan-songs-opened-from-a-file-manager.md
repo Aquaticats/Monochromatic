@@ -674,7 +674,46 @@ and the player compares names byte by byte,
 so the walk of the folder did not find the song it had been given.
 Every song whose stored name holds such a letter is met by this when Finder opens it;
 the change of folders has nothing to do with it.
-It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-finder-is-the-one-its-folder-lists`).
+It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-finder-is-the-one-that-stands-in-its-folder`,
+**Written by Claude**,
+not approved):
+`package/disk-stored-names/core-rust` (`monochromatic-disk-stored-names`) gives each part of a named path the spelling the disk stores.
+On macOS an ASCII part is asked by `getattrlist` with `ATTR_CMN_NAME` and `FSOPT_NOFOLLOW` (its case),
+while a part with any other letter takes its spelling from its folder's listing,
+so symbolic links keep the names they were named with and whatever the volume does the result is what the player's folder walk lists;
+that listing is read once per parent folder and kept as a map from normalized (NFC,
+lower case) key to listed names,
+with an exact name winning and then `getattrlist`'s answer when two entries share a key (a case-sensitive APFS volume).
+on Windows it asks `FindFirstFileW` with the exact name for each part,
+one question per part,
+and a drive or share root stays as it is;
+on Linux and other systems it returns the path unchanged for the usual Linux file systems,
+while FAT,
+exFAT,
+NTFS or a share mounted there may find a name in another case and file managers hand over the names they read.
+`StoredNames` keeps the last parent folder's answer,
+so the songs of one folder ask that folder's parts once and each song's own part after that.
+The player asks it once for each named path before the drive is asked (`src/named_paths.rs`),
+for the folder chosen in the dialog (`src/folder_chooser.rs`),
+and for every folder a look finds as it leaves the looking thread (`src/waiting_for_a_folder.rs`),
+without asking the drive again at each look of a refused or sleeping saved drive (`src/looking_for_the_saved_drive.rs`).
+A song opened from Finder under another normalization or case is selected in the folder's own list,
+the place in the song and the levels stay,
+and a folder open already is not listed again.
+The saved open callback sends `Command::OpenNamedWithSavedSettings`,
+whose engine reads the session on its own thread,
+so the macOS window thread reads no session file there.
+Tests in the crate and in the desktop app cover a song made with one letter and opened with two,
+the other way round,
+another case,
+a song in a subfolder with an umlaut,
+a linked folder that keeps its link name,
+two names differing only in case on a case-sensitive APFS volume,
+a refused drive asked nothing at the second look,
+a hundred songs of one folder asking its parent once and listing the folder once,
+the crate's tests on Windows,
+and the same on an exFAT RAM disk;
+the trial repeats step e and opens a song from Finder in the folder saved at a restart on APFS and on the exFAT RAM disk.
 The trial workflow was branch-only and is removed in the last commit.
 
 Built document types (**Written by Claude**,
@@ -1484,6 +1523,13 @@ D154 asks for it.
   it is a few lines of Kotlin there,
   and both sides run the same table of cases from one file,
   which costs less than a second native binding.
+- **The names the disk stores for a named path** needs nothing of the player either:
+  a path in and each part with the spelling its folder stores out,
+  with symbolic links kept as named.
+  A new crate,
+  `package/disk-stored-names/core-rust`.
+  A program compares paths byte for byte with a folder listing,
+  and Finder and a terminal may hand another normalization or case.
 - **Receiving what a file manager hands over** needs nothing of the player either:
   the D-Bus service and hand-over,
   the Mac's method,

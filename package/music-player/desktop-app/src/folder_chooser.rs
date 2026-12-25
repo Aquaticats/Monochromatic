@@ -171,7 +171,14 @@ pub fn advice(outcome: ChooserOutcome) -> ChooserAdvice {
         ChooserOutcome::Chosen {
             folder,
         } => ChooserAdvice::Open {
-            folder,
+            // What:     `stored_names(&folder)` gives the chosen folder the names the disk stores for its parts.
+            // Why:      The dialog may hand over another normalization or case than the folder listing uses,
+            //           and a visit from Finder must recognize it as the same folder.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // folder: storedNames(folder)
+            // ```
+            folder: monochromatic_disk_stored_names::stored_names(&folder),
         },
         ChooserOutcome::Cancelled => ChooserAdvice::Nothing,
         ChooserOutcome::NoChooser => ChooserAdvice::TellNoChooser,
