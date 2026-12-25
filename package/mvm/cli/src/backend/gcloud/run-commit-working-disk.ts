@@ -205,6 +205,81 @@ export async function copyKeptGcloudDisk({
   return workingDiskName;
 }
 
+
+/**
+ What one run's machine boots from: the kept template disk copied into a working
+ disk when one stood, or the sentinel when this run has no template.
+ */
+export type GcloudRunCommitBootDisk = {
+  readonly bootDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
+  readonly keptDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
+};
+
+/**
+ Copies the kept template disk when one stands and answers the disk this run's
+ machine boots from.
+
+ @param candidate - register this run's created disk so cleanup removes it
+ @param fullName - full machine name of this run
+ @param hostMark - mark of this data folder
+ @param keptDisk - kept template disk, or its sentinel
+ @param project - project the commands run in
+ @param rl - logger
+ @param templateName - worktree template name
+ @returns the kept disk and the disk this run's machine boots from
+ @example
+ ```ts
+ const { bootDisk } = await prepareRunCommitBootDisk({ candidate, fullName, hostMark, keptDisk, project, rl, templateName });
+ ```
+ */
+export async function prepareRunCommitBootDisk({
+  candidate,
+  fullName,
+  hostMark,
+  keptDisk,
+  project,
+  rl,
+  templateName,
+}: {
+  readonly candidate: {
+    asked: boolean;
+    created: boolean;
+    zone: string;
+  };
+  readonly fullName: string;
+  readonly hostMark: string;
+  readonly keptDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
+  readonly project: GcloudProject;
+  readonly rl: GcloudLog;
+  readonly templateName: string;
+},): Promise<GcloudRunCommitBootDisk> {
+  if (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    return {
+      bootDisk: keptDisk,
+      keptDisk,
+    };
+  /**
+   Working copy name this run's machine boots from.
+   */
+  const workingName = workingDiskNameOf(fullName,);
+  await copyKeptGcloudDisk({
+    candidate,
+    hostMark,
+    keptDisk,
+    project,
+    rl,
+    templateName,
+    workingDiskName: workingName,
+  },);
+  return {
+    bootDisk: {
+      ...keptDisk,
+      name: workingName,
+    },
+    keptDisk,
+  };
+}
+
 /**
  The working disk name of one Google Cloud run-commit run.
 
