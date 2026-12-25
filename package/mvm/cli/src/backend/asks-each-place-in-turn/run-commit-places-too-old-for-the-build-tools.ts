@@ -51,7 +51,12 @@ export async function placesTooOldForTheBuildTools({
     root,
     words,
   },);
-  return new Map(needsToolchain ? [['beam-container', BEAM_CONTAINER_TOO_OLD,],] : [],);
+  return new Map(needsToolchain
+    ? [[
+      'beam-container',
+      BEAM_CONTAINER_TOO_OLD,
+    ],]
+    : [],);
 }
 
 //endregion Places left out
