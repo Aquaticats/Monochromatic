@@ -1,0 +1,146 @@
+/**
+ Time to fill and evict a memoized cache grows with its entries, not with its
+ square.
+
+ A memoized function keeps its results in an LRU store, so every missed call
+ writes an entry and a full cache drops its oldest one. Each timing drives one
+ store at two cache sizes in turns on this thread's processor time and checks
+ the ratio of the two, never an absolute time. Work in proportion to the calls
+ measures near 2 and work in proportion to their square near 4.
+
+ @module
+ */
+
+import {
+  createSyncStore,
+} from '@monochromatic-dev/kv-store-core';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  expectLinearTimeGrowth,
+  type TwoSizeMeasurement,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+
+import { memoize, } from '../dist/final/node/index.mjs';
+
+//region Bound
+
+/**
+ Time ratio per doubling that separates the two growths. The bound is the
+ repository's usual one; the spread measured on a rented machine goes here
+ once it has run.
+ */
+const MAX_GROWTH_PER_DOUBLING = 3;
+
+/**
+ Calls made for each cache entry, so the cache fills and then evicts for every
+ call after the first pass.
+ */
+const CALLS_PER_ENTRY = 2;
+
+//endregion Bound
+
+/**
+ Prints what one shape measured, so a passing run shows how far the ratio
+ stands from the bound.
+
+ @param shape - What the shape is
+
+ @param measurement - Timings of its two sizes
+ */
+function printMeasurement({
+  shape,
+  measurement: {
+    base,
+    doubled,
+    ratio,
+  },
+}: {
+  readonly shape: string;
+  readonly measurement: TwoSizeMeasurement;
+},): void {
+  console.log(
+    `${shape}: size ${String(base.size,)} best ${base.bestMs.toFixed(1,)} ms, size ${
+      String(doubled.size,)
+    } best ${doubled.bestMs.toFixed(1,)} ms, ratio ${ratio.toFixed(2,)}`,
+  );
+}
+
+await describe({
+  name: memoize.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'fills and evicts a full cache in time that grows with its entries',
+      fn: async () => {
+        // Twice as many distinct calls as the cache can hold: the first half
+        // fills it and every call of the second half evicts the least recently
+        // used entry. Looking through the tracked keys for the oldest or
+        // rebuilding the ordering for each write would take the square of the
+        // entries.
+        /**
+         Keys by size, made once so their creation does not land on a timed
+         call.
+         */
+        const keysBySize = new Map<number, readonly string[]>();
+        /**
+         Timings of the two sizes.
+         */
+        const measurement = expectLinearTimeGrowth({
+          grow: (entries,) => {
+            /**
+             Keys of this size, made on the first round that asks.
+             */
+            const keys = keysBySize.get(entries,)
+              ?? Array.from(
+                { length: entries * CALLS_PER_ENTRY, },
+                function keyAt(_unused, index,) {
+                  return `key-${String(index,)}`;
+                },
+              );
+            keysBySize.set(
+              entries,
+              keys,
+            );
+            return {
+              memoized: memoize({
+                fn: (key: string,) => key.length,
+                keyFn: (key: string,) => key,
+                store: createSyncStore({
+                  storeId: 'memoize-growth',
+                  eviction: [{
+                    policy: 'lru',
+                    maxSize: entries,
+                  },],
+                },),
+              }),
+              keys,
+              entries,
+            };
+          },
+          run: ({
+            memoized,
+            keys,
+            entries,
+          },) => {
+            for (const key of keys)
+              memoized({
+                args: [key,],
+                salt: 'v1',
+              },);
+            expect(memoized.size,).toBe(entries,);
+          },
+          size: 2_000,
+          maxRatio: MAX_GROWTH_PER_DOUBLING,
+        },);
+        printMeasurement({
+          shape: 'fill and evict',
+          measurement,
+        },);
+      },
+    },),
+  ],
+},);

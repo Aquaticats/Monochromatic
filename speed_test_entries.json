@@ -62,9 +62,6 @@
   "package/array-at/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/async-iter/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/async-time/core": {
     "covered-by": {
       "package": "package/advisor/claude-code-mcp",
@@ -348,9 +345,6 @@
     "test-still-to-be-written": "a comment-preserving JSONC reader and editor over large input; its growth test is still to be written."
   },
   "package/kv-store/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/kv-store/memoize": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/learning/rust": {
