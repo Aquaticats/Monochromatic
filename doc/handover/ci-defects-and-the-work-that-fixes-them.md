@@ -72,7 +72,16 @@ With a writer:
   a growth test for `forbidden-strings/cli`,
   and the fuzz runs no job starts,
   every night
-  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`).
+  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
+  the nightly fuzz check is wired into `push-checks.yml` and discovers every `.fuzz` task;
+  run 51804165849 was green for `forbidden-strings/core.fuzz` and `upstream-fork/conf.fuzz`,
+  and run 51806516764 failed on a planted property and printed its seed and smallest failing input.
+  Still open:
+  measure the whole set on GitHub,
+  fill `package/monorepo-task/core-exec/src/ci-push-checks-fuzz-task-times.data.ts`,
+  choose the shard count,
+  run the whole set,
+  and document the check in the package README.
 - `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`.
 - `fix/monorepo-task-core-exec-every-download-tries-again-after-a-lost-connection`:
   eight programs start `curl` once;
