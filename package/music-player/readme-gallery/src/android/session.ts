@@ -422,14 +422,19 @@ async function runAndroidStep(
      The setup's own display size, which places the swipe across the page.
      */
     const { heightPx, widthPx, } = SETUPS[entry.setup];
+    /**
+     The x coordinate of the page that scrolls: the whole width on the cover layout, the left settings pane on the
+     two-pane layouts.
+     */
+    const x = Math.round(widthPx * (usesCoverLayout(entry.setup,) ? 0.5 : 0.25),);
     await adbShell({
       target: adb,
       args: [
         'input',
         'swipe',
-        String(Math.round(widthPx / 2,),),
+        String(x,),
         String(Math.round(heightPx * step.fromYFraction,),),
-        String(Math.round(widthPx / 2,),),
+        String(x,),
         String(Math.round(heightPx * step.toYFraction,),),
         '300',
       ],
