@@ -117,7 +117,9 @@ Built as (**Written by Claude**):
 - The player takes any number of paths.
 - Before it opens a window it asks for its application id on the session bus.
   Taken:
-  it sends `Open` (or `Activate` without songs) to the holder and ends.
+  it sends `Open` to the holder and ends;
+  without songs it sends `Activate` or starts,
+  as the owner answers.
   Free:
   it serves `org.freedesktop.Application` and goes on.
   No session bus:
@@ -132,6 +134,17 @@ Built as (**Written by Claude**):
   so the release's install lines change.
 - The name can be set for a test,
   so no test takes it on a person's bus.
+- A player that is ending still holds the name until it has gone,
+  and a quit can take a while on a slow drive (D158).
+  It gives the name up as the first thing of the quit,
+  so a new start does not hand its songs to a player that will not play them.
+  `a_second_start_while_the_first_still_ends_works_and_undoes_nothing`
+  stays true and gets a companion for this.
+- Removing the two files takes a native registration away;
+  uninstalling the Flatpak removes its export.
+- Whether a start **without** songs also goes to the running player is under "Open for the owner".
+  Today two players can run at once,
+  on purpose.
 - The window coming to the front is not promised.
   Wayland wants the caller's activation token,
   and `winit` 0.30 offers a token when a window is made,
@@ -317,6 +330,9 @@ From the documents and the source of Android's own Files app (AOSP DocumentsUI):
   one shared song as `ACTION_SEND`.
   So the player registers all three for `audio/*`,
   or D171's "multiple files" cannot happen there.
+  The price:
+  the player then stands in the share sheet of every app that shares audio,
+  not only of file managers.
 - The grant lasts
   [while the stack of the receiving activity is active](https://developer.android.com/reference/androidx/core/content/FileProvider).
   Neither intent asks for a persistable one,
@@ -428,6 +444,7 @@ Everything that works on the queue needs no change.
   and no place inside the virtual folder is saved.
 - **Do not apply:**
   folder pages and letter pages,
+  the notice that a folder can only be read,
   the folder chooser's remembered folder,
   drive recognition and following a moved folder,
   the watcher,
@@ -454,7 +471,8 @@ Everything that works on the queue needs no change.
   Where the library's hidden folder lies at the music root,
   it is found upward and used.
 - **Different drives:**
-  a virtual folder.
+  a virtual folder,
+  as D171's reading (Written by Claude there) has it.
   "Drive" is the mount point from [`mounted-volumes`](../../mounted-volumes/core-rust/README.md),
   on Windows the drive letter or share;
   not the device number,
@@ -463,7 +481,8 @@ Everything that works on the queue needs no change.
   nothing is lent.
 - **The home folder or a whole drive** (songs in `Downloads` and `Music` give the home folder):
   it is opened,
-  as D171 says.
+  as D171 says,
+  and replaces the remembered folder like any chosen one.
   What that does,
   read from the code and not measured:
   the walk lists hidden folders too,
@@ -594,10 +613,36 @@ Each is one run.
     one and several songs,
     with the app swiped away.
 
-A later tidy step renames "virtual folder" in the comments of `relpath.rs` and `lib.rs` to "letter page",
+A later tidy step renames "virtual folder" to "letter page" where it means a letter,
+in comments and test names of `desktop-app`,
+`search-core`,
+`android-app` and `desktop-e2e`,
 as the two READMEs now say.
 
 ## Open for the owner
+
+### A start without songs while the player runs
+
+D171 says the running player takes the songs.
+It says nothing of a start without any.
+
+1. **One player for each person.**
+   Every start goes to the running one.
+   Two folders can no longer sound side by side.
+2. **Only songs go to the running one;
+   a start without them makes a second player,
+   as today.**
+   On Linux this rules out `DBusActivatable`,
+   which starts no process from the menu,
+   so more than about 14,000 songs opened at once start nothing.
+
+Ranking:
+1 > 2,
+because 2 keeps second players at the price of large selections.
+1 has one catch:
+where the window cannot be brought to the front,
+a click in the menu shows nothing,
+so the trial in step 4 comes before this is asked.
 
 ### Trash in a virtual folder
 
