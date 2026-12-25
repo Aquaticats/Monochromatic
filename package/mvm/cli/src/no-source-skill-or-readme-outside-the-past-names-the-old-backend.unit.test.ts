@@ -22,9 +22,15 @@ import {
 import { RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND, } from '../dist/final/node/index.mjs';
 
 /**
+ A promisified `execFile` typed through Node's own adapter contract, so the
+ generic `promisify(execFile)` form does not trip `strict-void-return`.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
  Runs one Git query in the repository root.
  */
-const runGit = promisify(execFile,);
+const runGit = promisifyExecFile(execFile,);
 
 /**
  The repository root this checkout stands in.

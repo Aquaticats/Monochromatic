@@ -250,6 +250,16 @@ type StandInWorld = {
    */
   readonly execFailsOn?: string;
   /**
+   Replies keyed by text contained in the guest command body, each with its own
+   exit status and streams, so setup and the caller's command can differ.
+   */
+  readonly execContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
    */
@@ -1141,6 +1151,30 @@ function execWordsOf(args: readonly string[],): {
 }
 
 /**
+ Whether a scenario scripted this setup phase's answer.
+
+ @param command - guest command words
+
+ @param world - scenario's world
+
+ @returns whether one scripted reply answers this setup phase
+ */
+function setupReplyScripted({
+  command,
+  world,
+}: {
+  readonly command: readonly string[];
+  readonly world: StandInWorld;
+},): boolean {
+  if (world.execContainsReplies === undefined)
+    return false;
+  return world.execContainsReplies
+    .some(function matchesSetup(entry,) {
+      return (command[2] ?? '').includes(entry.contains,);
+    },);
+}
+
+/**
  Runs the stand-in's `vm exec`.
 
  @param args - words after `vm exec`
@@ -1200,6 +1234,54 @@ async function vmExec({
    Whatever this command wrote on standard input.
    */
   const input = await readStdin();
+  if (world.execContainsReplies !== undefined) {
+    /**
+     Reply matching this command body, when one is scripted.
+     */
+    const entry = world.execContainsReplies
+      .find(function matches(reply,) {
+        return (command[2] ?? '').includes(reply.contains,);
+      },);
+    if (entry !== undefined) {
+      if (!asJson) {
+        process.stdout
+          .write(entry.stdout,);
+        process.stderr
+          .write(entry.stderr,);
+      }
+      process.exitCode = entry.exit_code;
+      if (asJson) {
+        answerJson({
+          status: entry.exit_code,
+          value: {
+            exit_code: entry.exit_code,
+            stderr: entry.stderr,
+            stdout: entry.stdout,
+          },
+        },);
+      }
+      return;
+    }
+  }
+  /**
+   Whether a scenario scripted this setup phase's answer.
+   */
+  const setupReplyAlreadyScripted = setupReplyScripted({
+    command,
+    world,
+  },);
+  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (!setupReplyAlreadyScripted)) {
+    if (asJson)
+      answerJson({
+        status: 0,
+        value: {
+          exit_code: 0,
+          stderr: '',
+          stdout: '',
+        },
+      },);
+    return;
+  }
   if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
     answerJson({
       status: 1,

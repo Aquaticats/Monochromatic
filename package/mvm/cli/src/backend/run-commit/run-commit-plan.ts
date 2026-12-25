@@ -11,6 +11,10 @@
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
 import {
+  runCommitCommandScriptOf,
+  runCommitSetupScriptOf,
+} from './run-commit-phase-scripts.ts';
+import {
   commitSourceOf,
   type CommitSource,
 } from './commit-source.ts';
@@ -73,6 +77,14 @@ export type RunCommitPlan = {
    Guest script checking out the commit, preparing the toolchain and running the command.
    */
   readonly script: string;
+  /**
+   Setup phase script for providers that save the template before the command.
+   */
+  readonly setupScript: string;
+  /**
+   Command phase script for providers that save the template before the command.
+   */
+  readonly commandScript: string;
 };
 
 //endregion Shapes
@@ -166,10 +178,15 @@ export async function prepareRunCommitPlan({
     words: args.words,
   },);
   return {
+    commandScript: runCommitCommandScriptOf({ words: args.words, },),
     machineName,
     results,
     root,
     script,
+    setupScript: runCommitSetupScriptOf({
+      preparation: preparationLines,
+      source,
+    },),
     source,
     templateName,
   };
