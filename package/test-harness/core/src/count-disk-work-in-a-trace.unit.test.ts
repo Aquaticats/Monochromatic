@@ -156,6 +156,19 @@ await describe({
       },
     },),
     it({
+      name: 'counts a refused change as a look at the path, since nothing changed',
+      fn: async () => {
+        expect(countsOf([
+          'mkdir("/work/there", 0777) = -1 EEXIST (File exists)',
+          'unlink("/work/gone") = -1 ENOENT (No such file or directory)',
+        ],).paths,)
+          .toEqual({
+            '/work/there': { stats: 1, },
+            '/work/gone': { stats: 1, },
+          },);
+      },
+    },),
+    it({
       name: 'joins a call written in two halves',
       fn: async () => {
         expect(countsOf([

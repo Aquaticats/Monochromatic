@@ -160,6 +160,13 @@ counts the programs the command started,
 and fails when any of it is more than the job needs.
 `countDiskWork` of `ts/count-disk-work-of-a-run.ts` gives the counts alone,
 for a comparison with a control run.
+`readingEachFileOnce` is the bound of a job that reads each file it needs once,
+whole,
+taken from the files on the drive after the run.
+A test that cannot import this package,
+as the test of a Rust crate cannot,
+runs `src/count-disk-work-for-a-test-in-another-language.ts` with Node from its source,
+which counts and judges by the same code.
 
 The bound comes from the input the test gave the program
 (a file read once costs one open and no more bytes than it holds),

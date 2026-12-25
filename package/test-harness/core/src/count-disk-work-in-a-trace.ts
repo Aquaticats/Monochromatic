@@ -325,11 +325,13 @@ function addCall(
     },);
     if (path === NO_PATH)
       continue;
+    // A change that was refused changed nothing: the drive was only asked about the path, as making a folder
+    // that is already there does.
     count({
       tally,
       placing,
       path,
-      kind: deed.kind,
+      kind: ((deed.kind === 'changes') && (answered < 0)) ? 'stats' : deed.kind,
       amount: 1,
     },);
     if ((deed.bytes !== undefined) && (answered > 0)) {
