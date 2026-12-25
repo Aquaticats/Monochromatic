@@ -72,6 +72,32 @@ function printMeasurement({
 }
 
 /**
+ Settles the default logger's sink probes before timing, so the store's own
+ work is measured rather than the logger's startup buffer. The bundled logger
+ keeps records for undecided sinks and drops the oldest from an array of the
+ cap size on each log call until every probe answers.
+
+ @returns Nothing once a zero-delay timer has passed after a warmup call
+ */
+async function settleDefaultLogger(): Promise<void> {
+  process.env.MONOCHROMATIC_LOG_FILE = 'off';
+  /**
+   Store whose creation starts the default logger's probes.
+   */
+  const warmup = createSyncStore({ storeId: 'logger-warmup', },);
+  warmup.set(
+    'warmup',
+    1,
+  );
+  await new Promise<void>(function waitForProbes(resolve) {
+    setTimeout(
+      resolve,
+      0,
+    );
+  },);
+}
+
+/**
  Keys of one size, made once so their creation does not land on a timed call.
 
  @param entries - Cache capacity the keys fill and then overflow
@@ -98,6 +124,7 @@ await describe({
         // fills it and every write of the second half evicts the least
         // recently used entry. Looking through the tracked keys for the oldest
         // one on each write would take the square of the entries.
+        await settleDefaultLogger();
         /**
          Keys by size, made once.
          */
@@ -160,6 +187,7 @@ await describe({
       fn: async () => {
         // The asynchronous twin writes every entry through awaited backend
         // calls: the same full cache that evicts on every later write.
+        await settleDefaultLogger();
         /**
          Keys by size, made once.
          */

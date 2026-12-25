@@ -124,7 +124,29 @@ function firstCodePointOf(
 }
 
 /**
- Reads last code point from a non-empty token.
+ First UTF-16 code unit of a surrogate pair.
+ */
+const HIGH_SURROGATE_MIN = 0xD8_00;
+
+/**
+ Last UTF-16 code unit of a surrogate pair's lead half.
+ */
+const HIGH_SURROGATE_MAX = 0xDB_FF;
+
+/**
+ First UTF-16 code unit of a surrogate pair's trail half.
+ */
+const LOW_SURROGATE_MIN = 0xDC_00;
+
+/**
+ Last UTF-16 code unit of a surrogate pair's trail half.
+ */
+const LOW_SURROGATE_MAX = 0xDF_FF;
+
+/**
+ Reads last code point from a non-empty token without copying its characters.
+ A trail surrogate is paired with the code unit before it so astral CJK ranges
+ stay intact.
  
  @param options - token wrapped for named-parameter calls
  
@@ -141,23 +163,28 @@ function lastCodePointOf(
    Token whose last code point is read.
    */
   const { token, } = options;
-  /**
-   Token split into Unicode code-point strings so astral CJK ranges stay intact.
-   */
-  const characters = Array.from(token,);
-  /**
-   Final character string from token.
-   */
-  const finalCharacter = characters.at(-1,);
-  if (finalCharacter === undefined)
+  if (token.length === 0)
     throw new Error('Cannot read last code point from empty token.',);
   /**
-   Code point for final character.
+   Last UTF-16 code unit of the token.
    */
-  const codePoint = finalCharacter.codePointAt(0,);
-  if (codePoint === undefined)
-    throw new Error('Cannot read code point from final token character.',);
-  return codePoint;
+  const lastUnit = token.charCodeAt(token.length - 1,);
+  if ((lastUnit >= LOW_SURROGATE_MIN) && (lastUnit <= LOW_SURROGATE_MAX) && (token.length >= 2)) {
+    /**
+     Code unit before a trail surrogate, which completes the pair when it is a lead surrogate.
+     */
+    const leadUnit = token.charCodeAt(token.length - 2,);
+    if ((leadUnit >= HIGH_SURROGATE_MIN) && (leadUnit <= HIGH_SURROGATE_MAX)) {
+      /**
+       Astral code point spelled by the surrogate pair.
+       */
+      const codePoint = token.codePointAt(token.length - 2,);
+      if (codePoint === undefined)
+        throw new Error('Cannot read code point from final token character.',);
+      return codePoint;
+    }
+  }
+  return lastUnit;
 }
 
 /**
