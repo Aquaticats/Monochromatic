@@ -71,8 +71,24 @@ by two ways that each fit their own process's lock limit:
   the heap,
   the stacks,
   and the written pages of its program file and of its libraries.
-  On the measured machine these came to 1,816 kB after the first window,
-  and they fit in what is left of the server's 8 MiB lock limit after the client's file.
+  It remembers no address:
+  every pass locks every present private range,
+  and `mlock` on already locked pages costs nothing against the limit because Linux subtracts them
+  (`count_mm_mlocked_page_nr` in `mm/mlock.c`).
+  A page mapped again at a reused address is therefore locked too,
+  and the limit is learned from the kernel's refusal.
+  The lowest page of `[stack]` is left unlocked:
+  Linux's `acct_stack_growth` (`mm/vma.c`) asks `mlock_future_ok` (`mm/mmap.c`)
+  whether a growing locked stack would pass `RLIMIT_MEMLOCK`,
+  and a refusal ends the process with SIGSEGV.
+  Leaving that page unlocked splits the stack mapping,
+  so the part that grows is not locked and at most one page is not held.
+  On a rented machine with eight fonts these pages came to 1,816 kB after the first window.
+  On the owner's computer on 2026-12-25 the first pass locked 6,266,880 private bytes and the second
+  282,624 more,
+  beside the client's 921,600:
+  917,504 bytes were left of the 8,388,608-byte lock limit.
+  When private memory outgrows the limit the server writes the shortfall once and holds what it may.
 - **A helper holds file pages.**
   The server starts small helper programs of its own,
   `monochromatic-browser-selector-file-pages-holder`,
@@ -87,6 +103,9 @@ by two ways that each fit their own process's lock limit:
   maps the range read-only and shared,
   and locks it with plain `mlock`.
   It answers with the bytes it holds or why it holds less.
+  A range that a helper with room cannot hold at all is left out and named once in the log,
+  and a refused range does not restart the helpers,
+  so ranges they already hold stay held.
   Each helper holds up to its process's `RLIMIT_MEMLOCK` (8 MiB on the measured machine),
   and the server starts at most eight helpers (64 MiB in total).
   The order is the program file first,
@@ -111,7 +130,7 @@ by two ways that each fit their own process's lock limit:
   the server releases the old mapping and takes the new file over
   without a failed request.
 
-After the first window the measured server held 22,260 kB:
+After the first window on the rented machine with eight fonts the measured server held 22,260 kB:
 12,480 kB of its program file,
 7,140 kB of libraries,
 1,816 kB of private memory,
@@ -140,8 +159,10 @@ and a library replaced on disk since the server mapped it is left out and named 
 
 After each closed window the server looks again on a thread of its own,
 starts a helper or tells one only when file pages came that none holds,
-and writes a summary line:
+and writes a summary line when the pass held new pages or lost held pages:
 `picker server: keeping the pages a window needs in memory (N private bytes locked, M new file bytes held, T file bytes held by H helpers, X ms)`.
+A pass that held nothing new and lost nothing writes no line,
+so the in-memory log does not grow with every browser file change.
 The pass runs off the event loop,
 so a link arriving meanwhile is answered without waiting for it;
 the log line states the pass's time.
@@ -356,8 +377,9 @@ and ends when its pipe closes.
 `test.memory-taken` runs the real server and its helpers in a control group of their own,
 reclaims the group's memory until nothing more goes,
 and judges the major page faults of the next
-window against a bound set from the measurement (0,
-with the remainder named in the test);
+window against a small bound set from the measurement (8,
+allowing a page a later window newly touched;
+the remainder is named in the test);
 it needs root,
 active swap and a writable cgroup2 memory controller,
 and fails naming which is missing.

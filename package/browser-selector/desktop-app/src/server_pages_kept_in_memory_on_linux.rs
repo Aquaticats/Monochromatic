@@ -227,19 +227,25 @@ pub(crate) fn look_again() {
 ///     The keeper thread's state:
 ///     the private pages keeper,
 ///     the file pages keeper,
+///     the bytes each held at the last pass,
 ///     and whether a failure of either was already logged.
 /// Why:
-///     One record follows the server's whole life on the keeper thread.
+///     One record follows the server's whole life on the keeper thread,
+///     and its last totals show whether a pass lost pages.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Keeper = { privatePages: PrivatePages; filePages: HeldFilePages; reportedPrivateFailure: boolean; reportedFileScanFailure: boolean };
+/// type Keeper = { privatePages: PrivatePages; filePages: HeldFilePages; privateBytesLocked: number; fileBytesHeld: number; reportedPrivateFailure: boolean; reportedFileScanFailure: boolean };
 /// ```
 pub(crate) struct Keeper {
-    /// The server's own private pages and their locked addresses.
+    /// The server's own private pages.
     private_pages: PrivatePages,
     /// The helpers and the file pages they hold.
     file_pages: HeldFilePages,
+    /// The bytes the process locked at the last pass.
+    private_bytes_locked: u64,
+    /// The file bytes helpers held at the last pass.
+    file_bytes_held: u64,
     /// Whether the private pages' failure or shortfall line was written.
     reported_private_failure: bool,
     /// Whether a failure to scan the file pages was written.
@@ -274,6 +280,8 @@ impl Keeper {
         return Self {
             private_pages,
             file_pages,
+            private_bytes_locked: 0,
+            file_bytes_held: 0,
             reported_private_failure: false,
             reported_file_scan_failure: false,
         };
@@ -310,9 +318,11 @@ impl Keeper {
     ///     Runs one pass after a window closed:
     ///     locks the server's present private pages,
     ///     offers new file pages to helpers,
-    ///     and writes one summary line with the numbers and the pass's time.
+    ///     and writes one summary line with the numbers and the pass's time
+    ///     only when the pass held something new or lost something held.
     /// Why:
-    ///     This follows the server and keeps its next window's pages in memory.
+    ///     This follows the server and keeps its next window's pages in memory,
+    ///     without growing the in-memory log on a pass that changed nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -327,7 +337,7 @@ impl Keeper {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let outcome; try { outcome = this.privatePages.lockPresentPrivatePages(); } catch (error) { this.reportPrivateFailure(String(error)); outcome = { newlyLockedBytes: 0, shortfall: undefined }; }
+        // let outcome; try { outcome = this.privatePages.lockPresentPrivatePages(); } catch (error) { this.reportPrivateFailure(String(error)); outcome = { newlyLockedBytes: 0, totalLockedBytes: this.privateBytesLocked, shortfall: undefined }; }
         // ```
         let private_outcome: PrivateLockingOutcome = match self.private_pages.lock_present_private_pages() {
             Ok(outcome) => outcome,
@@ -335,6 +345,7 @@ impl Keeper {
                 self.report_private_failure(&error.to_string());
                 PrivateLockingOutcome {
                     newly_locked_bytes: 0,
+                    total_locked_bytes: self.private_bytes_locked,
                     shortfall: None,
                 }
             }
@@ -356,7 +367,7 @@ impl Keeper {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let fileOutcome; try { fileOutcome = this.filePages.holdNewPages(); } catch (error) { if (!this.reportedFileScanFailure) { this.reportedFileScanFailure = true; writeLine(`picker server: the file pages could not be scanned: ${error}`); } fileOutcome = { newlyHeldBytes: 0, totalHeldBytes: 0, helperCount: 0 }; }
+        // let fileOutcome; try { fileOutcome = this.filePages.holdNewPages(); } catch (error) { if (!this.reportedFileScanFailure) { this.reportedFileScanFailure = true; writeLine(`picker server: the file pages could not be scanned: ${error}`); } fileOutcome = { newlyHeldBytes: 0, totalHeldBytes: this.fileBytesHeld, helperCount: 0 }; }
         // ```
         let file_outcome: HeldFilePagesOutcome = match self.file_pages.hold_new_pages() {
             Ok(outcome) => outcome,
@@ -369,27 +380,44 @@ impl Keeper {
                 }
                 HeldFilePagesOutcome {
                     newly_held_bytes: 0,
-                    total_held_bytes: 0,
+                    total_held_bytes: self.file_bytes_held,
                     helper_count: 0,
                 }
             }
         };
-        // What:     `write_line(&format!(...))` writes the summary with the private bytes locked this pass,
-        //           the new and total file bytes held, the number of helpers and the pass's milliseconds.
-        // Why:      The test waits for this line after each window closes, and the log states the helpers'
-        //           answers and how long the pass took.
+        // What:     `private_changed` is true when this pass newly locked private bytes or the process locks fewer
+        //           than last pass; `file_changed` is true when helpers newly held bytes or hold fewer than last pass.
+        // Why:      A pass that held nothing new and lost nothing writes no line, so the in-memory log stays fixed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // writeLine(`picker server: ${KEEPING_THE_PAGES} (${privateOutcome.newlyLockedBytes} private bytes locked, ${fileOutcome.newlyHeldBytes} new file bytes held, ${fileOutcome.totalHeldBytes} file bytes held by ${fileOutcome.helperCount} helpers, ${started.elapsed().as_millis()} ms)`);
+        // const privateChanged = privateOutcome.newlyLockedBytes > 0 || privateOutcome.totalLockedBytes < this.privateBytesLocked;
+        // this.privateBytesLocked = privateOutcome.totalLockedBytes;
+        // const fileChanged = fileOutcome.newlyHeldBytes > 0 || fileOutcome.totalHeldBytes < this.fileBytesHeld;
+        // this.fileBytesHeld = fileOutcome.totalHeldBytes;
         // ```
-        write_line(&format!(
-            "picker server: {KEEPING_THE_PAGES} ({} private bytes locked, {} new file bytes held, {} file bytes held by {} helpers, {} ms)",
-            private_outcome.newly_locked_bytes,
-            file_outcome.newly_held_bytes,
-            file_outcome.total_held_bytes,
-            file_outcome.helper_count,
-            started.elapsed().as_millis()
-        ));
+        let private_changed = private_outcome.newly_locked_bytes > 0
+            || private_outcome.total_locked_bytes < self.private_bytes_locked;
+        self.private_bytes_locked = private_outcome.total_locked_bytes;
+        let file_changed = file_outcome.newly_held_bytes > 0
+            || file_outcome.total_held_bytes < self.file_bytes_held;
+        self.file_bytes_held = file_outcome.total_held_bytes;
+        // What:     `if private_changed || file_changed` writes the summary line only when the pass changed what is held.
+        // Why:      The test waits for this line after a window that added or lost pages, and a quiet pass writes none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (privateChanged || fileChanged) writeLine(`picker server: ${KEEPING_THE_PAGES} (${privateOutcome.newlyLockedBytes} private bytes locked, ${fileOutcome.newlyHeldBytes} new file bytes held, ${fileOutcome.totalHeldBytes} file bytes held by ${fileOutcome.helperCount} helpers, ${started.elapsed().as_millis()} ms)`);
+        // ```
+        if private_changed || file_changed {
+            write_line(&format!(
+                "picker server: {KEEPING_THE_PAGES} ({} private bytes locked, {} new file bytes held, {} file bytes held by {} helpers, {} ms)",
+                private_outcome.newly_locked_bytes,
+                file_outcome.newly_held_bytes,
+                file_outcome.total_held_bytes,
+                file_outcome.helper_count,
+                started.elapsed().as_millis()
+            ));
+        }
     }
 }

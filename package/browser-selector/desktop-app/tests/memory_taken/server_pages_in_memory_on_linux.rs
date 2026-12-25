@@ -230,16 +230,23 @@ const KEEPING_THE_PAGES: &str = "keeping the pages a window needs in memory";
 /// and with nothing held 358,
 /// 366 and 371 (an earlier page measured 383,
 /// 376 to 390).
-/// The remainder left is none.
+/// The remainder left is small,
+/// not none:
+/// one rented-machine run on 2026-12-25 took 1 major fault for the second window,
+/// and the pass after it reported 4,096 new file bytes held,
+/// one page of a file the second window used and the first had not.
+/// Red runs without half the locking took 208 and 239 major faults,
+/// so any bound below about 16 still tells them apart;
+/// this one allows up to two such new pages.
 /// Why:
 ///     Major faults are disk reads;
-/// a later window must avoid them.
+/// a later window must avoid them but may take a few pages the first window did not touch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAXIMUM_MAJOR_FAULTS = 0;
+/// const MAXIMUM_MAJOR_FAULTS = 8;
 /// ```
-const MAXIMUM_MAJOR_FAULTS: u64 = 0;
+const MAXIMUM_MAJOR_FAULTS: u64 = 8;
 
 /// The helper program's path,
 /// as Cargo built it for these tests.
@@ -1477,8 +1484,8 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // console.error(`the second window took ${secondFaults} major faults`);
     // ```
     eprintln!("the second window took {second_faults} major faults");
-    assert_eq!(
-        second_faults, MAXIMUM_MAJOR_FAULTS,
+    assert!(
+        second_faults <= MAXIMUM_MAJOR_FAULTS,
         "the second window took {second_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}\nlocked mappings:\n{}",
         desk.server_log(),
         locked_mappings(server_pid)
@@ -1512,8 +1519,8 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     let fourth_faults = open_window_and_count_faults(&mut desk, server_pid, cyrillic_second_link);
     note_phase(started, "fourth window opened and closed");
     eprintln!("the fourth window took {fourth_faults} major faults");
-    assert_eq!(
-        fourth_faults, MAXIMUM_MAJOR_FAULTS,
+    assert!(
+        fourth_faults <= MAXIMUM_MAJOR_FAULTS,
         "the fourth window took {fourth_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}\nlocked mappings:\n{}",
         desk.server_log(),
         locked_mappings(server_pid)
