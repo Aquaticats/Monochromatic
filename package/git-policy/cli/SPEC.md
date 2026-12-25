@@ -6724,10 +6724,17 @@ Until the record says `filled`,
 a wrapped Git command other than a management command whose start directory,
 `--git-dir` or `--work-tree` lies in the slot is answered from the record and the slot's claim before Git starts:
 
-- an add at that slot and a removal of it go to their own routes;
+- an add at that slot,
+  a removal of it,
+  and a `git worktree list` go to their own routes or run as they would anywhere;
 - while a process holds the claim,
   a command that process or a program under it started runs as it would anywhere and settles nothing;
-  every other command ends with a failure and one line that says the worktree is still being made,
+  when that process is the commit service's running try recorded in `<slot>.attempt`,
+  every other command ends with a failure and one line that says the add was cut off,
+  that the commit service is settling it,
+  and that waiting for it or removing the slot from the main checkout frees the person,
+  where the removal makes the try let go;
+  otherwise every other command ends with a failure and one line that says the worktree is still being made,
   by which process,
   since when (the claim file's time),
   and that it is ready when `git worktree add` has ended with 0;

@@ -143,17 +143,26 @@ pub(super) fn names_the_same_slot(
     return left_canonical.is_some() && left_canonical == right_canonical;
 }
 
-/// Whether a typed add or removal is for this record's slot,
-/// so its own route settles the add and prints what it did.
-pub(super) fn a_route_of_its_own_settles(
+/// What:
+///  Whether a typed add or removal names this record's slot,
+///  so its own route settles the add and prints what it did,
+///  and no folder refusal or other route answers for it.
+/// Why:
+///  The folder refusal and the settling both ask one question,
+///  so one function decides it for both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aTypedAddOrRemovalNamesThisSlot(record, destinations): boolean;
+/// ```
+pub(super) fn a_typed_add_or_removal_names_this_slot(
     record: &BindingRecord,
-    add_destination: Option<&Path>,
-    removal_destination: Option<&Path>,
+    destinations: [Option<&Path>; 2],
 ) -> bool {
     let Some(slot_path) = record.slot_path() else {
         return false;
     };
-    for destination in [add_destination, removal_destination].into_iter().flatten() {
+    for destination in destinations.into_iter().flatten() {
         if names_the_same_slot(destination, slot_path.as_path()) {
             return true;
         }

@@ -74,9 +74,32 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// import { meetingsFor, namesTheSameSlot } from './unfinished_add_recovery_slots';
 /// ```
 use super::unfinished_add_recovery_slots::{
+    a_typed_add_or_removal_names_this_slot,
     meetings_for,
-    names_the_same_slot,
 };
+/// Import the shared question whether a live claim owner is the commit service's try.
+/// What:
+///  `the_live_owner_is_a_try_to_settle` answers whether the attempt record names `owner` as its running try.
+/// Why:
+///  A live claim whose owner is the service's try is a cut-off add being settled,
+/// not an add being made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theLiveOwnerIsATryToSettle } from './unfinished_add_attempt_record';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::the_live_owner_is_a_try_to_settle;
+/// Import the command that removes an add which stays.
+/// What:
+///  `the_command_that_removes` writes the removal a person can run meanwhile.
+/// Why:
+///  The line of a settlement in progress and `doctor` name the same removal command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theCommandThatRemoves } from './unfinished_add_doctor_report';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::the_command_that_removes;
 /// Import the two path types.
 /// What:
 ///  `Path` is a borrowed filesystem path and `PathBuf` is its owned sibling.
@@ -250,6 +273,36 @@ fn still_being_made(
 }
 
 /// What:
+///  The line for a cut-off add whose slot the commit service holds to settle.
+/// Why:
+///  The person meets a claim they did not start an add with,
+///  and must know the add was cut off,
+///  that the service is settling it,
+///  and what they can do meanwhile:
+///  wait,
+///  or remove the slot,
+///  which makes the try let go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = `the worktree ${slot} was left by a cut-off add; the commit service holds its claim ...`;
+/// ```
+fn the_service_settles_it(
+    common_dir: &Path,
+    slot_path: &Path,
+    owner: &BusyOwner,
+) -> String {
+    let command: String = the_command_that_removes(common_dir, slot_path);
+    return format!(
+        "the worktree {} was left by a cut-off `git worktree add`, and the commit service (process {}) holds its claim \
+         to settle it, so this command did not run there. Meanwhile, wait for the commit service to settle it, or \
+         remove the slot with `{command}`, which makes the try let go",
+        slot_path.display(),
+        owner.pid
+    );
+}
+
+/// What:
 ///  The line for a folder an ended add left unfilled.
 /// Why:
 ///  Nothing will fill it unless somebody asks,
@@ -292,13 +345,15 @@ fn left_unfilled(
 ///       `&BindingRecord` lends the record the caller has already read.
 /// Why:
 ///  The decision by case:
-///  a filled worktree,
-///  and one whose clone may stand with nobody at work (the settling's to finish or roll back),
-///  go on as usual;
-///  a command the add started passes;
+///  a filled worktree and a `git worktree list` go on as usual;
+///  one whose clone may stand with nobody at work (the settling's to finish or roll back)
+///  goes on as usual;
+///  a command the add or the commit service started passes;
 ///  an add another process holds,
+///  the commit service settling a cut-off add,
 ///  and an unfilled folder nothing will settle,
-///  are refused.
+///  are refused,
+///  and each says its own state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,9 +364,14 @@ fn standing_of_a_slot(
     slot: &str,
     record: &BindingRecord,
     slot_path: &Path,
+    a_worktree_list: bool,
 ) -> Standing {
     // The first test reads nothing: a finished worktree leaves here.
     if record.phase == Phase::Filled {
+        return Standing::Usual;
+    }
+    // A worktree listing is read-only about worktrees, and no refusal may stop it.
+    if a_worktree_list {
         return Standing::Usual;
     }
     // `claim_prefix(slot).as_os_str()` lends the claim's file-name start.
@@ -333,6 +393,15 @@ fn standing_of_a_slot(
         // The second question reads the claim again, and only the add's own commands reach it.
         if runs_under(owner.pid) && is_seen_running_here(owner.path.as_path()) {
             return Standing::TheAddsOwn;
+        }
+        let home: PathBuf = home_folder(common_dir);
+        if the_live_owner_is_a_try_to_settle(
+            home.as_path(),
+            slot,
+            owner.pid,
+            Some(record.nonce.as_str()),
+        ) {
+            return Standing::Refused(the_service_settles_it(common_dir, slot_path, &owner));
         }
         return Standing::Refused(still_being_made(slot_path, &owner));
     }
@@ -380,34 +449,12 @@ pub(super) enum Scan {
 }
 
 /// What:
-///  Whether one of the destinations a typed add or removal names is this slot.
-///       `[Option<&Path>; 2]` is exactly two paths that may each be absent.
-/// Why:
-///  A slot an add or a removal names is that route's to answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const routed = destinations.some((destination) => destination !== undefined && namesTheSameSlot(destination, slot));
-/// ```
-fn names_one_of(
-    destinations: [Option<&Path>; 2],
-    slot: &Path,
-) -> bool {
-    // `.into_iter().flatten()` walks the destinations that are present.
-    for destination in destinations.into_iter().flatten() {
-        if names_the_same_slot(destination, slot) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
 ///  Read one repository's records once,
 ///  and judge the slots among them that the command stands in.
 ///       `&[(PathBuf, PathBuf)]` lends pairs of a checkout and a slot folder inside it;
 ///       `[Option<&Path>; 2]` is exactly two paths that may each be absent;
-///       `&mut Vec<PathBuf>` lends a list this function adds to.
+///       `&mut Vec<PathBuf>` lends a list this function adds to;
+///       `a_worktree_list` is true when the command is `git worktree list`.
 /// Why:
 ///  The settling needs the records anyway,
 ///  so judging the folder costs no second reading of them.
@@ -424,6 +471,7 @@ pub(super) fn scan_and_judge_the_folder(
     targeted: &[(PathBuf, PathBuf)],
     routed: [Option<&Path>; 2],
     own: &mut Vec<PathBuf>,
+    a_worktree_list: bool,
 ) -> Scan {
     // The records of the slots the command stands in, picked out while every record is read.
     let mut stood_in: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
@@ -433,10 +481,10 @@ pub(super) fn scan_and_judge_the_folder(
         Err(reason) => return Scan::Unreadable(reason),
     };
     for (selected, slot, record) in &stood_in {
-        if names_one_of(routed, selected) {
+        if a_typed_add_or_removal_names_this_slot(record, routed) {
             continue;
         }
-        match standing_of_a_slot(common_dir, slot, record, selected) {
+        match standing_of_a_slot(common_dir, slot, record, selected, a_worktree_list) {
             Standing::Usual => {}
             Standing::TheAddsOwn => own.push(selected.to_path_buf()),
             Standing::Refused(line) => return Scan::Refused(line),

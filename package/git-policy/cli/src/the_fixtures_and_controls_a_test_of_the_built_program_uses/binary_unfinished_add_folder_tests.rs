@@ -174,6 +174,22 @@ fn claimed_by(
     claim_from(repo, pid, "-");
 }
 
+/// Plant the attempt record of a running try to settle this add.
+/// The text is the `key=value` record `unfinished_add_attempt_record::write_attempt` writes
+/// (`package/git-policy/cli/src/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/unfinished_add_attempt_record.rs`,
+/// the `format!` in `write_attempt`).
+fn try_running(
+    repo: &Path,
+    pid: u32,
+) {
+    let home: PathBuf = home_folder(repo.join(".git").as_path());
+    std::fs::write(
+        home.join(format!("{SLOT}.attempt")),
+        format!("nonce={NONCE}\nstate=running\npid={pid}\nseen=\nsaid=\n"),
+    )
+    .expect("the try record is planted");
+}
+
 /// Plant a claim naming the container its process number counts in.
 fn claim_from(
     repo: &Path,
@@ -324,9 +340,39 @@ fn a_command_in_the_folder_a_failed_add_left_is_refused() {
             &case,
             case.slot.as_path(),
             &[],
-            &["did not run", "git worktree remove"],
+            &["did not run", "same `git worktree add`", "git worktree remove"],
         );
     }
+}
+
+/// A cut-off add whose slot the commit service holds to settle:
+/// the line says that,
+/// and what the person can do meanwhile.
+#[test]
+fn a_command_in_the_folder_of_an_add_the_commit_service_is_settling_says_so() {
+    let fixture: Fixture = fixture("unfinished-add-folder-service-settling");
+    let case: Registered = registered(&fixture, Phase::Registered);
+    let holder: Holder = Holder::start();
+    claimed_by(case.repo.as_path(), holder.id());
+    try_running(case.repo.as_path(), holder.id());
+    let process: String = format!("process {}", holder.id());
+    let words: [&str; 5] = [
+        "cut-off",
+        "commit service",
+        process.as_str(),
+        "git worktree remove --force",
+        "makes the try let go",
+    ];
+    all_refused(&fixture, &case, case.slot.as_path(), &[], &words);
+    let said: String = stderr_of(&typed(
+        &fixture,
+        case.slot.as_path(),
+        &["status", "--porcelain"],
+    ));
+    assert!(
+        !said.contains("still being made"),
+        "a try is not an add being made: {said}"
+    );
 }
 
 /// An add that ended before Git registered anything leaves an empty folder,
@@ -416,6 +462,51 @@ fn a_command_the_add_itself_started_passes() {
             );
         }
     }
+}
+
+/// The commit service holds the claim while its try runs,
+/// and its own children in the folder pass.
+#[test]
+fn a_command_the_commit_service_itself_started_passes() {
+    let fixture: Fixture = fixture("unfinished-add-folder-service-child");
+    let case: Registered = registered(&fixture, Phase::Registered);
+    claimed_by(case.repo.as_path(), std::process::id());
+    try_running(case.repo.as_path(), std::process::id());
+    let ran: Observed = typed(&fixture, case.slot.as_path(), &["rev-parse", "--git-dir"]);
+    assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
+}
+
+/// A worktree listing in the folder is read-only about worktrees,
+/// and no folder refusal stops it.
+#[test]
+fn a_worktree_listing_in_the_folder_is_not_stopped_by_the_refusal() {
+    let fixture: Fixture = fixture("unfinished-add-folder-list");
+    let case: Registered = registered(&fixture, Phase::Registered);
+    let holder: Holder = Holder::start();
+    claimed_by(case.repo.as_path(), holder.id());
+    let ran: Observed = typed(&fixture, case.slot.as_path(), &["worktree", "list"]);
+    assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
+    assert!(
+        !stderr_of(&ran).contains("still being made"),
+        "{}",
+        stderr_of(&ran)
+    );
+}
+
+/// A removal typed in the folder goes to its own route,
+/// and no folder refusal stops it.
+#[test]
+fn a_worktree_removal_in_the_folder_is_not_stopped_by_the_refusal() {
+    let fixture: Fixture = fixture("unfinished-add-folder-remove");
+    let case: Registered = registered(&fixture, Phase::Registered);
+    let slot: &str = case.slot.to_str().expect("UTF-8");
+    let ran: Observed = typed(
+        &fixture,
+        case.slot.as_path(),
+        &["worktree", "remove", "--force", "--", slot],
+    );
+    assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
+    assert!(!case.slot.exists(), "the folder stayed");
 }
 
 /// A claim written in another container names that container's process number,
