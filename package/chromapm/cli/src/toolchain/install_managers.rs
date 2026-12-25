@@ -48,14 +48,11 @@ use super::runner::{
     RunOutcome,
     RunRequest,
 };
-/// Imports the folder that refuses compilers,
-/// the environment that puts it first on `PATH`,
-/// and the reader of the refusal lines in `uv`'s error output.
-use super::the_folder_that_refuses_compilers::{
-    refused_compiler_lines,
-    the_environment_that_refuses_compilers,
-    the_folder_that_refuses_compilers,
-};
+/// The staged uv install whose real step keeps a restorable copy of the old tool.
+mod installing_uv_in_a_folder_of_its_own;
+
+/// Imports the staged uv install.
+use self::installing_uv_in_a_folder_of_its_own::install_uv_keeping_the_old_tool;
 
 /// The directories added to the search for the prerequisite tool (`pnpm`,
 /// `uv`,
@@ -222,93 +219,15 @@ pub fn install_uv(
     // ```
     let may_compile: bool = ctx.scope.compile_on_this_computer;
     let args: Vec<&str> = vec!["tool", "install", "--force", &what_to_install];
-    // What: the request `uv` runs, with the compiler refusal folder first on `PATH` unless this run may compile.
-    // Why: uv's isolated build environment inherits this process's PATH and the variables build tools read,
-    //  so plain Python builds while every compiler a build might start fails with a line naming it.
+    // What: the staged replacement that keeps the old tool when the new one cannot be built or installed.
+    // Why: uv removes the old environment before it builds a new one, so building in a staging folder first
+    //  and keeping a restorable copy of the old environment leaves the old program runnable on any failure.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const request = mayCompile ? ctx.request(uvText, args) : RunRequest.new(uvText, args).withEnv(theEnvironmentThatRefusesCompilers(ctx.scope, ctx.env, theFolderThatRefusesCompilers(ctx.scope.stateDir)));
+    // installUvWithAStagedReplacement(ctx, tool, uvText, args, mayCompile);
     // ```
-    let request: RunRequest = if may_compile {
-        ctx.request(&uv_text, &args)
-    } else {
-        let folder: std::path::PathBuf = the_folder_that_refuses_compilers(&ctx.scope.state_dir)?;
-        let env = the_environment_that_refuses_compilers(ctx.scope, ctx.env, &folder);
-        RunRequest::new(&uv_text, &args).with_env(env)
-    };
-    let outcome: RunOutcome = ctx.run(&request);
-    if !outcome.succeeded() {
-        let refused: Vec<String> = refused_compiler_lines(&outcome.stderr);
-        if !may_compile && !refused.is_empty() {
-            // What: the stand-in's line naming the refused compiler first, then what uv was doing.
-            // Why: the stay-behind sentence carries its first line after the colon, so that line names the compiler
-            //  a person has to answer for, and the rest follows for a reader who wants uv's side.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const why = [...refused, 'uv would have had to build it, or a package it depends on, from source, and no compiler was started'];
-            // ```
-            let mut why: Vec<String> = refused;
-            why.push(
-                "uv would have had to build it, or a package it depends on, from source, and no compiler was started"
-                    .to_string(),
-            );
-            return Err(would_compile(why));
-        }
-        return Err(failed_step(
-            "uv tool install",
-            &tool.declaration.id,
-            &outcome,
-        ));
-    }
-    return read_back_installed_uv_tool(ctx, tool);
-}
-
-/// What:
-/// Reads the tool back with `uv tool list` after `uv tool install` exited 0,
-/// and fails the install when the package is absent or listed at another version.
-/// Why:
-/// The listing is the same one `list` reads,
-/// so a tool `uv` wrote where its own listing cannot read it fails here,
-/// naming the package,
-/// the version the lock pins,
-/// what the listing said and the directory to check.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readBackInstalledUvTool(ctx: Context, tool: LockedTool): void  // throws
-/// ```
-fn read_back_installed_uv_tool(
-    ctx: &Context,
-    tool: &LockedTool,
-) -> Result<(), ToolchainError> {
-    let package: String = package_name(tool);
-    // What:
-    // the read-back's own answer, or the failure of a `rustup` question this command ended.
-    // Why:
-    // The read-back exists to prove the install landed where the manager's own listing can see it,
-    // and a question nobody answered proves nothing either way:
-    // it travels out as the failure it is rather than as "the listing does not name it".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const observed = observeTool(ctx, tool);  // throws the deadline failure
-    // ```
-    let observed: Option<String> = observe_tool(ctx, tool)?;
-    if let Some(version) = observed.as_deref()
-        && satisfies_lock(tool, version)
-    {
-        return Ok(());
-    }
-    return Err(ToolchainError::failure(format!(
-        "`uv tool install` exited 0 for {package} {} (tool {}), but `uv tool list` then reports {package} {}; \
-         uv left nothing its own listing can read. Check that the tool's directory, which `uv tool dir` names, resolves \
-         and that `uv tool list` names {package}, then run the install again",
-        tool.version,
-        tool.declaration.id,
-        observed_state(observed.as_deref())
-    )));
+    return install_uv_keeping_the_old_tool(ctx, tool, &uv_text, &args, may_compile);
 }
 
 /// What:

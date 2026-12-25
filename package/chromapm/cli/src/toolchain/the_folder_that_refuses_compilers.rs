@@ -207,7 +207,7 @@ const THE_VARIABLES: &[(&str, &str)] = &[
 /// ```ts
 /// function envText(path: string): string { return path.toString('utf8'); }
 /// ```
-fn env_text(path: &Path) -> String {
+pub(super) fn env_text(path: &Path) -> String {
     return path.to_string_lossy().to_string();
 }
 
