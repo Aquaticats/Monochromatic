@@ -2,8 +2,9 @@
 
 Status:
 unapproved and non-final.
-**Written by Claude** on 2026-12-25T04:37:04-05:00,
+Written on 2026-12-25T04:37:04-05:00 by an agent run through Pi,
 from a measurement run on a rented machine.
+Claude read it on the same day and corrected what it says about touching the pages.
 What is done:
 the real picker server ran in the headless nested Wayland session,
 alone in a cgroup of its own,
@@ -352,13 +353,13 @@ which is a superset of the pages the next window needs.
 The touch pass took 3.8 to 4.2 ms for 5,505 to 5,618 pages (22.5 to 23.0 MB),
 and the following reclaim still read 14,389,248 bytes and restored 18,284 kB,
 the same as the reclaim arm.
-So one touch pass at a long interval did not protect the pages from reclaim.
-A server that woke to touch them often enough to beat heavy pressure
-would wake at least once per interval;
-waking every 10 s is already 6 times a minute,
-and the owner calls waking the processor many times a minute too much.
-The waiting server itself currently wakes about once in 3 s only at the start of its wait.
-This way is ruled out by both the measurement and the wakeup cost.
+That says nothing about touching under ordinary memory pressure:
+the run wrote to `memory.reclaim` until nothing more could be taken,
+which takes recently used pages too,
+while a kernel short of memory takes the least recently used pages first.
+Whether a touch at long intervals keeps the pages on a computer that is short of memory has not been measured.
+Its cost is known:
+about 4 ms of work and one wake-up for each pass.
 
 ### Drawing a window's content into memory without showing it
 
@@ -410,10 +411,10 @@ not as the holding way itself.
    but on its own it holds nothing and pays the full reclaim cost on the next link.
    It ranks below `memory.swap.max` 0 because that way actually keeps memory across the wait.
 4. **Touching the needed pages at long intervals.**
-   It wakes the processor,
-   needs many touches a minute under heavy pressure,
-   and the measured touch before reclaim protected nothing anyway.
-   It ranks below giving pages up because it neither shrinks the held set nor keeps it.
+   It costs little for each pass,
+   but whether it keeps the pages is unknown,
+   because the run could only show that it does not survive a forced reclaim.
+   It ranks below giving pages up because that way has a measured gain.
 5. **Drawing a window's content without showing it.**
    It could at best hold the window buffer and renderer path,
    not the 9.5 MB old working set,

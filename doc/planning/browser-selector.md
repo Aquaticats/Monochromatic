@@ -282,7 +282,21 @@ All runs used hidden sessions while other work loaded the machine.
   an idle tray program by 89%.
   The control groups of the session protect no memory,
   and a program may lock at most 8 MiB.
-  What this costs the first link after a pause has not been measured.
+  Swapped memory stays in compressed memory first here (zram);
+  program files and libraries are dropped and read from the drive again.
+  On a rented machine,
+  a server whose memory had been taken read 14.4 MB back for one window,
+  in 383 page faults at the median,
+  against none with its memory in place;
+  196 faults and 12.7 MB were left when its private memory could not be swapped
+  ([what a waiting server reads back](../../package/browser-selector/desktop-app/doc/what-a-waiting-server-reads-back-after-its-memory-was-taken.md)).
+  The drives of the owner's computer took 0.27 and 0.29 ms for a read on average since its last start,
+  so 196 reads one after another come to about 55 ms.
+  That is an estimate:
+  the window after a pause has not been timed there.
+  A window needs about 9.5 MB of what the server holds,
+  not counting the picture buffer,
+  which is new for each window.
 - A server that takes a link and then hangs leaves the link without a window:
   the client waits for its answer without a limit.
   No run has met this.
