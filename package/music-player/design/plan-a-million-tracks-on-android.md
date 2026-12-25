@@ -523,8 +523,9 @@ except making rows.
     Not counted:
     the app's own heap without a library,
     garbage not yet collected,
-    and the folder pane's names (about 270 bytes a song with one folder name under one letter for each 120 songs),
-    which at a million do not fit beside the list.
+    and the folder pane,
+    which holds composed only the names near the view
+    (see "The folder pane").
     Nothing was counted on a phone.
 
 14. **Window of the queue**,
@@ -606,6 +607,9 @@ Outside those rows:
   The folder pane's lazy list has one item a letter,
   and that item composes every name under the letter.
   These libraries have 42 and 167 names under one letter.
+  The pane of these dumps is gone:
+  since 2026-12-24 one item of its list is one line of names
+  (see "The folder pane").
   Songs and folder names grow together in them,
   so the dumps alone cannot tell the two apart:
   that it is the names rests on reading `FolderPickerPane.kt`.
@@ -705,10 +709,10 @@ not build the structures by hand.
   the queue's window:
   not measured here.
 
-Large and in no step:
-
-- the folder pane composing every name of a letter,
-  about 30 KB a name.
+Large and in no step was the folder pane composing every name of a letter,
+about 30 KB a name in these dumps.
+It is mended
+(see "The folder pane").
 
 The folder owner's list and the pending measures,
 which these dumps counted,
@@ -734,16 +738,63 @@ so each figure is above what a phone would reach.
   about 420,000 at rest (642).
   Before those steps:
   about 320,000 and 430,000.
-- With one folder name under one letter for each 120 songs,
-  as here,
-  the folder pane adds about 270 bytes a song:
-  about 200,000 and 290,000.
+- The folder pane takes nothing from these counts that grows with the folders
+  (see "The folder pane").
 - After 12 and 13,
   as `MillionSongsHeapTest` counts on the JVM:
   about 100 bytes a song at rest
   and about 185 where two lists stand for a moment,
   so a million songs fit,
-  the folder pane aside.
+  with the folder pane open too.
+
+### The folder pane
+
+The pane's list holds one row for each letter's heading and each line of names,
+so only the lines on the screen and near it are composed.
+Which names share a line is found by measuring each name's text without composing it,
+off the main thread from 257 names on,
+while a first view of 256 names stands in.
+`FolderNameList.kt` and `FolderNameRowsState.kt` hold this.
+
+Counted on the JVM of a rented machine (7 processors),
+in a pane of 360 by 640 dp,
+at a million songs as 8,400 folders.
+"Every name composed" is the pane as it was before 2026-12-24,
+built from the same test run.
+
+- Heap the open pane holds over a pane of one folder,
+  folders under one letter:
+  1.4 MB at 100,
+  1.5 MB at 1,000 and 1.5 MB at 8,400;
+  with every name composed 1.8 MB,
+  17.1 MB and 144.5 MB.
+- Folders spread over the letters:
+  0.9 MB,
+  1.5 MB and 1.7 MB;
+  with every name composed 2.2 MB,
+  12.1 MB and 93.2 MB.
+- From 1,000 to 8,400 folders under one letter,
+  a folder adds a few bytes
+  (`FolderPaneHeapWiringTest` fails over 1,024 bytes;
+  with every name composed it counts 17,287).
+- Names composed:
+  65 at 8,400 folders under one letter,
+  against all 8,400.
+- Opening 8,400 folders under one letter until all lines are laid out,
+  three rounds:
+  24 to 43 ms,
+  against 621 to 909 ms.
+  Spread over the letters:
+  23 to 32 ms,
+  against 18 to 29 ms.
+- A jump of the letter rail:
+  too uneven between rounds to tell the two apart
+  (6 to 400 ms with the lines,
+  9 to 146 ms with every name composed).
+
+These times are of Robolectric,
+whose text measuring is not a phone's:
+they compare the two panes and are no phone's times.
 
 ## Open
 
