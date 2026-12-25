@@ -19,9 +19,9 @@ import {
   type SizeRequest,
 } from '../size-request.ts';
 import type { Backend, } from '../types.ts';
+import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
   GCLOUD_MACHINE_TYPE_ENV,
-  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
 import {
@@ -250,7 +250,7 @@ export async function listGcloudPricedOffers({
    Ordered plan of priced options.
    */
   const plan = await chooseGcloudCreatePlan({
-    architecture: gcloudImageArchitectureOf(args.image,),
+    architecture: imageArchitectureOf(args.image,),
     named,
     ...((args.needs === undefined) ? {} : { needs: args.needs, }),
     ...((args.provisioningModel === undefined) ? {} : { model: args.provisioningModel, }),

@@ -109,6 +109,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    and what an hour of it costs,
    without creating anything.
    Mirrors the CLI's `mvm sizes`:
+   on aws the offered instance types ordered cheapest first by the hour,
+   spot and on-demand alike,
    on libvirt the exact numbers a guest is allocated,
    on hetzner the server types that fit ordered by their own hourly price with the smallest marked,
    on ovh the sizes that fit ordered cheapest first by the whole hour
@@ -143,7 +145,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    file transfer,
    and image refresh
 
-Every tool requires a `backend` argument (`beam`,
+Every tool requires a `backend` argument (`aws`,
+`beam`,
 `beam-container`,
 `gcloud`,
 `gcloud-run`,
@@ -164,7 +167,7 @@ so a call that leaned on it would make a machine on a backend its transcript nev
 The refusal names the argument and every kind there is:
 
 ```text
-no backend named: every mvm tool call names one with its `backend` argument, one of beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman
+no backend named: every mvm tool call names one with its `backend` argument, one of aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman
 ```
 
 The advertised schema lists `backend` as required,
@@ -198,6 +201,11 @@ all with the same `backend` argument on every follow-up call.
 
 ## Backends
 
+- **aws**:
+   AWS through the `aws` command;
+   any platform;
+   only `sizes` is built,
+   listing the machines a request may get and their hourly prices.
 - **beam**:
    Beam machines provisioned through the `beam` command;
    any platform,
