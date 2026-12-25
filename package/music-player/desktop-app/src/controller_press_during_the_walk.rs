@@ -127,7 +127,7 @@ pub(crate) struct ListOfThePress {
     /// `None` when only the walk's own list answers.
     ready: Option<Receiver<PreparedList>>,
     /// What the window asked meanwhile that only the list can answer.
-    held: Held,
+    pub(crate) held: Held,
 }
 
 /// What a press waits for.
