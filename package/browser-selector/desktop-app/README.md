@@ -163,6 +163,13 @@ the SQLite databases in a root's `Profile Groups` folder,
 and Helium's `Local State`.
 A source or folder that does not exist yet is followed through its nearest existing ancestor,
 so a first browser start reaches the list.
+Only the folders the list names are watched:
+a folder that appears in the home folder,
+with everything below it,
+adds no watch,
+and a named folder that is replaced gets its watch again on the next reading.
+A reading holds the followed folders,
+so a change made while it runs is judged against what that reading found and reads the list once more.
 A burst of changes to a source is one reading after half a second without another change,
 at most after five seconds.
 GIO's change also waits half a second after its last firing,
