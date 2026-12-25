@@ -24,7 +24,13 @@ import type { PostNotificationOptions, } from '../dist/final/node/index.mjs';
 /**
  One notification of a job. A long body is given by its length, because it does not fit on a command line.
  */
-export type JobNotification = PostNotificationOptions & { readonly bodyLength?: number; };
+export type JobNotification = PostNotificationOptions & {
+  readonly bodyLength?: number;
+  /**
+   Gives the body a value no request can be written with, as plain JavaScript can.
+   */
+  readonly unwritableBody?: boolean;
+};
 
 /**
  Posts notifications one after another.
@@ -181,12 +187,20 @@ async function libraryMapped(): Promise<boolean> {
  */
 async function outcomeOf(asked: JobNotification,): Promise<PostOutcome> {
   /**
-   The long body's length apart from what the package takes.
+   What the job says about the body, apart from what the package takes.
    */
   const {
     bodyLength,
+    unwritableBody = false,
     ...notification
   } = asked;
+  // `JSON.stringify` cannot write a bigint. A command line cannot carry one, so it is put here.
+  if (unwritableBody)
+    Reflect.set(
+      notification,
+      'body',
+      1n,
+    );
   /**
    When the post began.
    */

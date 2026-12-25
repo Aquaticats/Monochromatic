@@ -46,7 +46,9 @@ going away by itself,
 sound allowed and no icon.
 
 Await the call.
-A program that ends first loses the notification.
+A program that ends first loses the notification,
+and a failing call that is neither awaited nor caught ends a Node program,
+as any rejected promise does.
 
 Buttons,
 replacing,

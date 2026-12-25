@@ -391,6 +391,29 @@ await describe({
       },
     },),
 
+    it({
+      name: 'throws its own error for a value no request can be written with, as plain JavaScript can give',
+      skip: LINUX_ONLY,
+      fn: async () => {
+        const {
+          outcomes,
+          calls,
+        } = await posted({
+          notifications: [
+            {
+              ...SMALLEST,
+              unwritableBody: true,
+            },
+          ],
+        },);
+        expect(outcomes.map((outcome,) => [outcome.isPackageError, outcome.reason,]),).toEqual([
+          [true, 'other',],
+        ],);
+        expect(outcomes[0]?.message,).toContain('BigInt',);
+        expect(calls,).toHaveLength(0,);
+      },
+    },),
+
     //endregion Failures
 
     //region The library file

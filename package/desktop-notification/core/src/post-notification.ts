@@ -4,9 +4,11 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { throwUnlessShown, } from './answer.ts';
+import { DesktopNotificationError, } from './errors.ts';
 import { libraryAnswer, } from './rust-library.ts';
 import type { PostNotificationOptions, } from './types.ts';
 
@@ -59,34 +61,47 @@ export async function postNotification({
   appIcon = '',
   ...location
 }: PostNotificationOptions,): Promise<void> {
-  // The title and the body are the person's own and stay out of the log.
-  l.debug(`posting a ${urgency} notification of ${appName} on the channel ${channel ?? '(none)'}`,);
-  /**
-   What the library reads. `JSON.stringify` leaves out a channel that is not there.
-   */
-  const request = JSON.stringify(
-    {
-      appName,
-      appIcon,
-      title,
-      body,
-      urgency,
-      channel,
-      stays,
-      sound,
-    },
-    // Half of a surrogate pair, which a text cut at a fixed length can end with, is not a character the
-    // library can read, so it becomes U+FFFD.
-    function wellFormed(
-      _key: string,
-      value: unknown,
-    ): unknown {
-      return (typeof value) === 'string' ? value.toWellFormed() : value;
-    },
-  );
-  throwUnlessShown(await libraryAnswer({
-    request,
-    ...location,
-  },),);
+  try {
+    // The title and the body are the person's own and stay out of the log.
+    l.debug(`posting a ${urgency} notification of ${appName} on the channel ${channel ?? '(none)'}`,);
+    /**
+     What the library reads. `JSON.stringify` leaves out a channel that is not there.
+     */
+    const request = JSON.stringify(
+      {
+        appName,
+        appIcon,
+        title,
+        body,
+        urgency,
+        channel,
+        stays,
+        sound,
+      },
+      // Half of a surrogate pair, which a text cut at a fixed length can end with, is not a character the
+      // library can read, so it becomes U+FFFD.
+      function wellFormed(
+        _key: string,
+        value: unknown,
+      ): unknown {
+        return (typeof value) === 'string' ? value.toWellFormed() : value;
+      },
+    );
+    throwUnlessShown(await libraryAnswer({
+      request,
+      ...location,
+    },),);
+  }
+  catch (error: unknown) {
+    l.debug(`the notification was not shown: ${caughtValueText(error,)}`,);
+    if (error instanceof DesktopNotificationError)
+      throw error;
+    // What is thrown before the library is asked, as for a value plain JavaScript gave that no JSON can hold.
+    throw new DesktopNotificationError({
+      reason: 'other',
+      words: caughtValueText(error,),
+      cause: error,
+    },);
+  }
   l.debug('the notification server has the notification',);
 }
