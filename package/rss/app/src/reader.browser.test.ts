@@ -45,10 +45,10 @@ import {
 } from '@playwright/test';
 import {
   addressPrintedAfter,
-} from '@monochromatic-dev/test-harness-core/ts/address-a-server-prints.ts';
+} from '@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts';
 import {
   textContrastAgainstItsBackground,
-} from '@monochromatic-dev/test-harness-core/ts/text-contrast-against-its-background.ts';
+} from '@monochromatic-dev/test-harness-core/ts/text-contrast-fixture-for-browser-tests.ts';
 
 //region Constants
 
@@ -71,6 +71,16 @@ const FEED = { title: 'Stand-in News', description: 'A local feed', };
  Stories the stand-in feed holds, newest first; enough that the page scrolls.
  */
 const STORY_NUMBERS = [1, 2, 3, 4, 5, 6,];
+
+/**
+ Publication moment just after the newest story's.
+ */
+const NEWEST_PUBLICATION = Date.parse('2026-01-20T00:00:00Z',);
+
+/**
+ Milliseconds between two stories: one day.
+ */
+const DAY_MS = 86_400_000;
 
 /**
  Markup of a story that tries to run a script two ways.
@@ -106,12 +116,13 @@ function storyUrl(story: number,): string {
  @param bodies - markup of a story that differs from its default one-line body, by story number
  */
 function feedDocument(bodies: Readonly<Record<number, string>>,): string {
-  const items = STORY_NUMBERS.map((story,) =>
-    `<item><title>Story ${String(story,)}</title><link>${storyUrl(story,)}</link>`
+  const items = STORY_NUMBERS.map((story,) => {
     // A lower story number is a later day.
-    + `<pubDate>${new Date(Date.UTC(2026, 0, 20 - story,),).toUTCString()}</pubDate>`
-    + `<description><![CDATA[${bodies[story] ?? `<p>Body of story ${String(story,)}.</p>`}]]></description></item>`
-  );
+    const published = new Date(NEWEST_PUBLICATION - (story * DAY_MS),).toUTCString();
+    const body = bodies[story] ?? `<p>Body of story ${String(story,)}.</p>`;
+    return `<item><title>Story ${String(story,)}</title><link>${storyUrl(story,)}</link>`
+      + `<pubDate>${published}</pubDate><description><![CDATA[${body}]]></description></item>`;
+  },);
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${FEED.title}</title>`
     + `<link>https://news.example.test/</link><description>${FEED.description}</description>`
     + `${items.join('',)}</channel></rss>`;
@@ -209,21 +220,21 @@ const test = base.extend<{
       errorOutput.push(String(chunk,),);
     },);
     const exited = once(server, 'exit',);
-    try {
-      await addressPrintedAfter({ output: server.stdout, words: 'listening on ', },);
-      await use({
-        address: `http://127.0.0.1:${String(port,)}`,
-        askedFeeds,
-        dismissedFile: join(copy, 'ignore', 'api.jsonl',),
-      },);
-    }
-    finally {
-      server.kill('SIGKILL',);
-      await exited;
-      await closed(feeds,);
-      if (testInfo.status !== testInfo.expectedStatus)
-        await testInfo.attach('server-errors', { body: errorOutput.join('',), contentType: 'text/plain', },);
-    }
+    await using stopped = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        server.kill('SIGKILL',);
+        await exited;
+        await closed(feeds,);
+        if (testInfo.status !== testInfo.expectedStatus)
+          await testInfo.attach('server-errors', { body: errorOutput.join('',), contentType: 'text/plain', },);
+      },
+    };
+    await addressPrintedAfter({ output: server.stdout, words: 'listening on ', },);
+    await use({
+      address: `http://127.0.0.1:${String(port,)}`,
+      askedFeeds,
+      dismissedFile: join(copy, 'ignore', 'api.jsonl',),
+    },);
   },
   trouble: [async ({ page, }, use,) => {
     const trouble: string[] = [];
@@ -234,7 +245,7 @@ const test = base.extend<{
     page.on('pageerror', (error,) => {
       trouble.push(`uncaught: ${String(error,)}`,);
     },);
-    await page.route((url,) => url.protocol.startsWith('http',) && url.hostname !== '127.0.0.1', async (route,) => {
+    await page.route((url,) => url.protocol.startsWith('http',) && (url.hostname !== '127.0.0.1'), async (route,) => {
       trouble.push(`left this machine: ${route.request().url()}`,);
       await route.abort();
     },);
@@ -294,16 +305,16 @@ for (const colorScheme of ['light', 'dark',] as const) {
         .toHaveText(`${FEED.title} ${FEED.description}`, { useInnerText: true, },);
       const body = first.frameLocator('iframe',).getByText('Body of story 1.',);
       await expect(body,).toBeVisible();
-      for (const text of [
+      await Promise.all([
         first.getByRole('link', { name: 'Story 1', },),
         first.locator('time',),
         first.locator('.feed__source',),
         body,
-      ]) {
+      ].map(async (text,) => {
         const contrast = await text.evaluate(textContrastAgainstItsBackground,);
         expect(contrast.ratio,).toBeGreaterThanOrEqual(READABLE_RATIO,);
         expect(contrast.backgroundIsDarker,).toBe(colorScheme === 'dark',);
-      }
+      },),);
       await picture(page, testInfo, `stories-${colorScheme}`,);
     },);
   },);
