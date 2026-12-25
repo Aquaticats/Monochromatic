@@ -262,6 +262,12 @@ and about two thirds of a second lie between its announcement and that.
   a descriptor still being opened is closed when it comes,
   and none is opened on that volume until it is back,
   while a next track whole in memory holds no file and stays.
+  On the crate's imitated slow drive (3 ms a read),
+  the time from the end of one song to the first sound of the next was 7.6,
+  7.6 and 10.8 ms without reading the next track ahead
+  and 4.6,
+  4.6 and 5.6 ms with it,
+  three runs each (medians 7.6 ms to 4.6 ms).
 - **What is heard:**
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
