@@ -369,6 +369,12 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     // guard logic see the same line.
     // The command the user ran, so an error that says "run it again" names it (review finding 4c P3).
     crate::bounded_run::set_rerun(Some(rerun_command(&arguments)));
+    let manifest_change_lock = if hops == 0 && treatment == Treatment::CatalogWarning {
+        crate::shadow_step::snapshot_manifest_change_lock(&arguments)
+    } else {
+        None
+    };
+    let mut unchecked_run_lock: Option<crate::shadow_step::UncheckedRunLock> = None;
     if hops == 0
         && treatment == Treatment::InstallStep
         // `Some`: the present or the absent value of an `Option`.
@@ -395,22 +401,29 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                 );
                 return INSTALL_FAILED_EXIT_CODE;
             }
+            Preflight::Locked => {
+                arguments = with_locked(&arguments);
+                String::new()
+            }
             Preflight::Failed(text) => text,
         };
-        eprintln!("{message}");
-        // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
-        // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
-        if runs_without_added_lock(&arguments) && !asserts_lock(&arguments) {
-            eprintln!(
-                "{WARNING_LEAD}the install step did not complete and your cargo command runs as typed; the policy has not checked what it writes to Cargo.lock, and the next command that resolves dependencies checks it"
-            );
-        } else {
-            if !asserts_lock(&arguments) {
+        if !message.is_empty() {
+            eprintln!("{message}");
+            // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
+            // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
+            if runs_without_added_lock(&arguments) && !asserts_lock(&arguments) {
+                unchecked_run_lock = crate::shadow_step::snapshot_unchecked_run_lock(&arguments);
                 eprintln!(
-                    "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+                    "{WARNING_LEAD}the install step did not complete and your cargo command runs as typed; the policy has not checked what it writes to Cargo.lock, and the next command that resolves dependencies checks it"
                 );
+            } else {
+                if !asserts_lock(&arguments) {
+                    eprintln!(
+                        "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+                    );
+                }
+                arguments = with_locked(&arguments);
             }
-            arguments = with_locked(&arguments);
         }
     }
 
@@ -448,8 +461,9 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     // Review finding (recursion guard kind): the guard kind must follow the way the program is really launched below, not the
     // notice classification. An `Other` request that has a catalog notice to print afterwards (`add`, `remove`) is started as a
     // child, so its guard is the spawn kind; only the exec branch below leaves an exec guard.
-    let will_exec: bool =
-        request == TopLevelRequest::Other && treatment != Treatment::CatalogWarning;
+    let will_exec: bool = request == TopLevelRequest::Other
+        && treatment != Treatment::CatalogWarning
+        && unchecked_run_lock.is_none();
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     // Typed binding: `guard_kind: GuardKind`.
     let guard_kind: GuardKind = if will_exec {
@@ -519,7 +533,24 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             // After `cargo add` or `cargo remove` succeeded, warn about dependencies that do not use the catalog; the exit
             // code stays cargo's.
             if code == 0 && treatment == Treatment::CatalogWarning && hops == 0 {
+                if let Some(snapshot) = &manifest_change_lock {
+                    match crate::shadow_step::restore_and_recheck_manifest_change(
+                        &arguments, snapshot,
+                    ) {
+                        Ok(Some(line)) => eprintln!("{line}"),
+                        Ok(None) => {}
+                        Err(message) => {
+                            eprintln!("{message}");
+                            return INSTALL_FAILED_EXIT_CODE;
+                        }
+                    }
+                }
                 warn_after_cargo(&arguments, &mut std::io::stderr());
+            }
+            if let Some(snapshot) = &unchecked_run_lock
+                && let Some(line) = crate::shadow_step::restore_unchecked_run_lock(snapshot)
+            {
+                eprintln!("{line}");
             }
             // Like hub after git's version: only after a successful top-level `--version` or `--help` of cargo itself,
             // so the notice follows cargo's own text on standard error and never adds to standard output. A closed
