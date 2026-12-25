@@ -383,8 +383,13 @@ fn start_one_look(
                 log(format!("{}: {line}", kind.what()).as_str());
             }
         });
-    if started.is_err() {
-        warn(format!("the system refused a thread for {}", kind.what()).as_str());
+    match started {
+        Ok(handle) => {
+            let _joined = handle.join();
+        }
+        Err(_) => {
+            warn(format!("the system refused a thread for {}", kind.what()).as_str());
+        }
     }
 }
 
