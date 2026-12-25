@@ -1243,6 +1243,7 @@ pub fn restore_unchecked_run_lock(snapshot: &UncheckedRunLock) -> Option<String>
         true,
         &snapshot.keep_dir,
         ".lockfile.displaced",
+        None,
     ) {
         Ok(true) => Some(format!(
             "cargo-shadow: {}/{} was put back to what it was before the unchecked run; the next cargo command writes it under the policy",
