@@ -1,0 +1,31 @@
+# Types a scene into a recorded shell at the pace of the repository's recorder.
+import fcntl, json, os, pty, select, struct, sys, termios, time
+scene, out = json.load(open(sys.argv[1])), sys.argv[2]; size = (scene['rows'], scene['columns'])
+pid, fd = pty.fork()
+if pid == 0:
+    time.sleep(0.3); os.execvp('asciinema', ['asciinema', 'rec', '--overwrite', '--quiet', '--window-size', f'{size[1]}x{size[0]}', '--title', scene['title'], '--command', '/bin/bash --noprofile --rcfile /box/rc -i', out])
+fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', *size, 0, 0)); seen, at = '', 0
+def read(seconds):
+    global seen
+    end = time.time() + seconds
+    while (left := end - time.time()) > 0:
+        if select.select([fd], [], [], left)[0]:
+            try: data = os.read(fd, 65536)
+            except OSError: return False
+            if not data: return False
+            text = data.decode('utf8', 'replace'); seen += text
+            if '\x1b[6n' in text: os.write(fd, b'\x1b[1;1R')  # answer like a real terminal, or gh waits for seconds
+    return True
+for kind, value, *rest in scene['steps']:
+    if kind == 'wait':
+        end = time.time() + 30
+        while value not in seen[at:]:
+            if time.time() > end or not read(0.05): sys.exit(f'{scene["title"]}: never saw {value!r}; the last output was {seen[-600:]!r}')
+        at = seen.index(value, at) + len(value); read(rest[0] if rest else 1.0)
+    elif kind == 'type':
+        for c in value: os.write(fd, c.encode()); read(0.04)
+        read(0.24); os.write(fd, b'\r')
+    elif kind == 'pause': read(value)
+read(2); os.write(fd, b'\x04'); read(0.5); os.write(fd, b'\x04')
+while read(1): pass
+os.waitpid(pid, 0); print('recorded', os.path.basename(out))

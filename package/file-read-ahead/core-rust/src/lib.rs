@@ -478,3 +478,19 @@ impl Seek for HeldReader {
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+/// What:
+///     The tests of how the drive requests and the choosing of pieces grow with a file's length.
+///     `cfg(all(test, unix))` compiles them for tests on Unix only,
+///     where their clock exists.
+/// Why:
+///     They reach the reading thread's state,
+///     which only this crate can.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // time-grows-linearly.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "time_grows_linearly_tests.rs"]
+mod time_grows_linearly_tests;

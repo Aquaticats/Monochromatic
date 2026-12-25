@@ -134,6 +134,7 @@ const DESKTOP_INPUTS: readonly string[] = [
   'package/desktop-notification/core-rust/',
   'package/drive-unmount-notice/core-rust/',
   'package/fs-id/core-rust/',
+  'package/media-controls/core-rust/',
   'package/mounted-volumes/core-rust/',
   'package/trash-and-put-back/core-rust/',
   ...PLAYER_LIBRARIES,

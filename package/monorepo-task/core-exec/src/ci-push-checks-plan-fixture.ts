@@ -27,7 +27,13 @@ import {
 
  It answers one `actions/workflows/.../runs` path from `answers/runs.json`, one `actions/runs/<id>/jobs` path from
  `answers/jobs-<id>.json`, and every other path by refusing. Every call it is given is appended to the file
- `STAND_IN_GH_CALLS` names, so an arm can prove what the plan asked for and how often.
+ `STAND_IN_GH_CALLS` names, so an arm can prove what the plan asked for and how often. A path that holds the text
+ `STAND_IN_GH_REFUSE_MATCHING` names is refused, and so is every path when `STAND_IN_GH_REFUSE` is `always`.
+
+ A run list is narrowed as this repository's own list was seen to be on 2026-12-24: `status` takes a status or a
+ conclusion, `created` takes `>=` and a moment, `per_page` cuts the page, and `total_count` counts every run the list
+ matched, the ones past the page too. A cancelled run with no jobs file answers no job, as a run replaced while it waited
+ does.
 
  @example
  ```ts
@@ -43,17 +49,32 @@ const path = args.at(-1) ?? '';
 appendFileSync(process.env.STAND_IN_GH_CALLS, path + '\\n');
 const answers = process.env.STAND_IN_GH_ANSWERS;
 if (process.env.STAND_IN_GH_REFUSE === 'always') process.exit(1);
+const refused = process.env.STAND_IN_GH_REFUSE_MATCHING ?? '';
+if (refused !== '' && path.includes(refused)) process.exit(1);
 const runs = /actions\\/workflows\\/[^/]+\\/runs/u;
 const jobs = /actions\\/runs\\/(?<id>[0-9]+)\\/jobs/u;
+const listed = () => JSON.parse(readFileSync(join(answers, 'runs.json'), 'utf8')).workflow_runs;
 if (runs.test(path)) {
-  process.stdout.write(readFileSync(join(answers, 'runs.json'), 'utf8'));
+  const query = new URL(path, 'https://stand-in.invalid/').searchParams;
+  const status = query.get('status');
+  const created = query.get('created');
+  const matched = listed()
+    .filter((run) => status === null || run.status === status || run.conclusion === status)
+    .filter((run) => created === null || Date.parse(run.created_at) >= Date.parse(created.slice('>='.length)));
+  const page = matched.slice(0, Number(query.get('per_page') ?? 30));
+  process.stdout.write(JSON.stringify({ total_count: matched.length, workflow_runs: page }));
   process.exit(0);
 }
 const job = jobs.exec(path);
 if (job?.groups !== undefined) {
   const file = join(answers, 'jobs-' + job.groups.id + '.json');
-  if (!existsSync(file)) process.exit(1);
-  process.stdout.write(readFileSync(file, 'utf8'));
+  if (existsSync(file)) {
+    process.stdout.write(readFileSync(file, 'utf8'));
+    process.exit(0);
+  }
+  const replaced = listed().some((run) => String(run.id) === job.groups.id && run.conclusion === 'cancelled');
+  if (!replaced) process.exit(1);
+  process.stdout.write(JSON.stringify({ total_count: 0, jobs: [] }));
   process.exit(0);
 }
 process.exit(2);
@@ -68,7 +89,8 @@ process.exit(2);
  repos/Aquaticats/Monochromatic/actions/workflows/advisory-core.yml/runs?per_page=2` at 2026-12-06T13:57Z and reduced to
  the three fields `runsOf` reads. The reduction is this fixture's own text, not a claim about the API's shape.
 
- @param runs - each run's identifier, head commit and creation moment, newest first
+ @param runs - each run's identifier, head commit and creation moment, newest first, with its status and conclusion
+ when they are not a completed success
 
  @returns the answer as `gh api` writes it
 
@@ -84,6 +106,7 @@ export function runsAnswerOf({
     readonly id: number;
     readonly headSha: string;
     readonly createdAt: string;
+    readonly status?: string;
     readonly conclusion?: string;
   }[];
 },): string {
@@ -96,7 +119,7 @@ export function runsAnswerOf({
         created_at: run.createdAt,
         head_branch: 'main',
         event: 'push',
-        status: 'completed',
+        status: run.status ?? 'completed',
         conclusion: run.conclusion ?? 'success',
       };
     },),
@@ -108,6 +131,8 @@ export function runsAnswerOf({
 
  @param jobs - each job's steps, as the workflow would name them
 
+ @param jobConclusion - what every job of the answer concluded
+
  @returns the answer as `gh api` writes it
 
  @example
@@ -117,11 +142,13 @@ export function runsAnswerOf({
  */
 export function jobsAnswerOf({
   jobs,
+  jobConclusion = 'success',
 }: {
   readonly jobs: readonly (readonly {
     readonly name: string;
     readonly conclusion: string
   }[])[];
+  readonly jobConclusion?: string;
 },): string {
   return JSON.stringify({
     total_count: jobs.length,
@@ -133,7 +160,7 @@ export function jobsAnswerOf({
         id: at + 1,
         name: `job ${String(at,) + 1}`,
         status: 'completed',
-        conclusion: 'success',
+        conclusion: jobConclusion,
         steps: steps.map(function apiStepOf(
           step,
           number,

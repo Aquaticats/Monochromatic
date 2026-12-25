@@ -11,7 +11,10 @@
 
  Assignment of a file to a package uses the nearest ancestor folder holding a
  `BUILD` file, so package scope is read from the committed task definitions.
- Exemptions come from `unit_test_exempt_packages.json` at the repository root.
+ Exemptions come from the `own-tests` entries of `unit_test_exempt_packages.json` at the repository root.
+
+ A file that ends with status 0 without having run a test fails: every file is started with the preload of
+ `package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts`.
 
  @module
  */
@@ -60,6 +63,10 @@ import {
 } from 'node:path';
 
 import {
+  EXCUSE_LIST,
+  ownTestsExcuseOf,
+} from './package-test-kinds-excuses.ts';
+import {
   availableProcessors,
 } from './processor-allowance.ts';
 
@@ -74,14 +81,20 @@ const ROOT_MARKER = 'pants.toml';
 const PACKAGE_MARKER = 'BUILD';
 
 /**
- Exemption declaration for packages that truly hold no unit test file.
- */
-const EXEMPTION_LIST = 'unit_test_exempt_packages.json';
-
-/**
  Share of a process limit a test-file worker plan may use.
  */
 const PLANNED_SHARE = 0.8;
+
+/**
+ Module every test file is started with, which fails a file that ends with status 0 without having run a test.
+
+ Named by its place beside this program's package, so that it loads where nothing is installed and in a repository a
+ test of this program made.
+ */
+const REFUSE_A_FILE_THAT_RAN_NO_TEST = new URL(
+  '../../../test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
+  import.meta.url,
+).href;
 
 /**
  Find the repository root above a starting directory.
@@ -413,6 +426,7 @@ async function runTestFiles({
       const proc = spawn(
         'node',
         [
+          `--import=${REFUSE_A_FILE_THAT_RAN_NO_TEST}`,
           resolve(file,),
         ],
         {
@@ -427,6 +441,8 @@ async function runTestFiles({
        */
       const [code,] = await once(proc, 'exit',);
       running.delete(proc,);
+      // Each file is named as it ends: the package tests check quotes the line of a file that failed.
+      console.log(`unit test file ${code === 0 ? 'passed' : 'failed'}: ${relative(fallback, file,)}`,);
       if (code !== 0) {
         failures.push(file,);
       }
@@ -587,28 +603,21 @@ async function main(): Promise<void> {
     /**
      Value used by this step.
      */
-    const exemptionListPath = join(root, EXEMPTION_LIST,);
-    /**
-     Value used by this step.
-     */
-    const unitTestExemptPackages = new Map(Object.entries(
-      JSON.parse(readFileSync(exemptionListPath, 'utf8',),) as Record<string, string>,
-    ),);
-    /**
-     Value used by this step.
-     */
-    const exemptReason = unitTestExemptPackages.get(packagePath,);
+    const exemptReason = ownTestsExcuseOf({
+      text: readFileSync(join(root, EXCUSE_LIST,), 'utf8',),
+      folder: packagePath,
+    },);
     if (discovered.discovered === 0) {
-      if (exemptReason === undefined) {
+      if (exemptReason === '') {
         throw new Error(
-          `${taskLabel}: found no *.unit.test.ts file under ${packagePath === '' ? 'the monorepo root' : packagePath}, so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to ${EXEMPTION_LIST} in the repository root (an entry whose package gains a file fails and says to remove the entry).`,
+          `${taskLabel}: found no *.unit.test.ts file under ${packagePath === '' ? 'the monorepo root' : packagePath}, so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add "own-tests" with the reason under its path in ${EXCUSE_LIST} in the repository root (an entry whose package gains a file fails and says to remove the entry).`,
         );
       }
-      console.error(`${taskLabel} runs no file: ${packagePath} is exempt in ${EXEMPTION_LIST} because ${exemptReason}`,);
+      console.error(`${taskLabel} runs no file: ${packagePath} is exempt in ${EXCUSE_LIST} because ${exemptReason}`,);
     }
-    else if (exemptReason !== undefined) {
+    else if (exemptReason !== '') {
       throw new Error(
-        `${taskLabel} found ${String(discovered.discovered,)} *.unit.test.ts file(s) under ${packagePath}, so its ${EXEMPTION_LIST} entry no longer applies: remove the entry so those files run.`,
+        `${taskLabel} found ${String(discovered.discovered,)} *.unit.test.ts file(s) under ${packagePath}, so its ${EXCUSE_LIST} "own-tests" entry no longer applies: remove the entry so those files run.`,
       );
     }
     else if (files.length === 0) {

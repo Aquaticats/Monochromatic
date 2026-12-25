@@ -154,6 +154,18 @@ function expectRefusal({
   expect((caught as Error).message).toContain(mention);
 }
 
+/**
+ What an entry that names no publishing field gets.
+ */
+const emptyPublishSettings = {
+  systemPackages: [],
+  publishCache: '',
+  lockedPublish: false,
+  publishWaitsFor: [],
+  heldWhenADependencyStateFails: false,
+  notTestedBecause: '',
+};
+
 await describe({
   name: '',
   children: [
@@ -171,6 +183,7 @@ await describe({
               pinFiles: ['package/git-policy/cli.fuzz/Cargo.toml'],
               checkBins: ['monochromatic-git-policy-cli'],
               lockDirectories: ['package/git-policy/cli.fuzz'],
+              publishSettings: emptyPublishSettings,
             });
           },
         }),
@@ -248,6 +261,7 @@ await describe({
               pinFiles: [],
               checkBins: [],
               lockDirectories: [],
+              publishSettings: emptyPublishSettings,
             });
           },
         }),

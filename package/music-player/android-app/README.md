@@ -749,9 +749,10 @@ They cover the Compose call sites that no pure function can reach:
   and no text stays on the tabletop hinge.
   Each case was seen failing with the code it guards taken out.
 - the narrow header's Open action,
-  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
-  a title that fits or fits nowhere keeps the word `Open`,
-  a title that only fits once the label is gone drops it,
+  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
+  a title that fits keeps the word `Open`,
+  a cut title drops it,
+  also in the unfolded left pane header,
   and the icon-only button keeps a 48 dp target and speaks `Open`.
   The header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
@@ -1639,8 +1640,13 @@ The other three section 8a notices do:
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
-  then `FirstAlbumListed` after the first library delivery,
-  and `PlayerController` reports `TrackPicked` through its callback.
+  then `LastTrackStayedSealed` once the library is listed and the saved track did not come back:
+  the sealed name did not open,
+  the folder's own record did not bring it back,
+  and nothing was chosen meanwhile.
+  `PlayerController` reports `TrackPicked` through its callback.
+  Listing another folder takes down this line and the measuring-again notice
+  (`KeystoreNoticeController.folderListed`).
   `TruePeakGain.openSelected` reports `SecretOpened` when a retained secret reopens a sealed payload.
   Its wording is `KEYSTORE_NOTICE_LAST_TRACK_TEXT` in the core file.
 - The no-keystore line appears only in Settings,
@@ -1866,6 +1872,8 @@ Implemented:
 `Ctrl+Shift+G` shows the playing track's folder,
 `Alt+1` and `Alt+2` focus the folder names and the track list,
 `Ctrl+Shift+O` opens the system folder chooser,
+`Ctrl+Z` does what the `Undo` button of the message does while that message is on the screen and no text field is focused,
+and is left alone otherwise (D163),
 `Escape` closes the cover's folder picker,
 inside a focused list the arrows,
 `Home`,
@@ -2218,8 +2226,8 @@ The template field,
 the help signature and the insert column of each field draw in the app's normal text font (D143),
 not a monospace face.
 
-A narrow cover header hides the Open action's label only when the folder title is cut beside the label
-and would show whole beside the icon alone (D139),
+The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
+beside the label and gets more room without it (D166),
 which `core/OpenActionLabel.kt` decides.
 The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
 

@@ -66,6 +66,14 @@ function formatToml(source: string,): FormatResult {
   };
 }
 
+/**
+ One run before the cases, so a machine whose dprint plugin cache is empty downloads and compiles the plugins here:
+ dprint announces each compile on standard error, which the cases read as a fault of the formatting.
+ */
+const warmUp = formatToml('key = 1\n',);
+if (warmUp.status !== 0)
+  throw new Error(`dprint could not format with the repository configuration: ${warmUp.stderr}`,);
+
 await describe({
   name: 'TOML 1.1 inline tables',
   children: [

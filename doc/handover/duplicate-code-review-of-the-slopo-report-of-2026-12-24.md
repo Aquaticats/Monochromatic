@@ -24,16 +24,29 @@ and [its ledger](../artifact/slopo-cluster-review-ledger.md).
   of 18:07:48,
   had 3632,
   and 3365 of the hashes are in both.
-- 3017 clusters go to reviewers in 64 batches.
-  A script checks the other 383,
-  which are copies of a kind it can prove,
-  and any of those whose copies differ is read instead.
-- The batches,
-  their briefs and the runs' ledgers are scratch until they are copied to `doc/artifact/`:
-  `~/temp/agent/slopo-report-snapshot-2026-12-24/batches/`,
-  and `keep/ledger.jsonl` in each run's own scratch folder.
-- The runs are named `slopo-clusters-of-2026-12-24-batch-<number>-of-64`.
-  Batches 01 and 23 are trials that decide whether the brief is good enough for the rest.
+- A script proved 345 of the 3400 clusters,
+  and its rows are in `~/temp/agent/slopo-report-snapshot-2026-12-24/ledger-by-script.jsonl`.
+  The other 3055 have no verdict.
+- **A first review was thrown away on 2026-12-24.**
+  Claude gave each of 61 DeepSeek agents a list of up to 50 clusters,
+  most of them unrelated,
+  against the rule that one agent gets one task.
+  The owner said:
+  "And the existing one agent many things work has to be discarded."
+  The agents were stopped and their verdicts deleted.
+  It cost 22.61 USD at the prices Pi records,
+  spent on work that could not be used.
+- The owner said on 2026-12-24 that Sonnet writes and DeepSeek reviews,
+  and "Use your own Claude Code native sonnet subagents as writers."
+- Asked what happens next,
+  the owner chose "All open issues" on 2026-12-24:
+  one native Sonnet subagent for each of the 33 issues of the October review that are still open
+  brings that issue up to date.
+  Claude advised against reviewing the 3055 clusters,
+  because one agent for each pattern would be 2196 agents.
+- Joined by overlapping lines and equal sets of files,
+  the 3055 clusters make 2196 patterns,
+  1878 of them of a single cluster.
 - Every code unit has an embedding since the owner ran `slopo embed` with a working key on 2026-12-24.
 - Voyage refused the key stored as `SLOPO_EMBEDDING_API_KEY` in `.env.local.json` that evening:
   "Provided API key is invalid."
@@ -50,14 +63,8 @@ node package/env-local-json/core/src/bin/env-local-json.ts exec --keys SLOPO_EMB
 pants --no-pantsd export-codegen //:slopo.analyze
 ```
 
-## Groups known before the full review
+## Groups that stay as they are for now
 
-- The cost-dismissal log lock stands in `package/claude-code-plugin/source` and `package/pi-plugin/cost-dismissal`.
-  No open issue covers it.
-  Both writers stay off by the owner's decision.
-- Test and error code repeats across the `package/git-policy` test packages
-  and `package/mutation-test/cli-cargo-mutants`.
-  No open issue covers it.
 - `shadow_identity` in the Cargo,
   pnpm and search shadows is copied on purpose,
   and `tests/shadow_identity_copies.rs` keeps the copies identical.
@@ -69,10 +76,92 @@ pants --no-pantsd export-codegen //:slopo.analyze
   What the copied code does is find the real program behind a shadow and stop shadows from starting each other,
   which is not about secrets.
 
+## Two suspected defects of the Git wrapper, read again
+
+- `the_object_names_are_moved` in
+  `worktree_clean_a_removals_proof.rs` of `package/git-policy/cli` looks for files under `refs/replace/`,
+  and it runs only where references are kept in `reftable` tables,
+  where `git replace` makes no such files.
+  So its refusal never fires.
+  Nothing is removed wrongly for it:
+  Git then compares the index with `HEAD` as its own removal does.
+- `waiting_removal_notices` was called a defect here and is none.
+  A notice it could not read stays claimed until that command ends,
+  and the next command takes the claim over.
+
+## The October issues are up to date
+
+- All 33 open issues of the October review were rewritten on 2026-12-24,
+  one native Sonnet subagent for each.
+  Claude checked the counts,
+  commits,
+  paths and main claims of each text at the source,
+  posted it,
+  and read every one back from GitHub.
+- 26 titles named a count,
+  a package or a state that was no longer true and were corrected.
+- Three texts held a claim that was wrong or out of date and were corrected first:
+  #624,
+  #651 and #648.
+- #617 showed a message of the harness with a local path for about a minute.
+  The text is repaired,
+  and the edit history of the issue still holds that version.
+- New issues for what no issue covered:
+  #7283 (the cost-dismissal log has three locks,
+  and two take over a lock that is still held,
+  reproduced),
+  #7284 (the disposable Pi host that two plugins hold),
+  #7285 (three runners for one desktop notification),
+  #7286 (`tomlSet` prints TOML that does not parse)
+  and #7287 (the test support repeated across the packages of the Git wrapper and `cli-cargo-mutants`).
+
+## Fixed on the way
+
+- `tomlSet`,
+  `tomlGetValue`,
+  `tomlHas` and `tomlKeys` of `package/toml-edit/core` reach an array of tables inside one element
+  (merge `b2a8b957830`).
+  Its tests read the built package,
+  so `main` needs `//package/toml-edit/core:build` before `test.unit` shows it.
+- `slopo.conf.yaml` leaves `package/done/variant-postcss` out again (`a504c375f28`).
+  160 of the 3400 clusters name it.
+- The replay test of the daily update passes on `main` since `ea9703d3726`,
+  which another session made.
+  One run of it took 405 seconds here.
+
+- The autofix of `stylistic/comma-dangle` no longer puts its comma inside the parentheses of a tuple type,
+  which was a syntax error (merge `80f09cc944c`).
+  Item 6 of #660 says so.
+- [A page about `gh`](../troubleshooting/gh-issue-list-with-search-or-label-is-empty-under-a-renamed-owner.md)
+  says why a search or a label under the old name `Aquaticat/Monochromatic` finds nothing and reports no error.
+
+## Problems reported by the writers, looked into on 2026-12-24
+
+- The watcher in `package/hardware-error/watch` was said to stop recording when `notify-send` hangs.
+  That was wrong:
+  the running watcher never starts `notify-send`,
+  so it has never shown a finding on the screen.
+  The branch `fix/hardware-error-watch-gives-notify-send-a-limit` holds a limit and its tests and is not merged,
+  because [plain `notify-send` is deprecated](../decision/plain-notify-send-is-deprecated-everywhere.md).
+- The unused import and the stale comment in `MainActivity.kt`,
+  the README of `package/file-manager/variant-gtk-sticky`
+  and the picker that `package/done/app/PLAN.md` called done are corrected.
+- The inlined client scripts of `package/wc/app` and `package/doodle-widget/app` belong to #649,
+  which names both now.
+- That nothing runs `//package/music-player/design:test.offline-pages` stands in #611.
+- `flushDirectory` of `package/mvm/cli` ignores a failed sync on purpose;
+  its comment says best effort.
+- `isInside` in `package/monorepo-task/pants-build/src/sandbox-setup.ts` takes a folder named `..x` for one outside.
+  Only an extra check that the target exists follows from it.
+
 ## Next steps
 
-1.  Review every cluster and keep one ledger row for each.
-2.  Bring the open issues of the October review up to date with current paths and counts.
-3.  File issues for groups that have none.
-4.  After any later `slopo analyze`,
-    review the clusters whose hash has no ledger row.
+1.  Move the programs off `notify-send`,
+    in the order the decision gives.
+    The Rust crate has channels and a critical urgency.
+    The package for TypeScript programs is on the branch `feat/desktop-notification-core-loads-the-rust-crate-into-node`,
+    and a trial of channels on a real Plasma session is running.
+
+The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
+and it was removed from the `web` profile.
+So #7283 waits until a writer is turned on again.

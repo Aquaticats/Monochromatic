@@ -424,7 +424,10 @@ fn decode_slots(
     if uses_new_packed_format(code, browser)? {
         return decode_new_slots(code, items, remaining_slots);
     }
-    if items.iter().any(|item| return matches!(item, JsValue::Number(_))) {
+    if items
+        .iter()
+        .any(|item| return matches!(item, JsValue::Number(_)))
+    {
         return Err(BrowserslistError::Data {
             file: AGENTS_FILE.to_string(),
             offset: None,

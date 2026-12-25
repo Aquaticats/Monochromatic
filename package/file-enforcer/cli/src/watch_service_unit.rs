@@ -129,8 +129,7 @@ pub fn default_unit_directory() -> PathBuf {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
-    let xdg = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from);
+    let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
     return unit_directory_from(&home, xdg.as_deref());
 }
 

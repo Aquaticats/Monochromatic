@@ -19,6 +19,8 @@ import {
 } from './github-actions-step-support.ts';
 import { checkDesktopNoticeCrates, } from './music-player-desktop-notice-crates.ts';
 import {
+  DESKTOP_APP_IN_CONTAINER,
+  packageFolderVolume,
   boundsOf,
   podmanOrEnd,
 } from './music-player-alpine-action-podman.ts';
@@ -125,8 +127,7 @@ export async function buildAlpineReleaseBinary(): Promise<void> {
     ...bounds.extra,
     '--security-opt',
     'label=disable',
-    '--volume',
-    `${workspace}/package/music-player:/src:ro`,
+    ...packageFolderVolume(workspace,),
     '--volume',
     `${runnerTemp}/cargo:/cargo`,
     '--volume',
@@ -144,7 +145,7 @@ export async function buildAlpineReleaseBinary(): Promise<void> {
     '--env',
     'MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true',
     '--workdir',
-    '/src/desktop-app',
+    DESKTOP_APP_IN_CONTAINER,
     'music-player-alpine-build',
     'cargo',
     'build',

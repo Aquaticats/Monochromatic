@@ -13,6 +13,28 @@ Failure mode:
 `take_screenshot` returns a successful PNG whose pixels are all opaque black,
 even though the live window is visibly rendered and MCP element inspection reports the populated UI.
 
+## Note of 2026-12-24: Slint 1.19.1 draws the snapshot offscreen
+
+The rest of this page is the record for Slint 1.17.0.
+In 1.19.1 the OpenGL renderer no longer reads the back buffer;
+it renders the window into a texture of its own
+([`opengl.rs`, lines 364 to 382](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/renderers/femtovg/opengl.rs#L364-L382)):
+
+```rust
+// internal/renderers/femtovg/opengl.rs
+// Outside a draw request the back buffer's contents are undefined, and getting a
+// defined result out of it would mean presenting. Render offscreen instead, so
+// capturing a frame never puts one on screen.
+```
+
+Run on 2026-12-24:
+`slint-viewer` 1.19.1 with `SLINT_BACKEND=winit-femtovg` and `SLINT_MCP_PORT`,
+showing the music player's `AppWindow` in the nested session,
+answered `take_screenshot` with a 1280 by 800 picture that held the window's header and transport controls,
+not black.
+The apps themselves were not built with `slint/mcp` that day.
+How to drive an app today is in `doc/handover/slint-app-testing.md`.
+
 ## Symptom
 
 A music-player instance ran within the repository's isolated

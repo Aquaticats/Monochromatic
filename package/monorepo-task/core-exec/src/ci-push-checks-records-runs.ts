@@ -10,10 +10,10 @@ import { SelectionError, } from './ci-push-checks-error.ts';
 //region The API's own words
 
 /**
- How many runs one run-list request asks for.
+ How many runs one run-list request asks for, and how many of the merged lists the store looks through.
 
- One page holds more runs than the old twenty so a plan delayed behind newer, non-ancestor pushes still finds an
- ancestor run inside its one run-list request; the jobs reads stay capped by {@link RUNS_READ_LIMIT}.
+ One page holds more runs than the jobs reads are capped at ({@link RUNS_READ_LIMIT}), so a plan delayed behind newer,
+ non-ancestor pushes still finds an ancestor run.
  */
 export const RUN_LIST_PAGE_SIZE: number = 100;
 
@@ -24,12 +24,6 @@ export const RUN_LIST_PAGE_SIZE: number = 100;
  */
 export const JOBS_PAGE_SIZE: number = 100;
 
-/**
- The query a run list is read with: the runs of `main`, newest first, one page.
-
- `per_page` is the cap of runs read, and the branch and event narrow the list to the runs that may hold a record at all.
- */
-export const RUN_QUERY: string = `?branch=main&event=push&per_page=${String(RUN_LIST_PAGE_SIZE,)}`;
 /**
  The query one run's jobs are read with: the latest attempt of each job, one page.
  */

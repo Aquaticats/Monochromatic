@@ -665,10 +665,13 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-unit-logger-core-since', },),).toBe(recorded,);
             expect(answerOf({ output: run.output, name: 'check-unit-logger-core-runs', },),).toBe('false',);
             expect(answerOf({ output: run.output, name: 'check-logger-fuzz-since', },),).toBe('whole-tree',);
-            expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
+            // The two lists, the one jobs read and the count of the runs no list held; the lists are asked for at once.
+            expect(run.ghCalls.toSorted(),).toStrictEqual([
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&status=success&per_page=100`,
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&status=failure&per_page=100`,
               'repos/Example/Repository/actions/runs/71/jobs?filter=latest&per_page=100',
-            ],);
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&created=%3E%3D2026-12-06T09%3A00%3A05.000Z&per_page=1`,
+            ].toSorted(),);
           },
         },),
       ],
@@ -735,10 +738,13 @@ await describe({
             expect(answerOf({ output: run.output, name: 'records', },),).toContain('the checkout was deepened to commits since 2026-09-30T00:00:05.000Z');
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(old,);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
-            expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
+            // The two lists, the one jobs read and the count of the runs no list held; the lists are asked for at once.
+            expect(run.ghCalls.toSorted(),).toStrictEqual([
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&status=success&per_page=100`,
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&status=failure&per_page=100`,
               'repos/Example/Repository/actions/runs/70/jobs?filter=latest&per_page=100',
-            ],);
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&created=%3E%3D2026-12-06T11%3A00%3A05.000Z&per_page=1`,
+            ].toSorted(),);
           },
         },),
       ],

@@ -157,6 +157,10 @@ Mixins can reference other mixins via `@apply`.
 Each mixin expands exactly once;
 circular references throw `CircularCssMixinError` naming the exact reference chain
 (for example `--a -> --b -> --a`).
+A chain of references has no length limit,
+and neither has the nesting it expands to.
+Time and memory grow with the size of the input plus the size of the output,
+so a definition that applies another twice makes the output twice as long at each such step.
 
 ```css
 @mixin --card {
@@ -202,10 +206,11 @@ circular imports resolve to nothing on revisit.
 2.  **Collect mixins**:
     `@mixin` definitions move into a registry and leave the tree
 3.  **Expand mixin bodies**:
-    nested `@apply` between definitions resolve by memoized recursion with an explicit trail (exact cycle reporting)
+    nested `@apply` between definitions resolve once each,
+    along an explicit path kept off the call stack (exact cycle reporting)
 4.  **Inline `@apply`**:
-    document references splice in registry bodies,
-    shared by reference thanks to the immutable CST
+    document references are replaced by their definitions' expansions,
+    shared by reference until the text is written
 5.  **Write output**:
     final CSS string written to disk
 
@@ -223,6 +228,9 @@ circular imports resolve to nothing on revisit.
    `@import` inlining with monorepo-aware resolution
 - `mixin.ts`:
    mixin collection and expansion engine (internal)
+- `apply-expansion-without-recursion.ts`:
+   the walks that list and replace `@apply` references,
+   on work lists so that no chain or nesting depth overflows the call stack (internal)
 - `errors.ts`:
    `UnknownCssMixinError`,
    `CircularCssMixinError`

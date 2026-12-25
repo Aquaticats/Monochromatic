@@ -1,0 +1,173 @@
+## 1. Proof that I followed the recordings
+
+All times below are summed directly from the raw `.cast` event deltas (**saw**). Note that `[page.html](page.html#L1397)` passes `idleTimeLimit: 3`, which shortens pauses longer than `3s` during playback; those capped playback values are shown in parentheses for cross-checking.
+
+- [an-ordinary-day.cast](an-ordinary-day.cast#L166-L169): total `31.806s` (`29.058s` capped). Last line of real output: `my normal shell has: nothing`, at `28.255s` (`26.058s` capped). **Saw.**
+- [a-thief-when-tools-get-the-real-value.cast](a-thief-when-tools-get-the-real-value.cast#L102-L107): total `21.222s` (`16.362s` capped). Last line of real output: `tofu showed me: hz-REAL-made-up-11d2`, at `16.069s` (`13.360s` capped). **Saw.**
+- [a-thief-when-tools-get-a-stand-in.cast](a-thief-when-tools-get-a-stand-in.cast#L58-L65): total `24.628s` (`17.844s` capped). Last line of real output: `tofu showed me: stand-in-for-HCLOUD_TOKEN`, at `18.953s` (`14.385s` capped). **Saw.**
+- [changing-one-secret.cast](changing-one-secret.cast#L192-L196): total `38.484s` (`30.275s` capped). Last line of real output: `exa-REAL-made-up-88aa`, at `34.268s` (`26.774s` capped). **Saw.**
+- [the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L181-L187): total `35.195s` (`30.026s` capped). Last line of real output: `2 results (the search site saw a key ending in 3a91)`, at `30.547s` (`26.517s` capped). **Saw.**
+- [when-something-is-wrong.cast](when-something-is-wrong.cast#L264-L269): total `29.059s` (`27.920s` capped). Last line of real output: `Good morning!`, at `24.910s` (`24.910s` capped). **Saw.**
+- [labels-apparmor.cast](labels-apparmor.cast#L70-L74): total `13.063s` (`10.963s` capped). Last line of real output: `secret: blocked. The app password is right, but this is not web-search. The kernel calls it "unconfined"`, at `7.956s` (`7.956s` capped). **Saw.**
+- [labels-selinux.cast](labels-selinux.cast#L68-L71): total `13.065s` (`10.924s` capped). Last line of real output: `secret: blocked. This is not web-search. The kernel calls it "unconfined_t"`, at `7.918s` (`7.918s` capped). **Saw.**
+
+---
+
+## 2. The page
+
+### What a first-time reader would misunderstand, doubt, or miss
+
+- **The proxy and TLS interception are buried.** [page.html](page.html#L812) says `"A small service swaps in the real one"` without ever saying it is a local HTTPS MITM proxy. A reader only discovers `127.0.0.1:8899` inside an error line in [when-something-is-wrong.cast](when-something-is-wrong.cast#L197) (`16.041s`) and the local CA certificate in the last bullet of [page.html](page.html#L941). **Saw** the omission; **inferring** reader surprise.
+- **No explanation of how this replaces `sops`.** `sops` is never mentioned in [page.html](page.html#L810-L941). A reader trying to replace `sops` cannot tell how secrets are encrypted at rest, unlocked unattended without a system keystore, backed up, or synced across computers. **Saw** the omission; **inferring** reader confusion.
+- **The left-side baseline in "A thief on your computer" is unexplained.** [a-thief-when-tools-get-the-real-value.cast](a-thief-when-tools-get-the-real-value.cast#L2-L29) runs `gh api user --jq .login` directly from `you@pc:~$` without `secret shell` and then runs `secret get GH_TOKEN < ~/.config/web-search.password` at `9.749s` before the page has explained what an app password is (that waits until [page.html](page.html#L914)). A reader cannot tell how `gh`, `hcloud`, and `tofu` got their real keys in that recording. **Saw** the sequence; **inferring** confusion.
+- **The rules file does not say whether host regexes are anchored, or whether every key is a regex.** [page.html](page.html#L929-L938) shows `"api[.]github[.]com"` with no `^` or `$`, and says `"every entry is a regex"`, while `alsoCalled` holds `["TF_VAR_hcloud_token"]` (an env var name cannot be a regex). **Saw** the JSON and prose; **inferring** doubt.
+- **The unnamed kernel setting raises distrust.** [page.html](page.html#L928) says `"A kernel setting stops that. It affects the whole computer, so it was left alone."` Without naming the sysctl or stating what it breaks (containers, browsers, sandboxes), a technical reader cannot judge the cost. **Saw** the text; **inferring** distrust.
+- **Players look already played before you click play.** [page.html](page.html#L1397) sets `poster:'npt:0:'+ends[n]`, putting every player on its final frame with a nearly full scrubber and a non-zero timer (`00:26`, `00:08`, etc.) that matches neither the raw `.cast` length nor the capped length. **Saw** in script and screenshots; **inferring** confusion.
+- **Prompt user vs real user mismatch.** [changing-one-secret.cast](changing-one-secret.cast#L95) (`9.170s`), [changing-one-secret.cast](changing-one-secret.cast#L134) (`15.365s`), [the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L149) (`25.344s`), and [when-something-is-wrong.cast](when-something-is-wrong.cast#L175) (`12.892s`) print `recorder` in `cat` and `sudo` while the shell prompt says `you@pc:~$`, making the setup look staged. **Saw** in casts and screenshots; **inferring** doubt.
+
+### Sentences on the page that the recordings do not support or that claim too much
+
+- [page.html](page.html#L811): `"These are real recordings of a working prototype with your real tools."` Overclaims: [page.html](page.html#L941) later reveals it is actually two separate trials, encryption and setup are missing, `web-search` is fake (and does not even search in the VMs), and the real tools only hit local mock endpoints offline. **Saw.**
+- [page.html](page.html#L813): `"Programs are typed as usual."` Contradicted by the recordings: stand-ins require entering `secret shell` first ([an-ordinary-day.cast](an-ordinary-day.cast#L17-L31), `4.862s`) and changing/viewing requires `sudo` ([changing-one-secret.cast](changing-one-secret.cast#L122), `12.038s`). **Saw.**
+- [page.html](page.html#L813): `"They hold a stand-in, yet every request works."` Overclaims: [an-ordinary-day.cast](an-ordinary-day.cast#L55-L104) only tests `hcloud`, `gh`, and mock `web-search` against offline stubs in a container that trusts the service's CA. **Saw** what was tested; **inferring** overclaim against real tools.
+- [page.html](page.html#L813): `"When you leave the shell, nothing is left behind."` Unsupported: [an-ordinary-day.cast](an-ordinary-day.cast#L166) (`28.255s`) checks only `HCLOUD_TOKEN`, not other env vars, proxy/CA vars, or the still-running service. **Saw.**
+- [page.html](page.html#L835): `"It only uses your tools the normal way."` Overclaims: [page.html](page.html#L857-L861) shows `bad-package` redirecting `HCLOUD_ENDPOINT` to `thief.example` and writing a custom `main.tf` to dump `var.hcloud_token`, which are deliberate exfiltration tricks, not normal use. **Saw.**
+- [page.html](page.html#L836): `"The app list blocks the thief when it asks. Then it uses your tools and has all the keys."` Unsupported on both halves: in [a-thief-when-tools-get-the-real-value.cast](a-thief-when-tools-get-the-real-value.cast#L31-L102), interactive `/usr/bin/bash` runs `secret get` (not `bad-package`), and `bad-package` steals `GH_TOKEN` and `HCLOUD_TOKEN`, never `EXA_API_KEY`. **Saw.**
+- [page.html](page.html#L845): `"The same program, run the same way, gets nothing it could use elsewhere."` Overclaims: stand-ins remain usable against the local proxy `127.0.0.1:8899` if unauthenticated, and the thief can use the allowed APIs to create new credentials it can take away. **Inferring** from [when-something-is-wrong.cast](when-something-is-wrong.cast#L197) and [page.html](page.html#L853).
+- [page.html](page.html#L853): `"What stand-ins do not stop: a thief can still use a service while it runs on your computer, such as listing your servers. It cannot take the key away."` Claims too much / minimizes impact: API access to `api.github.com` or `api.hetzner.cloud` allows adding SSH keys, minting tokens, exfiltrating private data, or deleting servers. **Inferring** from the tokens shown in [page.html](page.html#L930-L937).
+- [page.html](page.html#L863): `"You confirm with your password, and the new value is not shown."` Partially contradicted by the same recording: `sudo secret set` prompts at `15.365s`, but `sudo secret show EXA_API_KEY` at `34.229s` prints `exa-REAL-made-up-88aa` with no password prompt because `sudo` cached the credential ([changing-one-secret.cast](changing-one-secret.cast#L190-L192)). **Saw.**
+- [page.html](page.html#L863): `"No other secret is opened, and you never see the old value."` Unsupported: [changing-one-secret.cast](changing-one-secret.cast#L148) (`18.846s`) only prints a self-asserted message, encryption is missing ([page.html](page.html#L941)), and nothing verifies file opens. **Saw.**
+- [page.html](page.html#L883): `"It starts when something needs it, stops after a quiet time, and comes back after being killed."` and `"The quiet time is five seconds here so you can watch it."` Overclaims and contradicts the player config: `systemd` socket activation starts and revives it ([the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L108-L148), [when-something-is-wrong.cast](when-something-is-wrong.cast#L125-L173)), which does not exist on Alpine, macOS, or Windows; and `idleTimeLimit: 3` ([page.html](page.html#L1397)) cuts the `7.030s` `sleep 7` to `3s` so you do not watch five seconds pass. **Saw.**
+- [page.html](page.html#L902): `"This is the weakest part of the design."` Claims too much: frames proxy-off outage as the top weakness while bigger weaknesses (TLS MITM CA trust, unauthenticated localhost proxy, unattended key storage) go unmentioned. **Saw** the sentence; **inferring** relative severity.
+- [page.html](page.html#L914): `"the kernel tells the service which app is asking, even when both are Node.js scripts."` Unsupported: neither [labels-apparmor.cast](labels-apparmor.cast#L1-L74) nor [labels-selinux.cast](labels-selinux.cast#L1-L71) shows that `web-search` or `bad-script` are Node.js scripts, nor distinguishes two confined scripts (`bad-script` is `unconfined` / `unconfined_t`). **Saw.**
+- [page.html](page.html#L928): `"Code planted in the app did not run on either system, because the rules let the app read only what it needs."` Completely unsupported: no recording tests planting code in the app. **Saw.**
+- [page.html](page.html#L941): `"App passwords exist only in the AppArmor and SELinux recordings, which are a separate trial."` Directly contradicted by [a-thief-when-tools-get-the-real-value.cast](a-thief-when-tools-get-the-real-value.cast#L31-L84) (`9.749s` to `12.072s`), which runs `secret get GH_TOKEN < ~/.config/web-search.password` in the container and prints `secret: blocked: this app password may not be used by /usr/bin/bash`. Either that bullet is false or that command was faked. **Saw.**
+- [page.html](page.html#L941): `"On your computer, a setting and the right folder for the certificate were enough; nothing in the system’s list has to change."` Unsupported: never recorded, never names the setting or folder, and only mentions `gh` (Go), not Python, Node.js, Rust, macOS, or Windows. **Saw** omission; **inferring** cross-tool gap.
+
+### What looks wrong in the pictures
+
+#### Light ([whole-page-light.png](whole-page-light.png))
+
+- **Washed-out terminal and rules boxes (whole page):** `--term` (`#eceee9`) on `--bg` (`#f6f5f1`) is `1.07:1` contrast and the border `--line` (`#cfd2cc`) is `1.40:1` ([page.html](page.html#L774)), so every terminal box and the rules JSON block barely separate from the page. **Saw.**
+- **Faint underlines and scrubber track (under every player):** `+ Read it as text` and `+ What bad-package does` underlines use `--line` (`1.40:1`), and the unfilled right side of each scrubber track is barely visible. **Saw.**
+- **Jagged right margin across desktop width (whole page, right third):** Single-column sections stop at `62rem` (~992px) on the left while both `.pair` grids ("A thief on your computer", "With AppArmor or SELinux") jump to full width (~1344px), leaving ~350px of empty space down the right side of most of the page. **Saw.**
+- **End-frame posters look already played (every player bar):** Scrubber bars sit ~80% to 90% filled with non-zero timers (`00:26`, `00:13`, `00:14`, `00:27`, `00:26`, `00:25`, `00:08`, `00:08`) and solid block cursors on the final prompt. **Saw.**
+- **Mashed prompt and mid-word terminal wraps:** In "When something is wrong" (middle-lower), `{"servers":[]}(secret) you@pc:~$` runs together with no newline, and errors split mid-word (`proxyconnec` / `t tcp:`, `Could not conne` / `ct to server`). In "AppArmor, on Ubuntu" (lower-left), `The kernel c` / `alls it "unconfined"` splits mid-word. **Saw.**
+- **Half-empty short terminal boxes (lower pair):** Both "AppArmor, on Ubuntu" and "SELinux, on Fedora" allocate `15` rows for `7` to `8` lines of text, leaving empty bottom halves. **Saw.**
+- **Unstyled inline code and small player controls:** Inline `<code>` tokens (`bad-package`, `gh`, `hcloud`, `tofu`, `[.]`) have no background or border; in "An ordinary day" (top), `echo $HCLOUD_TOKEN` renders with an oddly wide gap after `echo`. Player bar buttons (`32×32px` from [page.html](page.html#L183-L296)) are below `48px` and include an unexplained keyboard-help icon. **Saw.**
+
+#### Dark ([whole-page-dark.png](whole-page-dark.png))
+
+- **Flat terminal contrast against page background (whole page):** `--term` (`#0e1214`) on `--bg` (`#14181a`) is `1.05:1` contrast (border `#3a4347` is `1.76:1`), so terminal boxes and the rules JSON block merge visually into the background. **Saw.**
+- **Dim unfilled scrubber tail (every player bar):** On `#0e1214`, the unfilled portion of the progress bar almost vanishes, making the unplayed recordings look nearly finished. **Saw.**
+- **Loud cyan play circles dominate the page (lower-right of every player):** Bright `#7cc7d1` circles grab far more visual weight than the headings or terminal output, especially doubled up in the two side-by-side pairs. **Saw.**
+- **Shared desktop layout and terminal glitches:** Same jagged right margin (`62rem` vs full width), end-frame posters with non-zero timers, mashed `{"servers":[]}(secret)` prompt, mid-word wraps (`proxyconnec` / `t`, `conne` / `ct`, `c` / `alls`), half-empty Ubuntu/Fedora boxes, unstyled inline `<code>`, and `32×32px` control-bar buttons. **Saw.**
+
+#### Phone width ([whole-page-phone-width.png](whole-page-phone-width.png))
+
+- **Play button covers real terminal output (critical):** Because `.ap-play-button` stays `4.5rem` (`72px`) with `3.2rem` bottom padding while the terminal shrinks to `420px` viewport width ([page.html](page.html#L806)), the circle blocks key text:
+  - "Changing one secret" (middle): covers `88aa)` at the end of `the same program, still running: 2 results (the search site saw a key ending in 88aa)`, hiding the proof that the new key worked. **Saw.**
+  - "AppArmor, on Ubuntu" (lower): covers `The ` in `...this is not web-search. The kernel calls it "unconfined"`. **Saw.**
+  - "SELinux, on Fedora" (lower): covers `d_t"` in `...The kernel calls it "unconfined_t"`. **Saw.**
+- **Microscopic, unreadable terminal text:** `fit:'width'` squeezes `96`-column terminals ("An ordinary day", "Changing one secret", "The service looks after itself", "When something is wrong") into ~388px (~4px per glyph), making them illegible without zooming or opening `+ Read it as text`. **Saw.**
+- **Broken JSON wrapping (bottom, "The rules file for the stand-ins"):** `.term` uses `white-space: pre-wrap; overflow-wrap: anywhere;` ([page.html](page.html#L791)), wrapping JSON values back to column 0 (`"alsoCalled":` / `["TF_VAR_hcloud_token"]`, `"GH_TOKEN": { "goesTo":` / `["api[.]github[.]com"] },`) instead of scrolling horizontally. **Saw.**
+- **Undersized touch targets on phone:** The `32px`-tall player bar with `32×32px` buttons and a `3px` progress track is far below `48px` for touch input. **Saw.**
+- **No light-mode phone capture:** Only dark mode was captured at phone width. **Saw.**
+
+---
+
+## 3. The recordings
+
+### Too slow
+
+- **`gh api user` hangs on unanswered terminal escape queries (`5.2s` to `7.6s` blank freezes):**
+  - [an-ordinary-day.cast](an-ordinary-day.cast#L89-L90): `14.419s` to `19.616s` (`5.197s` freeze after `\x1b]11;?\x1b\\\x1b[6n`, capped to `3s` on the page). **Saw.**
+  - [a-thief-when-tools-get-the-real-value.cast](a-thief-when-tools-get-the-real-value.cast#L28-L29): `2.534s` to `8.243s` (`5.709s` freeze on the same escape query). **Saw.**
+  - [a-thief-when-tools-get-a-stand-in.cast](a-thief-when-tools-get-a-stand-in.cast#L40-L41): `5.777s` to `13.345s` (`7.568s` freeze, almost a third of the whole cast). **Saw.**
+- **Long dead wait for background job:** [changing-one-secret.cast](changing-one-secret.cast#L149-L151) stalls for `10.494s` (`18.849s` to `29.343s`) waiting for `web-search --again-after 24 &`, then waits another `2.858s` (`29.343s` to `32.201s`) for `[1]+ Done`. **Saw.**
+- **`sleep 7` dead pause (and broken by page cap):** [the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L76-L77) sits blank from `11.124s` to `18.154s` (`7.030s`), while `page.html`'s `idleTimeLimit: 3` chops it to `3s`, breaking the caption's `"five seconds here so you can watch it"`. **Saw.**
+- **Long trailing idle before abrupt `exit` in every file:** `3.551s` to `5.216s` of silence after the last prompt before the shell dumps `exit` (twice inside `secret shell`), e.g. [labels-apparmor.cast](labels-apparmor.cast#L72-L73) (`7.962s` to `13.062s`, `5.100s`), [labels-selinux.cast](labels-selinux.cast#L69-L70) (`7.924s` to `13.065s`, `5.141s`), and [a-thief-when-tools-get-a-stand-in.cast](a-thief-when-tools-get-a-stand-in.cast#L59-L64) (`18.974s` to `24.626s`). **Saw.**
+
+### Too fast
+
+- **Tiny reading gaps after dense commands and output (typing runs at a mechanical ~`40ms`/char):**
+  - [when-something-is-wrong.cast](when-something-is-wrong.cast#L82-L84): only `0.654s` (`6.083s` to `6.737s`) after the 63-char `curl` command and mashed `{"servers":[]}` response before the next command starts typing; also `0.802s` at `14.242s` to `15.044s` and `0.850s` at `22.669s` to `23.519s`. **Saw.**
+  - [changing-one-secret.cast](changing-one-secret.cast#L51-L53): `0.451s` (`6.844s` to `7.295s`) after the blank Enter past the async output, and `0.651s` (`32.202s` to `32.853s`) after `[1]+ Done` before `sudo secret show EXA_API_KEY`. **Saw.**
+  - [the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L77-L78) and [L152-L153](the-service-looks-after-itself.cast#L152-L153): `0.632s` (`18.154s` to `18.786s`) and `0.647s` (`26.709s` to `27.356s`), rushing through repeated `secret status` and `web-search` checks. **Saw.**
+  - [a-thief-when-tools-get-the-real-value.cast](a-thief-when-tools-get-the-real-value.cast#L84-L86): only `2.126s` (`12.073s` to `14.199s`) to read both the 51-char `secret get` command and its `blocked` message. **Saw.**
+  - [an-ordinary-day.cast](an-ordinary-day.cast#L112-L113): `1.251s` (`24.653s` to `25.904s`) after `exit` before typing a 52-char `echo` line at `41ms`/char. **Saw.**
+
+### Unclear
+
+- **Interleaved background output and ghost Enters:** [changing-one-secret.cast](changing-one-secret.cast#L49-L52) (`4.770s` to `6.844s`) prints `web-search` output onto the live prompt line; at `29.343s` ([L150-L152](changing-one-secret.cast#L150-L152)) the second result prints without a prompt until a blank Enter at `32.201s`. **Saw.**
+- **Silent password/secret prompts and then a missing prompt:** [changing-one-secret.cast](changing-one-secret.cast#L134-L148) pauses silently at `15.365s` and `16.927s` with no typing feedback, then at `34.229s` ([L190-L192](changing-one-secret.cast#L190-L192)) `sudo secret show EXA_API_KEY` runs with no prompt at all. **Saw.**
+- **Wrong-service response body and missing newline:** [when-something-is-wrong.cast](when-something-is-wrong.cast#L82-L83) (`6.080s`) sends `GH_TOKEN` to `thief.example` and gets back `{"servers":[]}` (a Hetzner-shaped mock response) with no newline, gluing `(secret) you@pc:~$` directly onto the JSON. **Saw.**
+- **Opaque custom helpers:** `web-search` and `./bad-script` are never shown as source (unlike `bad-package`). In [labels-apparmor.cast](labels-apparmor.cast#L14) (`1.738s`) and [labels-selinux.cast](labels-selinux.cast#L14) (`1.705s`), `web-search` prints `(with the key ending in 3a91)` instead of `(the search site saw a key ending in 3a91)` from [an-ordinary-day.cast](an-ordinary-day.cast#L104) (`22.097s`), a subtle clue that the VM trial is a different mechanism. **Saw.**
+- **Stuttering typing bursts:** [a-thief-when-tools-get-a-stand-in.cast](a-thief-when-tools-get-a-stand-in.cast#L22-L54) (`4.20s` to `5.32s` and `15.40s` to `15.52s`) stutters in multi-letter chunks (`"pi "`, `"ogi"`, `"ag"`), contrasting sharply with the smooth `40ms` typing in all other casts. **Saw.**
+
+---
+
+## 4. The design
+
+### Unauthenticated localhost TCP proxy plus predictable stand-ins let processes outside `secret shell` inject real secrets
+
+- **Where:** [when-something-is-wrong.cast](when-something-is-wrong.cast#L197) (`16.041s`, `dial tcp 127.0.0.1:8899`) and [an-ordinary-day.cast](an-ordinary-day.cast#L53) (`8.319s`, `stand-in-for-HCLOUD_TOKEN`). **Saw** the port and stand-in string; **inferring** the attack.
+- **Concrete attack:** Because the stand-in is a predictable string (`stand-in-for-GH_TOKEN`) and the proxy listens on loopback TCP `127.0.0.1:8899` (where Linux cannot check peer process identity via `SO_PEERCRED` or AppArmor/SELinux socket labels), any program outside `secret shell` (or any other local user on the machine) can point `HTTPS_PROXY` at `127.0.0.1:8899`, send `stand-in-for-GH_TOKEN` to `api.github.com`, and have the service swap in the real key, even after you exited `secret shell`.
+- **Page handling:** **Hidden.** The page never mentions a localhost TCP port in prose and claims `"When you leave the shell, nothing is left behind"` ([page.html](page.html#L813)).
+
+### Request-body reflection and API-level credential minting defeat "It cannot take the key away"
+
+- **Where:** [page.html](page.html#L853) (`"such as listing your servers. It cannot take the key away."`) and [page.html](page.html#L930-L938) (rules only specify hostnames, not header vs body or path/method). **Saw** the claim and rules; **inferring** both attacks.
+- **Concrete attacks:**
+  - **Reflection exfiltration:** If the proxy replaces `stand-in-for-GH_TOKEN` anywhere in an HTTP request to `api.github.com`, a thief posts a public GitHub Gist or issue comment containing `stand-in-for-GH_TOKEN` in the JSON body; the proxy substitutes the real `GH_TOKEN`, and the thief reads the real key right back off GitHub.
+  - **Persistent takeover via the allowed API:** Even if swapping is restricted to `Authorization`, a thief talking to `api.github.com` through the proxy can upload its own SSH key (`POST /user/keys`), add a deploy key, or push malicious code; against `api.hetzner.cloud`, it can add an SSH key, create servers, or delete production servers (`build-1`, `site`). Calling that `"listing your servers"` hides real blast radius.
+- **Page handling:** **Played down and hidden.** Line 853 minimizes misuse to read-only listing and hides where in an HTTP request replacement occurs.
+
+### Unanchored host regexes and MITM parser differentials allow host-check bypasses
+
+- **Where:** [page.html](page.html#L929-L938) (`"goesTo": ["api[.]github[.]com"]`, no `^` or `$`). **Saw** the rules; **inferring** bypasses.
+- **Concrete attacks:**
+  - If the service runs standard regex matching without auto-anchoring (`^(?:...)$`), `https://api.github.com.thief.example/` matches `"api[.]github[.]com"` and receives the real `GH_TOKEN`.
+  - If the proxy matches the HTTP `Host` header instead of the verified upstream TLS peer certificate SAN and `CONNECT` target, a thief opens `CONNECT thief.example:443` and sends `Host: api.github.com` inside the tunnel to receive the real token on `thief.example`.
+  - Because every user entry is a raw regex, a single unescaped dot (`api.github.com`) silently matches attacker domains like `apiXgithubYcom`.
+- **Page handling:** **Hidden.** Nothing states whether regexes are anchored or which layer (`CONNECT`, TLS SAN, or `Host`) is checked.
+
+### Local TLS MITM proxy breaks real toolchains and creates a high-value local CA key
+
+- **Where:** [page.html](page.html#L941) (last bullet: `"the container trusts the service's certificate"` and `"a setting and the right folder for the certificate were enough"`). **Saw** the bullet; **inferring** failure modes and risk.
+- **Concrete failures and attacks:**
+  - Real tools frequently ignore `HTTPS_PROXY` or `SSL_CERT_FILE`/`SSL_CERT_DIR`: Rust binaries using `rustls` with `webpki-roots`, Python `requests` using `certifi`, Node.js built-in `fetch` and `NODE_EXTRA_CA_CERTS`, Java truststores, cert-pinned CLIs, HTTP/3, and non-HTTP protocols (`ssh`, `psql`, `smtp`). Users hit friction and either bypass the proxy or disable TLS checks.
+  - Because the service must start unattended without a keystore, its MITM CA private key (which can sign certs for any domain) must sit unattended on disk. Any bug in the proxy's upstream TLS validation strips real TLS protection from every tool in `secret shell`.
+- **Page handling:** **Played down and hidden.** Buried in one bullet at the bottom, tested only offline for `gh`, and never tested on macOS or Windows cert stores.
+
+### Unattended encryption paradox, root attack surface, `sudo` cache bypass, and Linux-only daemon lifecycle
+
+- **Where:** [changing-one-secret.cast](changing-one-secret.cast#L95) (`Permission denied`), [L134](changing-one-secret.cast#L134) (`[sudo] password for recorder:`), [L190-L192](changing-one-secret.cast#L190-L192) (`sudo secret show` with no prompt); [the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L108-L181) (`systemd`); [page.html](page.html#L941) (`Missing: encryption`). **Saw** the casts and text; **inferring** the architectural flaw.
+- **Concrete failures and attacks:**
+  - **Unattended encryption paradox:** With no system keystore and no human prompt when apps start the service, the decryption key must already be readable by the service account on disk, so encryption adds almost nothing beyond OS file permissions.
+  - **Privileged TLS parser:** Running the HTTP/TLS MITM proxy as a privileged `systemd` service turns any parser bug against untrusted remote HTTP responses into privilege escalation to the secret-owning user (or root).
+  - **`sudo` cache defeats confirmation:** After `sudo secret set` caches your password (as actually happened in [changing-one-secret.cast](changing-one-secret.cast#L190)), any command in that session can run `sudo secret show <NAME>` and dump plaintext secrets silently for the whole `sudo` timeout window.
+  - **Fails decided platforms:** `systemd` socket activation and `sudo` do not exist on Alpine (by default), macOS, or Windows.
+- **Page handling:** **Hidden.** The page admits encryption is missing, never mentions that `sudo` skipped confirmation in its own recording, and never addresses how Bazel-style startup works without `systemd`.
+
+### App-password fallback collapses for scripts on Alpine, macOS, and Windows
+
+- **Where:** [page.html](page.html#L914) (`"even when both are Node.js scripts"`) and [page.html](page.html#L928) (`"Without AppArmor or SELinux, as on a Mac or on Windows, the service has only the app password and the program's file to go by"`). **Saw** the bullets; **inferring** the bypass.
+- **Concrete attack:** On Alpine, macOS, and Windows (no AppArmor/SELinux), any script can read `~/.config/web-search.password` (as `bad-script` did in [labels-apparmor.cast](labels-apparmor.cast#L68), `7.954s`) and execute under the exact same interpreter binary (`/usr/bin/node`, `python3`, `bash`), matching both the app password and "the program's file."
+- **Page handling:** **Played down.** Line 928 implies "the program's file" still identifies the app without AppArmor/SELinux and omits Alpine from that bullet.
+
+---
+
+## 5. What is missing that this person needs to see before deciding
+
+1. **The actual `sops` replacement: encryption, key storage, and multi-computer sync.** Show where the master key lives for unattended starts without a system keystore, what threats at-rest encryption actually stops, and how secrets are backed up, Git-tracked, and synced across Linux, Alpine, macOS, and Windows. (**Inferring** from missing encryption/setup in [page.html](page.html#L941).)
+2. **Real-host, real-network tests across real toolchains.** Replace the offline container mocks ([page.html](page.html#L941)) with live runs of Go (`gh`, `hcloud`, real `tofu` provider), Node.js (`fetch`), Python (`requests`), Rust (`rustls`), and one non-HTTP secret consumer, showing the exact CA-trust env vars and what breaks. (**Saw** offline mocks; **inferring** needed evidence.)
+3. **The proxy security spec and bypass tests.** Show how `127.0.0.1:8899` ([when-something-is-wrong.cast](when-something-is-wrong.cast#L197)) rejects callers outside `secret shell` or other UIDs, whether swapping is header-only (blocking Gist/body reflection), whether regexes in [page.html](page.html#L930-L938) are auto-anchored and bound to the verified TLS peer SAN, and recordings of those attacks failing. (**Inferring** from gaps seen in casts and rules.)
+4. **Cross-platform lifecycle, non-cached confirmation, and "typed as usual" workflow.** Show how the daemon starts/stops like Bazel on Alpine, macOS, and Windows without `systemd` ([the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L108)), how confirmation works without `sudo` caching `secret show` ([changing-one-secret.cast](changing-one-secret.cast#L190)), and how daily shells, IDEs, and background tools work without constantly entering `secret shell`. (**Saw** `systemd`/`sudo`/`secret shell`; **inferring** needed design proof.)
+5. **The unnamed AppArmor kernel setting and the unrecorded planted-code test.** Name the kernel setting in [page.html](page.html#L928), list what breaks on a workstation when it is enabled, record the actual "code planted in the app" test (such as `NODE_OPTIONS` or modified modules), and show the ongoing work to write and maintain AppArmor/SELinux profiles per app. (**Saw** the unbacked bullets; **inferring** decision impact.)
+
+---
+
+## 6. Verdict
+
+No, I would not replace `sops` with this design as shown, and I lean against the stand-in TLS-proxy proposal as the default path. What I **saw** shows the actual `sops` job still missing or tied to Linux root tooling: no encryption or setup ([page.html](page.html#L941)), `systemd` and `sudo` driving the daemon and confirmation ([the-service-looks-after-itself.cast](the-service-looks-after-itself.cast#L108) at `23.312s`; [changing-one-secret.cast](changing-one-secret.cast#L190) at `34.229s` where `sudo` skipped the password), and a `secret shell` wrapper that breaks typing programs as usual ([an-ordinary-day.cast](an-ordinary-day.cast#L17) at `4.862s`). Meanwhile, I am **inferring** from `127.0.0.1:8899` ([when-something-is-wrong.cast](when-something-is-wrong.cast#L197) at `16.041s`) and the hostname-only rules ([page.html](page.html#L930-L938)) that the stand-in proxy adds brittle TLS-interception and CA-trust failure modes while still allowing API-level takeover, unauthenticated local proxy reuse, and request-body reflection unless tightly locked down. I would change my mind if a real-host prototype proved unattended cross-platform encryption and Bazel-style startup without `systemd` or `sudo` (on Alpine, macOS, and Windows), fixed confirmation caching, and secured the proxy with caller/session auth, auto-anchored TLS-peer host checks, and header-only swapping. Even then, I would only adopt the stand-in proxy if real Go, Node.js, Python, and Rust tools worked reliably through it without per-tool CA hacks; otherwise I would keep `sops` or rely on short-lived, narrowly scoped provider tokens.

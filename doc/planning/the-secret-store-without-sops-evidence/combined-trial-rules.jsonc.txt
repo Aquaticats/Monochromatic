@@ -1,0 +1,13 @@
+{
+  "appPasswords": {
+    "servers": {
+      "apps": ["/usr/local/bin/old-tool", "~/tools/.*"],
+      "read": ["HCLOUD_TOKEN"],
+      "give": "environment"
+    },
+    "search": {
+      "apps": ["/usr/local/bin/web-search"],
+      "read": ["EXA_API_KEY", "LINKUP_.*"]
+    }
+  }
+}

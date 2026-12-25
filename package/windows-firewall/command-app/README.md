@@ -201,7 +201,10 @@ and [design G](../../../doc/planning/windows-firewall-wfwc-design-round-2026-12-
 say why it is made this way.
 
 The decisions are tested on Linux,
-without Windows:
+without Windows.
+The tests in `tests/` start the built `wfwc`:
+on Windows for `--help` and a mistyped command,
+elsewhere for the refusal.
 
 ```sh
 # package/windows-firewall/command-app/

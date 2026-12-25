@@ -42,11 +42,7 @@ fn the_arguments_name_the_path_as_one_word() {
 /// a program that does not exist is reported as not taken without panicking.
 #[test]
 fn a_present_command_succeeds_and_a_missing_one_fails_quietly() {
-    assert!(run_notification(
-        "/bin/true",
-        &[],
-        Duration::from_secs(2),
-    ));
+    assert!(run_notification("/bin/true", &[], Duration::from_secs(2),));
     assert!(!run_notification(
         "/nonexistent/file-enforcer-notify-send",
         &[],

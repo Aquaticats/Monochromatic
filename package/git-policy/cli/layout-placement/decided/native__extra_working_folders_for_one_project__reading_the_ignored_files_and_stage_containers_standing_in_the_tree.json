@@ -1,0 +1,8 @@
+{
+  "native/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/an_ignored_file_unchanged_since_a_second.rs": {
+    "crate": "cli",
+    "folder": "reading_the_ignored_files_and_stage_containers_standing_in_the_tree",
+    "file": "an_ignored_file_unchanged_since_a_second",
+    "why": "The reading of a landed worktree's ignored files, which stands beside it, asks it whether a file is still as the add put it there."
+  }
+}

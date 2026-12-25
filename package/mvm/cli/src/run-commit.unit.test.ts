@@ -22,7 +22,10 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
@@ -1275,6 +1278,13 @@ await describe({
             expect(jsText,).toContain('g++');
             expect(jsText,).toContain('pnpm install --frozen-lockfile',);
             expect(jsText,).toContain('prepared-workspace',);
+            // Without the Android part, nothing else makes the folder the marker is written to.
+            const lines = jsText.split('\n',);
+            const writtenAt = lines.findIndex((line,) => line.endsWith('/prepared-workspace',),);
+            const marker = lines[writtenAt]?.split(' ',).at(-1,) ?? '';
+            const madeAt = lines.indexOf(`  mkdir --parents ${dirname(marker,)}`,);
+            expect(madeAt,).toBeGreaterThan(-1,);
+            expect(writtenAt,).toBeGreaterThan(madeAt,);
           },
         },),
         it({
@@ -2648,6 +2658,55 @@ await describe({
             expect(world.disks ?? [],).toHaveLength(1,);
             expect(world.disks?.at(0,)?.zone,).toBe('northamerica-northeast1-a',);
           },
+        },),
+        it({
+          name: 'offers a kept disk to no machine type that cannot boot from it, and makes a disk in another zone instead',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    type: 'hyperdisk-balanced',
+                    zone: 'us-central1-a',
+                  },
+                ],
+                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+                ],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const creates = (await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },))
+              .map(function oneLine(call,) {
+                return call.join(' ',);
+              },);
+            expect(creates,).toHaveLength(2,);
+            expect(creates.at(0,),).toContain('--machine-type=c3-highcpu-4',);
+            expect(creates.at(0,),).toContain('--zone=us-central1-a',);
+            expect(creates.at(1,),).toContain('--machine-type=e2-standard-4',);
+            expect(creates.at(1,),).toContain('--zone=northamerica-northeast1-a',);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'asks one full family-and-region quota once in a run-commit pass and names the option in the other region it asks next',

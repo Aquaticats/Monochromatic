@@ -135,6 +135,10 @@ async function campaign({
    Test timeout of the selected made-up scope.
    */
   const timeoutSeconds = scope.timeoutSeconds ?? 120;
+  /**
+   Made-up control groups the disk weight is read from, when the fixture environment names them.
+   */
+  const controlGroups = process.env.MADE_UP_CONTROL_GROUPS;
   await runCampaign({
     testImage: `localhost/made-up-scope-test:${imageTag}`,
     mutationImage: `localhost/made-up-mutation:${imageTag}`,
@@ -144,6 +148,12 @@ async function campaign({
     evidenceRoot,
     evidencePrefix: 'made-up-mutation-',
     limits,
+    ...(controlGroups === undefined ? {} : {
+      diskWeight: {
+        controlGroupRoot: controlGroups,
+        rootful: true,
+      },
+    }),
     containerReport,
     command: campaignCommand({
       outputDirectory: containerReport,

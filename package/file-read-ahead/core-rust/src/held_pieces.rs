@@ -34,6 +34,9 @@ use std::sync::{
     MutexGuard,
     PoisonError,
 };
+/// Import the handle of a running thread,
+/// to wake it.
+use std::thread::Thread;
 /// Import a span of time.
 /// What:
 ///     `Duration` is a length of time (its sibling `Instant` is a moment).
@@ -45,9 +48,6 @@ use std::sync::{
 /// // Built in: milliseconds as a number
 /// ```
 use std::time::Duration;
-/// Import the handle of a running thread,
-/// to wake it.
-use std::thread::Thread;
 
 /// What:
 ///     `const` is a fixed value;
@@ -280,12 +280,25 @@ impl State {
     ) -> u32 {
         // `map_or` reads the earlier count, or takes 0 when this is the first failure.
         // `|failed| ...` is a short function: the arrow function of TS.
-        let earlier = self.failing.get(&index).map_or(0, |failed| return failed.tries);
+        let earlier = self
+            .failing
+            .get(&index)
+            .map_or(0, |failed| return failed.tries);
         // `saturating_add` stays at the largest number instead of wrapping to 0.
         let tries = earlier.saturating_add(1);
-        let before = self.failing.get(&index).map_or(Duration::ZERO, |failed| return failed.took);
+        let before = self
+            .failing
+            .get(&index)
+            .map_or(Duration::ZERO, |failed| return failed.took);
         let together = before.saturating_add(took);
-        self.failing.insert(index, Failed { tries, took: together, why });
+        self.failing.insert(
+            index,
+            Failed {
+                tries,
+                took: together,
+                why,
+            },
+        );
         return tries;
     }
 
@@ -413,7 +426,8 @@ impl State {
         // `&self.failing` lends the map to walk it; `(&index, failed)` takes each entry apart.
         for (&index, failed) in &self.failing {
             // `is_none_or` is "there is no value yet, or it passes this test".
-            if self.missing(index) && chosen.is_none_or(|(_, fewest)| return failed.tries < fewest) {
+            if self.missing(index) && chosen.is_none_or(|(_, fewest)| return failed.tries < fewest)
+            {
                 chosen = Some((index, failed.tries));
             }
         }

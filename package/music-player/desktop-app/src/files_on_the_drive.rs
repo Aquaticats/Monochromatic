@@ -50,6 +50,17 @@ use std::sync::{
     PoisonError,
 };
 /// What:
+///     `Path` is a borrowed file path and `PathBuf` an owned one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// What:
 ///     `Duration` is a length of time and `Instant` a moment on a clock that only goes forward.
 /// Why:
 ///     The wait for the last file has an end.
@@ -63,8 +74,24 @@ use std::time::{
     Instant,
 };
 
-/// How many files are open on the drive.
-static OPEN: Mutex<usize> = Mutex::new(0);
+/// What is open on the drive,
+/// and which folder is held still.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OnTheDrive = { open: number; leaving?: string };
+/// ```
+struct OnTheDrive {
+    /// How many files and folder listings are open.
+    open: usize,
+    /// The opened folder whose drive is being ejected,
+    /// while no folder below it is to be opened.
+    leaving: Option<PathBuf>,
+}
+
+/// One lock for both,
+/// so no eject can begin between the look at the folder and the count.
+static OPEN: Mutex<OnTheDrive> = Mutex::new(OnTheDrive { open: 0, leaving: None });
 /// Said when `OPEN` goes down.
 static CLOSED_ONE: Condvar = Condvar::new();
 /// How many opens and reads were refused since the program started.
@@ -101,22 +128,42 @@ impl OpenOnTheDrive {
     /// The drive is looked at while the count is held,
     /// so no answer can be given between the look and the count,
     /// and a refused opening is never counted.
-    fn unless_the_drive_leaves() -> std::io::Result<OpenOnTheDrive> {
+    pub(crate) fn unless_the_drive_leaves() -> std::io::Result<OpenOnTheDrive> {
         // What: the guard `open` keeps every other reader and changer of the number out until it is dropped.
         let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
         // What: `?` returns the refusal; the number is then unchanged.
         refuse_while_the_drive_leaves()?;
-        *open += 1;
+        open.open += 1;
         #[cfg(test)]
         COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
         return Ok(OpenOnTheDrive(()));
     }
 
-    /// Count one more open file.
+    /// Count a folder listing of `folder`,
+    /// unless its drive is leaving:
+    /// an open folder keeps a drive busy like an open file.
+    /// `None` means the caller waits and asks again;
+    /// a listing is never refused,
+    /// because a walk would take that for a folder with nothing in it.
+    pub(crate) fn unless_held_still(folder: &Path) -> Option<OpenOnTheDrive> {
+        let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+        // What: `if let Some(root) = .. && ..` checks only when there is a leaving folder.
+        if let Some(root) = open.leaving.as_ref()
+            && folder.starts_with(root)
+        {
+            return None;
+        }
+        open.open += 1;
+        return Some(OpenOnTheDrive(()));
+    }
+
+    /// Count one more open file,
+    /// for a test that holds one open.
+    #[cfg(test)]
     pub(crate) fn new() -> OpenOnTheDrive {
         // What: `lock` waits for sole access; `unwrap_or_else(PoisonError::into_inner)` takes the number also
         // when another thread panicked while holding it; `*` writes through the guard to the number.
-        *OPEN.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        OPEN.lock().unwrap_or_else(PoisonError::into_inner).open += 1;
         #[cfg(test)]
         COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
         return OpenOnTheDrive(());
@@ -127,14 +174,39 @@ impl OpenOnTheDrive {
 impl Drop for OpenOnTheDrive {
     /// Count one file less and tell whoever waits.
     fn drop(&mut self) {
-        *OPEN.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
+        OPEN.lock().unwrap_or_else(PoisonError::into_inner).open -= 1;
         CLOSED_ONE.notify_all();
     }
 }
 
+/// Open no folder below `root` from now on,
+/// or,
+/// with `None`,
+/// open them again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdStillBelow(root?: string): void
+/// ```
+pub(crate) fn hold_still_below(root: Option<&Path>) {
+    // What: `map` turns the borrowed path into an owned one to keep, when there is one.
+    OPEN.lock().unwrap_or_else(PoisonError::into_inner).leaving = root.map(Path::to_path_buf);
+}
+
+/// Keep the count from changing while a test looks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdTheCount(): Lock
+/// ```
+#[cfg(test)]
+pub(crate) fn hold_the_count() -> impl Sized {
+    return OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+}
+
 /// How many files are open on the drive now.
 pub(crate) fn open_now() -> usize {
-    return *OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+    return OPEN.lock().unwrap_or_else(PoisonError::into_inner).open;
 }
 
 /// Sleep until no file is open,
@@ -143,7 +215,7 @@ pub(crate) fn open_now() -> usize {
 pub(crate) fn wait_until_none_is_open(wait: Duration) -> bool {
     let until: Instant = Instant::now() + wait;
     let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
-    while *open > 0 {
+    while open.open > 0 {
         // What: `saturating_duration_since` is the time left, or zero.
         let left: Duration = until.saturating_duration_since(Instant::now());
         if left.is_zero() {

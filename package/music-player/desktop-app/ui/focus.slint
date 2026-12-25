@@ -253,6 +253,7 @@ export struct KeyBadges {
     deck-title: string,
     deck-folder: string,
     editor-reset: string,
+    undo: string,
 }
 
 // Shortcut texts of the controls, written once at startup from the binding table for the running platform. Tooltips and
@@ -276,6 +277,7 @@ export struct ShortcutTexts {
     deck-folder: string,
     back: string,
     editor-reset: string,
+    undo: string,
 }
 
 // Badges and shortcut texts, set from Rust.
@@ -300,7 +302,7 @@ export component KeyBadge inherits Rectangle {
     label := Text {
         text: root.text;
         color: Theme.canvas;
-        font-size: 11px;
+        font-size: Theme.body-small;
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;

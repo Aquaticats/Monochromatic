@@ -1,0 +1,19 @@
+abi <abi/4.0>,
+include <tunables/global>
+profile secret_web_search /opt/apps/web-search flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/consoles>
+  include <abstractions/openssl>
+  /opt/apps/web-search r,
+  /{,opt/,opt/apps/}package.json r,
+  /usr/local/bin/node mrix,
+  @{PROC}/@{pid}/{cgroup,stat,maps,mountinfo} r,
+  @{PROC}/{meminfo,version,version_signature} r,
+  @{PROC}/sys/vm/{overcommit_memory,max_map_count} r,
+  /sys/fs/cgroup/** r,
+  /sys/devices/system/** r,
+  /sys/kernel/mm/transparent_hugepage/enabled r,
+  /run/secret.sock rw,
+  unix (create, connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
+  owner /home/*/.config/web-search.password r,
+}

@@ -25,6 +25,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -38,8 +40,7 @@ import {
   CONTAINER_IMAGE_ABSENT_VARIABLE,
   PODMAN_ABSENT_VARIABLE,
   USER_MANAGER_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
@@ -601,7 +602,7 @@ await describe({
         it({
           name: 'ends the named container when the unit named to the hand-over ends, and gives the container the service time bound',
           timeout: TEST_TIMEOUT_MILLISECONDS,
-          ...testWithItsNeeds({ ...WHAT_THE_CONTAINER_TEST_NEEDS, fn: async () => {
+          ...testWithItsNeeds({ ...WHAT_THE_CONTAINER_TEST_NEEDS, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             /**
              A fresh suffix shared by every name this test makes.
              */

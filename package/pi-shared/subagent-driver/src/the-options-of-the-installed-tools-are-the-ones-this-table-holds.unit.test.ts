@@ -8,6 +8,11 @@
  options changed shows up, since a guard that guesses an option's value would read the next word as that value and could let a word
  like `--user` pass as one.
 
+ A tool older than the release the tables were read from does not know every row. It refuses a whole call that holds such an option,
+ so no manager is reached however the guard read it, and there is no value to compare. What matters there is that this package's own
+ calls hold no such option, which the last case of each tool asks. A tool of the tables' own release or a later one has to know
+ every row.
+
  A machine whose tools are not there fails here, and is passed over only when the run states that it knows, through the variable of
  `fail-or-skip-a-test-whose-need-is-absent-fixture.ts`. The guard itself refuses to arm a run there
  (`arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts`).
@@ -17,20 +22,27 @@
 
 import { spawnSync, } from 'node:child_process';
 import {
+  readFile,
+  readdir,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   OPTIONS_OF_SYSTEMCTL,
   OPTIONS_OF_SYSTEMD_RUN,
+  SYSTEMD_RELEASE_OF_THE_OPTION_TABLES,
   type OptionOfATool,
   type SystemManagerProgram,
 } from '../dist/final/node/index.mjs';
 import {
   SYSTEM_MANAGER_TOOLS_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 //region Constants
@@ -57,6 +69,18 @@ const NO_ARGUMENT_SENTENCE = 'doesn\'t allow an argument';
 const THE_REST_IS_AN_OPTION = 'unrecognized option \'-1\'';
 
 /**
+ What a tool older than systemd 258 prints in the same place, which reads its options with the C library's `getopt_long`:
+ `systemctl -a1` of systemd 255 answers `invalid option -- '1'` (captured 2026-12-24 on Ubuntu 24.04).
+ */
+const THE_REST_IS_AN_OPTION_TO_AN_OLDER_TOOL = 'invalid option -- \'1\'';
+
+/**
+ What `systemctl` adds to its refusal of `-.`, which is a row of its own table: the letter stands there to say how to name a unit
+ that begins with a dash, so this refusal comes from a tool that knows the option.
+ */
+const THE_HINT_OF_THE_DOT_LETTER = 'to specify units starting with a dash';
+
+/**
  The letters whose own handler answers before the rest of the word is read, so the answer they give says nothing about whether they
  take a value.
 
@@ -68,6 +92,24 @@ const LETTERS_THAT_ANSWER_FIRST: ReadonlySet<string> = new Set([
   'systemctl -r',
   'systemd-run -h',
 ],);
+
+/**
+ How the name of a source ends when its words are not calls of the package: a test, a fixture, and the tables themselves.
+ */
+const ENDINGS_OF_SOURCES_THAT_ARE_NO_CALL: readonly string[] = [
+  '.unit.test.ts',
+  'fixture.ts',
+  '.data.ts',
+];
+
+/**
+ How a word that sets up a unit begins, which a helper writes for `systemd-run` without naming the program.
+ */
+const WORDS_THAT_SET_UP_A_UNIT: readonly string[] = ['property', 'unit', 'slice', 'expand-environment',].flatMap(
+  function quoted(name,) {
+    return [`'--${name}'`, `'--${name}=`, `\`--${name}=`,];
+  },
+);
 
 /**
  The tools this test probes, each beside the table the guard holds of it.
@@ -156,52 +198,184 @@ function answerOfTheTool({ program, word, }: {
 }
 
 /**
- Reads what the tool's answer says about the option's value: the tool refused the value, refused an argument at all, or took the
- value and printed the version.
+ What a tool made of one option: it took the value, it takes none, or it does not know the option.
+ */
+type ReadOfAnAnswer = 'value' | 'none' | 'unknown';
+
+/**
+ Reads what the tool's answer says about one option: the tool does not know it, refused an argument at all, or took the value and
+ printed the version or refused the value itself.
 
  @param answer - what the tool printed
 
- @returns whether the tool treated the option as one that takes a value
+ @param name - the option as the row names it, without its dashes
+
+ @param long - whether that name is the long one
+
+ @returns what the tool made of the option
 
  @example
  ```ts
- const read = readOfTheAnswer({ answer: 'systemd 262 (262.2-1-arch)\n' });
+ const read = readOfTheAnswer({ answer: "unrecognized option '--pty-late=1'", name: 'pty-late', long: true });
  ```
  */
-function readOfTheAnswer({ answer, }: { readonly answer: string },): boolean {
-  return !(answer.includes(NO_ARGUMENT_SENTENCE,) || answer.includes(THE_REST_IS_AN_OPTION,));
+function readOfTheAnswer({ answer, name, long, }: {
+  readonly answer: string;
+  readonly name: string;
+  readonly long: boolean;
+},): ReadOfAnAnswer {
+  if ([THE_REST_IS_AN_OPTION, THE_REST_IS_AN_OPTION_TO_AN_OLDER_TOOL, NO_ARGUMENT_SENTENCE,].some(function isSaid(sentence,) {
+    return answer.includes(sentence,);
+  },)) {
+    return 'none';
+  }
+  if (answer.includes(THE_HINT_OF_THE_DOT_LETTER,)) {
+    return 'value';
+  }
+  /**
+   How each generation of the tools names an option it does not know. An older one repeats the attached value after a long name.
+   */
+  const unknownSentences = long
+    ? [`unrecognized option '--${name}'`, `unrecognized option '--${name}=`,]
+    : [`unrecognized option '-${name}'`, `invalid option -- '${name}'`,];
+  return unknownSentences.some(function isSaid(sentence,) {
+    return answer.includes(sentence,);
+  },)
+    ? 'unknown'
+    : 'value';
 }
 
 /**
- Writes a row's name the way the probe is remembered, so a letter that answers first is named in one place.
+ Probes every row of one tool that has a name of one kind.
 
- @param program - the tool probed
+ @param tool - the tool and its table
 
- @param row - the row probed
+ @param long - whether the long names are probed rather than the letters
 
- @param long - whether the row's long name is probed
-
- @returns the row as `systemctl -h` or `systemctl --user`, or nothing when the row has no name of that kind
+ @returns each probed row's name beside what the tool made of it and what the table says
 
  @example
  ```ts
- const key = keyOf({ program: 'systemctl', row: { short: 'h', long: 'help', arity: 'none' }, long: false });
+ const probed = probedRows({ tool: { program: 'systemctl', options: OPTIONS_OF_SYSTEMCTL }, long: true });
  ```
  */
-function keyOf({ program, row, long, }: {
-  readonly program: SystemManagerProgram;
-  readonly row: OptionOfATool;
+function probedRows({ tool, long, }: {
+  readonly tool: (typeof TOOLS_AND_THEIR_TABLES)[number];
   readonly long: boolean;
-},): { readonly key: string } | { readonly none: true } {
+},): readonly { readonly name: string; readonly read: ReadOfAnAnswer; readonly tableSaysValue: boolean }[] {
+  return tool.options.flatMap(function oneRow(row,) {
+    /**
+     The word this row is probed with.
+     */
+    const checked = wordOf({ row, long, },);
+    if ('none' in checked) {
+      return [];
+    }
+    /**
+     The name of this kind, which the word was just written from.
+     */
+    const name = (long ? row.long : row.short) ?? '';
+    return [{
+      name,
+      read: readOfTheAnswer({ answer: answerOfTheTool({ program: tool.program, word: checked.word, },), name, long, },),
+      tableSaysValue: row.arity !== 'none',
+    },];
+  },);
+}
+
+/**
+ The release of the installed tool, read from the first line of its `--version`, such as `systemd 255 (255.4-1ubuntu8)`.
+
+ @param program - the tool to ask
+
+ @returns that release's number
+
+ @throws Error when the first line names none
+
+ @example
+ ```ts
+ const release = releaseOf({ program: 'systemctl' });
+ ```
+ */
+function releaseOf({ program, }: { readonly program: SystemManagerProgram },): number {
   /**
-   The checked name this row is written with.
+   What the tool answered `--version` with.
    */
-  const checked = wordOf({ row, long, },);
-  if ('none' in checked) {
-    return checked;
+  const { stdout, } = spawnSync(`/usr/bin/${program}`, ['--version',], { encoding: 'utf8', },);
+  /**
+   The name systemd gives itself and the number after it.
+   */
+  const [name, release,] = stdout.split(' ', 2,);
+  if ((name !== 'systemd') || (release === undefined) || Number.isNaN(Number(release,),)) {
+    throw new Error(`/usr/bin/${program} --version named no systemd release: ${stdout}`,);
   }
-  // The value is not part of the row's name, so a key of its own is written from the name alone.
-  return { key: `${program} ${long ? `--${row.long ?? ''}` : `-${row.short ?? ''}`}`, };
+  return Number(release,);
+}
+
+/**
+ Whether a source writes words for one of the tools: it names the tool in a quoted word, or, for `systemd-run`, it writes a word that
+ sets up a unit and does not name `systemctl`. A file that writes words for neither, such as a call of `gh`, is left out, so its
+ options are not read as options of the tool.
+
+ @param program - the tool
+
+ @param text - what the source holds
+
+ @returns whether its words are read as words for that tool
+
+ @example
+ ```ts
+ const writes = writesWordsFor({ program: 'systemctl', text: "command: 'systemctl'," });
+ ```
+ */
+function writesWordsFor({ program, text, }: { readonly program: SystemManagerProgram; readonly text: string },): boolean {
+  return text.includes(`'${program}'`,)
+    || ((program === 'systemd-run') && (!text.includes('\'systemctl\'',)) && WORDS_THAT_SET_UP_A_UNIT.some(function holds(word,) {
+      return text.includes(word,);
+    },));
+}
+
+/**
+ The words of this package's own sources that write one of some long options: the name in a quoted word, alone or with its value.
+
+ @param names - the long names to look for, without their dashes
+
+ @returns each name a source writes, beside that source's file name
+
+ @example
+ ```ts
+ const written = await writtenByThePackage({ program: 'systemd-run', names: ['pty-late'] });
+ ```
+ */
+async function writtenByThePackage({ program, names, }: {
+  readonly program: SystemManagerProgram;
+  readonly names: readonly string[];
+},): Promise<readonly string[]> {
+  /**
+   The package's own sources whose words are calls of it.
+   */
+  const files = (await readdir(import.meta.dirname,)).filter(function isACallersSource(file,) {
+    return file.endsWith('.ts',) && (!ENDINGS_OF_SOURCES_THAT_ARE_NO_CALL.some(function endsSo(ending,) {
+      return file.endsWith(ending,);
+    },));
+  },);
+  /**
+   What each of them holds.
+   */
+  const texts = await Promise.all(files.map(async function readSource(file,) {
+    return { file, text: await readFile(join(import.meta.dirname, file,), 'utf8',), };
+  },),);
+  return texts.filter(function isACallerOfTheTool({ text, },) {
+    return writesWordsFor({ program, text, },);
+  },).flatMap(function namesWrittenIn({ file, text, },) {
+    return names.filter(function isWritten(name,) {
+      return [`'--${name}'`, `'--${name}=`, `\`--${name}=`,].some(function holds(word,) {
+        return text.includes(word,);
+      },);
+    },).map(function besideItsFile(name,) {
+      return `--${name} in ${file}`;
+    },);
+  },);
 }
 
 /**
@@ -243,69 +417,49 @@ await describe({
         return [
           it({
             name: `${tool.program} is here to be probed`,
-            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
               expect(isInstalled({ program: tool.program, },),).toBe(true,);
             }, },),
           },),
           it({
-            name: `every long name ${tool.program} reads takes the value this table says it takes`,
-            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
+            name: `every long name ${tool.program} knows takes the value this table says it takes`,
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
               /**
                The rows whose long name the tool and this table read differently.
                */
-              const disagreements = tool.options.filter(function oneLongName(row,) {
-                /**
-                 The word this row is probed with.
-                 */
-                const checked = wordOf({ row, long: true, },);
-                if ('none' in checked) {
-                  return false;
-                }
-                /**
-                 Whether the tool treated the option as one that takes a value.
-                 */
-                const tookAValue = readOfTheAnswer({ answer: answerOfTheTool({ program: tool.program, word: checked.word, },), },);
-                return tookAValue !== (row.arity !== 'none');
-              },).map(function nameTheRow(row,) {
-                return row.long ?? '';
+              const disagreements = probedRows({ tool, long: true, },).filter(function differs({ read, tableSaysValue, },) {
+                return (read !== 'unknown') && ((read === 'value') !== tableSaysValue);
+              },).map(function nameOfTheRow({ name, },) {
+                return name;
               },);
               expect(disagreements,).toStrictEqual([],);
             }, },),
           },),
           it({
-            name: `every short letter ${tool.program} reads takes the value this table says it takes`,
-            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
+            name: `every short letter ${tool.program} knows takes the value this table says it takes`,
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
+              /**
+               Every row with a letter, probed.
+               */
+              const probed = probedRows({ tool, long: false, },);
               /**
                The letters whose own handler answered first, so that the table can be held to the list of them.
                */
-              const answeredFirst: string[] = [];
+              const answeredFirst = probed.map(function asTheListNamesIt({ name, },) {
+                return `${tool.program} -${name}`;
+              },).filter(function answersFirst(key,) {
+                return LETTERS_THAT_ANSWER_FIRST.has(key,);
+              },);
               /**
-               The rows whose short letter the tool and this table read differently.
+               The rows whose short letter the tool and this table read differently. A letter whose own handler answers says nothing
+               about a value, so no row of the list is compared.
                */
-              const disagreements = tool.options.filter(function oneLetter(row,) {
-                /**
-                 The word this row is probed with.
-                 */
-                const checked = wordOf({ row, long: false, },);
-                if ('none' in checked) {
-                  return false;
-                }
-                /**
-                 The row as a reader of the list of letters above names it.
-                 */
-                const named = keyOf({ program: tool.program, row, long: false, },);
-                if (('key' in named) && LETTERS_THAT_ANSWER_FIRST.has(named.key,)) {
-                  answeredFirst.push(named.key,);
-                  // A letter whose own handler answers says nothing about a value, so this test compares no row with it.
-                  return false;
-                }
-                /**
-                 Whether the tool treated the letter as one that takes a value.
-                 */
-                const tookAValue = readOfTheAnswer({ answer: answerOfTheTool({ program: tool.program, word: checked.word, },), },);
-                return tookAValue !== (row.arity !== 'none');
-              },).map(function nameTheRow(row,) {
-                return row.short ?? '';
+              const disagreements = probed.filter(function differs({ name, read, tableSaysValue, },) {
+                return (!LETTERS_THAT_ANSWER_FIRST.has(`${tool.program} -${name}`,))
+                  && (read !== 'unknown')
+                  && ((read === 'value') !== tableSaysValue);
+              },).map(function nameOfTheRow({ name, },) {
+                return name;
               },);
               expect(disagreements,).toStrictEqual([],);
               // Every letter the list excuses is still a letter this table holds, so a stale excuse shows up here.
@@ -314,6 +468,32 @@ await describe({
                   return key.startsWith(`${tool.program} `,);
                 },).toSorted(),
               );
+            }, },),
+          },),
+          it({
+            name: `${tool.program} knows every option this package writes, and at the tables' own release every row of its table`,
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
+              /**
+               The long names of the table the tool does not know.
+               */
+              const unknownLong = probedRows({ tool, long: true, },).filter(function isUnknown({ read, },) {
+                return read === 'unknown';
+              },).map(function nameOfTheRow({ name, },) {
+                return name;
+              },);
+              // A positive control for the search: every call of this package to either tool names the account's manager.
+              expect(await writtenByThePackage({ program: tool.program, names: ['user',], },),).not.toStrictEqual([],);
+              expect(await writtenByThePackage({ program: tool.program, names: unknownLong, },),).toStrictEqual([],);
+              if (releaseOf({ program: tool.program, },) >= SYSTEMD_RELEASE_OF_THE_OPTION_TABLES) {
+                expect([
+                  ...unknownLong,
+                  ...probedRows({ tool, long: false, },).filter(function isUnknown({ read, },) {
+                    return read === 'unknown';
+                  },).map(function nameOfTheRow({ name, },) {
+                    return name;
+                  },),
+                ],).toStrictEqual([],);
+              }
             }, },),
           },),
         ];

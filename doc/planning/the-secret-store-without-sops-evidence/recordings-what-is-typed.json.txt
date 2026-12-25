@@ -1,0 +1,673 @@
+{
+ "an-ordinary-day": {
+  "title": "An ordinary day",
+  "columns": 96,
+  "rows": 24,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret list"
+   ],
+   [
+    "wait",
+    "EXA_API_KEY",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.6
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.6
+   ],
+   [
+    "type",
+    "echo $HCLOUD_TOKEN"
+   ],
+   [
+    "wait",
+    "standin_",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2
+   ],
+   [
+    "type",
+    "hcloud server list"
+   ],
+   [
+    "wait",
+    "build-1",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.2
+   ],
+   [
+    "type",
+    "gh api user --jq .login"
+   ],
+   [
+    "wait",
+    "you",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.6
+   ],
+   [
+    "type",
+    "web-search"
+   ],
+   [
+    "wait",
+    "results",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.2
+   ],
+   [
+    "type",
+    "exit"
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.4
+   ],
+   [
+    "type",
+    "env | grep standin_ || echo \"nothing left in this shell\""
+   ],
+   [
+    "wait",
+    "nothing left",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2
+   ]
+  ]
+ },
+ "a-thief-when-tools-get-the-real-value": {
+  "title": "A thief, when tools get the real value",
+  "columns": 72,
+  "rows": 12,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "gh api user --jq .login"
+   ],
+   [
+    "wait",
+    "you",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.6
+   ],
+   [
+    "type",
+    "secret get GH_TOKEN < ~/.config/web-search.password"
+   ],
+   [
+    "wait",
+    "blocked",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    3
+   ],
+   [
+    "type",
+    "./bad-package"
+   ],
+   [
+    "wait",
+    "tofu showed me",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    3
+   ]
+  ]
+ },
+ "a-thief-when-tools-get-a-stand-in": {
+  "title": "The same thief, when tools get a stand-in",
+  "columns": 72,
+  "rows": 12,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.2
+   ],
+   [
+    "type",
+    "gh api user --jq .login"
+   ],
+   [
+    "wait",
+    "you",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.6
+   ],
+   [
+    "type",
+    "./bad-package"
+   ],
+   [
+    "wait",
+    "tofu showed me",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    3
+   ]
+  ]
+ },
+ "what-a-thief-can-still-do": {
+  "title": "What a thief can still do",
+  "columns": 96,
+  "rows": 16,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.2
+   ],
+   [
+    "type",
+    "hcloud server list --output columns=name,status"
+   ],
+   [
+    "wait",
+    "build-1",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.2
+   ],
+   [
+    "type",
+    "cat greedy-package"
+   ],
+   [
+    "wait",
+    "server delete",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.4
+   ],
+   [
+    "type",
+    "./greedy-package"
+   ],
+   [
+    "wait",
+    "deleted",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.4
+   ],
+   [
+    "type",
+    "hcloud server list --output columns=name,status"
+   ],
+   [
+    "wait",
+    "site",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.6
+   ]
+  ]
+ },
+ "changing-one-secret": {
+  "title": "Changing one secret",
+  "columns": 96,
+  "rows": 24,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.2
+   ],
+   [
+    "type",
+    "web-search --again-after 27 &"
+   ],
+   [
+    "wait",
+    "3a91",
+    1.8
+   ],
+   [
+    "type",
+    ""
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    0.8
+   ],
+   [
+    "type",
+    "cat ~/.config/secret/secrets/EXA_API_KEY"
+   ],
+   [
+    "wait",
+    "denied",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.8
+   ],
+   [
+    "type",
+    "sudo secret set EXA_API_KEY"
+   ],
+   [
+    "wait",
+    "password for",
+    1
+   ],
+   [
+    "type",
+    "my-password"
+   ],
+   [
+    "wait",
+    "not shown",
+    1
+   ],
+   [
+    "type",
+    "exa-REAL-made-up-88aa"
+   ],
+   [
+    "wait",
+    "Saved",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.8
+   ],
+   [
+    "type",
+    "sudo secret show EXA_API_KEY"
+   ],
+   [
+    "wait",
+    "password for",
+    1.4
+   ],
+   [
+    "type",
+    "my-password"
+   ],
+   [
+    "wait",
+    "88aa",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1
+   ],
+   [
+    "wait",
+    "still running",
+    0.1
+   ],
+   [
+    "wait",
+    "88aa",
+    2.8
+   ]
+  ]
+ },
+ "the-service-looks-after-itself": {
+  "title": "The service looks after itself",
+  "columns": 96,
+  "rows": 24,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret status"
+   ],
+   [
+    "wait",
+    "not running",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.8
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.2
+   ],
+   [
+    "type",
+    "web-search"
+   ],
+   [
+    "wait",
+    "results",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.6
+   ],
+   [
+    "type",
+    "secret status"
+   ],
+   [
+    "wait",
+    "is running",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.8
+   ],
+   [
+    "type",
+    "sleep 7"
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1
+   ],
+   [
+    "type",
+    "secret status"
+   ],
+   [
+    "wait",
+    "not running",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.8
+   ],
+   [
+    "type",
+    "web-search"
+   ],
+   [
+    "wait",
+    "results",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.6
+   ],
+   [
+    "type",
+    "sudo systemctl kill --signal=KILL secret"
+   ],
+   [
+    "wait",
+    "password for",
+    0.8
+   ],
+   [
+    "type",
+    "my-password"
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1
+   ],
+   [
+    "type",
+    "secret status"
+   ],
+   [
+    "wait",
+    "not running",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.8
+   ],
+   [
+    "type",
+    "web-search"
+   ],
+   [
+    "wait",
+    "results",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.2
+   ]
+  ]
+ },
+ "when-something-is-wrong": {
+  "title": "When something is wrong",
+  "columns": 110,
+  "rows": 17,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.2
+   ],
+   [
+    "type",
+    "sudo systemctl stop secret.socket secret.service"
+   ],
+   [
+    "wait",
+    "password for",
+    0.8
+   ],
+   [
+    "type",
+    "my-password"
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1
+   ],
+   [
+    "type",
+    "curl https://api.github.com/user"
+   ],
+   [
+    "wait",
+    "curl: (",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.6
+   ],
+   [
+    "type",
+    "curl https://news.example/"
+   ],
+   [
+    "wait",
+    "curl: (",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.6
+   ],
+   [
+    "type",
+    "exit"
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.4
+   ],
+   [
+    "type",
+    "curl https://news.example/"
+   ],
+   [
+    "wait",
+    "Good morning",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.4
+   ]
+  ]
+ }
+}

