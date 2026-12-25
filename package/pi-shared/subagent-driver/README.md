@@ -8372,8 +8372,10 @@ which on this machine carries `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`
 (measured 2026-12-01 in a `systemd-run --user` unit of the shape a launcher makes).
 The other is the notification library,
 built in the checkout the driver runs from:
-`pants --no-pantsd export-codegen //package/desktop-notification/core:build`,
-which the driver's own build runs first.
+`pants --no-pantsd export-codegen //package/desktop-notification/core:build`.
+The driver's own build does not run that,
+because a start of a batch stops when that build fails or takes over two minutes,
+and a notification is no reason to stop one.
 A machine that lacks either says so in the one line on standard error,
 rather than failing the run.
 
