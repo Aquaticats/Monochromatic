@@ -275,6 +275,16 @@ class DeckButtonPlaceWiringTest {
         val xs: List<Int> = differ.map { at -> at % width }
         val ys: List<Int> = differ.map { at -> at / width }
         val first: Int = differ.first()
+        val height: Int = expected.size / width
+        val all = android.graphics.Bitmap.createBitmap(width * 3, height, android.graphics.Bitmap.Config.ARGB_8888)
+        for (at in expected.indices) {
+            all.setPixel(at % width, at / width, expected[at])
+            all.setPixel(width + at % width, at / width, actual[at])
+            all.setPixel(width * 2 + at % width, at / width, if (expected[at] == actual[at]) expected[at] else -65536)
+        }
+        java.io.File("build/deck-diff-$width.png").outputStream().use { out ->
+            all.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
         throw AssertionError(
             "${differ.size} pixels differ in x ${xs.min()}..${xs.max()}, y ${ys.min()}..${ys.max()}; " +
                 "first ${Integer.toHexString(expected[first])} became ${Integer.toHexString(actual[first])}",
