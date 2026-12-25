@@ -298,7 +298,7 @@ export function playerSearchAndDeckButtonSteps(): readonly AndroidStep[] {
     },
     {
       does: 'key',
-      key: 'KEYCODE_BACK',
+      key: 'KEYCODE_ESCAPE',
     },
     {
       does: 'wait',
