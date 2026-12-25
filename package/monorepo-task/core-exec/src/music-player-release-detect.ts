@@ -266,11 +266,14 @@ async function readTextOrEmpty(path: string,): Promise<string> {
     );
   }
   catch (error) {
-    if (!(Error.isError(error,)
+    // Read by its properties, not with `Error.isError`: the detect job runs on the runner's own Node, and Node 22 has no
+    // such function.
+    if (!(((typeof error) === 'object') && (error !== null)
       && ('code' in error)
-      && (error.code === 'ENOENT')))
+      && (error.code === 'ENOENT')
+      && ('message' in error)))
       throw error;
-    say(`${path} does not exist: ${error.message}`,);
+    say(`${path} does not exist: ${String(error.message,)}`,);
     return '';
   }
 }
