@@ -240,6 +240,7 @@ class PeakSweepServiceListTest {
         if (mark != null) {
             build.get().markOf = { _, _ -> mark }
         }
+        build.get().registerViews = { _, _ -> }
         service = build.startCommand(0, 1)
     }
 
