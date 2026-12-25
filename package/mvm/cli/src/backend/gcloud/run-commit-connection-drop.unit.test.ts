@@ -16,6 +16,8 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
+// oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a socket path must be short, and a scratch folder's is not
+import { tmpdir, } from 'node:os';
 import {
   join,
 } from 'node:path';
@@ -99,7 +101,7 @@ async function streamCase({
    */
   const folder = runtime ?? await mkdtemp(join(
     process.env
-      .XDG_RUNTIME_DIR ?? '/run/user/1000',
+      .XDG_RUNTIME_DIR ?? tmpdir(),
     'sd-',
   ),);
   /**
