@@ -785,8 +785,13 @@ mod how_fast_listing_targets_is {
     /// What:
     ///     How far the two arms of `true` may differ before the run says nothing.
     /// Why:
-    ///     The fastest turn is compared;
-    ///     this bound is provisional until the measured spread is written here.
+    ///     The fastest turn is compared,
+    ///     which a busy moment barely moves.
+    ///     Measured 2026-12-25 (rented Google Cloud machine,
+    ///     4 processors,
+    ///     with nothing else to do):
+    ///     the two arms differed by 0.0 to 1.9 percent over five runs.
+    ///     A quarter is about thirteen times the most of those.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -798,14 +803,18 @@ mod how_fast_listing_targets_is {
     ///     Most processor time listing the targets may take,
     ///     as a multiple of what `true` takes in the seal.
     /// Why:
-    ///     The bound is set from five measured runs on unchanged code;
-    ///     the value below is provisional until those measurements are written here.
+    ///     One and a half times the highest ratio measured on unchanged code,
+    ///     rounded up to a hundredth.
+    ///     Measured 2026-12-25 (rented Google Cloud machine,
+    ///     4 processors,
+    ///     with nothing else to do):
+    ///     ratios 9.206 to 9.535 over five runs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const MOST_TIMES_DOING_NOTHING = 1_000_000;
+    /// const MOST_TIMES_DOING_NOTHING = 14.31;
     /// ```
-    const MOST_TIMES_DOING_NOTHING: f64 = 1_000_000.0;
+    const MOST_TIMES_DOING_NOTHING: f64 = 14.31;
 
     /// What:
     ///     Starts one program in the seal with both streams thrown away,
