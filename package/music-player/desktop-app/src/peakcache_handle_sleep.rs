@@ -127,6 +127,20 @@ impl CacheHandle {
         });
         return handle_over_a_source(path, source, events);
     }
+
+    /// What:
+    ///     `wait_for_reads` returns once the actor has served everything queued before.
+    /// Why:
+    ///     A test that says the store was not opened must not look before the actor could have.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForReads(): void
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn wait_for_reads(&self) {
+        let _ = self.read_stats();
+    }
 }
 
 /// Build a test handle over a store and a scripted quiet keystore source.
@@ -153,19 +167,4 @@ fn handle_over_a_source(
         forgotten: ForgottenLevels::default(),
         retry_clock: clock,
     };
-}
-
-    /// What:
-    ///     `wait_for_reads` returns once the actor has served everything queued before.
-    /// Why:
-    ///     A test that says the store was not opened must not look before the actor could have.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// waitForReads(): void
-    /// ```
-    #[cfg(test)]
-    pub(crate) fn wait_for_reads(&self) {
-        let _ = self.read_stats();
-    }
 }
