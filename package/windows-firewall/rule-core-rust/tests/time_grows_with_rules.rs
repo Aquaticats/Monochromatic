@@ -53,7 +53,7 @@ use std::hint::black_box;
 /// What:
 ///     `WindowsPath` is one Windows path whose equality ignores letter case.
 /// Why:
-///     Every folder target and the program path are Windows paths.
+///     Every stored target and the program path use Windows paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,18 +64,20 @@ use wfwc_rule_core::WindowsPath;
 /// What:
 ///     `Action`,
 /// `Expiry`,
+/// `PortProtocol`,
 /// `Rule` and `Target` are the stored answer and the kinds of thing it covers;
 ///     `Rule::new` builds one from its four fields.
 /// Why:
-///     The test builds a list of ordinary stored folder rules.
+///     The test builds a list of ordinary stored port rules that answer for no program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, Rule, Target } from '../src/index.ts';
+/// import { Action, Expiry, PortProtocol, Rule, Target } from '../src/index.ts';
 /// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
+    PortProtocol,
     Rule,
     Target,
 };
@@ -103,9 +105,9 @@ use wfwc_rule_core::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FIRST_RULE_COUNT = 200;
+/// const FIRST_RULE_COUNT = 500;
 /// ```
-const FIRST_RULE_COUNT: usize = 200;
+const FIRST_RULE_COUNT: usize = 500;
 /// What:
 ///     The clock moment every rule is checked against,
 ///     in Unix seconds.
@@ -145,18 +147,17 @@ const CURRENT_BOOT_ID: u32 = 1;
 struct RulesInput {
     /// The stored rules of this size.
     rules: Vec<Rule>,
-    /// One program path no folder rule covers.
+    /// One program path no rule covers.
     path: WindowsPath,
     /// How many rules the list holds.
     count: usize,
 }
 
 /// What:
-///     Builds `count` lasting folder rules under distinct folders,
-///     none of them around the program path.
+///     Builds `count` lasting port rules on different local ports.
 /// Why:
-///     Every rule is active and none matches the program,
-///     so the whole list is walked without any early exit.
+///     Every rule is active and a port rule never answers for a program,
+///     so the whole list is walked without folder or path work masking the list scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,18 +169,27 @@ fn rules_input(count: usize) -> RulesInput {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const rules: Rule[] = Array.from({ length: count }, (_, index) => folderRule(index));
+    // const rules: Rule[] = Array.from({ length: count }, (_, index) => portRule(index));
     // ```
     let rules: Vec<Rule> = (0..count)
         .map(|index: usize| {
-            // `format!` builds the distinct folder path for this index.
-            let folder: String = format!(r"C:\folder{index:05}");
-            // `Rule::new` builds a lasting allow rule for that folder.
+            // What:     `u16::try_from` narrows the one-based port number to the 16-bit width a port has;
+            //           `expect` stops the test if the remainder could not fit, which it always does.
+            // Why:      The modulo keeps every port in the range a Windows rule can hold.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const port = 1 + (index % 65535);
+            // ```
+            let port: u16 =
+                u16::try_from(1 + (index % usize::from(u16::MAX))).expect("a port number fits u16");
+            // `Rule::new` builds a lasting allow rule for that port and protocol.
             return Rule::new(
-                format!("F{index:05}").as_str(),
+                format!("P{index:05}").as_str(),
                 Action::Allow,
-                Target::Folder {
-                    path: WindowsPath::new(folder.as_str()),
+                Target::Port {
+                    port,
+                    protocol: PortProtocol::Tcp,
                 },
                 Expiry::Forever,
             );
@@ -193,18 +203,10 @@ fn rules_input(count: usize) -> RulesInput {
 }
 
 /// What:
-///     Times `answers_for_program` over a list of lasting folder rules no path matches,
+///     Times `answers_for_program` over a list of lasting port rules no program answer uses,
 ///     at one size and at four times that size.
 /// Why:
 ///     A hidden-by-ending scan repeated for every rule would grow with the square of the list.
-///     On 2026-12-25,
-///     five runs on a rented Google Cloud machine (4 vCPUs,
-///     c3-standard-4,
-///     16 GiB,
-///     Intel Xeon Platinum 8481C CPU @ 2.70 GHz)
-///     after the active-ending list was made once per call
-///     measured growth of 3.94 to 3.99 times for four times the rules;
-///     the helper's shared limit is eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,7 +215,7 @@ fn rules_input(count: usize) -> RulesInput {
 #[test]
 fn answering_for_one_program_grows_with_the_rules_list() {
     assert_time_grows_linearly(
-        "many stored folder rules, answering for one program none of them covers",
+        "many stored port rules, answering for one program none of them covers",
         FIRST_RULE_COUNT,
         rules_input,
         |input: &mut RulesInput| {
@@ -241,7 +243,7 @@ fn answering_for_one_program_grows_with_the_rules_list() {
                 NOW_UNIX_SECONDS,
                 CURRENT_BOOT_ID,
             );
-            // `assert_eq!` fails unless the answer is empty, as no folder covers the path.
+            // `assert!` fails unless the answer is empty, as no port rule covers a program.
             assert!(answers.is_empty(), "{} rules matched", answers.len());
             // `black_box` keeps the answer alive so the compiler cannot drop the call.
             black_box(answers);
