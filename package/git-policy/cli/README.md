@@ -3043,6 +3043,10 @@ A command reads only a few of them.
 The commit service sweeps the whole folder once a day,
 while no person waits,
 and removes each record whose processes have ended.
+It keeps a record whose process number stands beside a lock in any worktree.
+If it cannot look into every one of those Git directories,
+because one cannot be read or holds more than 262,144 entries,
+it removes no record.
 
 A record that names another machine stays,
 because nothing on this computer shows that its program has ended:

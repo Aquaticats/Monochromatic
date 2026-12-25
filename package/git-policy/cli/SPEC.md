@@ -18845,6 +18845,32 @@ It removes what a command's pass would remove,
 a record whose holders are all gone,
 and keeps one whose number stands in a PID file beside a lock of any Git directory of the repository,
 linked worktrees included.
+It looks for those locks in the common Git directory and in each linked worktree's own directory,
+and reads at most 262,144 entries below each one by itself,
+so a large common directory hides no linked worktree.
+It passes over what holds no lock of Git's:
+`objects`,
+`logs`,
+`rr-cache` and the record folder,
+each outside `refs`,
+and,
+at the top of a directory,
+the wrapper's data folder,
+its worktree copy records,
+its displaced Cargo locks and the `worktrees` folder.
+Where a directory holds more entries than that,
+or a directory or entry cannot be read,
+it has not seen every lock and removes nothing:
+unknown keeps.
+The folder of records then stays as large as it was,
+and nothing tells a person why.
+A directory that has gone,
+and a name that is no directory,
+hold no lock.
+The bound is from a measurement of 2026-12-24 in this repository:
+the common Git directory held 10,480 entries,
+about 2,200 of them in folders the search reads,
+and the largest linked worktree's directory held 241.
 A serving service of one worktree asks once a minute whether a sweep is due,
 reads 4096 entries,
 rests five seconds and goes on to the end of the folder,
@@ -18864,6 +18890,11 @@ and,
 where it goes,
 one stat and one unlink;
 each slice also walks the Git directories for locks once.
+In a repository with a hundred linked worktrees that each hold only `refs`,
+and whose common directory holds only `refs/heads`,
+one walk lists 204 folders
+(`a_search_of_a_hundred_worktrees_lists_two_folders_for_each`);
+every further folder of a Git directory that the walk does not pass over adds one.
 564,775 records are 138 slices,
 about twelve minutes of pauses besides the reading and removing,
 which was not timed.
