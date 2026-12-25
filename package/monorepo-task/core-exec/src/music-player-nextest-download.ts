@@ -5,7 +5,7 @@
  @module
  */
 
-import { curlDownloadRetryFlags, } from './download-retry.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   runProgram,
   runProgramOrEnd,
@@ -56,6 +56,10 @@ export async function downloadNextestArchive(
     readonly checksumArguments: readonly string[];
   },
 ): Promise<void> {
+  /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   await runProgramOrEnd({
     file: 'mkdir',
     args: [

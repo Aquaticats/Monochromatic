@@ -20,6 +20,11 @@ import {
 import type { ScreenMode, } from '../../screen-mode.ts';
 import { beamBackend, } from '../beam/index.ts';
 import { beamContainerBackend, } from '../beam-container/index.ts';
+import { awsBackend, } from '../aws/index.ts';
+import {
+  listAwsChainOffers,
+  type AwsChainOffers,
+} from '../aws/chain-offers.ts';
 import {
   listGcloudPricedOffers,
   type GcloudPricedOffer,
@@ -239,6 +244,7 @@ async function defaultIsLocalCustomTemplate(image?: string,): Promise<boolean> {
  */
 export function defaultProviders(): ChainProviders {
   return {
+    aws: awsBackend,
     beam: beamBackend,
     'beam-container': beamContainerBackend,
     gcloud: gcloudBackend,
@@ -437,6 +443,26 @@ function defaultListCloudRunOffers({
 }
 
 /**
+ Lists Amazon's offers for one virtual create request.
+
+ @param args - create request the offers answer
+
+ @returns Amazon's offers and their price read dates
+
+ @example
+ ```ts
+ await defaultListAwsOffers({ args: { name: 'dev-01' } });
+ ```
+ */
+function defaultListAwsOffers({
+  args,
+}: {
+  readonly args: VirtualCreateRequest;
+},): Promise<AwsChainOffers> {
+  return listAwsChainOffers({ args, },);
+}
+
+/**
  Resolves the factory's dependencies into one context.
 
  @param deps - overrides handed by a test or the default composition
@@ -457,6 +483,9 @@ export function createContext(deps: AsksEachPlaceInTurnDeps = {},): VirtualConte
     containerToolchain: deps.containerToolchain ?? defaultContainerToolchain,
     isLocalCustomTemplate: deps.isLocalCustomTemplate ?? defaultIsLocalCustomTemplate,
     listCloudRunOffers: deps.listCloudRunOffers ?? defaultListCloudRunOffers,
+    ...((deps.listAwsOffers !== undefined)
+      ? { listAwsOffers: deps.listAwsOffers, }
+      : (providers.aws === awsBackend ? { listAwsOffers: defaultListAwsOffers, } : {})),
     listGcloudOffers: deps.listGcloudOffers ?? defaultListGcloudOffers,
     logReadings: deps.logReadings ?? logLocalResourceReadings,
     newAttemptId: deps.newAttemptId ?? attemptId,

@@ -24,7 +24,8 @@ such as `@monochromatic-dev/test-container-core/ts/native-test-base.ts`.
   `nativeScratchBase` and `createNativeContext`.
 - `native-nextest-snapshot.ts`:
   `nextestVersion`,
-  `nextestCopyLines` and `copyNextest`.
+  `nextestCopyLines`,
+  `copyNextest` and `downloadNextestArchive`.
 - `native-fuzz-base-image.ts`:
   the CachyOS base image resolver,
   pull and naming rules for fuzz Containerfiles.

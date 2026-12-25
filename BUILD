@@ -1613,7 +1613,10 @@ files(
 
 files(
     name="workspace_sources_package_terminal_app",
-    sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
+    sources=[
+        "package/download-retry/core/**",
+        "package/nested-wayland-session/starting-a-program-in-a-test-rust/**",
+    ],
 )
 files(
     name="workspace_sources_package_test-container_core",
@@ -1625,6 +1628,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/download-retry/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/mutation-test/cli-cargo-mutants/**",
@@ -1649,6 +1653,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/download-retry/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -2005,6 +2010,27 @@ files(
         "package/const/core/**",
         "package/fs-path/core/**",
         "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_download-retry_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/download-retry/core/**",
+        "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
@@ -3400,6 +3426,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/desktop-notification/core/**",
+        "package/download-retry/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -7645,6 +7672,7 @@ adhoc_tool(
         "//package/done/app:test.unit",
         "//package/done/variant-postcss:test.unit",
         "//package/doodle-widget/app:test.unit",
+        "//package/download-retry/core:test.unit",
         "//package/dsh-plugin/cost-dismissal:test.unit",
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
@@ -8029,6 +8057,7 @@ adhoc_tool(
         "//package/done/app:test.unit",
         "//package/done/variant-postcss:test.unit",
         "//package/doodle-widget/app:test.unit",
+        "//package/download-retry/core:test.unit",
         "//package/dsh-plugin/cost-dismissal:test.unit",
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
@@ -8303,7 +8332,7 @@ adhoc_tool(
 
 run_shell_command(
     name="buildAndTest",
-    command="exec node package/monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJcbmNvbnN0IHsgZXhpc3RzU3luYywgcmVhZEZpbGVTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMnKVxuY29uc3QgeyBzcGF3blN5bmMgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpjaGlsZF9wcm9jZXNzJylcbmNvbnN0IHsgaXNBYnNvbHV0ZSwgam9pbiwgcmVsYXRpdmUsIHJlc29sdmUgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJylcbmNvbnN0IHJvb3QgPSBwcm9jZXNzLmN3ZCgpXG5jb25zdCBhcmdzID0gSlNPTi5wYXJzZShwcm9jZXNzLmVudi51c2FnZV9hcmdzX2pzb24gPz8gJ1tdJylcbmNvbnN0IHJ1blBhbnRzID0gKHBhbnRzQXJncykgPT4ge1xuICBjb25zdCByZXN1bHQgPSBzcGF3blN5bmMoJ3BhbnRzJywgcGFudHNBcmdzLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbiAgaWYgKHJlc3VsdC5lcnJvcikgdGhyb3cgcmVzdWx0LmVycm9yXG4gIHJldHVybiByZXN1bHQuc3RhdHVzID8/IDFcbn1cbmlmIChhcmdzLmxlbmd0aCA9PT0gMCkge1xuICBjb25zdCBidWlsZFN0YXR1cyA9IHJ1blBhbnRzKFsnLS1uby1wYW50c2QnLCAnZXhwb3J0LWNvZGVnZW4nLCAnLy86YnVpbGQnXSlcbiAgaWYgKGJ1aWxkU3RhdHVzICE9PSAwKSBwcm9jZXNzLmV4aXRDb2RlID0gYnVpbGRTdGF0dXNcbiAgZWxzZSBwcm9jZXNzLmV4aXRDb2RlID0gcnVuUGFudHMoWyctLW5vLXBhbnRzZCcsICdleHBvcnQtY29kZWdlbicsICcvLzpfdGVzdF9zdGVwXzMnXSlcbn0gZWxzZSB7XG4gIGNvbnN0IHRhcmdldHMgPSBhcmdzLm1hcCgoYXJnKSA9PiB7XG4gICAgY29uc3QgYWJzb2x1dGUgPSByZXNvbHZlKHJvb3QsIGFyZy5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSlcbiAgICByZXR1cm4geyBhcmcsIGFic29sdXRlLCByZWxhdGl2ZVBhdGg6IHJlbGF0aXZlKHJvb3QsIGFic29sdXRlKS5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSB9XG4gIH0pXG4gIGNvbnN0IHBhY2thZ2VQYXRocyA9IFtdXG4gIGNvbnN0IG91dHNpZGVSb290cyA9IFtdXG4gIGZvciAoY29uc3QgdGFyZ2V0IG9mIHRhcmdldHMpIHtcbiAgICBjb25zdCBpbnNpZGVSb290ID0gdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJycgJiYgdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJy4uJyAmJiAhdGFyZ2V0LnJlbGF0aXZlUGF0aC5zdGFydHNXaXRoKCcuLi8nKSAmJiAhaXNBYnNvbHV0ZSh0YXJnZXQucmVsYXRpdmVQYXRoKVxuICAgIGNvbnN0IHBhcnRzID0gdGFyZ2V0LnJlbGF0aXZlUGF0aC5zcGxpdCgnLycpXG4gICAgaWYgKGluc2lkZVJvb3QgJiYgcGFydHMubGVuZ3RoID49IDMgJiYgcGFydHNbMF0gPT09ICdwYWNrYWdlJyAmJiBwYXJ0c1sxXSAhPT0gJycgJiYgcGFydHNbMl0gIT09ICcnKSB7XG4gICAgICBjb25zdCBwYWNrYWdlUGF0aCA9IHBhcnRzLnNsaWNlKDAsIDMpLmpvaW4oJy8nKVxuICAgICAgaWYgKCFwYWNrYWdlUGF0aHMuaW5jbHVkZXMocGFja2FnZVBhdGgpKSBwYWNrYWdlUGF0aHMucHVzaChwYWNrYWdlUGF0aClcbiAgICB9IGVsc2Uge1xuICAgICAgb3V0c2lkZVJvb3RzLnB1c2godGFyZ2V0LnJlbGF0aXZlUGF0aCA9PT0gJycgPyB0YXJnZXQuYXJnIDogdGFyZ2V0LnJlbGF0aXZlUGF0aClcbiAgICB9XG4gIH1cbiAgaWYgKG91dHNpZGVSb290cy5sZW5ndGggPiAwKSB7XG4gICAgdGhyb3cgbmV3IEVycm9yKGBidWlsZEFuZFRlc3Q6IHRlc3QgZmlsZSBvdXRzaWRlIGFjdGl2ZSBwYWNrYWdlLyovKiByb290czogJHtvdXRzaWRlUm9vdHMuam9pbignLCAnKX0uIFBhc3MgdGVzdCBmaWxlcyB1bmRlciBwYWNrYWdlLzxjYXRlZ29yeT4vPG5hbWU+OyBmaWxlcyBvdXRzaWRlIGFjdGl2ZSByb290cyBidWlsZCBubyBwYWNrYWdlLmApXG4gIH1cbiAgY29uc3QgZmFpbHVyZXMgPSBbXVxuICBmb3IgKGNvbnN0IHBhY2thZ2VQYXRoIG9mIHBhY2thZ2VQYXRocykge1xuICAgIGNvbnN0IGJ1aWxkRmlsZSA9IGpvaW4ocm9vdCwgcGFja2FnZVBhdGgsICdCVUlMRCcpXG4gICAgaWYgKCFleGlzdHNTeW5jKGJ1aWxkRmlsZSkgfHwgIS9uYW1lPVtcIiddYnVpbGRbXCInXS91LnRlc3QocmVhZEZpbGVTeW5jKGJ1aWxkRmlsZSwgJ3V0ZjgnKSkpIGNvbnRpbnVlXG4gICAgY29uc3QgYnVpbGRUYXNrID0gYC8vJHtwYWNrYWdlUGF0aH06YnVpbGRgXG4gICAgY29uc3QgdGV4dCA9IHJlYWRGaWxlU3luYyhidWlsZEZpbGUsICd1dGY4JylcbiAgICBjb25zdCBuYW1lSW5kZXggPSB0ZXh0LnNwbGl0KCdcXG4nKS5maW5kSW5kZXgoKGxpbmUpID0+IGxpbmUgPT09IGAgICAgbmFtZT1cImJ1aWxkXCIsYCB8fCBsaW5lID09PSBgICAgIG5hbWU9J2J1aWxkJyxgKVxuICAgIGxldCBraW5kID0gJ2FkaG9jX3Rvb2wnXG4gICAgaWYgKG5hbWVJbmRleCAhPT0gLTEpIHtcbiAgICAgIGNvbnN0IGxpbmVzID0gdGV4dC5zcGxpdCgnXFxuJylcbiAgICAgIGZvciAobGV0IGluZGV4ID0gbmFtZUluZGV4OyBpbmRleCA+PSAwOyBpbmRleCAtPSAxKSB7XG4gICAgICAgIGNvbnN0IGxpbmUgPSBsaW5lc1tpbmRleF0gPz8gJydcbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgncnVuX3NoZWxsX2NvbW1hbmQoJykpIHsga2luZCA9ICdydW5fc2hlbGxfY29tbWFuZCc7IGJyZWFrIH1cbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgnYWRob2NfdG9vbCgnKSkgeyBraW5kID0gJ2FkaG9jX3Rvb2wnOyBicmVhayB9XG4gICAgICB9XG4gICAgfVxuICAgIGNvbnN0IHN0YXR1cyA9IHJ1blBhbnRzKFsnLS1uby1wYW50c2QnLCBraW5kID09PSAncnVuX3NoZWxsX2NvbW1hbmQnID8gJ3J1bicgOiAnZXhwb3J0LWNvZGVnZW4nLCBidWlsZFRhc2tdKVxuICAgIGlmIChzdGF0dXMgIT09IDApIGZhaWx1cmVzLnB1c2gobmV3IEVycm9yKGBidWlsZCBwaGFzZSBmYWlsZWQ6ICR7YnVpbGRUYXNrfWApKVxuICB9XG4gIGNvbnN0IHRlc3RSZXN1bHQgPSBzcGF3blN5bmMocHJvY2Vzcy5leGVjUGF0aCwgWydwYWNrYWdlL21vbm9yZXBvLXRhc2svY29yZS1leGVjL3NyYy9yb290LXVuaXQtdGVzdC1kaXNjb3ZlcnkudHMnLCAuLi5hcmdzXSwgeyBzdGRpbzogJ2luaGVyaXQnIH0pXG4gIGlmICh0ZXN0UmVzdWx0LmVycm9yKSBmYWlsdXJlcy5wdXNoKHRlc3RSZXN1bHQuZXJyb3IpXG4gIGVsc2UgaWYgKCh0ZXN0UmVzdWx0LnN0YXR1cyA/PyAxKSAhPT0gMCkgZmFpbHVyZXMucHVzaChuZXcgRXJyb3IoJ3Rlc3QgcGhhc2UgZmFpbGVkJykpXG4gIGlmIChmYWlsdXJlcy5sZW5ndGggPiAwKSB0aHJvdyBuZXcgQWdncmVnYXRlRXJyb3IoZmFpbHVyZXMsICdidWlsZEFuZFRlc3QgZmFpbGVkJylcbn1cbiJd \"$@\"",
+    command="exec node package/monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwiLS1pbnB1dC10eXBlPW1vZHVsZS10eXBlc2NyaXB0IiwiLWUiLCJcbmNvbnN0IHsgZXhpc3RzU3luYywgcmVhZEZpbGVTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMnKVxuY29uc3QgeyBzcGF3blN5bmMgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpjaGlsZF9wcm9jZXNzJylcbmNvbnN0IHsgaXNBYnNvbHV0ZSwgam9pbiwgcmVsYXRpdmUsIHJlc29sdmUgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJylcbmNvbnN0IHJvb3QgPSBwcm9jZXNzLmN3ZCgpXG5jb25zdCBhcmdzID0gSlNPTi5wYXJzZShwcm9jZXNzLmVudi51c2FnZV9hcmdzX2pzb24gPz8gJ1tdJylcbmNvbnN0IHJ1blBhbnRzID0gKHBhbnRzQXJncykgPT4ge1xuICBjb25zdCByZXN1bHQgPSBzcGF3blN5bmMoJ3BhbnRzJywgcGFudHNBcmdzLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbiAgaWYgKHJlc3VsdC5lcnJvcikgdGhyb3cgcmVzdWx0LmVycm9yXG4gIHJldHVybiByZXN1bHQuc3RhdHVzID8/IDFcbn1cbmlmIChhcmdzLmxlbmd0aCA9PT0gMCkge1xuICBwcm9jZXNzLmV4aXRDb2RlID0gcnVuUGFudHMoWyctLW5vLXBhbnRzZCcsICdleHBvcnQtY29kZWdlbicsICcvLzpidWlsZCcsICcvLzpfdGVzdF9zdGVwXzMnXSlcbn0gZWxzZSB7XG4gIGNvbnN0IHRhcmdldHMgPSBhcmdzLm1hcCgoYXJnKSA9PiB7XG4gICAgY29uc3QgYWJzb2x1dGUgPSByZXNvbHZlKHJvb3QsIGFyZy5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSlcbiAgICByZXR1cm4geyBhcmcsIGFic29sdXRlLCByZWxhdGl2ZVBhdGg6IHJlbGF0aXZlKHJvb3QsIGFic29sdXRlKS5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSB9XG4gIH0pXG4gIGNvbnN0IHBhY2thZ2VQYXRocyA9IFtdXG4gIGNvbnN0IG91dHNpZGVSb290cyA9IFtdXG4gIGZvciAoY29uc3QgdGFyZ2V0IG9mIHRhcmdldHMpIHtcbiAgICBjb25zdCBpbnNpZGVSb290ID0gdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJycgJiYgdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJy4uJyAmJiAhdGFyZ2V0LnJlbGF0aXZlUGF0aC5zdGFydHNXaXRoKCcuLi8nKSAmJiAhaXNBYnNvbHV0ZSh0YXJnZXQucmVsYXRpdmVQYXRoKVxuICAgIGNvbnN0IHBhcnRzID0gdGFyZ2V0LnJlbGF0aXZlUGF0aC5zcGxpdCgnLycpXG4gICAgaWYgKGluc2lkZVJvb3QgJiYgcGFydHMubGVuZ3RoID49IDMgJiYgcGFydHNbMF0gPT09ICdwYWNrYWdlJyAmJiBwYXJ0c1sxXSAhPT0gJycgJiYgcGFydHNbMl0gIT09ICcnKSB7XG4gICAgICBjb25zdCBwYWNrYWdlUGF0aCA9IHBhcnRzLnNsaWNlKDAsIDMpLmpvaW4oJy8nKVxuICAgICAgaWYgKCFwYWNrYWdlUGF0aHMuaW5jbHVkZXMocGFja2FnZVBhdGgpKSBwYWNrYWdlUGF0aHMucHVzaChwYWNrYWdlUGF0aClcbiAgICB9IGVsc2Uge1xuICAgICAgb3V0c2lkZVJvb3RzLnB1c2godGFyZ2V0LnJlbGF0aXZlUGF0aCA9PT0gJycgPyB0YXJnZXQuYXJnIDogdGFyZ2V0LnJlbGF0aXZlUGF0aClcbiAgICB9XG4gIH1cbiAgaWYgKG91dHNpZGVSb290cy5sZW5ndGggPiAwKSB7XG4gICAgdGhyb3cgbmV3IEVycm9yKGBidWlsZEFuZFRlc3Q6IHRlc3QgZmlsZSBvdXRzaWRlIGFjdGl2ZSBwYWNrYWdlLyovKiByb290czogJHtvdXRzaWRlUm9vdHMuam9pbignLCAnKX0uIFBhc3MgdGVzdCBmaWxlcyB1bmRlciBwYWNrYWdlLzxjYXRlZ29yeT4vPG5hbWU+OyBmaWxlcyBvdXRzaWRlIGFjdGl2ZSByb290cyBidWlsZCBubyBwYWNrYWdlLmApXG4gIH1cbiAgY29uc3QgZmFpbHVyZXMgPSBbXVxuICBmb3IgKGNvbnN0IHBhY2thZ2VQYXRoIG9mIHBhY2thZ2VQYXRocykge1xuICAgIGNvbnN0IGJ1aWxkRmlsZSA9IGpvaW4ocm9vdCwgcGFja2FnZVBhdGgsICdCVUlMRCcpXG4gICAgaWYgKCFleGlzdHNTeW5jKGJ1aWxkRmlsZSkgfHwgIS9uYW1lPVtcIiddYnVpbGRbXCInXS91LnRlc3QocmVhZEZpbGVTeW5jKGJ1aWxkRmlsZSwgJ3V0ZjgnKSkpIGNvbnRpbnVlXG4gICAgY29uc3QgYnVpbGRUYXNrID0gYC8vJHtwYWNrYWdlUGF0aH06YnVpbGRgXG4gICAgY29uc3QgdGV4dCA9IHJlYWRGaWxlU3luYyhidWlsZEZpbGUsICd1dGY4JylcbiAgICBjb25zdCBuYW1lSW5kZXggPSB0ZXh0LnNwbGl0KCdcXG4nKS5maW5kSW5kZXgoKGxpbmUpID0+IGxpbmUgPT09IGAgICAgbmFtZT1cImJ1aWxkXCIsYCB8fCBsaW5lID09PSBgICAgIG5hbWU9J2J1aWxkJyxgKVxuICAgIGxldCBraW5kID0gJ2FkaG9jX3Rvb2wnXG4gICAgaWYgKG5hbWVJbmRleCAhPT0gLTEpIHtcbiAgICAgIGNvbnN0IGxpbmVzID0gdGV4dC5zcGxpdCgnXFxuJylcbiAgICAgIGZvciAobGV0IGluZGV4ID0gbmFtZUluZGV4OyBpbmRleCA+PSAwOyBpbmRleCAtPSAxKSB7XG4gICAgICAgIGNvbnN0IGxpbmUgPSBsaW5lc1tpbmRleF0gPz8gJydcbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgncnVuX3NoZWxsX2NvbW1hbmQoJykpIHsga2luZCA9ICdydW5fc2hlbGxfY29tbWFuZCc7IGJyZWFrIH1cbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgnYWRob2NfdG9vbCgnKSkgeyBraW5kID0gJ2FkaG9jX3Rvb2wnOyBicmVhayB9XG4gICAgICB9XG4gICAgfVxuICAgIGNvbnN0IHN0YXR1cyA9IHJ1blBhbnRzKFsnLS1uby1wYW50c2QnLCBraW5kID09PSAncnVuX3NoZWxsX2NvbW1hbmQnID8gJ3J1bicgOiAnZXhwb3J0LWNvZGVnZW4nLCBidWlsZFRhc2tdKVxuICAgIGlmIChzdGF0dXMgIT09IDApIGZhaWx1cmVzLnB1c2gobmV3IEVycm9yKGBidWlsZCBwaGFzZSBmYWlsZWQ6ICR7YnVpbGRUYXNrfWApKVxuICB9XG4gIGNvbnN0IHRlc3RSZXN1bHQgPSBzcGF3blN5bmMocHJvY2Vzcy5leGVjUGF0aCwgWydwYWNrYWdlL21vbm9yZXBvLXRhc2svY29yZS1leGVjL3NyYy9yb290LXVuaXQtdGVzdC1kaXNjb3ZlcnkudHMnLCAuLi5hcmdzXSwgeyBzdGRpbzogJ2luaGVyaXQnIH0pXG4gIGlmICh0ZXN0UmVzdWx0LmVycm9yKSBmYWlsdXJlcy5wdXNoKHRlc3RSZXN1bHQuZXJyb3IpXG4gIGVsc2UgaWYgKCh0ZXN0UmVzdWx0LnN0YXR1cyA/PyAxKSAhPT0gMCkgZmFpbHVyZXMucHVzaChuZXcgRXJyb3IoJ3Rlc3QgcGhhc2UgZmFpbGVkJykpXG4gIGlmIChmYWlsdXJlcy5sZW5ndGggPiAwKSB0aHJvdyBuZXcgQWdncmVnYXRlRXJyb3IoZmFpbHVyZXMsICdidWlsZEFuZFRlc3QgZmFpbGVkJylcbn1cbiJd \"$@\"",
     execution_dependencies=["//:gitignore"],
     workdir=".",
 )
@@ -8449,6 +8478,7 @@ adhoc_tool(
         "//package/done/app:lint",
         "//package/done/variant-postcss:lint",
         "//package/doodle-widget/app:lint",
+        "//package/download-retry/core:lint",
         "//package/dsh-plugin/cost-dismissal:lint",
         "//package/dsh-plugin/neuralwatt:lint",
         "//package/dsh-plugin/qwen-token-plan-individual:lint",
@@ -9183,6 +9213,7 @@ adhoc_tool(
         "//package/done/app:format.oxlint",
         "//package/done/variant-postcss:format.oxlint",
         "//package/doodle-widget/app:format.oxlint",
+        "//package/download-retry/core:format.oxlint",
         "//package/dsh-plugin/cost-dismissal:format.oxlint",
         "//package/dsh-plugin/neuralwatt:format.oxlint",
         "//package/dsh-plugin/qwen-token-plan-individual:format.oxlint",

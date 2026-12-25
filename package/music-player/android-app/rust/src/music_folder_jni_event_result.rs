@@ -104,7 +104,11 @@ fn set_level_arrays<'local>(
 
 /// Turn byte paths into the text Kotlin compares.
 fn texts<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<String> {
-    return paths.map(|path| return String::from_utf8_lossy(path).into_owned()).collect();
+    let mut texts: Vec<String> = Vec::new();
+    for path in paths {
+        texts.push(String::from_utf8_lossy(path).into_owned());
+    }
+    return texts;
 }
 
 /// Set one text array field.
@@ -149,9 +153,19 @@ fn set_rows<'local, 'rows>(
         sizes.push(i64::try_from(row.size).unwrap_or(i64::MAX));
         times.push(i64::try_from(row.time_nanos).unwrap_or(i64::MAX));
         durations.push(row.duration_secs.unwrap_or(f64::NAN));
-        peaks.push(row.level.map_or(f32::NAN, |found| return found.measured_peak));
-        gains.push(row.level.map_or(f32::NAN, |found| return found.gain));
-        kinds.push(row.level.map_or(0, |found| return kind_code(found.kind)));
+        let level = row.level;
+        peaks.push(match level {
+            Some(found) => found.measured_peak,
+            None => f32::NAN,
+        });
+        gains.push(match level {
+            Some(found) => found.gain,
+            None => f32::NAN,
+        });
+        kinds.push(match level {
+            Some(found) => kind_code(found.kind),
+            None => 0,
+        });
     }
     let peak_array = env.new_float_array(peaks.len())?;
     peak_array.set_region(env, 0, &peaks)?;
@@ -188,11 +202,11 @@ fn set_problem<'local>(
         jni_sig!("J"),
         JValue::Long(i64::try_from(problem.bytes_needed).unwrap_or(i64::MAX)),
     )?;
-    // What:     `downcast_ref` recovers the hidden type; `and_then` is TS's `?.`.
-    let thrown: Option<&Global<JObject<'static>>> = problem
-        .exception
-        .as_ref()
-        .and_then(|held| return held.downcast_ref::<Global<JObject<'static>>>());
+    // What:     `downcast_ref` recovers the hidden type from the caught exception.
+    let thrown: Option<&Global<JObject<'static>>> = match problem.exception.as_ref() {
+        Some(held) => held.downcast_ref::<Global<JObject<'static>>>(),
+        None => None,
+    };
     if let Some(global) = thrown {
         let local: JObject<'local> = env.new_local_ref(global.as_obj())?;
         let throwable: JThrowable<'local> = JThrowable::cast_local(env, local)?;
