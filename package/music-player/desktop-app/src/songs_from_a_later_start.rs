@@ -676,7 +676,6 @@ pub(crate) fn deliver_opens_to(
         tracing::debug!(
             has_activation_token = opened.activation_token.is_some(),
             files = opened.paths.len(),
-            paths = ?opened.paths,
             "the running player took songs from a later start"
         );
         // What:     `sender.send(visit_command(opened))` queues the visit on the engine thread and wakes it.
