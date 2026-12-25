@@ -518,6 +518,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     'package/cargo-shadow/cli/bin/test-suite.ts',
     'package/mvm/cli/src/backend/podman/create.ts',
+    // Runs a compile in a container on a machine rented for it alone, bounded by what the machine was asked to have.
+    'package/mvm/cli/src/dev-tools-compiled-program-build-providers.ts',
     'package/terminal-recording/recorder/src/environment-arguments.ts',
     'package/git-policy/cli.container-tests/src/base_image_command_build_test_image.rs',
     'package/git-policy/cli.container-tests/src/base_image_command_download_control.rs',

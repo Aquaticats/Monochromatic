@@ -134,7 +134,7 @@ const vcpusOption = optional(
     },),
     {
       description:
-        message`Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and --memory to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone leaves the memory floor unset`,
+        message`Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and --memory to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone asks a rented machine for 2 GiB of memory for each vCPU, while libvirt and podman keep their own default memory`,
     },
   ),
 );

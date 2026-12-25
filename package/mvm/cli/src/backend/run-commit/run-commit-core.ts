@@ -404,7 +404,6 @@ async function runOnChosenPort({
   const left = await readWhatTheCommandLeft({
     commandWasLost,
     interrupted: interrupted.flag,
-    ...(job === undefined ? {} : { job, }),
     machineName,
     port,
     quietReport,
@@ -431,17 +430,15 @@ async function runOnChosenPort({
     rl,
   },);
   await teardownOnce();
-  if (job !== undefined) {
-    await reportRunCommit({
-      created: chosen.created,
-      job,
-      machineCreateMilliseconds,
-      ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
-      provider: chosen.attempt
-        .provider,
-      status: exitCode,
-    },);
-  }
+  await reportRunCommit({
+    created: chosen.created,
+    ...(job === undefined ? {} : { job, }),
+    machineCreateMilliseconds,
+    ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
+    provider: chosen.attempt
+      .provider,
+    status: exitCode,
+  },);
   return {
     exitCode,
     machineGone: teardown.failure === undefined,
