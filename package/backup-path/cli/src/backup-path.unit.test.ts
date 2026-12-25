@@ -247,7 +247,7 @@ await describe({
               { mode: 0o400, },
             );
             /**
-             Times planted on every entry after all of them exist, because
+             Times planted on every entry once all of them exist, because
              writing into a folder moves its modification time. The access time
              is older than the entry's last change, so a file system mounted
              with `relatime` moves it when the copy reads the entry.
@@ -262,7 +262,7 @@ await describe({
               'inner',
               '.',
             ];
-            for (const entry of entries) {
+            await Promise.all(entries.map(async function plantTimes(entry,) {
               await utimes(
                 join(
                   sourcePath,
@@ -271,7 +271,7 @@ await describe({
                 atime,
                 mtime,
               );
-            }
+            },),);
 
             const destination = await backupPath({
               sourcePath,
