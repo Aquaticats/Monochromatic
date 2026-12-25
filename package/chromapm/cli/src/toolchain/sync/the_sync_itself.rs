@@ -236,15 +236,6 @@ pub fn sync_tools(
         // let observed: string | undefined;
         // try { observed = observeTool(ctx, tool); } catch (error) { report.failed.push([tool.id, error.message]); continue; }
         // ```
-        if tool.declaration.route == Route::Uv
-            && let Err(error) =
-                super::super::install_managers::recover_leftover_uv_backups(ctx, tool)
-        {
-            report
-                .failed
-                .push((tool.declaration.id.clone(), error.text()));
-            continue;
-        }
         let observed: Option<String> = match observe_tool(ctx, tool) {
             Ok(observed) => observed,
             Err(error) => {

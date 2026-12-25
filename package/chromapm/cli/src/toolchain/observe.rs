@@ -351,9 +351,6 @@ pub fn observe_all(
         // ```ts
         // const observed = observeTool(ctx, tool);  // throws the deadline failure
         // ```
-        if tool.declaration.route == Route::Uv {
-            super::install_managers::recover_leftover_uv_backups(ctx, tool)?;
-        }
         let observed: Option<String> = observe_tool(ctx, tool)?;
         let in_sync: bool = match observed.as_deref() {
             Some(version) => satisfies_lock(tool, version),
