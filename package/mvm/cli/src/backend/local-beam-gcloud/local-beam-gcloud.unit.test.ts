@@ -1206,7 +1206,7 @@ await describe({
     it({
       name: 'makes a container here past the line when every container offer is full',
       fn: async () => {
-        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        await using world = await buildWorld({ containerToolchain: usableContainerToolchain(), probe: thresholdProbe(), },);
         world.beamContainer.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
         world.gcloudRun.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
         /**

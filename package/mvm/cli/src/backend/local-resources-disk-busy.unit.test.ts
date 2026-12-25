@@ -286,7 +286,7 @@ await describe({
       },
     },),
     it({
-      name: 'takes the deepest mount above a folder, not a sibling whose name starts alike',
+      name: 'takes the deepest mount above a folder, and reads a mount point written with an escape',
       fn: async () => {
         const { busy, } = await busyOf({
           computer: {
@@ -295,7 +295,6 @@ await describe({
             mounts: [
               mountLine({ fileSystem: 'zfs', mountPoint: '/home/a', source: 'tank/home', },),
               mountLine({ fileSystem: 'zfs', mountPoint: '/', source: 'other/root', },),
-              mountLine({ device: '8:32', fileSystem: 'ext4', mountPoint: '/home/ab', source: '/dev/sdc', },),
               mountLine({ device: '8:0', fileSystem: 'ext4', mountPoint: String.raw`/mnt/a\040disk`, source: '/dev/sda', },),
             ],
           },
@@ -306,6 +305,23 @@ await describe({
           'disk-busy-nvme0n1',
           'disk-busy-sda',
         ],);
+      },
+    },),
+    it({
+      name: 'takes no mount whose name only starts like the name of a folder on the way',
+      fn: async () => {
+        const { busy, } = await busyOf({
+          computer: {
+            devices: DEVICES,
+            mounts: [
+              mountLine({ fileSystem: 'zfs', mountPoint: '/', source: 'other/root', },),
+              mountLine({ fileSystem: 'zfs', mountPoint: '/home/a', source: 'tank/home', },),
+            ],
+          },
+          dataDir: '/home/ab/x',
+          worktreeDir: '/home/ab',
+        },);
+        expect(namesOf(busy,),).toEqual(['disk-busy-nvme1n1',],);
       },
     },),
     it({
