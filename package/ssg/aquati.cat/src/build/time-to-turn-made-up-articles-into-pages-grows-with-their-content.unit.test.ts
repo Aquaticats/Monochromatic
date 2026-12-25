@@ -13,7 +13,11 @@ import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import { join, resolve, } from 'node:path';
+import {
+  join,
+  relative,
+  resolve,
+} from 'node:path';
 
 import {
   describe,
@@ -340,12 +344,25 @@ await describe({
          Fixture folders already made, by article count.
          */
         const folders = new Map<number, string>();
-        await Promise.all([
-          LOAD_ARTICLES_BASE,
-          LOAD_ARTICLES_BASE * 2,
-        ].map(async function makeArticlesFolder(count,) {
+        /**
+         Makes the fixture folder for one article count on first ask.
+
+         @param count - articles the folder holds
+
+         @returns relative content folder path and its article count
+         */
+        async function fixtureFor(count: number,): Promise<{
+          readonly count: number;
+          readonly contentDir: string;
+        }> {
           /**
-           Content folder holding this count of made-up articles.
+           Content folder already made for this count, or absent.
+           */
+          const existing = folders.get(count,);
+          if (existing !== undefined)
+            return { count, contentDir: existing, };
+          /**
+           Content folder holding this many made-up articles.
            */
           const contentDir = join(folder.path, `articles-${String(count,)}`,);
           await mkdir(join(contentDir, 'en',), { recursive: true, },);
@@ -359,14 +376,15 @@ await describe({
               );
             },
           ),);
-          folders.set(count, contentDir,);
-        },),);
+          /**
+           Content folder path relative to the package folder, as the loader's glob reads it.
+           */
+          const relativeDir = relative(PACKAGE_ROOT, contentDir,);
+          folders.set(count, relativeDir,);
+          return { count, contentDir: relativeDir, };
+        }
         const measurement = await expectLinearTimeGrowthAsync({
-          grow: (count,) => ({
-            count,
-            contentDir: folders.get(count,)
-              ?? '',
-          }),
+          grow: fixtureFor,
           run: async ({ count, contentDir, },) => {
             /**
              Articles the loader read from the disposable fixture.
