@@ -200,6 +200,16 @@ use crate::real_binary::find_real_cargo;
 /// ```
 use crate::registry::CratesIo;
 /// What:
+/// `use crate::shadow_step::wrapper_offline;` imports the offline choice for the wrapper's own cargo calls.
+/// Why:
+/// `prepare` sets the install step's offline flag with `wrapper_offline` from the user's request and whether CI runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperOffline } from 'crate/shadow_step';
+/// ```
+use crate::shadow_step::wrapper_offline;
+/// What:
 /// `use crate::stamp::{is_fresh, stamp_file};` imports the freshness stamp path and check.
 /// Why:
 /// `prepare` decides whether its true fast path may skip the Git ignore guard with `is_fresh` over `stamp_file`.
@@ -252,16 +262,6 @@ use crate::workspace::{
     find_catalog_root,
     relative_crate_dir,
 };
-/// What:
-/// `use crate::shadow_step::wrapper_offline;` imports the offline choice for the wrapper's own cargo calls.
-/// Why:
-/// `prepare` sets the install step's offline flag with `wrapper_offline` from the user's request and whether CI runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { wrapperOffline } from 'crate/shadow_step';
-/// ```
-use crate::shadow_step::wrapper_offline;
 
 /// What:
 /// `pub fn start_dir(arguments: &[OsString], current: &Path) -> PathBuf` is where cargo will look for its manifest:

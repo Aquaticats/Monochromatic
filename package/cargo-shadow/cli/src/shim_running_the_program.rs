@@ -12,6 +12,30 @@
 //! ```
 
 /// What:
+/// `use crate::constants::{EXEC_FAILED_EXIT_CODE, SHADOWED_NAME, SIGNAL_EXIT_CODE_OFFSET};` imports the fixed exit-status values and shadowed name.
+/// Why:
+/// `run_program` names the tool `SHADOWED_NAME` and `exit_code_of` uses the signal offset and the failed-start code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXEC_FAILED_EXIT_CODE, SHADOWED_NAME, SIGNAL_EXIT_CODE_OFFSET } from 'crate/constants';
+/// ```
+use crate::constants::{
+    EXEC_FAILED_EXIT_CODE,
+    SHADOWED_NAME,
+    SIGNAL_EXIT_CODE_OFFSET,
+};
+/// What:
+/// `use crate::guard::GUARD_VARIABLE;` imports the environment variable that carries the loop guard.
+/// Why:
+/// `run_program` adds the guard to the child's environment when the caller passes a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GUARD_VARIABLE } from 'crate/guard';
+/// ```
+use crate::guard::GUARD_VARIABLE;
+/// What:
 /// `use std::env;` imports the process-environment module,
 /// whose working-directory read the child start lends to the build-folder rule.
 /// Why:
@@ -67,30 +91,6 @@ use std::process::{
     Command,
     ExitStatus,
 };
-/// What:
-/// `use crate::constants::{EXEC_FAILED_EXIT_CODE, SHADOWED_NAME, SIGNAL_EXIT_CODE_OFFSET};` imports the fixed exit-status values and shadowed name.
-/// Why:
-/// `run_program` names the tool `SHADOWED_NAME` and `exit_code_of` uses the signal offset and the failed-start code.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { EXEC_FAILED_EXIT_CODE, SHADOWED_NAME, SIGNAL_EXIT_CODE_OFFSET } from 'crate/constants';
-/// ```
-use crate::constants::{
-    EXEC_FAILED_EXIT_CODE,
-    SHADOWED_NAME,
-    SIGNAL_EXIT_CODE_OFFSET,
-};
-/// What:
-/// `use crate::guard::GUARD_VARIABLE;` imports the environment variable that carries the loop guard.
-/// Why:
-/// `run_program` adds the guard to the child's environment when the caller passes a value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GUARD_VARIABLE } from 'crate/guard';
-/// ```
-use crate::guard::GUARD_VARIABLE;
 
 /// What:
 /// `pub fn exit_code_of(status: ExitStatus) -> i32` turns a finished child's status into the number the shadow exits with.

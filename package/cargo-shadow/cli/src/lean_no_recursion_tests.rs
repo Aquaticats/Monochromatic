@@ -463,9 +463,7 @@ fn a_lean_file_the_walk_does_not_reach_is_named_as_unread() {
 fn the_shadow_only_adds_the_build_folder_variable_for_the_lean_tools() {
     let mut shim: String = String::new();
     for name in ["shim.rs", "shim_running_the_program.rs"] {
-        shim.push_str(
-            &fs::read_to_string(source_root().join(name)).expect("read a shim source"),
-        );
+        shim.push_str(&fs::read_to_string(source_root().join(name)).expect("read a shim source"));
     }
     let uses: usize = shim.matches("lean_").count();
     assert_eq!(

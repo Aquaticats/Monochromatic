@@ -15,26 +15,6 @@
 //! ```
 
 /// What:
-/// `use std::ffi::OsString;` imports `OsString` from the standard library so this file can name it unqualified.
-/// Why:
-/// `snapshot_unchecked_run_lock` reads the user's command-line arguments unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OsString } from 'std/ffi';
-/// ```
-use std::ffi::OsString;
-/// What:
-/// `use std::path::PathBuf;` imports the owned path type (its sibling `Path` borrows one).
-/// Why:
-/// `UncheckedRunLock` keeps the lockfile and quarantine paths it recorded as owned `PathBuf` values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PathBuf } from 'std/path';
-/// ```
-use std::path::PathBuf;
-/// What:
 /// `use crate::constants::{LOCKFILE_NAME, WARNING_LEAD};` imports the lockfile name and warning lead.
 /// Why:
 /// The snapshot names `Cargo.lock` with `LOCKFILE_NAME` and the restore's failure line starts with `WARNING_LEAD`.
@@ -86,6 +66,26 @@ use crate::workspace::{
     find_catalog_root,
     relative_crate_dir,
 };
+/// What:
+/// `use std::ffi::OsString;` imports `OsString` from the standard library so this file can name it unqualified.
+/// Why:
+/// `snapshot_unchecked_run_lock` reads the user's command-line arguments unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OsString } from 'std/ffi';
+/// ```
+use std::ffi::OsString;
+/// What:
+/// `use std::path::PathBuf;` imports the owned path type (its sibling `Path` borrows one).
+/// Why:
+/// `UncheckedRunLock` keeps the lockfile and quarantine paths it recorded as owned `PathBuf` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PathBuf } from 'std/path';
+/// ```
+use std::path::PathBuf;
 
 /// A lockfile snapshot for a command that runs as typed after a failed install step
 /// (`cargo fetch` and `cargo metadata --offline`),

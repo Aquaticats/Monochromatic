@@ -13,37 +13,6 @@
 //! ```
 
 /// What:
-/// `use std::ffi::OsString;` imports `OsString` from the standard library so this file can name it unqualified.
-/// Why:
-/// `before_cargo` and `warn_after_cargo` read the user's command-line arguments unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OsString } from 'std/ffi';
-/// ```
-use std::ffi::OsString;
-/// What:
-/// `use std::io::Write;` imports the `Write` trait that adds `write_all` to a sink.
-/// Why:
-/// `warn_after_cargo` writes the manifest warning into the sink the caller lent it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Write } from 'std/io';
-/// ```
-use std::io::Write;
-/// What:
-/// `use std::path::PathBuf;` imports the owned path type (its sibling `Path` borrows one).
-/// Why:
-/// `warn_after_cargo` builds the current directory,
-/// start directory and manifest path as owned `PathBuf` values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PathBuf } from 'std/path';
-/// ```
-use std::path::PathBuf;
-/// What:
 /// `use crate::catalog_warning::warn_about_manifest;` imports the warning printed for a manifest outside the catalog.
 /// Why:
 /// `warn_after_cargo` hands the nearest manifest to `warn_about_manifest`.
@@ -89,6 +58,19 @@ use crate::install_step::{
 /// ```
 use crate::lockfile_written_without_a_check;
 /// What:
+/// `use crate::shadow_step_preflight::{Preflight, preflight_of};` imports what the shim is told to do and the decision from the install step.
+/// Why:
+/// `before_cargo` turns the install step's outcome into `preflight_of`'s `Preflight` answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Preflight, preflightOf } from 'crate/shadow_step_preflight';
+/// ```
+use crate::shadow_step_preflight::{
+    Preflight,
+    preflight_of,
+};
+/// What:
 /// `use crate::shadow_step_preparation::{Prepared, now_millis, prepare, start_dir};` imports the prepared step and its clock and start directory.
 /// Why:
 /// `before_cargo` runs the install step over `prepare`'s answer and stamps it with `now_millis`;
@@ -105,19 +87,6 @@ use crate::shadow_step_preparation::{
     start_dir,
 };
 /// What:
-/// `use crate::shadow_step_preflight::{Preflight, preflight_of};` imports what the shim is told to do and the decision from the install step.
-/// Why:
-/// `before_cargo` turns the install step's outcome into `preflight_of`'s `Preflight` answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Preflight, preflightOf } from 'crate/shadow_step_preflight';
-/// ```
-use crate::shadow_step_preflight::{
-    Preflight,
-    preflight_of,
-};
-/// What:
 /// `use crate::workspace::find_catalog_root;` imports the repository root lookup.
 /// Why:
 /// `warn_after_cargo` warns only when the start directory lies inside a catalog repository.
@@ -127,6 +96,37 @@ use crate::shadow_step_preflight::{
 /// import { findCatalogRoot } from 'crate/workspace';
 /// ```
 use crate::workspace::find_catalog_root;
+/// What:
+/// `use std::ffi::OsString;` imports `OsString` from the standard library so this file can name it unqualified.
+/// Why:
+/// `before_cargo` and `warn_after_cargo` read the user's command-line arguments unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OsString } from 'std/ffi';
+/// ```
+use std::ffi::OsString;
+/// What:
+/// `use std::io::Write;` imports the `Write` trait that adds `write_all` to a sink.
+/// Why:
+/// `warn_after_cargo` writes the manifest warning into the sink the caller lent it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Write } from 'std/io';
+/// ```
+use std::io::Write;
+/// What:
+/// `use std::path::PathBuf;` imports the owned path type (its sibling `Path` borrows one).
+/// Why:
+/// `warn_after_cargo` builds the current directory,
+/// start directory and manifest path as owned `PathBuf` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PathBuf } from 'std/path';
+/// ```
+use std::path::PathBuf;
 
 /// What:
 /// `pub fn before_cargo(arguments: &[OsString]) -> Option<String>` runs the install step for the command line and returns the

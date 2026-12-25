@@ -16,29 +16,6 @@
 //! ```
 
 /// What:
-/// `use std::ffi::OsString;` imports `OsString` from the standard library so this file can name it unqualified.
-/// Why:
-/// `snapshot_manifest_change_lock` and `restore_and_recheck_manifest_change` read the user's command-line arguments unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OsString } from 'std/ffi';
-/// ```
-use std::ffi::OsString;
-/// What:
-/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
-/// Why:
-/// The snapshot helpers borrow paths as `Path` and `ManifestChangeLock` owns the paths it recorded as `PathBuf`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Path, PathBuf } from 'std/path';
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
 /// `use crate::constants::{LOCKFILE_NAME, MANIFEST_NAME};` imports the lockfile and manifest names.
 /// Why:
 /// The snapshot finds the lockfile with `LOCKFILE_NAME` and the workspace's manifests with `MANIFEST_NAME`.
@@ -62,6 +39,16 @@ use crate::constants::{
 /// ```
 use crate::shadow_step_before_and_after_cargo::before_cargo;
 /// What:
+/// `use crate::shadow_step_preflight::Preflight;` imports what the install step tells the shim to do.
+/// Why:
+/// `restore_and_recheck_manifest_change` matches the install step's preflight answer to decide whether the lockfile is put back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Preflight } from 'crate/shadow_step_preflight';
+/// ```
+use crate::shadow_step_preflight::Preflight;
+/// What:
 /// `use crate::shadow_step_preparation::{Prepared, prepare};` imports the prepared step and the call that builds it.
 /// Why:
 /// `snapshot_manifest_change_lock` needs the catalog root,
@@ -77,16 +64,6 @@ use crate::shadow_step_preparation::{
     prepare,
 };
 /// What:
-/// `use crate::shadow_step_preflight::Preflight;` imports what the install step tells the shim to do.
-/// Why:
-/// `restore_and_recheck_manifest_change` matches the install step's preflight answer to decide whether the lockfile is put back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Preflight } from 'crate/shadow_step_preflight';
-/// ```
-use crate::shadow_step_preflight::Preflight;
-/// What:
 /// `use crate::workspace::find_cargo_root;` imports the workspace root lookup.
 /// Why:
 /// `snapshot_manifest_change_lock` includes the workspace root's manifest in the files it records with `find_cargo_root`.
@@ -96,6 +73,29 @@ use crate::shadow_step_preflight::Preflight;
 /// import { findCargoRoot } from 'crate/workspace';
 /// ```
 use crate::workspace::find_cargo_root;
+/// What:
+/// `use std::ffi::OsString;` imports `OsString` from the standard library so this file can name it unqualified.
+/// Why:
+/// `snapshot_manifest_change_lock` and `restore_and_recheck_manifest_change` read the user's command-line arguments unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OsString } from 'std/ffi';
+/// ```
+use std::ffi::OsString;
+/// What:
+/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
+/// Why:
+/// The snapshot helpers borrow paths as `Path` and `ManifestChangeLock` owns the paths it recorded as `PathBuf`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Path, PathBuf } from 'std/path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What one file held when it was read,
 /// without treating failure as absence.
