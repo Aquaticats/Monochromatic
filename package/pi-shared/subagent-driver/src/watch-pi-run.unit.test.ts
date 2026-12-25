@@ -3335,5 +3335,48 @@ await describe({
     },),
 
     //endregion A last answer that is only a call written as text
+
+    //region A last stretch a quick run and a run with no wall clock never notice
+    it({
+      name: 'notices no last stretch on a run that finishes quickly, or one watched with no wall clock',
+      fn: async () => {
+        await using quick = await startRunThatAnswered('done',);
+        const quickEnd = await watchUntilEnded({
+          connection: answeringConnection(),
+          record: quick.record,
+          options: optionsOf({ runFolder: quick.runFolder, },),
+          inbox: quick.inbox,
+          deadline: Date.now() + RUN_MILLISECONDS,
+        },);
+        expect(quickEnd,).toBe('idle',);
+        const quickSummary = quick.record.summarize({
+          endReason: 'idle',
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(quickSummary.lastStretch,).toBeUndefined();
+        expect(quickSummary.reportAfterCallCut,).toBeUndefined();
+        await using noWallClock = await startRunThatAnswered('done',);
+        const noWallClockEnd = await watchUntilEnded({
+          connection: answeringConnection(),
+          record: noWallClock.record,
+          options: optionsOf({ runFolder: noWallClock.runFolder, },),
+          inbox: noWallClock.inbox,
+          deadline: Number.POSITIVE_INFINITY,
+        },);
+        expect(noWallClockEnd,).toBe('idle',);
+        const noWallClockSummary = noWallClock.record.summarize({
+          endReason: 'idle',
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(noWallClockSummary.lastStretch,).toBeUndefined();
+        expect(noWallClockSummary.reportAfterCallCut,).toBeUndefined();
+      },
+    },),
+
+    //endregion A last stretch a quick run and a run with no wall clock never notice
   ],
 },);

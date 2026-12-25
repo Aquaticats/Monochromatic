@@ -117,6 +117,11 @@ import {
   TRANSIENT_ERROR_TEXT,
 } from './stand-in-pi-records-fixture.ts';
 import {
+  CUT_CALL_THEN_REPORTS_SCENARIO,
+  CUT_CALL_THEN_SILENT_SCENARIO,
+  REPORTS_AFTER_LAST_STRETCH_SCENARIO,
+} from './stand-in-pi-last-stretch-plays-fixture.ts';
+import {
   REFUSAL_FOR_SIZE_AGAIN_AFTER_ASKING_SCENARIO,
   REFUSAL_FOR_SIZE_THEN_A_FAILED_COMPACTION_SCENARIO,
   REFUSAL_FOR_SIZE_THEN_COMPACTION_SCENARIO,
@@ -3774,5 +3779,150 @@ await describe({
         expect(await desktop.calls(),).toStrictEqual([],);
       },
     },),
+    it({
+      name: 'steers a run in its last stretch with the minutes left and what to do, and it reports in time',
+      fn: async () => {
+        /**
+         Seconds the run's wall clock is, in a test whose reserve and stretch are shorter than it.
+         */
+        const wallSeconds = 6;
+        /**
+         Seconds before the wall clock the steering message goes.
+         */
+        const lastStretchSeconds = 4;
+        /**
+         Seconds before the wall clock the report reserve is reached.
+         */
+        const reportReserveSeconds = 3;
+        /**
+         The minutes the steering message says are left of the wall clock.
+         */
+        const expectedMinutes = Math.ceil(
+          (wallSeconds - lastStretchSeconds) * MILLISECONDS_PER_SECOND / (60 * MILLISECONDS_PER_SECOND),
+        );
+        const run = await runDriver({
+          scenario: REPORTS_AFTER_LAST_STRETCH_SCENARIO,
+          wallSeconds,
+          extraOptions: [
+            `--last-stretch-seconds=${String(lastStretchSeconds,)}`,
+            `--report-reserve-seconds=${String(reportReserveSeconds,)}`,
+          ],
+        },);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(typeof run.summary.lastStretch?.beganMilliseconds,).toBe('number',);
+        expect(run.summary.lastStretch?.cutCalls,).toBeUndefined();
+        expect(run.summary.reportAfterCallCut,).toBeUndefined();
+        // Pi got the steering message with the minutes left and the four things to do.
+        expect(run.sentCommands.some((command,) => {
+          const message = command.message;
+          if (command.type !== 'prompt' || message === undefined) {
+            return false;
+          }
+          const text = String(message,);
+          return text.includes(`${String(expectedMinutes,)} minute`)
+            && text.includes('Commit')
+            && text.includes('start nothing long')
+            && text.includes('rented machine')
+            && text.includes('report as your last message');
+        },),).toBe(true,);
+        expect(run.feed.some((entry,) => entry.kind === 'last_stretch',),).toBe(true,);
+        expect(run.feed.some((entry,) => entry.kind === 'call_cut',),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'cuts the call a run is stuck in at the report reserve, asks for the report saying what was cut, and records the rescued report',
+      fn: async () => {
+        const wallSeconds = 6;
+        const lastStretchSeconds = 4;
+        const reportReserveSeconds = 3;
+        const run = await runDriver({
+          scenario: CUT_CALL_THEN_REPORTS_SCENARIO,
+          wallSeconds,
+          extraOptions: [
+            `--last-stretch-seconds=${String(lastStretchSeconds,)}`,
+            `--report-reserve-seconds=${String(reportReserveSeconds,)}`,
+          ],
+        },);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.lastAssistantText,).toBe('the report written after the cut',);
+        expect(run.summary.lastStretch?.cutCalls,).toHaveLength(1,);
+        expect(run.summary.lastStretch?.cutCalls?.[0]?.tool,).toBe('bash',);
+        expect(run.summary.lastStretch?.cutCalls?.[0]?.command,).toBe('cargo build --release',);
+        expect(run.summary.lastStretch?.cutCalls?.[0]?.openMilliseconds,).toBeGreaterThan(0,);
+        expect(run.summary.reportAfterCallCut,).toBe(true,);
+        // Pi got its abort over RPC, then the prompt that names the cut call and asks for the report.
+        expect(run.commands,).toContain('abort',);
+        const prompts = run.sentCommands.filter((command,) => command.type === 'prompt',);
+        expect(prompts.length,).toBeGreaterThanOrEqual(3,);
+        const reportPrompt = String(prompts[prompts.length - 1]?.message ?? '',);
+        expect(reportPrompt,).toContain('cut');
+        expect(reportPrompt,).toContain('bash (cargo build --release)');
+        expect(reportPrompt,).toContain('Write your report');
+        expect(run.feed.some((entry,) => entry.kind === 'report_after_cut',),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'cuts the call a run is stuck in and asks for the report, and a run silent to the end still ends on its wall clock',
+      fn: async () => {
+        const wallSeconds = 5;
+        const lastStretchSeconds = 4;
+        const reportReserveSeconds = 2;
+        const run = await runDriver({
+          scenario: CUT_CALL_THEN_SILENT_SCENARIO,
+          wallSeconds,
+          extraOptions: [
+            `--last-stretch-seconds=${String(lastStretchSeconds,)}`,
+            `--report-reserve-seconds=${String(reportReserveSeconds,)}`,
+          ],
+        },);
+        expect(run.summary.endReason,).toBe('wall-clock',);
+        expect(run.summary.lastStretch?.cutCalls,).toHaveLength(1,);
+        expect(run.summary.reportAfterCallCut,).toBe(false,);
+        expect(run.commands,).toContain('abort',);
+        expect(run.sentCommands.some((command,) => command.type === 'prompt' && String(command.message,).includes('Write your report'),),).toBe(true,);
+        expect(run.feed.some((entry,) => entry.kind === 'report_after_cut',),).toBe(true,);
+      },
+    }),
+    it({
+      name: 'notices nothing on a run too quick for its last stretch, and times the steering and the cut inside a short wall clock',
+      fn: async () => {
+        // A quick run ends before the stretch its wall clock would have: its summary has no field of one.
+        const quick = await runDriver({ scenario: 'normal', wallSeconds: 60, idleSeconds: 0, },);
+        expect(quick.summary.endReason,).toBe('idle',);
+        expect(quick.summary.lastStretch,).toBeUndefined();
+        expect(quick.summary.reportAfterCallCut,).toBeUndefined();
+        const wallSeconds = 5;
+        const lastStretchSeconds = 4;
+        const reportReserveSeconds = 2;
+        const run = await runDriver({
+          scenario: CUT_CALL_THEN_SILENT_SCENARIO,
+          wallSeconds,
+          extraOptions: [
+            `--last-stretch-seconds=${String(lastStretchSeconds,)}`,
+            `--report-reserve-seconds=${String(reportReserveSeconds,)}`,
+          ],
+        },);
+        /**
+         The feed's own moment of the steering message.
+         */
+        const steered = run.feed.find((entry,) => entry.kind === 'last_stretch',);
+        /**
+         The feed's own moment of the cut.
+         */
+        const cut = run.feed.find((entry,) => entry.kind === 'call_cut',);
+        expect(run.summary.endReason,).toBe('wall-clock',);
+        expect(typeof steered?.t,).toBe('number',);
+        expect(typeof cut?.t,).toBe('number',);
+        expect(Number(steered?.t),).toBeGreaterThanOrEqual(
+          (wallSeconds - lastStretchSeconds) * MILLISECONDS_PER_SECOND - POLL_MILLISECONDS,
+        );
+        expect(Number(steered?.t),).toBeLessThan(Number(cut?.t),);
+        expect(Number(cut?.t),).toBeGreaterThanOrEqual(
+          (wallSeconds - reportReserveSeconds) * MILLISECONDS_PER_SECOND - POLL_MILLISECONDS,
+        );
+        expect(Number(cut?.t),).toBeLessThan(wallSeconds * MILLISECONDS_PER_SECOND,);
+      },
+    }),
   ],
 },);

@@ -6,6 +6,7 @@
 
 import type {
   AskToGoOn,
+  CutCall,
   EndedCommand,
   EventObservation,
   PiRecord,
@@ -15,6 +16,10 @@ import type {
   RunFailure,
   RunSummary,
 } from './driver-types.ts';
+import {
+  assistantMessageOf,
+  isAssistantMessageEnd,
+} from './read-assistant-message.ts';
 import {
   FEED_PREVIEW_CHARACTERS,
 } from './driver-constants.ts';
@@ -254,6 +259,26 @@ export function startRecordOfPiRun({
      Whether Pi took the run's first prompt, which is where work may begin.
      */
     tookPrompt: boolean;
+
+    /**
+     How long the run had lasted when its last-stretch steering message went, or nothing before it went.
+     */
+    lastStretchBeganMilliseconds?: number;
+
+    /**
+     The calls the report reserve cut for a report, or nothing when none was cut.
+     */
+    cutCalls?: readonly CutCall[];
+
+    /**
+     Whether the run is waiting for the report after the cut, so an assistant message that says words is the report.
+     */
+    awaitingReportAfterCut: boolean;
+
+    /**
+     Whether an assistant message that said words came after the report reserve cut the calls still open.
+     */
+    reportedAfterCut: boolean;
   } = {
     retries: 0,
     retriesSinceAnswer: 0,
@@ -263,6 +288,8 @@ export function startRecordOfPiRun({
     callContinuations: 0,
     rateLimitErrors: 0,
     tookPrompt: false,
+    awaitingReportAfterCut: false,
+    reportedAfterCut: false,
   };
 
   /**
@@ -333,6 +360,17 @@ export function startRecordOfPiRun({
       state.callContinuations += 1;
     },
     millisecondsSoFar,
+    noteLastStretchBegan: function noteLastStretchBegan(): void {
+      state.lastStretchBeganMilliseconds = millisecondsSoFar();
+    },
+    noteCallsCut: function noteCallsCut(calls,): void {
+      state.cutCalls = calls;
+      state.awaitingReportAfterCut = true;
+      state.reportedAfterCut = false;
+    },
+    reportAfterCallCut: function reportAfterCallCut(): boolean {
+      return state.reportedAfterCut;
+    },
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;
@@ -424,6 +462,16 @@ export function startRecordOfPiRun({
     observe: function observe(observation,): void {
       activity.at = now();
       observed.observe(observation,);
+      if (state.awaitingReportAfterCut && isAssistantMessageEnd(observation.event,)) {
+        /**
+         What the assistant message said.
+         */
+        const { text, } = assistantMessageOf(observation.event,);
+        if (text !== '') {
+          state.reportedAfterCut = true;
+          state.awaitingReportAfterCut = false;
+        }
+      }
     },
     summarize: function summarize({
       endReason,
@@ -458,6 +506,15 @@ export function startRecordOfPiRun({
           ? {}
           : { endedCommands: state.endedCommands, }),
         ...((endedUnits === undefined) || (endedUnits.length === 0) ? {} : { endedUnits, }),
+        ...((state.lastStretchBeganMilliseconds === undefined)
+          ? {}
+          : {
+            lastStretch: {
+              beganMilliseconds: state.lastStretchBeganMilliseconds,
+              ...((state.cutCalls === undefined) ? {} : { cutCalls: state.cutCalls, }),
+            },
+          }),
+        ...((state.cutCalls === undefined) ? {} : { reportAfterCallCut: state.reportedAfterCut, }),
         ...askToGoOnProblemOf({
           asks: state.asksToGoOn,
           failure: observed.unrecoveredModelError(),

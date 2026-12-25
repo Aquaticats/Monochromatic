@@ -11,9 +11,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   DriverOptionsError,
+  LAST_STRETCH_SECONDS,
   MODEL_ERROR_RETRY_BASE_SECONDS,
   MODEL_ERROR_RETRY_CAP,
   parseDriverOptions,
+  REPORT_RESERVE_SECONDS,
   START_PAUSE_MILLISECONDS,
 } from '../dist/final/node/index.mjs';
 
@@ -67,6 +69,8 @@ await describe({
           piArguments: [],
           wallSeconds: 60,
           idleSeconds: 1.5,
+          lastStretchSeconds: LAST_STRETCH_SECONDS,
+          reportReserveSeconds: REPORT_RESERVE_SECONDS,
           turnCap: 80,
           retryCap: MODEL_ERROR_RETRY_CAP,
           retryBaseSeconds: MODEL_ERROR_RETRY_BASE_SECONDS,
@@ -164,6 +168,25 @@ await describe({
         expect(parseDriverOptions([...COMPLETE, '--start-pause-seconds=0.25',],).startPauseSeconds,).toBe(0.25,);
         for (const value of ['0', '-1', 'soon', 'Infinity',]) {
           expect(errorOf([...COMPLETE, `--start-pause-seconds=${value}`,],),).toContain('must be a number above zero',);
+        }
+      },
+    },),
+    it({
+      name: 'reads the last-stretch and report-reserve lengths, and refuses a reserve not below the stretch it follows',
+      fn: async () => {
+        const options = parseDriverOptions([...COMPLETE, '--last-stretch-seconds=90', '--report-reserve-seconds=30',],);
+        expect(options.lastStretchSeconds,).toBe(90,);
+        expect(options.reportReserveSeconds,).toBe(30,);
+        expect(parseDriverOptions(COMPLETE,).lastStretchSeconds,).toBe(LAST_STRETCH_SECONDS,);
+        expect(parseDriverOptions(COMPLETE,).reportReserveSeconds,).toBe(REPORT_RESERVE_SECONDS,);
+        for (const value of ['0', '-1', 'soon', 'Infinity',]) {
+          expect(errorOf([...COMPLETE, `--last-stretch-seconds=${value}`,],),).toContain('must be a number above zero',);
+          expect(errorOf([...COMPLETE, `--report-reserve-seconds=${value}`,],),).toContain('must be a number above zero',);
+        }
+        for (const [stretch, reserve,] of [['30', '30',], ['30', '45',],] as const) {
+          expect(
+            errorOf([...COMPLETE, `--last-stretch-seconds=${stretch}`, `--report-reserve-seconds=${reserve}`,],),
+          ).toContain('--last-stretch-seconds must be above --report-reserve-seconds',);
         }
       },
     },),

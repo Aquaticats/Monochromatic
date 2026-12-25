@@ -43,6 +43,7 @@ import {
 import type { WatchRequest, } from './watch-request.ts';
 import { whatASettledRunEndsWith, } from './what-a-settled-run-ends-with.ts';
 import { mayEndIdle, } from './when-a-run-may-end.ts';
+import { startLastStretchWatch, } from './last-stretch-of-a-run.ts';
 
 /**
  Claims one inbox entry by renaming it, so that a producer publishing a newer message under the same name cannot be deleted or
@@ -350,6 +351,10 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
    The work this run left running, once the driver has seen it and is waiting for it to end; nothing until then.
    */
   const waited: WorkWaitedFor = {};
+  /**
+   The last stretch of this run: its steering message and the report reserve that cuts a call still open.
+   */
+  const lastStretch = startLastStretchWatch({ watch, },);
   /* oxlint-disable eslint/no-await-in-loop -- a look at the limits, then one message and Pi's answer before the next look; two
      deliveries at once would reorder the inbox. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -366,6 +371,9 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
      */
     const { idleCommands } = watch;
     await idleCommands?.look();
+    // The last stretch: the steering message that says how many minutes are left, and the report reserve that cuts a call still
+    // open and asks for the report. A run that is quick, or has no wall clock, has no moment here and notices nothing.
+    await lastStretch.look();
     /**
      Where the run stands against its limits.
      */
