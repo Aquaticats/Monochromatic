@@ -140,17 +140,23 @@ function activateEscapedCallables({
  
  @param activeKeys - Nested callables proven active.
  
+ @param knownActiveNodes - Nodes already proved active, which stay active as keys only grow.
+ 
  @returns whether every enclosing nested closure is active.
  */
 function insideOnlyActiveClosures({
   node,
   boundary,
   activeKeys,
+  knownActiveNodes,
 }: {
   readonly node: Node;
   readonly boundary: Node;
   readonly activeKeys: ReadonlySet<string>;
+  readonly knownActiveNodes: Set<Node>;
 }): boolean {
+  if (knownActiveNodes.has(node,))
+    return true;
   /**
    Parent cursor ascending through every nested closure.
    */
@@ -182,6 +188,7 @@ function insideOnlyActiveClosures({
     cursor.current = cursor.current
       .parent;
   }
+  knownActiveNodes.add(node,);
   return true;
 }
 
@@ -285,6 +292,36 @@ export function activeCallableBodyNodes({
    *
    * Termination: `activeKeys` only grows, and it is bounded by `nestedKeys`, which is fixed. */
   /**
+   Values assigned to each binding anywhere in this body, resolved once per binding target.
+   */
+  const assignedBySymbolId = new Map<number, Node[]>();
+  allNodes.forEach(function indexAssignment(node,): void {
+    if ((!isBinaryExpression(node,))
+      || (node.operatorToken
+        .kind
+        !== SyntaxKind.EqualsToken)
+      || (!isIdentifier(node.left,)))
+      return;
+    /**
+     Symbol the assignment target resolves to.
+     */
+    const symbol = project.checker
+      .getResolvedSymbol(node.left,);
+    if (symbol === undefined)
+      return;
+    /**
+     Right operands already indexed for this symbol.
+     */
+    const assigned = assignedBySymbolId.get(symbol.id,)
+      ?? [];
+    assigned.push(node.right,);
+    assignedBySymbolId.set(symbol.id, assigned,);
+  },);
+  /**
+   Nodes already proved enclosed only by active nested closures, which stays true as keys grow.
+   */
+  const knownActiveNodes = new Set<Node>();
+  /**
    Whether the last pass activated anything, so the loop knows to look again.
    */
   const state: { changed: boolean; } = { changed: true, };
@@ -301,6 +338,8 @@ export function activeCallableBodyNodes({
       boundary,
       nestedKeys,
       activeKeys,
+      assignedBySymbolId,
+      knownActiveNodes,
     },);
     state.changed = activeKeys.size !== knownBefore;
   }
@@ -309,6 +348,7 @@ export function activeCallableBodyNodes({
       node,
       boundary,
       activeKeys,
+      knownActiveNodes,
     },);
   },);
 }
@@ -335,7 +375,13 @@ export function activeCallableBodyNodes({
  
  @param activeKeys - Accumulator receiving newly activated keys.
  
+ @param assignedBySymbolId - Assignment right operands indexed once by target symbol.
+ 
+ @param knownActiveNodes - Nodes already proved active.
+ 
  @mutates activeKeys - Adds every key reachable from a runnable site.
+ 
+ @mutates knownActiveNodes - Adds nodes proved active.
  
  @example
  ```ts
@@ -346,6 +392,8 @@ export function activeCallableBodyNodes({
    boundary,
    nestedKeys,
    activeKeys,
+   assignedBySymbolId,
+   knownActiveNodes,
  });
  ```
  */
@@ -356,6 +404,8 @@ function activationSites({
   boundary,
   nestedKeys,
   activeKeys,
+  assignedBySymbolId,
+  knownActiveNodes,
 }: {
   readonly project: Project;
   readonly bindingOriginBySymbolId: ReadonlyMap<number, SlotOrigins>;
@@ -363,6 +413,8 @@ function activationSites({
   readonly boundary: Node;
   readonly nestedKeys: ReadonlySet<string>;
   readonly activeKeys: Set<string>;
+  readonly assignedBySymbolId: ReadonlyMap<number, readonly Node[]>;
+  readonly knownActiveNodes: Set<Node>;
 },): void {
   allNodes.forEach(function findActivation(node,): void {
     /* The gate. A site inside a closure nothing has proven active cannot activate anything,
@@ -371,6 +423,7 @@ function activationSites({
       node,
       boundary,
       activeKeys,
+      knownActiveNodes,
     },))
       return;
     if (isBinaryExpression(node,)
@@ -424,7 +477,7 @@ function activationSites({
        * loses a write. */
       [
         ...assignedValues({
-          allNodes,
+          assignedBySymbolId,
           project,
           target: invoked.callee,
         },),
@@ -474,7 +527,7 @@ function activationSites({
 /**
  Names every value assigned to one binding anywhere in the scanned body.
  
- @param allNodes - Every node of the body.
+ @param assignedBySymbolId - Assignment right operands indexed once by target symbol.
  
  @param project - TypeScript project resolving binding symbols.
  
@@ -484,15 +537,15 @@ function activationSites({
  
  @example
  ```ts
- assignedValues({ allNodes, project, target });
+ assignedValues({ assignedBySymbolId, project, target });
  ```
  */
 function assignedValues({
-  allNodes,
+  assignedBySymbolId,
   project,
   target,
 }: {
-  readonly allNodes: readonly Node[];
+  readonly assignedBySymbolId: ReadonlyMap<number, readonly Node[]>;
   readonly project: Project;
   readonly target: Node;
 },): readonly Node[] {
@@ -505,22 +558,8 @@ function assignedValues({
     .getResolvedSymbol(target,);
   if (symbol === undefined)
     return [];
-  return allNodes.flatMap(function assignedTo(node,): readonly Node[] {
-    if (!isBinaryExpression(node,))
-      return [];
-    if (node.operatorToken
-      .kind
-      !== SyntaxKind.EqualsToken)
-      return [];
-    if (!isIdentifier(node.left,))
-      return [];
-    /**
-     Symbol the assignment target resolves to.
-     */
-    const assigned = project.checker
-      .getResolvedSymbol(node.left,);
-    return assigned?.id === symbol.id ? [node.right,] : [];
-  },);
+  return assignedBySymbolId.get(symbol.id,)
+    ?? [];
 }
 
 //endregion Assigned values
