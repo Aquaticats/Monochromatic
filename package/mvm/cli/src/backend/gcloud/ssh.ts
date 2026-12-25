@@ -171,7 +171,6 @@ export async function gcloudExec({
     formatJson: false,
     forwardStdin: standardInput === 'forward',
     name,
-    project: target.project,
   },);
   return execResultOf({
     answer,

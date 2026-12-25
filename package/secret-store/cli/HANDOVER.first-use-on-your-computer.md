@@ -10,7 +10,7 @@ with made-up keys.
 What was tried instead of asking you:
 the whole installation,
 use and removal ran in clean virtual machines with CachyOS,
-Fedora 43 with SELinux,
+Fedora 45 with SELinux,
 and Ubuntu 24.04 with AppArmor,
 also with fish as the shell.
 On your computer it adds a command with a group of its own,

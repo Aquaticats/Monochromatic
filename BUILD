@@ -995,6 +995,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
@@ -1055,6 +1056,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
@@ -1072,6 +1074,46 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -2683,6 +2725,20 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/c-library/Cargo.lock",
+        "package/desktop-notification/c-library/Cargo.toml",
+        "package/desktop-notification/c-library/examples/**",
+        "package/desktop-notification/c-library/src/**",
+        "package/desktop-notification/core-rust/Cargo.lock",
+        "package/desktop-notification/core-rust/Cargo.toml",
+        "package/desktop-notification/core-rust/src/**",
+        "package/desktop-notification/core/LICENSES/**",
+        "package/desktop-notification/core/README.md",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/rolldown.node.config.ts",
+        "package/desktop-notification/core/src/**",
+        "package/desktop-notification/core/tsconfig.json",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3247,6 +3303,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3448,6 +3505,12 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/c-library/**",
+        "package/desktop-notification/core-rust/**",
+        # The folders one by one: the whole package would take in `dist`, which a build step of these tasks writes.
+        "package/desktop-notification/core/*",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/hyperscript/core/**",
@@ -3904,6 +3967,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3915,6 +3979,30 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_agent-settled-notification_without_built_desktop-notification_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -4526,6 +4614,8 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
@@ -6619,9 +6709,6 @@ system_binary(
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
 system_binary(name="nice", binary_name="nice", fingerprint_args=["--version"])
 system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
-system_binary(
-    name="notify-send", binary_name="notify-send", fingerprint_args=["--version"]
-)
 system_binary(name="odytty", binary_name="odytty", fingerprint_args=["--version"])
 system_binary(name="oxlint", binary_name="oxlint", fingerprint_args=["--version"])
 system_binary(name="pagefind", binary_name="pagefind", fingerprint_args=["--version"])

@@ -174,3 +174,151 @@ A physical keyboard,
 a graphics card and real speakers;
 the KDE job view's Pause button (the sweep of these small files ends within a second);
 a distribution other than Fedora 43.
+
+## Media keys and drives, tried on 2026-12-25
+
+**Written by Claude**,
+unapproved and non-final.
+The owner has said nothing about this trial.
+
+### What was built and where it ran
+
+The Flatpak of the task's script `bin/build-flatpak-from-the-commit.ts`,
+built on rented machines from commit `72deb9de206` for the first runs
+and from commit `76be7c54f3d` for the eject with the mend.
+Both hold the `main` of that hour.
+One local `mvm` guest with a video card,
+4 virtual processors and 6 GiB of memory,
+Fedora 43 with SELinux enforcing,
+`flatpak` 1.16.6,
+`xdg-desktop-portal` 1.20.4,
+UDisks 2.11.2,
+GNOME Shell 49.10 and then Plasma 6.7.6.
+Keys and clicks came from virtual input devices inside the guest.
+The drive was a loop device with an `ext4` file system,
+attached through UDisks and mounted below `/run/media`.
+
+### What was wrong
+
+- **With the permission of D168 alone the Flatpak still did not notice an eject.**
+  A folder chosen in the file dialog reaches the sandbox below the document portal's folder,
+  and the watch asked UDisks about `/run/flatpak/doc`
+  (`UDisks has no filesystem mounted at /run/flatpak/doc` in the player's log).
+  GNOME's file manager said "Volume is busy" and the drive stayed.
+  Now the watch asks the portal for the folder's path on the system
+  and takes the deepest mount point UDisks lists above it
+  ([drive-unmount-notice](../../package/drive-unmount-notice/core-rust/README.md)).
+- The panel named the letter of the page for a song directly in the opened folder.
+  It now names the opened folder,
+  and the deck still shows the letter.
+
+### Drives
+
+- GNOME,
+  the eject button of Files while a track on the drive plays:
+  the player let go in under a millisecond with nothing left open,
+  UDisks answered "target is busy" once,
+  and GNOME's retry unmounted the drive.
+  The "Volume is busy" dialog stayed on the screen after the drive was gone.
+  The track played on from memory with "Folder not there" under it,
+  and the folder came back when the drive did.
+- Plasma,
+  the eject button of Dolphin:
+  the first press ends in "One or more files on this device are open within an application",
+  because KDE does not try again.
+  A second press two seconds later unmounted the drive.
+  A second press made minutes later is a first press again:
+  five seconds after a failed try the player takes the drive back.
+- Without the permission
+  (`flatpak override --user --system-no-talk-name=org.freedesktop.UDisks2`),
+  in GNOME:
+  the dialog says busy and the drive stays mounted.
+
+### Media controls
+
+No permission was added for them.
+The bus name was `org.mpris.MediaPlayer2.dev.monochromatic.musicplayer.instance<process>_<start>`,
+as the plan says,
+and Flatpak lets the app own it without one.
+
+- GNOME:
+  the calendar panel shows "Music Player" with the player's icon,
+  the title and the folder;
+  its play,
+  pause,
+  next and previous work.
+  The lock screen shows the same with the same buttons.
+  The keys play/pause,
+  next,
+  previous,
+  play,
+  pause,
+  stop,
+  fast forward and rewind reach the player,
+  also next and play/pause on the lock screen.
+  GNOME's panel has no seek bar;
+  `Seek` over D-Bus worked.
+- Plasma:
+  the media applet shows the title and the folder,
+  its seek bar,
+  play,
+  pause,
+  next and previous work,
+  and the lock screen shows title,
+  folder and the three buttons.
+  Play/pause,
+  next and previous keys work,
+  also on the lock screen.
+  The separate play and pause keys of the virtual keyboard did not behave reliably:
+  they worked in one run,
+  and in two others pause left the track playing or play paused it.
+  Watched on the bus,
+  one `Play` call was all Plasma sent for pause,
+  play,
+  fast forward and rewind pressed one after another.
+  Why was not looked into;
+  the player did what arrived.
+  With two copies the applet's tabs carry a note sign rather than the player's icon,
+  and "Music Player" as their tooltip;
+  the player reports its desktop entry and the entry names the icon.
+  The applet offers shuffle and repeat,
+  which the player ignores.
+- Two copies are listed separately in both desktops.
+  After a quit of each,
+  no name on the bus and no process of the player is left,
+  and the entry leaves the panel.
+  Once,
+  Plasma's applet still drew a player that was no longer on the bus,
+  until its shell was restarted.
+- Outside Flatpak,
+  in Plasma,
+  a release build run as a bare program with no desktop file:
+  `org.mpris.MediaPlayer2.monochromatic.music-player.instance…`,
+  identity "Music Player",
+  title and folder right,
+  the play/pause key works.
+
+### The sound applet of Plasma
+
+With `main`'s naming of the sound stream,
+the tab "Applications" shows "Music Player" with the player's icon,
+where the trial of 2026-12-24 showed "music-player · music-player" without one.
+
+### Denials
+
+SELinux enforced throughout.
+From the Plasma login on there was one denial,
+of `systemd-getty-generator` (`dac_override`).
+The other denials of the guest's day were of the same program.
+None is the player's.
+
+### Not tried
+
+A physical keyboard,
+headphone buttons,
+a real USB drive,
+an eject from Plasma's "Disks & Devices" tray item,
+a folder on a drive that the Flatpak reaches through a permission rather than the file dialog
+(covered by a test with a played UDisks only),
+and a portal older than version 5,
+where the watch cannot tell.

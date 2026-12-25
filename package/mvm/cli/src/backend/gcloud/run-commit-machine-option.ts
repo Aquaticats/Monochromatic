@@ -147,7 +147,7 @@ export async function tryGcloudRunCommitOption({
     if (!candidate.created) {
       candidate.asked = true;
       /**
-       Whether the zone had room for the disk.
+       What had no room for the disk, or that it was made.
        */
       const disk = await createCandidateDisk({
         attempt: option.attempt,
@@ -158,16 +158,24 @@ export async function tryGcloudRunCommitOption({
         project: setup.project,
         templateDiskName: setup.templateDiskName,
       },);
-      if (disk === 'no-room') {
+      if (disk !== 'made') {
+        /**
+         Zone or region the disk found no room in.
+         */
+        const place = (disk === 'no-room-in-region')
+          ? option.attempt
+            .region
+          : option.attempt
+            .zone;
         state.refusals
-          .push(`${option.attempt
-            .zone}: no room for the boot disk`,);
-        rl.info(`${option.attempt
-          .zone} has no room for the boot disk; trying the next zone`,);
+          .push(`${place}: no room for the boot disk`,);
+        rl.info(`${place} has no room for the boot disk; trying the next ${(disk === 'no-room-in-region')
+          ? 'region'
+          : 'zone'}`,);
         return (state.interrupted === undefined)
           ? {
             kind: 'next-option',
-            noDiskRoom: true,
+            noDiskRoomIn: place,
           }
           : { kind: 'interrupted', };
       }
