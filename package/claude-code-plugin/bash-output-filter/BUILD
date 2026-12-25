@@ -54,7 +54,7 @@ adhoc_tool(
     name="lint",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":_lint_step_2", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_claude-code-plugin_bash-output-filter", ":bundle"],
+    execution_dependencies=[":sources", "//:gitignore", ":_lint_step_2", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools_without_built_config_oxlint", "//:workspace_sources_package_claude-code-plugin_bash-output-filter"],
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",

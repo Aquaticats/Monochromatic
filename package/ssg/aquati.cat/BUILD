@@ -2,6 +2,25 @@
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 files(name="build_outputs", sources=["dist/**"])
+files(name="build_outputs_without_dist_final_node", sources=["dist/**", "!dist/final/node/**"])
+
+# dist/final/node as the build left it, for the tasks that run in a sandbox and read it.
+# The process starts after the build has ended and copies it into its own sandbox, which Pants captures.
+# A `files` list in place of this is read while the build beside it rewrites what it lists.
+# Workspace: runs after a build task whose outputs it reads in the checkout
+adhoc_tool(
+    name="dist_final_node_after_build",
+    runnable="//:node",
+    args=["--input-type=module-typescript", "-e", "const { cpSync } = await import('node:fs')\ncpSync('package/ssg/aquati.cat/dist/final/node', '{chroot}/package/ssg/aquati.cat/dist/final/node', { recursive: true })"],
+    execution_dependencies=[":build.js.node"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    output_directories=["package/ssg/aquati.cat/dist/final/node"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
 
 # task //package/ssg/aquati.cat:build
 # Workspace: runs after a build task whose outputs it reads in the checkout
@@ -510,7 +529,7 @@ adhoc_tool(
     name="lint",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":_lint_step_1", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_ssg_aquati.cat", "//:external_inputs_package_ssg_aquati.cat"],
+    execution_dependencies=[":sources", "//:gitignore", ":_lint_step_1", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools_without_built_config_oxlint", "//:workspace_sources_package_ssg_aquati.cat", "//:external_inputs_package_ssg_aquati.cat"],
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
@@ -556,7 +575,7 @@ adhoc_tool(
     name="_buildAndLint.types_step_1",
     runnable="//:node",
     args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])"],
-    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_0", ":build_outputs", "//:workspace_sources_package_ssg_aquati.cat"],
+    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_0", "//:workspace_sources_package_ssg_aquati.cat"],
     workdir=".",
     environment="workspace",
     cache_scope="success",
@@ -571,7 +590,7 @@ adhoc_tool(
     name="buildAndLint.types",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_1", ":build_outputs", "//:workspace_sources_package_ssg_aquati.cat"],
+    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_1", "//:workspace_sources_package_ssg_aquati.cat"],
     workdir=".",
     environment="workspace",
     cache_scope="success",
@@ -701,7 +720,7 @@ adhoc_tool(
     name="test.cloudfront-function",
     runnable="//:node",
     args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "publish/cloudfront-function.unit.test.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":build.js.node", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_ssg_aquati.cat", "//:external_inputs_package_ssg_aquati.cat"],
+    execution_dependencies=[":sources", "//:gitignore", ":build.js.node", ":build_outputs_without_dist_final_node", ":dist_final_node_after_build", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_ssg_aquati.cat", "//:external_inputs_package_ssg_aquati.cat"],
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
