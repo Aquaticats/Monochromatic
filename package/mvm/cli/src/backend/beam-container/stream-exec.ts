@@ -22,7 +22,7 @@ import {
 import {
   BEAM_REMEDY,
   beamCommand,
-} from '../beam/config.ts';
+} from '../beam-configuration.ts';
 import {
   beamContainerIdOf,
   EXEC_TIMEOUT_SECONDS,
