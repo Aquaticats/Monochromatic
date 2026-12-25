@@ -125,7 +125,7 @@ pub(crate) fn landed_sweeps_waiting(
     for one in waiting {
         log(format!("the landed sweep {} stays queued: {}", one.id, one.reason).as_str());
     }
-    *look_again = Some(match look_again {
+    *look_again = Some(match *look_again {
         Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
         None => LOOK_AGAIN_AFTER_DEFERRING,
     });
