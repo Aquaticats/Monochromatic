@@ -77,6 +77,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/container-limit-core": "workspace:*",
     "@monochromatic-dev/env-local-json-core": "workspace:*",
+    "@monochromatic-dev/gradle-switch-library-sites": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/named-error-core": "workspace:*",
     "@monochromatic-dev/hyperscript-core": "workspace:*",
