@@ -98,12 +98,6 @@ pub fn save_target(
     // TypeScript pseudocode
     // let temporary = openPrivateTemporaryFile(runtime);
     let mut temporary = NamedTempFile::new_in(runtime)?;
-    // Planted cost for the planted-fault run: pure processor work before the target is stored.
-    let mut planted_total: u64 = 0;
-    for planted_index in 0..50_000_000u64 {
-        planted_total = planted_total.wrapping_add(std::hint::black_box(planted_index));
-    }
-    std::hint::black_box(planted_total);
     // What
     // `match` selects one branch for each case. `to_string` formats the integer as owned text.
     // Why
