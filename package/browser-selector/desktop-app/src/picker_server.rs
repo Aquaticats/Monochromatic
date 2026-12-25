@@ -26,7 +26,7 @@
 //!   the command line,
 //!   the start and the end.
 //!
-//! The Linux files that keep the pages a waiting server's next window needs in memory are part of this
+//! The files that keep the pages a waiting server's next window needs in memory are part of this
 //! program:
 //! - `client_file_kept_in_memory_on_linux.rs`:
 //!   the client's program file.
@@ -34,6 +34,16 @@
 //!   the server's mappings and present pages.
 //! - `server_private_pages_on_linux.rs`:
 //!   the server's own private pages.
+//! - `byte_intervals.rs`:
+//!   adding and subtracting byte intervals.
+//! - `file_page_priority_on_linux.rs`:
+//!   which files are offered first.
+//! - `file_pages_helper_on_linux.rs`:
+//!   one helper program and its conversation.
+//! - `present_file_pages_on_linux.rs`:
+//!   finding the server's present file pages.
+//! - `held_file_pages_record_on_linux.rs`:
+//!   the keeper's record and its pass outcome.
 //! - `held_file_pages_on_linux.rs`:
 //!   the helper programs and the file pages they hold.
 //! - `server_pages_kept_in_memory_on_linux.rs`:
@@ -247,6 +257,20 @@ mod mapped_pages;
 /// The server's own private pages kept in memory.
 #[path = "server_private_pages_on_linux.rs"]
 mod server_private_pages;
+/// Adding and subtracting byte intervals.
+mod byte_intervals;
+/// Which files are offered to helpers first.
+#[path = "file_page_priority_on_linux.rs"]
+mod file_page_priority;
+/// One helper program and its conversation.
+#[path = "file_pages_helper_on_linux.rs"]
+mod file_pages_helper;
+/// Finding the server's present file pages.
+#[path = "present_file_pages_on_linux.rs"]
+mod present_file_pages;
+/// The keeper's record and its pass outcome.
+#[path = "held_file_pages_record_on_linux.rs"]
+mod held_file_pages_record;
 /// The helper programs that hold the server's file pages in memory.
 #[path = "held_file_pages_on_linux.rs"]
 mod held_file_pages;
