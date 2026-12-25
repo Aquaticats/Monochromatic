@@ -18,7 +18,7 @@ import {
 } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 await describe({
-  name: 'backendFromArgs',
+  name: backendFromArgs.name,
   children: [
     it({
       name: 'refuses the retired backend word with one sentence naming auto',
