@@ -224,8 +224,7 @@ fn a_passing_holder_costs_only_its_time(
     let fixture: Fixture = Fixture::prepare();
     let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     let _restore = fixture.shared_restore(Some(name));
-    let ended: Ended =
-        an_add_whose_first_copy_is_held(&fixture, name, holding, PASSING, taking);
+    let ended: Ended = an_add_whose_first_copy_is_held(&fixture, name, holding, PASSING, taking);
     let said: &str = ended.said.as_str();
     assert!(ended.succeeded, "the add failed: {said}");
     assert!(said.contains(WAITING_WORDS), "the add waited: {said}");

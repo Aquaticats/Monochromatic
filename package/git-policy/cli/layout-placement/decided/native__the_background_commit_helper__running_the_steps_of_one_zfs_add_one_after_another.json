@@ -17,30 +17,6 @@
     "file": "add_proof_kept_clone",
     "why": "It finishes the worktree from a clone another mount namespace holds, which is the end of the add's proof refusal path this folder holds."
   },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_questions_about_a_clones_objects.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_questions_about_a_clones_objects",
-    "why": "It names the two questions a settle of these steps asks about a clone's rewritten objects, and the shape of an answer."
-  },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_asking_the_pool_which_objects_changed.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_asking_the_pool_which_objects_changed",
-    "why": "It answers those questions from the pool's kernel device, for the settles of these steps."
-  },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_no_object_changed_since_it_was_made.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_no_object_changed_since_it_was_made",
-    "why": "It judges from the rewritten objects whether a clone of one add changed since it was made, which the settles of these steps ask."
-  },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_shown_untouched.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_shown_untouched",
-    "why": "It shows a mounted clone that counts more written space untouched, before and after its unmount, a step of the add route's settles."
-  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_who_holds_the_copy.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
