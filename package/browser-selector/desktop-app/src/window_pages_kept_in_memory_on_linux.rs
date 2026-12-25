@@ -761,14 +761,14 @@ impl Keeper {
                 return;
             }
         };
-        // What:     `let page_size = u64::from(rustix::param::page_size());` is one page's byte length.
+        // What:     `let page_size = rustix::param::page_size() as u64;` is one page's byte length.
         // Why:      Addresses, lengths and budgets are in bytes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const pageSize = pageSizeBytes();
         // ```
-        let page_size_bytes = u64::from(rustix::param::page_size());
+        let page_size_bytes = rustix::param::page_size() as u64;
         // What:     `remembered_pages::retain_mapped(&mut self.remembered, &mappings, &self.files, page_size_bytes);`
         //           drops pages whose mapping is gone or names another file page.
         // Why:      A replaced library or font must not keep stale addresses.

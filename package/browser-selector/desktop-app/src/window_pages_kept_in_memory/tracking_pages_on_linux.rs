@@ -459,8 +459,8 @@ pub(crate) fn split_candidate_mappings(
     // const mappings = readMaps('/proc/self/maps');
     // ```
     let mappings = super::reading_and_choosing_pages::read_maps("/proc/self/maps")?;
-    // `let page = u64::from(page_size());` is one page's byte length.
-    let page = u64::from(page_size());
+    // `let page = page_size() as u64;` is one page's byte length.
+    let page = page_size() as u64;
     // What:     `let mut first_error: Option<io::Error> = None;` keeps the first failure while later mappings are
     //           still tried; `for mapping in mappings.iter()` visits each mapping.
     // Why:      One unsplittable mapping must not stop the others from being tracked.
@@ -708,7 +708,7 @@ pub(crate) fn scan_touched_pages(
     // ```
     let mappings = super::reading_and_choosing_pages::read_smaps("/proc/self/smaps")?;
     let pagemap = File::open("/proc/self/pagemap")?;
-    // What:     `let page = u64::from(page_size());` is the page size; `let mut touched = Vec::new();` holds the
+    // What:     `let page = page_size() as u64;` is the page size; `let mut touched = Vec::new();` holds the
     //           answer.
     // Why:      Each touched area contributes its present pages.
     //
@@ -716,7 +716,7 @@ pub(crate) fn scan_touched_pages(
     // ```ts
     // const page = pageSize(); const touched = [];
     // ```
-    let page = u64::from(page_size());
+    let page = page_size() as u64;
     let mut touched = Vec::new();
     // `for mapping in mappings.iter()` visits each area.
     for mapping in mappings.iter() {

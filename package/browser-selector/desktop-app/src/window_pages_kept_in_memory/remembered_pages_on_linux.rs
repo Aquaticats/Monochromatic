@@ -17,17 +17,6 @@
 /// // Built in, so there is nothing to import: `new Map()`.
 /// ```
 use std::collections::BTreeMap;
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns.
-/// Why:
-///     The candidate check needs the server program's path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::Path;
 /// A mapping from `/proc/self/maps`.
 /// What:
 ///     `Mapping` is one virtual memory area.
@@ -59,9 +48,9 @@ use super::reading_and_choosing_pages::ProgramFiles;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { TouchedPage } from './tracking_pages_on_linux.ts';
+/// import type { TouchedPage } from './tracking_pages.ts';
 /// ```
-use super::tracking_pages_on_linux::TouchedPage;
+use super::tracking_pages::TouchedPage;
 /// The identity of a page.
 /// What:
 ///     `PageIdentity` names the file and file page,
@@ -72,9 +61,9 @@ use super::tracking_pages_on_linux::TouchedPage;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { PageIdentity } from './tracking_pages_on_linux.ts';
+/// import type { PageIdentity } from './tracking_pages.ts';
 /// ```
-use super::tracking_pages_on_linux::PageIdentity;
+use super::tracking_pages::PageIdentity;
 
 /// What:
 ///     One remembered page:
@@ -234,7 +223,7 @@ pub(crate) fn retain_mapped(
         let Some(mapping) = mapping_containing(mappings, address) else {
             return false;
         };
-        // What:     `let Some(priority) = super::tracking_pages_on_linux::candidate_priority(mapping, files) else
+        // What:     `let Some(priority) = super::tracking_pages::candidate_priority(mapping, files) else
         //           { return false; };` drops pages of mappings this tracker no longer uses.
         // Why:      A mapping changed from candidate to shared or special is not ours to lock.
         //
@@ -242,10 +231,10 @@ pub(crate) fn retain_mapped(
         // ```ts
         // const priority = candidatePriority(mapping, files); if (priority === undefined) return false;
         // ```
-        let Some(priority) = super::tracking_pages_on_linux::candidate_priority(mapping, files) else {
+        let Some(priority) = super::tracking_pages::candidate_priority(mapping, files) else {
             return false;
         };
-        // What:     `let identity = super::tracking_pages_on_linux::page_identity(mapping, address,
+        // What:     `let identity = super::tracking_pages::page_identity(mapping, address,
         //           page_size_bytes);` computes the current identity of the address.
         // Why:      A replaced file has another inode and fails the comparison.
         //
@@ -253,7 +242,7 @@ pub(crate) fn retain_mapped(
         // ```ts
         // const identity = pageIdentity(mapping, address, pageSize);
         // ```
-        let identity = super::tracking_pages_on_linux::page_identity(mapping, address, page_size_bytes);
+        let identity = super::tracking_pages::page_identity(mapping, address, page_size_bytes);
         // `priority == page.base_priority && identity == page.identity` is true when the mapping is unchanged.
         return priority == page.base_priority && identity == page.identity;
     });
