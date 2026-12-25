@@ -1326,7 +1326,16 @@ a pnpm version is a version or a tag,
 and a folder is one absolute path on one line.
 `src/pants-setup.unit.test.ts` holds these.
 
-## The test step of an npm publish
+## The build and test steps of an npm publish
+
+The workflow offers every workspace package that is not private,
+and `src/npm-publish-offers-every-public-package.unit.test.ts` fails when its list says otherwise.
+npm takes a package from the workflow only once the package's trusted publisher names it
+([the first publish](../../../doc/runbook/publish-npm-package-first-time.md)).
+
+`src/npm-publish-build.ts` builds the chosen package through its `build` target,
+and does nothing for a package that declares none:
+its sources publish as they are.
 
 `src/test-packed-npm-package.ts` runs in the pack job of `.github/workflows/npm-publish.yml`,
 after the tarball is packed and before it is uploaded as an artifact.
@@ -1347,6 +1356,10 @@ after the tarball is packed and before it is uploaded as an artifact.
   the package's `dist/` folders are replaced with the ones in the tarball,
   and compared with them again after every task,
   because a task may rebuild the package and may write only the same bytes.
+  A package with no `build` target has no `dist/`:
+  every file of its tarball but the manifest has to be the folder's,
+  before the first task and after every one,
+  and the license `pnpm pack` takes from the repository's root has to be that one.
   The tarball's manifest is not put in place:
   it drops the `./ts` entries the repository's own imports use,
   and the pack job's tarball inspection and smoke test check it.

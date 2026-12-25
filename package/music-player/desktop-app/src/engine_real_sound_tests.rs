@@ -41,7 +41,7 @@ fn plays_while_the_sound_server_is_taken_apart() {
     let notifier = crate::folder_write_notification::FolderWriteNotifier::spawn(
         crate::folder_write_notification::FolderWriteNotificationConfig::session(identity),
     );
-    let engine = Engine::spawn(notifier, move |update| {
+    let engine = Engine::spawn(notifier, None, move |update| {
         let at = start.elapsed().as_secs_f64();
         match update {
             Update::Position(position) => eprintln!("probe {at:.2} position {position:.2}"),

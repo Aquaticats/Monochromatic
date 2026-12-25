@@ -9,6 +9,8 @@ Steps 1 and 2 are built (see "What happens today"),
 and Android's steps 8 and 9
 (**Written by Claude**,
 not approved);
+step 4's Linux hand-over is built without `DBusActivatable`,
+a service file or install lines;
 the others are not.
 
 ## What it rests on
@@ -63,8 +65,21 @@ for every desktop system alike.
   Previous and the end of the song wait for the walk's list
   (**Written by Claude**,
   open to a veto).
-- No second copy is looked for:
-  each launch is a player of its own.
+- On Linux the first start that finds `identity::app_id()` free on the session bus takes the name,
+  and a later start with songs hands them to the running player over
+  `org.freedesktop.Application.Open`
+  ([`package/opened-files/core-rust`](../../opened-files/core-rust/README.md)).
+  The later start ends with success before it builds the backend,
+  the window,
+  the peak cache or the sound output.
+  A later start without songs goes on as a player of its own.
+  The running player releases the name as the first step of its quit
+  (`EngineQuit`,
+  so a window-asked quit and an outside-asked quit both do),
+  takes each handed-over open as `Command::OpenNamed` with its own saved playback mode
+  and Auto-play on select setting,
+  and logs the activation token without using it yet.
+  On macOS and Windows each launch is still a player of its own.
 - The desktop entries
   ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
   [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
@@ -1233,16 +1248,27 @@ Each is one run.
    the next start shows the last real folder,
    refresh drops a removed song.
    A test times the opening of 10,000 songs.
-4. `opened-files` for Linux,
-   the hand-over before the window,
-   `DBusActivatable`,
-   the service file and the install lines.
-   Tests on a private bus:
-   cold start,
+4. **Partly built**:
+   `opened-files` for Linux and the hand-over before the window.
+   Built (Written by Claude,
+   open to a veto):
+   the `opened-files` crate with its tests on a private bus
+   (cold start,
    running player,
+   queued and later opens in order,
    100,000 songs,
    both address forms,
-   no bus.
+   a non-UTF-8 name,
+   a stalled and a refusing holder,
+   release of the name,
+   two simultaneous starts,
+   no bus),
+   and the desktop player's call before any window,
+   cache or sound output,
+   with the name released first thing of `EngineQuit`.
+   Not built:
+   `DBusActivatable`,
+   the service file and the install lines.
    Time from launch to hand-over's end is measured.
    **A person:**
    in GNOME and Plasma,
