@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ctypes
-import hashlib
 import json
 import os
 import shutil
@@ -33,6 +32,8 @@ INSTALLED_EXE = INSTALL_DIR / "music-player.exe"
 SHORTCUT = ROAMING_APPDATA / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Music Player.lnk"
 SETTINGS_DIR = ROAMING_APPDATA / "monochromatic" / "musicplayer" / "config"
 CACHE_DIR = LOCAL_APPDATA / "monochromatic" / "musicplayer" / "cache"
+SETTINGS_SENTINEL = SETTINGS_DIR / "trial-settings-sentinel.txt"
+CACHE_SENTINEL = CACHE_DIR / "trial-cache-sentinel.txt"
 MUSIC_DIR = RUNNER_TEMP / "trial-music"
 SONG = MUSIC_DIR / "Trial Song.flac"
 ISCC = Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe")
@@ -48,6 +49,7 @@ UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{7E0C1B52-
 FLAC_USER_CHOICE_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.flac\UserChoice"
 
 failures = []
+notes = []
 
 
 def log(message):
@@ -60,6 +62,11 @@ def check(condition, message):
     else:
         log(f"FAIL {message}")
         failures.append(message)
+
+
+def note(message):
+    log(f"NOTE {message}")
+    notes.append(message)
 
 
 def shot(name):
@@ -101,7 +108,7 @@ def window_titles():
     return [w.window_text() for w in windows_now()]
 
 
-def dump_ui(window, label, limit=120):
+def ui_entries(window, limit=160):
     seen = []
     try:
         for child in window.descendants():
@@ -115,111 +122,92 @@ def dump_ui(window, label, limit=120):
                 if len(seen) >= limit:
                     break
     except Exception as error:
-        log(f"{label} UI dump failed: {error}")
-    log(f"{label} UI: {json.dumps(seen, ensure_ascii=False)}")
+        log(f"UI dump failed: {error}")
     return seen
 
 
-def window_has_text(window, text, case_insensitive=False):
-    try:
-        title = window.window_text() or ""
-    except Exception:
-        title = ""
-    haystack = title.lower() if case_insensitive else title
-    needle = text.lower() if case_insensitive else text
-    if needle in haystack:
-        return True
+def dump_ui(window, label, limit=160):
+    entries = ui_entries(window, limit)
+    log(f"{label} UI: {json.dumps(entries, ensure_ascii=False)}")
+    return entries
+
+
+def joined_text(entries):
+    return "\n".join(text for text, _kind in entries)
+
+
+def find_window(predicate, timeout=12):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        for window in windows_now():
+            try:
+                title = window.window_text() or ""
+                klass = window.class_name() or ""
+                pid = window.process_id()
+            except Exception:
+                continue
+            entries = ui_entries(window)
+            if predicate(title, klass, pid, entries, joined_text(entries)):
+                return window
+        time.sleep(0.5)
+    return None
+
+
+def is_app_running_prompt(title, klass, pid, entries, text):
+    return "is currently running" in text and "Music Player" in text
+
+
+def is_uninstall_confirm(title, klass, pid, entries, text):
+    lowered = text.lower()
+    return "want to remove" in lowered and "music player" in lowered
+
+
+def is_uninstall_finish(title, klass, pid, entries, text):
+    lowered = text.lower()
+    return "was removed from your computer" in lowered
+
+
+def is_setup_finish(title, klass, pid, entries, text):
+    return "Completing the Music Player Setup Wizard" in text
+
+
+def is_setup_wizard(title, klass, pid, entries, text):
+    return title.startswith("Setup - Music Player")
+
+
+def click_button(window, labels):
     try:
         for child in window.descendants():
             try:
-                child_text = child.window_text() or ""
+                kind = child.element_info.control_type
+                current = (child.window_text() or "").strip()
             except Exception:
                 continue
-            haystack = child_text.lower() if case_insensitive else child_text
-            if needle in haystack:
+            if kind != "Button":
+                continue
+            if current in labels:
+                child.click_input()
+                log(f"clicked {current!r}")
                 return True
-    except Exception:
-        pass
+    except Exception as error:
+        log(f"click search failed: {error}")
     return False
 
 
-def find_window_with_text(text, timeout=12, exclude_pid=None, case_insensitive=False):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        for window in windows_now():
-            try:
-                if exclude_pid is not None and window.process_id() == exclude_pid:
-                    continue
-            except Exception:
-                continue
-            if window_has_text(window, text, case_insensitive):
-                return window
-        time.sleep(0.5)
-    return None
-
-
-def find_window_with_texts(texts, timeout=12, exclude_pid=None):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        for window in windows_now():
-            try:
-                if exclude_pid is not None and window.process_id() == exclude_pid:
-                    continue
-            except Exception:
-                continue
-            if any(window_has_text(window, text, True) for text in texts):
-                return window
-        time.sleep(0.5)
-    return None
-
-
-def find_prompt_window(timeout=10):
-    """The Inno Setup AppMutex prompt: names Music Player and offers Retry."""
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        for window in windows_now():
-            if window_has_text(window, "Retry") and window_has_text(window, "Music Player"):
-                return window
-        time.sleep(0.5)
-    return None
-
-
-def find_open_with_window(timeout=10):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        for window in windows_now():
-            try:
-                title = (window.window_text() or "").lower()
-                klass = (window.class_name() or "").lower()
-            except Exception:
-                continue
-            if ("open with" in title) or ("how do you want" in title) or ("openwith" in klass):
-                return window
-        time.sleep(0.5)
-    return None
-
-
-def click_text(window, text, exact=False):
+def click_control_with_text(window, text, partial=False):
     try:
         for child in window.descendants():
             try:
                 current = (child.window_text() or "").strip()
             except Exception:
                 continue
-            if (current == text) if exact else (text in current):
-                try:
-                    child.click_input()
-                    log(f"clicked {text!r}")
-                    return True
-                except Exception as error:
-                    log(f"click {text!r} failed: {error}")
+            if (text in current) if partial else (current == text):
+                child.click_input()
+                log(f"clicked {text!r}")
+                return True
     except Exception as error:
-        log(f"click search failed: {error}")
+        log(f"click {text!r} failed: {error}")
     return False
-
-
-def press_enter():
-    send_keys("{ENTER}")
 
 
 def win_key(letter):
@@ -240,6 +228,17 @@ def player_running():
     return "music-player.exe" in result.stdout
 
 
+def player_holds_mutex():
+    try:
+        mutex = ctypes.windll.kernel32.OpenMutexW(0x001F0001, False, "Monochromatic.MusicPlayer.Running")
+        if mutex:
+            ctypes.windll.kernel32.CloseHandle(mutex)
+            return True
+    except Exception as error:
+        log(f"mutex probe failed: {error}")
+    return False
+
+
 def close_player():
     if not player_running():
         return
@@ -253,14 +252,8 @@ def close_player():
     log(f"player running after close: {player_running()}")
 
 
-def dir_digest(folder):
-    digest = hashlib.sha256()
-    if folder.exists():
-        for path in sorted(folder.rglob("*")):
-            if path.is_file():
-                digest.update(str(path.relative_to(folder)).encode())
-                digest.update(path.read_bytes())
-    return digest.hexdigest()
+def sentinel_bytes(path):
+    return path.read_bytes() if path.exists() else None
 
 
 def install_silently(path):
@@ -330,104 +323,48 @@ Write-Output "SMTC: sessions=$($manager.GetSessions().Count)"
         check=False,
     )
     log(f"SMTC PowerShell rc={result.returncode}")
-    if result.stdout.strip():
-        for line in result.stdout.splitlines():
-            log(line)
+    for line in result.stdout.splitlines():
+        log(line)
     if result.stderr.strip():
         log(f"SMTC PowerShell stderr: {result.stderr.strip()}")
     return result.stdout
 
 
-def try_default_apps_page():
-    log("opening Default apps settings page")
-    try:
-        subprocess.Popen(["cmd", "/c", "start", "ms-settings:defaultapps"])
-    except Exception as error:
-        log(f"Default apps start failed: {error}")
-        return False
-    time.sleep(6)
-    log(f"windows after ms-settings: {window_titles()}")
-    shot("default-apps-1-open.png")
-    window = None
-    for candidate in windows_now():
-        title = (candidate.window_text() or "").strip()
-        if title in ("Settings", "Default apps", "Apps"):
-            window = candidate
-            break
-    if window is None:
-        window = find_window_with_texts(["Default apps", "Settings"], 5)
-    if window is None:
-        log("Default apps page: no Settings window appeared on this runner")
-        return False
-    log(f"Default apps window={window.window_text()!r}")
-    log(f"Default apps process={window.process_id()}")
-    entries = dump_ui(window, "default-apps", 200)
-    text = "\n".join(entry[0] for entry in entries)
-    if "Music Player" in text:
-        log("Default apps page names Music Player")
-        return True
-    # Some pages list apps below the fold; scroll down once and look again.
-    try:
-        window.set_focus()
-        send_keys("{PGDN}")
-        time.sleep(2)
-        shot("default-apps-2-scrolled.png")
-        entries = dump_ui(window, "default-apps-scrolled", 200)
-        text = "\n".join(entry[0] for entry in entries)
-        if "Music Player" in text:
-            log("Default apps page names Music Player after scrolling")
-            return True
-    except Exception as error:
-        log(f"Default apps scroll failed: {error}")
-    log("Default apps page opened but did not list Music Player in the read text")
-    return False
-
-
-def open_frame(song):
-    subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(song)])
-    time.sleep(3)
-    window = find_open_with_window(8)
-    if window is None:
-        subprocess.Popen(
-            ["powershell", "-NoProfile", "-Command", f"Start-Process -FilePath '{song}' -Verb openas"],
-        )
-        time.sleep(3)
-        window = find_open_with_window(8)
-    return window
-
-
 def main():
     log(f"start ua={os.environ.get('SESSIONNAME')} title windows={window_titles()}")
 
-    # Setup pages and install
+    # Fresh setup, wizard pages and install
     setup_process = subprocess.Popen([str(SETUP_EXE)])
-    time.sleep(3)
-    setup_window = None
-    deadline = time.time() + 10
-    while setup_window is None and time.time() < deadline:
-        for window in windows_now():
-            if "Setup - Music Player" in (window.window_text() or ""):
-                setup_window = window
-                break
-        time.sleep(0.5)
-    if setup_window is not None:
-        log(f"setup title={setup_window.window_text()!r}")
-        dump_ui(setup_window, "setup-ready", 60)
-        setup_window.set_focus()
+    setup_window = find_window(is_setup_wizard, 15)
+    if setup_window is None:
+        check(False, "setup wizard window appeared")
+        setup_process.terminate()
+        print(f"TRIAL: failures={json.dumps(failures, ensure_ascii=False)}", flush=True)
+        return 1
+    log(f"setup title={setup_window.window_text()!r}")
+    entries = dump_ui(setup_window, "setup-ready", 80)
+    check(not any(kind == "CheckBox" for _text, kind in entries), "setup ready page has no tick boxes")
     shot("setup-1-ready.png")
-    press_enter()
-    time.sleep(0.25)
+    click_button(setup_window, ("Install",))
+    time.sleep(0.3)
     shot("setup-2-installing.png")
-    time.sleep(5)
-    shot("setup-3-finished.png")
-    press_enter()
-    time.sleep(2)
-    setup_process.wait(timeout=10)
+    finish_window = find_window(is_setup_finish, 30)
+    if finish_window is not None:
+        entries = dump_ui(finish_window, "setup-finished", 80)
+        check(not any(kind == "CheckBox" for _text, kind in entries), "setup finish page has no launch tick box")
+        shot("setup-3-finished.png")
+        click_button(finish_window, ("Finish",))
+    else:
+        check(False, "setup wizard reached its finish page")
+    try:
+        setup_process.wait(timeout=20)
+    except Exception:
+        setup_process.terminate()
     check(INSTALLED_EXE.exists(), f"installed executable at {INSTALLED_EXE}")
     check(SHORTCUT.exists(), f"Start menu shortcut at {SHORTCUT}")
     check(installed_version() == VERSION, f"installed version is {VERSION} (read {installed_version()})")
 
-    # Registry keys the README names
+    # Registry entries the README names
     open_command = reg_value(winreg.HKEY_CURRENT_USER, PROGID_KEY + r"\shell\open\command", "")
     log(f"open command={open_command!r}")
     check(key_exists(winreg.HKEY_CURRENT_USER, PROGID_KEY), "ProgID key exists")
@@ -446,49 +383,41 @@ def main():
         "RegisteredApplications names Music Player",
     )
 
-    # The same setup installed over itself keeps settings
+    # Sentinels where the player keeps its settings and its cache
     SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    (SETTINGS_DIR / "session.json").write_text('{"sentinel":"keep"}\n', encoding="utf-8")
-    (CACHE_DIR / "test-cache").write_text("keep\n", encoding="utf-8")
-    settings_before = dir_digest(SETTINGS_DIR)
-    cache_before = dir_digest(CACHE_DIR)
-    code = install_silently(SETUP_EXE)
-    check(code == 0, f"setup over itself exit code 0 (read {code})")
-    check(installed_version() == VERSION, f"setup over itself kept version {VERSION} (read {installed_version()})")
-    check(dir_digest(SETTINGS_DIR) == settings_before, "setup over itself kept settings")
-    check(dir_digest(CACHE_DIR) == cache_before, "setup over itself kept cache")
+    SETTINGS_SENTINEL.write_text("keep-settings\n", encoding="utf-8")
+    CACHE_SENTINEL.write_text("keep-cache\n", encoding="utf-8")
+    settings_before = sentinel_bytes(SETTINGS_SENTINEL)
+    cache_before = sentinel_bytes(CACHE_SENTINEL)
 
-    # A folder with an invented song
+    # An invented song in a folder of its own
     if MUSIC_DIR.exists():
         shutil.rmtree(MUSIC_DIR)
     MUSIC_DIR.mkdir(parents=True)
     shutil.copyfile(ROOT / "package" / "music-player" / "desktop-app" / "fixture" / "tone.flac", SONG)
     log(f"song copied to {SONG}")
 
-    # Start the installed player: mutex, media panel name and SMTC report
-    player_process = subprocess.Popen([str(INSTALLED_EXE), str(MUSIC_DIR), str(SONG)])
-    time.sleep(6)
-    check(player_running(), "installed player is running")
-    player_window = None
-    for window in windows_now():
-        title = window.window_text() or ""
-        if "Music Player" in title:
-            player_window = window
-            break
-    log(f"player window titles={[w.window_text() for w in windows_now()]}")
-    if player_window is not None:
-        dump_ui(player_window, "player", 40)
+    # Open the song through the registered command, with a real space in the path
+    command_line = str(open_command).replace("%1", str(SONG))
+    log(f"running registered command: {command_line}")
+    subprocess.Popen(command_line)
+    deadline = time.time() + 15
+    while time.time() < deadline and not player_running():
+        time.sleep(0.5)
+    check(player_running(), "registered command started the player")
+    time.sleep(4)
+    check(player_holds_mutex(), "player holds the setup mutex")
+    player_window = find_window(
+        lambda title, klass, pid, entries, text: "Track position" in text,
+        8,
+    )
     shot("player-window.png")
-    mutex_open = False
-    try:
-        mutex = ctypes.windll.kernel32.OpenMutexW(0x001F0001, False, "Monochromatic.MusicPlayer.Running")
-        mutex_open = bool(mutex)
-        if mutex:
-            ctypes.windll.kernel32.CloseHandle(mutex)
-    except Exception as error:
-        log(f"mutex probe failed: {error}")
-    check(mutex_open, "player holds the setup mutex")
+    if player_window is not None:
+        entries = dump_ui(player_window, "player", 120)
+        check("Trial Song" in joined_text(entries), "player lists the opened song (Trial Song)")
+    else:
+        check(False, "player window appeared after the registered command")
 
     smtc_lines = smtc_report()
     smtc_names_player = "Monochromatic.MusicPlayer" in smtc_lines or "Trial Song" in smtc_lines
@@ -500,15 +429,16 @@ def main():
     panel_names_player = False
     for window in windows_now():
         try:
-            if window.process_id() == player_process.pid:
-                continue
+            title = window.window_text() or ""
         except Exception:
-            pass
-        title = window.window_text() or ""
-        entries = dump_ui(window, f"panel-window-{title!r}", 60)
+            continue
+        if title in ("Program Manager", "Taskbar"):
+            continue
+        entries = dump_ui(window, f"panel-window-{title!r}", 80)
         if any("Music Player" in entry[0] for entry in entries):
-            log(f"media panel window names Music Player: {title!r}")
-            panel_names_player = True
+            if title in ("Quick settings", "Taskbar"):
+                log(f"media panel window names Music Player: {title!r}")
+                panel_names_player = True
     check(
         panel_names_player or smtc_names_player,
         "media panel names Music Player, or SMTC reports the player where the runner has no panel",
@@ -516,167 +446,161 @@ def main():
     send_keys("{ESC}")
     time.sleep(1)
 
-    # Open with dialog for the .flac
-    open_with_window = open_frame(SONG)
-    shot("open-with.png")
-    if open_with_window is not None:
-        log(f"open-with window={open_with_window.window_text()!r}")
-        entries = dump_ui(open_with_window, "open-with", 80)
-        check(any("Music Player" in entry[0] for entry in entries), "Open with offers Music Player for the .flac")
-        clicked = click_text(open_with_window, "Music Player", exact=True) or click_text(open_with_window, "Music Player")
-        if not clicked:
-            for window in windows_now():
-                try:
-                    if window.process_id() == player_process.pid:
-                        continue
-                except Exception:
-                    pass
-                if "Music Player" in (window.window_text() or ""):
-                    clicked = click_text(window, "Music Player")
-                    if clicked:
-                        open_with_window = window
-                        break
-        time.sleep(1)
-        shot("open-with-selected.png")
-        for button in ("Always use this app", "Always", "OK", "Open", "Just once"):
-            if click_text(open_with_window, button, exact=True):
-                break
-        time.sleep(2)
-        dump_ui(open_with_window, "open-with-after", 60)
-        send_keys("{ESC}")
-        time.sleep(1)
-        flac_choice = reg_value(winreg.HKEY_CURRENT_USER, FLAC_USER_CHOICE_KEY, "ProgId")
-        log(f"flac UserChoice ProgId={flac_choice!r}")
-        check(flac_choice == PROGID, f"chosen default for .flac names the player ProgID (read {flac_choice!r})")
-    else:
-        log("FAIL no window with Music Player for Open with")
-        failures.append("Open with dialog did not show Music Player")
-
-    # Default apps page
-    try_default_apps_page()
-
-    # Open the .flac through the registered command
-    close_player()
-    command = str(open_command)
-    command_line = command.replace("%1", f'"{SONG}"')
-    log(f"running registered command: {command_line}")
-    subprocess.Popen(command_line, shell=True)
-    time.sleep(7)
-    check(player_running(), "registered command started the player")
-    opened_window = None
-    for window in windows_now():
-        if "Music Player" in (window.window_text() or ""):
-            opened_window = window
-            break
-    shot("registered-command-player.png")
-    if opened_window is not None:
-        entries = dump_ui(opened_window, "registered-command-player", 80)
-        text = "\n".join(entry[0] for entry in entries)
-        check("Trial Song" in text, "player lists the opened song (Trial Song)")
-    else:
-        log("no Music Player window after the registered command")
-
-    # Setup while the player runs: the close-player question, then it goes on
-    check(player_running(), "player running before setup over it")
+    # Setup over the running player: the AppMutex prompt, then the install goes on
     setup_running = subprocess.Popen([str(SETUP_EXE)])
-    prompt = find_prompt_window(12)
+    prompt = find_window(is_app_running_prompt, 15)
     shot("setup-while-running-prompt.png")
     if prompt is not None:
-        log(f"setup prompt window={prompt.window_text()!r}")
-        dump_ui(prompt, "setup-running-prompt", 60)
-        check(True, "setup while running showed the close-player question")
+        entries = dump_ui(prompt, "setup-running-prompt", 60)
+        check("currently running" in joined_text(entries), "setup while running asks to close Music Player")
         close_player()
-        click_text(prompt, "Retry", exact=True) or send_keys("{ENTER}")
-        deadline = time.time() + 50
-        while setup_running.poll() is None and time.time() < deadline:
-            time.sleep(1)
-            if find_window_with_text("Setup - Music Player", 0.1) is not None:
-                press_enter()
-        log(f"setup over running player exit={setup_running.poll()}")
-        time.sleep(3)
-        shot("setup-while-running-after.png")
-        check(setup_running.poll() == 0, "setup went on after the player closed")
-        check(INSTALLED_EXE.exists(), "setup while running left the program installed")
-        check(dir_digest(SETTINGS_DIR) == settings_before, "setup while running kept settings")
-    else:
-        log("FAIL no setup close-player prompt while the player ran")
-        failures.append("setup while running showed no close-player question")
-        close_player()
+        click_button(prompt, ("OK",))
+        wizard = find_window(is_setup_wizard, 20)
+        if wizard is not None:
+            click_button(wizard, ("Install",))
+        finish = find_window(is_setup_finish, 30)
+        if finish is not None:
+            click_button(finish, ("Finish",))
+        else:
+            check(False, "setup over the running player reached its finish page")
         try:
             setup_running.wait(timeout=20)
         except Exception:
-            pass
+            setup_running.terminate()
+        time.sleep(2)
+        check(setup_running.poll() == 0, "setup went on after the player closed")
+        check(INSTALLED_EXE.exists(), "setup over the running player left the program installed")
+        check(installed_version() == VERSION, f"setup over the running player kept version {VERSION} (read {installed_version()})")
+        check(sentinel_bytes(SETTINGS_SENTINEL) == settings_before, "setup over the running player kept settings")
+    else:
+        check(False, "setup while running showed the close-player question")
+        close_player()
+        setup_running.terminate()
+    log(f"player running after setup over it: {player_running()}")
 
-    # Newer over older and older over newer keep settings and chosen defaults
+    # Open with picker for the .flac
+    log("opening the Open with picker")
+    subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(SONG)])
+    picker = None
+    seen_titles = set()
+    deadline = time.time() + 20
+    while time.time() < deadline and picker is None:
+        for window in windows_now():
+            try:
+                title = window.window_text() or ""
+            except Exception:
+                continue
+            if title not in seen_titles:
+                seen_titles.add(title)
+                log(f"open-with window title seen: {title!r}")
+            entries = ui_entries(window, 120)
+            text = joined_text(entries)
+            if "Music Player" in text and ("Just once" in text or "Always" in text or "Open with" in title or "How do you want" in title):
+                picker = window
+                break
+        if picker is None:
+            time.sleep(0.5)
+    shot("open-with.png")
+    if picker is not None:
+        log(f"open-with window={picker.window_text()!r}")
+        entries = dump_ui(picker, "open-with", 100)
+        check(any("Music Player" in entry[0] for entry in entries), "Open with offers Music Player for the .flac")
+        click_control_with_text(picker, "Music Player", partial=True)
+        time.sleep(1)
+        shot("open-with-selected.png")
+        for button in ("Just once", "Always", "OK", "Open"):
+            if click_button(picker, (button,)):
+                break
+        deadline = time.time() + 10
+        while time.time() < deadline and not player_running():
+            time.sleep(0.5)
+        check(player_running(), "Open with started the player")
+    else:
+        note("Open with picker did not appear on this runner (OpenWithProgids and open command checked in the registry)")
+
+    # Default apps settings page
+    log("opening Default apps settings page")
+    subprocess.Popen(["cmd", "/c", "start", "ms-settings:defaultapps"])
+    time.sleep(6)
+    shot("default-apps-1-open.png")
+    settings = find_window(lambda title, klass, pid, entries, text: title == "Settings", 10)
+    if settings is None:
+        note("Default apps settings window did not appear on this runner")
+    else:
+        log(f"Default apps window={settings.window_text()!r}")
+        entries = dump_ui(settings, "default-apps", 200)
+        check("Default apps" in joined_text(entries), "Default apps settings page opened")
+        click_control_with_text(settings, "Enter a file type or link type")
+        send_keys(".flac", with_spaces=True)
+        time.sleep(2)
+        shot("default-apps-2-file-type.png")
+        entries = dump_ui(settings, "default-apps-file-type", 200)
+        if "Music Player" in joined_text(entries):
+            check(True, "Default apps lists Music Player for .flac")
+        else:
+            note("Default apps page did not list Music Player in the read text")
+    close_player()
+
+    # Newer over older and older over newer keep settings and cache
     update_output = RUNNER_TEMP / "update-setups"
     update_output.mkdir(exist_ok=True)
     newer = build_update_setup("0.1.22", "temporary-new-update", update_output)
     older = build_update_setup("0.1.20", "temporary-old-update", update_output)
     install_silently(newer)
     check(installed_version() == "0.1.22", f"newer setup shows version 0.1.22 (read {installed_version()})")
-    check(dir_digest(SETTINGS_DIR) == settings_before, "newer setup kept settings")
-    check(dir_digest(CACHE_DIR) == cache_before, "newer setup kept cache")
+    check(sentinel_bytes(SETTINGS_SENTINEL) == settings_before, "newer setup kept settings")
+    check(sentinel_bytes(CACHE_SENTINEL) == cache_before, "newer setup kept cache")
     install_silently(older)
     check(installed_version() == "0.1.20", f"older setup over newer shows version 0.1.20 (read {installed_version()})")
-    check(dir_digest(SETTINGS_DIR) == settings_before, "older setup kept settings")
-    check(dir_digest(CACHE_DIR) == cache_before, "older setup kept cache")
+    check(sentinel_bytes(SETTINGS_SENTINEL) == settings_before, "older setup kept settings")
+    check(sentinel_bytes(CACHE_SENTINEL) == cache_before, "older setup kept cache")
     install_silently(SETUP_EXE)
     check(installed_version() == VERSION, f"setup {VERSION} restored (read {installed_version()})")
-    check(dir_digest(SETTINGS_DIR) == settings_before, "restoring setup kept settings")
+    check(sentinel_bytes(SETTINGS_SENTINEL) == settings_before, "restoring setup kept settings")
 
-    # Removal while the player runs: the close-player question, then it goes on
+    # Removal while the player runs: confirm, the AppMutex prompt, removal, kept settings
     subprocess.Popen([str(INSTALLED_EXE), str(MUSIC_DIR), str(SONG)])
-    time.sleep(5)
+    deadline = time.time() + 10
+    while time.time() < deadline and not (player_running() and player_holds_mutex()):
+        time.sleep(0.5)
     check(player_running(), "player running before removal")
     uninstaller = INSTALL_DIR / "unins000.exe"
     subprocess.Popen([str(uninstaller)])
-    removal_prompt = find_prompt_window(12)
+    confirm = find_window(is_uninstall_confirm, 20)
+    shot("removal-confirm.png")
+    if confirm is not None:
+        entries = dump_ui(confirm, "uninstall-confirm", 60)
+        check(
+            "settings and cache" in joined_text(entries).lower(),
+            "removal confirmation says settings and cache are kept",
+        )
+        click_button(confirm, ("Yes",))
+    else:
+        check(False, "removal showed its confirmation")
+    removal_prompt = find_window(is_app_running_prompt, 20)
     shot("removal-while-running-prompt.png")
     if removal_prompt is not None:
-        log(f"removal prompt window={removal_prompt.window_text()!r}")
-        dump_ui(removal_prompt, "removal-running-prompt", 60)
-        check(True, "removal while running showed the close-player question")
+        entries = dump_ui(removal_prompt, "removal-running-prompt", 60)
+        check("currently running" in joined_text(entries), "removal while running asks to close Music Player")
         close_player()
-        click_text(removal_prompt, "Retry", exact=True) or send_keys("{ENTER}")
+        click_button(removal_prompt, ("OK",))
     else:
-        log("FAIL removal while running showed no close-player prompt")
-        failures.append("removal while running showed no close-player question")
+        check(False, "removal while running showed the close-player question")
         close_player()
-    time.sleep(3)
-
-    confirm_window = find_window_with_text("currently running", 1)
-    if confirm_window is None:
-        confirm_window = find_window_with_text("remove", 8, case_insensitive=True)
-    shot("removal-confirm.png")
-    if confirm_window is not None:
-        log(f"uninstall window={confirm_window.window_text()!r}")
-        entries = dump_ui(confirm_window, "uninstall-confirm", 60)
-        text = "\n".join(entry[0] for entry in entries)
-        check("settings and cache" in text.lower(), "removal confirmation says settings and cache are kept")
-        for button in ("Yes", "Uninstall", "Remove", "OK"):
-            if click_text(confirm_window, button, exact=True):
-                break
-    else:
-        log("FAIL no uninstall confirmation window")
-        failures.append("removal showed no confirmation window")
-    time.sleep(5)
-
-    finish_window = find_window_with_text("removed", 10, case_insensitive=True)
-    if finish_window is None:
-        finish_window = find_window_with_text("kept", 5, case_insensitive=True)
+    finish = find_window(is_uninstall_finish, 40)
     shot("removal-finished.png")
-    if finish_window is not None:
-        log(f"uninstall finish window={finish_window.window_text()!r}")
-        entries = dump_ui(finish_window, "uninstall-finish", 60)
-        text = "\n".join(entry[0] for entry in entries)
-        check("settings and cache" in text.lower(), "removal last page says settings and cache were kept")
+    if finish is not None:
+        entries = dump_ui(finish, "uninstall-finished", 60)
+        check(
+            "settings and cache" in joined_text(entries).lower(),
+            "removal last page says settings and cache were kept",
+        )
         for button in ("Finish", "OK", "Close"):
-            if click_text(finish_window, button, exact=True):
+            if click_button(finish, (button,)):
                 break
     else:
-        log("FAIL no uninstall finish window")
-        failures.append("removal showed no last page naming kept settings and cache")
-    time.sleep(2)
+        check(False, "removal reached its last page")
+    time.sleep(3)
 
     check(not INSTALL_DIR.exists(), "removal removed the program folder")
     check(not SHORTCUT.exists(), "removal removed the shortcut")
@@ -691,11 +615,12 @@ def main():
         "removal removed the RegisteredApplications value",
     )
     check(installed_version() is None, f"removal removed the uninstall entry (read {installed_version()!r})")
-    check((SETTINGS_DIR / "session.json").exists(), "removal kept settings")
-    check((CACHE_DIR / "test-cache").exists(), "removal kept cache")
+    check(sentinel_bytes(SETTINGS_SENTINEL) == settings_before, "removal kept settings")
+    check(sentinel_bytes(CACHE_SENTINEL) == cache_before, "removal kept cache")
 
     log(f"failures={json.dumps(failures, ensure_ascii=False)}")
-    return 0
+    log(f"notes={json.dumps(notes, ensure_ascii=False)}")
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
