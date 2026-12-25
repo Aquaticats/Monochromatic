@@ -23,9 +23,9 @@ use monochromatic_file_read_ahead::{
     RaiseSign,
     WeakHeldFile,
 };
-/// The charging job's turns:
+/// Both measuring jobs' turns:
 /// what is heard holds them back,
-/// and its measuring reads take them.
+/// and measuring reads take them.
 use crate::measuring_reads_take_turns::{
     ReadingTurns,
     TakingTurns,
@@ -142,8 +142,9 @@ pub(crate) fn reader_source(
 }
 
 /// Starts reading `drive` ahead,
-/// raising [`ReadingTurns`] while it reads,
 /// keeping at most `room` bytes.
+/// It holds what is heard or is heard next,
+/// so both jobs' measuring reads wait while it is being read ([`ReadingTurns`]).
 fn start_held(
     drive: Box<dyn Drive>,
     room: usize,
@@ -169,17 +170,14 @@ fn held_from(
     );
 }
 
-/// [`held_from`] for a test that gives a length the decoder is told.
+/// [`start_held`] for a test that gives a length the decoder is told.
 #[cfg(test)]
 pub(crate) fn hold_drive(
     drive: Box<dyn Drive>,
     length: Option<u64>,
     room: usize,
 ) -> (HeldFile, HeldSource) {
-    let turns = ReadingTurns::shared();
-    // The reading thread holds what `raise` gives for as long as it reads.
-    let raise_sign: RaiseSign = Box::new(move || return Box::new(turns.raise()));
-    let held = held_from(drive, room, raise_sign);
+    let held = start_held(drive, room);
     let source = source_of(held.clone(), length);
     return (held, source);
 }
@@ -438,11 +436,11 @@ impl ReadAhead {
 /// memory
 /// when the whole file fits in the measuring room beside the others being measured,
 /// else the file itself.
-/// On a thread of the charging job its reads take turns behind what is heard.
+/// On a measuring thread of either job its reads take turns behind what is heard.
 pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
     let length = file.metadata().ok().and_then(|found| return usize::try_from(found.len()).ok());
     // What:     `if let Some(turns) = ...` runs the block only when there is a value, and names it.
-    // Why:      only the charging job's threads have turns to take.
+    // Why:      only measuring threads have turns to take.
     //
     // In TS you'd write (pseudocode):
     // ```ts
