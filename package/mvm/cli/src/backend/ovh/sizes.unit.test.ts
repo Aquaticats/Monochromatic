@@ -336,7 +336,9 @@ await describe({
          The one line the region's refusal prints, which a person reads.
          */
         const message = answer.lines.join('\n',);
-        expect(message,).toContain('nothing region bhs5 on OVHcloud can be made with at least 8 vCPUs',);
+        // Processors alone ask for 2 GiB of memory for each named processor, so the
+        // ask is 8 vCPUs and 16 GiB of memory.
+        expect(message,).toContain('nothing region bhs5 on OVHcloud can be made with at least 8 vCPUs and at least 16 GiB of memory',);
         // The nearest size named with its numbers, the way it is off, and its hour.
         expect(message,).toContain('the 3 sizes nearest the ask are: d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory',);
         expect(message,).toContain('4 fewer vCPUs than asked',);
