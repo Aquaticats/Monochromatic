@@ -190,7 +190,11 @@ export async function readAwsCreateOffers({
   /**
    Offers the job may take, which also have `/dev/kvm` when it needs KVM.
    */
-  const fitting = offers;
+  const fitting = kvm
+    ? offers.filter(function offersKvm(offer,) {
+      return typeOffersKvm(offer.name,);
+    },)
+    : offers;
   if (fitting.length === 0) {
     throw new AwsCreateFailureError({
       kind: 'quota',
