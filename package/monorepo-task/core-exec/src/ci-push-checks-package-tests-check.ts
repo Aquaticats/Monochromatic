@@ -215,7 +215,7 @@ export function keptRedPackagesOf({
  readersOf({ paths: ['.github/workflows/push-checks.yml'], tested });
  ```
  */
-function readersOf({
+export function readersOf({
   paths,
   tested,
 }: {

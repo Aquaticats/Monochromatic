@@ -5858,6 +5858,28 @@ such as playing the song it hits,
 and a scroll closes it and moves the list.
 The desktop and the Android app are built at the same time.
 
+The owner on the built button and its recording (2026-12-24T21:38:43-05:00):
+
+- The upper right quarter shows "Always the very first character" of the track,
+  also when that is a digit of its number.
+- "56px is enough.
+  You can in fact check the math.
+  assume 16px font size."
+  The math:
+  in a circle of 56 pixels a square of 16 fits into each quarter,
+  with 2 pixels to the middle and 2 to the edge.
+  So letters and marks are 16 pixels,
+  a size of the catalog.
+- The opened controls stand "At the bottom".
+- "No lines between the quarters.
+  Approve everything else."
+  Approved with that:
+  for the mode the marks of what gets played
+  (a numbered list,
+  a folder with the shuffle arrows and so on),
+  sound bars for playing and two bars for paused,
+  a shadow with a thin edge in place of darkening.
+
 Turned down with it:
 a smallest window height,
 title lines that give way first,

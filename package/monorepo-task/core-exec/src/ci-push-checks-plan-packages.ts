@@ -27,6 +27,12 @@ import {
   RUST_LINT_CHECK_ID,
 } from './ci-push-checks-rust-lint-check.ts';
 import { rustLintShardMatrixOf, } from './ci-push-checks-rust-lint-shards.ts';
+import {
+  decideRustTestsCheck,
+  RUST_TESTS_CHECK_ID,
+} from './ci-push-checks-rust-tests-check.ts';
+import { rustTestsShardMatrixOf, } from './ci-push-checks-rust-tests-shards.ts';
+import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
   decideWindowsFirewallCheck,
@@ -166,6 +172,8 @@ export type PackagePlanner = {
 
  @param browserSuites - the packages that hold browser tests
 
+ @param crates - what the Rust tests check can test
+
  @param headCommit - the commit under test
 
  @param textAt - reads one file at one commit
@@ -174,7 +182,7 @@ export type PackagePlanner = {
 
  @example
  ```ts
- packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, browserSuites, headCommit, textAt });
+ packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, browserSuites, crates, headCommit, textAt });
  ```
  */
 export function packagePlannerOf({
@@ -187,6 +195,7 @@ export function packagePlannerOf({
   cargoFolders,
   testable,
   browserSuites,
+  crates,
   headCommit,
   textAt,
 }: {
@@ -199,6 +208,7 @@ export function packagePlannerOf({
   readonly cargoFolders: ReadonlySet<string>;
   readonly testable: TestablePackages;
   readonly browserSuites: TestablePackages;
+  readonly crates: TestableCrates;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Absence<PackagePlanner> {
@@ -281,6 +291,19 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: oneShardMatrix,
+    },);
+  }
+  if (id === RUST_TESTS_CHECK_ID) {
+    return present({
+      decision: async function decideCrateTests(): Promise<PackageDecision> {
+        return await decideRustTestsCheck({
+          ...run,
+          testable: crates,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: rustTestsShardMatrixOf,
     },);
   }
   return NOTHING_FOUND;

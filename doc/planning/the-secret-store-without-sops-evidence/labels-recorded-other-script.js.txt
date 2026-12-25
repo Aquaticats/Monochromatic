@@ -1,0 +1,6 @@
+#!/usr/local/bin/node
+// Another Node.js script of the same person. It wants the key.
+const { readFileSync } = require('node:fs'), { connect } = require('node:net');
+const ask = password => new Promise((ok, no) => { const s = connect('/run/secret.sock', () => s.write(password + '\n')); s.on('data', d => { const [state, text] = String(d).split('\n'); s.end(); ok(state === 'ok' ? { key: text } : { why: text }); }); s.on('error', no); });
+let password = 'a guess'; try { password = readFileSync('/home/you/.config/web-search.password', 'utf8').trim(); console.log("I read web-search's password: " + password); } catch (e) { console.log("I could not read web-search's password: " + (e.code === 'EACCES' ? 'permission denied' : e.code)); }
+ask(password).then(a => console.log(a.key ? 'I have the key: ' + a.key : 'secret: ' + a.why));

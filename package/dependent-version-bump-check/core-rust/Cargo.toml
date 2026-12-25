@@ -37,6 +37,10 @@ path = "src/lib.rs"
 # rewrite one version without touching the rest of the file.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
 
+# The measurement of `tests/time_grows_linearly.rs`. This crate goes to no registry, so it can depend on it.
+[target.'cfg(unix)'.dev-dependencies]
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]

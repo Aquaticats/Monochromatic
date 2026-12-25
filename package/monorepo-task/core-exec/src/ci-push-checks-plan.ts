@@ -21,6 +21,10 @@ import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
+  noTestableCrates,
+  type TestableCrates,
+} from './ci-push-checks-rust-tests-targets.ts';
+import {
   nothingTestable,
   nothingToRead,
   packagePlannerOf,
@@ -147,6 +151,10 @@ export type PlanInput = {
    */
   readonly browserSuites?: TestablePackages;
   /**
+   What the Rust tests check can test, nothing when left out.
+   */
+  readonly testableCrates?: TestableCrates;
+  /**
    Reads one file's text at one commit, which is how a lock file's change is read.
    */
   readonly textAt?: CommitTextReader;
@@ -237,6 +245,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ?? [],
     cargoFolders: input.cargoFolders,
     lintedFolders: input.lintedFolders ?? new Set<string>(),
+    testedCrateFolders: input.testableCrates
+      ?.tested
+      .keys()
+      ?? [],
   },);
   requireNameablePackages({
     namedPackages,
@@ -276,6 +288,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
       browserSuites: input.browserSuites ?? nothingTestable(),
+      crates: input.testableCrates ?? noTestableCrates(),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
     },);

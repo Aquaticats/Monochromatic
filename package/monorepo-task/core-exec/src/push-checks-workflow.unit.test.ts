@@ -87,8 +87,8 @@ const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-ga
 /**
  The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
  the installed Git wrapper, since their steps read the runner's variables and a secret, the Kotlin linter's tests are
- run through their task, since their step writes the run's summary page, the Oxlint, closure rule, package tests and browser
- tests checks are run one named package at a time, and the Windows firewall tests are run one crate at a time, since their
+ run through their task, since their step writes the run's summary page, the Oxlint, closure rule, package tests, browser
+ tests and Rust tests checks are run one named package at a time, and the Windows firewall tests are run one crate at a time, since their
  step switches the runner's firewall on.
  */
 const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
@@ -100,6 +100,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'package-tests',
   'browser-tests',
   'rust-lint',
+  'rust-tests',
   'windows-firewall-tests',
 ]);
 /**
@@ -1175,7 +1176,8 @@ await describe({
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
-                  || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'windows-firewall-tests')) {
+                  || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'rust-tests')
+                  || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.

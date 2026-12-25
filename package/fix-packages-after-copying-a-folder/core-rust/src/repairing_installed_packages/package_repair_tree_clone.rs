@@ -47,6 +47,8 @@ use crate::repairing_installed_packages::package_repair_tree_clone_placing::plac
 use crate::repairing_installed_packages::package_repair_tree_clone_walk::TheWalk;
 use crate::repairing_installed_packages::package_repair_tree_clone_walk::set_the_modes_of;
 use crate::repairing_installed_packages::package_repair_tree_clone_walk::walk_and_make_of;
+/// Import which folders a filling's clone leaves out before it clones them.
+use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::WhatTheCloneLeavesOut;
 /// Import the borrowed and owned filesystem paths a clone names.
 use std::path::{
     Path,
@@ -71,15 +73,24 @@ use std::sync::Arc;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function cloneTreeAwaiting(source: string, destination: string, workers: number, copy: CopyFileExclusively): Promise<Cloned>;
+/// async function cloneTreeAwaiting(source: string, destination: string, workers: number, copy: CopyFileExclusively, notCloned?: WhatTheCloneLeavesOut): Promise<Cloned>;
 /// ```
 pub async fn clone_tree_awaiting(
     source: &Path,
     destination: &Path,
     workers: usize,
     copy: CopyFileExclusively,
+    not_cloned: Option<WhatTheCloneLeavesOut>,
 ) -> Result<Cloned, String> {
-    return clone_tree_within(source, destination, workers, copy, PlacesOfAClone::SlowWork).await;
+    return clone_tree_within(
+        source,
+        destination,
+        workers,
+        copy,
+        PlacesOfAClone::SlowWork,
+        not_cloned,
+    )
+    .await;
 }
 
 /// What:
@@ -92,7 +103,7 @@ pub async fn clone_tree_awaiting(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function cloneTreeWithin(source, destination, workers, places): Promise<Cloned>;
+/// async function cloneTreeWithin(source, destination, workers, places, notCloned?): Promise<Cloned>;
 /// ```
 async fn clone_tree_within(
     source: &Path,
@@ -100,10 +111,11 @@ async fn clone_tree_within(
     workers: usize,
     copy: CopyFileExclusively,
     places: PlacesOfAClone,
+    not_cloned: Option<WhatTheCloneLeavesOut>,
 ) -> Result<Cloned, String> {
     let walked = run_a_clone_step(
         places,
-        (source.to_path_buf(), destination.to_path_buf()),
+        (source.to_path_buf(), destination.to_path_buf(), not_cloned),
         walk_and_make_of,
     )
     .await;
@@ -219,6 +231,9 @@ pub fn clone_tree(
         workers,
         copy,
         PlacesOfAClone::EveryJob,
+        // What: `None` is the absent value of an optional, like `undefined`.
+        // Why:  this face leaves nothing out; only a filling knows what a new worktree cannot use.
+        None,
     )) {
         Ok(cloned) => cloned,
         // Nothing of the clone was made, and the runtime's own reason is why.
