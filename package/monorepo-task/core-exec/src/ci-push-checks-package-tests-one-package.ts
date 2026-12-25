@@ -15,6 +15,7 @@ import {
 } from './ci-push-checks-build-targets.ts';
 import {
   buildLayoutOf,
+  type OwnBuilds,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
 import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
@@ -199,9 +200,9 @@ export type ShardTools = RunTools & {
    */
   readonly build: (folder: string,) => Promise<OxlintProgramAnswer>;
   /**
-   Runs, in order, the builds of one package that come before its own tests.
+   Reads the builds of one package that come before its own tests.
    */
-  readonly ownBuildsOf: (folder: string,) => Promise<readonly (() => Promise<OxlintProgramAnswer>)[]>;
+  readonly ownBuildsOf: (folder: string,) => Promise<OwnBuilds>;
   /**
    What one package needs done before its tests.
    */
@@ -267,16 +268,19 @@ export async function outcomeOf({
    The builds of the package itself: what its tests are built by, or, for a package only type checked here, what its own
    imports read.
    */
-  const ownBuilds: readonly (() => Promise<OxlintProgramAnswer>)[] = runsTests
+  const own: OwnBuilds = runsTests
     ? await tools.ownBuildsOf(folder,)
-    : layout.filter(function isOwn(buildFolder: string,): boolean {
-      return buildFolder === folder;
-    },)
-      .map(function readByTheTypeCheck(buildFolder: string,) {
-        return async function build(): Promise<OxlintProgramAnswer> {
-          return await tools.build(buildFolder,);
-        };
-      },);
+    : {
+      testsRunThem: false,
+      builds: layout.filter(function isOwn(buildFolder: string,): boolean {
+        return buildFolder === folder;
+      },)
+        .map(function readByTheTypeCheck(buildFolder: string,) {
+          return async function build(): Promise<OxlintProgramAnswer> {
+            return await tools.build(buildFolder,);
+          };
+        },),
+    };
   /**
    Everything run before the checks, in order: the tasks and images the package needs, its imported dependencies' builds,
    its own.
@@ -315,8 +319,9 @@ export async function outcomeOf({
           },);
         };
       },),
-    ...ownBuilds
-      .map(function own(build: () => Promise<OxlintProgramAnswer>,) {
+    // A test task that builds the package itself is left to do it, which saves a second start of Pants and a second build.
+    ...(own.testsRunThem ? [] : own.builds)
+      .map(function building(build: () => Promise<OxlintProgramAnswer>,) {
         return async function buildSelf(): Promise<Absence<BuildRefusal>> {
           return buildRefusalOf({
             built: await build(),
@@ -360,6 +365,7 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     runsTests,
+    testsFirst: own.testsRunThem,
     windowTestTask,
     testTasks,
     tools,

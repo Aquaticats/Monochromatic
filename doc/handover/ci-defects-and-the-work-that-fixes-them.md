@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T14:40-05:00.
+as of 2026-12-25T15:05-05:00.
 
 With a writer:
 
@@ -60,7 +60,7 @@ With a writer:
   growth tests for eight small libraries and three mends;
   they went over their bound when they ran beside each other;
   a writer makes them hold on GitHub with the check that measures a second time.
-- speed tests for five commands in Rust and for fifteen more in TypeScript,
+- speed tests for fifteen more commands in TypeScript and six more packages in Rust,
   three writers.
 - `test/multi-the-time-of-the-linter-and-the-scanner-engine-grows-with-the-file`:
   both grow with the input in all five shapes measured;
@@ -73,22 +73,13 @@ With a writer:
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
-- the fuzz runs no job starts,
-  every night
-  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
-  in its first whole run (51808412880) 25 of the 28 tasks that ended were green.
-  The fuzzing found nothing;
-  the campaign over `deepmerge-ts` has no end and took its machine for three hours
-  (a writer gives it a run that ends:
-  `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`);
-  three tasks are red for themselves:
-  the scanner's run deletes files Pants lists
-  (mended on `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`,
-  whose proof waits for this check on `main`),
-  the Git wrapper's instrumented build is killed for memory (told to its session),
-  and a planted control of our linter looked for a line that had moved
-  (mended on the branch;
-  green in run 51826051347).
+- `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
+  the smoke run of the scanner deleted files of its corpus that Pants lists;
+  it works on a copy now,
+  and lands when it ends green from a clean checkout.
+- `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`:
+  the campaign over `deepmerge-ts` has no end,
+  so the night leaves it out until it has one that ends.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -96,9 +87,10 @@ and a guard names the next one that does not.
 Run 51833298502 tested all of them with it:
 only `mvm/cli` is red,
 for causes it had before.
-The package tests check built each of them twice after that;
-`perf/monorepo-task-core-exec-a-package-that-builds-before-its-tests-is-built-once` ends that,
-and lets runs started by hand on one branch work at the same time.
+The package tests check built each of them twice after that,
+until 2026-12-25T15:02-05:00.
+Since then runs started by hand on one branch work at the same time as well,
+where the second waited and a third cancelled it.
 Of 123 packages 95 got faster with it,
 the median by 14%,
 while their sum grew from 32.7 to 34.5 minutes (runs 51833298502 and 51836043664):
@@ -107,6 +99,20 @@ and two costly builds that several packages need,
 the test compositor (about 140 s) and a native library (about 45 s),
 were made on two machines instead of one.
 Nothing keeps packages that share such a build together yet.
+
+Since 2026-12-25T15:04-05:00 the fuzz and smoke runs of every `.fuzz` package have a job:
+each night runs the tasks that read something changed and those that were red
+([how](../../package/monorepo-task/core-exec/README.md)).
+Before,
+no job ran them but for two short ones.
+In the first whole run (51808412880) no property and no campaign failed.
+The night leaves out two,
+each with its reason beside it:
+the campaign without an end,
+and the Git wrapper's smoke run,
+whose instrumented build needs more memory than a hosted machine has
+(with its session).
+No night has run yet.
 
 Since 2026-12-25T14:28-05:00 the limit of a check ends a task with everything it started
 (before,
@@ -301,7 +307,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **107 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **102 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
