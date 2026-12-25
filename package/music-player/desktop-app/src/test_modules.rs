@@ -242,6 +242,14 @@ mod ui_deck_mode_tests;
 #[path = "ui_deck_as_a_button_tests.rs"]
 mod ui_deck_as_a_button_tests;
 
+/// The app in a short window (D162):
+/// when the button stands for the deck,
+/// and what a press,
+/// a wheel turn and the keyboard do.
+#[cfg(test)]
+#[path = "ui_deck_as_a_button_app_tests.rs"]
+mod ui_deck_as_a_button_app_tests;
+
 /// The round button as the software renderer draws it.
 #[cfg(test)]
 #[path = "ui_deck_as_a_button_render_tests.rs"]

@@ -86,12 +86,14 @@ use crate::DeckAsAButtonWindow;
 /// the one of the owner's report,
 /// and two more.
 const SIZES: [(f32, f32); 4] = [(360.0, 360.0), (370.0, 427.0), (480.0, 400.0), (900.0, 360.0)];
-/// The button's diameter in these tests,
-/// the harness window's own default.
-const BUTTON: f32 = 80.0;
+/// The button's diameter (D162).
+const BUTTON: f32 = 56.0;
 /// How far the component floats the button from the edges,
 /// its own default.
 const EDGE: f32 = 16.0;
+/// How far the open card stays from the window's edges,
+/// its own default.
+const MARGIN: f32 = 8.0;
 /// The most of its whole way anything moves in one millisecond:
 /// the radius on closing,
 /// whose curve cubic-bezier(0,
@@ -216,7 +218,9 @@ fn near(one: f32, other: f32) -> bool {
 /// the circle is the button,
 /// `EDGE` from the right and bottom edges;
 /// open,
-/// the card stands in the middle and the circle covers all of it;
+/// the card stands at the foot,
+/// in the middle across,
+/// and the circle covers all of it;
 /// closing ends where it began.
 #[test]
 fn starts_at_the_button_ends_at_the_card_and_comes_back() {
@@ -226,8 +230,9 @@ fn starts_at_the_button_ends_at_the_card_and_comes_back() {
         assert!(near(closed.x, width - EDGE - BUTTON / 2.0) && near(closed.y, height - EDGE - BUTTON / 2.0), "{closed:?}");
         assert!(near(closed.r, BUTTON / 2.0) && closed.face == 1.0, "{closed:?}");
         let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
-        assert!(near(open.x, width / 2.0) && near(open.y, height / 2.0), "{width}x{height} {open:?}");
-        assert!(near(open.card_x, (width - open.card_w) / 2.0) && near(open.card_y, (height - open.card_h) / 2.0), "{open:?}");
+        let middle = height - MARGIN - open.card_h / 2.0;
+        assert!(near(open.x, width / 2.0) && near(open.y, middle), "{width}x{height} {open:?}");
+        assert!(near(open.card_x, (width - open.card_w) / 2.0) && near(open.card_y, height - MARGIN - open.card_h), "{open:?}");
         assert!(near(open.r, (open.card_w / 2.0).hypot(open.card_h / 2.0)), "{open:?}");
         assert!(window.get_card_fits(), "{width}x{height}: the whole deck fits its card {open:?}");
         assert!(open.face == 0.0 && open.card_h > 0.0, "{open:?}");
@@ -245,13 +250,14 @@ fn keeps_the_card_in_the_window_and_the_centre_on_the_arc() {
         let window = window_at(width, height);
         let closed = shape(&window);
         let opening = sample(&window, true, SETTLED_MS);
+        let foot = opening.last().expect("a last shape").y;
         let closing = sample(&window, false, SETTLED_MS);
         for now in opening.iter().chain(closing.iter()) {
             assert!(now.card_x >= -0.01 && now.card_y >= -0.01, "{width}x{height} {now:?}");
             assert!(now.card_x + now.card_w <= width + 0.01 && now.card_y + now.card_h <= height + 0.01, "{width}x{height} {now:?}");
             // The ellipse's centre is straight above or below the start and level with the end.
             let across = (now.x - closed.x) / (width / 2.0 - closed.x);
-            let down = (now.y - closed.y) / (height / 2.0 - closed.y);
+            let down = (now.y - closed.y) / (foot - closed.y);
             assert!(((across - 1.0).powi(2) + (down).powi(2) - 1.0).abs() < 0.001 || ((across).powi(2) + (down - 1.0).powi(2) - 1.0).abs() < 0.001, "{width}x{height} across {across} down {down}");
         }
     }
@@ -267,6 +273,7 @@ fn never_jumps() {
         let closed = shape(&window);
         let mut shapes = sample(&window, true, 150);
         let half_way = *shapes.last().expect("a last shape");
+        let foot = height - MARGIN - half_way.card_h / 2.0;
         assert!(half_way.x < closed.x - 1.0 && half_way.x > width / 2.0 + 1.0, "the turn is taken half-way: {half_way:?}");
         shapes.extend(sample(&window, false, 100));
         shapes.extend(sample(&window, true, SETTLED_MS));
@@ -275,7 +282,7 @@ fn never_jumps() {
         for pair in shapes.windows(2) {
             let (before, after) = (pair[0], pair[1]);
             assert!((after.x - before.x).abs() <= (closed.x - width / 2.0).abs() * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
-            assert!((after.y - before.y).abs() <= (closed.y - height / 2.0).abs() * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
+            assert!((after.y - before.y).abs() <= (closed.y - foot).abs() * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
             assert!((after.r - before.r).abs() <= (open_radius - closed.r) * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
             assert!((after.face - before.face).abs() <= 1.0 * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
         }
@@ -368,7 +375,7 @@ fn closes_and_lets_the_list_act_beside_the_open_card() {
     let window = window_at(width, height);
     let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
     // Above the card, and in the margin at its left.
-    for (x, y) in [(width / 2.0, open.card_y / 2.0), (open.card_x / 2.0, height / 2.0)] {
+    for (x, y) in [(width / 2.0, open.card_y / 2.0), (open.card_x / 2.0, height - MARGIN - open.card_h / 2.0)] {
         let before = (window.get_list_presses(), window.get_list_scrolls(), window.get_close_requests());
         press(&window, x, y);
         window.invoke_learn_of_pointer(x, y);

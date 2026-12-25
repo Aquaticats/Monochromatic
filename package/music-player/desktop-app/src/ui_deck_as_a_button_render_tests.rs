@@ -35,11 +35,12 @@ fn clips_the_closed_button_to_a_circle() {
     surface.set_size(PhysicalSize::new(width as u32, height as u32));
     window.show().expect("the window shows");
     let frame = crate::ui_render_support::draw_frame(&surface, width, height);
-    // The button is 80 px, 16 px from the right and bottom edges, so its box starts at (274, 331) and its disc is centred
-    // at (314, 371). (278, 335) is in the box, 51 px from that centre, past the shadow; (314, 405) is in the disc.
+    // The button is 56 px, 16 px from the right and bottom edges, so its box starts at (298, 355) and its disc is centred
+    // on (326, 383). The corner of the box lies outside the disc and past the reach of its shadow; the point near the
+    // foot lies on the disc.
     let background = frame.at(4, 4);
-    let corner = frame.at(width - 92, height - 92);
-    let inside = frame.at(width - 56, height - 22);
+    let corner = frame.at(width - 71, height - 71);
+    let inside = frame.at(width - 44, height - 20);
     assert_ne!(inside, background, "the disc is drawn");
     assert_eq!(corner, background, "the box's corner is clipped away");
 }
