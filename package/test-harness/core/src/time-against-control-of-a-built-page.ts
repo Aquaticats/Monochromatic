@@ -1,14 +1,16 @@
 /**
- Times a built web page from navigation until a person's first use is answered, against an empty page in the same
- browser, and fails when the page takes too much of it.
+ Times a built or served web page from navigation until a person's first use is answered, against an empty page in the
+ same browser, and fails when the page takes too much of it.
 
- The page is loaded from its built files, so nothing goes over the network: every request outside the built folder
- (and the inline `data:` and `blob:` URLs a self-contained page may carry) is blocked and fails the test.
+ The page is loaded from its built files or from its own loopback server, so nothing goes over the network: every
+ request outside its allowed folder or loopback origin (and the inline `data:` and `blob:` URLs a self-contained page may
+ carry) is blocked and fails the test.
 
  The count is Chromium's own `TaskDuration` from `Performance.getMetrics`: processor time of the page's main thread,
  including parsing, script, style and layout, reported by the browser rather than the clock. It ignores the page's
  idle debounce wait and stretches far less than wall-clock time on a loaded computer. The empty page pays the same
- browser and navigation cost, and the two take turns.
+ browser and navigation cost, and the two take turns. A served page's control comes from a loopback HTTP server of its
+ own, so it pays for HTTP loading too.
 
  This module is Node-only and meant for a Playwright `*.browser.test.ts` run in the browser job; it launches its own
  headless Chromium so a test skipped in the other browser projects starts none there.
@@ -32,6 +34,10 @@ import {
 } from 'node:url';
 
 import { closeAResourceAtScopeEnd, } from './close-a-resource-at-scope-end.ts';
+import {
+  EMPTY_PAGE_HTML,
+  startEmptyPageServer,
+} from './empty-page-on-a-loopback-server.ts';
 import { usingTempDirectory, } from './scratch-root.ts';
 import { expectWithinTimesOfControl, } from './time-against-control-with-report.ts';
 import { pageTurnMs, } from './time-a-built-page-turn.ts';
@@ -42,14 +48,19 @@ export { PageRequestedOutsideBuiltFilesError, } from './block-requests-outside-a
 //region Constants
 
 /**
- Name of the minimal page the control loads, with the same file protocol as the built page.
+ Name of the minimal page the file control loads beside the built page's folder.
  */
 const EMPTY_PAGE_FILE_NAME = 'index.html';
 
 /**
- Minimal empty HTML document: no script, no stylesheet, no request.
+ Hostnames that name this machine's loopback interface, which a served page under test must use.
  */
-const EMPTY_PAGE_HTML = '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>';
+const LOOPBACK_HOSTNAMES: ReadonlySet<string> = new Set([
+  '127.0.0.1',
+  '::1',
+  '[::1]',
+  'localhost',
+],);
 
 //endregion Constants
 
@@ -70,7 +81,7 @@ export type BuiltPageAgainstEmptyPageRequest = {
   readonly browserType: BrowserType;
 
   /**
-   File URL of the built page, already built on disk.
+   File URL of the built page already on disk, or HTTP loopback URL of the page the package's own server hands out.
    */
   readonly pageUrl: string;
 
@@ -92,14 +103,14 @@ export type BuiltPageAgainstEmptyPageRequest = {
 };
 
 /**
- Loads a built page in headless Chromium, times it until its first use is answered against an empty page timed in
- turns with it, and fails when the page takes more than the bound's multiple of the empty page.
+ Loads a built or served page in headless Chromium, times it until its first use is answered against an empty page
+ timed in turns with it, and fails when the page takes more than the bound's multiple of the empty page.
 
  @param what - what is timed, in words that finish "<what> took 3 times an empty page"
 
  @param browserType - Chromium browser type from `@playwright/test`
 
- @param pageUrl - file URL of the built page
+ @param pageUrl - file URL of the built page or loopback HTTP URL of the served page
 
  @param answerFirstUse - loads the first use and waits for its right answer in the page
 
@@ -109,7 +120,7 @@ export type BuiltPageAgainstEmptyPageRequest = {
 
  @returns what was measured, when the bound holds
 
- @throws PageRequestedOutsideBuiltFilesError when either page requests anything outside its built files
+ @throws PageRequestedOutsideBuiltFilesError when either page requests anything outside its allowed files or origin
 
  @throws MissingPageProcessorTimeError when Chromium reports no main-thread processor time
 
@@ -135,34 +146,84 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
   rounds,
 }: BuiltPageAgainstEmptyPageRequest,): Promise<TimeAgainstControl> {
   /**
-   Path on disk of the built page.
+   Parsed address of the page under test.
    */
-  const builtPagePath = fileURLToPath(pageUrl,);
+  const subjectUrl = new URL(pageUrl,);
   /**
-   Folder whose files the built page may read.
+   Whether the page comes from an HTTP server rather than a built file.
    */
-  const builtFolder = dirname(builtPagePath,);
+  const served = subjectUrl.protocol === 'http:';
+  if ((!served) && (subjectUrl.protocol !== 'file:'))
+    throw new Error(`a timed page must be a file:// URL or a loopback http:// URL, got ${pageUrl}`,);
+  if (served && !LOOPBACK_HOSTNAMES.has(subjectUrl.hostname,))
+    throw new Error(`a served timed page must be on a loopback address, got ${subjectUrl.host}`,);
   /**
-   Empty control page's folder, removed when the test scope ends.
+   Loopback server of the empty control page, absent for a file page.
    */
-  await using emptyFolder = await usingTempDirectory({ prefix: 'empty-page-for-a-speed-test-', },);
+  await using servedControl = served ? await startEmptyPageServer() : undefined;
   /**
-   Path of the empty control page, in its own folder outside the checkout.
+   Folder of the file control page, absent for a served page.
    */
-  const emptyPagePath = join(
-    emptyFolder.path,
-    EMPTY_PAGE_FILE_NAME,
-  );
-  await writeFile(
-    emptyPagePath,
-    EMPTY_PAGE_HTML,
-    'utf8',
-  );
+  await using fileControl = served ? undefined : await usingTempDirectory({ prefix: 'empty-page-for-a-speed-test-', },);
   /**
-   File URL of the empty control page.
+   URL the control page is loaded from.
    */
-  const emptyPageUrl = pathToFileURL(emptyPagePath,)
-    .href;
+  let emptyPageUrl: string;
+  /**
+   Folders the subject may request files from.
+   */
+  let subjectAllowedFolders: readonly string[];
+  /**
+   Origins the subject may request from.
+   */
+  let subjectAllowedOrigins: readonly string[];
+  /**
+   Folders the control may request files from.
+   */
+  let controlAllowedFolders: readonly string[];
+  /**
+   Origins the control may request from.
+   */
+  let controlAllowedOrigins: readonly string[];
+  if (served) {
+    if (servedControl === undefined)
+      throw new Error('the empty page server of a served comparison is missing',);
+    emptyPageUrl = servedControl.url;
+    subjectAllowedFolders = [];
+    subjectAllowedOrigins = [subjectUrl.origin,];
+    controlAllowedFolders = [];
+    controlAllowedOrigins = [new URL(emptyPageUrl,).origin,];
+  }
+  else {
+    if (fileControl === undefined)
+      throw new Error('the file control folder of a built page comparison is missing',);
+    /**
+     Path on disk of the built page.
+     */
+    const builtPagePath = fileURLToPath(pageUrl,);
+    /**
+     Folder whose files the built page may read.
+     */
+    const builtFolder = dirname(builtPagePath,);
+    /**
+     Path of the empty control page, in its own folder outside the checkout.
+     */
+    const emptyPagePath = join(
+      fileControl.path,
+      EMPTY_PAGE_FILE_NAME,
+    );
+    await writeFile(
+      emptyPagePath,
+      EMPTY_PAGE_HTML,
+      'utf8',
+    );
+    emptyPageUrl = pathToFileURL(emptyPagePath,)
+      .href;
+    subjectAllowedFolders = [builtFolder,];
+    subjectAllowedOrigins = [];
+    controlAllowedFolders = [fileControl.path,];
+    controlAllowedOrigins = [];
+  }
   /**
    Headless Chromium hosting every turn of both sides.
    */
@@ -195,7 +256,8 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
       return await pageTurnMs({
         browser,
         targetUrl: pageUrl,
-        allowedFolders: [builtFolder,],
+        allowedFolders: subjectAllowedFolders,
+        allowedOrigins: subjectAllowedOrigins,
         answerFirstUse,
         what,
       },);
@@ -204,7 +266,8 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
       return await pageTurnMs({
         browser,
         targetUrl: emptyPageUrl,
-        allowedFolders: [emptyFolder.path,],
+        allowedFolders: controlAllowedFolders,
+        allowedOrigins: controlAllowedOrigins,
         what,
       },);
     },

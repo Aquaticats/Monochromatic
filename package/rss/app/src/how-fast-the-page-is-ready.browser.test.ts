@@ -1,0 +1,574 @@
+/**
+ How fast the served rss page answers a person's first use, against an empty page in the same headless Chromium.
+
+ The page is ready for a person when it has drawn and scrolling the first story out dismisses that story and leaves the
+ other stories visible. Its own server runs from this package on a free loopback port, with a throwaway home, a
+ disposable data folder and a stand-in feed on loopback. Chromium's own main-thread task time is compared, timed in
+ turns against an empty page served over loopback HTTP, and any request outside the page's own origin fails the test.
+
+ @module
+ */
+
+import {
+  spawn,
+} from 'node:child_process';
+import {
+  once,
+} from 'node:events';
+import {
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  createServer,
+  type Server,
+} from 'node:http';
+import type {
+  AddressInfo,
+} from 'node:net';
+import {
+  join,
+} from 'node:path';
+import process from 'node:process';
+
+import {
+  chromium,
+  expect,
+  test,
+  type Page,
+} from '@playwright/test';
+import {
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  addressPrintedAfter,
+} from '@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts';
+import {
+  expectBuiltPageWithinTimesOfAnEmptyOne,
+} from '@monochromatic-dev/test-harness-core/ts/time-against-control-of-a-built-page.ts';
+
+//region Constants
+
+/**
+ Repository root from which the Playwright runner starts.
+ */
+const REPOSITORY_ROOT = process.cwd();
+
+/**
+ Package folder whose own server answers the page under test.
+ */
+const RSS_APP_DIR = join(
+  REPOSITORY_ROOT,
+  'package',
+  'rss',
+  'app',
+);
+
+/**
+ Loopback address every server of this test listens on, so no request leaves this machine.
+ */
+const LOOPBACK_HOST = '127.0.0.1';
+
+/**
+ Port asking the operating system for a free one.
+ */
+const ANY_FREE_PORT = 0;
+
+/**
+ Address of the stand-in feed. Only the test's loopback stand-in answers it.
+ */
+const FEED_URL = 'http://feeds.example.test/news.xml';
+
+/**
+ Title and description of the stand-in feed.
+ */
+const FEED_TITLE = 'Stand-in News';
+
+/**
+ One-line description written into the stand-in feed.
+ */
+const FEED_DESCRIPTION = 'A local feed';
+
+/**
+ Story numbers of the stand-in feed, newest first.
+ */
+const STORY_NUMBERS = [1, 2, 3, 4, 5, 6,];
+
+/**
+ Story scrolled out as the first use; its number is the first of {@link STORY_NUMBERS}.
+ */
+const FIRST_STORY_NUMBER = 1;
+
+/**
+ Publication moment just after the newest story's.
+ */
+const NEWEST_PUBLICATION = Date.parse('2026-01-20T00:00:00Z',);
+
+/**
+ Milliseconds between two stories: one day.
+ */
+const DAY_MS = 86_400_000;
+
+/**
+ Left coordinate of the page margin where the wheel scrolls, outside any story's frame.
+ */
+const MARGIN_X_PX = 5;
+
+/**
+ Top coordinate of the page margin where the wheel scrolls, outside any story's frame.
+ */
+const MARGIN_Y_PX = 5;
+
+/**
+ Distance scrolled past the first story's bottom edge so the whole story leaves the viewport.
+ */
+const SCROLL_PAST_STORY_MARGIN_PX = 20;
+
+/**
+ Longest the test may take: several browser turns on a loaded runner, as the repository's speed tests allow.
+ */
+const TEST_TIMEOUT_MS = 300_000;
+
+/**
+ Longest one server may live, so a test that never tears it down leaves no process behind.
+ */
+const SERVER_LIFETIME_MS = 300_000;
+
+/**
+ Environment variable holding the directory of dismissed-story JSONL files for this server.
+ */
+const IGNORE_PATH_VARIABLE = 'RSS_IGNORE_PATH';
+
+/**
+ Environment variable holding the OPML sources of this server.
+ */
+const OPMLS_VARIABLE = 'OPMLS';
+
+/**
+ Environment variable holding the port this server listens on.
+ */
+const RSS_PORT_VARIABLE = 'RSS_PORT';
+
+/**
+ Environment variable that makes Node's fetch honour the loopback proxy.
+ */
+const NODE_USE_ENV_PROXY_VARIABLE = 'NODE_USE_ENV_PROXY';
+
+/**
+ Environment variable that makes srvx listen on loopback instead of every interface.
+ */
+const HOST_VARIABLE = 'HOST';
+
+/**
+ Most the page's processor time may be of an empty page's, as a multiple.
+
+ Placeholder until measured on a rented Google Cloud machine with five runs of the test; replaced by one and a half
+ times the highest ratio then.
+ */
+const MOST_TIMES = 100;
+
+//endregion Constants
+
+//region Stand-in feed
+
+/**
+ Title of one stand-in story.
+
+ @param story - story number
+
+ @returns title the page must show for that story
+
+ @example
+ ```ts
+ storyTitle(1,); // 'Story 1'
+ ```
+ */
+function storyTitle(story: number,): string {
+  return `Story ${String(story,)}`;
+}
+
+/**
+ Address of one stand-in story.
+
+ @param story - story number
+
+ @returns absolute story link the feed carries
+
+ @example
+ ```ts
+ storyUrl(1,); // 'https://news.example.test/story-1'
+ ```
+ */
+function storyUrl(story: number,): string {
+  return `https://news.example.test/story-${String(story,)}`;
+}
+
+/**
+ RSS document of the stand-in feed.
+
+ @returns feed XML with every story of {@link STORY_NUMBERS}
+ */
+function feedDocument(): string {
+  const items = STORY_NUMBERS.map(function itemOf(story,) {
+    // A lower story number is a later day.
+    const published = new Date(NEWEST_PUBLICATION - (story * DAY_MS),).toUTCString();
+    return `<item><title>${storyTitle(story,)}</title><link>${storyUrl(story,)}</link>`
+      + `<pubDate>${published}</pubDate><description><![CDATA[<p>Body of story ${String(story,)}.</p>]]></description></item>`;
+  },);
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${FEED_TITLE}</title>`
+    + `<link>https://news.example.test/</link><description>${FEED_DESCRIPTION}</description>`
+    + `${items.join('',)}</channel></rss>`;
+}
+
+/**
+ Starts a loopback server on a free port, answering every request with the stand-in feed or as its proxy.
+
+ @returns the running server and its port
+ */
+async function startFeedServer(): Promise<{
+  readonly server: Server;
+  readonly proxyUrl: string;
+}> {
+  const server = createServer(function answerWithFeed(request, response,) {
+    request.resume();
+    response.writeHead(200, { 'content-type': 'application/rss+xml', },);
+    response.end(feedDocument(),);
+  },);
+  // A proxy client may ask for a tunnel first; the tunnel ends in this same server.
+  server.on('connect', (_request, socket,) => {
+    socket.write('HTTP/1.1 200 Connection Established\r\n\r\n',);
+    server.emit('connection', socket,);
+  },);
+  server.listen(
+    ANY_FREE_PORT,
+    LOOPBACK_HOST,
+  );
+  await once(
+    server,
+    'listening',
+  );
+  const address = server.address() as AddressInfo;
+  return {
+    server,
+    proxyUrl: `http://${LOOPBACK_HOST}:${String(address.port,)}`,
+  };
+}
+
+/**
+ Closes one HTTP server and every connection still open to it.
+
+ @param server - server to close
+
+ @returns when the server has closed
+ */
+async function closeServerAndConnections(server: Server,): Promise<void> {
+  const closed = once(
+    server,
+    'close',
+  );
+  server.close();
+  server.closeAllConnections();
+  await closed;
+}
+
+/**
+ Finds one free TCP port on loopback for the rss server, which refuses port zero.
+
+ @returns port number free on loopback
+ */
+async function freeLoopbackPort(): Promise<number> {
+  const probe = createServer();
+  probe.listen(
+    ANY_FREE_PORT,
+    LOOPBACK_HOST,
+  );
+  await once(
+    probe,
+    'listening',
+  );
+  const address = probe.address() as AddressInfo;
+  const { port, } = address;
+  await closeServerAndConnections(probe,);
+  return port;
+}
+
+//endregion Stand-in feed
+
+//region Server fixture
+
+/**
+ One running rss server, its stand-in feed and the folder holding its disposable data.
+ */
+type RunningRssServer = {
+  /**
+   Address of the reader page, on loopback.
+   */
+  readonly pageUrl: string;
+  /**
+   File the server appends dismissed-story records to.
+   */
+  readonly ignoreFile: string;
+  /**
+   Scope that stops the server and its stand-in feed and removes its data.
+   */
+  readonly stopped: AsyncDisposable;
+};
+
+/**
+ Starts the package's own rss server on a free loopback port with a throwaway home, disposable data and made-up feed.
+
+ @returns running server and the scope that stops it
+ */
+async function startRssServer(): Promise<RunningRssServer> {
+  /**
+   Disposable folder holding the server's home, data and opml file.
+   */
+  const workFolder = await usingTempDirectory({ prefix: 'rss-page-speed-test-', },);
+  const homeDirectory = join(
+    workFolder.path,
+    'home',
+  );
+  const dataDirectory = join(
+    workFolder.path,
+    'data',
+  );
+  const ignoreDirectory = join(
+    dataDirectory,
+    'ignore',
+  );
+  const opmlFile = join(
+    dataDirectory,
+    'feeds.opml',
+  );
+  try {
+    await mkdir(
+      homeDirectory,
+      { recursive: true, },
+    );
+    await mkdir(
+      ignoreDirectory,
+      { recursive: true, },
+    );
+    await writeFile(
+      opmlFile,
+      '<?xml version="1.0" encoding="UTF-8"?><opml version="2.0"><head><title>Stand-in</title></head><body>'
+        + `<outline text="${FEED_TITLE}" type="rss" xmlUrl="${FEED_URL}"/></body></opml>`,
+      'utf8',
+    );
+  }
+  catch (error) {
+    await workFolder[Symbol.asyncDispose]();
+    throw error;
+  }
+  let feedServer: Server;
+  let proxyUrl: string;
+  try {
+    const startedFeed = await startFeedServer();
+    feedServer = startedFeed.server;
+    proxyUrl = startedFeed.proxyUrl;
+  }
+  catch (error) {
+    await workFolder[Symbol.asyncDispose]();
+    throw error;
+  }
+  let port: number;
+  try {
+    port = await freeLoopbackPort();
+  }
+  catch (error) {
+    await closeServerAndConnections(feedServer,);
+    await workFolder[Symbol.asyncDispose]();
+    throw error;
+  }
+  let server: ReturnType<typeof spawn>;
+  try {
+    server = spawn(
+      process.execPath,
+      [join(
+        RSS_APP_DIR,
+        'src',
+        'index.ts',
+      ),],
+      {
+        cwd: workFolder.path,
+        env: {
+          ...process.env,
+          HOME: homeDirectory,
+          [HOST_VARIABLE]: LOOPBACK_HOST,
+          [RSS_PORT_VARIABLE]: String(port,),
+          [IGNORE_PATH_VARIABLE]: ignoreDirectory,
+          [OPMLS_VARIABLE]: `file://${opmlFile}`,
+          [NODE_USE_ENV_PROXY_VARIABLE]: '1',
+          HTTP_PROXY: proxyUrl,
+          http_proxy: proxyUrl,
+          NO_PROXY: '',
+          no_proxy: '',
+        },
+        stdio: ['ignore', 'pipe', 'pipe',],
+        timeout: SERVER_LIFETIME_MS,
+      },
+    );
+  }
+  catch (error) {
+    await closeServerAndConnections(feedServer,);
+    await workFolder[Symbol.asyncDispose]();
+    throw error;
+  }
+  const errorOutput: string[] = [];
+  server.stderr.on('data', function collectError(chunk: Buffer,) {
+    errorOutput.push(String(chunk,),);
+  },);
+  const exited = once(
+    server,
+    'exit',
+  );
+  const stopped: AsyncDisposable = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      server.kill('SIGKILL',);
+      await exited;
+      await closeServerAndConnections(feedServer,);
+      await workFolder[Symbol.asyncDispose]();
+    },
+  };
+  try {
+    await addressPrintedAfter({
+      output: server.stdout,
+      words: 'listening on ',
+    },);
+  }
+  catch (error) {
+    await stopped[Symbol.asyncDispose]();
+    throw new Error(`${String(error,)}
+rss server standard error:\n${errorOutput.join('',)}`,);
+  }
+  return {
+    pageUrl: `http://${LOOPBACK_HOST}:${String(port,)}/`,
+    ignoreFile: join(
+      ignoreDirectory,
+      'api.jsonl',
+    ),
+    stopped,
+  };
+}
+
+//endregion Server fixture
+
+//region First use
+
+/**
+ Expected visible story titles after the first story is dismissed.
+ */
+const EXPECTED_VISIBLE_TITLES = STORY_NUMBERS
+  .filter(function isNotFirst(story,): boolean {
+    return story !== FIRST_STORY_NUMBER;
+  },)
+  .map(function titleOf(story,) {
+    return storyTitle(story,);
+  },);
+
+/**
+ Expected record the page's ignore request stores for the scrolled-out story.
+ */
+const EXPECTED_IGNORE_RECORD = JSON.stringify({ link: storyUrl(FIRST_STORY_NUMBER,), },);
+
+/**
+ What the reader page showed after its first input.
+ */
+type ReaderAnswer = {
+  readonly hiddenTitle: string;
+  readonly visibleTitles: readonly string[];
+  readonly ignoredLinks: readonly string[];
+};
+
+/**
+ Scrolls the first story out of the viewport, waits until the page hides it and the server stored its link, then
+ verifies and reports what it saw, and clears the stored record so the next turn starts from the same page.
+
+ @param page - loaded served reader page
+
+ @param ignoreFile - file the server appends dismissed-story records to
+
+ @throws when the page never hides the scrolled-out story or shows the wrong stories
+
+ @example
+ ```ts
+ await answerFirstUse(page, ignoreFile,);
+ ```
+ */
+async function answerFirstUse(page: Page, ignoreFile: string,): Promise<void> {
+  const firstStory = page.locator('.feed',)
+    .first();
+  const firstBox = await firstStory.boundingBox();
+  if (firstBox === null)
+    throw new Error('the first story of the reader page is not on screen',);
+  await page.mouse.move(
+    MARGIN_X_PX,
+    MARGIN_Y_PX,
+  );
+  await page.mouse.wheel(
+    0,
+    firstBox.y + firstBox.height + SCROLL_PAST_STORY_MARGIN_PX,
+  );
+  await expect(firstStory,).toBeHidden();
+  await expect(page.locator('.feed:visible .feed__title',),).toHaveText(EXPECTED_VISIBLE_TITLES,);
+  const ignoredRecords = (await readFile(
+    ignoreFile,
+    'utf8',
+  ))
+    .split('\n',)
+    .filter(function nonEmpty(line,): boolean {
+      return line.length > 0;
+    },);
+  const hiddenTitle = (await firstStory.locator('.feed__title',)
+    .textContent())
+    ?.trim()
+    ?? '';
+  const answer: ReaderAnswer = {
+    hiddenTitle,
+    visibleTitles: await page.locator('.feed:visible .feed__title',)
+      .allTextContents(),
+    ignoredLinks: ignoredRecords.map(function linkOf(line,): string {
+      const record: unknown = JSON.parse(line,);
+      if (((typeof record) !== 'object') || (record === null) || (!('link' in record)) || ((typeof record.link) !== 'string'))
+        throw new Error(`stored ignore record has no link: ${line}`,);
+      return record.link;
+    },),
+  };
+  expect(answer,).toEqual({
+    hiddenTitle: storyTitle(FIRST_STORY_NUMBER,),
+    visibleTitles: EXPECTED_VISIBLE_TITLES,
+    ignoredLinks: [storyUrl(FIRST_STORY_NUMBER,),],
+  },);
+  process.stdout.write(`rss page answered its first input: ${JSON.stringify(answer,)}\n`,);
+  await writeFile(
+    ignoreFile,
+    '',
+    'utf8',
+  );
+}
+
+//endregion First use
+
+test('answers its first input within a bounded multiple of an empty page', async ({ browserName, },) => {
+  test.skip(browserName !== 'chromium', 'the processor-time metric comes from Chromium CDP Performance.getMetrics',);
+  test.setTimeout(TEST_TIMEOUT_MS,);
+  const running = await startRssServer();
+  try {
+    await expectBuiltPageWithinTimesOfAnEmptyOne({
+      what: 'the rss page answering its first input',
+      browserType: chromium,
+      pageUrl: running.pageUrl,
+      answerFirstUse: async function answerOnPage(page,) {
+        await answerFirstUse(
+          page,
+          running.ignoreFile,
+        );
+      },
+      mostTimes: MOST_TIMES,
+    },);
+  }
+  finally {
+    await running.stopped[Symbol.asyncDispose]();
+  }
+},);

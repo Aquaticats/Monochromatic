@@ -1,6 +1,7 @@
 /**
- Keeps a timed page inside its built files: every request outside them (and outside the inline `data:` and `blob:`
- URLs a self-contained page may carry) is blocked, recorded and later fails the test.
+ Keeps a timed page inside the place it may load from: its built files for a file page, or its loopback origin for a
+ served page. Every other request (short of the inline `data:` and `blob:` URLs a self-contained page may carry) is
+ blocked, recorded and later fails the test.
 
  @module
  */
@@ -34,7 +35,8 @@ const loggerForPageSpeed = tagged({ tag: 'block-requests-outside-a-built-page', 
 //region Errors
 
 /**
- Thrown when the page under test requested anything outside its built files, or the control requested anything at all.
+ Thrown when the page under test requested anything outside its built files or loopback origin, or the control
+ requested anything at all.
  */
 export class PageRequestedOutsideBuiltFilesError extends Error {
   /**
@@ -42,7 +44,7 @@ export class PageRequestedOutsideBuiltFilesError extends Error {
 
    @param what - what was timed, in the words the comparison uses
 
-   @param urls - every URL requested outside the allowed folder
+   @param urls - every URL requested outside the allowed folders and origins
    */
   constructor({
     what,
@@ -51,7 +53,7 @@ export class PageRequestedOutsideBuiltFilesError extends Error {
     readonly what: string;
     readonly urls: readonly string[];
   },) {
-    super(`${what} requested something outside its built files: ${urls.join(', ',)}`,);
+    super(`${what} requested something outside its built files or loopback server: ${urls.join(', ',)}`,);
     this.name = 'PageRequestedOutsideBuiltFilesError';
   }
 }
@@ -83,28 +85,34 @@ function filePathOf(url: URL,): string | typeof FILE_URL_NOT_DECODABLE {
 }
 
 /**
- Whether a URL reads the built files, an inline URL or an empty document rather than the network.
+ Whether a URL reads an allowed built folder, an allowed loopback origin, an inline URL or an empty document rather
+ than the network.
 
  @param url - URL a page requested
 
  @param allowedFolders - folders whose built files the page may read
 
- @returns true when the request stays inside the built page
+ @param allowedOrigins - origins of servers the page may request
+
+ @returns true when the request stays inside the allowed files and servers
 
  @example
  ```ts
- isInsideBuiltFiles({
-   url: 'file:///work/package/wc/app/dist/final/index.html',
-   allowedFolders: ['/work/package/wc/app/dist/final'],
+ isInsideAllowedPlace({
+   url: 'http://127.0.0.1:4123/dist/client/inbox.js',
+   allowedFolders: [],
+   allowedOrigins: ['http://127.0.0.1:4123'],
  },);
  ```
  */
-function isInsideBuiltFiles({
+function isInsideAllowedPlace({
   url,
   allowedFolders,
+  allowedOrigins,
 }: {
   readonly url: string;
   readonly allowedFolders: readonly string[];
+  readonly allowedOrigins: readonly string[];
 },): boolean {
   if (!URL.canParse(url,)) return false;
   /**
@@ -112,6 +120,7 @@ function isInsideBuiltFiles({
    */
   const parsed = new URL(url,);
   if (IN_PAGE_PROTOCOLS.has(parsed.protocol,)) return true;
+  if (allowedOrigins.includes(parsed.origin,)) return true;
   if (parsed.protocol !== 'file:') return false;
   /**
    Path on disk the file URL names.
@@ -124,8 +133,8 @@ function isInsideBuiltFiles({
 }
 
 /**
- Watches one browser context and page: blocks every request outside the built files, records it, and keeps the browser
- off the network.
+ Watches one browser context and page: blocks every request outside the allowed files and origins, records it, and
+ keeps the browser off the network.
 
  @param context - context every page of one turn is opened in
 
@@ -133,24 +142,28 @@ function isInsideBuiltFiles({
 
  @param allowedFolders - folders whose built files the turn may read
 
+ @param allowedOrigins - origins of servers the turn may request
+
  @param urlsRequestedElsewhere - list every blocked URL is added to
 
  @throws when the context cannot be set offline or have its requests intercepted
 
  @example
  ```ts
- await blockRequestsOutsideABuiltPage({ context, page, allowedFolders, urlsRequestedElsewhere, });
+ await blockRequestsOutsideABuiltPage({ context, page, allowedFolders, allowedOrigins, urlsRequestedElsewhere, });
  ```
  */
 export async function blockRequestsOutsideABuiltPage({
   context,
   page,
   allowedFolders,
+  allowedOrigins = [],
   urlsRequestedElsewhere,
 }: {
   readonly context: BrowserContext;
   readonly page: Page;
   readonly allowedFolders: readonly string[];
+  readonly allowedOrigins?: readonly string[];
   readonly urlsRequestedElsewhere: string[];
 },): Promise<void> {
   /**
@@ -164,9 +177,10 @@ export async function blockRequestsOutsideABuiltPage({
    ```
    */
   function recordRequest(url: string,): void {
-    if (!isInsideBuiltFiles({
+    if (!isInsideAllowedPlace({
       url,
       allowedFolders,
+      allowedOrigins,
     },)) urlsRequestedElsewhere.push(url,);
   }
   context.on(
@@ -190,9 +204,10 @@ export async function blockRequestsOutsideABuiltPage({
        */
       const url = route.request()
         .url();
-      if (isInsideBuiltFiles({
+      if (isInsideAllowedPlace({
         url,
         allowedFolders,
+        allowedOrigins,
       },)) {
         await route.continue();
         return;

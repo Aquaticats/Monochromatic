@@ -194,9 +194,6 @@
       "reason": "its cost is the caller's: the speed test of package/secret-store/cli runs through it."
     }
   },
-  "package/done/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/done/variant-postcss": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
@@ -448,9 +445,6 @@
   },
   "package/pnpm-override/stub-throwing": {
     "nothing-takes-time": "it is a workspace stub that only throws, so nothing in it takes time."
-  },
-  "package/rss/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/runtime-error/bun": {
     "nothing-takes-time": "its scripts are fixtures that each stop at once with a chosen runtime error, so they have no speed of their own to hold."
