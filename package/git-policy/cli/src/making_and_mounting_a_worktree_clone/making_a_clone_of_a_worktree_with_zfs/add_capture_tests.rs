@@ -289,6 +289,26 @@ fn a_tracked_link_missing_on_disk_is_recorded_as_absent() {
     remove(root.as_path());
 }
 
+/// A folder deleted whole takes its files and links with it,
+/// and each is recorded as absent.
+#[test]
+fn a_tracked_path_whose_folder_is_gone_is_recorded_as_absent() {
+    let root: PathBuf = a_repository("capture-missing-folder");
+    std::fs::create_dir_all(root.join("folder").join("below")).expect("the folders");
+    std::fs::write(root.join("folder").join("below").join("inner.txt"), b"inner\n")
+        .expect("the inner file");
+    std::os::unix::fs::symlink("inner.txt", root.join("folder").join("below").join("inner-link"))
+        .expect("the inner link");
+    git(root.as_path(), &["add", "folder"]);
+    std::fs::remove_dir_all(root.join("folder")).expect("the folder is deleted");
+    let capture: Capture = capture_of(root.as_path());
+    for path in ["folder/below/inner.txt", "folder/below/inner-link"] {
+        assert_eq!(entry_of(&capture, path).kind, CapturedKind::Absent, "{path}");
+        assert!(digest_of(&capture, path).is_none(), "{path} has no bytes");
+    }
+    remove(root.as_path());
+}
+
 /// The fill writes what the commit holds over whatever stands here,
 /// so the capture records what stands and refuses neither swap.
 #[test]

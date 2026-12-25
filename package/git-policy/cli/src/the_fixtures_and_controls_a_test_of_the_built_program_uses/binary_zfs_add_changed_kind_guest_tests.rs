@@ -256,6 +256,17 @@ fn a_tracked_file_that_became_a_link_stands_as_a_file_in_the_new_worktree() {
     arm.assert_the_worktree_is_the_commit(&added);
 }
 
+#[test]
+fn a_tracked_folder_missing_in_the_main_checkout_stands_in_the_new_worktree() {
+    if !guest() {
+        return;
+    }
+    let arm: Arm = Arm::prepare("missing-folder");
+    std::fs::remove_dir_all(arm.fixture.root.join(arm.name)).expect("the tracked folder goes");
+    let added: Output = arm.add();
+    arm.assert_the_worktree_is_the_commit(&added);
+}
+
 /// A folder swapped for a link is refused,
 /// and the same command,
 /// run again after the folder is back,
