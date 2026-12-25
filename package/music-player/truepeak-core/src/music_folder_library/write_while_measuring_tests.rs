@@ -134,7 +134,8 @@ fn the_library_writes_when_more_levels_wait_than_the_limit_and_waits_long_after_
     let cache = InMemoryCache::new();
     let app = InMemoryApp::new(7);
     let (mut library, passed) = open_with_a_clock(&cache, &app, 1_000);
-    assert!(library.flush_facts().failure.is_none());
+    measure(&mut library, 0, 0.25);
+    assert!(library.flush_facts_if_due().expect("the first level writes at once").failure.is_none());
     let limit = u64::try_from(WRITE_AFTER_WAITING_LEVELS).expect("fits");
     // Below the limit the time rule still holds the write.
     for number in 1..=limit {
