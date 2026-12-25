@@ -143,7 +143,7 @@ async function hostModuleSpecifiers(): Promise<ReadonlySet<string>> {
     let key = keyText.trim();
     if (
       (key.startsWith('"',) && key.endsWith('"',))
-      || (key.startsWith("'",) && key.endsWith("'",))
+        || (key.startsWith("'",) && key.endsWith("'",))
     ) {
       /**
        Key text without its surrounding quotes.
@@ -206,13 +206,18 @@ function importSpecifiersIn(source: string,): string[] {
       index,
     );
     /**
-     Clause keyword that starts at this index, or empty when none does.
+     Whether the `import` keyword starts here.
      */
-    const keyword = fromHere
-      ? 'from'
-      : (source.startsWith('import', index,) ? 'import' : '');
-    if (keyword === '')
+    const importHere = source.startsWith(
+      'import',
+      index,
+    );
+    if ((!fromHere) && (!importHere))
       continue;
+    /**
+     Clause keyword that starts at this index.
+     */
+    const keyword = fromHere ? 'from' : 'import';
     /**
      Character before the keyword.
      */
