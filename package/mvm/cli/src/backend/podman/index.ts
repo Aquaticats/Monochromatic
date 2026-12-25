@@ -101,6 +101,7 @@ export {
 } from './dev-tools-image.ts';
 export {
   listedContainerNames,
+  podmanAllocation,
   podmanCreate,
 } from './create.ts';
 export {

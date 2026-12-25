@@ -1002,6 +1002,10 @@ await describe({
         args: { image: 'reactos', name: 'dev-01', },
         label: 'the ReactOS image',
       },
+      {
+        args: { image: 'windows', name: 'dev-01', },
+        label: 'a Windows image',
+      },
     ]).map(function localOnlyCase(testCase,) {
       return it({
         name: `runs ${testCase.label} here at the threshold, because no other place can take it`,
@@ -1017,6 +1021,23 @@ await describe({
           expect(world.gcloud.calls.create.length,).toBe(0,);
         },
       },);
+    },),
+    it({
+      name: 'lists only this workstation for a Windows image, asking no cloud',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({
+          image: 'windows',
+          vcpus: 4,
+        },);
+        expect(answer.lines.join(' ',),).toContain('libvirt sizes',);
+        expect(answer.lines.join(' ',),).not.toContain('container sizes',);
+        expect(answer.lines.join(' ',),).not.toContain('Beam');
+        expect(answer.lines.join(' ',),).not.toContain('Google Cloud');
+      },
     },),
     it({
       name: 'runs a local custom template here at the threshold without asking a cloud',

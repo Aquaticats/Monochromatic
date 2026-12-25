@@ -12,7 +12,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
-import { floorsInEffect, } from '../size-request.ts';
+import { containerAllocation, } from '../size-request.ts';
 import { BeamCreateFailureError, } from '../beam/failure.ts';
 import { isRecord as isBeamRecord, } from '../beam/records.ts';
 import {
@@ -122,6 +122,48 @@ export function containerIdOfCreateAnswer(stdout: string,): string {
 //region Create
 
 /**
+ The virtual CPUs and memory a Beam container sandbox is made with, which a
+ create asks Beam for and a `sizes` listing prints.
+
+ @param memoryGiB - memory the caller wrote, when any
+
+ @param vcpus - processors the caller wrote, when any
+
+ @returns the two numbers Beam is given: each one the caller wrote, and
+ {@link DEFAULT_CONTAINER_ALLOCATION}'s number for one left out or both
+
+ @example
+ ```ts
+ beamContainerAllocation({ vcpus: 2 }); // { memoryMiB: 8_192, vcpus: 2 }
+ ```
+ */
+export function beamContainerAllocation({
+  memoryGiB,
+  vcpus,
+}: {
+  readonly memoryGiB?: number;
+  readonly vcpus?: number;
+},): {
+  readonly memoryMiB: number;
+  readonly vcpus: number;
+} {
+  /**
+   The numbers this sandbox is made with.
+   */
+  const allocation = containerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
+  },);
+  return {
+    memoryMiB: Math.max(
+      MINIMUM_SANDBOX_MEMORY_MIB,
+      Math.round(allocation.memoryGiB * MEBIBYTES_PER_GIBIBYTE),
+    ),
+    vcpus: allocation.vcpus,
+  };
+}
+
+/**
  Creates one Beam container sandbox and records where follow-up calls find it.
 
  @param name - machine name without mvm's prefix
@@ -180,28 +222,19 @@ export async function beamContainerCreate({
     },);
   }
   /**
-   Floors in effect for this request.
+   Numbers this sandbox is made at.
    */
-  const floors = floorsInEffect({
-    named: (vcpus === undefined) && (memoryGiB === undefined),
-    request: {
-      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-      ...((vcpus === undefined) ? {} : { vcpus, }),
-    },
+  const {
+    memoryMiB,
+    vcpus: allocatedVcpus,
+  } = beamContainerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
   },);
   /**
    Full sandbox name.
    */
   const fullName = beamContainerName(name,);
-  /**
-   Memory Beam is asked for, in mebibytes.
-   */
-  const memoryMiB = Math.max(
-    MINIMUM_SANDBOX_MEMORY_MIB,
-    Math.round((floors.request
-      .memoryGiB
-      ?? 1) * MEBIBYTES_PER_GIBIBYTE),
-  );
   /**
    Flag naming the image Beam built, empty for Beam's default image. Built last,
    so a request refused for another reason builds nothing.
@@ -223,9 +256,7 @@ export async function beamContainerCreate({
       '--name',
       fullName,
       '--cpu',
-      String(floors.request
-        .vcpus
-        ?? 1,),
+      String(allocatedVcpus,),
       '--memory',
       String(memoryMiB,),
       '--ttl',
@@ -291,9 +322,7 @@ export async function beamContainerCreate({
     memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
     prices,
     tier: 'performance',
-    vcpus: floors.request
-      .vcpus
-      ?? 1,
+    vcpus: allocatedVcpus,
   },);
   /**
    Price words of the size line.
@@ -306,9 +335,7 @@ export async function beamContainerCreate({
     notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) at ${priceWords}`],
     provider: 'beam-container',
     providerName: containerId,
-    sizeLine: `size ${String(floors.request
-      .vcpus
-      ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
+    sizeLine: `size ${String(allocatedVcpus,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
   };
 }
 

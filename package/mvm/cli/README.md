@@ -232,6 +232,7 @@ its words are `own-kernel`,
 `kvm`,
 `nested-podman` and `container-kernel-missing-system-call`.
 A local-only request (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template) is also one only a virtual machine meets.
@@ -255,6 +256,10 @@ Each host that offers containers has its route:
    `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
    `MVM_PODMAN_COMMAND` names a stand-in command;
    the image is Alpine unless `--image` names another;
+   a create that writes neither `--vcpus` nor `--memory` gives the container the
+   default floors 4 vCPUs and 8 GiB,
+   and a caller writing one number gets that number and the default floor for the other
+   (`DEFAULT_CONTAINER_ALLOCATION` in `src/backend/size-request.ts`);
    `--image cachyos-plain` makes the container from CachyOS's own image
    for the x86-64 level this host's processor runs
    (`docker.io/cachyos/cachyos-v4:latest`,
@@ -271,6 +276,10 @@ Each host that offers containers has its route:
    `beam container cp`,
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
+   a create that writes no number gets the default floors 4 vCPUs and 8 GiB,
+   which at Beam's performance rates (0.05 USD per vCPU-hour and 0.01 USD per GiB-hour)
+   cost 0.2800 USD per hour,
+   where 1 vCPU and 1 GiB cost 0.0600 USD per hour;
    the sandbox's identifier is the provider name stored in its route record;
    `--image cachyos-plain` makes the container from CachyOS:
    `mvm` has `beam image build` build it from
@@ -1409,6 +1418,7 @@ the price walk ends there and the job runs here.
 Every refusal for a reason other than room is still told to the person in one line.
 A name that is taken stops the job as always.
 A local-only request (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template) has no other place,
@@ -1795,7 +1805,8 @@ and the Google Cloud backend takes the cheapest fitting type and model by the sp
 or the smallest by vCPUs and then memory when no row was priced.
 The virtual provider orders every fitting Beam and Google Cloud offer by hourly price
 from each provider's price list,
-after this workstation while `LXO` admits it.
+after this workstation while its room admits the job,
+and tries this workstation last when only its load sent the job away.
 
 ### Seeing what a create would take, without creating it
 
