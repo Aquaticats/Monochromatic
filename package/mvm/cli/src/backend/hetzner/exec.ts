@@ -211,6 +211,7 @@ export function hetznerRun(
   {
     from,
     image,
+    measure,
     memoryGiB,
     network,
     vcpus,
@@ -218,6 +219,7 @@ export function hetznerRun(
   }: {
     readonly from?: string;
     readonly image?: string;
+    readonly measure?: boolean;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly vcpus?: number;
@@ -233,6 +235,7 @@ export function hetznerRun(
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
     ...((image === undefined) ? {} : { image, }),
+    ...((measure === undefined) ? {} : { measure, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),

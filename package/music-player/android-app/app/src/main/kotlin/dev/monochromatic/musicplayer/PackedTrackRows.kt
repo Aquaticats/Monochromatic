@@ -312,7 +312,7 @@ internal class PackedPathSpan {
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * class PackedRows { constructor(blocks, text, folders, stems, units) {} }
+ * class PackedRows { constructor(blocks, text, folders, knownFolders, stems, units, count) {} }
  * ```
  */
 internal class PackedRows(
@@ -320,8 +320,20 @@ internal class PackedRows(
     val blocks: Array<PackedRowBlock>,
     /** Folder paths, names and held addresses. */
     val text: PackedText,
-    /** Handle of each folder's path, by folder number; no longer than the folders there are. */
+    /** Handle of each folder's path, by folder number; it may have spare room after the [knownFolders] folders. */
     val folders: IntArray,
+    /**
+     * What:     `knownFolders: Int` counts the folders these rows know; `Int` is a 32-bit whole number, unlike its
+     *           siblings `Long`, `Short` and `Byte`.
+     * Why:      the folder table is shared with the builder that goes on adding folders, so it holds spare room
+     *           and a list must count and sort only the folders its own rows know.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * knownFolders: number;
+     * ```
+     */
+    val knownFolders: Int,
     /** Address stems, by number. */
     val stems: Array<AddressStem>,
     /** Storage units, by number. */
@@ -378,7 +390,7 @@ internal class PackedRows(
     fun folderNumber(place: Int): Int = block(place).folder[place % ROWS_PER_BLOCK]
 
     /** How many folders the rows have; their numbers count from 0. */
-    fun folderCount(): Int = folders.size
+    fun folderCount(): Int = knownFolders
 
     /** Orders two folders' paths, as bytes read as 0 to 255: negative, zero or positive. */
     fun compareFolders(left: Int, right: Int): Int {

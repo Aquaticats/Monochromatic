@@ -58,7 +58,7 @@ export async function regionsToSearch(location?: string,): Promise<readonly stri
   for (const region of named) {
     if (!enabled.includes(region,)) {
       throw new Error(
-        `no AWS region enabled for this account is named "${region}"; the enabled ones are ${enabled.join(', ',)}`,
+        `no AWS region enabled for this account is named "${region}"; the enabled ones are ${enabled.join(', ',)}; name one of those with --location`,
       );
     }
   }

@@ -15,7 +15,7 @@ import {
   statusOfReadError,
   type LocalResourceSources,
   type ResourceReading,
-} from './local-resources-types.ts';
+} from './reading-types.ts';
 
 //region CPU
 
