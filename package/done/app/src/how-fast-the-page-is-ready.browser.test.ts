@@ -377,7 +377,7 @@ async function answerFirstUse(page: Page,): Promise<void> {
     .evaluateAll(function titlesOf(cards,): string[] {
       return cards.map(function titleOf(card,): string {
         return card.shadowRoot
-          ?.querySelector('.title',)
+          ?.querySelector<HTMLElement>('.title',)
           ?.textContent
           ?.trim()
           ?? '';
