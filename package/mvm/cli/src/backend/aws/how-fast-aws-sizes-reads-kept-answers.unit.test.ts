@@ -20,6 +20,7 @@ import {
   createSandbox,
   runCli,
 } from '../../fixture.cli-harness.ts';
+import { STAND_IN_PAUSE_ENV, } from '../../fixture.stand-in-pause.ts';
 import {
   it,
 } from '../../fixture.test-limits.ts';
@@ -44,9 +45,17 @@ const WORLD: AwsWorld = {
 };
 
 /**
+ How long the stand-in waits before it answers, in milliseconds: what one question
+ for an instance type took the real AWS CLI on 2026-12-25 (571 to 593 ms in five
+ turns). A stand-in that answers at once hides what the kept answers save behind
+ the start of `mvm` itself, whose time varies more than that.
+ */
+const REAL_QUESTION_MS = 570;
+
+/**
  Most the kept-answer listing may take, as a multiple of a first listing that
- starts every `aws` call. Measured on 2026-12-25 on the rented machine beside
- the machine's log; raised to one and a half times the highest ratio seen.
+ starts every `aws` call. It still fails when the kept answers are not used,
+ because both listings then take the same time.
  */
 const MOST_TIMES_FIRST_CALL = 0.75;
 
@@ -71,7 +80,10 @@ await describe({
         /**
          Environment every call gets.
          */
-        const env = awsEnv({ state, },);
+        const env = {
+          ...awsEnv({ state, },),
+          [STAND_IN_PAUSE_ENV]: String(REAL_QUESTION_MS,),
+        };
         /**
          The AWS data folder holding the kept offers.
          */
