@@ -90,7 +90,7 @@ mod read_ahead;
 /// and the probe inputs it gives.
 #[cfg(any(target_os = "android", test))]
 mod read_ahead_held_file;
-/// The charging job's measuring reads go behind what is heard,
+/// Both measuring jobs' reads go behind what is heard,
 /// one at a time.
 #[cfg(any(target_os = "android", test))]
 mod measuring_reads_take_turns;

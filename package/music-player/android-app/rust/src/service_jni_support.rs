@@ -250,7 +250,7 @@ pub(crate) fn content_id_from_fd(
     }
     let reader = FdReadAt::from_borrowed_fd(fd as RawFd, size).ok()?;
     let format = ContentFormat::from_name(name);
-    // The content identity reads parts of the file, so on a thread of the charging job it takes a turn.
+    // The content identity reads parts of the file, so on a measuring thread it takes a turn.
     let _turn = crate::measuring_reads_take_turns::turns_of_this_thread().map(|turns| return turns.take());
     let pair = content_id(&reader, format).ok()?;
     return Some(pair.0);

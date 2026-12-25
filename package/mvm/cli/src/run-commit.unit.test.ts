@@ -1372,6 +1372,7 @@ await describe({
              The script as a machine runs it, with its checkout inside the sandbox.
              */
             const script = runCommitScriptOf({
+              home: sandbox.home,
               repositoryDir: join(sandbox.home, 'machine', 'repository',),
               source: {
                 commit: fixture.commit,
@@ -3235,6 +3236,95 @@ await describe({
             expect(creates.at(0,),).toContain('--zone=us-central1-a',);
             expect(creates.at(1,),).toContain('--machine-type=e2-standard-4',);
             expect(creates.at(1,),).toContain('--zone=northamerica-northeast1-a',);
+          },
+        },),
+        it({
+          name: 'boots a kept disk in its own zone from the disk type gcloud prints as a resource URL',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    type: 'pd-balanced',
+                    zone: 'northamerica-northeast1-a',
+                  },
+                ],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+                ],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--vcpus', '4', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const creates = (await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },))
+              .map(function oneLine(call,) {
+                return call.join(' ',);
+              },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates.at(0,),).toContain('--machine-type=e2-standard-4',);
+            expect(creates.at(0,),).toContain('--zone=northamerica-northeast1-a',);
+            expect(creates.at(0,),).toContain(`--disk=name=mvm-${templateName},boot=yes`,);
+          },
+        },),
+        it({
+          name: 'says in one line why a run leaves the kept disk behind when its zone has no capacity',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const keptZone = 'northamerica-northeast1-a';
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    type: 'pd-balanced',
+                    zone: keptZone,
+                  },
+                ],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: keptZone, },
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                ],
+                spotCapacityZones: [keptZone,],
+                standardCapacityZones: [keptZone,],
+                zones: [
+                  { name: keptZone, region: 'northamerica-northeast1', status: 'UP', },
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--vcpus', '4', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain(`leaving the kept template disk mvm-${templateName} in ${keptZone} behind:`,);
+            expect(result.stderr,).toContain('zone capacity refused',);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates.at(-1,)?.join(' ',),).toContain('--zone=us-central1-a',);
           },
         },),
         it({

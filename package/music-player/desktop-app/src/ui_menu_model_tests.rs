@@ -28,6 +28,20 @@ fn only_move_to_trash_is_destructive() {
 }
 
 #[test]
+fn a_lent_song_menu_offers_no_trash_and_no_show_in_file_manager() {
+    let actions = music_player::track_menu::track_menu_actions_for_lent_song();
+    let items = menu_items_for_actions(None, KeyboardPlatform::WindowsLinux, actions);
+    let labels: Vec<&str> = items.iter().map(|item| return item.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        vec!["Play", "Start shuffle from here", "File details", "Copy filename"]
+    );
+    assert!(!items.iter().any(|item| return item.destructive));
+    assert_eq!(items[2].shortcut, "");
+    assert_eq!(items[3].shortcut, "Ctrl+Shift+C");
+}
+
+#[test]
 fn details_row_carries_the_size_value_and_no_other_row_does() {
     let items = menu_items(Some("4.2 MB"), KeyboardPlatform::WindowsLinux);
     assert_eq!(items[2].value, "4.2 MB");

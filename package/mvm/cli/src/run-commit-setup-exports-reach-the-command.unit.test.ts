@@ -77,6 +77,7 @@ async function printedAfterSetup({
     ]).map(function setupOf(lines,) {
       return runCommitSetupScriptOf({
         gitConfigPath,
+        home: fixture.root,
         preparation: lines,
         repositoryDir,
         source: {
@@ -87,6 +88,7 @@ async function printedAfterSetup({
     },),
     runCommitCommandScriptOf({
       gitConfigPath,
+      home: fixture.root,
       repositoryDir,
       words: [command,],
     },),

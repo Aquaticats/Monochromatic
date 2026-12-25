@@ -589,3 +589,88 @@ fn a_text_field_keeps_its_own_undo_while_the_message_shows() {
     std::thread::sleep(OVERTAKING_TIME);
     assert_eq!(trash.calls(), MOVED);
 }
+
+/// Rows,
+/// keys and clicks read one list,
+/// so a song lent by the document portal is offered neither the trash nor the file manager by any of them.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_lent_song_is_offered_neither_the_trash_nor_the_file_manager_by_the_menu_and_its_keys() {
+    // Without a runtime folder no portal can lend anything; the whole check sets one.
+    let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else {
+        println!("no runtime folder here, so no song can be lent");
+        return;
+    };
+    let song: PathBuf = PathBuf::from(runtime).join("doc/1a2b3c4d/lent.flac");
+    let (app, _host) = crate::ui_test_support::fresh_window_at(850.0, 900.0);
+    crate::ui_screen::apply_update(&app, &Update::Library(vec![song.clone()].into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["lent.flac".to_string()].into()));
+    crate::ui_screen::apply_update(&app, &Update::OpenedSongs(true));
+    crate::ui_test_support::settle();
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let offered = music_player::track_menu::track_menu_actions_for_lent_song();
+    assert_eq!(crate::ui_screen::read_screen().menu_actions, offered, "the open menu holds the lent song's list");
+    assert_eq!(app.get_menu_items().iter().count(), offered.len(), "the rows are drawn from that list");
+    assert_eq!(crate::ui_menu::actions_offered_for(&song), offered, "a shortcut without a menu asks the same place");
+}
+
+#[test]
+fn a_song_whose_folder_answer_is_no_has_no_trash_row() {
+    let folder: PathBuf = PathBuf::from("/music/nowhere/a-folder");
+    let song: PathBuf = folder.join("a.flac");
+    let (app, _host) = crate::ui_test_support::fresh_window_at(850.0, 900.0);
+    crate::ui_screen::apply_update(&app, &Update::Library(vec![song.clone()].into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["a.flac".to_string()].into()));
+    crate::ui_screen::apply_update(&app, &Update::OpenedSongs(true));
+    crate::ui_test_support::settle();
+    let trash_label: &str = music_player::system_trash_name::move_to_trash_label(music_player::system_trash_name::THIS_SYSTEM);
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels_unknown: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        labels_unknown.iter().any(|label| return label == trash_label),
+        "a folder not answered yet still offers the trash entry: {labels_unknown:?}"
+    );
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::OpenedFolderWritable {
+            folder: folder.clone(),
+            writable: false,
+        },
+    );
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels_no: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        !labels_no.iter().any(|label| return label == trash_label),
+        "no trash entry is offered where the folder answer says no: {labels_no:?}"
+    );
+    assert_eq!(labels_no.len(), 5, "the other five entries stay: {labels_no:?}");
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::OpenedFolderWritable {
+            folder,
+            writable: true,
+        },
+    );
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels_yes: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        labels_yes.iter().any(|label| return label == trash_label),
+        "a writable folder offers the trash entry again: {labels_yes:?}"
+    );
+}
