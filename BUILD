@@ -1520,6 +1520,27 @@ files(
 )
 
 files(
+    name="workspace_sources_package_gradle_write-library-checksums",
+    sources=[
+        "package/gradle/switch-library-sites/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_terminal_app",
     sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
 )
@@ -3341,6 +3362,7 @@ files(
 files(
     name="workspace_sources_package_music-player_desktop-app",
     sources=[
+        "package/common-folder/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
         "package/drive-answer/core-rust/**",
         "package/file-read-ahead/core-rust/**",
@@ -6287,6 +6309,7 @@ files(
     sources=[
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6335,6 +6358,7 @@ files(
         "doc/troubleshooting/codex-shell-worker-limits.md",
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6575,7 +6599,19 @@ files(
 
 files(
     name="external_inputs_package_search-shadow_cli",
-    sources=[".github/workflows/cargo-publish.yml"],
+    sources=[
+        ".github/workflows/cargo-publish.yml",
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
 )
 
 files(
@@ -7069,6 +7105,7 @@ adhoc_tool(
         "//package/done/variant-postcss:build",
         "//package/doodle-widget/app:build",
         "//package/advisor/dsh-plugin:build",
+        "//package/common-folder/core-rust:build",
         "//package/dsh-plugin/neuralwatt:build",
         "//package/dsh-plugin/qwen-token-plan-individual:build",
         "//package/electron-infra/app-counter:build",
@@ -7727,6 +7764,7 @@ adhoc_tool(
         "//package/catalog-specifier/core-rust:test",
         "//package/chromapm/cli:test",
         "//package/codex-plugin/bash-limit:test",
+        "//package/common-folder/core-rust:test",
         "//package/config/rolldown:test",
         "//package/config/tofu:test",
         "//package/config/typescript:test",
@@ -8251,6 +8289,7 @@ adhoc_tool(
         "//package/claude-cpu-cap/daemon:lint",
         "//package/cloudflare-worker/rand:lint",
         "//package/codex-plugin/bash-limit:lint",
+        "//package/common-folder/core-rust:lint",
         "//package/config/dprint:lint",
         "//package/config/lfs-r2-worker:lint",
         "//package/config/opensnitch-ebpf-module-rebuild:lint",
