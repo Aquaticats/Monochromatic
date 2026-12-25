@@ -72,6 +72,17 @@ export {
   type GcloudAnswer,
   type GcloudProject,
 } from './runner.ts';
+export {
+  GCLOUD_TOKEN_MIN_VALID_MS,
+  gcloudConfigurationFolder,
+  readGcloudCachedAccessToken,
+  readGcloudCoreConfiguration,
+} from './gcloud-configuration.ts';
+export {
+  GCLOUD_COMPUTE_API_URL_ENV,
+  isGcloudHttpsRead,
+  readGcloudOverHttps,
+} from './gcloud-https-reads.ts';
 /**
  Google Cloud failure words and classifiers, exposed for built-artifact
  verification.
