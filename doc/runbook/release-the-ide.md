@@ -86,13 +86,20 @@ and fails loudly on:
     Its log and the run's summary name the runs that passed them.
     If it refuses because a test is red,
     its error names the suite,
-    the failing tests and the run.
+    the failing tests,
+    the run and the commit that run tested.
     Read that run:
     when the failure is not the commit's,
-    re-run the failed jobs of that run and then of this one,
-    and otherwise release a commit that passes.
+    run its failed jobs again with `gh run rerun <that run's id> --failed`,
+    which GitHub takes also for a run a release started,
+    whose branch is gone,
+    and then re-run the failed jobs of this release.
+    Otherwise release a commit that passes.
     If it gave up waiting,
     run `gh run rerun <run id> --failed` once the run it waits for has ended.
+    A proof can hold the workflow's release group for hours,
+    and GitHub keeps one waiting run per group,
+    so a further release run takes the place of the one that waits.
     The build job is the long one,
     because it builds the container images and the program from empty.
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/ide-v<version>` and check that

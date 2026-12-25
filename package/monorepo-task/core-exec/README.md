@@ -5125,6 +5125,9 @@ and for the music player the Android host checks.
   and removes the branch when it ends.
 - A red suite refuses the release,
   naming the suite and the run.
+  A red newer than a pass wins,
+  and what cannot be read is never a pass
+  (the decision record says how each case is read).
 - Only a push run that is queued or in progress is waited for.
   A `pending` one may still be replaced by a newer push.
 

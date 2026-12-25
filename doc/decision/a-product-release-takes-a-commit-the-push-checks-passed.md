@@ -32,10 +32,14 @@ without running them a second time?
 `package/monorepo-task/core-exec/src/product-release-proof.ts`.
 The builds start beside it.
 The jobs that attest and publish need it,
-so nothing public or immutable is made of a commit that has not passed:
+so nothing is attested,
+tagged or released from a commit that has not passed:
 the `checksums` job attests every file,
 the builds attest nothing,
 and the `release` job publishes.
+The built files are workflow artifacts beside the proof,
+downloadable from the run before it has answered,
+as before.
 
 The job needs all of this passed:
 
@@ -52,6 +56,31 @@ or from a manual run of the released commit,
 that tested it as the commit holds it,
 by the rule the push checks themselves use for what a change needs tested again.
 A manual run counts only for the crates its record says it looked at.
+A pass by older checks counts:
+the compiler,
+the test runner and Pants are rows of the tool lock that already move every crate,
+so it is the same code under the same tools.
+
+A red that is newer than a pass wins,
+and what cannot be read is never a pass.
+
+- The newest run that says anything of a suite decides it.
+- A red is read from whatever the run left:
+  a crate one leg recorded red counts although another leg recorded nothing,
+  and the Android check,
+  whose record is written only when it passed,
+  states in a step of its own that it ran and did not
+  (`failed music-player-android-app …` in `push-checks.yml`,
+  which no reader of record steps sees).
+  A check that was not planned,
+  or that a cancel or a time limit cut off,
+  is no result.
+- A suite red while a newer run is under way is held:
+  no older run stands in for it,
+  and the release waits.
+- A push run that ended as cancelled is read before a pass older than it is taken,
+  and only then,
+  because most of them were replaced before they started and hold no job.
 
 - A suite already passed is not run again.
 - A push run that is queued or in progress is waited for.
@@ -64,10 +93,19 @@ A manual run counts only for the crates its record says it looked at.
   and starts `push-checks.yml` there with the checks and crates still open.
   Its own branch gives that run a concurrency group of its own,
   so it waits for no run of `main` and replaces none.
-  The branch is removed however the job ends,
+  The branch is written down before it is made,
+  removed however the job ends,
   and the run is cancelled when the release is.
+  A branch that cannot be removed is said and stops no release.
 - A red suite refuses the release,
-  naming the suite and the run.
+  naming the suite,
+  the failing tests,
+  the run and the commit that run tested.
+- The job looks every two minutes.
+  Its token has a thousand API requests an hour for the whole repository,
+  and by the review's reckoning a commit a day old costs five to seven hundred of them.
+  When every look of a quarter of an hour fails,
+  it ends with the reason.
 - A dry run does all of this,
   so it shows what a real release would do.
 - The Windows,
@@ -103,6 +141,12 @@ A commit whose suites already passed needs no branch,
 so there the refusal shows at publishing,
 as it did before this job existed.
 The way out in both cases is a newer commit of `main`.
+
+A red run that a release started stays red at the commit,
+and every re-run of that release reads it.
+`gh run rerun <run id> --failed` runs its failed jobs again:
+on 2026-12-25 GitHub took that for run 51766965007,
+whose branch was already gone.
 
 A runner that dies takes the cleanup step with it,
 and the branch stays.
@@ -227,13 +271,16 @@ A refusal names the red suites,
 their runs,
 and the failing tests as far as the logs of the failed jobs name them.
 
-A suite that is red in a push run of the commit refuses at once.
+A red suite that no newer run can overrule refuses at once.
 The release does not run a red suite again;
 a failure that is not the commit's is cleared by re-running the failed jobs of that run.
 
 The player is held by the tests of the shared crates it is built from,
 not by its own crates alone,
 because their code is in the released files.
+The crates only its tests use are required too:
+when a test helper is red,
+what it helped to prove is in doubt.
 `package/monorepo-task/core-exec/src/product-release-proof-products.data.ts` names each product's crate folders.
 A release is refused when one of those crates has its tests run by another check,
 because the Rust tests record would not say whether they passed.
@@ -247,3 +294,56 @@ their `detect` jobs refuse a suffix,
 and [the player's release decision](music-player-releases.md) marks every release as a pre-release
 because the project is under active development,
 and asks that required checks stop publication in the production run.
+
+## The second look
+
+A second Claude,
+not an independent reviewer,
+reviewed the gate on 2026-12-25 and ran its own program against a stand-in GitHub;
+the coordinating session ran the reproduction again with the same result.
+The workflow wiring held.
+What it found and what came of it:
+
+- A run under way let an older pass beat a newer red:
+  mended,
+  the suite is held.
+- A failed Android check never read as red:
+  mended,
+  the check states it.
+  The review proposed reading a carried pass of an older commit,
+  with no record at the commit,
+  as a failure.
+  That would also read a check that never ran,
+  such as one whose setup failed,
+  as red,
+  and it says nothing for a manual run,
+  which carries nothing.
+- A red leg was lost when another leg recorded nothing:
+  mended.
+- A cancelled push run was ignored with its red:
+  mended.
+- The cleanup step could fail a proof that had passed:
+  mended.
+- A refusal that lasts looked like waiting:
+  mended,
+  a quarter of an hour.
+- The refusal named the released commit where another one was tested:
+  mended.
+- The looks could spend the repository's hourly requests:
+  they are half as frequent.
+- A red run a release started seemed to stick:
+  GitHub takes a re-run of it,
+  and the runbooks say so.
+- A pass by older checks counts:
+  kept,
+  for the reason under "What holds".
+- Crates only tests use stay required:
+  kept,
+  and the sentence that gave a wrong reason is corrected.
+- Built files are workflow artifacts beside the proof:
+  kept,
+  as before this job,
+  and the sentences that claimed more
+  are corrected.
+- A proof can hold the release group for hours:
+  the runbooks say so.
