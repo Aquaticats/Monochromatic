@@ -110,18 +110,22 @@ export function limitOfProgram({
       void endEverythingOf(child.pid,);
     },
   },),);
+  /**
+   Closes output that something else still holds.
+   */
+  function stopReading(): void {
+    onHeldOutput();
+    child.stdout
+      ?.destroy();
+    child.stderr
+      ?.destroy();
+  }
   child.once(
     'exit',
     function boundHeldOutput(): void {
       timers.use(disposableTimer({
         milliseconds: heldOutputMilliseconds,
-        onEnd: function stopReading(): void {
-          onHeldOutput();
-          child.stdout
-            ?.destroy();
-          child.stderr
-            ?.destroy();
-        },
+        onEnd: stopReading,
       },),);
     },
   );

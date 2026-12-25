@@ -17,10 +17,8 @@ import {
   type ChildProcess,
   spawn,
 } from 'node:child_process';
-import { once, } from 'node:events';
-import { existsSync, } from 'node:fs';
+import { on, once, } from 'node:events';
 import { dirname, join, } from 'node:path';
-import { setTimeout as delay, } from 'node:timers/promises';
 
 import { readIfPresent, } from './github-actions-step-fixture-process.ts';
 import { createStepFixture, type StepFixture, type StepRun, } from './github-actions-step-fixture.ts';
@@ -58,16 +56,6 @@ const SUITE_ENVIRONMENT_NAMES: readonly string[] = [
   'RUSTUP_HOME',
   'XDG_RUNTIME_DIR',
 ];
-
-/**
- How long the cancellation test waits for the stand-in pants to record its start, in milliseconds.
- */
-const START_WAIT_MILLISECONDS = 5_000;
-
-/**
- How long the cancellation test waits between looks for that record, in milliseconds.
- */
-const START_POLL_MILLISECONDS = 10;
 
 /**
  Stand-in `systemd-run`: records every call, answers the probe with success, and otherwise runs the service command with
@@ -187,28 +175,37 @@ ${stay ? 'setInterval(function stay() {}, 1000);' : `process.exit(${String(exitS
 }
 
 /**
- Waits until one file exists or a deadline passes, looking again after a short delay.
+ Waits until a running program has printed a text.
 
- @param params - the path and the deadline
+ @param child - the program
 
- @returns whether the file existed before the deadline
+ @param printed - what it printed so far, kept up to date by its own listener
+
+ @param text - the text waited for
+
+ @throws {@link Error} when its output ends without the text
+
+ @example
+ ```ts
+ await printedText({ child, printed: stdout, text: 'suite waiting', });
+ ```
  */
-async function waitForPath({
-  path,
-  deadline,
+async function printedText({
+  child,
+  printed,
+  text,
 }: {
-  readonly path: string;
-  readonly deadline: number;
-},): Promise<boolean> {
-  if (existsSync(path,))
-    return true;
-  if (Date.now() >= deadline)
-    return false;
-  await delay(START_POLL_MILLISECONDS,);
-  return waitForPath({
-    path,
-    deadline,
-  },);
+  readonly child: ChildProcess;
+  readonly printed: readonly string[];
+  readonly text: string;
+},): Promise<void> {
+  if (printed.join('',).includes(text,)) return;
+  if (child.stdout !== null) {
+    for await (const _piece of on(child.stdout, 'data', { close: ['end',], },)) {
+      if (printed.join('',).includes(text,)) return;
+    }
+  }
+  throw new Error(`the program ended without printing ${text}`,);
 }
 
 /**
@@ -556,10 +553,8 @@ await describe({
                 DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1001/bus',
               },
             },);
-            expect(await waitForPath({
-              path: recordPath,
-              deadline: Date.now() + START_WAIT_MILLISECONDS,
-            },),).toBe(true,);
+            // The record stands before the line has reached this process, so the line is what the signal waits for.
+            await printedText({ child, printed: stdout, text: 'suite waiting', },);
             child.kill('SIGTERM',);
             /**
              How the wrapper ended.
