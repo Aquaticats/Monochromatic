@@ -143,7 +143,7 @@ def parse_smaps(pid):
                 if rest.endswith("kB"):
                     value = rest[:-2].strip()
                     try:
-                        current[key.strip()] = int(value) * 1024
+                        current[key.strip()] = int(value)
                     except ValueError:
                         pass
                 else:
@@ -500,26 +500,32 @@ def client_env(info, home, runtime):
     return env
 
 
-def open_and_close_window(info, home, runtime, client_bin, link, errors_path):
+def open_window(info, home, runtime, client_bin, link, errors_path):
     env = client_env(info, home, runtime)
-    with open(errors_path, "w", encoding="utf-8") as errors:
-        client = subprocess.Popen(
-            [client_bin, link], env=env, cwd=home, stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=errors,
-        )
-    try:
-        def check_alive():
-            if info["compositor"].poll() is not None:
-                raise RuntimeError("compositor ended")
-            if client.poll() is not None and client.returncode != 0:
-                raise RuntimeError(f"client ended early with {client.returncode}: {read_text(errors_path)}")
+    errors = open(errors_path, "w", encoding="utf-8")
+    client = subprocess.Popen(
+        [client_bin, link], env=env, cwd=home, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=errors,
+    )
+    errors.close()
 
-        wait_for(lambda: windows_count(info["control_socket"]) == 1, "one window", 30, check_alive)
-        time.sleep(SHOW_SETTLE_SECONDS)
+    def check_alive():
+        if info["compositor"].poll() is not None:
+            raise RuntimeError("compositor ended")
+        if client.poll() is not None and client.returncode != 0:
+            raise RuntimeError(f"client ended early with {client.returncode}: {read_text(errors_path)}")
+
+    wait_for(lambda: windows_count(info["control_socket"]) == 1, "one window", 30, check_alive)
+    time.sleep(SHOW_SETTLE_SECONDS)
+    return client
+
+
+def close_window(info, client, errors_path):
+    try:
         reply = control(info["control_socket"], "key esc")
         if not reply.startswith("ok"):
             raise RuntimeError(f"key esc answered {reply!r}")
-        wait_for(lambda: windows_count(info["control_socket"]) == 0, "no window", 30, check_alive)
+        wait_for(lambda: windows_count(info["control_socket"]) == 0, "no window", 30)
         began = time.monotonic()
         while client.poll() is None:
             if time.monotonic() - began > 10:
@@ -531,6 +537,11 @@ def open_and_close_window(info, home, runtime, client_bin, link, errors_path):
         if client.poll() is None:
             client.kill()
             client.wait()
+
+
+def open_and_close_window(info, home, runtime, client_bin, link, errors_path):
+    client = open_window(info, home, runtime, client_bin, link, errors_path)
+    close_window(info, client, errors_path)
 
 
 def touch_present_pages(pid):
@@ -598,24 +609,28 @@ def touch_present_pages(pid):
 def reclaim_until_stable(cgroup, max_iterations=16):
     history = []
     stable = 0
-    error_text = None
     for iteration in range(max_iterations):
         before = int(cg_read(cgroup, "memory.current"))
         swap_before = int(cg_read(cgroup, "memory.swap.current"))
+        error_text = None
         try:
-            cg_write(cgroup, "memory.reclaim", "max\n")
+            cg_write(cgroup, "memory.reclaim", f"{before}\n")
         except OSError as error:
+            # A shortfall answers EAGAIN after reclaiming what it could; that is progress, not a stop.
             error_text = f"{error.errno}: {error.strerror}"
-            try:
-                cg_write(cgroup, "memory.reclaim", f"{before}\n")
-            except OSError as error2:
-                error_text += f"; second try {error2.errno}: {error2.strerror}"
-                history.append({"before": before, "after": int(cg_read(cgroup, "memory.current")), "error": error_text})
-                break
-        time.sleep(0.02)
+            if error.errno == errno.EINVAL:
+                try:
+                    cg_write(cgroup, "memory.reclaim", "1G\n")
+                    error_text = None
+                except OSError as error2:
+                    error_text += f"; second try {error2.errno}: {error2.strerror}"
+        time.sleep(0.05)
         after = int(cg_read(cgroup, "memory.current"))
         swap_after = int(cg_read(cgroup, "memory.swap.current"))
-        history.append({"before": before, "after": after, "swap_before": swap_before, "swap_after": swap_after})
+        entry = {"before": before, "after": after, "swap_before": swap_before, "swap_after": swap_after}
+        if error_text is not None:
+            entry["error"] = error_text
+        history.append(entry)
         if before - after < 32 * 1024:
             stable += 1
         else:
@@ -625,7 +640,6 @@ def reclaim_until_stable(cgroup, max_iterations=16):
     return {
         "iterations": len(history),
         "history": history,
-        "error": error_text,
         "memory_current": int(cg_read(cgroup, "memory.current")),
         "memory_swap_current": int(cg_read(cgroup, "memory.swap.current")),
         "memory_events": cg_read(cgroup, "memory.events"),
@@ -654,7 +668,13 @@ def cleanup_server(info, cgroup, trial_dir):
     cgroup_remove_trial(cgroup)
 
 
+def drop_page_cache():
+    os.sync()
+    write_text("/proc/sys/vm/drop_caches", "3\n")
+
+
 def run_trial(repo, round_number, arm, trial_index):
+    drop_page_cache()
     compositor_bin = os.path.join(repo, "package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session")
     server_bin = os.path.join(repo, "package/browser-selector/desktop-app/target/release/monochromatic-browser-selector-server")
     client_bin = os.path.join(repo, "package/browser-selector/desktop-app/target/release/monochromatic-browser-selector")
@@ -738,8 +758,7 @@ def run_trial(repo, round_number, arm, trial_index):
             "swap_current": int(cg_read(cgroup, "memory.swap.current")),
         }
         second_began = time.monotonic()
-        open_and_close_window(info, home, runtime, client_bin, "https://example.test/second", os.path.join(trial_dir, "client-second.errors"))
-        time.sleep(SECOND_SETTLE_SECONDS)
+        second_client = open_window(info, home, runtime, client_bin, "https://example.test/second", os.path.join(trial_dir, "client-second.errors"))
         second_elapsed = time.monotonic() - second_began
         stat_after = parse_stat(info["server_pid"])
         io_after = parse_io(info["server_pid"])
@@ -756,10 +775,11 @@ def run_trial(repo, round_number, arm, trial_index):
             "syscr": io_after.get("syscr", 0) - io_before.get("syscr", 0),
             "syscw": io_after.get("syscw", 0) - io_before.get("syscw", 0),
         }
-        result["memory_after_second"] = {
+        result["memory_after_second_open"] = {
             "current": int(cg_read(cgroup, "memory.current")),
             "swap_current": int(cg_read(cgroup, "memory.swap.current")),
         }
+        close_window(info, second_client, os.path.join(trial_dir, "client-second.errors"))
     except Exception as error:
         result["error"] = f"{type(error).__name__}: {error}"
         if info is not None:
