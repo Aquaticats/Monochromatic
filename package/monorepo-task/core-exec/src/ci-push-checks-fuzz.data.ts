@@ -27,9 +27,9 @@ export const FUZZ_TASK_EXEMPTIONS: readonly FuzzTaskExemption[] = [
     reason: 'it takes a required --seed argument, so a job that starts it with no arguments cannot run it',
   },
   {
-    address: '//package/forbidden-strings/cli.fuzz:smoke.embedding.container',
-    reason: 'it builds on a fixed base image ID that only one developer computer holds; '
-      + 'doc/handover/ci-defects-and-the-work-that-fixes-them.md records the fix',
+    address: '//package/git-policy/cli.fuzz:smoke',
+    reason: 'its instrumented build compiles two large crates side by side, and both compilers are ended for memory on the '
+      + '16 GB of a hosted runner (run 51808412880)',
   },
 ];
 
