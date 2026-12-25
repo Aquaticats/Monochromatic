@@ -309,7 +309,7 @@ pub(crate) struct Controller {
     /// if any.
     /// Why:
     /// its answers arrive from asking threads one by one and are applied on the controller thread.
-    pub(crate) opened_songs_refresh: Option<crate::controller_opened_songs::OpenedSongsRefresh>,
+    pub(crate) opened_songs_refresh: Option<crate::controller_opened_songs_asking::OpenedSongsRefresh>,
     /// Whether each folder holding an opened song may be written,
     /// as the drive's own thread answered;
     /// absent until it has.
