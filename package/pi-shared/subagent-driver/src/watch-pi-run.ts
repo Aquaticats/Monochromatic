@@ -33,7 +33,10 @@ import {
   returnToInbox,
 } from './an-inbox-message-pi-did-not-take.ts';
 import { foundPiRefusedTheMoment, } from './a-busy-answer-of-pi.ts';
-import { outcomeTextOf, takenByPi, } from './pi-answer-outcome.ts';
+import {
+  outcomeTextOf,
+  takenByPi,
+} from './pi-answer-outcome.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {

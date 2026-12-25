@@ -529,16 +529,10 @@ export function checkRunSettings({
   readPositiveNumber('runNumber',);
   readPositiveNumber('turnCap',);
   readIdleSeconds('idleSeconds',);
-  readSeconds({
-    key: 'lastStretchSeconds',
-    checkFinite: true,
-  },);
-  readSeconds({
-    key: 'reportReserveSeconds',
-    checkFinite: true,
-  },);
   readRetryCap('retryCap',);
   for (const key of [
+    'lastStretchSeconds',
+    'reportReserveSeconds',
     'retryBaseSeconds',
     'startPauseSeconds',
     'deadlineSeconds',

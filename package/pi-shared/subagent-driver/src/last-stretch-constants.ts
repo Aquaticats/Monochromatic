@@ -19,7 +19,7 @@ export const LAST_STRETCH_SHARE_DIVISOR: number = 5;
  The divisor of the wall clock that makes the report reserve's share of it: one fifteenth, a third of the stretch's share, so
  the reserve always stays below the stretch and reaches its ceiling just before the stretch reaches its own.
  */
-export const REPORT_RESERVE_SHARE_DIVISOR: number = LAST_STRETCH_SHARE_DIVISOR * 3;
+export const REPORT_RESERVE_SHARE_DIVISOR: number = 15;
 
 /**
  Seconds the last stretch may be at most, chosen from the measured runs: of the longest tool call of each measured run, the 95th

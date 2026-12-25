@@ -53,7 +53,13 @@ const CUT_CALL_COMMAND = 'cargo build --release';
 
  @param message - text of the message that arrived, logged as a marker so a test sees which one it was
  */
-async function takeIntoTheRunningTurn({ id, message, }: { readonly id: unknown; readonly message: string },): Promise<void> {
+async function takeIntoTheRunningTurn({
+  id,
+  message,
+}: {
+  readonly id: unknown;
+  readonly message: string;
+},): Promise<void> {
   answer({
     id,
     data: { disposition: 'queued', },
@@ -69,11 +75,18 @@ async function takeIntoTheRunningTurn({ id, message, }: { readonly id: unknown; 
 function endTheOpenCall(abortedToolCallId: unknown,): void {
   emit({
     type: 'tool_execution_end',
-    ...(abortedToolCallId === undefined ? {} : { toolCallId: abortedToolCallId, }),
+    ...(abortedToolCallId === undefined
+      ? {}
+      : { toolCallId: abortedToolCallId, }),
     toolName: 'bash',
     isError: true,
     result: {
-      content: [{ type: 'text', text: 'Command aborted', },],
+      content: [
+        {
+          type: 'text',
+          text: 'Command aborted',
+        },
+      ],
       details: {},
     },
   },);
@@ -122,6 +135,11 @@ function startTheOpenCall(): void {
  @param command - the prompt or steer Pi was sent
 
  @returns whether a play here handled it
+ *
+ * @example
+ * ```ts
+ * const handled = await playLastStretchPrompt({ id: 'c1', message: 'a message', },);
+ * ```
  */
 export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean> {
   /**
@@ -184,6 +202,11 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
  @param command - the command Pi was sent
 
  @returns whether a play here handled it
+ *
+ * @example
+ * ```ts
+ * const handled = await playLastStretchAbort({ id: 'c1', },);
+ * ```
  */
 export async function playLastStretchAbort(command: PiRecord,): Promise<boolean> {
   if ((scenario !== CUT_CALL_THEN_REPORTS_SCENARIO) && (scenario !== CUT_CALL_THEN_SILENT_SCENARIO)) {

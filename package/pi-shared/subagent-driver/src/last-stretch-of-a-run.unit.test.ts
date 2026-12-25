@@ -83,7 +83,28 @@ async function makeFolder(): Promise<DisposableFolder> {
  @returns the message text, or empty text
  */
 function messageTextOf(command: Record<string, unknown>,): string {
-  return (typeof command.message === 'string') ? command.message : '';
+  return ((typeof command.message) === 'string') ? command.message : '';
+}
+
+/**
+ The exit status of a driver command, whose failure carries the status its process left.
+
+ @param running - the running driver command
+
+ @returns its exit status
+ */
+async function exitStatusOf(running: ReturnType<typeof execFileAsync>,): Promise<number> {
+  try {
+    await running;
+    return OFFERED_STATUS;
+  }
+  catch (error) {
+    /**
+     What the operating system reported about the process's end.
+     */
+    const { code, } = error as { readonly code?: unknown };
+    return ((typeof code) === 'number') ? code : 1;
+  }
 }
 
 async function readLines(file: string,): Promise<readonly string[]> {
@@ -118,7 +139,7 @@ async function runDriver({
   await writeFile(launcher, `#!/usr/bin/env bash\nexec '${process.execPath}' '${STAND_IN}' "$@"\n`,);
   await chmod(launcher, 0o700,);
   const pathWithStandIn = [folder.path, dirname(process.execPath,), '/usr/bin',].join(delimiter,);
-  const result = await execFileAsync(process.execPath, [
+  const running = execFileAsync(process.execPath, [
     DRIVER,
     `--run-folder=${runFolder}`,
     `--working-folder=${folder.path}`,
@@ -145,14 +166,11 @@ async function runDriver({
     encoding: 'utf8',
     timeout: (wallSeconds + 30) * MILLISECONDS_PER_SECOND,
     killSignal: 'SIGKILL',
-  },).then(
-    function ok() {
-      return { status: OFFERED_STATUS, };
-    },
-    function failed(error: unknown,) {
-      return { status: typeof (error as { code?: unknown }).code === 'number' ? (error as { code: number }).code : 1, };
-    },
-  );
+  },);
+  /**
+   The status the driver left.
+   */
+  const status = await exitStatusOf(running,);
   const summary = JSON.parse(await readFile(join(runFolder, 'summary.json',), 'utf8',),) as RunSummary;
   const feed = (await readLines(join(runFolder, 'feed.jsonl',),)).map(function parse(line,) {
     return JSON.parse(line,) as Record<string, unknown>;
@@ -162,7 +180,7 @@ async function runDriver({
       return JSON.parse(line.slice('command '.length,),) as Record<string, unknown>;
     },);
   return {
-    status: result.status,
+    status,
     summary,
     feed,
     sentCommands,
@@ -232,7 +250,7 @@ await describe({
         expect(run.sentCommands.some((command,) => command.type === 'abort',),).toBe(true,);
         const prompts = run.sentCommands.filter((command,) => command.type === 'prompt',);
         expect(prompts.length,).toBeGreaterThanOrEqual(3,);
-        const reportPrompt = messageTextOf(prompts[prompts.length - 1] ?? {},);
+        const reportPrompt = messageTextOf(prompts.at(-1) ?? {},);
         expect(reportPrompt,).toContain('cut');
         expect(reportPrompt,).toContain('bash (cargo build --release)');
         expect(reportPrompt,).toContain('Write your report');
@@ -257,7 +275,7 @@ await describe({
         expect(run.summary.lastStretch?.cutCalls,).toHaveLength(1,);
         expect(run.summary.reportAfterCallCut,).toBe(false,);
         expect(run.sentCommands.some((command,) => command.type === 'abort',),).toBe(true,);
-        expect(run.sentCommands.some((command,) => command.type === 'prompt' && messageTextOf(command,).includes('Write your report'),),).toBe(true,);
+        expect(run.sentCommands.some((command,) => (command.type === 'prompt') && messageTextOf(command,).includes('Write your report'),),).toBe(true,);
         expect(run.feed.some((entry,) => entry.kind === 'report_after_cut',),).toBe(true,);
       },
     },),
@@ -289,11 +307,11 @@ await describe({
         expect(typeof steered?.t,).toBe('number',);
         expect(typeof cut?.t,).toBe('number',);
         expect(Number(steered?.t),).toBeGreaterThanOrEqual(
-          (wallSeconds - lastStretchSeconds) * MILLISECONDS_PER_SECOND - POLL_MILLISECONDS,
+          ((wallSeconds - lastStretchSeconds) * MILLISECONDS_PER_SECOND) - POLL_MILLISECONDS,
         );
         expect(Number(steered?.t),).toBeLessThan(Number(cut?.t),);
         expect(Number(cut?.t),).toBeGreaterThanOrEqual(
-          (wallSeconds - reportReserveSeconds) * MILLISECONDS_PER_SECOND - POLL_MILLISECONDS,
+          ((wallSeconds - reportReserveSeconds) * MILLISECONDS_PER_SECOND) - POLL_MILLISECONDS,
         );
         expect(Number(cut?.t),).toBeLessThan(wallSeconds * MILLISECONDS_PER_SECOND,);
       },

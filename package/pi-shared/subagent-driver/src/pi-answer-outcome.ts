@@ -22,7 +22,11 @@ export function outcomeTextOf(answer: CommandAnswer,): unknown {
   if (answer.ending !== 'answered') {
     return answer.problem;
   }
-  return answer.record.error ?? null;
+  /**
+   Pi's own record, which is what an answered wait carries.
+   */
+  const { record } = answer;
+  return record.error ?? null;
 }
 
 /**
@@ -41,5 +45,9 @@ export function takenByPi(answer: CommandAnswer,): boolean {
   if (answer.ending !== 'answered') {
     return false;
   }
-  return answer.record.success === true;
+  /**
+   Pi's own record, which is what an answered wait carries.
+   */
+  const { record } = answer;
+  return record.success === true;
 }

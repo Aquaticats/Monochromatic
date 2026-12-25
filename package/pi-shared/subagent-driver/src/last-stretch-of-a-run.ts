@@ -28,6 +28,15 @@ import type { WatchRequest, } from './watch-request.ts';
 /**
  What the last-stretch steering message says: how many minutes are left of the wall clock, and what the run must do before it
  ends.
+ *
+ * @param minutesLeft - the minutes of wall clock left, at least one
+ *
+ * @returns the message the run is steered with
+ *
+ * @example
+ * ```ts
+ * const message = lastStretchMessageOf({ minutesLeft: 25, });
+ * ```
  */
 export function lastStretchMessageOf({ minutesLeft, }: { readonly minutesLeft: number },): string {
   /**
@@ -40,6 +49,15 @@ export function lastStretchMessageOf({ minutesLeft, }: { readonly minutesLeft: n
 /**
  What the prompt after the report reserve cut says: that the call was cut, what it was, and that the report is now the only
  thing to write.
+ *
+ * @param calls - the calls the report reserve cut
+ *
+ * @returns the message asking for the report
+ *
+ * @example
+ * ```ts
+ * const message = reportAfterCutMessageOf({ calls: [{ tool: 'bash', argumentsPreview: '', openMilliseconds: 1, },], });
+ * ```
  */
 export function reportAfterCutMessageOf({ calls, }: { readonly calls: readonly CutCall[] },): string {
   /**
@@ -87,19 +105,24 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
    */
   const watchStartedAt = Date.now();
   /**
-   The wall clock's deadline, which is infinite for a run with none.
+   The wall clock's deadline, which is infinite for a run with none, and the options this watch reads.
    */
-  const wallDeadline = watch.deadline;
+  const {
+    deadline: wallDeadline,
+    options: {
+      lastStretchSeconds: namedLastStretchSeconds,
+      reportReserveSeconds: namedReportReserveSeconds,
+      wallSeconds,
+    },
+  } = watch;
   /**
    Seconds before the wall clock the steering message goes.
    */
-  const lastStretchSeconds = watch.options.lastStretchSeconds
-    ?? lastStretchSecondsForWallClock({ wallSeconds: watch.options.wallSeconds, },);
+  const lastStretchSeconds = namedLastStretchSeconds ?? lastStretchSecondsForWallClock({ wallSeconds, },);
   /**
    Seconds before the wall clock the report reserve keeps for the report.
    */
-  const reportReserveSeconds = watch.options.reportReserveSeconds
-    ?? reportReserveSecondsForWallClock({ wallSeconds: watch.options.wallSeconds, },);
+  const reportReserveSeconds = namedReportReserveSeconds ?? reportReserveSecondsForWallClock({ wallSeconds, },);
   /**
    When the steering message is due, or no moment at all for a run whose wall clock cannot reach it.
    */
@@ -117,7 +140,10 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
   /**
    What the watch has already done, so neither moment fires twice.
    */
-  const done: { steered: boolean; consideredCut: boolean } = {
+  const done: {
+    steered: boolean;
+    consideredCut: boolean;
+  } = {
     steered: false,
     consideredCut: false,
   };
@@ -127,7 +153,8 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
    */
   async function steer(): Promise<void> {
     done.steered = true;
-    watch.record.noteLastStretchBegan();
+    watch.record
+      .noteLastStretchBegan();
     /**
      How many minutes the run has left of its wall clock, never less than one.
      */
@@ -173,14 +200,16 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
     /**
      The calls Pi still holds open, oldest first.
      */
-    const open = watch.record.openCalls();
+    const open = watch.record
+      .openCalls();
     if (open.length === 0) {
       return;
     }
     /**
      How long the run has lasted now, on the record's own clock.
      */
-    const elapsed = watch.record.millisecondsSoFar();
+    const elapsed = watch.record
+      .millisecondsSoFar();
     /**
      What the summary carries of the cut calls.
      */
@@ -196,7 +225,8 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
         ),
       };
     },);
-    watch.record.noteCallsCut(calls,);
+    watch.record
+      .noteCallsCut(calls,);
     watch.record
       .note({
         kind: 'call_cut',

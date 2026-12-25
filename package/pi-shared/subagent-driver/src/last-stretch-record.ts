@@ -62,7 +62,7 @@ export function startLastStretchInARecord(): LastStretchInARecord {
       state.reportedAfterCut = false;
     },
     observeMessageEnd: function observeMessageEnd(event,): void {
-      if (!state.awaitingReportAfterCut || !isAssistantMessageEnd(event,)) {
+      if ((!state.awaitingReportAfterCut) || (!isAssistantMessageEnd(event,))) {
         return;
       }
       /**

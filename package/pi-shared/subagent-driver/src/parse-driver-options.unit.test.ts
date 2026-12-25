@@ -17,6 +17,7 @@ import {
   parseDriverOptions,
   REPORT_RESERVE_CEILING_SECONDS,
   START_PAUSE_MILLISECONDS,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
 } from '../dist/final/node/index.mjs';
 
 const REQUIRED = [
@@ -221,6 +222,7 @@ await describe({
         const long = parseDriverOptions([
           ...REQUIRED.filter((option,) => !option.startsWith('--wall-seconds',)),
           `--wall-seconds=${String(longWallSeconds,)}`,
+          TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
         ],);
         expect(long.lastStretchSeconds,).toBe(LAST_STRETCH_CEILING_SECONDS,);
         expect(long.reportReserveSeconds,).toBe(REPORT_RESERVE_CEILING_SECONDS,);
