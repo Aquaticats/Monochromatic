@@ -5361,3 +5361,31 @@ which did the same for the container tests.
   Without a place named for shared code it writes it twice.
 - **Rounds:**
   None.
+
+### One helper for a test without what it needs, and a skipped test is not a passed one, 2026-12-24
+
+- **Asked:**
+  Move a helper that stood twice into the test harness,
+  and take skipped tests off the `[PASS]` line,
+  after finding out who reads that line.
+- **Time:**
+  24 minutes,
+  301 tool calls.
+- **Done:**
+  Two commits,
+  the red test of the second part shown first,
+  seven guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It names the readers of the line in another package,
+  what each will do with the new form,
+  and the one sentence there that is no longer true.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  The question who reads a line,
+  asked in the brief,
+  gave the most useful paragraph of the report:
+  the wrapper's gate counts these lines.
+- **Rounds:**
+  None.
