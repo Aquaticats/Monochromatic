@@ -773,7 +773,7 @@ await describe({
               '--',
               'sh',
               '-c',
-              'ls; echo new',
+              'test ! -e old && echo new',
             ],
             { MVM_GCLOUD_CONNECTION_PROBE_MS: SILENT_PROBE_MS, },
           );
