@@ -4413,6 +4413,34 @@ and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
+#### Where Git and OpenSSH are compiled
+
+A bake of the Podman dev-tools image or of a libvirt dev-tools template compiles neither program on this computer.
+Each one is built in a container of the image's own base on a rented machine with 8 processors and 8 GiB of memory,
+packed into an archive,
+brought here and installed by the recipe.
+mvm asks Google Cloud first,
+where the container runs in Podman on a machine made for that one build,
+and Beam's container sandbox when Google Cloud built nothing.
+The machine is destroyed when the build ends,
+also when it fails.
+
+The archives stand in `compiled-programs` under mvm's cache folder (`~/.cache/mvm`),
+each beside its SHA-256,
+which is compared before every use.
+A folder's name holds the program,
+the base,
+the release and a digest of the source and the build recipe,
+so an archive made for one base is never installed on another,
+and nothing is built again until one of these changes.
+An older archive of the same program and base goes once it is a day old.
+
+When neither provider builds a program,
+the bake stops,
+names what each of them answered,
+and leaves the image or template that stands in use;
+the next daily update tries again.
+
 #### pacman's hooks in a Podman CachyOS container
 
 pacman runs each package hook and scriptlet in a new network namespace that holds only a loopback interface.

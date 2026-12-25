@@ -242,9 +242,6 @@ export function compiledProgramKey(program: DevToolsCompiledProgramInput,): stri
  */
 export function compiledProgramsRoot(): string {
   /**
-   Folder named by the environment, empty when unset.
-   */
-  /**
    Process environment holding the override.
    */
   const environment = process.env;

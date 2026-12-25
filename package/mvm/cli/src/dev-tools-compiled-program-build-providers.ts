@@ -1,7 +1,7 @@
 /**
  The providers that build a compiled dev-tools program in a container of the
- target image's base: Beam's container sandbox, and a Google Cloud machine with
- Podman as the fallback when Beam refuses.
+ target image's base: a Google Cloud machine with Podman, and Beam's container
+ sandbox when Google Cloud built nothing.
 
  This module is loaded only when a real build runs, never when the cache module
  loads, so it cannot join the import cycle between the recipe and the backends.
@@ -225,7 +225,7 @@ const beamContainerBuildProvider: CompiledProgramBuildProvider = {
 };
 
 /**
- The Google Cloud machine with Podman fallback provider: makes a Google Cloud
+ The provider asked first, a Google Cloud machine with Podman: makes a Google Cloud
  machine, pushes the build script, runs it in a Podman container of the exact
  base image, copies the archive out with `podman cp`, pulls it with
  `gcloudPull`, and destroys the machine.
@@ -347,8 +347,8 @@ const gcloudPodmanBuildProvider: CompiledProgramBuildProvider = {
 };
 
 /**
- The providers a build tries, in order: Beam's container sandbox, then a Google
- Cloud machine with Podman.
+ The providers a build tries, in order: a Google Cloud machine with Podman, then
+ Beam's container sandbox.
 
  @returns build providers in the order tried
 
