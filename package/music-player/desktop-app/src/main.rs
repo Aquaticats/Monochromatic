@@ -160,6 +160,10 @@ mod ui_wire;
 
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
+/// Raising the standing winit window on Wayland through xdg_activation_v1.
+/// Wayland and its crates are on Linux only.
+#[cfg(target_os = "linux")]
+mod wayland_activation;
 /// Whether the system asks for less motion,
 /// and what the player does then (D172).
 mod system_motion;
@@ -1277,7 +1281,7 @@ fn main() -> Result<()> {
     // if (holder) deliverOpensTo(holder, engine.sender());
     // ```
     if let Some(running_holder) = holder.as_ref() {
-        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender());
+        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender(), app.as_weak());
     }
     // What:     `listen_for_files_opened_in_finder()` adds macOS's `application:openURLs:`
     //           to winit's delegate class now that Slint's event loop exists, before it runs.
