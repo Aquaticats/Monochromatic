@@ -77,9 +77,6 @@ impl Controller {
                 if select.is_none() {
                     let _position = self.await_the_last_place(&root, answer, &place, play);
                 }
-                if load_at_once && let Some(song) = select.as_ref() {
-                    self.press_the_song_while_the_list_comes(song, play);
-                }
                 (select, play)
             }
         };
@@ -121,9 +118,6 @@ impl Controller {
         self.peaks.wake_up();
         self.begin_opening_without_the_cache(&root);
         self.tell_whether_levels_need_the_keyring();
-        if load_at_once && let Some(song) = select.as_ref() {
-            self.press_the_song_while_the_list_comes(song, play);
-        }
         // The walk runs on a thread of its own; `install_plain_open` takes its answer.
         self.ask_plain_open(root, Some((select, play)));
     }
