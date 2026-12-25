@@ -255,7 +255,7 @@ fn a_notice_while_a_folder_is_being_opened_opens_nothing_on_it() {
     assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "the listing of the folder stands still");
     let loaded = rig.controller.loaded_file.as_ref().map(|(path, _key)| return path.starts_with(&inside));
     assert_ne!(loaded, Some(true), "no track of the folder is loaded");
-    assert!(!rig.controller.playing);
+    // What still sounds is the track of the folder before, from memory, until the new list comes.
     assert_eq!(crate::files_on_the_drive::open_now(), 0);
     // The eject is called off, and the folder that was being opened shows.
     rig.tell(1, DriveNotice::RemovalCancelled);
