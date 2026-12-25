@@ -1615,6 +1615,7 @@ class PlayerController(private val engine: AudioEngine) {
         tracks: List<Track>,
         followCurrent: Boolean = true,
         since: LibraryAsItWas = libraryNow(),
+        keepFolders: Boolean = false,
     ) {
         /** The list to install, brought up to the library of [from]. */
         var wanted: List<Track> = tracks
@@ -1653,7 +1654,7 @@ class PlayerController(private val engine: AudioEngine) {
                 if (sameLibrary(listed, now.uris, now.paths) && (newer == null || packed?.takeFactsOf(newer) == true)) {
                     null
                 } else {
-                    buildLibrary(listed, playingUri)
+                    buildLibrary(listed, playingUri, keepFolders)
                 }
             }
             if (built == null) {
@@ -2963,11 +2964,21 @@ class PlayerController(private val engine: AudioEngine) {
         //   ? [detached]
         //   : this.snapshotItems.itemsFor({ order, display, uris: this.uris, artists: this.trackArtists, part });
         // ```
+        /** The visit showing as the snapshot is built, or null for the person's own library. */
+        val showingVisit: OutsideVisit? = visit
+        /** Folder line beside the artist: the virtual folder's name while one shows, else null. */
+        val folderLine: String? = if (showingVisit != null && showingVisit.folder == null) OPENED_SONGS_NAME else null
         /** Timeline rows: the one shown song, or the part of the library's playback order. */
         val items: List<SnapshotItem> = if (detached != null) {
             listOf(detached)
         } else if (held != null && heldPosition < 0) {
-            snapshotItems.itemsFor(order = listOf(held), display = display, uris = uris, artists = trackArtists)
+            snapshotItems.itemsFor(
+                order = listOf(held),
+                display = display,
+                uris = uris,
+                artists = trackArtists,
+                folderLine = folderLine,
+            )
         } else {
             snapshotItems.itemsFor(
                 order = order,
@@ -2975,6 +2986,7 @@ class PlayerController(private val engine: AudioEngine) {
                 uris = uris,
                 artists = trackArtists,
                 part = part,
+                folderLine = folderLine,
             )
         }
         // What:     `return PlaybackSnapshot( ... )` constructs and returns the snapshot with

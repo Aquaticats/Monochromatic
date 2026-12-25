@@ -123,6 +123,14 @@ data class SnapshotItem(
     // readonly artist: string | null;
     // ```
     val artist: String? = null,
+    // What:     `folderLine` is the folder line the media controls show beside the artist, or null otherwise.
+    // Why:      Only a virtual folder names one, "Opened songs"; an ordinary library leaves this empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly folderLine: string | null;
+    // ```
+    val folderLine: String? = null,
 )
 
 // What:     `data class PlaybackSnapshot( ... )` declares another immutable

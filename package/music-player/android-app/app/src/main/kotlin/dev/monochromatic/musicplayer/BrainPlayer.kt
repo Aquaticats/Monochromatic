@@ -685,12 +685,17 @@ class BrainPlayer(
         } else {
             C.TIME_UNSET
         }
+        /** Metadata of the row, with the folder line beside the artist only for a virtual folder. */
+        val metadata: MediaMetadata.Builder = MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist)
+        if (item.folderLine != null) {
+            metadata.setSubtitle(item.folderLine)
+        }
         return MediaItemData.Builder(item.entryId)
             .setMediaItem(
                 MediaItem.Builder()
                     .setUri(item.uri)
                     .setMediaId(item.loadIndex.toString())
-                    .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build())
+                    .setMediaMetadata(metadata.build())
                     .build(),
             )
             .setIsSeekable(true)
