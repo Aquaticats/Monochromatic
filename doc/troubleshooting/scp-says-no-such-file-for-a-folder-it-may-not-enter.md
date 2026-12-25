@@ -31,15 +31,13 @@ stat: cannot statx '/root/nothing': Permission denied
 On 2026-12-25 the machine printed
 `OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024`,
 on `Ubuntu 24.04.5 LTS`.
-The capture is `probe-8-installed-mvm.log` from the round's scratch `keep/`.
 
 - Download of a file below `/root` that exists:
   `scp: <path>: No such file or directory`.
 - Download of a file that is not there:
   `scp: <path>: No such file or directory`.
-- Upload to a path below `/root` (from the source,
-  not captured):
-  `dest open "<path>": Permission denied`,
+- Upload to a path below `/root`:
+  `scp: dest open "/root/mvm-real-test/old-push.bin": Permission denied`,
   then `failed to upload file <source> to <target>`.
 
 ## Root cause
