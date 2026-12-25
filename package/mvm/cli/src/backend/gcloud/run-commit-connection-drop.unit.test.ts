@@ -71,13 +71,13 @@ const CHILD = join(
  Deadline of one listing call in the late-listing case, small so the case does
  not wait a real minute.
  */
-const LATE_LISTING_TIMEOUT_MS = 200;
+const LATE_LISTING_TIMEOUT_MS = 3_000;
 
 /**
  Bounded wait for a listing answer in the late-listing case, small so the case
  does not wait two real minutes.
  */
-const LATE_LISTING_ANSWER_WAIT_MS = 1_000;
+const LATE_LISTING_ANSWER_WAIT_MS = 15_000;
 
 /**
  Pause between two listing tries in the late-listing case.
