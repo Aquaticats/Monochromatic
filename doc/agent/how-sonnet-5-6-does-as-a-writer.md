@@ -7496,3 +7496,72 @@ which did the same for the container tests.
 - **Rounds:**
   two;
   the second because the first run on the real account was slow and lost two regions.
+
+### Pi's settled-agent notice off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that a Pi agent is idle goes through the notification package.
+- **Time:**
+  108 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Disagreement with the brief:**
+  "a slow desktop never reaches Pi" cannot hold whole,
+  because the notice is posted from inside Pi:
+  a quit waits up to four seconds for one that is under way,
+  else it is lost.
+  The session agrees.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### `mvm` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that local,
+  Beam and Google Cloud are all full goes through the notification package.
+- **Time:**
+  109 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Found by the writer:**
+  the brief said that the record of a refused machine still says whether the owner was told,
+  and it had never said so;
+  now it does.
+- **What the session changed after it:**
+  the writer had made the library's build a step of the task that starts `mvm`,
+  and the session took that step out,
+  as with the subagent driver.
+  Three of the eight writers in TypeScript wired the build that way,
+  so the next brief of this kind should say where the library may not be built.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### One sweep of the lock records at a time, 2026-12-25
+
+- **Asked:**
+  show whether several services sweep the lock records at once,
+  and let one do it.
+- **Time:**
+  109 minutes,
+  a restart of the harness and a long wait for its worktree included;
+  473,576 tokens.
+- **Done:**
+  the repair,
+  with the two controls committed red first.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  its first sentence says what it did not show:
+  that the sweep made the reads the issue names.
+  It then named the threads that did read,
+  which is now looked into on its own.
+- **Rounds:**
+  one.
