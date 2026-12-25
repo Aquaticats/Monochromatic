@@ -198,8 +198,9 @@ function controlScriptFor({
   const writes = `process.${stream}.write(${JSON.stringify('\n'.repeat(answerLines,),)});`;
   if (stopSignalAfterAnswer === undefined)
     return writes;
-  // The handler ends the control at the stop signal, as the command's own shutdown handler does.
-  return `${writes} process.on(${JSON.stringify(stopSignalAfterAnswer,)}, () => { process.exit(0); }); setInterval(() => {}, 60_000); process.stdin.resume();`;
+  // The handler ends the control at the stop signal, as the command's own shutdown handler does. It stands before the
+  // lines, because the signal comes as soon as they are read.
+  return `process.on(${JSON.stringify(stopSignalAfterAnswer,)}, () => { process.exit(0); }); ${writes} setInterval(() => {}, 60_000); process.stdin.resume();`;
 }
 
 //endregion Control program

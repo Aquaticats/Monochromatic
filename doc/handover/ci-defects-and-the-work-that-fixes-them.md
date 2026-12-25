@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:05-05:00.
+as of 2026-12-25T15:28-05:00.
 
 With a writer:
 
@@ -62,11 +62,6 @@ With a writer:
   a writer makes them hold on GitHub with the check that measures a second time.
 - speed tests for fifteen more commands in TypeScript and six more packages in Rust,
   three writers.
-- `fix/monorepo-task-core-exec-a-hung-lint-ends-with-its-own-package`:
-  the Oxlint check gave a package's linter no limit,
-  so one that hung took the job and the other packages' results with it
-  (28 minutes in run 51832382215).
-  It gets 300 s and the same end as the test tasks.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for twenty Pi plugins,
   each held to 2 to 11.5 times an empty plugin with the time of the host's own modules taken off;
@@ -154,23 +149,29 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its whole run 51808759454 (started 2026-12-25T10:41-05:00):
-  - the lock check,
-    for four crates of the secret store whose publisher or repository changed
-    (reviewed;
-    the exceptions wait for the owner);
-  - findings of the repository's linter in Rust files,
-    most of them files over 300 lines of code:
-    those of `cargo-shadow` and `file-enforcer` are mended on `main` since 2026-12-25T13:23-05:00,
-    those of `chromapm` and the Git wrapper are with the session that owns them,
-    those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
-  - the tests of `mvm/cli`,
-    stopped after 1,200 seconds,
-    and twelve of its cases that fail,
-    all with the session that owns `mvm`
-    (the ledger of container starts and two lines of Oxlint are mended on `main` since 2026-12-25T11:43-05:00);
-  - small causes in seven packages,
-    mended on `main` since 2026-12-25T12:01-05:00.
+  by its run 51838050167 (started 2026-12-25T14:41-05:00),
+  each told to the session that owns it:
+  - the lock check:
+    the owner approved the four crates of the secret store whose repository moved
+    (on `main` since 2026-12-25T15:25-05:00),
+    and what is left are `js-sys` and the `wasm-bindgen` family,
+    younger than the minimum release age until 2026-12-25T16:22-05:00;
+  - the browser picker:
+    two tests of its desktop entry,
+    three files over 300 lines of code,
+    and 36 places `rustfmt` would change in the hidden KWin session;
+  - the music player:
+    one test of its reader for slow drives,
+    one of 2,624 Android tests,
+    and three findings of the linter;
+  - `mvm/cli`:
+    six test files,
+    and 1,188 of the 1,200 seconds its suite may take;
+  - two files of the Git wrapper over 300 lines of code.
+  Mended on `main` since that run started:
+  the test of the `cargo-shadow` suite's stop signal (15:19),
+  the comparison program of the start-time tests (15:22)
+  and the ledger of container starts (15:25).
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
@@ -306,7 +307,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **99 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **98 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
