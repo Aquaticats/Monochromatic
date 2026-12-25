@@ -492,7 +492,7 @@ with 30 running spot vCPUs in the account,
 a one-vCPU shared create answered
 `Error: concurrency_limit_reached: cpu quota exceeded`.
 So that refusal is not a capacity refusal and mvm asks for no other tier:
-it waits for room and retries the same request on the same tier every second
+it waits for room and retries the same request on the same tier every 20 seconds
 until Beam accepts it or the caller's deadline passes.
 `mvm create`,
 `mvm run` and `mvm run-commit` take `--quota-wait-seconds <SECONDS>`
@@ -512,8 +512,8 @@ No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
 so a ceiling Beam raises or lowers needs no change here.
-`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the one-second
-quota retry interval and destroy listing poll interval when they hold positive
+`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the 20-second
+quota retry interval and the one-second destroy listing poll interval when they hold positive
 whole numbers,
 for a slow host or a test that supplies its own waits.
 The line a create
@@ -1043,7 +1043,7 @@ repeats all options until one is accepted,
 and says in its waiting line when other options had no place,
 reading the quota through `gcloud quotas info describe` and counting running machines.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
-`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the one-second quota retry interval,
+`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.

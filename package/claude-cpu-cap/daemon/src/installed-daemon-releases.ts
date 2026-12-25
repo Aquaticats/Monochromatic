@@ -1,8 +1,9 @@
 /**
  Release directories and the `current` link the installed watcher service runs through.
 
- A release is named by the SHA-256 digest of its bundle, placed by renaming a staging directory inside the releases
- directory, and selected by replacing the `current` symbolic link with a sibling link renamed over it.
+ A release holds the watcher bundle and the notification library it opens, is named by one SHA-256 digest of both, is
+ placed by renaming a staging directory inside the releases directory, and is selected by replacing the `current` symbolic
+ link with a sibling link renamed over it.
 
  @module
  */
@@ -30,12 +31,13 @@ import {
   currentReleaseLinkOf,
   DAEMON_BUNDLE_FILE_NAME,
   InstalledCopyError,
+  NOTIFICATION_LIBRARY_FILE_NAME,
 } from './installed-daemon-paths.ts';
 
 /**
- Permission bits of an installed bundle file.
+ Permission bits of an installed bundle or library file.
  */
-const BUNDLE_FILE_MODE = 0o644;
+const RELEASE_FILE_MODE = 0o644;
 
 /**
  Permission bits of one release directory.
@@ -48,9 +50,9 @@ const RELEASE_DIRECTORY_MODE = 0o755;
 export const NO_CURRENT_TARGET: unique symbol = Symbol('installed-daemon/current-link-has-no-target',);
 
 /**
- Sentinel returned when a release directory has no bundle file.
+ Sentinel returned when a release directory lacks one of its files.
  */
-const NO_BUNDLE_BYTES: unique symbol = Symbol('installed-daemon/release-has-no-bundle',);
+const NO_FILE_BYTES: unique symbol = Symbol('installed-daemon/release-lacks-a-file',);
 
 /**
  Sentinel returned when a release path is absent.
@@ -85,38 +87,86 @@ export async function currentLinkTargetOf(currentLink: string,): Promise<string 
 }
 
 /**
- Content digest of the bundle bytes, also the name of their release directory.
+ SHA-256 digest of some bytes.
 
- @param bytes - bundle contents
+ @param bytes - what to digest
+
+ @returns the digest itself
+ */
+function digestOf(bytes: Uint8Array,): Buffer {
+  return createHash('sha256',)
+    .update(bytes,)
+    .digest();
+}
+
+/**
+ Name of the release directory that holds one bundle beside one library: the SHA-256 digest of their two SHA-256 digests,
+ so a change of either is another release, and the two cannot be confused with each other.
+
+ @param bundle - watcher bundle contents
+
+ @param library - notification library contents
 
  @returns lowercase SHA-256 hexadecimal digest
 
  @example
  ```ts
- releaseNameOf(Buffer.from(''),); // 'e3b0c442...'
+ releaseNameOf({ bundle: await readFile(bundlePath,), library: await readFile(libraryPath,), },);
  ```
  */
-export function releaseNameOf(bytes: Uint8Array,): string {
+export function releaseNameOf({
+  bundle,
+  library,
+}: Readonly<{
+  bundle: Uint8Array;
+  library: Uint8Array;
+}>,): string {
   return createHash('sha256',)
-    .update(bytes,)
+    .update(digestOf(bundle,),)
+    .update(digestOf(library,),)
     .digest('hex',);
 }
 
 /**
- Reads the bundle file of a release directory, treating a missing file as absent.
+ Reads a file of a release directory, treating a missing file as absent.
 
- @param path - absolute bundle path
+ @param path - absolute path of the file
 
- @returns bytes, or {@link NO_BUNDLE_BYTES} when the file is missing
+ @returns bytes, or {@link NO_FILE_BYTES} when the file is missing
  */
-async function readBundleBytesIfPresent(path: string,): Promise<Buffer | typeof NO_BUNDLE_BYTES> {
+async function readFileIfPresent(path: string,): Promise<Buffer | typeof NO_FILE_BYTES> {
   try {
     return await readFile(path,);
   }
   catch (error) {
-    if (isMissingFile(error,)) return NO_BUNDLE_BYTES;
+    if (isMissingFile(error,)) return NO_FILE_BYTES;
     throw error;
   }
+}
+
+/**
+ Whether a file of a release directory holds exactly these bytes, treating a missing file as not holding them.
+
+ @param path - absolute path of the file
+
+ @param bytes - what it has to hold
+
+ @returns whether it does
+
+ @throws Error when the file is there and cannot be read
+ */
+async function holdsExactly({
+  path,
+  bytes,
+}: Readonly<{
+  path: string;
+  bytes: Buffer;
+}>,): Promise<boolean> {
+  /**
+   What the file holds.
+   */
+  const found = await readFileIfPresent(path,);
+  return (found !== NO_FILE_BYTES) && found.equals(bytes,);
 }
 
 /**
@@ -137,13 +187,16 @@ async function lstatOf(path: string,): Promise<Stats | typeof RELEASE_ABSENT> {
 }
 
 /**
- Places the bundle in its own release directory when that directory does not already hold the same bytes.
+ Places the bundle and the library in their own release directory when that directory does not already hold the same
+ bytes.
 
  @param releasesDirectory - directory holding every release
 
- @param releaseName - release directory name, the bundle digest
+ @param releaseName - release directory name, the digest of both files
 
- @param bytes - complete bundle contents
+ @param bundle - complete bundle contents
+
+ @param library - complete notification library contents
 
  @returns whether this call created the release directory
 
@@ -151,17 +204,19 @@ async function lstatOf(path: string,): Promise<Stats | typeof RELEASE_ABSENT> {
 
  @example
  ```ts
- await placeRelease({ releasesDirectory, releaseName: 'abc', bytes: Buffer.from(''), },);
+ await placeRelease({ releasesDirectory, releaseName, bundle, library, },);
  ```
  */
 export async function placeRelease({
   releasesDirectory,
   releaseName,
-  bytes,
+  bundle,
+  library,
 }: Readonly<{
   releasesDirectory: string;
   releaseName: string;
-  bytes: Buffer;
+  bundle: Buffer;
+  library: Buffer;
 }>): Promise<boolean> {
   /**
    Directory the release would occupy.
@@ -171,20 +226,41 @@ export async function placeRelease({
     releaseName,
   );
   /**
+   The files a release holds, under the names it holds them by.
+   */
+  const files = [
+    {
+      name: DAEMON_BUNDLE_FILE_NAME,
+      bytes: bundle,
+    },
+    {
+      name: NOTIFICATION_LIBRARY_FILE_NAME,
+      bytes: library,
+    },
+  ] as const;
+  /**
    Metadata of the release path, or {@link RELEASE_ABSENT} when absent.
    */
   const existing = await lstatOf(releaseDirectory,);
   if (existing !== RELEASE_ABSENT) {
     /**
-     Existing bundle bytes of the release directory.
+     Whether each file of the existing release holds its bytes.
      */
-    const existingBytes = existing.isDirectory()
-      ? await readBundleBytesIfPresent(join(
-        releaseDirectory,
-        DAEMON_BUNDLE_FILE_NAME,
-      ),)
-      : NO_BUNDLE_BYTES;
-    if ((existingBytes === NO_BUNDLE_BYTES) || (!existingBytes.equals(bytes))) {
+    const held = existing.isDirectory()
+      ? await Promise.all(files.map(async function isHeld({
+        name,
+        bytes,
+      },): Promise<boolean> {
+        return await holdsExactly({
+          path: join(
+            releaseDirectory,
+            name,
+          ),
+          bytes,
+        },);
+      },),)
+      : [false,];
+    if (held.includes(false,)) {
       throw new InstalledCopyError(
         `the release folder ${releaseDirectory} is not a complete copy of ${releaseName}: remove that folder or install from a clean build`,
       );
@@ -199,14 +275,19 @@ export async function placeRelease({
     `.${releaseName}.`,
   ),);
   try {
-    await writeFile(
-      join(
-        stagingDirectory,
-        DAEMON_BUNDLE_FILE_NAME,
-      ),
+    await Promise.all(files.map(async function writeOne({
+      name,
       bytes,
-      { mode: BUNDLE_FILE_MODE, },
-    );
+    },): Promise<void> {
+      await writeFile(
+        join(
+          stagingDirectory,
+          name,
+        ),
+        bytes,
+        { mode: RELEASE_FILE_MODE, },
+      );
+    },),);
     await chmod(
       stagingDirectory,
       RELEASE_DIRECTORY_MODE,

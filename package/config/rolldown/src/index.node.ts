@@ -1,10 +1,4 @@
 import {
-  basename,
-  extname,
-  resolve,
-} from 'node:path';
-
-import {
   defineConfig,
   type OutputOptions,
   type Plugin,
@@ -13,10 +7,7 @@ import {
 } from 'rolldown';
 import { dts, } from 'rolldown-plugin-dts';
 
-import {
-  atomicOutputDirectoryPlugin,
-  stagingDirectoryFor,
-} from './atomic-output-dir.ts';
+import { outputRenamedIntoPlace, } from './output-renamed-into-place.ts';
 import { binShebangPlugin, } from './bin-shebang.ts';
 import { browserslistTargets, } from './browserslist-targets.ts';
 import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
@@ -53,7 +44,6 @@ export {
 export {
   ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME,
   atomicOutputDirectoryPlugin,
-  stagingDirectoryFor,
 } from './atomic-output-dir.ts';
 export {
   binShebangPlugin,
@@ -295,14 +285,14 @@ export function nodeConfig(
     ...outputOverrides,
   };
   /**
-   Directory the build's files must be reachable at when it settles, which an override moves.
-
-   Absolute, because the staging directory is judged against it and a rename reaches only
-   paths of one filesystem.
+   The same output, written beside its directory and renamed into it. An override moves the directory.
    */
-  const finalDirectory = resolve(
-    output.dir ?? outputDir,
-  );
+  const placed = outputRenamedIntoPlace({
+    output: {
+      ...output,
+      dir: output.dir ?? outputDir,
+    },
+  },);
   return defineConfig({
     ...baseOptions,
     ...external === undefined ? {} : { external: [...external,], },
@@ -316,19 +306,10 @@ export function nodeConfig(
         : []),
       // Its rename into the output directory is the build's final act of writing, ordered
       // after every other plugin's `writeBundle` hook.
-      atomicOutputDirectoryPlugin({
-        finalDirectory,
-        removeStaleFiles: output.cleanDir === true,
-      },),
+      placed.plugin,
       ...extraPlugins,
     ],
-    output: {
-      ...output,
-      dir: stagingDirectoryFor({ finalDirectory, },),
-      // The staging directory is this build's alone and `buildStart` clears it, so the
-      // bundler never has to delete a file of the output directory.
-      cleanDir: false,
-    },
+    output: placed.output,
   },);
 }
 
@@ -438,42 +419,6 @@ const _default_1: RolldownOptions = nodeConfig();
 export default _default_1;
 
 /**
- Name of the folder one per-entry config stages its files in inside the shared staging
- directory.
-
- The entry's file name without its extension is the name of the chunk that entry emits, so two
- configs fold to one folder exactly when they emit one output file and were already replacing
- each other's bundle. Naming the folder this way keeps rolldown's own watch message readable,
- which reads `√ Rebuilt dist/final/.node.building/index/index.mjs in ...`.
-
- @param entry - Source input path one config builds
-
- @returns Directory name of this config's staged files
-
- @example
- ```ts
- stagingFolderFor({ entry: './src/index.ts' });
- // 'index'
- ```
- */
-function stagingFolderFor({ entry, }: {
-  readonly entry: string;
-},): string {
-  /**
-   Entry's file name, which the emitted chunk is named after.
-   */
-  const fileName = basename(entry,);
-  /**
-   Suffix the chunk name drops.
-   */
-  const extension = extname(fileName,);
-  return extension === '' ? fileName : fileName.slice(
-    0,
-    -extension.length,
-  );
-}
-
-/**
  Build each input as its own single-input bundle.
  
  A single build with multiple inputs hoists code shared between those
@@ -488,12 +433,11 @@ function stagingFolderFor({ entry, }: {
  clean is per-config and not watch-safe: any config cleaning the shared
  `dist/final/node` would delete sibling outputs.
  
- What a config writes goes into a staging folder of its own inside the output directory's
- sibling staging directory, and each emitted file is renamed into place
- ({@link atomicOutputDirectoryPlugin}), so every path under the output directory resolves to
- one whole file at every instant of a build: the previous build's, or this one's. A folder per
- config is what keeps that rename safe when configs share the directory: a config that staged
- into a sibling's folder would clear and rename that sibling's files.
+ What a config writes goes into a staging directory of its own beside the output directory,
+ and each emitted file is renamed into place ({@link atomicOutputDirectoryPlugin}), so every
+ path under the output directory resolves to one whole file at every instant of a build: the
+ previous build's, or this one's. A directory per config is what keeps that rename safe when
+ configs share the output directory: each clears and moves only what it staged.
  
  Nothing here removes a file an earlier build emitted and no config emits any more, so a stale
  bundle stays in the output directory until something deletes it. No task of this
@@ -522,19 +466,19 @@ export function perEntryNodeConfig(
     readonly outputDir?: string;
   },
 ): RolldownOptions[] {
-  /**
-   Directory every config's files must be reachable at when it settles.
-
-   Absolute, because the staging directory is judged against it and a rename reaches only
-   paths of one filesystem.
-   */
-  const finalDirectory = resolve(outputDir,);
   return defineConfig(entries.map(function toSingleEntryConfig(entry: string,): RolldownOptions {
     /**
-     Folder this config stages its files in, inside the staging directory it shares with every
-     other config writing `finalDirectory`.
+     This config's output, staged in a directory of its own: a config moves only what it staged.
      */
-    const stagingFolder = stagingFolderFor({ entry, },);
+    const placed = outputRenamedIntoPlace({
+      // Every config of this list writes the same output directory, so a removal of what
+      // this build did not emit would delete the files its sibling configs emitted.
+      output: {
+        ...baseOutput,
+        dir: outputDir,
+        cleanDir: false,
+      },
+    },);
     return {
       ...baseOptions,
       input: [entry,],
@@ -545,22 +489,9 @@ export function perEntryNodeConfig(
         ...(outputDir === 'dist/final/node'
           ? [theCommandNamesAStaleBuiltCopyPlugin({ outputDir, }),]
           : []),
-        atomicOutputDirectoryPlugin({
-          finalDirectory,
-          stagingFolder,
-          // Every config of this list writes the same output directory, so a removal of what
-          // this build did not emit would delete the files its sibling configs emitted.
-          removeStaleFiles: false,
-        },),
+        placed.plugin,
       ],
-      output: {
-        ...baseOutput,
-        dir: stagingDirectoryFor({
-          finalDirectory,
-          stagingFolder,
-        },),
-        cleanDir: false,
-      },
+      output: placed.output,
     };
   },),);
 }

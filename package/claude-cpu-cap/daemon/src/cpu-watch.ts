@@ -4,7 +4,9 @@
 // 2. Logs one line per alert or recovery when the system degrades; routine samples go to the sample log only.
 // Test the alert path with e.g. `CPU_WATCH_LIMIT_CPU_SOME=0 node cpu-watch.ts`.
 import { cpus, } from 'node:os';
+import { join, } from 'node:path';
 import { setInterval, } from 'node:timers/promises';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   type Logger,
   tagged,
@@ -14,12 +16,16 @@ import {
   CHECK_START_ARGUMENT,
   INTERVAL_MS,
 } from './constants.ts';
-import { desktopNotifier, } from './desktop-notification.ts';
+import {
+  desktopNotifier,
+  openNotificationLibrary,
+} from './desktop-notification.ts';
 import {
   hookRunEnding,
   resolveHookRunMode,
 } from './hook-run-ending.ts';
 import { discoverSensors, } from './hwmon.ts';
+import { NOTIFICATION_LIBRARY_FILE_NAME, } from './installed-daemon-paths.ts';
 import {
   FALLBACK_UID,
   resolveLimits,
@@ -160,6 +166,8 @@ export async function stopOnSigterm({
 
  @param checkStart - when true, return after the start line and its flush instead of running the loop
 
+ @throws Error when `checkStart` is true and the notification library beside this file cannot be opened
+
  @example
  ```ts
  await main({ env: process.env, checkStart: false, },);
@@ -200,6 +208,28 @@ export async function main({
    */
   const hookRunMode = resolveHookRunMode(env,);
   /**
+   The notification library the installer places beside the running bundle.
+   */
+  const libraryFile = join(
+    import.meta.dirname,
+    NOTIFICATION_LIBRARY_FILE_NAME,
+  );
+  try {
+    await openNotificationLibrary({
+      l,
+      libraryFile,
+    },);
+  } catch (error) {
+    // The installer does not switch to a copy that could show nothing; a running watcher still watches.
+    if (checkStart) {
+      throw new Error(
+        `the notification library ${libraryFile} cannot be opened by this copy, which could show nothing: ${caughtValueText(error,)}`,
+        { cause: error, },
+      );
+    }
+    l.warn(`NOTIFICATION-LIBRARY-NOT-OPENED nothing is shown on the desktop: ${caughtValueText(error,)}`,);
+  }
+  /**
    Every constant input one pass reads, built before the start check returns so an invalid override fails there too.
    */
   const inputs: PassInputs = {
@@ -214,7 +244,10 @@ export async function main({
       mode: hookRunMode,
       l,
     },),
-    notify: desktopNotifier({ l, },),
+    notify: desktopNotifier({
+      l,
+      libraryFile,
+    },),
     l,
   };
   l.info(

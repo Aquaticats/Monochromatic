@@ -317,4 +317,10 @@ export {
   type EffectAnalysisBudget,
 } from './prefer-readonly-parameter-types/effect-analysis-budget.ts';
 
+export { scanDirectSummaries, } from './prefer-readonly-parameter-types/direct-source-scan.ts';
+
+export { cloneSummaries, } from './prefer-readonly-parameter-types/effect-summary-clone.ts';
+
+export { propagateEffects, } from './prefer-readonly-parameter-types/effect-fixed-point-propagation.ts';
+
 //endregion More exports reached only by built-artifact tests

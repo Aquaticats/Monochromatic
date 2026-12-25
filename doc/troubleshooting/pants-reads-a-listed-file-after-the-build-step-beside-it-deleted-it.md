@@ -3,11 +3,11 @@
 Status:
 **Written by Claude**,
 unapproved and non-final.
-The source was read and the throwaway project in this page was run on 2026-12-24.
+The source was read and the throwaway project in this page was run on 2026-12-24,
+and the variants of "What renaming into place changes" on 2026-12-25.
 The repository mends its committed `BUILD` files and guards them with a test.
 Open work:
-the repository root's aggregate tasks,
-described under "What stays exposed".
+what "What stays exposed" describes.
 
 ## Symptom
 
@@ -136,17 +136,24 @@ and the line that raises is in Rust
 
 ### Which builds of this repository delete a file
 
-- `package/config/rolldown/src/index.ts` (browser output) and `index.client.ts` set `output.cleanDir` to `true`:
-  Rolldown deletes every file of the folder before it writes them,
-  so any listed file of `dist/final/neutral` or `dist/client` can be missing.
+- Until 2026-12-25T00:43:00-05:00 (commit `95c71ae4fd1`),
+  `package/config/rolldown/src/index.ts` (browser output) and `index.client.ts` set `output.cleanDir` to `true`:
+  Rolldown deleted every file of the folder before it wrote them,
+  so any listed file of `dist/final/neutral` or `dist/client` could be missing.
   The CI failure was this one.
-- The Node configurations rename each file into place
-  (`package/config/rolldown/src/atomic-output-dir.ts`)
-  and then unlink what the build did not make,
+- All three shared configurations now rename each file into place
+  (`package/config/rolldown/src/output-renamed-into-place.ts`)
+  and then remove what the build did not make,
   so a file the build still makes is never missing,
   and a file it no longer makes,
   such as a chunk whose hashed name changed with the sources,
   is.
+- These still delete before they write,
+  all in application packages:
+  the first build step of `package/file-manager/variant-electron` and `package/electron-infra/app-counter`
+  removes their `dist` folders,
+  their own Rolldown configurations for the preload and tools output set `cleanDir`,
+  and `package/ssg/aquati.cat` starts with `rm -rf dist` and renames assets to hashed names afterwards.
 
 ### Does Pants retry here
 
@@ -425,28 +432,104 @@ and on the throwaway project.
 - `output_directories` on a workspace step without copying into `{chroot}`:
   the sandboxed reader saw no folder.
 
+## What renaming into place changes
+
+The throwaway project of this page,
+with its build replaced by the one in this section,
+run three times for each variant,
+with and without the watcher.
+Times are 2026-12-25 between 01:06 and 01:16 at -05:00.
+
+- Delete the folder,
+  wait,
+  write it again (the control):
+  failed in all three runs without the watcher,
+  with `Snapshot failed`.
+- Rename the same bytes over each file,
+  again and again (a rebuild of unchanged sources):
+  passed in all runs.
+- Rename other bytes over each file once (a change that renames no file):
+  passed in all runs.
+- Rename other bytes over each file again and again:
+  one of the three runs without the watcher failed with a third message,
+  `IntrinsicError: ... Missing digest`,
+  because a file Pants had hashed was replaced before Pants stored it.
+- Rename into place and remove one old name (a hashed chunk renamed):
+  failed in all three runs without the watcher,
+  with `Snapshot failed`.
+- Every variant passed in every run with the watcher on,
+  by retrying.
+  The CI run of "Symptom" shows that a retry is no guarantee.
+- The task whose lists leave the folder out passed with and without the watcher.
+
+```js
+// pkg/build.mjs: how a build puts its output in place over five files of the text "built"; mode.txt names the variant
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+const mode = readFileSync('mode.txt', 'utf8').trim();
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const place = (name, text) => { writeFileSync('.dist.building/' + name, text); renameSync('.dist.building/' + name, 'dist/' + name); };
+if (mode === 'clean') {
+  rmSync('dist', { recursive: true, force: true });
+  await pause(8000);
+  mkdirSync('dist', { recursive: true });
+  for (let i = 0; i < 5; i += 1) writeFileSync('dist/f' + i + '.txt', 'built');
+} else {
+  mkdirSync('.dist.building', { recursive: true });
+  const until = Date.now() + 8000;
+  let rounds = 0;
+  do {
+    for (const i of mode === 'newname' ? [0, 1, 2, 3, 5] : [0, 1, 2, 3, 4]) {
+      place('f' + i + '.txt', mode === 'same' || mode === 'newname' ? 'built' : 'changed'.repeat(1 + (rounds % 50)));
+    }
+    if (mode === 'newname') rmSync('dist/f4.txt', { force: true });
+    rounds += 1;
+    await pause(2);
+  } while ((mode === 'same' || mode === 'changing') && Date.now() < until);
+  await pause(Math.max(0, until - Date.now()));
+  rmSync('.dist.building', { recursive: true, force: true });
+}
+```
+
 ## What stays exposed
 
-In `package/config/oxlint:lint`,
-`lint.types` lists the package's `dist` beside `lint.oxlint`,
-which builds the shared Oxlint configuration only when it is missing or older than its sources.
-A type check builds nothing here,
-so the guard leaves that one pairing out:
-the build renames each file into place,
-and only a file it no longer makes can go missing between the listing and the reading.
+With the lists as they are,
+no task meets the fault through a folder its own steps write.
+The lists stay needed in three places:
 
-The repository root's aggregate tasks,
-such as `//:test.unit` and `//:lint`,
-run many packages' tasks in one invocation,
-where one package's task lists a folder that another package's task builds.
-Leaving the folder out there would take it out of the key of a task that does not build it.
-The push checks run one task in each invocation and do not meet this.
-Two Pants processes working in one checkout are not guarded either:
-one can rebuild a folder while the other reads its list.
-Not tried:
-making the browser and client Rolldown configurations rename their files into place,
-as the Node ones do,
-which would leave only files a build no longer makes to go missing.
+- A checkout whose built files are older than its sources.
+  A build then removes the chunks it no longer makes,
+  and a hashed chunk name changes with every change of the chunk.
+  Of the 187 built folders the lists left out,
+  44 held a hashed chunk name on 2026-12-25.
+  The throwaway project removes the old name early in the build,
+  where a real build removes it at its end,
+  so how often a real task still reads its list that late was not measured.
+- A build whose chunk names change from unchanged sources.
+  `package/claude-code-plugin/session-transcript` is one:
+  one of its chunks has one of two names,
+  so a second build in the same job can remove the name the first one left,
+  on a fresh checkout too
+  ([unchanged sources build another chunk name](rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md)).
+- The application packages that delete before they write,
+  named under "Which builds of this repository delete a file".
+
+Outside a task's own steps:
+
+- `package/config/oxlint:lint` lists the package's `dist` in `lint.types` beside `lint.oxlint`,
+  which builds the shared Oxlint configuration only when it is missing or older than its sources.
+  A type check builds nothing here,
+  so the guard leaves that one pairing out.
+- The repository root's aggregate tasks,
+  such as `//:test.unit` and `//:lint`,
+  run many packages' tasks in one invocation,
+  where one package's task lists a folder that another package's task builds.
+  Leaving the folder out there would take it out of the key of a task that does not build it.
+  The push checks run one task in each invocation and do not meet this.
+- Two Pants processes working in one checkout,
+  where one rebuilds a folder while the other reads its list.
+
+In all three,
+a listed file goes missing only if the build no longer makes it or deletes before it writes.
 
 ## Upstream filing decision
 

@@ -2,8 +2,7 @@
 
 Throwaway trials of 2026-12-24,
 kept so the results on
-[the planning page](../the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md)
-can be checked.
+[the planning page](../the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md) can be checked.
 Every key in them is made up.
 None of this is code to ship.
 
@@ -62,6 +61,21 @@ None of this is code to ship.
 - The files that begin with `group-proof-` show that Linux itself says
   whether the installed `secret` command is asking,
   and that nobody can take control of it.
+- The files that begin with `first-version-` are the real program,
+  installed,
+  used and removed.
+  `installed` ran in a virtual machine with CachyOS on 2026-12-24 and 25,
+  `real-programs` there as well,
+  `on-fedora` on Fedora 43 with SELinux,
+  and `on-ubuntu` on Ubuntu 24.04 with AppArmor,
+  on a machine of GitHub.
+  `folder-check` makes the same attack twice:
+  with a program whose check of the folder was taken out,
+  where the made-up key reached the wrong site,
+  and with the real one,
+  which refused it.
+  In `real-programs-steps` one made-up key is replaced by a description of it,
+  because this repository refuses every text in the shape of a key from GitHub.
 - The files that begin with `remaining-checks-` try certificates,
   keys in a file,
   containers and one real website.

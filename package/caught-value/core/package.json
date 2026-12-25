@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/caught-value-core",
   "description": "Preserve diagnostic text from caught values while exposing conversion effects.",
   "type": "module",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
