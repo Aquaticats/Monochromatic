@@ -238,9 +238,27 @@ pub fn install_uv(
     let outcome: RunOutcome = ctx.run(&request);
     if !outcome.succeeded() {
         if !may_compile && uv_refused_to_build(&outcome.stderr) {
-            return Err(would_compile(vec![
-                "uv found no prebuilt wheel for it, and no compiler was started".to_string(),
-            ]));
+            // What: the sentence that says why, then uv's own hint lines.
+            //  `.lines()` splits the text, `filter` keeps the lines the closure says yes to,
+            //  and `map` with `to_string` copies each borrowed line into an owned `String`.
+            // Why: the package with no wheel is often one the tool depends on, and only uv's line names it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const why = [sentence, ...stderr.split('\n').filter((line) => line.includes('Wheels are required for'))];
+            // ```
+            let mut why: Vec<String> = vec![
+                "uv would have had to build it, or a package it depends on, from source, and nothing was built"
+                    .to_string(),
+            ];
+            why.extend(
+                outcome
+                    .stderr
+                    .lines()
+                    .filter(|line| return line.contains("Wheels are required for"))
+                    .map(|line| return line.trim().to_string()),
+            );
+            return Err(would_compile(why));
         }
         return Err(failed_step(
             "uv tool install",

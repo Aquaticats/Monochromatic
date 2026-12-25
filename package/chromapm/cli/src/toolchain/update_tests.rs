@@ -1258,7 +1258,8 @@ fn an_install_after_a_run_that_held_a_tool_asks_for_the_row_the_lock_keeps() {
     assert!(
         lines
             .iter()
-            .any(|line| return line.contains("--version 10.6.0 fd-find")),
+            .any(|line| return line
+                .contains("--version 10.6.0 --disable-strategies compile fd-find")),
         "the moved tool installs at its new version: {lines:?}"
     );
 }

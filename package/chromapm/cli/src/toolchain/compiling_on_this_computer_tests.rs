@@ -334,6 +334,11 @@ fn a_python_tool_with_no_wheel_stays_at_its_installed_version_and_nothing_is_bui
         format_sync_report(&report).contains("pipx:slopo stayed behind at 1.0.0"),
         "{report:?}"
     );
+    assert!(
+        format_sync_report(&report)
+            .contains("chromapm install: hint: Wheels are required for `probetool`"),
+        "uv's own line names the package with no wheel: {report:?}"
+    );
 }
 
 #[test]

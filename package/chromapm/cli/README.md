@@ -2145,7 +2145,13 @@ Without it:
   so nothing is built for them.
   A `cargo-git` version directory that already holds a finished build is still taken as installed.
 - A `uv` row runs `uv tool install` with `--no-build`,
-  so a version with no prebuilt wheel is not built.
+  so nothing is built from source,
+  whether the tool or a package it depends on has no prebuilt wheel.
+  uv has no way to allow one package,
+  so this also holds back a tool for a pure-Python package that no compiler would be needed for:
+  uv 0.14.0 refuses `serena-agent` 2.1.0 this way,
+  for its dependency `proxy-tools`
+  (a `uv pip install --dry-run --no-build` on 2026-12-25).
 
 A tool that would have to be compiled stays behind:
 
