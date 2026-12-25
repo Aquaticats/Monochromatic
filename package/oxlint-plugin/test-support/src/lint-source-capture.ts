@@ -410,7 +410,7 @@ export function captureLintSource({
       invalid: [],
     },
   );
-  const data = captureState.current;
+  const data: CapturedLintSourceData | null = captureState.current;
   if (data === null)
     throw new Error(`Oxlint parser captured no Program for ${filename}`,);
   captureState.current = null;
