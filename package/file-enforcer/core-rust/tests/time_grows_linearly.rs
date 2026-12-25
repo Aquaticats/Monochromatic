@@ -62,23 +62,74 @@ use monochromatic_file_enforcer::config_decode::decode_config;
 /// import { parseConfigText } from '../src/config-load.ts';
 /// ```
 use monochromatic_file_enforcer::config_load::parse_config_text;
+/// Import one difference between a plan and the disk.
+/// What:
+///     `Drift` is one output that differs,
+///     with its path and the reason.
+/// Why:
+///     The publishing test hands `publish` many of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Drift } from '../src/drift.ts';
+/// ```
+use monochromatic_file_enforcer::drift::Drift;
+/// Import the reasons a file can differ.
+/// What:
+///     `DriftReason` says missing,
+///     other content,
+///     extra,
+///     and so on.
+/// Why:
+///     The publishing test uses "extra",
+///     a file to be removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DriftReason } from '../src/drift.ts';
+/// ```
+use monochromatic_file_enforcer::drift::DriftReason;
 /// Import the rule that splits a document into parts.
 /// What:
 ///     `SplitLinesRule` is the rule of kind `split-lines`.
 /// Why:
 ///     It reads one large document,
-/// which this file builds.
+///     which this file builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { SplitLinesRule } from '../src/kind-split-lines.ts';
 /// ```
 use monochromatic_file_enforcer::kind_split_lines::SplitLinesRule;
+/// Import the planning of a run.
+/// What:
+///     `plan_run` plans every rule and answers a report.
+/// Why:
+///     `publish` takes a report,
+///     and a run of no rules makes an empty one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { planRun } from '../src/plan.ts';
+/// ```
+use monochromatic_file_enforcer::plan::plan_run;
+/// Import the writing of a plan to disk.
+/// What:
+///     `publish` writes and removes what differs,
+///     after clearing away half-written files of an earlier run.
+/// Why:
+///     The clearing is what the publishing test times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { publish } from '../src/publish.ts';
+/// ```
+use monochromatic_file_enforcer::publish::publish;
 /// Import the kinds a listed entry can have.
 /// What:
 ///     `EntryKind` says file,
-/// directory,
-/// symbolic link or other.
+///     directory,
+///     symbolic link or other.
 /// Why:
 ///     A glob is expanded for files here.
 ///
@@ -90,9 +141,9 @@ use monochromatic_file_enforcer::real_fs::EntryKind;
 /// Import one planned effect.
 /// What:
 ///     `Change` is one thing a rule wants done:
-/// write,
-/// remove,
-/// set a mode.
+///     write,
+///     remove,
+///     set a mode.
 /// Why:
 ///     The listing test plans one written file for each package.
 ///
@@ -104,8 +155,8 @@ use monochromatic_file_enforcer::rule::Change;
 /// Import what every rule can do.
 /// What:
 ///     `Rule` is a trait,
-/// Rust's interface:
-/// its `plan` method can only be called where the trait is imported.
+///     Rust's interface:
+///     its `plan` method can only be called where the trait is imported.
 /// Why:
 ///     The splitting test calls `plan`.
 ///
@@ -119,7 +170,7 @@ use monochromatic_file_enforcer::rule::Rule;
 ///     `View` is the files on disk with the run's planned effects laid over them.
 /// Why:
 ///     Rules list and read through it,
-/// and so do these tests.
+///     and so do these tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,7 +204,7 @@ use std::hint::black_box;
 ///     `PathBuf` is a file path that owns its text (its sibling `&Path` borrows one).
 /// Why:
 ///     Each size of input gets a folder of its own,
-/// kept for the runs.
+///     kept for the runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,13 +408,16 @@ fn listing_packages_after_writing_into_each_is_linear() {
 }
 
 /// What:
-///     A document of `paragraphs` paragraphs of a hundred short lines each,
+///     A document of `paragraphs` paragraphs of twelve short lines each,
 ///     written to a file,
-///     is split into parts of at most 4096 bytes.
+///     is split into parts of at most 512 bytes.
 /// Why:
-///     A part holds 128 such lines and is cut at the blank line before its end,
-///     so the rule scans past every cut and scans those lines again.
-///     Counting lines from the start of the document for each part would grow with its square.
+///     A part has room for sixteen such lines and is cut at the blank line after twelve,
+///     so there are as many parts as paragraphs,
+///     and the rule reads past every cut.
+///     Any work done once for each part over the whole document,
+///     such as counting its lines from the start,
+///     then grows with the square of the length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,14 +426,14 @@ fn listing_packages_after_writing_into_each_is_linear() {
 #[test]
 fn splitting_a_long_document_is_linear() {
     time_growth::assert_time_grows_linearly(
-        "a long document of paragraphs, cut into many parts",
-        50,
+        "a long document of paragraphs, cut into many small parts",
+        200,
         |paragraphs: usize| {
             // The folder of this size and the document's text.
             let folder: PathBuf = empty_folder(&format!("splitting-{paragraphs}"));
             let mut text: String = String::new();
             for _paragraph in 0..paragraphs {
-                for _line in 0..100 {
+                for _line in 0..12 {
                     text.push_str("a line of thirty-two bytes long\n");
                 }
                 text.push('\n');
@@ -396,7 +450,7 @@ fn splitting_a_long_document_is_linear() {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const rule = new SplitLinesRule({ source: 'source.md', directory: 'parts', maxBytes: 4096 });
+            // const rule = new SplitLinesRule({ source: 'source.md', directory: 'parts', maxBytes: 512 });
             // ```
             let rule: SplitLinesRule = SplitLinesRule {
                 id: "split".to_string(),
@@ -405,7 +459,7 @@ fn splitting_a_long_document_is_linear() {
                 prefix: "part-".to_string(),
                 suffix: ".md".to_string(),
                 skip_bytes: None,
-                max_bytes: 4096,
+                max_bytes: 512,
                 header: None,
             };
             // A fresh view, so that the document is read again, then the plan.
@@ -414,6 +468,85 @@ fn splitting_a_long_document_is_linear() {
             // The document must have been cut into many parts, or nothing was measured.
             assert!(plan.changes.len() > 1);
             black_box(plan);
+        },
+    );
+}
+
+/// What:
+///     `publish` is given one file to remove in each of `folders` folders,
+///     all of them already gone.
+///     It first looks in every folder for half-written files an earlier run left,
+///     and then stops at the first removal,
+///     so what is timed is that look.
+/// Why:
+///     A first run over a repository writes into every package folder,
+///     and looking through all outputs again for each folder would grow with the square of their number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('clears half-written files in time that grows with the number of outputs', () => { ... });
+/// ```
+#[test]
+fn clearing_half_written_files_over_many_folders_is_linear() {
+    time_growth::assert_time_grows_linearly(
+        "one output in each of many folders",
+        200,
+        |folders: usize| {
+            // The root of this size, with one empty folder for each output.
+            let root: PathBuf = empty_folder(&format!("publishing-{folders}"));
+            // What:     `Vec<Drift>` is a growable list of differences.
+            // Why:      `publish` takes a view of it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const drifts: Drift[] = [];
+            // ```
+            let mut drifts: Vec<Drift> = Vec::new();
+            for index in 0..folders {
+                std::fs::create_dir(root.join(format!("package-{index}")))
+                    .expect("a folder can be made");
+                // What:     `Drift { ... }` builds one difference; `String::new()` is an empty text
+                //           and `None` says there is no content.
+                // Why:      A file that should not exist, in its own folder.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // drifts.push({ path: `package-${index}/LICENSE`, rule: '', reason: 'extra' });
+                // ```
+                drifts.push(Drift {
+                    path: format!("package-{index}/LICENSE"),
+                    rule: String::new(),
+                    reason: DriftReason::Extra,
+                    actual: None,
+                    expected: None,
+                });
+            }
+            // What:     `(a, b)` is a pair, like a TS tuple.
+            // Why:      The timed work needs both.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return [root, drifts];
+            // ```
+            return (root, drifts);
+        },
+        |input: &mut (PathBuf, Vec<Drift>)| {
+            // What:     `&[]` lends an empty list of rules; `input.0` and `input.1` are the pair's halves.
+            // Why:      A report to hand to `publish`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const report = planRun(input[0], []);
+            // ```
+            let report = plan_run(&input.0, &[]);
+            // What:     `.is_err()` is true when the result is a failure.
+            // Why:      The first file is already gone, so `publish` must stop there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // expect(() => publish(input[0], report, input[1])).toThrow();
+            // ```
+            assert!(publish(&input.0, &report, &input.1).is_err());
         },
     );
 }
