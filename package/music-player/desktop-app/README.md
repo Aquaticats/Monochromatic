@@ -449,8 +449,10 @@ and `music-player` takes any number of songs and folders there.
   and a focus event cancels that wait (Written by Claude,
   2026-12-25,
   not approved;
-  the token path on GNOME was measured with the prototype in the plan,
-  not with the real player in this run).
+  tried with the real player on GNOME 46 under Ubuntu 24.04 on a rented machine:
+  opening a song in Files brought the player forward and played it;
+  a later start from a terminal without a token showed the "one" is ready notice.
+  X11 was not shown (no window manager activation in the plain Xvfb attempt)).
   `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
   it wraps winit's window and one standing-window request,
   and no other package consumes it.

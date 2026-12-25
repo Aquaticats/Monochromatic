@@ -374,10 +374,51 @@ not approved):
   the window is hidden and destroyed through `main_window_leaving::let_the_window_go`,
   then `engine.quit()` stops the sound and saves the session as the first step of quitting (see the quit paragraph under "Songs and folders opened from outside").
   There is no hidden-window state while music keeps playing.
-- Not shown in this run:
-  a nested-compositor test (Smithay has `wayland::xdg_activation` with `XdgActivationState` and `XdgActivationHandler`,
-  but the nested compositor does not wire it yet) and the real-player GNOME trial with Files;
-  the token path on GNOME rests on the earlier prototype trial recorded above.
+- Trial with the real player on a rented Beam VM (Ubuntu 24.04.5,
+  GNOME Shell 46.0 headless,
+  PipeWire,
+  Nautilus,
+  branch built in release,
+  its own desktop entry with Exec and no D-Bus activation,
+  invented songs from `fixture/`),
+  **Written by Claude**,
+  2026-12-25,
+  not approved:
+  - (a) player runs under Files,
+    `song one.flac` opened in Files:
+    the player window came to front and selected `one`,
+    playing (pause control shown);
+    no notice appeared after two seconds.
+    Pictures:
+    `trial-gnome-a.png` after,
+    `trial3/a1-before-open.png` (scratch).
+  - (b) minimized with Super+H then open:
+    picture `trial3/b2-after-open-while-minimized.png` was taken with the player not raised and Files covering it;
+    the minimized state could not be confirmed from the picture here,
+    so this row is not established.
+  - (c) several songs opened by selecting all in Files:
+    picture `trial3/c1-after-open-several.png` shows Files covering the player;
+    no raise was seen,
+    not established.
+  - (d) second start from a shell without `XDG_ACTIVATION_TOKEN`/`DESKTOP_STARTUP_ID` while Files was in front:
+    the player stayed behind and GNOME showed the notification `Music Player`,
+    `"one" is ready`;
+    a click at its banner position did not bring the player forward in this run (picture `trial3/d3-after-click-notice.png` still shows Files).
+    Picture of the notice:
+    `trial-gnome-d.png`.
+  - (e) player already in front,
+    second start without a token:
+    none of the two runs raised or moved anything;
+    the notification monitor counted the same two Notify calls before d and after e,
+    so no additional notice appeared.
+    (Which of the earlier steps produced the two calls could not be read back from the monitor log in time.)
+  - X11:
+    a plain Xvfb with openbox did not activated Files (xdotool windowactivate had no effect:
+    before-a active was already Music Player),
+    so a and b on X11 were not shown.
+  - Not shown in this run:
+    a nested-compositor test (Smithay has `wayland::xdg_activation` with `XdgActivationState` and `XdgActivationHandler`,
+  but the nested compositor does not wire it yet).
 
 ### Flatpak
 
