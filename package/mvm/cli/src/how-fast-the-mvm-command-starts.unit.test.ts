@@ -36,9 +36,9 @@ const VERSION_ANSWER_LINES = 40;
 
  One and a half times the highest measured ratio, rounded up.
  Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1):
- MEASURED_LATER.
+ five turns of five timed pairs: 5.16 to 7.27 times the control.
  */
-const MOST_TIMES_EMPTY_NODE = 100;
+const MOST_TIMES_EMPTY_NODE = 11;
 
 await describe({
   name: 'how fast the mvm command starts',

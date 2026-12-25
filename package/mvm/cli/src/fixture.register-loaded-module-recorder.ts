@@ -1,13 +1,21 @@
 /**
- Registers the module load hook that records every module URL a child program
- loads into the file named by `MVM_LOADED_MODULE_LOG`.
+ Registers a synchronous module load hook that writes each loaded file URL to
+ standard error with a marker, so a test that captures a child's standard error
+ can tell which backend folders the program loaded.
 
  @module
  */
 
-import { register, } from 'node:module';
+import { registerHooks, } from 'node:module';
 
-register(
-  './fixture.record-loaded-module-path.ts',
-  import.meta.url,
-);
+registerHooks({
+  load(url, context, nextLoad,) {
+    if (url.startsWith('file:',)) {
+      process.stderr.write(`MVM-LOADED-MODULE ${url}\n`,);
+    }
+    return nextLoad(
+      url,
+      context,
+    );
+  },
+},);

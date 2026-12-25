@@ -13,7 +13,6 @@
 import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -103,6 +102,11 @@ const BACKEND_SOURCE_URL_PREFIX = pathToFileURL(`${join(import.meta.dirname, 'ba
 const WORLD_FILE = 'world.json';
 
 /**
+ Marker the loader hook writes on standard error before each loaded file URL.
+ */
+const LOADED_MODULE_MARKER = 'MVM-LOADED-MODULE ';
+
+/**
  Status of a child that ended without an exit status.
  */
 const NO_EXIT_STATUS: unique symbol = Symbol('the child ended without an exit status');
@@ -112,31 +116,30 @@ const NO_EXIT_STATUS: unique symbol = Symbol('the child ended without an exit st
 //region Reading what a child loaded
 
 /**
- Provider backend folders whose source module URLs the log names.
+ Provider backend folders whose source module URLs the child wrote to its standard error.
 
- @param logPath - file the loader hook in a child wrote
+ @param stderr - standard error the child wrote, marker lines and all
 
  @returns sorted provider folder names
  */
-async function providerFoldersInLog(logPath: string,): Promise<readonly string[]> {
-  /**
-   Log text, one module URL per line.
-   */
-  const text = await readFile(
-    logPath,
-    'utf8',
-  );
+function providerFoldersLoaded(stderr: string,): readonly string[] {
   /**
    Provider folders seen so far.
    */
   const folders = new Set<string>();
-  for (const line of text.split('\n',)) {
-    if (!line.startsWith(BACKEND_SOURCE_URL_PREFIX,))
+  for (const line of stderr.split('\n',)) {
+    if (!line.startsWith(LOADED_MODULE_MARKER,))
+      continue;
+    /**
+     Module URL the marker line carries.
+     */
+    const url = line.slice(LOADED_MODULE_MARKER.length,);
+    if (!url.startsWith(BACKEND_SOURCE_URL_PREFIX,))
       continue;
     /**
      First path segment under the backend folder.
      */
-    const [folder = '',] = decodeURIComponent(line.slice(BACKEND_SOURCE_URL_PREFIX.length,))
+    const [folder = '',] = decodeURIComponent(url.slice(BACKEND_SOURCE_URL_PREFIX.length,))
       .split('/',);
     if (PROVIDER_BACKEND_FOLDERS.has(folder,))
       folders.add(folder,);
@@ -211,22 +214,15 @@ await describe({
           fn: async () => {
             await using folder = await usingTempDirectory({ prefix: 'mvm-loads-no-backend-', },);
             /**
-             File the loader hook records the child's module URLs in.
+             Finished child run.
              */
-            const logPath = join(
-              folder.path,
-              'loaded.txt',
-            );
-            runRecorded({
+            const result = runRecorded({
               args: [option,],
               cwd: folder.path,
-              env: {
-                ...await commandStartEnvironment({ folder: folder.path, },),
-                MVM_LOADED_MODULE_LOG: logPath,
-              },
+              env: await commandStartEnvironment({ folder: folder.path, },),
               scriptPath: CLI_SOURCE_LAUNCHER,
             },);
-            expect(await providerFoldersInLog(logPath,),).toEqual([],);
+            expect(providerFoldersLoaded(result.stderr,),).toEqual([],);
           },
         },);
       },),
@@ -272,13 +268,6 @@ await describe({
           },),
         );
         /**
-         File the loader hook records the child's module URLs in.
-         */
-        const logPath = join(
-          folder.path,
-          'loaded.txt',
-        );
-        /**
          Finished child run.
          */
         const result = runRecorded({
@@ -288,12 +277,11 @@ await describe({
             ...await commandStartEnvironment({ folder: folder.path, },),
             ...gcloudEnv({ state, }),
             [GCLOUD_ZONES_ENV]: 'us-central1-a',
-            MVM_LOADED_MODULE_LOG: logPath,
           },
           scriptPath: CLI_SOURCE_LAUNCHER,
         },);
         expect(result.status,).toBe(0,);
-        expect(await providerFoldersInLog(logPath,),).toEqual(['gcloud',],);
+        expect(providerFoldersLoaded(result.stderr,),).toEqual(['gcloud',],);
       },
     },),
     it({
@@ -301,26 +289,16 @@ await describe({
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'mvm-server-loads-all-', },);
         /**
-         File the loader hook records the child's module URLs in.
-         */
-        const logPath = join(
-          folder.path,
-          'loaded.txt',
-        );
-        /**
          Finished child run.
          */
         const result = runRecorded({
           args: [],
           cwd: folder.path,
-          env: {
-            ...await commandStartEnvironment({ folder: folder.path, },),
-            MVM_LOADED_MODULE_LOG: logPath,
-          },
+          env: await commandStartEnvironment({ folder: folder.path, },),
           scriptPath: MCP_SERVER_SOURCE,
         },);
         expect(result.status,).toBe(0,);
-        const loaded = await providerFoldersInLog(logPath,);
+        const loaded = providerFoldersLoaded(result.stderr,);
         for (const folderName of PROVIDER_BACKEND_FOLDERS)
           expect(loaded,).toContain(folderName,);
       },
