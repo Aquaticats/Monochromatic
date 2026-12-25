@@ -13,6 +13,7 @@
 //! `when_the_system_is_told`,
 //! `what_a_press_asks_for`,
 //! `what_playwire_is_told`,
+//! `the_position_command_of_the_mac` (only there),
 //! `media_controls_thread`.
 
 /// What:
@@ -33,6 +34,10 @@ mod linux_private_bus_tests;
 /// The crate's thread,
 /// which holds `playwire`.
 mod media_controls_thread;
+/// The Mac's position command,
+/// which the crate answers itself.
+#[cfg(target_os = "macos")]
+mod the_position_command_of_the_mac;
 /// Which request a press stands for.
 mod what_a_press_asks_for;
 /// The words of `playwire`,

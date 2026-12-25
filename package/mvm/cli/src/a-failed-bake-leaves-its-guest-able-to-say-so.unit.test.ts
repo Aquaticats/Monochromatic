@@ -26,7 +26,6 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -37,6 +36,7 @@ import {
   type LinuxImageSpec,
   templateUserData,
 } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  One disposable guest: stand-in programs, the files they record into, and where

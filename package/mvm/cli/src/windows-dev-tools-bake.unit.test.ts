@@ -33,16 +33,15 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
   waitForSystemdRunCalls,
 } from './fixture.wait-for-systemd-run-calls.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -774,7 +773,6 @@ await describe({
           ),
         ),).toEqual([],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
 
     it({
@@ -938,7 +936,6 @@ await describe({
         expect(calls[0]?.args,).toContain('--unit=mvm-windows-dev-tools-bake-windows',);
         expect(calls[1]?.args,).toContain('--unit=mvm-windows-dev-tools-bake-windows',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
 
     it({
@@ -998,12 +995,10 @@ await describe({
         expect(logged.join('\n',),).toContain(plainPath,);
         expect(await readdir(IMAGES_DIR,),).toEqual(['template-windows.qcow2',]);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
 
     it({
       name: 'saves the layer after switching a hanging guest off and shutting it down on a second boot',
-      timeout: WAIT_CASE_TIMEOUT_MS,
       fn: async () => {
         await resetWorld();
         await writeQemuImg();

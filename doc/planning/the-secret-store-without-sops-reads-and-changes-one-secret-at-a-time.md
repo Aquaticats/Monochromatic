@@ -558,6 +558,70 @@ such as `TF_VAR_hcloud_token` for the token `hcloud` calls `HCLOUD_TOKEN`.
 Stand-ins exist only in a shell opened with `secret shell`,
 and stop counting when that shell ends.
 
+#### Every kind of secret
+
+The owner asked on 2026-12-24 how it is controlled which key goes to which site,
+and why the recording made one believe it.
+The recording had only shown `secret list` printing the rules.
+Now one shows what each site received.
+The owner also said:
+"And the demo only shows keys that are api keys covering a fixed range of web addresses.
+This is unrealistic and breaks one of the purposes of the demo:
+Show how it behaves under every situation."
+
+Claude then put each kind through the prototype,
+with real `gh`,
+`npm`,
+`git`,
+`curl`,
+`psql`,
+`restic` and `ssh`.
+
+Stand-ins fit secrets that are sent to a website:
+
+- in a header,
+  in a named field of the text,
+  or as a login name and password,
+  also for `npm`,
+  `git` over https and websockets;
+- to one address or to many that follow a pattern.
+  An address nobody listed,
+  a site one is sent on to,
+  and a false site with the wrong certificate did not get the real key.
+  A pattern that is too wide did give it to a thief's site.
+
+They do not work for:
+
+- programs that only speak HTTP/2,
+  since the prototype does not;
+- programs that ignore the service or bring their own certificates;
+- a program that still runs after its shell has closed;
+- scheduled jobs and services that have no shell,
+  which is not solved.
+
+Other secrets need the real value in the program:
+
+- Database passwords,
+  passphrases and keys that sign.
+  The program has to be listed.
+  Any program that can start it can then get the value:
+  `psql` printed its password when asked to.
+- **A stand-in must never lock anything.**
+  `restic` made a backup with a stand-in as its passphrase without complaint.
+  From the next shell it could not be opened any more.
+  So the kind of each secret has to be stated,
+  and only those with a site may get a stand-in.
+- SSH worked in a better way:
+  an agent held by the service signs in,
+  and no program can read the key.
+  The same is possible for other kinds,
+  but has to be built for each.
+
+Not tried:
+certificates with a private key,
+keys kept in a file,
+and this version in a container or on another computer.
+
 #### What Gemini Neon found
 
 The owner asked on 2026-12-24 for Gemini Neon,
