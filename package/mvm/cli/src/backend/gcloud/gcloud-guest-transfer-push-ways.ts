@@ -193,7 +193,23 @@ export async function writeByRootOverSsh({
   await outputOf({
     input: bytes.toString('base64',),
     name,
-    words: ['false',],
+    words: [
+      'sudo',
+      '--non-interactive',
+      '--',
+      'sh',
+      '-c',
+      `set -eu
+folder=$(dirname -- "$1")
+tmp=$(mktemp --tmpdir="$folder")
+trap 'rm --force -- "$tmp"' EXIT INT TERM HUP
+base64 --decode > "$tmp"
+chmod ${mode} -- "$tmp"
+mv --force -- "$tmp" "$1"
+trap - EXIT`,
+      'sh',
+      guestPath,
+    ],
   },);
   return guestPath;
 }
