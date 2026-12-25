@@ -179,8 +179,6 @@ async function descendantsOf(root: number,): Promise<readonly number[]> {
 
  @param pid - the file's process number, which is also its group's
 
- @returns resolves once the group and everything below it were signalled
-
  @example
  ```ts
  await endEverythingOf(child.pid);
