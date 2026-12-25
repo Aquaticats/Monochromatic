@@ -621,7 +621,7 @@ Built from this (**Written by Claude**):
   The folder comes from `findDocumentPath`;
   where a provider has none,
   the tree's folders are listed until the songs are found.
-- A visit keeps only the volume and the playback mode in the session.
+- A visit keeps only the playback mode in the session.
 
 ## The virtual folder
 

@@ -125,8 +125,8 @@ internal const val OPENED_SONGS_NAME: String = "Opened songs"
 internal data class OutsideVisit(val name: String, val folder: OutsideFolder? = null)
 
 /**
- * What:     While a visit is showing, stores the volume and playback mode and says it did; otherwise stores
- *           nothing and says so. `Boolean` is true or false.
+ * What:     While a visit is showing, stores the playback mode and says it did; otherwise stores nothing and
+ *           says so. `Boolean` is true or false.
  * Why:      A visit must leave the saved track, position and folder place as they were, so the usual save must
  *           not run (decision D171).
  *

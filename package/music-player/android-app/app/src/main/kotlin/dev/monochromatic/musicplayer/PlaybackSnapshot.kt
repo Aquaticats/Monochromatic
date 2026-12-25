@@ -7,7 +7,7 @@
 //   - `SnapshotItem`  = one track in the current playback scope (one row of
 //                       the timeline the system shows).
 //   - `PlaybackSnapshot` = the whole frozen view: the ordered track list plus
-//                       the transport state (playing/paused, volume, position,
+//                       the transport state (playing/paused, position,
 //                       duration). It is read fresh on each `getState()` pull;
 //                       position/duration are sampled once here and the
 //                       `MediaSession` extrapolates them between pulls, so the
@@ -128,7 +128,7 @@ data class SnapshotItem(
 // What:     `data class PlaybackSnapshot( ... )` declares another immutable
 //           value record (same `data class` machinery as `SnapshotItem`:
 //           auto value-equality, `toString`, `copy`). Its primary constructor
-//           `( ... )` lists six `val` fields that together form one frozen
+//           `( ... )` lists five `val` fields that together form one frozen
 //           view of the player.
 // Why:      We need a single object the player can build on demand and hand to
 //           the `MediaSession`/`BrainPlayer` projection, so the Android system
@@ -143,7 +143,6 @@ data class SnapshotItem(
 //   items: readonly SnapshotItem[];
 //   currentIndex: number | null;
 //   playWhenReady: boolean;
-//   volume: number;
 //   durationMs: number;
 //   positionMs: number;
 // };
@@ -208,23 +207,6 @@ data class PlaybackSnapshot(
     // readonly playWhenReady: boolean;
     // ```
     val playWhenReady: Boolean,
-    // What:     `val volume: Float`. A read-only (`val`) field named `volume`.
-    //           `Float` is Kotlin's 32-bit single-precision floating-point
-    //           number. The sibling the reader might expect is `Double`, the
-    //           64-bit double-precision float (which is what JS/TS `number`
-    //           actually is). We picked `Float` (not `Double`) because Android
-    //           audio gain APIs take 32-bit floats, so matching the type avoids
-    //           a needless widen/narrow at the boundary.
-    // Why:      Holds the output gain in the range `0.0..1.0` (silent to full).
-    // Gotcha:   `Float` is LESS precise than TS's `number`. A literal like
-    //           `0.1f` cannot represent the exact decimal; expect tiny rounding
-    //           differences if you compare a `Float` against a TS `number`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // readonly volume: number;
-    // ```
-    val volume: Float,
     // What:     `val durationMs: Long`. A read-only (`val`) field named
     //           `durationMs`. `Long` is Kotlin's 64-bit signed integer (range
     //           roughly ±9.2 quintillion). Siblings the reader might expect:

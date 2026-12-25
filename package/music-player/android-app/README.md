@@ -66,7 +66,7 @@ so a running player takes them.
   the chosen folder,
   the track and the position saved in it stay as they were,
   and the next ordinary start shows them.
-  Only the volume and the playback mode are stored meanwhile.
+  Only the playback mode is stored meanwhile.
 - A `file:` address,
   an address of the app's own providers and anything that is not audio are left out.
   When nothing is left,
@@ -417,8 +417,7 @@ loads it paused after the list is up,
 unless the person has chosen something meanwhile.
 A folder that has not answered after `FOLDER_ANSWER_GRACE_MILLIS` leaves the app's own place in use.
 A headset's or notification's play request starts with the same place.
-Volume,
-playback mode and the files that cannot be played stay in the app's own storage,
+Playback mode and the files that cannot be played stay in the app's own storage,
 and so does the whole place with Android's media library.
 `LastPlaceKeeperTest`,
 `FolderPlaceRestoreTest`,
@@ -2075,7 +2074,7 @@ and the next launch prefers that over the place in the chosen folder.
 The save keeps the restored second,
 its folder time,
 the track,
-the volume and the playback mode,
+and the playback mode,
 which `RestoredSecondSurvivesRestartTest` and Rust
 `engine_tests::a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_applies_it` pin.
 

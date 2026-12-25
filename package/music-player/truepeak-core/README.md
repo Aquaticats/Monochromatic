@@ -127,7 +127,7 @@ so playback cannot overflow the converter.
    sample frame by sample frame,
    with every channel of a frame sharing the gain,
    a new track starting at once instead of moving,
-   and a separate user volume applied without the rate limit.
+   and a separate output gain applied without the rate limit.
    It advances only by the frames it is given,
    uses one precomputed factor per target and sample rate with no allocation,
    lock or logging in the audio callback,
