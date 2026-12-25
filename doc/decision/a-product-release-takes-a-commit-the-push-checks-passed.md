@@ -37,7 +37,7 @@ The step's log and the run's summary name the run that proved the commit.
 
 - A real release waits for up to five hours,
   and fails as soon as no run can prove the commit:
-  a run found a failure,
+  a run found a failure and none newer is under way,
   every run that tested it ended without a pass,
   or `main` moved on with a change to what the suites read.
 - A dry run looks once,
@@ -88,15 +88,50 @@ so no release has them:
   and anything of the player on ARM64 Linux with glibc,
   although both releases ship such files.
 
+## A busy main often leaves a release commit that no run can prove
+
+A push to `main` that arrives while a push run is under way replaces the run that waits behind it.
+In the fourteen hours to 2026-12-25T02:28-05:00,
+479 of the 500 newest push runs of `main` were replaced before they started.
+For 120 of the replaced commits,
+a quarter of them,
+the next run that did start read the release's suites the same for 95 (IDE)
+and for 13 (music player).
+The others differ in the product's own code or a crate it is built from,
+so a pass there says nothing of the replaced commit,
+and a release of that commit is refused.
+
+A release goes through when the push run of its commit is not replaced:
+when `main` gets no push between the release's push and the end of the run then under way,
+or when no run is under way.
+
+Ways to take that limit away,
+none of them built,
+each needing the owner:
+
+- A push that raises a product's version gets a concurrency group of its own,
+  so its push run is never replaced.
+  It changes the owner's answer of 2026-12-18 that `main` has one whole run at a time
+  and one waiting ([push runs on main finish](../planning/push-runs-on-main-finish.md)),
+  and costs a second run beside the usual one for each release.
+- The release runs the suites itself when no run can prove its commit.
+  Nobody runs them at that commit otherwise,
+  so nothing runs twice,
+  and each release workflow gets its own jobs with the runner setup of the two push checks.
+- A release takes the newest commit a push run passed instead of the commit that raised the version,
+  which can hold changes the changelog of that version does not name.
+
 ## Choices made while building it
 
 A commit without a finished run waits,
 and does not run the missing suite itself.
 The run of that commit,
-or a later one,
+or a later one that reads the suites the same,
 runs the suite anyway,
 so running it in the release would run it twice,
 and a release would need its own copy of each suite's runner setup.
+When no run can speak for the commit,
+the release is refused and says so.
 The price:
 a real release publishes later,
 by the time a push run takes,
@@ -117,6 +152,8 @@ The player is held by the tests of the shared crates it is built from,
 not by its own crates alone,
 because their code is in the released files.
 `package/monorepo-task/core-exec/src/product-release-proof-products.data.ts` names each product's crate folders.
+A release is refused when one of those crates has its tests run by another check,
+because the Rust tests record would not say whether they passed.
 
 The player's releases wait for their tests,
 although each is a GitHub pre-release.

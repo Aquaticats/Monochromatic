@@ -298,6 +298,10 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `test.release` and Android device tests,
   or any test on ARM64 Linux with glibc,
   though both releases ship ARM64 Linux files.
+  A busy `main` often leaves a release commit that no run can prove,
+  and the release is refused;
+  the ways out need the owner
+  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
   No real release has passed the gate yet.
 - **The private registry takes a package once the push checks passed its tests**,
   on `main` since 2026-12-25T01:28-05:00.

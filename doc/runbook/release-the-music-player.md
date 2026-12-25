@@ -204,8 +204,22 @@ and fails loudly on:
     If it gives up waiting,
     run `gh run rerun <run id> --failed` once a push checks run has passed them.
     If it says `main` has moved on with changes to the player,
-    this commit can no longer be proven:
-    dispatch a real run from a newer commit of `main` once its push checks passed.
+    no run can prove this commit any more,
+    which is likely while `main` is busy
+    ([how often](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md#a-busy-main-often-leaves-a-release-commit-that-no-run-can-prove)).
+    Dispatch a real run while `main` is quiet:
+    a dispatch releases the newest commit of `main`,
+    and that commit's push run must finish without a newer push replacing it.
+    To ask whether a release of the newest commit would pass now,
+    which reads and starts nothing:
+
+    ```bash
+    # Repository root
+    git fetch origin main
+    GITHUB_OUTPUT=/dev/null GITHUB_STEP_SUMMARY=/dev/null GITHUB_REPOSITORY=Aquaticats/Monochromatic \
+      RELEASED_PRODUCT=music-player RELEASE_COMMIT="$(git rev-parse origin/main)" DRY_RUN=true \
+      node package/monorepo-task/core-exec/src/product-release-proof.ts
+    ```
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
