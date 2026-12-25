@@ -24,6 +24,8 @@
 //!   dark or light.
 //! - `focus_permission_through_winit_on_linux.rs`:
 //!   which window may take the keyboard.
+//! - `temporary_copy_of_a_profile_database.rs`:
+//!   the copy a Firefox database is read from.
 //! - `profiles.rs`:
 //!   the profile lists of Firefox and Helium.
 //! - `registered_applications_through_gio_on_linux.rs`:
@@ -127,6 +129,8 @@ pub mod picker_window;
 /// import * as profiles from './profiles.ts';
 /// ```
 pub(crate) mod profiles;
+/// The copy a Firefox database is read from.
+pub(crate) mod temporary_copy_of_a_profile_database;
 /// Reading the incoming link or path.
 pub(crate) mod target;
 
