@@ -347,12 +347,10 @@ export async function verifyImagePublish({
    */
   const archive = Buffer.from(await archiveResponse.arrayBuffer(),);
   /**
-   The archive's file name, as its address ends.
+   The archive's name in the publish, as npm names it: `<name>-<version>.tgz`. The registry's own address of the archive ends
+   with `<name>@<version>`, which it refuses as a file name (run 51766923139 of the workflow).
    */
-  const filename = new URL(metadata.dist.tarball,).pathname
-    .split('/',)
-    .at(-1,)
-    ?? '';
+  const filename = `${IMAGE_CHECK_PACKAGE}-${version}.tgz`;
   /**
    GitHub's ID token request endpoint and its bearer, present only with `id-token: write`.
    */

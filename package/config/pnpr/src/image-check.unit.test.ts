@@ -80,6 +80,17 @@ const VERSION = '9.9.9';
 const ARCHIVE = 'a made-up archive';
 
 /**
+ The path the production registry gives a version's archive under: its address ends with `<name>@<version>`, as the registry's
+ document of the package held it on 2026-12-25.
+ */
+const ARCHIVE_PATH = `/npm/~monochromatic-dev/${IMAGE_CHECK_PACKAGE}@${VERSION}`;
+
+/**
+ The attachment name npm publishes this version under.
+ */
+const ATTACHMENT = `${IMAGE_CHECK_PACKAGE}-${VERSION}.tgz`;
+
+/**
  The header a workload publish carries.
  */
 const SIGNED = `Bearer pnpr_workload_${TOKEN}`;
@@ -155,11 +166,11 @@ function productionAnswer({
       status: faults.sourceStatus ?? 200,
       body: JSON.stringify({
         'dist-tags': { latest: VERSION, },
-        versions: { [VERSION]: { name: IMAGE_CHECK_PACKAGE, version: VERSION, dist: { tarball: `${origin}/archives/logger-core-${VERSION}.tgz`, }, }, },
+        versions: { [VERSION]: { name: IMAGE_CHECK_PACKAGE, version: VERSION, dist: { tarball: `${origin}${ARCHIVE_PATH}`, }, }, },
       },),
     };
   }
-  if (request.url.startsWith('/archives/',)) return { status: faults.archiveStatus ?? 200, body: ARCHIVE, };
+  if (request.url === ARCHIVE_PATH) return { status: faults.archiveStatus ?? 200, body: ARCHIVE, };
   return { status: faults.tokenStatus ?? 200, body: JSON.stringify(faults.tokenBody ?? { value: TOKEN, },), };
 }
 
@@ -186,6 +197,10 @@ function disposableAnswer({
   if (request.method === 'PUT') {
     if (request.authorization !== SIGNED) return { status: faults.anonymousStatus ?? 401, };
     if (request.url !== ROUTE) return { status: faults.outsideStatus ?? 403, };
+    // The refusal the real registry gave another attachment name, in run 51766923139 of the workflow.
+    const attached = Object.keys((JSON.parse(request.body,) as { readonly _attachments: object; })._attachments,);
+    if (attached.join(' ',) !== ATTACHMENT)
+      return { status: 400, body: `Tarball filename "${attached.join(' ',)}" is not valid for package "${IMAGE_CHECK_PACKAGE}"`, };
     return { status: faults.publishStatus ?? 201, body: REFUSAL_BODY, };
   }
   return {
@@ -388,8 +403,8 @@ await describe({
             expect(tokenRequest?.authorization,).toBe(`bearer ${REQUEST_TOKEN}`,);
             // The production registry is only read.
             expect(writes(checked.source,),).toStrictEqual([],);
-            expect((checked.published as { readonly _attachments: Record<string, { readonly data: string; }>; })._attachments[`logger-core-${VERSION}.tgz`]?.data,)
-              .toBe(Buffer.from(ARCHIVE,).toString('base64',),);
+            const { _attachments: attachments, } = checked.published as { readonly _attachments: Record<string, { readonly data: string; }>; };
+            expect(attachments[ATTACHMENT]?.data,).toBe(Buffer.from(ARCHIVE,).toString('base64',),);
           },
         },),
         it({
