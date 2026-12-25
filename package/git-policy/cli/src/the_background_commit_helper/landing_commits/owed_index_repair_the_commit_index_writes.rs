@@ -52,7 +52,7 @@ pub(super) fn set_to_head_with(
         return Ok(());
     }
     let kept: PathBuf = index.with_extension("before-head");
-    if let Err(error) = copy_file_bytes_by_reading_and_writing(index, kept.as_path()) {
+    if let Err(error) = std::fs::copy(index, kept.as_path()) {
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
         return Err(FailureCode::Unavailable);
     }
