@@ -138,8 +138,8 @@ fn duplicate_song_folders(
         let folder: Option<String> = match paths.get(index) {
             Some(path) => match path.parent() {
                 Some(parent) => match parent.file_name() {
-                    Some(name) => {
-                        let text: String = name.to_string_lossy().into_owned();
+                    Some(file_name) => {
+                        let text: String = file_name.to_string_lossy().into_owned();
                         if text.is_empty() { None } else { Some(text) }
                     }
                     None => None,
