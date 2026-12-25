@@ -157,11 +157,8 @@ const [workspaceYamlContent, modulesDir,] = await Promise.all([
   readWorkspaceYaml(workspaceYamlPath,),
   readModulesDir(monorepoRoot,),
 ]);
-// Planted extra read to show the disk-work test red; removed in the next commit.
-await readFile(
-  workspaceYamlPath,
-  'utf8',
-);
+// Planted extra program start to show the disk-work test red; removed in the next commit.
+await readModulesDir(monorepoRoot,);
 
 /**
  Reports whether `path` exists on disk, async (the repo bans sync fs).
