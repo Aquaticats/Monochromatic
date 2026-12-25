@@ -1589,7 +1589,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces and starting a lingering user manager',
+          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
           fn: async () => {
             const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
             const step = steps.find(function isCargoShadow(candidate: WorkflowStep,): boolean {

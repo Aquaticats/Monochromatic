@@ -154,7 +154,7 @@ await describe({
       name: 'the cargo-shadow user manager delegation step',
       children: [
         it({
-          name: 'writes the drop-in that delegates pids memory cpu io and reloads the system manager before linger starts the user manager',
+          name: 'writes the drop-in that delegates pids memory cpu io, reloads the system manager and restarts the user manager',
           fn: async function writesAndReloads() {
             await using fixture = await fixtureWithStandInSudo();
             /**
