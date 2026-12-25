@@ -17,6 +17,10 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  writeControlGroupsWithDiskWeight,
+  writeControlGroupsWithoutDiskWeight,
+} from './fixture.control-groups.ts';
+import {
   CFS_PERIOD_MICROSECONDS,
   containerLimitArguments,
   DISK_WEIGHT_OFF,
@@ -75,6 +79,32 @@ await describe({
               `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
               `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
             ],);
+          },
+        },),
+        it({
+          name: 'gives both arguments for the made-up hierarchy with the disk weight and none for the one without',
+          fn: async () => {
+            await using weighted = await mkdtempDisposable(join(scratchRoot(), 'shared-weighted-',),);
+            await using unweighted = await mkdtempDisposable(join(scratchRoot(), 'shared-unweighted-',),);
+            await writeControlGroupsWithDiskWeight({ folder: weighted.path, },);
+            await writeControlGroupsWithoutDiskWeight({ folder: unweighted.path, },);
+            const notes: string[] = [];
+            const answers = [weighted.path, unweighted.path,].map(function answerOf(folder: string,): number {
+              return diskWeightArguments({
+                environment: {},
+                controlGroupRoot: folder,
+                rootful: true,
+                stderr: {
+                  write(text: string,): boolean {
+                    notes.push(text,);
+                    return true;
+                  },
+                },
+              },)
+                .length;
+            },);
+            expect(answers,).toEqual([2, 0,],);
+            expect(notes,).toHaveLength(1,);
           },
         },),
         it({

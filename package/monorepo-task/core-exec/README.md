@@ -2757,12 +2757,18 @@ a component of the locked Rust toolchain,
 an Ubuntu package,
 a Pants task run first,
 a container image pulled first
-or a variable in the environment of the package's own tests.
+a variable in the environment of the package's own tests
+or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
 and the test loop runs the tasks,
-pulls the images and gives each package's tests their variables,
-so a task that fails or a pull a registry refuses is that package's red alone,
+pulls the images,
+fetches the files and gives each package's tests their variables,
+so a task that fails,
+a pull a registry refuses or a fetch that fails is that package's red alone,
 and a variable one package states reaches no other.
+The checkout holds a Git LFS file only as its pointer,
+so a package whose tests read one names the pattern that fetches it,
+or makes what it reads itself.
 
 A package whose tests fail without what they need is given it,
 and no variable that says an absence is known is set for what a hosted runner can have.

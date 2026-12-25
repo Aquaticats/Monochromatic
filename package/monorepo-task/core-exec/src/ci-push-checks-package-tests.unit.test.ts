@@ -90,6 +90,42 @@ function textOf(path: string,): string {
 }
 
 /**
+ The tracked files one Git LFS include pattern names whose attributes hand them to Git LFS.
+
+ @param pattern - one include pattern of an `lfs:` need, from the repository root
+
+ @returns their repository-relative paths
+
+ @example
+ ```ts
+ lfsFilesNamedBy({ pattern: 'package/a/core/asset/*.png', });
+ ```
+ */
+function lfsFilesNamedBy({ pattern, }: { readonly pattern: string; },): readonly string[] {
+  /**
+   The tracked files the pattern names whose `filter` attribute is Git LFS's, each ended by a NUL.
+   */
+  const listed = spawnSync(
+    'git',
+    [
+      '-C',
+      REPOSITORY_ROOT,
+      'ls-files',
+      '-z',
+      '--',
+      // One pathspec, because two would name every file either one matches.
+      `:(glob,attr:filter=lfs)${pattern}`,
+    ],
+    { encoding: 'utf8', },
+  );
+  return listed.stdout
+    .split('\0',)
+    .filter(function isPath(path: string,): boolean {
+      return path !== '';
+    },);
+}
+
+/**
  Every package folder of the checkout.
  */
 const PACKAGE_FOLDERS: readonly string[] = readdirSync(join(
@@ -1161,6 +1197,7 @@ await describe({
                   'apt:ffmpeg',
                   'task://package/tool/cli:build',
                   'image:registry.test/library/thing:1',
+                  'lfs:package/one/core/asset/*.png',
                   'env:STATED_ABSENCE=a=b',
                 ],
                 reason: 'every kind',
@@ -1216,6 +1253,10 @@ await describe({
               {
                 kind: 'image',
                 target: 'registry.test/library/thing:1',
+              },
+              {
+                kind: 'lfs',
+                target: 'package/one/core/asset/*.png',
               },
             ],);
             expect(environmentNeededBy({
@@ -1296,6 +1337,16 @@ await describe({
                       return name.endsWith('.unit.test.ts',) && textOf(`${entry.folder}/src/${name}`,)
                         .includes(`'${step.target}'`,);
                     },),).toBe(true,);
+                  continue;
+                }
+                if (step.kind === 'lfs') {
+                  // A pattern fetches files of its own package that the repository keeps in Git LFS; one that names
+                  // none fetches nothing and serves no test.
+                  for (const pattern of step.target
+                    .split(',',)) {
+                    expect(pattern.startsWith(`${entry.folder}/`,),).toBe(true,);
+                    expect(lfsFilesNamedBy({ pattern, },).length,).toBeGreaterThan(0,);
+                  }
                   continue;
                 }
                 /**
