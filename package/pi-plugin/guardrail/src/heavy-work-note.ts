@@ -17,7 +17,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   LXO_THRESHOLD_PERCENT,
   type LocalResourceSources,
-} from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-types.ts';
+} from '@monochromatic-dev/computer-load-core/ts/reading-types.ts';
 
 import { aWorktreeAddRuns, } from './another-worktree-add.ts';
 import {

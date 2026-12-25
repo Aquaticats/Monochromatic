@@ -821,6 +821,7 @@ files(
 files(
     name="workspace_sources_package_claude-code-plugin_guardrail",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/agent-spawn/**",
         "package/agent-harness-shared/config-file/**",
         "package/agent-harness-shared/current-time-context/**",
@@ -1408,6 +1409,27 @@ files(
     sources=[
         "package/async-time/core/**",
         "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_computer-load_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/computer-load/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
@@ -3527,6 +3549,7 @@ files(
 files(
     name="workspace_sources_package_mvm_cli",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/text-scan/**",
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
@@ -4198,6 +4221,7 @@ files(
 files(
     name="workspace_sources_package_pi-plugin_guardrail",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/config-file/**",
         "package/agent-harness-shared/shell-command-analyzer/**",
         "package/agent-harness-shared/text-scan/**",
@@ -7231,6 +7255,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:build",
         "//package/pi-plugin/openai-fast:build",
         "//package/pi-plugin/openference:build",
+        "//package/computer-load/core:build",
         "//package/pi-plugin/qwen-token-plan-individual:build",
         "//package/pi-plugin/rate-limit-fallback:build",
         "//package/pi-plugin/spawn:build",
@@ -7421,6 +7446,7 @@ adhoc_tool(
         "//package/pi-plugin/model-retirement:watch.build",
         "//package/pi-plugin/neuralwatt:watch.build",
         "//package/pi-plugin/openference:watch.build",
+        "//package/computer-load/core:watch.build",
         "//package/pi-plugin/qwen-token-plan-individual:watch.build",
         "//package/pi-plugin/rate-limit-fallback:watch.build",
         "//package/pi-plugin/spawn:watch.build",
@@ -7624,6 +7650,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:test.unit",
         "//package/pi-plugin/openai-fast:test.unit",
         "//package/pi-plugin/openference:test.unit",
+        "//package/computer-load/core:test.unit",
         "//package/pi-plugin/qwen-token-plan-individual:test.unit",
         "//package/pi-plugin/rate-limit-fallback:test.unit",
         "//package/pi-plugin/refresh-before-load:test.unit",
@@ -8002,6 +8029,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:test.unit",
         "//package/pi-plugin/openai-fast:test.unit",
         "//package/pi-plugin/openference:test.unit",
+        "//package/computer-load/core:test.unit",
         "//package/pi-plugin/qwen-token-plan-individual:test.unit",
         "//package/pi-plugin/rate-limit-fallback:test.unit",
         "//package/pi-plugin/refresh-before-load:test.unit",
@@ -8456,6 +8484,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:lint",
         "//package/pi-plugin/openai-fast:lint",
         "//package/pi-plugin/openference:lint",
+        "//package/computer-load/core:lint",
         "//package/pi-plugin/qwen-token-plan-individual:lint",
         "//package/pi-plugin/rate-limit-fallback:lint",
         "//package/pi-plugin/refresh-before-load:lint",
@@ -9154,6 +9183,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:format.oxlint",
         "//package/pi-plugin/openai-fast:format.oxlint",
         "//package/pi-plugin/openference:format.oxlint",
+        "//package/computer-load/core:format.oxlint",
         "//package/pi-plugin/qwen-token-plan-individual:format.oxlint",
         "//package/pi-plugin/rate-limit-fallback:format.oxlint",
         "//package/pi-plugin/refresh-before-load:format.oxlint",

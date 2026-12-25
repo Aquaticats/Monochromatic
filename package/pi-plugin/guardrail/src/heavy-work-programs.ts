@@ -84,9 +84,13 @@ const GIT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
 ]);
 
 /**
- `mvm` backends that run the guest on this computer.
+ Name of the combined backend that tries this computer, Beam and Google Cloud itself,
+ left out of the local backends because it reads this computer's load and sends the work away.
+ */
+export const COMBINED_MVM_BACKEND = 'local-beam-gcloud';
 
- `local-beam-gcloud` is left out: it reads this computer's load itself and sends the work away.
+/**
+ `mvm` backends that run the guest on this computer.
  */
 const MVM_LOCAL_BACKENDS: ReadonlySet<string> = new Set([
   'libvirt',
@@ -293,9 +297,11 @@ async function heavyKindOf({
     words: ABOUT_ITSELF,
   },))
     return NOT_HEAVY;
-  if (isBuildOrTest({
+  if (await isBuildOrTest({
     program,
     args,
+    cwd,
+    files,
   },))
     return 'build-or-test';
   if (program === 'pants') {

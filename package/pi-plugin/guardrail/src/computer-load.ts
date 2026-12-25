@@ -17,16 +17,16 @@ import {
 } from 'node:fs/promises';
 import { setTimeout, } from 'node:timers/promises';
 
-import { readDiskBusy, } from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-disk-busy.ts';
+import { readDiskBusy, } from '@monochromatic-dev/computer-load-core/ts/read-disk-busy.ts';
 import {
   readCpu,
   readDisk,
   readMemoryAndSwap,
-} from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-readings.ts';
+} from '@monochromatic-dev/computer-load-core/ts/read-load-readings.ts';
 import type {
   LocalResourceSources,
   ResourceReading,
-} from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-types.ts';
+} from '@monochromatic-dev/computer-load-core/ts/reading-types.ts';
 
 //region Constants
 

@@ -18,7 +18,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  checkLocalToolchain,
   CPU_SAMPLE_INTERVAL_MS,
   describeResourceReading,
   jobPassingTheLine,
@@ -27,8 +26,12 @@ import {
   probeLocalResources,
   type GpuProbeAnswer,
   type LocalResourceSources,
-  type LocalToolchainSources,
-} from '../../dist/final/node/index.mjs';
+} from '../dist/final/node/index.mjs';
+import {
+  diskstatsText,
+  mountLine,
+  standInSources,
+} from './stand-in-computer.ts';
 
 //region Fixtures
 
@@ -586,80 +589,65 @@ await describe({
   ],
 },);
 
+
 await describe({
-  name: checkLocalToolchain.name,
+  name: 'probe timing',
   children: [
     it({
-      name: 'admits Linux with usable KVM and both tools found',
+      name: 'reads the disks while the processor is sampled, so that their interval adds no time',
       fn: async () => {
         /**
-         Toolchain sources with every piece present.
+         Waits under way now, and the most that ever were at once.
          */
-        const sources: LocalToolchainSources = {
-          executableExists: async function exists() {
-            return true;
-          },
-          kvmUsable: async function usable() {
-            return true;
-          },
-          platform: 'linux',
-          tools: async function tools() {
-            return {
-              qemuImg: {
-                argv: ['qemu-img',],
-                origin: 'path',
-              },
-              virsh: {
-                argv: ['virsh',],
-                origin: 'path',
-              },
-            };
-          },
+        const waits = {
+          most: 0,
+          now: 0,
         };
         /**
-         What the check answered.
+         Sources of a computer with one mount and one disk.
          */
-        const check = await checkLocalToolchain(sources,);
-        expect(check.usable,).toBe(true,);
-        expect(check.reason,).toBe('',);
-      },
-    },),
-    it({
-      name: 'refuses a non-Linux platform, missing KVM and missing tools, naming each',
-      fn: async () => {
+        const diskSources = standInSources({
+          computer: {
+            devices: [
+              { name: 'sda', number: '8:0', },
+            ],
+            mounts: [
+              mountLine({ device: '8:0', fileSystem: 'ext4', mountPoint: '/', source: '/dev/sda', },),
+            ],
+          },
+          counters: [
+            diskstatsText({ sda: 0, },),
+            diskstatsText({ sda: 10, },),
+          ],
+          elapsedMs: 10,
+        },);
         /**
-         Toolchain sources missing every piece.
+         The same sources with a processor, memory and waits counted for their overlap.
          */
-        const sources: LocalToolchainSources = {
-          executableExists: async function missing() {
-            return false;
+        const base: LocalResourceSources = {
+          ...diskSources,
+          readText: async function read(path: string,): Promise<string> {
+            if (path === '/proc/stat')
+              return 'cpu  0 0 0 1 0 0 0 0 0 0\n';
+            if (path === '/proc/meminfo')
+              return 'MemTotal: 100 kB\nMemAvailable: 100 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n';
+            return await diskSources.readText(path,);
           },
-          kvmUsable: async function missing() {
-            return false;
+          statfs: async function empty(): Promise<{ readonly bavail: number; readonly bfree: number; readonly blocks: number; readonly bsize: number; }> {
+            return { bavail: 100, bfree: 100, blocks: 100, bsize: 1, };
           },
-          platform: 'darwin',
-          tools: async function tools() {
-            return {
-              qemuImg: {
-                argv: ['qemu-img',],
-                origin: 'path',
-              },
-              virsh: {
-                argv: ['virsh',],
-                origin: 'path',
-              },
-            };
+          wait: async function counted(): Promise<void> {
+            waits.now += 1;
+            waits.most = Math.max(waits.most, waits.now,);
+            await new Promise(function nextTurn(resolve) {
+              setImmediate(resolve,);
+            },);
+            waits.now -= 1;
           },
         };
-        /**
-         What the check answered.
-         */
-        const check = await checkLocalToolchain(sources,);
-        expect(check.usable,).toBe(false,);
-        expect(check.reason,).toContain('darwin',);
-        expect(check.reason,).toContain('/dev/kvm',);
-        expect(check.reason,).toContain('virsh',);
-        expect(check.reason,).toContain('qemu-img',);
+        await probeLocalResources(base,);
+        // The processor's interval and the disks', both asked for at once.
+        expect(waits.most,).toBe(2,);
       },
     },),
   ],

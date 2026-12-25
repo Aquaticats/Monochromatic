@@ -9,6 +9,12 @@ import {
   operands,
   optionValues,
 } from './heavy-work-arguments.ts';
+import {
+  folderOfWord,
+  NO_ROOT,
+  rootHolding,
+} from './heavy-work-paths.ts';
+import type { HeavyWorkFiles, } from './heavy-work-types.ts';
 
 //region Constants
 
@@ -24,6 +30,7 @@ const CARGO_HEAVY: ReadonlySet<string> = new Set([
   'clippy',
   'd',
   'doc',
+  'dylint',
   'fix',
   'fuzz',
   'install',
@@ -82,9 +89,19 @@ const GRADLE_LIGHT: ReadonlySet<string> = new Set([
 /**
  Endings of files whose lint compiles nothing.
  */
-const PROSE_FILE_ENDINGS: readonly string[] = [
+const LIGHT_FILE_ENDINGS: readonly string[] = [
+  '.cjs',
+  '.css',
+  '.js',
+  '.jsx',
+  '.json',
   '.md',
   '.mdx',
+  '.mjs',
+  '.mts',
+  '.cts',
+  '.ts',
+  '.tsx',
 ];
 
 /**
@@ -127,26 +144,90 @@ function hasAny({
 }
 
 /**
+ Tells whether one path given to `monochromatic-lint` holds Rust sources.
+
+ @param path - path as the command spells it
+
+ @param cwd - folder the command starts in
+
+ @param files - file system questions
+
+ @returns whether the path is a Rust source or stands in a crate
+
+ @example
+ ```ts
+ await lintPathCompiles({ path: 'src/a.rs', cwd: '/repo', files }); // true
+ ```
+ */
+async function lintPathCompiles({
+  path,
+  cwd,
+  files,
+}: {
+  readonly path: string;
+  readonly cwd: string;
+  readonly files: HeavyWorkFiles;
+},): Promise<boolean> {
+  if (path.endsWith('.rs',))
+    return true;
+  if (LIGHT_FILE_ENDINGS.some(function ends(ending,) {
+    return path.endsWith(ending,);
+  },))
+    return false;
+  /**
+   Folder the path names or lies in.
+   */
+  const folder = folderOfWord({
+    word: path,
+    cwd,
+    home: files.home,
+  },);
+  if ((await rootHolding({
+    folder,
+    marker: 'Cargo.toml',
+    files,
+  },)) !== NO_ROOT)
+    return true;
+  /**
+   Repository folder the path stands in, when any.
+   */
+  const repo = await rootHolding({
+    folder,
+    marker: 'pants.toml',
+    files,
+  },);
+  return (repo !== NO_ROOT) && (repo === folder);
+}
+
+/**
  Judges a compiler or a build tool.
 
  @param program - program name without its folder
 
  @param args - words after it
 
+ @param cwd - folder the command starts in
+
+ @param files - file system questions
+
  @returns whether the call compiles or tests
 
  @example
  ```ts
- isBuildOrTest({ program: 'cargo', args: ['test'] }); // true
+ await isBuildOrTest({ program: 'cargo', args: ['test'], cwd: '/repo', files }); // true
  ```
  */
-function isBuildOrTest({
+async function isBuildOrTest({
   program,
   args,
+  cwd,
+  files,
 }: {
   readonly program: string;
   readonly args: readonly string[];
-},): boolean {
+  readonly cwd: string;
+  readonly files: HeavyWorkFiles;
+},): Promise<boolean> {
   if ((program === 'cargo') || (program === 'cargo-shadow')) {
     /**
      Subcommand.
@@ -185,12 +266,19 @@ function isBuildOrTest({
         letter: '',
       },),
     ];
-    // With no file named it lints the folder it starts in, Rust crates included.
-    return (linted.length === 0) || linted.some(function compiles(path,) {
-      return !PROSE_FILE_ENDINGS.some(function ends(ending,) {
-        return path.endsWith(ending,);
+    if (linted.length === 0)
+      return true;
+    /**
+     Whether each linted path holds Rust sources.
+     */
+    const compiles = await Promise.all(linted.map(async function compiles(path,) {
+      return await lintPathCompiles({
+        path,
+        cwd,
+        files,
       },);
-    },);
+    },),);
+    return compiles.includes(true,);
   }
   return false;
 }

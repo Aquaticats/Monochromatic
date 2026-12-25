@@ -6,7 +6,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import type { LocalResourceSources, } from '@monochromatic-dev/mvm-cli/ts/backend/local-resources-types.ts';
+import type { LocalResourceSources, } from '@monochromatic-dev/computer-load-core/ts/reading-types.ts';
 
 import { heavyKindOf, } from './heavy-work-programs.ts';
 import type { HeavyWorkFiles, } from './heavy-work-types.ts';

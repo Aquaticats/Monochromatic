@@ -1560,6 +1560,32 @@
         "version": "26.6.12"
       }
     },
+    "package/computer-load/core": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/config/lfs-r2-worker": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -3226,6 +3252,28 @@
         "version": "26.6.12"
       }
     },
+    "package/gradle/write-library-checksums": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/gradle-switch-library-sites": {
+        "kind": "workspace",
+        "path": "package/gradle/switch-library-sites"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/hardware-error/watch": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -4177,6 +4225,10 @@
         "kind": "workspace",
         "path": "package/caught-value/core"
       },
+      "@monochromatic-dev/computer-load-core": {
+        "kind": "workspace",
+        "path": "package/computer-load/core"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -4204,6 +4256,10 @@
       "@monochromatic-dev/fs-path-core": {
         "kind": "workspace",
         "path": "package/fs-path/core"
+      },
+      "@monochromatic-dev/gradle-switch-library-sites": {
+        "kind": "workspace",
+        "path": "package/gradle/switch-library-sites"
       },
       "@monochromatic-dev/hyperscript-core": {
         "kind": "workspace",
@@ -5167,6 +5223,10 @@
         "kind": "workspace",
         "path": "package/caught-value/core"
       },
+      "@monochromatic-dev/computer-load-core": {
+        "kind": "workspace",
+        "path": "package/computer-load/core"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -5182,10 +5242,6 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
-      },
-      "@monochromatic-dev/mvm-cli": {
-        "kind": "workspace",
-        "path": "package/mvm/cli"
       },
       "@monochromatic-dev/or-throw-core": {
         "kind": "workspace",

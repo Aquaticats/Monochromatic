@@ -526,7 +526,7 @@ the memory,
 the disk space of the work's folder or of the home folder,
 or the busy share of a disk below them
 is at or above the line of rule `LXO`.
-The readings and the line are `mvm`'s own probe (`package/mvm/cli/src/backend/local-resources*.ts`),
+The readings and the line are the shared package (`package/computer-load/core`),
 so the number stands in one place.
 The graphics card is not read,
 because asking for it starts a program before every heavy command,
@@ -539,7 +539,9 @@ Heavy work is:
   `gradle`;
 - a `pants` goal or task that builds or tests,
   a lint task of a Rust package,
-  and `monochromatic-lint` on anything but Markdown files;
+  `cargo dylint`,
+  and `monochromatic-lint` with no path or on a path that holds Rust sources;
+  the same linter over Markdown or TypeScript alone is not heavy;
 - an Android emulator or `qemu-system-*`;
 - `podman` or `docker` `build` and `run`;
 - `mvm` on the `libvirt` or `podman` backend;
@@ -581,8 +583,9 @@ means no note.
   the rule also sends away work that would push a resource over its second line,
   and a command does not say what it will take.
 - A rented machine with KVM:
-  `mvm` offers none,
-  so the note of an emulator names no command.
+  Beam machines have none,
+  while a Google `n1` machine has `/dev/kvm` with nested virtualization,
+  as the note of an emulator says.
 
 ## Global config
 
@@ -652,7 +655,7 @@ src/
   heavy-work-quoting.ts            # Spelling of one word in a command someone copies
   heavy-work-types.ts              # Shapes of the note
   heavy-work-pi.ts                 # Puts the note on a Pi tool result
-  computer-load.ts                 # What is busy, read with `mvm`'s probe
+  computer-load.ts                 # What is busy, read with the computer-load package
   another-worktree-add.ts          # Whether a `git worktree add` runs already
   fixture.stand-in-computer.ts     # A loaded or idle computer for the note's tests
   fixture.stand-in-load-of-a-computer.ts # The same for a hook started as a program

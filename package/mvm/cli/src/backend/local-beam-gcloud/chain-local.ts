@@ -41,6 +41,7 @@ import {
 } from '../price-lists/gcloud-price-list.ts';
 import {
   checkLocalToolchain,
+  defaultLocalResourceSources,
   jobPassingTheLine,
   logLocalResourceReadings,
   LXO_THRESHOLD_PERCENT,
@@ -275,7 +276,7 @@ function now(): Date {
  ```
  */
 function defaultProbe(): Promise<LocalResourceProbe> {
-  return probeLocalResources();
+  return probeLocalResources(defaultLocalResourceSources());
 }
 
 /**

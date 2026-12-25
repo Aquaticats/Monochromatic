@@ -292,6 +292,7 @@ export {
 } from './heavy-work-note.ts';
 export type { NoteSources, } from './heavy-work-note.ts';
 export { readHeavyWork, } from './heavy-work-read.ts';
+export { COMBINED_MVM_BACKEND, } from './heavy-work-programs.ts';
 
 /**
  Bash guard entry the extension dispatch calls, exported so built-artifact tests

@@ -56,7 +56,7 @@ const LOCAL_BACKEND_SPELLINGS: ReadonlyMap<string, string> = new Map([
 /**
  What the note says of an emulator, which no rented machine of `mvm` can start.
  */
-const EMULATOR_HAS_NO_OTHER_PLACE = 'no rented `mvm` machine has KVM, so an emulator has no other place to run';
+const EMULATOR_HAS_NO_OTHER_PLACE = 'Beam machines have no KVM; a Google `n1` machine has `/dev/kvm` with nested virtualization, so an emulator can run there';
 
 /**
  What the note says of a second `git worktree add`.
