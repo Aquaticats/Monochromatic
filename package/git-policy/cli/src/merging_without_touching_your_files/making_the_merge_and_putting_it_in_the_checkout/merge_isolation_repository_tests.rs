@@ -2652,7 +2652,7 @@ fn a_merge_ignores_old_branch_bytes_with_no_owed_record() {
 fn a_real_person_edit_still_gets_its_conflict_markers() {
     let (parent, repo, _base, _main): (PathBuf, PathBuf, String, String) =
         stale_landed_file_fixture("merge-person-edit-markers");
-    std::fs::write(repo.join("a.txt"), b"PERSON\ntwo\nthree\n").expect("person edit");
+    std::fs::write(repo.join("a.txt"), b"one\ntwo\nPERSON\n").expect("person edit");
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,

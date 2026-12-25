@@ -237,8 +237,7 @@ pub(crate) fn reset_stale_paths_to_branch(
 ) -> Result<(), Bail> {
     for path in paths {
         let arguments: Vec<OsString> = vec![
-            OsString::from("reset"),
-            OsString::from("--hard"),
+            OsString::from("checkout"),
             OsString::from(head),
             OsString::from("--"),
             literal_spec(path.as_slice()),
