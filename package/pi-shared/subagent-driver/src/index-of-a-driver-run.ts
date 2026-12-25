@@ -140,15 +140,22 @@ export {
   LAST_STRETCH_CEILING_SECONDS,
   LAST_STRETCH_SHARE_DIVISOR,
   REPORT_RESERVE_CEILING_SECONDS,
+  REPORT_RESERVE_CUT_ROUNDS,
   REPORT_RESERVE_SHARE_DIVISOR,
+  TURN_STRETCH_SHARE_DIVISOR,
+  TURNS_THE_TURN_STRETCH_NEEDS,
   lastStretchSecondsForWallClock,
   reportReserveSecondsForWallClock,
+  turnStretchTurnsForCap,
 } from './last-stretch-constants.ts';
 export {
   lastStretchMessageOf,
   reportAfterCutMessageOf,
+  reportAtTurnCapMessageOf,
+  turnStretchMessageOf,
 } from './last-stretch-of-a-run.ts';
 export type {
   CutCall,
   LastStretch,
+  TurnStretch,
 } from './driver-types.ts';

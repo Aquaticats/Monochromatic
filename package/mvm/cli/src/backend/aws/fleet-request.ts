@@ -1,0 +1,336 @@
+/**
+ Asking Amazon for one machine: a launch template that describes it, and one
+ `CreateFleet` request of the type `instant`, which answers with the machine it
+ made or with why it made none.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  fleetOutcomeOf,
+  requiredText,
+  textsOfList,
+  type AwsFleetOutcome,
+} from './machine-answers.ts';
+import {
+  AWS_DISK_GIB,
+  AWS_ENDS_AT_TAG,
+  AWS_MACHINE_ROLE,
+  AWS_MARK_TAG,
+  AWS_MARK_VALUE,
+  AWS_REQUEST_TAG,
+} from './machine-settings.ts';
+import {
+  runAws,
+  tellAws,
+} from './runner.ts';
+import type { AwsMarket, } from './sizes-candidates.ts';
+
+/**
+ One tag as Amazon takes it.
+ */
+type Tag = {
+  readonly Key: string;
+  readonly Value: string;
+};
+
+/**
+ What one machine is described by.
+ */
+export type AwsMachineDescription = {
+  readonly name: string;
+  /**
+   Whether the launch template enables nested virtualization, so the guest has
+   `/dev/kvm`.
+   */
+  readonly nestedVirtualization?: boolean;
+  readonly region: string;
+  readonly imageId: string;
+  readonly securityGroupId: string;
+  readonly userData: string;
+  readonly endsAt: string;
+  /**
+   Word of this create, which also tells its template from another create's.
+   */
+  readonly requestWord: string;
+};
+
+/**
+ Makes the launch template of one machine: its image, its network with a public
+ address and no port open inward, its role, its disk, and that a shutdown from
+ inside terminates it.
+
+ @param endsAt - when the machine ends
+
+ @param imageId - image the machine boots
+
+ @param name - machine name without the mvm- prefix
+
+ @param nestedVirtualization - whether to enable nested virtualization
+
+ @param region - region of the machine
+
+ @param requestWord - word of this create
+
+ @param securityGroupId - group of network rules with no port open inward
+
+ @param userData - cloud-init text
+
+ @returns the template's id
+
+ @example
+ ```ts
+ const templateId = await createLaunchTemplate(description);
+ ```
+ */
+export async function createLaunchTemplate({
+  endsAt,
+  imageId,
+  name,
+  nestedVirtualization = false,
+  region,
+  requestWord,
+  securityGroupId,
+  userData,
+}: AwsMachineDescription,): Promise<string> {
+  /**
+   Tags that mark a thing as mvm's and name it.
+   */
+  const marks: readonly Tag[] = [
+    {
+      Key: 'Name',
+      Value: `${VM_PREFIX}${name}`,
+    },
+    {
+      Key: AWS_MARK_TAG,
+      Value: AWS_MARK_VALUE,
+    },
+  ];
+  /**
+   Tags of the machine itself.
+   */
+  const machineTags: readonly Tag[] = [
+    ...marks,
+    {
+      Key: AWS_ENDS_AT_TAG,
+      Value: endsAt,
+    },
+    {
+      Key: AWS_REQUEST_TAG,
+      Value: requestWord,
+    },
+  ];
+  return requiredText({
+    path: [
+      'LaunchTemplate',
+      'LaunchTemplateId',
+    ],
+    value: await runAws({
+      args: [
+        'ec2',
+        'create-launch-template',
+        '--launch-template-name',
+        `${VM_PREFIX}${name}-${requestWord}`,
+        '--tag-specifications',
+        JSON.stringify([{
+          ResourceType: 'launch-template',
+          Tags: marks,
+        },],),
+        '--launch-template-data',
+        JSON.stringify({
+          BlockDeviceMappings: [{
+            DeviceName: '/dev/sda1',
+            Ebs: {
+              DeleteOnTermination: true,
+              VolumeSize: AWS_DISK_GIB,
+              VolumeType: 'gp3',
+            },
+          },],
+          ...((nestedVirtualization) ? { CpuOptions: { NestedVirtualization: 'enabled', }, } : {}),
+          IamInstanceProfile: { Name: AWS_MACHINE_ROLE, },
+          ImageId: imageId,
+          InstanceInitiatedShutdownBehavior: 'terminate',
+          MetadataOptions: { HttpTokens: 'required', },
+          NetworkInterfaces: [{
+            AssociatePublicIpAddress: true,
+            DeleteOnTermination: true,
+            DeviceIndex: 0,
+            Groups: [securityGroupId,],
+          },],
+          TagSpecifications: [
+            {
+              ResourceType: 'instance',
+              Tags: machineTags,
+            },
+            {
+              ResourceType: 'volume',
+              Tags: marks,
+            },
+          ],
+          UserData: Buffer.from(
+            userData,
+            'utf8',
+          )
+            .toString('base64',),
+        },),
+      ],
+      region,
+    },),
+    what: 'ec2 create-launch-template',
+  },);
+}
+
+/**
+ Removes one launch template.
+
+ @param region - its region
+
+ @param templateId - its id
+
+ @example
+ ```ts
+ await deleteLaunchTemplate({ region: 'us-east-1', templateId: 'lt-0' });
+ ```
+ */
+export async function deleteLaunchTemplate({
+  region,
+  templateId,
+}: {
+  readonly region: string;
+  readonly templateId: string;
+},): Promise<void> {
+  await tellAws({
+    args: [
+      'ec2',
+      'delete-launch-template',
+      '--launch-template-id',
+      templateId,
+    ],
+    region,
+  },);
+}
+
+/**
+ Launch templates mvm made in a region, by name and id.
+
+ @param region - region asked
+
+ @returns each template's name and id
+
+ @example
+ ```ts
+ const templates = await awsLaunchTemplates('us-east-1');
+ ```
+ */
+export async function awsLaunchTemplates(region: string,): Promise<readonly {
+  readonly name: string;
+  readonly id: string;
+}[]> {
+  /**
+   What Amazon answered.
+   */
+  const answer = await runAws({
+    args: [
+      'ec2',
+      'describe-launch-templates',
+      '--filters',
+      `Name=tag:${AWS_MARK_TAG},Values=${AWS_MARK_VALUE}`,
+    ],
+    region,
+  },);
+  /**
+   Ids, in the order of the names.
+   */
+  const ids = textsOfList({
+    field: 'LaunchTemplateId',
+    key: 'LaunchTemplates',
+    value: answer,
+    what: 'ec2 describe-launch-templates',
+  },);
+  return textsOfList({
+    field: 'LaunchTemplateName',
+    key: 'LaunchTemplates',
+    value: answer,
+    what: 'ec2 describe-launch-templates',
+  },)
+    .map(function entry(
+      name,
+      index,
+    ) {
+      return {
+        id: ids[index] ?? '',
+        name,
+      };
+    },);
+}
+
+/**
+ Asks for one machine of one of these types, rented this way.
+
+ Spot asks the pool least likely to be taken back among the cheap ones
+ (`price-capacity-optimized`); on demand asks the cheapest type.
+
+ @param instanceTypes - types Amazon may choose among
+
+ @param market - spot or on demand
+
+ @param region - region asked
+
+ @param templateId - launch template
+
+ @returns the machine made, or why none was
+
+ @throws {@link AwsCallError} when Amazon refuses the whole request, or its
+ answer is not read, in which case whether a machine was made is not known
+
+ @example
+ ```ts
+ const outcome = await createFleetOfOne({ instanceTypes: ['m7i.xlarge'], market: 'spot', region: 'us-east-1', templateId: 'lt-0' });
+ ```
+ */
+export async function createFleetOfOne({
+  instanceTypes,
+  market,
+  region,
+  templateId,
+}: {
+  readonly instanceTypes: readonly string[];
+  readonly market: AwsMarket;
+  readonly region: string;
+  readonly templateId: string;
+},): Promise<AwsFleetOutcome> {
+  return fleetOutcomeOf(await runAws({
+    args: [
+      'ec2',
+      'create-fleet',
+      '--type',
+      'instant',
+      '--target-capacity-specification',
+      JSON.stringify({
+        DefaultTargetCapacityType: market,
+        TotalTargetCapacity: 1,
+      },),
+      ...((market === 'spot')
+        ? [
+          '--spot-options',
+          JSON.stringify({ AllocationStrategy: 'price-capacity-optimized', },),
+        ]
+        : [
+          '--on-demand-options',
+          JSON.stringify({ AllocationStrategy: 'lowest-price', },),
+        ]),
+      '--launch-template-configs',
+      JSON.stringify([{
+        LaunchTemplateSpecification: {
+          LaunchTemplateId: templateId,
+          Version: '1',
+        },
+        Overrides: instanceTypes.map(function override(type,) {
+          return { InstanceType: type, };
+        },),
+      },],),
+    ],
+    region,
+  },),);
+}

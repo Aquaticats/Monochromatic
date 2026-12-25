@@ -51,6 +51,7 @@ import { gcloudLabelsOf, } from './create-arguments.ts';
 import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import { readyLine, } from '../../ready-line.ts';
+import { gcloudCreatedAnswer, } from './created-answer.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
@@ -414,16 +415,16 @@ export async function gcloudCreate({
       .attempt
       .zone,
   },),);
-  return {
-    project: project.id,
-    provider: 'gcloud',
-    providerName: fullName,
-    sizeLine: made.made
+  return gcloudCreatedAnswer({
+    attempt: made.made
+      .attempt,
+    fullName,
+    line: made.made
       .line,
-    zone: made.made
-      .attempt
-      .zone,
-  };
+    model: made.made
+      .model,
+    projectId: project.id,
+  },);
 }
 
 //endregion Create

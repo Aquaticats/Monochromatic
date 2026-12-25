@@ -132,7 +132,10 @@ async function findingsIn({
    What the guard reads in it.
    */
   const found = await stepsThatDeleteFirst({
-    targets: await targetsOfBuildFiles({ root: directory.path, buildFiles: ['package/a/b/BUILD',], },),
+    targets: await targetsOfBuildFiles({
+      root: directory.path,
+      buildFiles: ['package/a/b/BUILD',],
+    },),
     root: directory.path,
   },);
   return found.map(function sentence(one,) {
@@ -212,7 +215,10 @@ await describe({
             /**
              What the guards read in it.
              */
-            const targets = await targetsOfBuildFiles({ root: directory.path, buildFiles: ['package/a/b/BUILD',], },);
+            const targets = await targetsOfBuildFiles({
+              root: directory.path,
+              buildFiles: ['package/a/b/BUILD',],
+            },);
             /**
              The build step of the fixture.
              */
@@ -223,6 +229,47 @@ await describe({
               targets,
               root: directory.path,
             },),).toStrictEqual(['package/a/b/dist/app/**',],);
+          },
+        },),
+        it({
+          name: 'reads every folder a configuration names, one for each output directory',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(scratchRoot(), 'writes-every-folder-',),);
+            /**
+             The package's folder.
+             */
+            const folder = join(directory.path, 'package', 'a', 'b',);
+            await mkdir(folder, { recursive: true, },);
+            await Promise.all([
+              writeFile(
+                join(folder, 'BUILD',),
+                step({ name: 'build.js.node', runnable: '//:rolldown', args: ['--config', 'rolldown.node.config.ts',], },),
+              ),
+              writeFile(
+                join(folder, 'rolldown.node.config.ts',),
+                'export default [\n  nodeConfig({ outputDir: \'dist/final/node\', },),\n  nodeConfig({ outputDir: \'bundle/node\', },),\n];\n',
+              ),
+            ],);
+            /**
+             What the guards read in it.
+             */
+            const targets = await targetsOfBuildFiles({
+              root: directory.path,
+              buildFiles: ['package/a/b/BUILD',],
+            },);
+            /**
+             The build step of the fixture.
+             */
+            const target = targets.get('package/a/b:build.js.node',);
+            if (target === undefined) throw new Error('the fixture holds no build.js.node',);
+            expect(await writtenBy({
+              target,
+              targets,
+              root: directory.path,
+            },),).toStrictEqual([
+              'package/a/b/dist/final/node/**',
+              'package/a/b/bundle/node/**',
+            ],);
           },
         },),
         it({

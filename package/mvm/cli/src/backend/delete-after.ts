@@ -2,8 +2,9 @@
  Refusing the `--delete-after` create option on a backend whose provider has no
  setting that deletes a machine by itself after a time.
 
- Only Google Cloud's Compute Engine offers such a setting (`--max-run-duration`
- with `--instance-termination-action=DELETE`). Dropping the option quietly on
+ Google Cloud's Compute Engine offers such a setting (`--max-run-duration`
+ with `--instance-termination-action=DELETE`), and the AWS backend sets one up
+ itself (`aws/machine-end.ts`). Dropping the option quietly on
  another backend would hand a person a machine that stands until somebody
  destroys it, which is the failure the option exists to prevent.
 

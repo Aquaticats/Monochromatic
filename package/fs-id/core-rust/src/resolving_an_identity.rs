@@ -277,22 +277,40 @@ fn log_outcome(
 ///     Tries the stable mechanism of the operating system and then the one that lasts until a reboot.
 ///     On Linux a ZFS dataset answers first,
 ///     because `findmnt` has no UUID for it.
+///     The kernel's answer about the target's filesystem is asked once and lent to both the ZFS check and the
+///     runtime number.
 /// Why:
 ///     Each failure is kept in words,
 ///     because it is either the reason a caller reads or half of the error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// try { return zfsDataset() ?? stable(); } catch (stableFailure) { return runtime(stableFailure); }
+/// const kernel = operatingSystem === 'linux' ? kernelFilesystem(target) : undefined;
+/// try { return zfsDataset(kernel) ?? stable(); } catch (stableFailure) { return runtime(stableFailure, kernel); }
 /// ```
 fn resolve_target(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<FsIdResolution, FsIdError> {
+    // What:     `Option<KernelFilesystem>` is the kernel's answer when Linux gave one, or `None`;
+    //           its sibling `Result` would also keep the reason it failed.
+    //           `.ok()` turns a failure into `None`, and the `if` asks Linux first.
+    // Why:      The ZFS question and the runtime number need the same answer,
+    //           so asking the kernel once keeps the second question from repeating the first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kernel: KernelFilesystem | undefined =
+    //   computer.operatingSystem() === 'linux' ? computer.kernelFilesystem(target) ?? undefined : undefined;
+    // ```
+    let kernel: Option<KernelFilesystem> = if computer.operating_system() == "linux" {
+        computer.kernel_filesystem(target).ok()
+    } else {
+        None
+    };
     // `if let Some(value) = ...` runs the block only when the call gives a value, and names it.
-    if computer.operating_system() == "linux"
-        && let Some(value) = linux_zfs_dataset(computer, target)
-    {
+    // `kernel.as_ref()` lends the answer as a reference without taking it away from the runtime question.
+    if let Some(value) = linux_zfs_dataset(kernel.as_ref()) {
         return Ok(FsIdResolution {
             value,
             source: FsIdSource::ZfsFsid,
@@ -325,7 +343,8 @@ fn resolve_target(
         Err(error) => error,
     };
     let stable_failure: String = format!("no {}: {failure}", source.name());
-    match runtime_identity(computer, target) {
+    // `kernel.as_ref()` lends the one kernel answer to the runtime question too.
+    match runtime_identity(computer, target, kernel.as_ref()) {
         Ok((value, runtime_source)) => {
             return Ok(FsIdResolution {
                 value,
@@ -345,7 +364,9 @@ fn resolve_target(
 
 /// What:
 ///     The number ZFS stores on the dataset holding a path,
-///     or nothing when the filesystem is not ZFS or the kernel does not answer.
+///     or nothing when the filesystem is not ZFS or the kernel did not answer.
+///     `Option<&KernelFilesystem>` is a borrowed kernel answer (`Some`) or nothing (`None`);
+///     its sibling `Option<KernelFilesystem>` would own the answer and take it away from its other user.
 ///     `Option<FsId>` is an `FsId` (`Some`) or nothing (`None`);
 ///     its sibling `Result` would also carry why.
 /// Why:
@@ -357,14 +378,11 @@ fn resolve_target(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function zfsDataset(computer: Computer, path: string): FsId | undefined
+/// function zfsDataset(kernel: KernelFilesystem | undefined): FsId | undefined
 /// ```
-fn linux_zfs_dataset(
-    computer: &impl Computer,
-    target: &Path,
-) -> Option<FsId> {
-    // `.ok()` turns a failure into `None`, and `?` then returns that `None` at once.
-    let kernel: KernelFilesystem = computer.kernel_filesystem(target).ok()?;
+fn linux_zfs_dataset(kernel: Option<&KernelFilesystem>) -> Option<FsId> {
+    // `?` gives the borrowed answer, or returns `None` at once when the kernel gave none.
+    let kernel: &KernelFilesystem = kernel?;
     // OpenZFS never hands out zero, so a zero is no number of a dataset.
     if !kernel.is_zfs || kernel.f_fsid == "0" {
         return None;
@@ -472,22 +490,37 @@ fn windows_volume_serial(
 ///     The identity that lasts until a reboot:
 ///     on Linux `f_fsid`,
 ///     and the device number on the other systems and wherever `f_fsid` is zero.
+///     `Option<&KernelFilesystem>` is the kernel answer already asked for this path,
+///     or nothing when there was none.
 /// Why:
 ///     Linux gives every FUSE mount the `f_fsid` zero,
 ///     so it would call two of them the same filesystem.
 ///     A device number of zero is refused for the same reason.
+///     Reusing the earlier answer keeps the kernel from being asked the same filesystem question twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runtimeIdentity(computer: Computer, path: string): [FsId, FsIdSource] // throws
+/// function runtimeIdentity(computer: Computer, path: string, kernel: KernelFilesystem | undefined): [FsId, FsIdSource] // throws
 /// ```
 fn runtime_identity(
     computer: &impl Computer,
     target: &Path,
+    kernel: Option<&KernelFilesystem>,
 ) -> Result<(FsId, FsIdSource), AnyError> {
     if computer.operating_system() == "linux" {
-        // `.f_fsid` takes one field of the answer.
-        let f_fsid: String = computer.kernel_filesystem(target)?.f_fsid;
+        // What:     `match` takes the answer from `Some` and copies its `f_fsid` text,
+        //           or asks the kernel when it gave none earlier and returns its error with `?`;
+        //           `.clone()` copies the owned text so it outlives the borrow.
+        // Why:      One resolution asks the kernel once, and asks again only after that first question failed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const f_fsid: string = kernel !== undefined ? kernel.f_fsid : computer.kernelFilesystem(target).f_fsid;
+        // ```
+        let f_fsid: String = match kernel {
+            Some(kernel) => kernel.f_fsid.clone(),
+            None => computer.kernel_filesystem(target)?.f_fsid,
+        };
         if f_fsid != "0" {
             return Ok((
                 FsId::from_output(FsIdSource::FFsid, &f_fsid)?,
