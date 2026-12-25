@@ -1307,7 +1307,9 @@ jobs:
 # away after the job allows.
     if: ${{ !cancelled() && needs.quick.outputs.check-windows-firewall-tests-runs == 'true' }}
     runs-on: windows-latest
-    timeout-minutes: 60
+# The job took 6 minutes 5 seconds, 5 minutes 22 of them in the test step for all six crates built cold, in run
+# 51689005249 on 2026-12-24.
+    timeout-minutes: 30
     outputs:
       windows-firewall-tests-outcome: ${{ steps.windows-firewall-tests.outcome }}
     steps:

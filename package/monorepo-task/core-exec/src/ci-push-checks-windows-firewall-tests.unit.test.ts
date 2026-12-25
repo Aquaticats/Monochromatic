@@ -146,6 +146,7 @@ fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'call
   target: process.env.CARGO_TARGET_DIR ?? '',
   incremental: process.env.CARGO_INCREMENTAL ?? '',
   debug: process.env.CARGO_PROFILE_DEV_DEBUG ?? '',
+  modules: process.env.PSModulePath ?? '',
 }) + '\\n');
 ${body}
 `;
@@ -175,6 +176,7 @@ type Call = {
   readonly target: string;
   readonly incremental: string;
   readonly debug: string;
+  readonly modules: string;
 };
 
 /**
@@ -248,6 +250,8 @@ async function runStep({
     env: {
       PACKAGES: packages,
       STAND_IN_NEXTEST: JSON.stringify(answers,),
+      // What a `pwsh` step would hand on.
+      PSModulePath: String.raw`C:\program files\powershell\7\Modules`,
     },
   },);
   /**
@@ -464,6 +468,9 @@ await describe({
             expect([tested?.incremental, tested?.debug,],).toStrictEqual(['0', '0',],);
             expect(tested?.target,).toContain('windows-firewall-target',);
             expect(config,).toBe(MEASURED_TIMES_NEXTEST_CONFIG,);
+            expect(calls.filter(function inheritsModules(call: Call,): boolean {
+              return call.modules !== '';
+            },),).toStrictEqual([],);
             expect(run.stdout,).toContain(`${SECOND}: Summary [   0.020s] 3 tests run: 3 passed, 0 skipped`,);
             expect(run.githubSummary,).toContain(`- ${FIRST}: Summary [`,);
           },

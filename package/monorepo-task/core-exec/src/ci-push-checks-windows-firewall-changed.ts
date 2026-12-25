@@ -53,6 +53,12 @@ import {
  ```
  */
 async function runWindowsFirewallTests(): Promise<void> {
+  // A `pwsh` step hands its `PSModulePath` through this program, Cargo and nextest to the Windows PowerShell a test
+  // starts, which then loads PowerShell 7's modules and cannot use them
+  // (doc/troubleshooting/windows-powershell-started-through-another-program-from-pwsh-cannot-load-its-modules.md).
+  // Without the variable Windows PowerShell makes its own.
+  delete process.env
+    .PSModulePath;
   /**
    The checkout root.
    */
