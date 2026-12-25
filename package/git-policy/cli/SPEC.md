@@ -4494,6 +4494,18 @@ and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
 A service that cannot see every program of the computer runs no such sweep
 (see "A commit service that cannot see every program removes nothing").
+The service waits for one sweep no longer than `OBJECT_STEP_CEILING`.
+When that wait ends,
+the sweep thread stops by itself at its next worktree,
+and only one sweep of a repository runs at a time.
+Each worktree a sweep starts to look at is recorded beside its record,
+before the look,
+so a slow or stuck worktree costs its own turn only,
+and the next try skips what was already looked at and goes on with the worktrees that are left.
+A try that looked at a worktree buys one more try before the retry limit gives the item up,
+so every sweep ends after some tries,
+however many worktrees there are.
+Whether a worktree may be removed is decided by the same rule as before.
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 

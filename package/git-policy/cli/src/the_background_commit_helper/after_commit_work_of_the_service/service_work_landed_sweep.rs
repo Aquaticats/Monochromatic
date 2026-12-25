@@ -34,12 +34,19 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     record_removed_worktree,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::sweep_landed_worktrees_for_record;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
+use crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING;
+use std::time::Duration;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     LandedPlace,
     LandedSweep,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::read_sweep_record;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
+    forget_sweep_record,
+    read_sweep_record,
+};
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::UNVERIFIED_CREATION;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_git_and_pool::the_service_git;
@@ -101,6 +108,28 @@ pub const LANDED_SWEEP_EXAMINING: &str = "landed-sweep-examining";
 
 /// The instant in a sweep at which the service stops itself if a control armed a fault here.
 pub const LANDED_SWEEP_BEFORE_EXAMINE: &str = "landed-sweep-before-examine";
+
+/// What:
+///  Log every landed sweep this look left pending and set when to look again.
+/// Why:
+///  The waiting sweep keeps its tries and its place,
+///  and the lane asks for another look after its own pause.
+///
+pub(crate) fn landed_sweeps_waiting(
+    waiting: &[LandedSweepWaiting],
+    look_again: &mut Option<Duration>,
+) {
+    if waiting.is_empty() {
+        return;
+    }
+    for one in waiting {
+        log(format!("the landed sweep {} stays queued: {}", one.id, one.reason).as_str());
+    }
+    *look_again = Some(match *look_again {
+        Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
+        None => LOOK_AGAIN_AFTER_DEFERRING,
+    });
+}
 
 /// What:
 ///  Record the notices for one finished sweep,
@@ -251,6 +280,21 @@ pub(crate) fn handle_landed_sweep(
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
+    return handle_landed_sweep_with_control(given, item, proc_root, &LandedSweepControl::none());
+}
+
+/// What:
+///  The same sweep with the stop request and stand-in its caller gives.
+/// Why:
+///  The service sets the stop when it stops waiting,
+///  and a control's stand-in makes one look slow.
+///
+pub(crate) fn handle_landed_sweep_with_control(
+    given: Option<&GitContext>,
+    item: &WorkItem,
+    proc_root: &Path,
+    control: &LandedSweepControl,
+) -> Verdict {
     // What: the sight of every program, or the verdict that leaves the record for a service that has it.
     // Why:  the sweep removes worktrees by this service's own judgement.
     //
@@ -263,7 +307,7 @@ pub(crate) fn handle_landed_sweep(
         Ok(found) => found,
         Err(why) => return Verdict::LeftForAServiceThatSees(why),
     };
-    return handle_landed_sweep_by_sight(given, item, &sight);
+    return handle_landed_sweep_by_sight_with_control(given, item, &sight, control);
 }
 
 /// What:
@@ -275,10 +319,31 @@ pub(crate) fn handle_landed_sweep(
 /// ```ts
 /// function handleLandedSweepBySight(given, item, sight): Verdict
 /// ```
+#[cfg(test)]
 pub(crate) fn handle_landed_sweep_by_sight(
     given: Option<&GitContext>,
     item: &WorkItem,
     sight: &SightOfEveryProgram,
+) -> Verdict {
+    return handle_landed_sweep_by_sight_with_control(
+        given,
+        item,
+        sight,
+        &LandedSweepControl::none(),
+    );
+}
+
+/// What:
+///  The sweep of a service that has the sight of every program,
+///  paced by `control`.
+/// Why:
+///  The service stops the thread at its next worktree when it stops waiting.
+///
+pub(crate) fn handle_landed_sweep_by_sight_with_control(
+    given: Option<&GitContext>,
+    item: &WorkItem,
+    sight: &SightOfEveryProgram,
+    control: &LandedSweepControl,
 ) -> Verdict {
     let common_dir: &Path = item.git_dir.as_path();
     let record: crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord =
@@ -291,6 +356,7 @@ pub(crate) fn handle_landed_sweep_by_sight(
                 ));
             }
         };
+    let sweep_id_for_forget: String = item.id();
     let context: GitContext = match the_service_git(given, item) {
         Ok(found) => found,
         Err(reason) => return Verdict::Retry(reason),
@@ -310,7 +376,9 @@ pub(crate) fn handle_landed_sweep_by_sight(
         git_dir: common_dir,
         told: &no_wake,
     };
-    let sweep: LandedSweep = sweep_landed_worktrees_for_record(&place, &record);
+    let sweep_id: String = item.id();
+    let sweep: LandedSweep =
+        sweep_landed_worktrees_for_record(&place, &record, control, Some(sweep_id.as_str()));
     // A table lost in the middle of the sweep makes "kept" no answer: only what was removed is told.
     let lost: Option<String> = sight.lost();
     record_notices(common_dir, &sweep, lost.is_none());
@@ -336,11 +404,13 @@ pub(crate) fn handle_landed_sweep_by_sight(
     record_kept_for_a_failed_sweep(common_dir, &sweep, &record);
     if let Some(reason) = sweep.failed.as_ref() {
         if sweep.refused_commits {
+            forget_sweep_record(common_dir, sweep_id_for_forget.as_str());
             return Verdict::Failed(format!(
                 "the landed sweep left every candidate worktree in place: {reason}"
             ));
         }
         return Verdict::Retry(format!("the landed sweep could not finish: {reason}"));
     }
+    forget_sweep_record(common_dir, sweep_id_for_forget.as_str());
     return Verdict::Done;
 }

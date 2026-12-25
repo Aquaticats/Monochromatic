@@ -30,10 +30,12 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     Examined,
     examine_and_remove,
 };
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::mark_worktree_looked_at;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     KeptWorktree,
     LandedPlace,
     LandedSweep,
+    LandedSweepProgress,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
@@ -89,12 +91,28 @@ pub(super) fn retry_remembered(
     registered: &[RegisteredWorktree],
     examined_this_sweep: &HashSet<PathBuf>,
     sweep: &mut LandedSweep,
+    progress: &LandedSweepProgress<'_>,
 ) {
     let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
     for remembered in earlier_kept {
-        if examined_this_sweep.contains(&remembered.worktree) {
+        if progress.control.stop_if_requested(sweep) {
+            return;
+        }
+        if examined_this_sweep.contains(&remembered.worktree)
+            || progress.already_looked.contains(&remembered.registration)
+        {
             continue;
         }
+        if let Some(id) = progress.sweep_id
+            && let Err(reason) =
+                mark_worktree_looked_at(place.common_dir, id, remembered.registration.as_path())
+        {
+            sweep.failed = Some(reason);
+            return;
+        }
+        progress
+            .control
+            .before_worktree(remembered.worktree.as_path());
         let Some(one) = registration_of_worktree(registered, remembered.worktree.as_path()) else {
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
