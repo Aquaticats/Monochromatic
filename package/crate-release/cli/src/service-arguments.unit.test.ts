@@ -170,7 +170,7 @@ await describe({
       name: buildReleaseDispatchArguments.name,
       children: [
         it({
-          name: 'starts the release workflow with the four inputs, each as one raw-field argument',
+          name: 'starts the release workflow with its inputs, the commit to release among them, each as one raw-field argument',
           fn: async () => {
             expect(buildReleaseDispatchArguments({
               crate: 'forbidden-strings',
@@ -178,6 +178,7 @@ await describe({
               to: '0.6.1',
               note: 'Skip the generated rule sources.',
               dryRun: false,
+              commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
             })).toEqual([
               'workflow',
               'run',
@@ -185,22 +186,25 @@ await describe({
               '--raw-field=crate=forbidden-strings',
               '--raw-field=from=0.6.0',
               '--raw-field=to=0.6.1',
+              '--raw-field=commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
               '--raw-field=note=Skip the generated rule sources.',
             ]);
           },
         }),
         it({
-          name: 'adds the dry-run input only for a dry run, so a real release sends exactly the four inputs',
+          name: 'adds the dry-run input only for a dry run, and names the branch to start on only when one is given',
           fn: async () => {
-            const input = { crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n' };
+            const input = { crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' };
             expect(buildReleaseDispatchArguments({ ...input, dryRun: true })).toContain(`--raw-field=${releaseWorkflowInputs.dryRun}=true`);
             expect(buildReleaseDispatchArguments({ ...input, dryRun: false }).join(' ')).not.toContain('dry-run');
+            expect(buildReleaseDispatchArguments({ ...input, dryRun: false }).join(' ')).not.toContain('--ref');
+            expect(buildReleaseDispatchArguments({ ...input, dryRun: true, ref: 'feat/a' })).toContain('--ref=feat/a');
           },
         }),
         it({
           name: 'adds the repository when one is named',
           fn: async () => {
-            const args = buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', dryRun: false, repo: 'o/r' });
+            const args = buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', dryRun: false, commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', repo: 'o/r' });
             expect(args.at(-1)).toBe('--repo=o/r');
           },
         }),
@@ -208,10 +212,10 @@ await describe({
           name: 'keeps a note that starts with a hyphen or holds shell syntax inside its own argument',
           fn: async () => {
             for (const note of ['-x', '--looks-like-an-option', "it's \"q\"; $(id) && `id`", 'a=b=c']) {
-              const args = buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note, dryRun: false });
+              const args = buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note, dryRun: false, commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' });
               expect(args).toContain(`--raw-field=note=${note}`);
               expect(args).not.toContain(note);
-              expect(args).toHaveLength(7);
+              expect(args).toHaveLength(8);
             }
           },
         }),
@@ -275,10 +279,11 @@ await describe({
         it({
           name: 'lists the latest manually started runs of the workflow as JSON with their creation times',
           fn: async () => {
-            expect(buildDispatchedRunListArguments({ workflow: 'cargo-publish.yml', limit: 10 })).toEqual([
+            expect(buildDispatchedRunListArguments({ workflow: 'cargo-publish.yml', branch: 'release/a-1.0.0', limit: 10 })).toEqual([
               'run',
               'list',
               '--workflow=cargo-publish.yml',
+              '--branch=release/a-1.0.0',
               '--event=workflow_dispatch',
               '--limit=10',
               '--json=databaseId,headSha,createdAt',
@@ -288,7 +293,7 @@ await describe({
         it({
           name: 'adds the repository when one is named, and keeps a workflow name that starts with a hyphen inside its option',
           fn: async () => {
-            const args = buildDispatchedRunListArguments({ workflow: '-x', limit: 1, repo: 'o/r' });
+            const args = buildDispatchedRunListArguments({ workflow: '-x', branch: 'release/a-1.0.0', limit: 1, repo: 'o/r' });
             expect(args).toContain('--repo=o/r');
             expect(args).toContain('--workflow=-x');
             expect(args).not.toContain('-x');

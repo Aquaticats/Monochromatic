@@ -14,6 +14,7 @@ import {
 import { CrateReleaseError } from './error.ts';
 import { readPackageVersion } from './package-version.ts';
 import { describeDuration } from './publish-results.ts';
+import { releaseBranchName } from './release-branch-names.ts';
 import { selectPublishRun } from './publish-run-selection.ts';
 import {
   describeRunFailures,
@@ -164,6 +165,10 @@ async function findPublishRun({
     program: ghProgram,
     args: buildDispatchedRunListArguments({
       workflow: options.workflow,
+      branch: releaseBranchName({
+        crate: options.crateName,
+        version: options.version,
+      }),
       limit: options.runLimit,
       ...repositoryScope(options)
     }),

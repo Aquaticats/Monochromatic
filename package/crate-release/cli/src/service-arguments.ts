@@ -290,11 +290,14 @@ export function buildRerunFailedArguments({
 }
 
 /**
- Arguments of `gh run list` for the latest manually started runs of a workflow, as JSON with their creation times.
+ Arguments of `gh run list` for the latest manually started runs of a workflow on one branch, as JSON with their creation
+ times.
 
  The list is filtered by the caller in code, so no time or hash is interpolated into a query.
 
  @param workflow - workflow file name
+
+ @param branch - branch whose runs are listed
 
  @param limit - how many recent runs to list
 
@@ -304,15 +307,17 @@ export function buildRerunFailedArguments({
 
  @example
  ```ts
- buildDispatchedRunListArguments({ workflow: 'cargo-publish.yml', limit: 10 });
+ buildDispatchedRunListArguments({ workflow: 'cargo-publish.yml', branch: 'release/a-1.0.0', limit: 10 });
  ```
  */
 export function buildDispatchedRunListArguments({
   workflow,
+  branch,
   limit,
   repo,
 }: {
   readonly workflow: string;
+  readonly branch: string;
   readonly limit: number;
   readonly repo?: string;
 }): readonly string[] {
@@ -320,6 +325,10 @@ export function buildDispatchedRunListArguments({
     'run',
     'list',
     `--workflow=${workflow}`,
+    `--branch=${parseBranchName({
+      option: 'the branch',
+      value: branch
+    })}`,
     '--event=workflow_dispatch',
     `--limit=${String(limit)}`,
     '--json=databaseId,headSha,createdAt',
