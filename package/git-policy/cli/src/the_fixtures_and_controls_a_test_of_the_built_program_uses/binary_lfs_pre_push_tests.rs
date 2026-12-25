@@ -1033,6 +1033,13 @@ fn a_push_of_plain_commits_never_asks_git_lfs_for_all() {
 fn a_push_with_one_large_file_names_only_that_object() {
     let fixture: Fixture = fixture("lfs-scan-one-object");
     let world: World = scanning_world(&fixture);
+    let old_oid: String = "00".repeat(32);
+    commit_pointer(
+        &fixture,
+        world.repo.as_path(),
+        "assets/old.bin",
+        old_oid.as_str(),
+    );
     push_directly(
         &fixture,
         &world,

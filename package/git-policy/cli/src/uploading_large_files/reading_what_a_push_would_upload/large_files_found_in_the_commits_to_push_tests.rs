@@ -510,3 +510,83 @@ fn what_the_readers_cannot_answer_declines() {
     );
     remove(root.as_path());
 }
+
+/// The variable that marks the child of the over-budget words control.
+const OVER_BUDGET_CHILD_VARIABLE: &str = "CLI_GIT_OVER_BUDGET_WORDS_CHILD";
+
+/// The exact test path libtest answers to for this module's `test_name`.
+fn a_child_runs(test_name: &str) -> String {
+    let module: &str = module_path!();
+    return format!(
+        "{}::{test_name}",
+        module
+            .split_once("::")
+            .map_or(module, |(_, rest)| return rest)
+    );
+}
+
+/// The child body:
+/// one scan goes past its budget and says the line once.
+#[test]
+fn child_scans_past_the_budget() {
+    if std::env::var_os(OVER_BUDGET_CHILD_VARIABLE).is_none() {
+        return;
+    }
+    let root = fixture("lfs-scan-words");
+    let (repo, [_base, _added, _removed, tip]) = history(root.as_path());
+    let format = ObjectFormat::Sha1;
+    let database =
+        ObjectDatabase::open(repo.join(".git").as_path(), None, format).expect("database");
+    let tip_name: Vec<Vec<u8>> = vec![from_hex(tip.as_bytes(), format).expect("name")];
+    let mut spent: Duration = Duration::ZERO;
+    let (found, ran_past_budget) = new_pointer_objects_measured(
+        &database,
+        format,
+        tip_name.as_slice(),
+        &[],
+        SCAN_BUDGET,
+        &mut || {
+            spent += SCAN_BUDGET;
+            return spent;
+        },
+    );
+    assert!(found.is_some());
+    assert!(ran_past_budget);
+    assert!(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING
+        ),
+        "the over-budget line reached the stream"
+    );
+    remove(root.as_path());
+}
+
+/// Past its budget one scan says the plain sentence once:
+/// seconds so far,
+/// commits still to look at.
+#[test]
+fn a_scan_past_its_budget_says_the_plain_sentence_once() {
+    let path: String = a_child_runs("child_scans_past_the_budget");
+    let output: std::process::Output =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test: path.as_str(),
+                environment: &[(
+                    OVER_BUDGET_CHILD_VARIABLE,
+                    std::ffi::OsStr::new("1"),
+                )],
+                cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        );
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let sentence: &str = "looking for large files in the commits to push takes longer than usual:";
+    assert_eq!(
+        stderr.matches(sentence).count(),
+        1,
+        "one plain sentence in one scan: {stderr}"
+    );
+    assert!(stderr.contains("seconds so far"), "{stderr}");
+    assert!(stderr.contains("commits still to look at"), "{stderr}");
+    assert!(!stderr.contains("pointer scan has spent"), "{stderr}");
+}
