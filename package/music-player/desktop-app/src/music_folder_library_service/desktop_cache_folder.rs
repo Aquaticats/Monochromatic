@@ -1,7 +1,11 @@
 //! Real-folder implementation of the shared cache-folder trait.
 
 /// Import the shared record file trait and folder traits.
-use truepeak_core::appended_records::RecordFile;
+use truepeak_core::appended_records::{
+    FileKind,
+    RecordFile,
+    parse_file_name,
+};
 /// What:
 /// imports `` so desktop cache folder can reach the shared types and helpers it names.
 use truepeak_core::music_folder_library::{
@@ -294,7 +298,6 @@ impl CacheFolder for DesktopCacheFolder {
     fn create_new_file(
         &self,
         final_name: &OsStr,
-        force_folder: bool,
         write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
     ) -> io::Result<()> {
         self.test_operation("create_new_file");
@@ -345,16 +348,19 @@ impl CacheFolder for DesktopCacheFolder {
             let _ = std::fs::remove_file(&temp_path);
             return Err(error);
         }
-        // What:     Force the folder to disk after the rename when the caller deletes an older file next.
-        // Why:      A drive without a journal (FAT, exFAT) may keep that deletion and lose the rename,
-        //           leaving only the temporary name, which no reader takes: hours of measuring lost.
+        // What:     Force the folder to disk after renaming a facts file, and after no other.
+        // Why:      The older facts file is deleted next. A drive without a journal (FAT, exFAT) may keep
+        //           that deletion and lose the rename, leaving only the temporary name, which no
+        //           reader takes: hours of measuring lost. The listening state is one position.
         //           A failure is logged and no more, because some file systems refuse to sync a folder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (forceFolder) try { fsyncSync(openSync(folder)); } catch (error) { log(error); }
+        // if (isFacts(finalName)) try { fsyncSync(openSync(folder)); } catch (error) { log(error); }
         // ```
-        if force_folder && let Err(error) = sync_dir(&self.cache_folder) {
+        if matches!(parse_file_name(final_name), Some(parsed) if parsed.kind == FileKind::Facts)
+            && let Err(error) = sync_dir(&self.cache_folder)
+        {
             tracing::warn!(?error, "could not force the cache folder to disk after a rewrite");
         }
         return Ok(());

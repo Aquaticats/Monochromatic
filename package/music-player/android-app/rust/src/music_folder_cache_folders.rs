@@ -314,12 +314,9 @@ impl CacheFolder for AndroidCacheFolder {
     /// force it,
     /// close it,
     /// then rename it to its unused final name.
-    /// A folder's provider offers no way to force the folder to the disk,
-    /// so `_force_folder` changes nothing here.
     fn create_new_file(
         &self,
         final_name: &OsStr,
-        _force_folder: bool,
         write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
     ) -> io::Result<()> {
         let Some(final_text) = final_name.to_str() else {
