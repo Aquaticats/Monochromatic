@@ -224,3 +224,37 @@ fn btrfs_the_folder_the_caller_names_is_left_out_and_a_volume_beside_it_is_not()
     assert!(found.path.ends_with("beside"), "{}", found.path.display());
     remove(root.as_path());
 }
+
+/// A walk cut short inside a registration leaves its `gitdir`,
+/// which goes only once everything else is gone,
+/// so what stays still names its worktree.
+#[test]
+fn the_entry_named_to_go_last_stays_when_the_walk_is_cut_short() {
+    let parent: PathBuf = fixture("walk-last");
+    let tree: PathBuf = parent.join("registration");
+    std::fs::create_dir_all(tree.as_path()).expect("the folder");
+    std::fs::write(tree.join("gitdir"), b"/somewhere/.git\n").expect("the record");
+    // Several folders, so the order the filesystem lists them in cannot put the record last by luck.
+    for name in 0..16_u8 {
+        let inner: PathBuf = tree.join(format!("folder-{name}"));
+        std::fs::create_dir(inner.as_path()).expect("a folder");
+        std::fs::write(inner.join("file"), b"x").expect("a file");
+    }
+    // A file that appears after a folder was listed keeps the folder from being removed, which ends the walk.
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_each_listing(
+        |listed: &Path| {
+            std::fs::write(listed.join("late"), b"late").expect("a late file");
+        },
+    );
+    let held: File = open_root(tree.as_path()).expect("open the top");
+    empty_directory_taking_last(&held, tree.as_path(), "gitdir")
+        .expect_err("the walk is cut short");
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
+    assert!(tree.join("gitdir").exists(), "the record is still there");
+    empty_directory_taking_last(&held, tree.as_path(), "gitdir").expect("the walk ends");
+    assert_eq!(
+        std::fs::read_dir(tree.as_path()).expect("listing").count(),
+        0
+    );
+    remove(parent.as_path());
+}

@@ -297,10 +297,7 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
     ) {
         Ok(bytes) => bytes,
         Err(refusal) => {
-            return Err(format!(
-                "cannot be read ({})",
-                refusal.into_words()
-            ));
+            return Err(format!("cannot be read ({})", refusal.into_words()));
         }
     };
     // What: the record's own bytes, kept as bytes, never turned into text.

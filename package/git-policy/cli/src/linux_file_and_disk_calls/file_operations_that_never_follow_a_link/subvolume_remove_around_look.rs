@@ -59,7 +59,7 @@ pub struct BoundaryLook {
     ///     which is the one thing left to say so when the registration's own record names no folder.
     ///     The look lists every directory already,
     ///     so noticing the name costs nothing.
-    pub git_pointers: Vec<PathBuf>,
+    pub(crate) git_pointers: Vec<PathBuf>,
 }
 
 /// What:

@@ -219,7 +219,9 @@ pub(crate) fn leftover_registrations_said_once(common_dir: &Path) -> Vec<String>
         // What:     `if let Err(error) = ..` runs only for a failed write.
         // Why:      the line still goes to the log below, with what kept it from the person.
         if let Err(error) = written {
-            lines.push(format!("the notice about a leftover registration could not be written ({error})"));
+            lines.push(format!(
+                "the notice about a leftover registration could not be written ({error})"
+            ));
         }
         lines.push(line);
     }

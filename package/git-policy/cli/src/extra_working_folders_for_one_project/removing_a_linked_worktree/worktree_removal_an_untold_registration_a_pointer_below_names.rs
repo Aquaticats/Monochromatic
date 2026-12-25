@@ -263,3 +263,8 @@ pub(crate) fn an_untold_worktree_below_a_tree_not_yet_walked(
         Err(reason) => Some(reason),
     };
 }
+
+/// The controls of this question stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_removal_an_untold_registration_a_pointer_below_names_tests.rs"]
+mod tests;

@@ -85,7 +85,11 @@ fn two_worktrees(label: &str) -> (Fixture, PathBuf, PathBuf, PathBuf) {
     let fixture: Fixture = fixture(label);
     let repo: PathBuf = fixture.root.join("repo");
     std::fs::create_dir(&repo).expect("the repository directory");
-    git(&fixture, &repo, &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        &fixture,
+        &repo,
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     commit_file(&fixture, &repo, ".gitignore", ".claude/\n");
     let mut made: Vec<PathBuf> = Vec::new();
     for branch in ["topic-a", "topic-b"] {
@@ -153,13 +157,19 @@ fn both_landed_worktrees_go(
     let mut said: String = merge_and_settle(&fixture, &repo, "topic-a");
     said.push_str(&merge_and_settle(&fixture, &repo, "topic-b"));
     assert!(!first.exists(), "the first landed worktree is gone: {said}");
-    assert!(!second.exists(), "the second landed worktree is gone: {said}");
+    assert!(
+        !second.exists(),
+        "the second landed worktree is gone: {said}"
+    );
     assert_eq!(
         said.matches(SAID_OF_A_LEFTOVER).count(),
         1,
         "the leftover is named once: {said}"
     );
-    assert!(said.contains("git worktree prune"), "with its command: {said}");
+    assert!(
+        said.contains("git worktree prune"),
+        "with its command: {said}"
+    );
     let pruned: Observed = run_wrapped(&fixture, &repo, &["worktree", "prune", "--verbose"]);
     assert_eq!(pruned.code, Some(0), "{}", stderr_of(&pruned));
     assert!(

@@ -539,8 +539,7 @@ pub(crate) fn remove_the_worktree_of(
             kept.said.as_slice(),
         );
     }
-    if !below.volumes.is_empty()
-    {
+    if !below.volumes.is_empty() {
         // The Git this attempt already resolved is the one that removal runs, so a second resolution never disagrees
         //  with the first about which Git removes the worktree.
         return remove_around_what_is_not_this_removals(
