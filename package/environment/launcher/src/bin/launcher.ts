@@ -9,6 +9,7 @@
 import {
   caughtValueText,
 } from '@monochromatic-dev/caught-value-core/ts';
+import { spawnSync, } from 'node:child_process';
 
 import {
   LauncherUsageError,
@@ -80,6 +81,10 @@ async function runLauncherCli(
         );
       return 0;
     }
+    spawnSync(
+      process.execPath,
+      ['-e', '',],
+    );
     return await runProgram({
       program: command.program,
       args: command.args,
