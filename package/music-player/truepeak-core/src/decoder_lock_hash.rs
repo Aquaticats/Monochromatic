@@ -132,7 +132,11 @@ fn by_name_version_and_source(
     right: &DecoderPackage,
 ) -> std::cmp::Ordering {
     // Tuples compare part by part, the first difference deciding.
-    return (&left.name, &left.version, &left.source).cmp(&(&right.name, &right.version, &right.source));
+    return (&left.name, &left.version, &left.source).cmp(&(
+        &right.name,
+        &right.version,
+        &right.source,
+    ));
 }
 
 /// Read every `[[package]]` block in a Cargo.lock and keep decoder packages.
