@@ -17066,7 +17066,7 @@ on the commit path:
   The record of every saved merge keeps the ref that was typed.
   When the branch has only moved forward,
   the first command of that worktree that finds the index free and no merge open
-  works the merge of that ref out again before recovery reads the records,
+  works the merge out again before recovery reads the records,
   with the saved commit's message and the steps of a first merge
   (built files,
   the word-level second pass,
@@ -17076,13 +17076,37 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  A merge saved behind another program's held index lock is made again from the commit that was typed,
+  the second parent of the saved merge,
+  also when the typed branch has moved,
+  was deleted or was made anew;
+  the line names that commit and says when the branch has moved on since.
+  A merge saved beside an open merge is made again from the typed ref as it then points.
+  The pass holds the worktree's install mark so one pass runs at a time,
+  lists and reads the records under that mark,
+  and never writes back a record that is gone.
   A held index or an open merge leaves the record waiting,
   and so does a branch that moves again between that step and recovery.
+  A conflict with what the target now holds,
+  uncommitted changes to a file the merge writes,
+  and a Git process that does not start
+  leave the record for the next command to try again,
+  with one line saying that the saved merge still waits,
+  what it waits for,
+  the `git merge <commit>` that lands the saved commit by hand,
+  and the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
+  Every command that moves or publishes a branch says that line at each run;
+  other commands say it once beside the record for each cause.
+  Deleting the side ref with its expected value drops the record and its marker at the next command,
+  and a merge made by hand that lands the saved commit drops them silently at the next command.
+  If the hand merge conflicts,
+  the saved waiting line stays out of the person's way while that conflict is open,
+  and after the resolution commit the next command drops the record and side ref silently.
+  A help request moves nothing,
+  says no waiting line and answers at once.
   Where it cannot be made again
-  (a conflict,
-  a typed ref that is gone or would only fast-forward,
+  (a typed ref that is gone or would only fast-forward,
   a branch that no longer holds the commit the merge was saved on,
-  uncommitted changes to a file it writes,
   captured edits in the save,
   a signed or unreadable saved commit,
   or a refusing tree check) the command says which merge did not land and why,

@@ -7839,12 +7839,19 @@ when it is not.
 The wrapper keeps the ref that was typed with every merge it saves.
 When the branch the merge was to land on has only moved forward since the save,
 the first command in that worktree that finds the index free and no merge open
-makes the merge again from that ref as it then points,
+makes the merge again,
 with the saved commit's message,
 through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
+A merge saved behind another program's held index lock is made again from the commit that was typed,
+the second parent of the saved merge,
+even when the branch that was typed has moved on,
+was deleted or was made anew;
+the line names that commit and says when the branch has moved on since.
+A merge saved beside an open merge is made again from the ref that was typed as it then points,
+so it may merge a commit newer than the one the person asked for.
 It then lands it,
 owes its push once,
 sweeps the worktrees whose branches it landed,
@@ -7852,19 +7859,49 @@ and says that the merge was made again.
 Until such a command,
 a held index or an open merge leaves the record waiting.
 
+The pass takes the worktree's install mark so one pass runs at a time,
+and it lists and reads the records under that mark.
+A record that is gone is never written back.
+
 A branch that already holds the typed ref gets no second merge,
 and the record ends as it did before.
 
 The merge is not made again when:
 
-- it conflicts with what the branch now holds;
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
-- there are uncommitted changes to files it writes,
-  or the save itself holds captured uncommitted edits;
+- the save itself holds captured uncommitted edits;
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
+
+Three causes leave the record rather than ending it:
+a conflict with what the target now holds,
+uncommitted changes to files the merge writes in the target worktree,
+and a Git process that does not start.
+The next command tries the merge again,
+and one line on standard error says that the saved merge still waits,
+names what it waits for,
+gives the `git merge <commit>` that lands the saved commit by hand,
+and gives the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
+Every command that moves or publishes a branch (`commit`,
+`merge`,
+`pull` and `push`)
+says that line at each run;
+other commands say it once beside the record for each cause.
+Deleting the side ref with its expected value drops the record and its wait marker at the next command,
+and a merge made by hand that lands the saved commit drops them silently at the next command.
+If the hand merge conflicts,
+the saved waiting line does not appear while that conflict is open;
+after the person resolves and commits it,
+the next command drops the record and side ref silently.
+A help request (`merge --help`,
+`merge -h`,
+`help merge`,
+and the same for `commit`,
+`pull` and `push`)
+moves nothing,
+says no waiting line and answers at once.
 
 The command that tried says which merge did not land,
 why,
