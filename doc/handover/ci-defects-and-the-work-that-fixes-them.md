@@ -65,11 +65,9 @@ With a writer:
 - `fix/multi-a-fresh-cost-log-lock-is-never-taken-for-the-old-one`:
   a fault those tests found,
   in two sister plugins.
-- `feat/test-harness-core-every-passing-file-names-its-test-count`,
-  finished and landing after the Rust tests:
-  the owner's answer of 2026-12-24,
-  "Line,
-  and the runner checks it (Recommended)".
+- `fix/multi-no-task-lists-a-folder-while-it-is-built`:
+  five tasks list a package's built files while a step of theirs rebuilds them.
+  That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
 - `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
