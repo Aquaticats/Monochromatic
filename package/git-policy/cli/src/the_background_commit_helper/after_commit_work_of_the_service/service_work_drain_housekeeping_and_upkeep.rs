@@ -106,7 +106,6 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
     left_for_a_later_round: &mut Vec<Claimed>,
     upkept: &mut Vec<PathBuf>,
 ) -> Option<HeldClaims> {
-    upkept.clear();
     let still_here: Vec<Claimed> = match still_held_awaiting(held, work_dir, upkeep).await {
         Some((back, mine)) => {
             held = back;
