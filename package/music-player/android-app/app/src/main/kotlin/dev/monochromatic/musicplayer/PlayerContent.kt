@@ -288,13 +288,14 @@ fun playerContent(
                     state = deckButton,
                     dockShare = if (cover) 1f else 0.5f,
                     between = if (cover) SEAM_THICKNESS * 2 else SECTION_GAP,
+                    paneEnd = leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density).endDp.dp,
                     face = deckFaceOf(deck = model.deck, failed = trackFailed),
                     modeText = modeLabelFor(model.deck.mode, model.deck.shuffleFolderLabel),
                     onOccupied = onDeckHeight,
                     deck = {
-                        // The docked deck of two panes stands in the left one and clears the crease as that pane does.
+                        // The deck of two panes stands in the left one and clears the crease as that pane does.
                         /** Room this pane keeps free of the crease. */
-                        val clearance: PaneClearance = if (cover || deckButton.floating) {
+                        val clearance: PaneClearance = if (cover) {
                             PaneClearance(startDp = 0f, endDp = 0f)
                         } else {
                             leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
@@ -469,18 +470,21 @@ private fun unfoldedLayout(
                     onSettings = actions.onSettings,
                     onSearch = actions.onSearch,
                 )
-                if (placeholder != null) {
-                    trackListPlaceholder(
-                        placeholder = placeholder,
-                        reachesScreenEdge = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    trackListPane(
-                        entries = model.entries,
-                        onPlay = actions.onPlay,
-                        modifier = Modifier.weight(1f),
-                    )
+                // Neither the button nor the deck stands over this pane, so its list keeps no room for them.
+                CompositionLocalProvider(LocalDeckButton provides null) {
+                    if (placeholder != null) {
+                        trackListPlaceholder(
+                            placeholder = placeholder,
+                            reachesScreenEdge = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        trackListPane(
+                            entries = model.entries,
+                            onPlay = actions.onPlay,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }

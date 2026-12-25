@@ -14,7 +14,6 @@ import dev.monochromatic.musicplayer.rememberDeckButtonState
 import dev.monochromatic.musicplayer.deckBesideSearch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.unit.toSize
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -269,7 +268,7 @@ class DeckButtonWiringTest {
     fun aPressOnTheListClosesTheDeckAndPlaysWhatItHits() {
         show()
         openDeck()
-        assertTrue("row 0 stands clear of the card", bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode().boundsInRoot.center.y)
+        assertTrue("row 0 stands clear of the deck", bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode().boundsInRoot.center.y)
         rule.onNodeWithText(titleOf(0)).performClick()
         assertEquals(listOf(libraryIndexOf(0)), played)
         assertClosed()
@@ -316,6 +315,7 @@ class DeckButtonWiringTest {
                     model = model().deck,
                     actions = TransportDeckActions({ }, { }, { }, { }, { }),
                     failed = false,
+                    creaseWidthPx = null,
                 ) { slot ->
                     Column(modifier = Modifier.fillMaxSize()) {
                         Box(modifier = Modifier.reportsDeckHeader().fillMaxWidth().height(64.dp))
@@ -333,39 +333,13 @@ class DeckButtonWiringTest {
     }
 
     @Test
-    fun aTravellingCardStaysInsideTheWindow() {
-        show()
-        rule.mainClock.advanceTimeBy(SETTLED_MS)
-        val window: Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        /** The margin the open card keeps from the window's edges, in mdpi pixels. */
-        val margin: Float = DeckButtonValues.MARGIN_DP.toFloat()
-        rule.mainClock.autoAdvance = false
-        rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
-        val seen: MutableSet<Offset> = mutableSetOf()
-        repeat(SETTLED_MS.toInt() / 16) {
-            rule.mainClock.advanceTimeByFrame()
-            if (deckIsPlaced()) {
-                val node = rule.onNodeWithTag(TRANSPORT_DECK_TAG).fetchSemanticsNode()
-                // Where the layer put the card, unclipped by the circle that uncovers it.
-                val card = Rect(node.positionInRoot, node.size.toSize())
-                seen.add(card.topLeft)
-                assertTrue(
-                    "the card at $card leaves $window",
-                    card.left >= window.left + margin - 1f && card.top >= window.top + margin - 1f &&
-                        card.right <= window.right - margin + 1f && card.bottom <= window.bottom - margin + 1f,
-                )
-            }
-        }
-        assertTrue("the card travelled, seen at $seen", seen.size > 2)
-    }
-
-    @Test
-    fun aPressOnTheCardLeavesItOpen() {
+    fun aPressOnTheDeckLeavesItOpenAndReachesNoRowUnderIt() {
         show()
         openDeck()
         rule.onNodeWithTag(TRANSPORT_DECK_TAG).performTouchInput { down(Offset(4f, 4f)); up() }
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         assertTrue(deckIsPlaced())
+        assertEquals("the rows under the deck were not pressed", emptyList<Int>(), played)
     }
 
     @Test
@@ -395,7 +369,7 @@ class DeckButtonWiringTest {
         }
         val closed: IntArray = strip()
         openDeck()
-        assertTrue("the strip is above the card", bounds(TRANSPORT_DECK_TAG).top > list.top + 8f)
+        assertTrue("the strip is above the deck", bounds(TRANSPORT_DECK_TAG).top > list.top + 8f)
         assertArrayEquals(closed, strip())
     }
 
@@ -410,7 +384,7 @@ class DeckButtonWiringTest {
     }
 
     @Test
-    fun messagesKeepAboveTheButtonAndTheOpenCard() {
+    fun messagesKeepAboveTheButtonAndTheOpenDeck() {
         show()
         val screen: Float = bounds(TRACK_LIST_TAG).bottom
         assertEquals(screen - bounds(DECK_BUTTON_TAG).top, occupiedDp, 1f)

@@ -73,15 +73,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 
-// What:     `import androidx.compose.ui.layout.onGloballyPositioned` runs a callback after a child has been placed.
-// Why:      The deck's height is known only from its layout, and the overlay needs that height to clear it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { onGloballyPositioned } from "compose/ui/layout";
-// ```
-import androidx.compose.ui.layout.onGloballyPositioned
-
 // What:     `import androidx.compose.ui.platform.LocalDensity` reads how many physical pixels one dp is.
 // Why:      A layout reports its size in physical pixels, and the placement takes and reports dp.
 //
@@ -101,15 +92,6 @@ import androidx.compose.ui.platform.LocalDensity
 // import { testTag } from "compose/ui/platform";
 // ```
 import androidx.compose.ui.platform.testTag
-
-// What:     `import androidx.compose.ui.unit.Density` is the type that converts between physical pixels and dp.
-// Why:      The conversion is kept in one value, so the size report divides by the same density the layout used.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Density } from "compose/ui/unit";
-// ```
-import androidx.compose.ui.unit.Density
 
 // What:     `import androidx.compose.ui.unit.Dp` is a size that does not depend on the display's pixel density.
 // Why:      The deck's height and the gaps around the overlay are design sizes, so they are dp and not pixels.
@@ -192,45 +174,6 @@ private const val LEFT_PANE_SHARE: Float = 0.5f
 // ```
 /** Test tag of the overlay's floating container, whose width the crease rule sizes on the unfolded screen. */
 internal const val FEEDBACK_OVERLAY_TAG: String = "feedback-overlay"
-
-// What:     `@Composable internal fun Modifier.reportsDeckHeight(onHeight)` reports the height of the deck it is
-//           applied to after that deck has been placed.
-// Why:      The deck takes its content height, which follows the mode control's rows and the text size, so the overlay
-//           cannot know how far to lift from a constant; it asks the deck's own layout.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const reportsDeckHeight = (onHeight) => Modifier.onGloballyPositioned((c) => onHeight(pxToDp(c.size.height)));
-// ```
-/**
- * Reports the measured height of the deck this modifier is applied to, so the overlay can float above it (D29).
- *
- * @param onHeight receives the deck's height in dp after each layout that changes it.
- */
-@Composable
-internal fun Modifier.reportsDeckHeight(onHeight: (Dp) -> Unit): Modifier {
-    // What:     `val density` is the display's pixels-per-dp, read once here so the callback below converts with it.
-    // Why:      Reading it in composition keeps the callback free of a composition lookup it cannot do in the layout
-    //           phase.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const density = useDensity();
-    // ```
-    /** Physical pixels per dp of the display this deck is drawn on. */
-    val density: Density = LocalDensity.current
-    // What:     `onGloballyPositioned { ... }` runs after every layout of the deck and hands its size to [onHeight].
-    // Why:      The deck's own box is what the overlay must clear, so its measured height is the answer, and the
-    //           callback fires again when the mode control's rows or the text size change it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return this.onGloballyPositioned((coordinates) => onHeight(density.toDp(coordinates.size.height)));
-    // ```
-    return this.onGloballyPositioned { coordinates ->
-        onHeight(with(density) { coordinates.size.height.toDp() })
-    }
-}
 
 /**
  * Stands the messages [lift] above the bottom edge. Where the room above that is lower than they are, at a large

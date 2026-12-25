@@ -1,9 +1,9 @@
 //! The rules of the round button that stands for the deck in a short window (D162): when a window is short, where the
-//! button and its card are during the motion, and what the button says. Plain numbers and strings, no Android types.
+//! button and its deck are during the motion, and what the button says. Plain numbers and strings, no Android types.
 package dev.monochromatic.musicplayer.core
 
 // What:     `import kotlin.math.cos` and its two siblings bring in the cosine, sine and length of a diagonal.
-// Why:      The button travels along a quarter of an ellipse, and the growing circle ends at the card's half diagonal.
+// Why:      The button travels along a quarter of an ellipse, and the growing circle ends at the deck's half diagonal.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -28,12 +28,8 @@ object DeckButtonValues {
     // Sizes in density-independent pixels (dp), which TS writers know as CSS pixels.
     /** Width and height of the round button. */
     const val DIAMETER_DP: Int = 56
-    /** Room between the button or the card and the window edges. */
+    /** Room between the button and the edges of the area it stands in. */
     const val MARGIN_DP: Int = 16
-    /** Widest the floating card becomes. */
-    const val CARD_MAX_WIDTH_DP: Int = 480
-    /** Corner radius of the floating card. */
-    const val CARD_CORNER_DP: Int = 12
     /** Width of the thin edge. */
     const val EDGE_DP: Int = 1
     /** Height that casts the shadow. */
@@ -112,7 +108,7 @@ fun isShortWindow(listRoomPx: Int, rowPx: Int, slackPx: Int, wasShort: Boolean):
 data class DeckPoint(val x: Float, val y: Float)
 
 /**
- * The centre after the share [travelled] of the way from the button to the card: a quarter ellipse that moves
+ * The centre after the share [travelled] of the way from the button to the deck: a quarter ellipse that moves
  * sideways first (`x = fx + (tx - fx) sin a`, `y = ty + (fy - ty) cos a`).
  *
  * In TS you'd write (pseudocode):
@@ -121,8 +117,8 @@ data class DeckPoint(val x: Float, val y: Float)
  * ```
  *
  * @param from centre of the button.
- * @param to centre of the card.
- * @param travelled eased share of the way, 0 at the button and 1 at the card.
+ * @param to centre of the deck.
+ * @param travelled eased share of the way, 0 at the button and 1 at the deck.
  * @returns the centre at that share.
  */
 fun arcCentre(from: DeckPoint, to: DeckPoint, travelled: Float): DeckPoint {
@@ -135,35 +131,16 @@ fun arcCentre(from: DeckPoint, to: DeckPoint, travelled: Float): DeckPoint {
 }
 
 /**
- * Returns where a side of the travelling card starts so that the card stays between two edges.
- *
- * The card's middle follows the arc from the button, which stands near a corner, so for most of the way half of the
- * card would otherwise lie past the window's edge; the desktop app keeps its card inside its window too.
+ * Radius of the circle that shows the deck: the button's own at [grown] 0, the deck's half diagonal at 1.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const keptInside = (start, size, from, to) => Math.min(Math.max(start, from), Math.max(from, to - size));
- * ```
- *
- * @param start where the arc would put the near side
- * @param size length of the card along the same axis
- * @param from near edge the card stays behind
- * @param to far edge the card stays before; a card longer than the room starts at [from]
- * @return where the near side stands
- */
-fun keptInside(start: Float, size: Float, from: Float, to: Float): Float = start.coerceIn(from, maxOf(from, to - size))
-
-/**
- * Radius of the circle that shows the card: the button's own at [grown] 0, the card's half diagonal at 1.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * function revealRadius(buttonRadius: number, cardWidth: number, cardHeight: number, grown: number): number
+ * function revealRadius(buttonRadius: number, deckWidth: number, deckHeight: number, grown: number): number
  * ```
  */
-fun revealRadius(buttonRadius: Float, cardWidth: Float, cardHeight: Float, grown: Float): Float {
-    /** Radius at which the circle uncovers the whole card. */
-    val halfDiagonal: Float = hypot(cardWidth, cardHeight) / 2
+fun revealRadius(buttonRadius: Float, deckWidth: Float, deckHeight: Float, grown: Float): Float {
+    /** Radius at which the circle uncovers the whole deck. */
+    val halfDiagonal: Float = hypot(deckWidth, deckHeight) / 2
     return buttonRadius + (halfDiagonal - buttonRadius) * grown
 }
 

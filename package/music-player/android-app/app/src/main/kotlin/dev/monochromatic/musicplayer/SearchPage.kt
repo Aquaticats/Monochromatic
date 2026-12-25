@@ -360,6 +360,7 @@ import androidx.compose.material3.Text
 // type Component = () => JSX.Element;
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 
@@ -1249,17 +1250,21 @@ private fun searchInnerPage(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             } else if (state is SearchState.Results) {
-                searchResultList(
-                    results = state.items,
-                    query = query,
-                    actions = actions,
-                    currentTrackIndex = currentTrackIndex,
-                    isPlaying = isPlaying,
-                    startInset = halfCrease + SEARCH_EDGE_INSET,
-                    endInset = SEARCH_EDGE_INSET,
-                    onVisibleResultRows = onVisibleResultRows,
-                    modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
-                )
+                // The deck's button stands over the left column only, so the results keep no room for it.
+                CompositionLocalProvider(LocalDeckButton provides null) {
+                    searchResultList(
+                        results = state.items,
+                        query = query,
+                        actions = actions,
+                        currentTrackIndex = currentTrackIndex,
+                        isPlaying = isPlaying,
+                        startInset = halfCrease + SEARCH_EDGE_INSET,
+                        endInset = SEARCH_EDGE_INSET,
+                        onVisibleResultRows = onVisibleResultRows,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars),
+                    )
+                }
             }
         }
     }

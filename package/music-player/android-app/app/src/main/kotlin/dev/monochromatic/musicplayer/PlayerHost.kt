@@ -2293,6 +2293,7 @@ fun playerHost(
                             model = model.deck,
                             actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
                             failed = controller.loadFailure != null,
+                            creaseWidthPx = creaseWidthPx,
                         ) { deckSlot ->
                             searchPage(
                                 creaseWidthPx = creaseWidthPx,

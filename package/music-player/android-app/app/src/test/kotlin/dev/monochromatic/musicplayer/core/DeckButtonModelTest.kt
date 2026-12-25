@@ -31,23 +31,23 @@ class DeckButtonModelTest {
     }
 
     @Test
-    fun theArcRunsFromTheButtonToTheCardSidewaysFirst() {
+    fun theArcRunsFromTheButtonToTheDeckSidewaysFirst() {
         val button = DeckPoint(300f, 400f)
-        val card = DeckPoint(180f, 260f)
-        val start: DeckPoint = arcCentre(button, card, 0f)
-        val end: DeckPoint = arcCentre(button, card, 1f)
-        val half: DeckPoint = arcCentre(button, card, 0.5f)
+        val deck = DeckPoint(180f, 260f)
+        val start: DeckPoint = arcCentre(button, deck, 0f)
+        val end: DeckPoint = arcCentre(button, deck, 1f)
+        val half: DeckPoint = arcCentre(button, deck, 0.5f)
         assertEquals(button.x, start.x, TOLERANCE)
         assertEquals(button.y, start.y, TOLERANCE)
-        assertEquals(card.x, end.x, TOLERANCE)
-        assertEquals(card.y, end.y, TOLERANCE)
-        val sideways: Float = (button.x - half.x) / (button.x - card.x)
-        val upwards: Float = (button.y - half.y) / (button.y - card.y)
+        assertEquals(deck.x, end.x, TOLERANCE)
+        assertEquals(deck.y, end.y, TOLERANCE)
+        val sideways: Float = (button.x - half.x) / (button.x - deck.x)
+        val upwards: Float = (button.y - half.y) / (button.y - deck.y)
         assertTrue("sideways $sideways, upwards $upwards", sideways > upwards)
     }
 
     @Test
-    fun theCircleGrowsFromTheButtonToTheCardsCorners() {
+    fun theCircleGrowsFromTheButtonToTheDecksCorners() {
         assertEquals(40f, revealRadius(40f, 300f, 400f, 0f), TOLERANCE)
         assertEquals(250f, revealRadius(40f, 300f, 400f, 1f), TOLERANCE)
     }
@@ -95,11 +95,4 @@ class DeckButtonModelTest {
         )
     }
 
-    @Test
-    fun aTravellingCardIsKeptBetweenTheWindowsEdges() {
-        assertEquals(40f, keptInside(start = 40f, size = 100f, from = 16f, to = 400f), 0f)
-        assertEquals(16f, keptInside(start = -80f, size = 100f, from = 16f, to = 400f), 0f)
-        assertEquals(300f, keptInside(start = 350f, size = 100f, from = 16f, to = 400f), 0f)
-        assertEquals("a card longer than the room", 16f, keptInside(-9f, 500f, 16f, 400f), 0f)
-    }
 }

@@ -2,7 +2,7 @@
 package dev.monochromatic.musicplayer
 
 // What:     `Animatable` is one number that can be moved towards a target over time and read every frame.
-// Why:      Four of them describe the way between the deck and the button; each has its own delay and length.
+// Why:      Three of them describe the way between the deck and the button; each has its own delay and length.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -57,7 +57,7 @@ private val CLOSE_GROW_EASING: Easing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * class DeckButtonState { open = false; short = false; travel = 0; grow = 0; face = 1; dock = 1 }
+ * class DeckButtonState { open = false; short = false; travel = 0; grow = 0; face = 1 }
  * ```
  *
  * @param restoredShort whether the window was short before the activity was built anew, or null on a first start.
@@ -85,20 +85,11 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
     /** Room the lists keep under their last row so it can be scrolled free of the button. */
     var clearancePx: Int by mutableIntStateOf(0)
 
-    /** Whether the deck is being measured as a floating card rather than docked. */
-    var floating: Boolean by mutableStateOf(false)
-
-    /** Height of the docked deck, last measured at [dockedKey]. */
+    /** Measured height of the deck. */
     var dockedPx: Int by mutableIntStateOf(0)
-
-    /** Width and text scale that [dockedPx] belongs to; a plain value read only by the measure pass. */
-    var dockedKey: String = ""
 
     /** Height of the bottom strip that messages keep above. */
     var occupiedPx: Int by mutableIntStateOf(0)
-
-    /** Card rectangle in window pixels, for the press watcher. */
-    var cardInWindow: Rect = Rect.Zero
 
     /** Top-left of the stage in the window. */
     var stageInWindow: Offset = Offset.Zero
@@ -106,17 +97,14 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
     /** Where the pieces stand, set by each measure pass and read while drawing. */
     var geometry: DeckGeometry by mutableStateOf(DeckGeometry())
 
-    /** Way along the arc: 0 at the button, 1 at the card. */
+    /** Way along the arc: 0 at the button, 1 at the deck's place. */
     val travel: Animatable<Float, AnimationVector1D> = Animatable(if (startsAsButton()) 0f else 1f)
 
-    /** Growth of the circle: 0 the button's size, 1 the whole card. */
+    /** Growth of the circle: 0 the button's size, 1 the whole deck. */
     val grow: Animatable<Float, AnimationVector1D> = Animatable(if (startsAsButton()) 0f else 1f)
 
-    /** Strength of the button's face over the card. */
+    /** Strength of the button's face over the deck. */
     val face: Animatable<Float, AnimationVector1D> = Animatable(if (startsAsButton()) 1f else 0f)
-
-    /** Where the open rectangle stands: 0 the floating card, 1 the docked deck. */
-    val dock: Animatable<Float, AnimationVector1D> = Animatable(if (restoredShort == true) 0f else 1f)
 
     /**
      * Whether nothing has moved yet on a first start: the pieces then stand where the decision says, so a short
@@ -142,14 +130,10 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
     val faceNow: Float
         get() = if (first) (if (!short || open) 0f else 1f) else face.value
 
-    /** Docked share as drawn now. */
-    val dockNow: Float
-        get() = if (first) (if (short) 0f else 1f) else dock.value
-
     /** Whether the restored state is the closed button. */
     private fun startsAsButton(): Boolean = restoredShort == true && !open
 
-    /** Whether the floating deck is open, which is when presses, Escape and Back close it. */
+    /** Whether the deck is open over the list, which is when presses, Escape and Back close it. */
     val expanded: Boolean
         get() = short && open
 
@@ -159,7 +143,7 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
     }
 
     /**
-     * Moves all four numbers towards what [short] and [open] say.
+     * Moves all three numbers towards what [short] and [open] say.
      *
      * What:     `suspend fun` may pause and resume, like a TS `async` function; `coroutineScope { launch { } }`
      *           runs its parts side by side and returns when all ended, like `Promise.all`.
@@ -179,20 +163,16 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
         val travelTo: Float = if (opened) 1f else 0f
         /** How strongly the button face ends up showing. */
         val faceTo: Float = if (opened) 0f else 1f
-        /** Where the passage to the docked place ends. */
-        val dockTo: Float = if (short) 0f else 1f
         if (!moves) {
             travel.snapTo(travelTo)
             grow.snapTo(travelTo)
             face.snapTo(faceTo)
-            dock.snapTo(dockTo)
             return
         }
         /** How long the way along the arc takes. */
         val travelMs: Int = if (opened) DeckButtonValues.TRAVEL_OPEN_MS else DeckButtonValues.TRAVEL_CLOSE_MS
         coroutineScope {
             launch { travel.animateTo(travelTo, tween(travelMs, easing = FastOutSlowInEasing)) }
-            launch { dock.animateTo(dockTo, tween(travelMs, easing = FastOutSlowInEasing)) }
             launch {
                 grow.animateTo(
                     travelTo,
@@ -283,7 +263,7 @@ internal fun deckButtonClearance(): Dp {
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * root.addEventListener('pointerdown', (e) => { if (!card.contains(e)) close(); }, { capture: true });
+ * root.addEventListener('pointerdown', (e) => { if (!deck.contains(e)) close(); }, { capture: true });
  * ```
  */
 internal fun Modifier.closesDeckButton(state: DeckButtonState): Modifier {
@@ -302,7 +282,9 @@ internal fun Modifier.closesDeckButton(state: DeckButtonState): Modifier {
                     if (begins && state.expanded) {
                         /** Window position of the event. */
                         val at: Offset = event.changes.first().position + origin
-                        if (!state.cardInWindow.contains(at)) {
+                        /** The deck's place in the window. */
+                        val deck: Rect = state.geometry.deck.translate(state.stageInWindow)
+                        if (!deck.contains(at)) {
                             state.close()
                         }
                     }
