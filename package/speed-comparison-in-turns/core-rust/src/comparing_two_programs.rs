@@ -208,7 +208,7 @@ pub fn compare_two_programs(
     // `0` is the only measure of these turns.
     let mut judgement: Judgement = judge(&turns, 0, &arms, bounds);
     // One busy moment costs rounds here, and not a false verdict.
-    while judgement.verdict != Verdict::Within && turns.counted_rounds() < rounds.at_least {
+    while judgement.verdict != Verdict::Within && turns.counted_rounds() < rounds.at_most {
         turns.take_rounds(programs, 1);
         judgement = judge(&turns, 0, &arms, bounds);
     }
