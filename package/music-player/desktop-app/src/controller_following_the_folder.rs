@@ -110,8 +110,6 @@ impl Controller {
         if self.music_folder_start.away_from_the_chosen_folder {
             saved = playing_here;
             position = position_here;
-        } else if let Some(below) = session.selected {
-            saved = Some(before.join(below));
         }
         let selected: Option<PathBuf> = self.follow_the_folder(&before, &now, saved);
         let mode: PlaybackMode = self.queue.playback_mode();

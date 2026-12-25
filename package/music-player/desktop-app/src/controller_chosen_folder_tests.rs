@@ -18,7 +18,6 @@ fn a_chosen_folder_replaces_the_saved_one_and_forgets_its_track() {
     let portal: &Path = Path::new("/run/user/1000/doc/a1b2c3d4/Elsewhere");
     let stored: Session = Session {
         source_root: Some(PathBuf::from("/home/someone/Music")),
-        selected: Some(PathBuf::from("album/one.flac")),
         position_secs: 12.0,
         last_place: Some(crate::session::PlaceByHash {
             track: "00ff".to_owned(),
@@ -29,7 +28,6 @@ fn a_chosen_folder_replaces_the_saved_one_and_forgets_its_track() {
     };
     let next: Session = session_naming_the_folder(stored, portal).expect("another folder is saved");
     assert_eq!(next.source_root.as_deref(), Some(portal));
-    assert_eq!(next.selected, None);
     assert_eq!(next.position_secs, 0.0);
     assert_eq!(next.last_place, None, "a place in the earlier folder is none in this one");
     assert!(session_naming_the_folder(next, portal).is_none(), "the same folder is not written again");

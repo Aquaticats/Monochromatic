@@ -62,6 +62,7 @@ use std::sync::{
     Arc,
     Condvar,
     Mutex,
+    atomic::Ordering,
     mpsc,
 };
 /// Imports the thread module that runs the watcher.
@@ -679,6 +680,8 @@ fn watch_loop(
             WatchRequest::WatchAsRead {
                 opening,
                 root,
+                appeared,
+                refused,
             } => {
                 if let Some(previous) = watched.take() {
                     let _unwatched = watcher.unwatch(&previous);
@@ -697,10 +700,11 @@ fn watch_loop(
                         tracing::info!(root = %root.display(), "watching the folder as it is read")
                     }
                     Err(error) => {
+                        refused.store(true, Ordering::Release);
                         tracing::warn!(root = %root.display(), error = %error, "watch failed")
                     }
                 }
-                as_read = Some(Watched::new(opening, root));
+                as_read = Some(Watched::new(opening, root, appeared, refused));
                 count_handled(&registered);
                 continue;
             }
@@ -709,13 +713,14 @@ fn watch_loop(
                 folder,
                 done,
             } => {
+                let mut folder_is_watched = false;
                 if crate::as_read::ONE_FOLDER_AT_A_TIME
                     && let Some(current) = as_read.as_mut()
                     && current.opening == opening
                 {
-                    current.folder_is_read(&mut watcher, folder);
+                    folder_is_watched = current.folder_is_read(&mut watcher, folder);
                 }
-                let _told = done.send(());
+                let _told = done.send(folder_is_watched);
                 continue;
             }
             WatchRequest::Appeared(path) => {

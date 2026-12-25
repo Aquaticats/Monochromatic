@@ -534,3 +534,12 @@ fn a_refused_drive_is_not_read_again_until_something_is_plugged_in_or_out() {
     drives.plug(&root.join("b"), "fs-uuid_3333-cccc", true);
     assert_eq!(search.look(), found(&music));
 }
+
+/// A drive that answers 0 as a file's index keeps no file numbers,
+/// so two folders must not look like one.
+#[cfg(windows)]
+#[test]
+fn a_drive_that_keeps_no_file_number_names_no_folder() {
+    assert_eq!(super::folder_identity(1509949440, 0), None);
+    assert_eq!(super::folder_identity(1509949440, 2389298), Some((1509949440, 2389298)));
+}
