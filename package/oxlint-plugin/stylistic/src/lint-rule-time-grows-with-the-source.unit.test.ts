@@ -2,11 +2,11 @@
  Time to lint a file with the stylistic plugin grows with the file, not with its
  square.
 
- Each test builds one source shape at a base size and at its double, parses
- both through Oxlint's parser outside the clock, and times every rule of the
- shipped plugin over the captured tree. The base size and the doubled size sit
- far enough apart to separate linear work near 2 from quadratic work near 4,
- while the bound below leaves room for the measured run-to-run spread.
+ Each test builds one source shape at a base size and at its double, then times
+ every rule of the shipped plugin through Oxlint's own parser and rule lookups
+ with `RuleTester`. The base size and the doubled size sit far enough apart to
+ separate linear work near 2 from quadratic work near 4, while the bound below
+ leaves room for the measured run-to-run spread.
 
  @module
  */
@@ -22,10 +22,7 @@ import {
   expectLinearTimeGrowth,
   type TwoSizeMeasurement,
 } from '@monochromatic-dev/test-harness-core-expect/ts';
-import {
-  captureLintSource,
-  runPluginRules,
-} from '@monochromatic-dev/oxlint-plugin-test-support/ts';
+import { runPluginRulesThroughOxlint, } from '@monochromatic-dev/oxlint-plugin-test-support/ts';
 
 import plugin from '../dist/final/node/index.mjs';
 
@@ -143,20 +140,6 @@ function manyCommentsSource(count: number,): string {
 }
 
 /**
- Captures one generated source at the shape's base or doubled size.
-
- @param sourceText - generated subject source
-
- @returns captured source with materialized parser tables
- */
-function captureSubject(sourceText: string,) {
-  return captureLintSource({
-    sourceText,
-    filename: SUBJECT_FILENAME,
-  },);
-}
-
-/**
  Prints one shape's measurement so a passing run records the ratio and spread
  beside the bound.
 
@@ -178,45 +161,19 @@ function printMeasurement(
 }
 
 /**
- Runs all shipped stylistic rules over one captured subject.
+ Runs all shipped stylistic rules over one generated subject through Oxlint.
 
- @param source - captured source to lint
+ @param code - generated subject source to lint
 
  @returns total diagnostics reported across the plugin
  */
-function runAllRules(source: ReturnType<typeof captureSubject>,): number {
-  return runPluginRules({
-    source,
+function runAllRules(code: string,): number {
+  return runPluginRulesThroughOxlint({
+    code,
+    filename: SUBJECT_FILENAME,
     plugin,
-    pluginName: 'stylistic',
     optionsByRule: RULE_OPTIONS,
   },);
-}
-
-/**
- Captures one subject per size once, so repeated timed rounds reuse the
- materialized parse instead of allocating fresh trees that invite GC pauses
- inside measured rounds.
-
- @param params - size cache, subject size, and source builder
-
- @returns cached captured source for that size
- */
-function cachedSubject({
-  cache,
-  size,
-  sourceText,
-}: {
-  readonly cache: Map<number, ReturnType<typeof captureSubject>>;
-  readonly size: number;
-  readonly sourceText: (size: number,) => string;
-},): ReturnType<typeof captureSubject> {
-  const cached = cache.get(size,);
-  if (cached !== undefined)
-    return cached;
-  const source = captureSubject(sourceText(size,),);
-  cache.set(size, source,);
-  return source;
 }
 
 //endregion Fixtures
@@ -228,65 +185,53 @@ await describe({
     it({
       name: 'linting many short statements stays linear in their count',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
-          grow: function growStatements(count,) {
-            return cachedSubject({ cache, size: count, sourceText: shortStatementsSource, },);
-          },
+          grow: shortStatementsSource,
           run: runAllRules,
           size: STATEMENTS_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('short statements', measurement,);
-        expect(runAllRules(captureSubject(shortStatementsSource(STATEMENTS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(shortStatementsSource(STATEMENTS_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'linting one long member chain stays linear in its link count',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
-          grow: function growChain(links,) {
-            return cachedSubject({ cache, size: links, sourceText: longChainSource, },);
-          },
+          grow: longChainSource,
           run: runAllRules,
           size: CHAIN_LINKS_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('long member chain', measurement,);
-        expect(runAllRules(captureSubject(longChainSource(CHAIN_LINKS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(longChainSource(CHAIN_LINKS_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'linting deeply nested functions stays linear in their depth',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
-          grow: function growNesting(depth,) {
-            return cachedSubject({ cache, size: depth, sourceText: deepNestingSource, },);
-          },
+          grow: deepNestingSource,
           run: runAllRules,
           size: NESTING_DEPTH_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('deep nesting', measurement,);
-        expect(runAllRules(captureSubject(deepNestingSource(NESTING_DEPTH_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(deepNestingSource(NESTING_DEPTH_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'linting many comment blocks stays linear in their count',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
-          grow: function growComments(count,) {
-            return cachedSubject({ cache, size: count, sourceText: manyCommentsSource, },);
-          },
+          grow: manyCommentsSource,
           run: runAllRules,
           size: COMMENTS_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('many comments', measurement,);
-        expect(runAllRules(captureSubject(manyCommentsSource(COMMENTS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(manyCommentsSource(COMMENTS_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
   ],

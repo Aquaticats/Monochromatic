@@ -2,10 +2,11 @@
  Time to lint a file with the no-restricted-syntax plugin grows with the file,
  not with its square.
 
- Each test builds one source shape at a base size and at its double, parses
- both outside the clock, and times every shipped rule over the captured tree.
- One known red remains: nested arrow declarations still rescan every nested
- body per arrow, so its test asserts that superlinear growth until it is mended.
+ Each test builds one source shape at a base size and at its double, then times
+ every shipped rule through Oxlint's own parser and rule lookups with
+ `RuleTester`. One known red remains: nested arrow declarations still rescan
+ every nested body per arrow, so its test asserts that superlinear growth until
+ it is mended.
 
  @module
  */
@@ -22,11 +23,7 @@ import {
   measureTwoSizeRatio,
   type TwoSizeMeasurement,
 } from '@monochromatic-dev/test-harness-core-expect/ts';
-import {
-  captureLintSource,
-  runPluginRule,
-  runPluginRules,
-} from '@monochromatic-dev/oxlint-plugin-test-support/ts';
+import { runPluginRulesThroughOxlint, } from '@monochromatic-dev/oxlint-plugin-test-support/ts';
 
 import plugin from '../dist/final/node/index.mjs';
 
@@ -137,20 +134,6 @@ function nestedArrowSource(depth: number,): string {
 }
 
 /**
- Captures one generated subject.
-
- @param sourceText - generated subject source
-
- @returns captured source with materialized parser tables
- */
-function captureSubject(sourceText: string,) {
-  return captureLintSource({
-    sourceText,
-    filename: SUBJECT_FILENAME,
-  },);
-}
-
-/**
  Prints one shape's measurement beside the bound.
 
  @param shape - human-readable shape name
@@ -171,63 +154,42 @@ function printMeasurement(
 }
 
 /**
- Runs all shipped no-restricted-syntax rules over one captured subject.
+ Runs all shipped no-restricted-syntax rules over one generated subject
+ through Oxlint.
 
- @param source - captured source to lint
+ @param code - generated subject source to lint
 
  @returns total diagnostics reported across the plugin
  */
-function runAllRules(source: ReturnType<typeof captureSubject>,): number {
-  return runPluginRules({
-    source,
+function runAllRules(code: string,): number {
+  return runPluginRulesThroughOxlint({
+    code,
+    filename: SUBJECT_FILENAME,
     plugin,
-    pluginName: 'no-restricted-syntax',
   },);
 }
 
 /**
- Runs the single no-arrow-function rule over one captured subject.
+ Runs the single no-arrow-function rule over one generated subject through
+ Oxlint.
 
- @param source - captured source to lint
+ @param code - generated subject source to lint
 
  @returns diagnostics reported by that rule
  */
-function runArrowRule(source: ReturnType<typeof captureSubject>,): number {
+function runArrowRule(code: string,): number {
   const arrowRule = plugin.rules['no-arrow-function'];
   if (arrowRule === undefined)
     throw new Error('no-restricted-syntax plugin omitted its no-arrow-function rule',);
-  return runPluginRule({
-    source,
-    rule: arrowRule,
-    ruleName: 'no-arrow-function',
-    pluginName: 'no-restricted-syntax',
+  return runPluginRulesThroughOxlint({
+    code,
+    filename: SUBJECT_FILENAME,
+    plugin: {
+      rules: {
+        'no-arrow-function': arrowRule,
+      },
+    },
   },);
-}
-
-/**
- Captures one subject per size once, so repeated timed rounds reuse the
- materialized parse instead of allocating fresh trees that invite GC pauses
- inside measured rounds.
-
- @param params - size cache, subject size, and source builder
-
- @returns cached captured source for that size
- */
-function cachedSubject({
-  cache,
-  size,
-  sourceText,
-}: {
-  readonly cache: Map<number, ReturnType<typeof captureSubject>>;
-  readonly size: number;
-  readonly sourceText: (size: number,) => string;
-},): ReturnType<typeof captureSubject> {
-  const cached = cache.get(size,);
-  if (cached !== undefined)
-    return cached;
-  const source = captureSubject(sourceText(size,),);
-  cache.set(size, source,);
-  return source;
 }
 
 //endregion Fixtures
@@ -239,64 +201,52 @@ await describe({
     it({
       name: 'linting many short statement pairs stays linear in their count',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
-          grow: function growPairs(count,) {
-            return cachedSubject({ cache, size: count, sourceText: statementPairsSource, },);
-          },
+          grow: statementPairsSource,
           run: runAllRules,
           size: STATEMENT_PAIRS_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('statement pairs', measurement,);
-        expect(runAllRules(captureSubject(statementPairsSource(STATEMENT_PAIRS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(statementPairsSource(STATEMENT_PAIRS_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'linting many disable comments stays linear in their count',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
-          grow: function growComments(count,) {
-            return cachedSubject({ cache, size: count, sourceText: directiveCommentsSource, },);
-          },
+          grow: directiveCommentsSource,
           run: runAllRules,
           size: COMMENTS_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('disable comments', measurement,);
-        expect(runAllRules(captureSubject(directiveCommentsSource(COMMENTS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(directiveCommentsSource(COMMENTS_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'linting deeply nested functions stays linear in their depth',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
-          grow: function growNesting(depth,) {
-            return cachedSubject({ cache, size: depth, sourceText: deepNestingSource, },);
-          },
+          grow: deepNestingSource,
           run: runAllRules,
           size: NESTING_DEPTH_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('deep nesting', measurement,);
-        expect(runAllRules(captureSubject(deepNestingSource(NESTING_DEPTH_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(deepNestingSource(NESTING_DEPTH_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'no-arrow-function rescans nested arrows, known red: more than the square of their depth',
       fn: async () => {
-        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = measureTwoSizeRatio({
-          grow: function growArrows(depth,) {
-            return cachedSubject({ cache, size: depth, sourceText: nestedArrowSource, },);
-          },
+          grow: nestedArrowSource,
           run: runArrowRule,
           size: NESTED_ARROWS_IN_BASE,
         },);
         printMeasurement('known red, nested arrows', measurement,);
-        expect(runArrowRule(captureSubject(nestedArrowSource(NESTED_ARROWS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runArrowRule(nestedArrowSource(NESTED_ARROWS_IN_BASE,),),).toBeGreaterThan(0,);
         expect(measurement.ratio,).toBeGreaterThan(MAX_GROWTH_PER_DOUBLING,);
       },
     },),

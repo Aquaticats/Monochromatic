@@ -2,9 +2,9 @@
  Time to lint a file with the TSDoc plugin grows with the file, not with its
  square.
 
- Each test builds one source shape at a base size and at its double, parses
- both outside the clock, and times every rule of the shipped plugin over the
- captured tree. Comment bodies carry a fresh batch marker so the plugin's
+ Each test builds one source shape at a base size and at its double, then times
+ every rule of the shipped plugin through Oxlint's own parser and rule lookups
+ with `RuleTester`. Comment bodies carry a fresh batch marker so the plugin's
  process-local comment cache cannot hide parsing work repeated rounds would
  otherwise skip.
 
@@ -22,10 +22,7 @@ import {
   expectLinearTimeGrowth,
   type TwoSizeMeasurement,
 } from '@monochromatic-dev/test-harness-core-expect/ts';
-import {
-  captureLintSource,
-  runPluginRules,
-} from '@monochromatic-dev/oxlint-plugin-test-support/ts';
+import { runPluginRulesThroughOxlint, } from '@monochromatic-dev/oxlint-plugin-test-support/ts';
 
 import plugin from '../dist/final/node/index.mjs';
 
@@ -113,20 +110,6 @@ function longTsdocBlockSource(count: number,): string {
 }
 
 /**
- Captures one generated subject.
-
- @param sourceText - generated subject source
-
- @returns captured source with materialized parser tables
- */
-function captureSubject(sourceText: string,) {
-  return captureLintSource({
-    sourceText,
-    filename: SUBJECT_FILENAME,
-  },);
-}
-
-/**
  Prints one shape's measurement beside the bound.
 
  @param shape - human-readable shape name
@@ -147,17 +130,17 @@ function printMeasurement(
 }
 
 /**
- Runs all shipped TSDoc rules over one captured subject.
+ Runs all shipped TSDoc rules over one generated subject through Oxlint.
 
- @param source - captured source to lint
+ @param code - generated subject source to lint
 
  @returns total diagnostics reported across the plugin
  */
-function runAllRules(source: ReturnType<typeof captureSubject>,): number {
-  return runPluginRules({
-    source,
+function runAllRules(code: string,): number {
+  return runPluginRulesThroughOxlint({
+    code,
+    filename: SUBJECT_FILENAME,
     plugin,
-    pluginName: 'tsdoc',
   },);
 }
 
@@ -171,30 +154,26 @@ await describe({
       name: 'linting many documented exports stays linear in their count',
       fn: async () => {
         const measurement = expectLinearTimeGrowth({
-          grow: function growExports(count,) {
-            return captureSubject(documentedExportsSource(count,),);
-          },
+          grow: documentedExportsSource,
           run: runAllRules,
           size: EXPORTED_FUNCTIONS_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('documented exports', measurement,);
-        expect(runAllRules(captureSubject(documentedExportsSource(EXPORTED_FUNCTIONS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(documentedExportsSource(EXPORTED_FUNCTIONS_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
     it({
       name: 'linting one long TSDoc block stays linear in its tag count',
       fn: async () => {
         const measurement = expectLinearTimeGrowth({
-          grow: function growTags(count,) {
-            return captureSubject(longTsdocBlockSource(count,),);
-          },
+          grow: longTsdocBlockSource,
           run: runAllRules,
           size: TAGS_IN_BASE,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('long TSDoc block', measurement,);
-        expect(runAllRules(captureSubject(longTsdocBlockSource(TAGS_IN_BASE,),),),).toBeGreaterThan(0,);
+        expect(runAllRules(longTsdocBlockSource(TAGS_IN_BASE,),),).toBeGreaterThan(0,);
       },
     },),
   ],
