@@ -35,7 +35,10 @@ import {
   runsAnswerOf,
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
-import { CHECK_CATALOGUE, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  CHECK_CATALOGUE,
+  recordStepNameOf,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The program under test, and the two records its output keeps
 
@@ -667,13 +670,25 @@ await describe({
              from before that check was added does. It ended red, which takes nothing from the record steps that ran. Run
              81 has no answer file, so every read of it fails.
              */
+            /**
+             The checks of another system, which no push run holds a pass for.
+             */
+            const otherSystems = CHECK_CATALOGUE.filter(function isOtherSystem(check,): boolean {
+              return check.platform !== 'linux';
+            },);
+            /**
+             The checks whose carry steps the newer run lists as skipped, each under the marker it has today.
+             */
+            const listedUnrun = CHECK_CATALOGUE.filter(function isListed(check,): boolean {
+              return (check.id === 'unit-logger-core') || (check.id === 'lint') || (check.platform !== 'linux');
+            },);
             await fixture.answer('jobs-80.json', jobsAnswerOf({
               jobConclusion: 'failure',
               jobs: [[
                 { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
-                { name: 'record unit-logger-core ci-push-checks-task-v1 ', conclusion: 'skipped', },
-                { name: 'record lint ci-push-checks-static-changed-v4 ', conclusion: 'skipped', },
-                { name: 'record fs-id-macos ci-push-checks-fs-id-v2 ', conclusion: 'skipped', },
+                ...listedUnrun.map(function skippedCarryOf(check,) {
+                  return { name: `${recordStepNameOf({ check, },)} `, conclusion: 'skipped', };
+                },),
               ],],
             },),);
             const run = await runPlan({
@@ -693,7 +708,8 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-unit-logger-core-fail', },),).toBe('true',);
             expect(answerOf({ output: run.output, name: 'check-lint-reason', },),).toContain('could not be read',);
             // No push run starts a macOS or Windows job, so no run holds a pass for one.
-            for (const id of ['fs-id-macos', 'fs-id-windows', 'semantic-bridge-macos', 'semantic-bridge-windows',]) {
+            expect(otherSystems.length,).toBeGreaterThan(0,);
+            for (const { id, } of otherSystems) {
               expect(answerOf({ output: run.output, name: `check-${id}-fail`, },),).toBe('false',);
               expect(answerOf({ output: run.output, name: `check-${id}-reason`, },),).toContain('macOS and Windows jobs run on the daily schedule only',);
             }

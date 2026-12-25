@@ -128,6 +128,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     RUN_SEMANTIC_BRIDGE,
   ],
   [
+    'package-test-kinds',
+    `${RUN_OWN_PROGRAM}package-test-kinds.ts`,
+  ],
+  [
     'music-player-android-app',
     `${RUN_OWN_PROGRAM}ci-push-checks-android-app-checks.ts`,
   ],
