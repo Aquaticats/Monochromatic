@@ -23,8 +23,10 @@ that holds the invented crate `example-tool` and a local bare `origin` remote,
 with an invented registry file beside the bundled package in the invented home's `node_modules`.
 A labelled stand-in `gh` answers the workflow,
 run,
+branch,
 manifest and release requests,
 and a labelled stand-in `curl` answers the crates.io request,
+with "no such version" until the publish run was read,
 both with sample data;
 a line that starts with `gh (stand-in):` is the `gh` stand-in saying it answered.
 Before the first prompt,
@@ -40,19 +42,19 @@ and follow it with `crate-release-await` until it is published:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives and PUBLISHED example-tool-v0.2.1.">
+<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
-Each dispatch command prints every `git` and `gh` call before running it,
+Each dispatch command prints the `git` calls and the call that starts the workflow,
+names the commit it releases and each branch it makes at that commit,
 and its closing line names the address of the run it started,
 which is what `crate-release-await` takes as `<run>`.
-The dry run passes the workflow's `dry-run` input,
-so that run bumps,
-checks and dry-runs the publish and commits locally,
-pushing nothing and starting no publish;
+The dry run passes the workflow's `dry-run` input
+and makes the two trial branches,
+so that run publishes nothing and changes nothing on `main`;
 the second dispatch starts the real release,
-whose workflow pushes the bump and starts the publish run.
+whose workflow puts the bump on `release/example-tool-0.2.1` and starts the publish run on it.
 `crate-release-await` follows that publish run to its end and prints what the release produced:
 the commit the publish run was built from,
 the time crates.io created the version,
@@ -67,7 +69,7 @@ Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 While the local default branch holds a commit that `origin` lacks,
-the dispatch refuses before it calls `gh`:
+a dispatch without `--commit` refuses before it calls `gh`:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits.cast">
 <picture>
@@ -1023,6 +1025,7 @@ exits with status 1 and starts nothing when
   wait for auto-push,
   or run `git push origin <branch>`;
   then run the same release command again.
+  Naming a commit origin holds with `--commit` releases it without the local ones.
 - a step gave no answer (offline,
   no credentials,
   no `origin`,

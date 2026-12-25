@@ -536,7 +536,7 @@ export function refusalLines(verdict: Exclude<OriginContainment, { readonly kind
   /**
    Why an unpublished source is a hazard, shared by both refusals.
    */
-  const hazard = `${releaseWorkflow} builds the default branch of ${originRemote}, and a published crate version can never be taken back on crates.io.`;
+  const hazard = `Without --commit, ${releaseWorkflow} releases the head of the default branch of ${originRemote}, and a published crate version can never be taken back on crates.io.`;
   /**
    The way back to a release, shared by both refusals.
    */
