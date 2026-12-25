@@ -2137,6 +2137,11 @@ Browsing:
 - Alt+Up and Alt+Down show the previous and the next folder;
   Ctrl+G reveals the playing track (macOS:
   Command+L) and Ctrl+Shift+G shows the playing track's folder.
+- Ctrl+Z (macOS:
+  Command+Z) does what the `Undo` button of the message does,
+  while that message is on the screen and no text field holds the keyboard (D163);
+  otherwise the key is left alone.
+  The button's tooltip and its key hint badge show it.
 - Ctrl+Q quits.
   There is no key for refreshing the library or for measuring a track again:
   both happen by themselves

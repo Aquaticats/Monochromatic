@@ -92,6 +92,7 @@ fn badges_shown(window: &AppWindow) -> Vec<String> {
         ("deck-title", &badges.deck_title),
         ("deck-folder", &badges.deck_folder),
         ("editor-reset", &badges.editor_reset),
+        ("undo", &badges.undo),
     ];
     let mut shown: Vec<String> = Vec::new();
     for (name, text) in pairs.iter() {

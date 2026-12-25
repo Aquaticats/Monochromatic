@@ -43,6 +43,7 @@ fn context_on(
         zone,
         picker_overlay: false,
         popup_open: false,
+        undo_offered: false,
     };
 }
 

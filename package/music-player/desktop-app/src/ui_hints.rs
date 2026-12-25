@@ -153,6 +153,7 @@ fn badges_of(
         deck_title: badge(HintTarget::DeckTitle, platform, visible),
         deck_folder: badge(HintTarget::DeckFolder, platform, visible),
         editor_reset: badge(HintTarget::EditorReset, platform, visible),
+        undo: badge(HintTarget::Undo, platform, visible),
     };
 }
 
@@ -272,6 +273,7 @@ fn texts_of(platform: KeyboardPlatform) -> ShortcutTexts {
         deck_folder: shortcut(ShortcutAction::RevealFolder, platform),
         back: shortcut(ShortcutAction::Back, platform),
         editor_reset: shortcut(ShortcutAction::EditorReset, platform),
+        undo: shortcut(ShortcutAction::Undo, platform),
     };
 }
 

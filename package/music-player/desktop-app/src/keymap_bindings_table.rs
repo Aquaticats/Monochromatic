@@ -115,6 +115,14 @@ pub static BINDINGS: &[Binding] = &[
         &["Backspace"],
         Scope::EditorOrSettings,
     ),
+    // What:     Control+Z (Command+Z on macOS) is the `Undo` button of the message, and only while it is there (D163).
+    // Why:      A held key undoes once, so the row does not repeat.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // row(ShortcutAction.Undo, P, ["z"], Scope.UndoOffered),
+    // ```
+    row(ShortcutAction::Undo, P, &["z"], Scope::UndoOffered),
     // Search: Up and Down move through the results even while the query field has focus; Enter opens the result.
     row(
         ShortcutAction::SearchUp,

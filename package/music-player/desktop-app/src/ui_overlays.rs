@@ -223,6 +223,27 @@ pub(crate) fn show_undo(
 }
 
 /// What:
+/// `offered_undo` names the message on the screen whose `Undo` can run,
+/// or `None` when there is none.
+/// Why:
+/// D163 binds the Undo chord only while that message is there,
+/// so the keyboard reads the same queue and targets the button reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const offeredUndo = (): string | null => queue.visible().find(m => undoTargets.has(m.id))?.id ?? null;
+/// ```
+pub(crate) fn offered_undo() -> Option<String> {
+    let state = overlays().borrow();
+    for message in state.queue.visible() {
+        if state.undo_targets.iter().any(|target| return target.0 == message.id()) {
+            return Some(message.id().to_string());
+        }
+    }
+    return None;
+}
+
+/// What:
 /// `show_notice` shows a plain message with no action.
 /// Why:
 /// a keyboard action such as Copy filename reports its result as a message;

@@ -101,6 +101,8 @@ pub enum ShortcutAction {
     OpenFolderDialog,
     /// Quits the application.
     Quit,
+    /// Does what the `Undo` button of the message on the screen does (D163).
+    Undo,
     /// Opens the menu of the focused track row.
     RowMenu,
     /// Moves the focused track row to the trash.
@@ -189,6 +191,7 @@ impl ShortcutAction {
             Self::ListLetter(_) => "list-letter",
             Self::OpenFolderDialog => "open-folder-dialog",
             Self::Quit => "quit",
+            Self::Undo => "undo",
             Self::RowMenu => "row-menu",
             Self::RowTrash => "row-trash",
             Self::RowCopy => "row-copy",

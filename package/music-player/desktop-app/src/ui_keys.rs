@@ -142,6 +142,8 @@ pub struct KeyContext {
     pub picker_overlay: bool,
     /// True while the track menu popup is open.
     pub popup_open: bool,
+    /// True while a message with `Undo` is on the screen (D163).
+    pub undo_offered: bool,
 }
 
 /// What:
@@ -341,6 +343,7 @@ pub fn request_for(
         in_popup: input.in_popup,
         picker_overlay: context.picker_overlay,
         composing: false,
+        undo_offered: context.undo_offered,
     };
 }
 
@@ -360,6 +363,7 @@ pub(crate) fn context_of(window: &AppWindow) -> KeyContext {
         zone: FocusZone::from_int(window.global::<Focus>().get_zone()),
         picker_overlay: picker_open && !window.get_unfolded() && route == Route::Player,
         popup_open: false,
+        undo_offered: crate::ui_overlays::offered_undo().is_some(),
     };
 }
 
