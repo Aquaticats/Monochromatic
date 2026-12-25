@@ -23,6 +23,7 @@ import {
   readBeamPriceList,
 } from '../price-lists/beam-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
+import { PREFERRED_TIER, } from '../beam/config.ts';
 import { isRecord as isBeamRecord, } from '../beam/records.ts';
 import {
   maskBeamText,
@@ -364,14 +365,14 @@ export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnsw
    */
   const prices = await readBeamPriceList();
   /**
-   Hourly sandbox rate at Beam's performance rates.
+   Hourly sandbox rate of the tier a create asks first.
    */
   const hour = beamPriceUsd({
     memoryGiB: floors.request
       .memoryGiB
       ?? 1,
     prices,
-    tier: 'performance',
+    tier: PREFERRED_TIER,
     vcpus: floors.request
       .vcpus
       ?? 1,
@@ -390,7 +391,7 @@ export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnsw
         String((floors.request
           .memoryGiB
           ?? 1) * MEBIBYTES_PER_GIBIBYTE,)
-      } MiB of memory at ${priceWords} in region ${BEAM_CONTAINER_REGION}, excluding tax`,
+      } MiB of memory at ${priceWords} on the ${PREFERRED_TIER} tier in region ${BEAM_CONTAINER_REGION}, excluding tax; a tier without room is followed by the next dearer one`,
     ],
   };
 }

@@ -196,7 +196,6 @@ fn six_situations(root: &Path, state: &Path, tracks: usize, page: usize) -> Vec<
             root: root.to_path_buf(),
             selected: Some(selected.clone()),
             position: 0.0,
-            volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
         });
     });
