@@ -1,0 +1,35 @@
+--- a/src/dbus/qdbusconnectionmanager.cpp
++++ b/src/dbus/qdbusconnectionmanager.cpp
+@@ -114,7 +114,9 @@ QDBusConnectionManager::QDBusConnectionM
+ 
+ QDBusConnectionManager::~QDBusConnectionManager()
+ {
+-    quit();
++    // Sends made in other threads are events posted to this thread. Queue quit()
++    // behind them, so that they are handed to libdbus before the loop is left.
++    QMetaObject::invokeMethod(this, &QThread::quit, Qt::QueuedConnection);
+     wait();
+ }
+ 
+--- a/src/dbus/qdbusintegrator.cpp
++++ b/src/dbus/qdbusintegrator.cpp
+@@ -1126,6 +1126,8 @@ void QDBusConnectionPrivate::closeConnec
+ 
+     if (oldMode == ClientMode || oldMode == PeerMode) {
+         if (connection) {
++            // closing drops what libdbus has not written to the socket yet
++            q_dbus_connection_flush(connection);
+             q_dbus_connection_close(connection);
+             // send the "close" message
+             while (q_dbus_connection_dispatch(connection) == DBUS_DISPATCH_DATA_REMAINS)
+--- a/src/dbus/qdbus_symbols_p.h
++++ b/src/dbus/qdbus_symbols_p.h
+@@ -184,6 +184,8 @@ DEFINEFUNC(void               , dbus_con
+            (connection), return)
+ DEFINEFUNC(DBusDispatchStatus , dbus_connection_dispatch,   (DBusConnection             *connection),
+            (connection), return)
++DEFINEFUNC(void               , dbus_connection_flush,      (DBusConnection             *connection),
++           (connection), )
+ DEFINEFUNC(DBusDispatchStatus , dbus_connection_get_dispatch_status, (DBusConnection             *connection),
+            (connection), return)
+ DEFINEFUNC(dbus_bool_t, dbus_connection_get_is_authenticated, (DBusConnection * connection),

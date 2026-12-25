@@ -1,0 +1,323 @@
+//! What:
+//! `secret set`,
+//! `secret show` and `secret remove`.
+//! Why:
+//! The administrator does these,
+//! so each of them was confirmed with a password.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function set(name: string): number; function show(name: string): number; function remove(name: string): number;
+//! ```
+
+/// What:
+/// Files.
+/// Why:
+/// The key and a number from the installation are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync } from 'node:fs';
+/// ```
+use std::fs;
+
+/// What:
+/// The standard library's part for reading and writing.
+/// `IsTerminal` tells whether a person is at the other end.
+/// Why:
+/// A value can be typed or come from a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `process.stdin.isTTY`.
+/// ```
+use std::io::{
+    self,
+    IsTerminal,
+    Read,
+    Write,
+};
+
+/// What:
+/// A wrapper that overwrites its contents when they are no longer needed.
+/// Why:
+/// Real values pass through here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Nothing alike: call `buffer.fill(0)` by hand on a Uint8Array.
+/// ```
+use zeroize::Zeroizing;
+
+/// What:
+/// Writes a line of the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::say;
+
+/// What:
+/// Typing a value without showing it.
+/// Why:
+/// `secret set` asks for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAHiddenValue } from './reading_a_hidden_value.ts';
+/// ```
+use crate::doing_what_is_asked::reading_a_hidden_value::read_a_hidden_value;
+
+/// What:
+/// The names,
+/// the key and the files of secrets.
+/// Why:
+/// Only one secret is ever touched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderOfSecrets, SecretName, TheKey } from '../keeping_secrets_in_files/index.ts';
+/// ```
+use crate::keeping_secrets_in_files::{
+    names_of_secrets::SecretName,
+    one_file_for_each_secret::{
+        FolderOfSecrets,
+        SetResult,
+    },
+    the_key::TheKey,
+};
+
+/// What:
+/// Where everything of a person is.
+/// Why:
+/// The folder is checked before anything in it is used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TheFolder } from '../places_on_this_computer/the_folder_of_a_person.ts';
+/// ```
+use crate::places_on_this_computer::{
+    a_person::Person,
+    the_folder_of_a_person::{
+        ADMINISTRATOR,
+        TheFolder,
+    },
+    where_everything_is::{
+        folder_files,
+        folder_of,
+        state_files,
+        state_of,
+    },
+};
+
+/// What:
+/// Opens the folder of whoever asked the administrator.
+/// Why:
+/// Editing the rules needs it as well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openTheirFolder(): { person: Person; folder: TheFolder }
+/// ```
+pub fn open_their_folder() -> Result<(Person, TheFolder), String> {
+    let person: Person = Person::who_asked_the_administrator()?;
+    let record = state_of(person.number).join(state_files::NUMBER_OF_THE_FOLDER);
+    let recorded: u64 = match fs::read_to_string(&record) {
+        Ok(text) => match text.trim().parse::<u64>() {
+            Ok(number) => number,
+            Err(problem) => return Err(format!("{} is damaged: {problem}", record.display())),
+        },
+        Err(_) => {
+            return Err(format!(
+                "it is not installed for {} yet; type: sudo secret install",
+                person.name
+            ));
+        }
+    };
+    return match TheFolder::open(&folder_of(&person), ADMINISTRATOR, Some(recorded)) {
+        Ok(folder) => Ok((person, folder)),
+        Err(problem) => Err(problem.to_string()),
+    };
+}
+
+/// What:
+/// Reads the key from the folder.
+/// Why:
+/// Its text is gone from memory when this returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readTheKey = (folder: TheFolder) => TheKey.fromText(readFileSync(folder.at("key")));
+/// ```
+fn read_the_key(folder: &TheFolder) -> Result<TheKey, String> {
+    let text: Zeroizing<String> = match fs::read_to_string(folder.at(folder_files::KEY)) {
+        Ok(text) => Zeroizing::new(text),
+        Err(problem) => return Err(format!("the key cannot be read: {problem}")),
+    };
+    return match TheKey::from_text(&text) {
+        Ok(key) => Ok(key),
+        Err(problem) => Err(problem.to_string()),
+    };
+}
+
+/// What:
+/// Checks a name that was typed.
+/// Why:
+/// All three commands take one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readName = (typed: string) => SecretName.fromText(typed);
+/// ```
+fn read_name(typed: &str) -> Result<SecretName, String> {
+    return match SecretName::from_text(typed) {
+        Ok(name) => Ok(name),
+        Err(problem) => Err(problem.to_string()),
+    };
+}
+
+/// What:
+/// Sets a secret to a new value.
+/// The old value is neither shown nor opened.
+/// Why:
+/// The answer says whether there was one of this name.
+/// A mistyped name shows by that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function set(typed: string): Promise<number>
+/// ```
+pub fn set(typed: &str) -> Result<i32, String> {
+    let name: SecretName = read_name(typed)?;
+    let (_, folder) = open_their_folder()?;
+    let key: TheKey = read_the_key(&folder)?;
+    let value: Zeroizing<Vec<u8>> = match new_value(&name) {
+        Ok(value) => value,
+        Err(problem) => return Err(problem.to_string()),
+    };
+    if value.is_empty() {
+        return Err(format!(
+            "the new value for {name} is empty, so nothing was changed"
+        ));
+    }
+    let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
+    match secrets.set(&name, &value, &key.for_writing()) {
+        Ok(SetResult::Added) => say(&format!("{name} was added.")),
+        Ok(SetResult::Changed) => say(&format!("{name} was changed. The old value was not opened.")),
+        Err(problem) => return Err(problem.to_string()),
+    }
+    return Ok(0);
+}
+
+/// What:
+/// Gets the new value from a person or from a file.
+/// Why:
+/// A person types it and nobody sees it.
+/// A file is needed for values with several lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function newValue(name: SecretName): Promise<Uint8Array>
+/// ```
+fn new_value(name: &SecretName) -> io::Result<Zeroizing<Vec<u8>>> {
+    if io::stdin().is_terminal() {
+        return read_a_hidden_value(&format!("New value for {name}, which is not shown: "));
+    }
+    let mut value: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::new());
+    io::stdin().read_to_end(&mut value)?;
+    remove_the_added_line_break(&mut value);
+    return Ok(value);
+}
+
+/// What:
+/// Removes the line break at the end of a value that has only one line.
+/// Why:
+/// `echo` and most editors add one,
+/// and no site accepts a key with it.
+/// A value with several lines keeps all of them,
+/// because keys for SSH need the last one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removeTheAddedLineBreak = (value: string) => value.split('\\n').length === 2 ? value.replace(/\\r?\\n$/, '') : value;
+/// ```
+fn remove_the_added_line_break(value: &mut Vec<u8>) {
+    let line_breaks: usize = value.iter().filter(|byte| return **byte == b'\n').count();
+    if line_breaks != 1 || value.last() != Some(&b'\n') {
+        return;
+    }
+    value.pop();
+    if value.last() == Some(&b'\r') {
+        value.pop();
+    }
+}
+
+/// What:
+/// Shows one secret.
+/// Nothing is added to the value when it goes into a file.
+/// Why:
+/// This is the only command that shows a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function show(typed: string): number
+/// ```
+pub fn show(typed: &str) -> Result<i32, String> {
+    let name: SecretName = read_name(typed)?;
+    let (_, folder) = open_their_folder()?;
+    let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
+    let value: Zeroizing<Vec<u8>> = match secrets.read(&name, &read_the_key(&folder)?) {
+        Ok(value) => value,
+        Err(problem) => return Err(problem.to_string()),
+    };
+    let mut out: io::StdoutLock<'_> = io::stdout().lock();
+    let needs_a_line_break: bool = out.is_terminal() && value.last() != Some(&b'\n');
+    let ending: &[u8] = if needs_a_line_break { b"\n" } else { b"" };
+    if let Err(problem) = out
+        .write_all(&value)
+        .and_then(|()| return out.write_all(ending))
+    {
+        return Err(format!("{name} could not be written: {problem}"));
+    }
+    return Ok(0);
+}
+
+/// What:
+/// Removes one secret.
+/// Why:
+/// Its rule stays,
+/// and `secret check` says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function remove(typed: string): number
+/// ```
+pub fn remove(typed: &str) -> Result<i32, String> {
+    let name: SecretName = read_name(typed)?;
+    let (_, folder) = open_their_folder()?;
+    let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
+    return match secrets.remove(&name) {
+        Ok(()) => {
+            say(&format!("{name} was removed."));
+            Ok(0)
+        }
+        Err(problem) => Err(problem.to_string()),
+    };
+}
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // changing_a_secret.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "changing_a_secret_tests.rs"]
+mod tests;

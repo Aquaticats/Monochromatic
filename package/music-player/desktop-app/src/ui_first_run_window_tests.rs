@@ -69,7 +69,8 @@ fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
         (900.0, 600.0, false),
         (900.0, 360.0, false),
         (480.0, 600.0, false),
-        (360.0, 360.0, true),
+        // Short (D162): the deck is the round button, so the words stay in the pane.
+        (360.0, 360.0, false),
     ] {
         let app = without_folder(width, height);
         assert_eq!(
@@ -88,21 +89,20 @@ fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
 }
 
 #[test]
-fn the_narrow_window_moves_the_words_exactly_when_they_stop_fitting() {
-    let app = without_folder(480.0, 600.0);
-    let mut moved = Vec::new();
-    for height in (360..=600).rev() {
+fn a_short_window_keeps_the_words_in_the_pane_and_clear_of_the_button() {
+    let app = without_folder(360.0, 900.0);
+    let mut short = Vec::new();
+    for height in (360..=900).rev() {
         app.window()
-            .set_size(slint::LogicalSize::new(480.0, height as f32));
+            .set_size(slint::LogicalSize::new(360.0, height as f32));
         settle();
-        moved.push(app.get_first_run_in_controls());
+        // The deck's title lines took the words in a low window before the button stood for the deck there (D162).
+        assert!(!app.get_first_run_in_controls(), "{height}");
+        short.push(app.get_deck_short());
     }
-    assert!(!moved[0] && moved[moved.len() - 1], "both places are reached");
-    assert_eq!(
-        moved.windows(2).filter(|pair| return pair[0] != pair[1]).count(),
-        1,
-        "one crossing"
-    );
+    short.dedup();
+    assert_eq!(short, [false, true], "one crossing to the button");
+    assert_eq!(named(&app, "Open a folder"), 1, "the button of the pane is there");
 }
 
 #[test]

@@ -2479,6 +2479,10 @@ the shared configuration package,
 a rule plugin
 or a TypeScript configuration package changed,
 and every package the record says was red.
+The root `BUILD`,
+a shared input of the plan,
+is read by its content instead,
+as "A change of the root `BUILD`" says.
 Of the changed packages and their dependents,
 only those whose `BUILD` file declares a `lint.oxlint` task are listed.
 A red package that no longer declares it stays listed and stays red;
@@ -2640,8 +2644,6 @@ and when a type check left to a step of the workflow is no longer run by one.
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
   a file the job itself runs,
-  the root `BUILD`,
-  whose targets the job runs,
   the compiler options of `package/config/typescript/`,
   which some packages take without declaring the dependency,
   the root files `sandbox_root_inputs` names,
@@ -2662,7 +2664,9 @@ is tested like any other package.
 This check does not use the plan's other shared inputs:
 a change to one selects the packages that depend on it or declare they read it.
 
-Two inputs that change many times a day are read more closely:
+The root `BUILD` is read by its content,
+as "A change of the root `BUILD`" says.
+Two other inputs that change many times a day are read more closely:
 
 - `.github/workflows/` and `.github/actions/` select only the packages that declare they read them,
   by the project's choice:
@@ -2851,6 +2855,10 @@ over the packages with browser tests:
   and the two files the root task `//:test.browser` loads to start its container,
   `package/container-limit/core/src/` and `package/test-harness/core-matrix/src/pnpm-store-mount.ts`.
 
+The root `BUILD` is read by its content,
+as "A change of the root `BUILD`" says,
+rather than selecting every package as it does for the plan's other checks.
+
 #### What is built
 
 For each package,
@@ -3034,6 +3042,8 @@ and when it declares no target that runs Clippy.
   `.cargo/config.toml` or `.slint` files changed,
   that crate alone.
 - Every crate the record names red.
+  A red crate the tree no longer holds is let go,
+  because its step could only fail on it for ever.
 - Every crate when a change reaches them all:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
@@ -3139,6 +3149,8 @@ and `package/git-policy/cli` its own crate's under `native.test.*`.
   the crates declare only tooling there.
 - A crate whose test target runs a changed package's task first,
   or declares that it reads a changed path outside its folder.
+  The window test of a crate that has one counts too,
+  so a change of `package/nested-wayland-session/cli` selects every such crate.
 - Every crate the record names red.
 - Every crate when `.cargo/` or `pants.toml` changes,
   or when `chromapm.lock.json` moves the compiler,
@@ -3176,6 +3188,36 @@ A filter that matches nothing is red:
 nextest ends with status 4,
 and where a target passes `--no-tests=pass` the summary still says that no test ran.
 
+#### Window tests
+
+A crate whose `BUILD` declares a `test.wayland` target has a window test:
+it starts the built program in the nested Wayland compositor (`package/nested-wayland-session/cli`),
+with no window on anybody's screen,
+and expects the program to open its window.
+A leg tests every crate first and then runs the window test of each of its crates that has one,
+in the same job,
+so that a program built for its tests is not built again on another runner,
+and no crate waits for the compositor's build before its tests start.
+The compositor is built once a leg.
+
+A hosted runner has no graphics card.
+The compositor draws with Mesa's software rasterizer,
+and the job's log says which driver it lists (`--list-gpus`).
+A window test is red,
+never skipped,
+when its session cannot start,
+when it ran no test
+and when the compositor cannot be built.
+A crate with a red window test is red:
+the step names the task,
+carries the crate to the next push,
+and keeps under `target/window-test-evidence` the task's output,
+the program's and the compositor's logs
+and a picture of the window when the compositor still ran to make one.
+Only a red run uploads that folder,
+as an artifact kept seven days,
+as long as the releases keep theirs.
+
 #### What the runner is given
 
 - The toolchain `chromapm.lock.json` records,
@@ -3187,6 +3229,13 @@ and where a target passes `--no-tests=pass` the summary still says that no test 
   as the developers' machine has it.
 - The Ubuntu packages `rust-ubuntu-packages.ts` lists for a crate's compile,
   which the closure rule and Rust lint checks share.
+- For a crate with a window test,
+  the libraries the compositor builds with,
+  Mesa's EGL and OpenGL ES with its software rasterizer,
+  `dbus-daemon` and a font,
+  named for each such crate.
+- A private `XDG_RUNTIME_DIR` for the window tests,
+  where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
   which the Rust lint check reads too.
 - What its tests need beyond that,
@@ -3215,6 +3264,19 @@ The longest were `package/terminal/app` at 803 s,
 `ci-push-checks-rust-tests-times.data.ts` holds each crate's time,
 from which `ci-push-checks-rust-tests-shards.ts` sizes and fills the shards.
 A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it did not start as red.
+
+Run 51723767836 of 2026-12-24 tested the six crates that have a window test,
+in two legs,
+all green.
+The compositor's release build took 2 to 3 minutes in each leg,
+and the window tests took 4 to 11 seconds each,
+because the crate's own test had built the program in release.
+`package/browser-selector/desktop-app` is the exception:
+its `test` builds in debug and its `test.wayland` in release,
+so its window test took 292 s,
+almost all of it compiling.
+The job's log named the driver as `llvmpipe (LLVM 22.1.2, 256 bits)`,
+the compositor's software rasterizer.
 
 A run over every crate happens about once a day on a push,
 when the tool lock moves the nightly compiler,
@@ -4451,6 +4513,58 @@ and the id in the step's name is what tells their records apart:
   the crates the plan selected,
   and the state token the record step carries.
 
+### A change of the root `BUILD`
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+no review by another vendor has read it.
+
+The root `BUILD` is generated and changes many times a day,
+mostly in lists that name one package's files.
+The package tests,
+the browser tests,
+the Oxlint package check and the closure rule check read what a change of it reaches instead of selecting everything,
+in `src/ci-push-checks-what-a-root-build-change-reaches.ts`:
+
+- Every package when a target the job itself runs changed,
+  directly or through another target of the root:
+  the targets its steps,
+  composite actions and their programs name,
+  the environment `pants.toml` names,
+  and `sandbox_root_inputs`.
+  A job that puts no Pants on the runner runs none of them,
+  which is so for the closure rule check.
+- The packages whose own run names a changed target,
+  through their targets or another package's,
+  and what depends on them.
+- For a changed `workspace_sources_` or `external_inputs_` list,
+  the package the list is for and those whose run names it.
+- Otherwise nothing:
+  a task someone runs by hand,
+  a new target nothing names,
+  a comment or a layout.
+- Every package when either end of the range cannot be read as targets:
+  no file,
+  a text the reader cannot follow,
+  a name given twice,
+  or a changed declaration with no name.
+  A package whose own `BUILD` file cannot be followed counts as naming every changed target.
+
+`src/ci-push-checks-build-file-declarations.ts` reads the file as Python does as far as strings,
+comments and brackets need,
+because the root holds scripts of many lines that a reader of line starts would cut.
+`src/ci-push-checks-root-build-reading-of-each-check.ts` says what each check's job runs.
+`src/ci-push-checks-what-a-root-build-change-reaches.unit.test.ts` holds each way a change reaches a package,
+on an invented file and on this repository's own.
+
+A wrong answer of nothing passes the change without a look,
+until the daily run,
+which checks everything.
+The Rust tests and Rust lint checks never took the root `BUILD` as a shared input,
+so a change of a target their crates run selects no crate until the daily run.
+A check added with the root `BUILD` in its shared inputs and no reader keeps selecting everything.
+
 ### What selects a check
 
 A check runs when anything it reads changed in its range.
@@ -4563,6 +4677,3 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
-bash-output-filter:
-  output passed the filter's 120000-byte bound,
-  forwarding 40694 bytes after it unfiltered

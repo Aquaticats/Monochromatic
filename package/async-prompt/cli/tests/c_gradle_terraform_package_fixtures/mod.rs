@@ -60,7 +60,10 @@ impl ScratchFolder {
         let path: PathBuf = scratch_root().join(name);
         let bin: PathBuf = path.join("bin");
         fs::create_dir_all(&bin).expect("make fixture bin folder");
-        return ScratchFolder { path, bin };
+        return ScratchFolder {
+            path,
+            bin,
+        };
     }
 
     /// The root of this disposable folder.

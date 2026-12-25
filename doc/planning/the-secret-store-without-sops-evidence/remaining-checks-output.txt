@@ -1,0 +1,28 @@
+--- certificate with a private key
+# site not in the rules, program has its own copy of the key
+   welcome, you
+# site in the rules for a normal key, program shows its own certificate
+   no certificate, no entry
+# the service holds it, the program shows nothing
+   welcome, you
+# can the program read it
+   cat: /home/you/.config/secret/secrets/BANK_CERTIFICATE: Permission denied
+--- key in a file
+# a file written in this shell
+   {"login":"you"}
+# the same file, used in the next shell
+   {"message":"Bad credentials"}
+# a file made for one command only
+   {"login":"you"}
+--- a real website
+# a real site repeats the headers it received: the key its rule allows
+   {"headers":{"host":"postman-echo.com","authorization":"Bearer gh-REAL-made-up-5c0e","accept":"*/*","user-agent":"curl/8.24.0","accept-encoding":"gzip, br","x-forwarded-pr
+# the same site: a key its rule does not allow
+   {"headers":{"host":"postman-echo.com","authorization":"Bearer standin_OTHER_KEY_162_44202242_75e525ed5893f4d7ca32","accept":"*/*","user-agent":"curl/8.24.0","accept-encod
+--- container
+# another container that shares the network, shell still open
+   {"login":"you"}
+# a container with a network of its own
+   cannot connect: ECONNREFUSED
+# the first one again, after the shell has closed
+   cannot connect: ECONNREFUSED

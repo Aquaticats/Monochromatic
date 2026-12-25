@@ -29,6 +29,16 @@ export const POOL_COMMAND_DEADLINE_MS = 10_000;
 export const KERNEL_BUFFER_COMMAND_DEADLINE_MS = 10_000;
 
 /**
+ How long after a command's deadline its end and its output are waited for, once it has been told to die. A
+ command that had already ended hands its answer over in this time, and one that cannot die, or that left
+ something holding its output open, is given up when it runs out.
+ Measured on this workstation on 2026-12-24 at a load average of 127 to 130, from `SIGKILL` to the child's
+ `close` over 100 runs each: `sh` 3.8 ms median and 204.8 ms worst, `node` 7.4 ms median and 190.8 ms worst.
+ 1 second is about five times the worst of them.
+ */
+export const COMMAND_DRAIN_AFTER_DEADLINE_MS = 1_000;
+
+/**
  How often the heartbeat file is rewritten.
  The next start reads it to say whether the machine went down without a clean shutdown, so the file
  must be newer than the last thing the watcher did: half a minute bounds the window it cannot explain,

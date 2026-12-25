@@ -69,7 +69,12 @@ function targetBlock(source: string, target: string): string {
  @internal
  */
 function targetArguments(block: string): readonly string[] {
-  const lines = block.split('\n');
+  // The formatter puts each item of a long list on its own line; this puts the list back on one.
+  const lines = block.replaceAll(',\n    ]', ']')
+    .replaceAll('\n    ]', ']')
+    .replaceAll('\n        "', ' "')
+    .replaceAll("\n        '", " '")
+    .split('\n');
   const argsLine = lines.find(function startsWithArgs(line) {
     return line.trimStart().startsWith('args=');
   });

@@ -391,8 +391,7 @@ pub fn read_a_code_backed_tool_version_result(
     // ```ts
     // const value = readCodeBackedValue(segmentName, workingFolder, machine);
     // ```
-    let value: Option<String> =
-        read_code_backed_value(segment_name, working_folder, machine);
+    let value: Option<String> = read_code_backed_value(segment_name, working_folder, machine);
     // What:
     // `match value` handles a present value and a missing one.
     // Why:
@@ -526,11 +525,9 @@ fn read_code_backed_value(
         // ```ts
         // case 'python': return pythonToolVersionText(readPythonToolVersion(workingFolder, machine, commands));
         // ```
-        "python" => python_tool_version_text(read_python_tool_version(
-            working_folder,
-            machine,
-            &commands,
-        )),
+        "python" => {
+            python_tool_version_text(read_python_tool_version(working_folder, machine, &commands))
+        }
         // What:
         // The `"c"` arm reads the compiler answer with `NO_TIME_LIMIT` and builds Starship's version text.
         // Why:
@@ -554,13 +551,8 @@ fn read_code_backed_value(
         // ```ts
         // case 'c': return readTheCCompilerVersion(...)?.starshipText();
         // ```
-        "c" => read_the_c_compiler_version(
-            working_folder,
-            machine,
-            NO_TIME_LIMIT,
-            &cancellation,
-        )
-        .map(|compiler| return compiler.starship_text()),
+        "c" => read_the_c_compiler_version(working_folder, machine, NO_TIME_LIMIT, &cancellation)
+            .map(|compiler| return compiler.starship_text()),
         // What:
         // The `"java"` arm reads the Java answer and takes its `$version` value.
         // Why:
@@ -603,13 +595,9 @@ fn read_code_backed_value(
         // ```ts
         // case 'package': return readThePackageVersion(workingFolder, machine, false, NO_TIME_LIMIT, cancellation);
         // ```
-        "package" => read_the_package_version(
-            working_folder,
-            machine,
-            false,
-            NO_TIME_LIMIT,
-            &cancellation,
-        ),
+        "package" => {
+            read_the_package_version(working_folder, machine, false, NO_TIME_LIMIT, &cancellation)
+        }
         // What:
         // Every other segment name has no code-backed value.
         // Why:

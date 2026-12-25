@@ -21,7 +21,20 @@
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance as log_file;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_spawns_a_detached_process::{
+/// What:
+///  `BackgroundServer` is what the program library's start of a server is handed,
+///  and `argument` and `text_argument` keep a path and a word apart.
+/// Why:
+///  The start itself stands in that library,
+///  which knows nothing of Git,
+///  so this file turns what a commit service needs into what any server needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type BackgroundServer, argument, textArgument } from 'monochromatic-starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::{
+    BackgroundServer,
     argument,
     text_argument,
 };
@@ -163,4 +176,32 @@ impl ServerToStart {
         ]);
         return words;
     }
+
+    /// What:
+    ///  This start as the program library takes it:
+    ///  the program,
+    ///  the service's words,
+    ///  the log beside the socket and the manager this command may ask.
+    /// Why:
+    ///  The library starts any server,
+    ///  so the facts only a commit service has stay here,
+    ///  and reach it as the words and the log file made from them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// server.backgroundServer() // { program, arguments: server.arguments(), log: server.log(), manager }
+    /// ```
+    pub(crate) fn background_server(&self) -> BackgroundServer {
+        return BackgroundServer {
+            program: self.program.clone(),
+            arguments: self.arguments(),
+            log: self.log(),
+            manager: self.manager.clone(),
+        };
+    }
 }
+
+/// Controls of what a start hands the program library stay out of the release executable.
+#[cfg(test)]
+#[path = "service_server_start_what_a_start_needs_tests.rs"]
+mod tests;

@@ -44,6 +44,10 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # resource embedding qml/main.qml and the registered QObject) into the binary.
 cxx-qt-build = { workspace = true, features = ["link_qt_object_files"] }
 
+# The test that starts the built program in the nested compositor, which only Linux runs.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]

@@ -13,6 +13,10 @@ import {
   createBinaryReader,
 } from './binary-reader.ts';
 import {
+  fieldsByTagOf,
+  namesByValueOf,
+} from './lookups-per-definition.ts';
+import {
   FIGMA_DOCUMENT_ABSENT,
   type KiwiDecodedValue,
   type KiwiSchema,
@@ -169,13 +173,11 @@ export function decodeValue(
      */
     const value = reader.readVarUint();
     /**
-     Matching enum field.
+     Name of the wire value, when the schema declares it.
      */
-    const enumField = definition.fields
-      .find(function matchesValue(field,): boolean {
-        return field.value === value;
-      },);
-    return enumField === undefined ? `${definition.name}(${value})` : `${definition.name}.${enumField.name}`;
+    const name = namesByValueOf(definition,)
+      .get(value,);
+    return name === undefined ? `${definition.name}(${value})` : `${definition.name}.${name}`;
   }
 
   if (definition.kind === 'STRUCT')
@@ -340,16 +342,7 @@ export function decodeMessage(
   /**
    Lookup from wire tag to field metadata.
    */
-  const fieldByTag = new Map(def.fields
-    .map(function fieldEntry(field,): readonly [
-      number,
-      KiwiStructField
-    ] {
-      return [
-        field.value,
-        field,
-      ];
-    },),);
+  const fieldByTag = fieldsByTagOf(def,);
   /**
    Decoded message entries collected from present fields.
    */

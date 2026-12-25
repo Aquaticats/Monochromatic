@@ -1,0 +1,2 @@
+// A Rust program with its own built-in list of certificates. Sends its key to the site it is told.
+fn main() { let k = std::env::var("ECHO_KEY").unwrap_or_default(); let site = std::env::args().nth(1).unwrap(); match ureq::get(format!("https://{site}/headers")).header("authorization", format!("Bearer {k}")).call() { Ok(mut r) => { let t = r.body_mut().read_to_string().unwrap_or_default(); println!("{site} received: {}", t.split("\"authorization\":\"").nth(1).and_then(|x| x.split('"').next()).unwrap_or("nothing")) } Err(e) => println!("fails: {e}") } }

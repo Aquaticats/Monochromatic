@@ -50,13 +50,23 @@ the file manager's tests set `GDK_DISABLE=vulkan`.
 - [`src/lines_reporting_a_failure.rs`](src/lines_reporting_a_failure.rs):
   the lines of a log that report an error or a crash.
 
+## What a failed test keeps
+
+A test that fails while a session is open leaves,
+under `target/window-test-evidence/from-the-tests/<the test's folder>` at the top of the checkout:
+`program.log`,
+`compositor.log`,
+and `window.png` when the compositor still ran to make a picture.
+CI uploads what a red window test left
+(`package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-window.ts`).
+
 ## Testing
 
 ```sh
 # What needs no compositor: a compositor that is not built, the failure lines, the test folders.
 pants --no-pantsd export-codegen //package/nested-wayland-session/starting-a-program-in-a-test-rust:test
 # What a test is told when a program ends without a window, never shows one, ends with a failure or never ends,
-# and that a dropped session ends its program. Builds the compositor first.
+# that a dropped session ends its program, and that a failed test keeps its logs and a picture. Builds the compositor first.
 pants --no-pantsd export-codegen //package/nested-wayland-session/starting-a-program-in-a-test-rust:test.wayland
 ```
 

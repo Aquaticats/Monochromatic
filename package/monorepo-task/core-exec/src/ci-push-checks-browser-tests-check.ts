@@ -27,6 +27,10 @@ import type {
   ChangedPaths,
   RecordState,
 } from './ci-push-checks-types.ts';
+import {
+  rootBuildOfRange,
+  type RootBuildImpactReader,
+} from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 //region Constants
 
@@ -90,6 +94,7 @@ export async function decideBrowserTestsCheck({
   suites,
   headCommit,
   textAt,
+  rootImpactFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -99,6 +104,7 @@ export async function decideBrowserTestsCheck({
   readonly suites: TestablePackages;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly rootImpactFrom?: RootBuildImpactReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -137,6 +143,10 @@ export async function decideBrowserTestsCheck({
           headCommit,
           textAt,
           sharedInputPatterns: BROWSER_TESTS_SHARED_INPUT_PATTERNS,
+          ...(await rootBuildOfRange({
+            changed,
+            ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),
+          },)),
         },);
       },
     },
