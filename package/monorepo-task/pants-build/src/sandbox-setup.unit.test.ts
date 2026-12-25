@@ -126,6 +126,92 @@ async function linkedInSandbox({
 }
 
 /**
+ Arguments that run the setup and then one line of JavaScript, as a step wraps its command.
+
+ @param script - what the step runs
+
+ @returns the arguments
+ */
+function wrapped(script: string,): readonly string[] {
+  return [
+    SETUP_PROGRAM,
+    '--',
+    'node',
+    '-e',
+    script,
+  ];
+}
+
+/**
+ The one line the setup writes about packages it did not link.
+
+ @param fixture - folders of the test
+
+ @param packages - what the line names
+
+ @returns the line with its end
+ */
+function lineAbout({
+  fixture,
+  packages,
+}: {
+  readonly fixture: Fixture;
+  readonly packages: string;
+},): string {
+  return `sandbox setup: not linked, because the install of ${fixture.checkout} does not have them as pnpm-lock.yaml names them: ${packages}; run pnpm install in ${fixture.checkout}\n`;
+}
+
+/**
+ Adds to the root importer two dependencies the install knows nothing of, one under an alias, as after a merge that
+ brings packages.
+
+ @param fixture - folders of the test, its package `pkg` installed
+ */
+async function describeNewOnes(fixture: Fixture,): Promise<void> {
+  await writeAt({
+    path: join(
+      fixture.home,
+      '.local/share/pnpm/store/v11/links/@/pkg/1.0.0/used/node_modules/pkg/index.js',
+    ),
+    text: '',
+  },);
+  await fixture.describeInstall({
+    importers: { '.': {
+      alias: '@made-up/real@1.0.0',
+      'new-one': '2.0.0',
+      pkg: '1.0.0',
+    }, },
+    locked: [
+      { key: '@made-up/real@1.0.0', },
+      { key: 'new-one@2.0.0', },
+      ...ROOT_LOCKED,
+    ],
+    installed: lockfileText({
+      importers: ROOT_IMPORTERS,
+      locked: ROOT_LOCKED,
+    },),
+  },);
+}
+
+/**
+ Names linked at the root of the sandbox.
+
+ @param fixture - folders of the test
+
+ @returns them, sorted
+ */
+async function namesLinked(fixture: Fixture,): Promise<readonly string[]> {
+  return (await readdir(join(
+    fixture.sandbox,
+    'node_modules',
+  ),))
+    .filter(function isPackage(name,): boolean {
+      return name !== '.bin';
+    },)
+    .toSorted();
+}
+
+/**
  Adds up each kind of work over every counted path.
 
  @param work - what a run did
@@ -489,31 +575,6 @@ await describe({
           },
         },),
         it({
-          name: 'is not the one the root links for another version, and the refusal names pnpm install',
-          timeout: TEST_TIMEOUT_MS,
-          fn: async () => {
-            await using fixture = await checkoutFixture();
-            await installOnePackage(fixture,);
-            await fixture.describeInstall({
-              importers: {
-                ...ROOT_IMPORTERS,
-                'package/a': { pkg: '2.0.0', },
-              },
-              locked: [
-                ...ROOT_LOCKED,
-                { key: 'pkg@2.0.0', },
-              ],
-            },);
-            /**
-             What the refused run wrote.
-             */
-            const run = await runThroughStandIn({ fixture, },);
-            expect(run.succeeded,).toBe(false,);
-            expect(run.errorText,).toContain('links no folder for pkg@2.0.0 of package/a',);
-            expect(run.errorText,).toContain('run pnpm install there',);
-          },
-        },),
-        it({
           name: 'follows an alias and links the commands of the package, although the lockfiles differ elsewhere',
           timeout: TEST_TIMEOUT_MS,
           fn: async () => {
@@ -659,68 +720,101 @@ await describe({
               false,
               false,
             ],);
-            expect(asked[0]?.errorText,).toContain('works in a folder with pants.toml',);
-            expect(asked[1]?.errorText,).toContain('/proc does not tell',);
+            expect(asked[0]?.errorText,).toContain('could not tell which checkout',);
+            expect(asked[0]?.errorText,).toContain('start the step with pants from inside the checkout, on Linux',);
+            expect(asked[1]?.errorText,).toContain('could not tell which checkout',);
+            expect(asked[1]?.errorText,).toContain('a system without /proc, such as macOS or Windows',);
           },
         },),
       ],
     },),
     describe({
-      name: 'an install that is not the one the lockfile describes',
+      name: 'a package the install does not have as the lockfile names it',
       children: [
+        it({
+          name: 'is left out and named on one line, and a step that does not load it runs',
+          timeout: TEST_TIMEOUT_MS,
+          fn: async () => {
+            await using fixture = await checkoutFixture();
+            await installOnePackage(fixture,);
+            await describeNewOnes(fixture,);
+            expect(await runThroughStandIn({
+              fixture,
+              nodeArguments: wrapped('require("pkg")',),
+            },),).toStrictEqual({
+              succeeded: true,
+              errorText: lineAbout({
+                fixture,
+                packages: '@made-up/real@1.0.0, new-one@2.0.0',
+              },),
+            },);
+            expect(await namesLinked(fixture,),).toStrictEqual(['pkg',],);
+          },
+        },),
+        it({
+          name: 'fails a step that loads it, with that line in the output',
+          timeout: TEST_TIMEOUT_MS,
+          fn: async () => {
+            await using fixture = await checkoutFixture();
+            await installOnePackage(fixture,);
+            await describeNewOnes(fixture,);
+            /**
+             What the failed step wrote.
+             */
+            const run = await runThroughStandIn({
+              fixture,
+              nodeArguments: wrapped('require("new-one")',),
+            },);
+            expect(run.succeeded,).toBe(false,);
+            expect(run.errorText,).toContain(lineAbout({
+              fixture,
+              packages: '@made-up/real@1.0.0, new-one@2.0.0',
+            },),);
+            expect(run.errorText,).toContain("Cannot find module 'new-one'",);
+          },
+        },),
         ...[
           {
-            name: 'is refused when a package the dependency depends on differs, naming it',
+            name: 'is left out when the install gave the importer another version, which is never linked instead',
+            wanted: ROOT_LOCKED,
+            installed: ROOT_LOCKED,
+            importers: { '.': { pkg: '0.9.0', }, },
+          },
+          {
+            name: 'is left out when a package it depends on differs',
             wanted: [
-              {
-                key: 'pkg@1.0.0',
-                dependencies: { dep: '2.0.0', },
-              },
-              {
-                key: 'dep@2.0.0',
-                dependencies: { pkg: '1.0.0', },
-              },
-            ],
-            installed: [
               {
                 key: 'pkg@1.0.0',
                 dependencies: { dep: '2.0.0', },
               },
               { key: 'dep@2.0.0', },
             ],
+            installed: [
+              {
+                key: 'pkg@1.0.0',
+                dependencies: { dep: '2.0.0', },
+              },
+              {
+                key: 'dep@2.0.0',
+                integrity: 'sha512-another',
+              },
+            ],
             importers: ROOT_IMPORTERS,
-            says: 'and dep@2.0.0 differs',
           },
           {
-            name: 'is refused when the integrity of a package differs',
+            name: 'is left out when the integrity of the package differs',
             wanted: ROOT_LOCKED,
             installed: [{
               key: 'pkg@1.0.0',
               integrity: 'sha512-another',
             },],
             importers: ROOT_IMPORTERS,
-            says: 'and pkg@1.0.0 differs',
           },
-          {
-            name: 'is refused when it gave the importer another version',
-            wanted: ROOT_LOCKED,
-            installed: ROOT_LOCKED,
-            importers: { '.': { pkg: '0.9.0', }, },
-            says: 'and the install has pkg@0.9.0',
-          },
-          {
-            name: 'is refused when it has nothing under that name for the importer, as for a package new on main',
-            wanted: ROOT_LOCKED,
-            installed: ROOT_LOCKED,
-            importers: { 'package/other': { pkg: '1.0.0', }, },
-            says: 'and the install has no pkg for it',
-          },
-        ].map(function refusal({
+        ].map(function leftOutCase({
           name,
           wanted,
           installed,
           importers,
-          says,
         },) {
           return it({
             name,
@@ -736,18 +830,150 @@ await describe({
                   locked: installed,
                 },),
               },);
-              /**
-               What the refused run wrote.
-               */
-              const run = await runThroughStandIn({ fixture, },);
-              expect(run.succeeded,).toBe(false,);
-              expect(run.errorText,).toContain(says,);
-              expect(run.errorText,).toContain('run pnpm install there',);
+              expect(await runThroughStandIn({ fixture, },),).toStrictEqual({
+                succeeded: true,
+                errorText: lineAbout({
+                  fixture,
+                  packages: 'pkg@1.0.0',
+                },),
+              },);
+              expect(await namesLinked(fixture,),).toStrictEqual([],);
             },
           },);
         },),
         it({
-          name: 'is not refused for a cycle of dependencies that both lockfiles hold alike',
+          name: 'is left out when its link is missing although the lockfiles are the same',
+          timeout: TEST_TIMEOUT_MS,
+          fn: async () => {
+            await using fixture = await checkoutFixture();
+            await installOnePackage(fixture,);
+            await rm(join(
+              fixture.checkout,
+              'node_modules/pkg',
+            ),);
+            expect(await runThroughStandIn({ fixture, },),).toStrictEqual({
+              succeeded: true,
+              errorText: lineAbout({
+                fixture,
+                packages: 'pkg@1.0.0',
+              },),
+            },);
+          },
+        },),
+        it({
+          name: 'is left out for each of two packages that share the part that differs',
+          timeout: TEST_TIMEOUT_MS,
+          fn: async () => {
+            await using fixture = await checkoutFixture();
+            /**
+             Both ask for the root.
+             */
+            const importers = { '.': {
+              first: '1.0.0',
+              second: '1.0.0',
+            }, };
+            /**
+             Both reach `shared`, and only what `shared` depends on differs.
+             */
+            const locked = [
+              {
+                key: 'first@1.0.0',
+                dependencies: { shared: '1.0.0', },
+              },
+              {
+                key: 'second@1.0.0',
+                dependencies: { shared: '1.0.0', },
+              },
+              {
+                key: 'shared@1.0.0',
+                dependencies: { deep: '1.0.0', },
+              },
+              { key: 'deep@1.0.0', },
+            ];
+            await Promise.all([
+              ...[
+                'first',
+                'second',
+              ].map(async function install(name,): Promise<void> {
+                await linkAt({
+                  path: join(
+                    fixture.checkout,
+                    'node_modules',
+                    name,
+                  ),
+                  to: await fixture.storeEntry({
+                    name,
+                    version: '1.0.0',
+                    hash: 'used',
+                  },),
+                },);
+              },),
+              fixture.describeInstall({
+                importers,
+                locked,
+                installed: lockfileText({
+                  importers,
+                  locked: [
+                    ...locked.slice(
+                      0,
+                      -1,
+                    ),
+                    {
+                      key: 'deep@1.0.0',
+                      integrity: 'sha512-another',
+                    },
+                  ],
+                },),
+              },),
+            ],);
+            expect(await runThroughStandIn({ fixture, },),).toStrictEqual({
+              succeeded: true,
+              errorText: lineAbout({
+                fixture,
+                packages: 'first@1.0.0, second@1.0.0',
+              },),
+            },);
+          },
+        },),
+        it({
+          name: 'is not found at another version in a folder above the importer',
+          timeout: TEST_TIMEOUT_MS,
+          fn: async () => {
+            await using fixture = await checkoutFixture();
+            /**
+             The version the root takes, which is installed.
+             */
+            const rootVersion = await installOnePackage(fixture,);
+            await writeAt({
+              path: join(
+                rootVersion,
+                'index.js',
+              ),
+              text: '',
+            },);
+            await fixture.describeInstall({
+              importers: {
+                ...ROOT_IMPORTERS,
+                'package/a': { pkg: '2.0.0', },
+              },
+              locked: [
+                ...ROOT_LOCKED,
+                { key: 'pkg@2.0.0', },
+              ],
+            },);
+            /**
+             A step that loads the package as a file of the importer would.
+             */
+            const run = await runThroughStandIn({
+              fixture,
+              nodeArguments: wrapped('require("node:module").createRequire(process.cwd() + "/package/a/x.js")("pkg")',),
+            },);
+            expect(run.succeeded,).toBe(false,);
+            expect(run.errorText,).toContain(`pkg@2.0.0 is not installed in ${fixture.checkout}; run pnpm install in ${fixture.checkout}`,);
+          },
+        },),
+        it({
+          name: 'stops no step for a cycle of dependencies that both lockfiles hold alike',
           timeout: TEST_TIMEOUT_MS,
           fn: async () => {
             await using fixture = await checkoutFixture();
@@ -783,21 +1009,25 @@ await describe({
           },
         },),
         it({
-          name: 'is refused when the checkout has none, naming pnpm install',
+          name: 'is every package when the checkout has no node_modules, which refuses the step',
           timeout: TEST_TIMEOUT_MS,
           fn: async () => {
             await using fixture = await checkoutFixture();
             await installOnePackage(fixture,);
-            await rm(join(
-              fixture.checkout,
-              'node_modules/.pnpm/lock.yaml',
-            ),);
+            await rm(
+              join(
+                fixture.checkout,
+                'node_modules',
+              ),
+              { recursive: true, },
+            );
             /**
              What the refused run wrote.
              */
             const run = await runThroughStandIn({ fixture, },);
             expect(run.succeeded,).toBe(false,);
-            expect(run.errorText,).toContain('has no pnpm install to take packages from',);
+            expect(run.errorText,).toContain(`${fixture.checkout} has no pnpm install, so no package can be linked`,);
+            expect(run.errorText,).toContain(`run pnpm install in ${fixture.checkout}`,);
           },
         },),
       ],
