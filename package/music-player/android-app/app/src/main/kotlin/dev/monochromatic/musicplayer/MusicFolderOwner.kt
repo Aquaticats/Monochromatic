@@ -201,6 +201,7 @@ internal class MusicFolderOwner(
             synchronized(lock) { open }?.let { current ->
                 shareRows(current.list, rows)
                 shareRows(current.held, rows)
+                current.facade.appHolds(rows)
             }
         }
     }

@@ -338,14 +338,16 @@ class FolderStartHeapTest {
         scanned.answer = null
         scanned.library = null
         shadowOf(Looper.getMainLooper()).idle()
-        val listed: PackedTracks = scanned.controller.listedRows()!!.packedRows()!!
+        var listed: PackedTracks? = scanned.controller.listedRows()!!.packedRows()!!
         known.adopt(listed)
         states.settled("first list shown")
 
         native.answer { openedAnswer(pathOf) }
         states.settled("kept list read")
 
-        var walk: FolderWalkResult? = walkOver(listed, tree)
+        var walk: FolderWalkResult? = walkOver(listed!!, tree)
+        // The test keeps no hold of the first list: whoever still has it is the app.
+        listed = null
         states.between("the walk's answer is held")
         owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
         // The walk has sizes and times the held list lacked, so the player installs its list in place of the first.

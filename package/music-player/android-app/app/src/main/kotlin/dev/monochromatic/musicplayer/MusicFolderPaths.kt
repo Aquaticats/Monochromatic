@@ -258,6 +258,15 @@ internal class MusicFolderPaths(
         }
     }
 
+    /** Reads from [held] from now on when it names the same files as the rows kept, so that both are not held. */
+    fun readFrom(held: PackedTracks) {
+        /** The rows kept. */
+        val kept: PackedTracks = rows ?: return
+        if (kept !== held && kept.holdsTheSameFiles(held)) {
+            rows = held
+        }
+    }
+
     /** The address [held] gives the song at [openedPath], or null. */
     private fun uriInRows(held: PackedTracks?, openedPath: String): String? {
         /** Its place in the rows. */

@@ -158,6 +158,9 @@ internal interface MusicFolderFacade {
     /** Track URI of one path below the opened folder, or null when the provider cannot name it yet. */
     fun trackUriOf(path: String): String?
 
+    /** Told the list the app holds, so that an equal one kept for naming is let go of. */
+    fun appHolds(rows: PackedTracks) {}
+
     /** Holds one measured level for the next write, and returns at once. */
     fun recordMeasured(level: MusicFolderMeasuredLevel) {}
 

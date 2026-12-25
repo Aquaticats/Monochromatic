@@ -519,6 +519,11 @@ class MusicFolderCache(
     }
 
     /** Builds the track URI of one path below the opened folder, as the walk gives it. */
+    /** See [MusicFolderPaths.readFrom]. */
+    internal fun appHolds(rows: PackedTracks) {
+        trackPaths.readFrom(rows)
+    }
+
     fun trackUriOf(relativePath: String): String? = trackPaths.trackUriOfOpenedPath(relativePath)
 
     /** Returns the path below the opened folder of one track URI, or null when it lies outside; asks no provider. */
