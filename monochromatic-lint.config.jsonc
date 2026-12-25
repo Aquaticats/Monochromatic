@@ -96,12 +96,12 @@
       },
     },
   },
-  // The browser selector's library, its programs and its test folder are flat folders whose top files list their
-  // files in dependency order (AGENTS.md rules LYD, LYL and LYF).
+  // The crate that starts a program in the nested compositor for a test is new and follows both layout rules from
+  // the start, with no allow list (AGENTS.md rules LYD, LYL and LYF).
   {
-    "name": "layout-browser-selector-desktop-app",
+    "name": "layout-nested-wayland-session-starting-a-program-in-a-test",
     "files": [
-      "package/browser-selector/desktop-app/**/*.rs",
+      "package/nested-wayland-session/starting-a-program-in-a-test-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {
@@ -112,12 +112,12 @@
       },
     },
   },
-  // The crate that starts a program in the nested compositor for a test is new and follows both layout rules from
-  // the start, with no allow list (AGENTS.md rules LYD, LYL and LYF).
+  // The browser selector's library, its programs and its test folder are flat folders whose top files list their
+  // files in dependency order (AGENTS.md rules LYD, LYL and LYF).
   {
-    "name": "layout-nested-wayland-session-starting-a-program-in-a-test",
+    "name": "layout-browser-selector-desktop-app",
     "files": [
-      "package/nested-wayland-session/starting-a-program-in-a-test-rust/**/*.rs",
+      "package/browser-selector/desktop-app/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {
