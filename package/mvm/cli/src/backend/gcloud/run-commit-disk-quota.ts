@@ -238,6 +238,9 @@ export async function oldestUnusedKeptDiskInRegion({
     // oxlint-disable-next-line no-await-in-loop -- one disk at a time, each lock checked before it is chosen
     if (await isRunCommitLockHeld({ name: templateName, },))
       continue;
+    /**
+     Time the disk was made, when its record carried one.
+     */
     const { usedAtMs, } = lastUsedAtMsOf({ disk, },);
     candidates.push({
       disk,
