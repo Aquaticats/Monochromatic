@@ -9,11 +9,10 @@
  @module
  */
 
-import {
-  defineTool,
-  type AgentToolUpdateCallback,
-  type ExtensionContext,
-  type ToolDefinition,
+import type {
+  AgentToolUpdateCallback,
+  ExtensionContext,
+  ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
 import {
   executeWebFetchTool,
@@ -152,7 +151,7 @@ function createLinkupTool(
     readonly executeTool: LinkupToolExecutor;
   },
 ): LinkupToolDefinition {
-  return defineTool({
+  return {
     name: spec.name,
     label: spec.label,
     description: spec.description,
@@ -182,7 +181,7 @@ function createLinkupTool(
         ...(onUpdate === undefined ? {} : { onUpdate, }),
       },);
     },
-  },);
+  };
 }
 
 //endregion Helpers
