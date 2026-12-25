@@ -33,7 +33,12 @@ type RuleContext = Parameters<Extract<OxlintRule, { createOnce: unknown; }>['cre
 /**
  Diagnostic counter a wrapped rule reports into.
  */
-type ReportCount = { value: number; };
+type ReportCount = {
+  /**
+   Counted diagnostics reported so far.
+   */
+  value: number;
+};
 
 RuleTester.describe = function describeNow(_name: string, body: () => void,): void {
   body();
@@ -69,6 +74,9 @@ function countingContext({
   readonly context: RuleContext;
   readonly count: ReportCount;
 },): RuleContext {
+  /**
+   Object inheriting every host context field so the rule reads them unchanged.
+   */
   const counted: unknown = Object.setPrototypeOf({}, context,);
   if (!isContext(counted,))
     throw new Error('derived rule context is not an object',);
@@ -103,8 +111,14 @@ function countingRule({
   readonly rule: OxlintRule;
   readonly count: ReportCount;
 },): OxlintRule {
+  /**
+   Metadata fragment copied onto the wrapper without inventing a missing block.
+   */
   const meta = rule.meta === undefined ? {} : { meta: rule.meta, };
   if (('createOnce' in rule) && ((typeof rule.createOnce) === 'function')) {
+    /**
+     Original per-file rule entry point bound to the wrapper.
+     */
     const createOnce = rule.createOnce;
     return {
       ...meta,
@@ -120,6 +134,9 @@ function countingRule({
     };
   }
   if (('create' in rule) && ((typeof rule.create) === 'function')) {
+    /**
+     Original per-node rule entry point bound to the wrapper.
+     */
     const create = rule.create;
     return {
       ...meta,
@@ -163,11 +180,20 @@ export function runPluginRulesThroughOxlint({
   readonly code: string;
   readonly filename: string;
   readonly plugin: { readonly rules: Readonly<Record<string, OxlintRule>>; };
-  readonly optionsByRule?: RuleOptionsByRule | undefined;
+  readonly optionsByRule?: RuleOptionsByRule;
 },): number {
+  /**
+   Running total of diagnostics reported by every wrapped rule.
+   */
   const count: ReportCount = { value: 0, };
   for (const [ruleName, rule,] of Object.entries(plugin.rules,)) {
+    /**
+     Options configured for this rule, or absence when the caller supplied none.
+     */
     const configured = optionsByRule?.[ruleName];
+    /**
+     RuleTester case carrying the source and this rule's options.
+     */
     const testCase: RuleTester.ValidTestCase = configured === undefined
       ? {
         code,
