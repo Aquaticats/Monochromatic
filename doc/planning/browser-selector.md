@@ -198,6 +198,14 @@ All runs used hidden sessions while other work loaded the machine.
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
   With one supplied font a fresh Slint process took 19 to 148 ms (median 48 ms) over 10 launches,
   against 99 to 479 ms (median 236 ms) with the system fonts.
+- Supplying the interface font in the picker was built,
+  measured and taken out again on 2026-12-25.
+  The picker without a server showed its window in 36 ms at the median in place of 83 ms,
+  but the server's first window took 338 ms in place of 307 ms in the one session measured.
+  Why reading fontconfig's settings took so much longer in that session is not known.
+  The first link after a start or after three idle hours stays slow,
+  which the owner accepted for the first one after a boot
+  ("We accept first launch lag on a new boot.").
 - A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
   KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
   slowest 27.4 ms).
