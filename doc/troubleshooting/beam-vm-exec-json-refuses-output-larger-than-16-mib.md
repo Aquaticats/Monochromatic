@@ -1,5 +1,19 @@
 # `beam vm exec --json` refuses a command's output larger than 16 MiB
 
+Status:
+unapproved and non-final.
+A Pi run wrote this on 2026-12-25.
+What is done:
+the real probe is recorded and mvm now reports the refusal in one sentence and
+quotes what arrived by its ends.
+What is checked:
+one real invocation with `beam-client` 0.2.245,
+the installed client source,
+and the package's stand-in tests.
+What is open:
+no upstream issue was filed,
+and the lost output and exit status stay lost.
+
 ## Symptom
 
 On 2026-12-25,
