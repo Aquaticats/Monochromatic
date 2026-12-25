@@ -1375,13 +1375,6 @@ impl Engine {
         return self.read_ahead.held();
     }
 
-    /// The token of the file that waits until the playing one is whole,
-    /// for tests.
-    #[cfg(test)]
-    pub(crate) fn wanted_token(&self) -> Option<u64> {
-        return self.read_ahead.wanted_token();
-    }
-
     /// What:
     ///      `pub fn play(&mut self)`.
     ///  A control method that takes a MUTABLE BORROW
