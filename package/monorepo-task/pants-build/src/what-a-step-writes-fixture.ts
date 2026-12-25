@@ -189,8 +189,13 @@ function rolldownFolderOf({
  @param name - target's name
 
  @returns whether the name is a build or generator task's, or one of its steps'
+
+ @example
+ ```ts
+ isBuildStepName('_build_step_0',); // true
+ ```
  */
-function isBuildStepName(name: string,): boolean {
+export function isBuildStepName(name: string,): boolean {
   // `buildAndLint` and `buildAndTest` start with the word too and only order or check, so a separator follows it here.
   return (name === 'build')
     || [
