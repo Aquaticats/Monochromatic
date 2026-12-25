@@ -175,7 +175,7 @@ const HUNG_READ_CHILD: &str = "MP_TEST_HUNG_READ_CHILD";
 /// What:
 ///     The name of the folder the child opens.
 /// Why:
-///     the parent makes the fifo there before it starts the child.
+///     the child replaces the track there with a fifo after the folder is listed.
 const HUNG_READ_ROOT: &str = "MP_TEST_HUNG_READ_ROOT";
 /// What:
 ///     How long the child waits for its hung read to reach the kernel.
@@ -213,16 +213,27 @@ fn a_drive_that_hangs_in_one_read_ends_the_process_in_time() {
     // ```
     if std::env::var_os(HUNG_READ_CHILD).is_some() {
         let root = PathBuf::from(std::env::var_os(HUNG_READ_ROOT).expect("the parent named the folder"));
+        let (opened_out, opened) = mpsc::channel::<()>();
         let engine = Engine::spawn_with_cache_and_audio(
-            |_update| {},
+            move |update| {
+                if matches!(update, Update::Queue(_)) {
+                    let _ = opened_out.send(());
+                }
+            },
             CacheHandle::open_degraded(),
             |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
         );
         engine.send(Command::OpenRoot {
             root: root.clone(),
-            select: Some(root.join("tone.flac")),
+            select: None,
             play: false,
         });
+        opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
+        let track = root.join("tone.flac");
+        std::fs::remove_file(&track).expect("the fixture is removed");
+        let made = std::process::Command::new("mkfifo").arg(&track).status().expect("mkfifo runs");
+        assert!(made.success(), "the fifo is made");
+        engine.send(Command::SelectIndex(0));
         let deadline = Instant::now() + HUNG_READ_BEGINS_WITHIN;
         while !crate::files_on_the_drive::a_file_is_open() {
             assert!(Instant::now() < deadline, "the hung read never began");
@@ -235,9 +246,6 @@ fn a_drive_that_hangs_in_one_read_ends_the_process_in_time() {
     }
     let root = saved_library("hung-read");
     let track = root.join("tone.flac");
-    std::fs::remove_file(&track).expect("the fixture is removed");
-    let made = std::process::Command::new("mkfifo").arg(&track).status().expect("mkfifo runs");
-    assert!(made.success(), "the fifo is made");
     let module: &str = module_path!()
         .split_once("::")
         .map_or(module_path!(), |(_crate_name, rest)| return rest);
