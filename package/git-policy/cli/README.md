@@ -994,8 +994,14 @@ run the real Git unchanged.
   with the index the fill owns under a private name,
   the copied Git administration is exchanged with the saved pointer in one `renameat2(RENAME_EXCHANGE)`,
   and the result is checked before the record says the worktree is usable.
-  A main checkout with uncommitted edits is served like a clean one,
-  and so is one whose `index.lock` another command holds:
+  A main checkout with uncommitted edits is served like a clean one:
+  a tracked file or link it deleted,
+  alone or with its whole folder,
+  or swapped for the other of the two,
+  stands in the new worktree as the commit has it.
+  A tracked path whose folder stands as a link or as a file refuses the add when the capture is taken,
+  and the refusal says the same command can be run again once the folder is back.
+  So is one whose `index.lock` another command holds:
   Git writes a whole new index into the lock and renames it over `index`,
   so the copied index is whole,
   the copied lock goes with the copied Git administration into the trash,

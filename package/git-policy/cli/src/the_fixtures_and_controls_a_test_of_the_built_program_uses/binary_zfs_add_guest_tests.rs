@@ -1147,10 +1147,10 @@ impl Fixture {
     }
 
     /// Run one real Git command in the checkout and require success.
-    fn git(
+    pub(super) fn git(
         &self,
         arguments: &[&str],
-    ) {
+    ) -> String {
         // What: one real Git command of the fixture, built as the command the bounded wait takes.
         // Why:  a Git a lock or a slow disk holds answering would hold the guest run, and the arm's ceiling ends it.
         let mut command: Command = Command::new("/usr/bin/git");
@@ -1178,6 +1178,7 @@ impl Fixture {
             String::from_utf8_lossy(output.stdout.as_slice()),
             String::from_utf8_lossy(output.stderr.as_slice())
         );
+        return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     }
 
     /// The binding one slot holds,
