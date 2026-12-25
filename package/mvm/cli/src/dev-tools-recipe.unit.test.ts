@@ -415,6 +415,38 @@ await describe({
       },
     },),
     it({
+      name: 'guards each component install behind the manifest line of its release, so an image misses only a changed tool',
+      fn: async () => {
+        /**
+         Recipe script whose guards and helper are checked.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Pins the guards must name.
+         */
+        const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
+        expect(script,).toContain('dev_tools_has() {',);
+        expect(script,).toContain('grep --fixed-strings --quiet --line-regexp -- "$1=$2"',);
+        for (const guard of [
+          `if ! dev_tools_has 'packages' '${DEV_TOOLS_PACKAGES.join(' ',)}'; then`,
+          `if ! dev_tools_has 'node' '${pins.node.release}'; then`,
+          `if ! dev_tools_has 'pnpm' '${pins.pnpm.release}'; then`,
+          `if ! dev_tools_has 'pants' '${pins.pants.release}'; then`,
+          `if ! dev_tools_has 'monochromatic-lint' '${pins.linter.release}'; then`,
+          `if ! dev_tools_has 'cargo-nextest' '${pins.nextest.release}'; then`,
+          `if ! dev_tools_has 'cargo-shadow' '${pins.cargoShadow.release}'; then`,
+          `if ! dev_tools_has 'podman' '${pins.podman.release}'; then`,
+          `if ! dev_tools_has 'git' '${pins.git.release}'; then`,
+          `if ! dev_tools_has 'git-lfs' '${pins.gitLfs.release}'; then`,
+          `if ! dev_tools_has 'openssh' '${pins.openssh.release}'; then`,
+          `if ! { dev_tools_has 'rust' '${pins.rust.release}' && dev_tools_has 'rustup-init' '${pins.rustupInit.release}'; }; then`,
+        ]) {
+          expect(script,).toContain(guard,);
+        }
+        expect(script,).not.toContain('rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm',);
+      },
+    },),
+    it({
       name: 'leaves machine identity and host keys out of the recipe so run-commit keeps them',
       fn: async () => {
         /**

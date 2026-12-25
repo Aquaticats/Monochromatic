@@ -206,6 +206,7 @@ await describe({
           'mvm': 'true',
           'mvm-run-commit': ENDED_RUN_NAME,
           'mvm-run-host': disk?.labels?.['mvm-run-host'],
+          'mvm-template': ENDED_RUN_NAME,
         },);
         expect(disk?.labels?.['mvm-image-made-at'],).toBeUndefined();
         expect(disk?.labels?.['mvm-image-digest'],).toBeUndefined();
