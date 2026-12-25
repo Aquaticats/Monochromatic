@@ -5,7 +5,9 @@ Not approved and not final.
 **Written by Claude** wherever it chooses;
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
-No product code exists for it yet.
+Product code exists for Android steps 8 and 9 only
+(**Written by Claude**,
+not approved).
 
 ## What it rests on
 
@@ -655,7 +657,8 @@ Each is one run.
    on an emulator,
    headful;
    its captured intents become the test fixtures.
-9. Android:
+9. Android,
+   built 2026-12-25:
    the three intent filters,
    `singleTask`,
    the service's grant,
