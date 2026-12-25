@@ -217,6 +217,9 @@ export async function placeBuiltFiles(
 
  @param entries - Names under `dist`
 
+ @param onlyPacked - Whether to pass over files the folder holds beside the packed ones, for a package whose manifest
+ leaves built files out of its tarball
+
  @returns One line per file that differs, none when the folder holds exactly the packed bytes
 
  @example
@@ -229,10 +232,12 @@ export async function builtDifferences(
     unpacked,
     folder,
     entries,
+    onlyPacked = false,
   }: {
     readonly unpacked: string;
     readonly folder: string;
     readonly entries: readonly string[];
+    readonly onlyPacked?: boolean;
   },
 ): Promise<readonly string[]> {
   /**
@@ -267,7 +272,7 @@ export async function builtDifferences(
      */
     const added = loadedFiles
       .filter(function isAdded(file: string,): boolean {
-        return !packedFiles.includes(file,);
+        return (!onlyPacked) && (!packedFiles.includes(file,));
       },)
       .map(function addedLine(file: string,): string {
         return `dist/${entry}/${file} is not in the tarball`;

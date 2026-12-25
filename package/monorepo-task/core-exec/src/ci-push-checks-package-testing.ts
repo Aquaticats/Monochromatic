@@ -9,6 +9,16 @@
  */
 
 export {
+  packedDifferences,
+  runPackProgram,
+  tarballNameOf,
+} from './ci-pnpr-publish-package-pack.ts';
+export {
+  publishTestSummaryOf,
+  testAndPackPackages,
+  type PublishTestResult,
+} from './ci-pnpr-publish-package-tests-run.ts';
+export {
   summaryLinesOf,
   testPackages,
   type PackageTestOutcome,
