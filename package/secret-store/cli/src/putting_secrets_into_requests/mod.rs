@@ -8,7 +8,6 @@
 //! each using only files listed before it:
 //!
 //! - `replacing_stand_ins.rs`
-//! - `a_store_for_tests.rs`
 //! - `in_headers.rs`
 //! - `in_addresses.rs`
 //! - `in_texts.rs`
