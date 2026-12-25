@@ -33,6 +33,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
     file_identity_of,
     is_a_record_name,
     origin_cleanups_folder,
+    stands_at_the_same_inode,
     the_file_could_not_be_read,
     the_folder_could_not_be_read,
 };
@@ -231,7 +232,7 @@ fn acquire_a_cleanup_record(
         Ok(found) => found,
     };
     if let Some(expected) = listed
-        && file_identity_of(&named) != expected
+        && !stands_at_the_same_inode(file_identity_of(&named), expected)
     {
         return Ok(ListedRecordRead::Replaced);
     }
@@ -240,7 +241,7 @@ fn acquire_a_cleanup_record(
     };
     let identity: FileIdentity = file_identity_of(&metadata);
     if let Some(expected) = listed
-        && identity != expected
+        && !stands_at_the_same_inode(identity, expected)
     {
         return Ok(ListedRecordRead::Replaced);
     }
@@ -256,6 +257,15 @@ fn acquire_a_cleanup_record(
             "originSnapshot",
             format!("`{}` in a file named `{name}`", record.origin_snapshot),
         ));
+    }
+    // What: The inode is the listed one and its bytes are not.
+    // Why: The file system gave a removed record's inode to the record that came after it.
+    // The bytes were read first,
+    // so a listed record that was damaged where it stood is refused by name and never passed over.
+    if let Some(expected) = listed
+        && identity != expected
+    {
+        return Ok(ListedRecordRead::Replaced);
     }
     return Ok(ListedRecordRead::Record {
         record: Box::new(record),

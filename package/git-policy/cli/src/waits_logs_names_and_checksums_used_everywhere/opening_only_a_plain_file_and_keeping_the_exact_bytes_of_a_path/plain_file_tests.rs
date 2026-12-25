@@ -5,6 +5,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use std::io::{
+    Read,
+    Write,
+};
 use std::path::PathBuf;
 
 /// A name can be replaced after the open.
@@ -301,6 +305,123 @@ fn the_non_blocking_open_answers_a_pipe_and_a_directory_at_once() {
     assert!(
         on_a_directory,
         "a directory opens, because a caller may set its time"
+    );
+    remove(parent.as_path());
+}
+
+/// A copy reads every byte of its source across its chunks,
+///  keeps the source's permission bits,
+///  and gives a missing source's own error.
+#[test]
+fn a_plain_copy_keeps_the_bytes_and_mode_and_refuses_a_missing_source() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let parent: PathBuf = fixture("plain-file-copy");
+    let source: PathBuf = parent.join("index");
+    let destination: PathBuf = parent.join("copy");
+    let bytes: Vec<u8> = (0..(COPY_CHUNK_BYTES * 2 + 17))
+        .map(|index| return (index % 251) as u8)
+        .collect();
+    std::fs::write(source.as_path(), bytes.as_slice()).expect("source");
+    std::fs::set_permissions(source.as_path(), std::fs::Permissions::from_mode(0o751))
+        .expect("source mode");
+    assert_eq!(
+        copy_file_bytes_by_reading_and_writing(source.as_path(), destination.as_path())
+            .expect("copy"),
+        bytes.len() as u64
+    );
+    assert_eq!(
+        std::fs::read(destination.as_path()).expect("copy bytes"),
+        bytes
+    );
+    let mode: u32 = std::fs::metadata(destination.as_path())
+        .expect("copy metadata")
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(mode, 0o751, "the copy keeps the source's mode");
+    let missing: PathBuf = parent.join("absent");
+    let refused: PathBuf = parent.join("refused-copy");
+    let error = copy_file_bytes_by_reading_and_writing(missing.as_path(), refused.as_path())
+        .expect_err("missing source");
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(!refused.exists(), "a missing source makes no destination");
+    remove(parent.as_path());
+}
+
+/// A link at the source is read through,
+///  as a person may keep a setting of the repository elsewhere,
+///  and a link at the destination is refused and its file left alone.
+#[test]
+fn a_plain_copy_reads_through_a_link_and_writes_through_none() {
+    let parent: PathBuf = fixture("plain-file-copy-link");
+    let kept: PathBuf = parent.join("kept-elsewhere");
+    let linked: PathBuf = parent.join("linked");
+    let copy: PathBuf = parent.join("copy");
+    std::fs::write(kept.as_path(), b"a setting\n").expect("the linked file");
+    std::os::unix::fs::symlink(kept.as_path(), linked.as_path()).expect("the link");
+    let _copied: u64 = copy_file_bytes_by_reading_and_writing(linked.as_path(), copy.as_path())
+        .expect("the copy through the link");
+    assert_eq!(
+        std::fs::read(copy.as_path()).expect("the copy"),
+        b"a setting\n"
+    );
+    let other: PathBuf = parent.join("other");
+    std::fs::write(other.as_path(), b"other bytes\n").expect("another file");
+    assert!(
+        copy_file_bytes_by_reading_and_writing(other.as_path(), linked.as_path()).is_err(),
+        "a link at the destination is refused"
+    );
+    assert_eq!(
+        std::fs::read(kept.as_path()).expect("the linked file"),
+        b"a setting\n",
+        "the file behind the link keeps its bytes"
+    );
+    remove(parent.as_path());
+}
+
+/// A copy keeps reading until the source ends,
+///  so bytes appended after the first read are copied as well.
+#[test]
+fn a_source_that_grows_while_it_is_copied_has_its_new_bytes_copied() {
+    struct GrowingSource {
+        file: std::fs::File,
+        path: PathBuf,
+        grew: bool,
+    }
+    impl Read for GrowingSource {
+        fn read(
+            &mut self,
+            buffer: &mut [u8],
+        ) -> std::io::Result<usize> {
+            let count: usize = self.file.read(buffer)?;
+            if !self.grew {
+                self.grew = true;
+                let mut appended: std::fs::OpenOptions = std::fs::OpenOptions::new();
+                let mut append: std::fs::File = appended.append(true).open(self.path.as_path())?;
+                append.write_all(b"grew after the first read\n")?;
+            }
+            return Ok(count);
+        }
+    }
+    let parent: PathBuf = fixture("plain-file-copy-grow");
+    let source: PathBuf = parent.join("source");
+    let destination: PathBuf = parent.join("destination");
+    std::fs::write(source.as_path(), b"first part\n").expect("source");
+    let mut reader = GrowingSource {
+        file: std::fs::File::open(source.as_path()).expect("open source"),
+        path: source.clone(),
+        grew: false,
+    };
+    let mut output: std::fs::File = std::fs::File::create(destination.as_path()).expect("copy");
+    let copied: u64 =
+        copy_open_bytes_by_reading_and_writing(&mut reader, &mut output).expect("copy");
+    assert_eq!(
+        copied,
+        (b"first part\n".len() + b"grew after the first read\n".len()) as u64
+    );
+    assert_eq!(
+        std::fs::read(destination.as_path()).expect("copy bytes"),
+        b"first part\ngrew after the first read\n"
     );
     remove(parent.as_path());
 }
