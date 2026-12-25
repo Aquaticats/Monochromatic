@@ -133,6 +133,8 @@ use windows::Win32::System::Threading::SetEvent;
 /// import * as server from './windows/server';
 /// ```
 mod client;
+/// The pending path gather of one burst.
+mod gather;
 /// The pipe name and its per-person permission list.
 mod pipe_identity;
 /// Overlapped pipe I/O,
