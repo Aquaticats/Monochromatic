@@ -3,6 +3,9 @@
  in the freedesktop SDK from the very sources the Flatpak was just built from (its crates vendored, and patched where the
  manifest patches one) and run on the runtime the installed app runs on, `org.freedesktop.Platform`.
 
+ The runtime lacks two programs tests start, `node` and `dbus-daemon`; each is put beside nextest, so what the tests run
+ on stays the runtime's libraries.
+
  Needs the build step to have run with `--keep-build-dirs`, which keeps those sources.
 
  @module
@@ -259,9 +262,9 @@ async function prepareSandbox(): Promise<Sandbox> {
     env,
     options: [
       '--die-with-parent',
-      // As flatpak-builder starts a build: nothing of the runner's files but the kept build folder.
+      // Nothing of the runner's files but the kept build folder, and that under one name alone: with its own path
+      // granted as well, the player found a moved music folder under the other name (run 51711786408).
       '--nofilesystem=host:reset',
-      `--filesystem=${kept}`,
       `--bind-mount=${moduleFolder}=${kept}`,
       `--build-dir=${moduleFolder}/${APP_FOLDER}`,
       ...variables.map(function asOption(variable: string,): string {
@@ -346,6 +349,17 @@ export async function testInsideRuntime(): Promise<void> {
       'archive',
       '--locked',
       `--archive-file=${archive}`,
+    ],
+  },);
+  // The notification tests start a private session bus with `dbus-daemon`, which the SDK has and the runtime does not
+  // (run 51711786408); it goes in beside the other test tools.
+  await inSandbox({
+    sandbox,
+    onRuntime: false,
+    command: [
+      'cp',
+      '/usr/bin/dbus-daemon',
+      `${sandbox.moduleFolder}/test-tools/dbus-daemon`,
     ],
   },);
   say('The tests run on this system:',);

@@ -456,6 +456,16 @@ await describe({
             expect(compile?.args.includes('--runtime',),).toBe(false,);
             expect(tests?.args.includes('--runtime',),).toBe(true,);
             expect(tests?.args.includes('--no-fail-fast',),).toBe(true,);
+            // The bus daemon the notification tests start is copied from the SDK, which has it.
+            const daemon = builds.find(function copiesDaemon(call: Call,): boolean {
+              return call.args.includes('/usr/bin/dbus-daemon',);
+            },);
+            expect(daemon?.args.includes('--runtime',),).toBe(false,);
+            expect(daemon?.args.at(-1,),).toBe('/run/build/music-player/test-tools/dbus-daemon',);
+            // The kept folder is in the sandbox under one name.
+            expect(tests?.args.some(function grantsAnother(arg: string,): boolean {
+              return arg.startsWith('--filesystem=',);
+            },),).toBe(false,);
             const keptHere = join(
               disposable.checkout,
               APP,
