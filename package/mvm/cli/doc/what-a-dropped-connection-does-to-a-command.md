@@ -103,8 +103,10 @@ against that 4,200-second hold and against the 19 to 21 minute breaks:
 a message every 15 seconds keeps the session non-idle,
 and three unanswered
 messages end a dead connection within 45 seconds instead of hanging forever.
-`gcloudOpenSshOptionTokens` keeps no keep-alive so the case that guards this
-one stays red on the commit before this branch's work.
+The same two options sit in `gcloudOpenSshOptionTokens`
+(`src/backend/gcloud/ssh-arguments.ts`),
+so every OpenSSH call of this backend
+carries them.
 
 ## The status for a gone machine
 

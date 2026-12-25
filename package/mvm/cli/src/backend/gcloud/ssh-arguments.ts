@@ -85,6 +85,10 @@ export function gcloudOpenSshOptionTokens({
     'IdentitiesOnly=yes',
     '-o',
     `ConnectTimeout=${String(CONNECT_TIMEOUT_SECONDS,)}`,
+    '-o',
+    `ServerAliveInterval=${String(ALIVE_INTERVAL_SECONDS,)}`,
+    '-o',
+    `ServerAliveCountMax=${String(ALIVE_COUNT_MAX,)}`,
   ];
 }
 
