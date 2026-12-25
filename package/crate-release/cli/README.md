@@ -1095,7 +1095,7 @@ node bin/await-release.ts --crate <name> [options] <run URL or id> <version>
 The command
 
 1.  checks that the given run belongs to `crate-release.yml` before following anything,
-    reading the workflow name with `gh run view --json=createdAt,status,conclusion,jobs,workflowName`:
+    reading the workflow's name from GitHub's answer about the run:
     a run of another workflow ends at once with `REFUSED`,
     the workflow it belongs to,
     and a line saying `release.wait` takes the run the release command printed after `RELEASE STARTED`,
@@ -1279,16 +1279,41 @@ and the last answer it got.
 The runs are listed as JSON and filtered in code;
 the hash is never placed in a `gh --jq` program.
 
+### Asking GitHub
+
+Both commands ask GitHub's REST API with `gh api`:
+the runs of a workflow,
+the run,
+the jobs of its latest attempt,
+and the release.
+An account gets a fixed number of requests an hour,
+shared by everything under it,
+and on 2026-12-25 they were used up and every program that needs GitHub stood still.
+So:
+
+- they look once a minute by default;
+- each read after the first carries the `ETag` of the last answer in `If-None-Match`,
+  and GitHub does not count an answer `304 Not Modified` against the hour
+  ([GitHub documents conditional requests][conditional-requests]);
+- a request refused because a rate limit is reached
+  (status 403 or 429 with `x-ratelimit-remaining: 0`,
+  or with a `retry-after` header)
+  is waited out until the time the refusal's own headers name,
+  and made again.
+  This takes no look from the wait's bounds and is no failure of the release.
+  `gh api rate_limit` is not asked:
+  on 2026-12-25 it showed a number unlike the one in the refusals.
+
 ### Wait options
 
 - `--crate-name` is required.
 - `--workflow <file>` (default `cargo-publish.yml`) and `--repo <owner/name>` (default:
   read by `gh` from the working directory,
   which is the repository root).
-- `--attempts <count>` (default 45),
-  `--poll-interval <seconds>` (default 20) and `--run-limit <count>` (default 10) bound the wait and each listing;
+- `--attempts <count>` (default 15),
+  `--poll-interval <seconds>` (default 60) and `--run-limit <count>` (default 10) bound the wait and each listing;
   the defaults wait at most 15 minutes for a run to appear.
-- `--follow-attempts <count>` (default 120) and the same poll interval bound how long one run is followed to its end,
+- `--follow-attempts <count>` (default 40) and the same poll interval bound how long one run is followed to its end,
   so the defaults follow one run for 40 minutes.
   Raise it for a crate whose archive build is slower than the two releases measured on 2026-11-11,
   which took 4 minutes 38 seconds and 7 minutes 28 seconds.
@@ -1435,3 +1460,4 @@ pass the repository environment names to the release tasks.
 
 [alpha-143-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/51730315635
 [token-trigger-rule]: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#:~:text=events%20triggered%20by%20the%20GITHUB_TOKEN%20will%20not%20create%20a%20new%20workflow%20run
+[conditional-requests]: https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests

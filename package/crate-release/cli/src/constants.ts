@@ -115,7 +115,7 @@ export const registryFileName = 'releasable-crates.json';
 export const releaseWorkflow = 'crate-release.yml';
 
 /**
- Name GitHub reports for the release workflow, which `gh run view --json workflowName` prints and a wait compares with
+ Name GitHub reports for the release workflow, which its runs carry as their name and a wait compares with
  the run it was given.
  */
 export const releaseWorkflowName = 'crate-release';
@@ -295,14 +295,16 @@ export const defaultWorkflow = 'cargo-publish.yml';
 
 /**
  Runs of the workflow looked for before the wait gives up.
- With the default interval, forty-five attempts wait fifteen minutes, which covers the runner queue and the checkout.
+ With the default interval, fifteen attempts wait fifteen minutes, which covers the runner queue and the checkout.
  */
-export const defaultAttempts = 45;
+export const defaultAttempts = 15;
 
 /**
- Seconds between two looks for the run, and between two looks at a run that is still going.
+ Seconds between two looks for the run, and between two looks at a run that is still going. A minute, because the hour's
+ GitHub requests are shared by everything under the account: on 2026-12-25 they were used up and every program that
+ needs GitHub stood still.
  */
-export const defaultPollIntervalSeconds = 20;
+export const defaultPollIntervalSeconds = 60;
 
 /**
  Looks used to follow one run to its own end before the wait gives up.
@@ -314,7 +316,7 @@ export const defaultPollIntervalSeconds = 20;
  two and still bounded, so a run whose answer never says it ended ends the wait with a line naming what was still going.
  Raise it with `--follow-attempts` for a crate whose archive build is slower.
  */
-export const defaultFollowAttempts = 120;
+export const defaultFollowAttempts = 40;
 
 /**
  Most recent workflow runs listed on each look; a commit's run is among the latest when it was just pushed.

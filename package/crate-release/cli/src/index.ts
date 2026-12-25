@@ -49,6 +49,7 @@ export * from './release-steps.ts';
 export * from './repository-root.ts';
 export * from './run-outcome.ts';
 export * from './run-program.ts';
+export * from './run-request-arguments.ts';
 export * from './run-results.ts';
 export * from './service-arguments.ts';
 export * from './start-again-jobs-that-got-no-machine.ts';

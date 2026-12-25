@@ -34,44 +34,6 @@ function repoArguments(repo?: string): readonly string[] {
 }
 
 /**
- Arguments of `gh run list` for the latest runs of a workflow, as JSON.
-
- The list is filtered by the caller in code, never by a query program, so no commit hash is interpolated into a query.
-
- @param workflow - workflow file name
-
- @param limit - how many recent runs to list
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`; each option carries its value after `=`, so a value that starts with a hyphen
- stays inside its option
-
- @example
- ```ts
- buildRunListArguments({ workflow: 'cargo-publish.yml', limit: 10 });
- ```
- */
-export function buildRunListArguments({
-  workflow,
-  limit,
-  repo,
-}: {
-  readonly workflow: string;
-  readonly limit: number;
-  readonly repo?: string;
-}): readonly string[] {
-  return [
-    'run',
-    'list',
-    `--workflow=${workflow}`,
-    `--limit=${String(limit)}`,
-    '--json=databaseId,headSha',
-    ...repoArguments(repo),
-  ];
-}
-
-/**
  Arguments of `gh workflow run` that start the release workflow for a crate.
 
  Each input travels as one `--raw-field=<name>=<value>` argument, so a note that starts with a hyphen or holds shell
@@ -165,48 +127,6 @@ export function buildGraphqlInputArguments(requestFile: string): readonly string
 }
 
 /**
- Arguments of `gh run view` that read which workflow a run belongs to, when it was created, how it stands and what each
- of its jobs concluded, as JSON.
-
-The answer of this call is the only verdict a wait accepts about a run: `gh run watch --exit-status` exits 1 both for a
-run that concluded otherwise than success and for a failure of the watcher itself, so its status cannot be read as the
-run's.
-
- @param runId - numeric run identifier
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`
-
- @throws CrateReleaseError when the run identifier is not all digits
-
- @example
- ```ts
- buildRunViewArguments({ runId: '123' });
- ```
- */
-export function buildRunViewArguments({
-  runId,
-  repo,
-}: {
-  readonly runId: string;
-  readonly repo?: string;
-}): readonly string[] {
-  if (!usesOnly({
-    text: runId,
-    allowed: decimalDigits
-  }))
-    throw new CrateReleaseError(`A run identifier must be all digits, got ${JSON.stringify(runId)}.`);
-  return [
-    'run',
-    'view',
-    runId,
-    '--json=attempt,createdAt,status,conclusion,jobs,workflowName',
-    ...repoArguments(repo),
-  ];
-}
-
-/**
  Arguments of `gh api` that read the annotations GitHub put on one job, as JSON.
 
  A job's identifier is also the identifier of its check run, whose annotations say why GitHub ended a job that never
@@ -247,90 +167,6 @@ export function buildJobAnnotationsArguments({
           value: repo
         })
     }/check-runs/${jobId}/annotations`,
-  ];
-}
-
-/**
- Arguments of `gh run rerun` that start the jobs of a run that did not pass again, with the jobs that depend on them.
-
- @param runId - numeric run identifier
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`
-
- @throws CrateReleaseError when the run identifier is not all digits
-
- @example
- ```ts
- buildRerunFailedArguments({ runId: '123' });
- ```
- */
-export function buildRerunFailedArguments({
-  runId,
-  repo,
-}: {
-  readonly runId: string;
-  readonly repo?: string;
-}): readonly string[] {
-  if ((runId === '') || (!usesOnly({
-    text: runId,
-    allowed: decimalDigits
-  })))
-    throw new CrateReleaseError(`A run identifier must be all digits, got ${JSON.stringify(runId)}.`);
-  return [
-    'run',
-    'rerun',
-    runId,
-    '--failed',
-    ...repoArguments(repo),
-  ];
-}
-
-/**
- Arguments of `gh run list` for the latest manually started runs of a workflow on one branch, as JSON with their creation
- times.
-
- The list is filtered by the caller in code, so no time or hash is interpolated into a query.
-
- @param workflow - workflow file name
-
- @param branch - branch whose runs are listed
-
- @param limit - how many recent runs to list
-
- @param repo - `owner/name`; absent to use the repository of the working directory
-
- @returns the arguments after `gh`
-
- @example
- ```ts
- buildDispatchedRunListArguments({ workflow: 'cargo-publish.yml', branch: 'release/a-1.0.0', limit: 10 });
- ```
- */
-export function buildDispatchedRunListArguments({
-  workflow,
-  branch,
-  limit,
-  repo,
-}: {
-  readonly workflow: string;
-  readonly branch: string;
-  readonly limit: number;
-  readonly repo?: string;
-}): readonly string[] {
-  return [
-    'run',
-    'list',
-    `--workflow=${workflow}`,
-    `--branch=${parseBranchName({
-      option: 'the branch',
-      value: branch
-    })}`,
-    '--event=workflow_dispatch',
-    `--limit=${String(limit)}`,
-    '--json=databaseId,headSha,createdAt',
-    ...repoArguments(repo),
   ];
 }
 

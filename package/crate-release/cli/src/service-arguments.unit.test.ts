@@ -12,14 +12,10 @@ import {
 import { CrateReleaseError } from './error.ts';
 import {
   buildCratesIoArguments,
-  buildDispatchedRunListArguments,
   buildGraphqlInputArguments,
   buildReleaseAssetsArguments,
   buildReleaseDispatchArguments,
-  buildRunListArguments,
   buildJobAnnotationsArguments,
-  buildRerunFailedArguments,
-  buildRunViewArguments,
   cratesIoUrl,
 } from './service-arguments.ts';
 import { buildManifestContentsArguments } from './contents-arguments.ts';
@@ -128,45 +124,6 @@ await describe({
       ],
     }),
     describe({
-      name: buildRunListArguments.name,
-      children: [
-        it({
-          name: 'lists the latest runs of the workflow as JSON without any query text',
-          fn: async () => {
-            expect(buildRunListArguments({ workflow: 'cargo-publish.yml', limit: 10 })).toEqual([
-              'run',
-              'list',
-              '--workflow=cargo-publish.yml',
-              '--limit=10',
-              '--json=databaseId,headSha',
-            ]);
-          },
-        }),
-        it({
-          name: 'adds the repository when one is named',
-          fn: async () => {
-            expect(buildRunListArguments({ workflow: 'w.yml', limit: 5, repo: 'owner/name' })).toContain('--repo=owner/name');
-          },
-        }),
-        it({
-          name: 'keeps a workflow name that starts with a hyphen inside its option',
-          fn: async () => {
-            const args = buildRunListArguments({ workflow: '-x', limit: 1 });
-            expect(args).toContain('--workflow=-x');
-            expect(args).not.toContain('-x');
-          },
-        }),
-        it({
-          name: 'holds no jq program, so no commit hash is ever interpolated into one',
-          fn: async () => {
-            const joined = buildRunListArguments({ workflow: 'w.yml', limit: 5 }).join(' ');
-            expect(joined).not.toContain('jq');
-            expect(joined).not.toContain('startswith');
-          },
-        }),
-      ],
-    }),
-    describe({
       name: buildReleaseDispatchArguments.name,
       children: [
         it({
@@ -222,36 +179,6 @@ await describe({
       ],
     }),
     describe({
-      name: buildRunViewArguments.name,
-      children: [
-        it({
-          name: 'reads the workflow, creation time, status, conclusion and every job of the run as JSON',
-          fn: async () => {
-            expect(buildRunViewArguments({ runId: '123' })).toEqual([
-              'run',
-              'view',
-              '123',
-              '--json=attempt,createdAt,status,conclusion,jobs,workflowName',
-            ]);
-          },
-        }),
-        it({
-          name: 'adds the repository when one is named',
-          fn: async () => {
-            expect(buildRunViewArguments({ runId: '1', repo: 'o/r' })).toContain('--repo=o/r');
-          },
-        }),
-        ...['', 'abc', '12 3', '-1', '1;2', '--json'].map(function badRun(runId) {
-          return it({
-            name: `rejects the run id ${JSON.stringify(runId)}`,
-            fn: async () => {
-              expect(thrownBy(() => buildRunViewArguments({ runId }))).toBeInstanceOf(CrateReleaseError);
-            },
-          });
-        }),
-      ],
-    }),
-    describe({
       name: buildJobAnnotationsArguments.name,
       children: ['', 'abc', '1/2', '-1'].map(function badJob(jobId) {
         return it({
@@ -261,45 +188,6 @@ await describe({
           },
         });
       }),
-    }),
-    describe({
-      name: buildRerunFailedArguments.name,
-      children: ['', 'abc', '1;2', '--job'].map(function badRun(runId) {
-        return it({
-          name: `rejects the run id ${JSON.stringify(runId)}`,
-          fn: async () => {
-            expect(thrownBy(() => buildRerunFailedArguments({ runId }))).toBeInstanceOf(CrateReleaseError);
-          },
-        });
-      }),
-    }),
-    describe({
-      name: buildDispatchedRunListArguments.name,
-      children: [
-        it({
-          name: 'lists the latest manually started runs of the workflow as JSON with their creation times',
-          fn: async () => {
-            expect(buildDispatchedRunListArguments({ workflow: 'cargo-publish.yml', branch: 'release/a-1.0.0', limit: 10 })).toEqual([
-              'run',
-              'list',
-              '--workflow=cargo-publish.yml',
-              '--branch=release/a-1.0.0',
-              '--event=workflow_dispatch',
-              '--limit=10',
-              '--json=databaseId,headSha,createdAt',
-            ]);
-          },
-        }),
-        it({
-          name: 'adds the repository when one is named, and keeps a workflow name that starts with a hyphen inside its option',
-          fn: async () => {
-            const args = buildDispatchedRunListArguments({ workflow: '-x', branch: 'release/a-1.0.0', limit: 1, repo: 'o/r' });
-            expect(args).toContain('--repo=o/r');
-            expect(args).toContain('--workflow=-x');
-            expect(args).not.toContain('-x');
-          },
-        }),
-      ],
     }),
     describe({
       name: buildGraphqlInputArguments.name,

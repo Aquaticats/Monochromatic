@@ -9,12 +9,16 @@ import {
   recordedReleaseRunFailed,
   recordedReleaseRunPassed,
   recordedRunStillGoing,
+  restJobsOf,
+  restRunOf,
 } from './fixture/recorded-run-answers.ts';
+import recorded from './fixture/gh-api-answers-about-runs.json' with { type: 'json' };
 import {
   describeRunFailures,
   describeRunOutcome,
   isRunCompleted,
   jobsStillGoing,
+  parseJobsPage,
   parseRunOutcome,
   runPassed,
 } from './run-outcome.ts';
@@ -26,7 +30,10 @@ import {
  @returns the run's own account of itself, which must parse
  */
 function parseRecorded(recorded: unknown) {
-  const parsed = parseRunOutcome(JSON.stringify(recorded));
+  const parsed = parseRunOutcome({
+    run: restRunOf(recorded),
+    jobs: restJobsOf(recorded),
+  });
   if (!parsed.found)
     throw new Error(`the recorded answer did not parse: ${parsed.reason}`);
   return parsed.value;
@@ -104,13 +111,10 @@ await describe({
         it({
           name: 'reports a run that ended in no conclusion as ended, without calling it a pass',
           fn: async () => {
-            const parsed = parseRunOutcome(JSON.stringify({
-              workflowName: 'cargo-publish',
-              createdAt: '2026-11-11T00:00:00Z',
-              status: 'completed',
-              conclusion: null,
+            const parsed = parseRunOutcome({
+              run: '{"name":"cargo-publish","created_at":"2026-11-11T00:00:00Z","status":"completed","conclusion":null}',
               jobs: [],
-            }));
+            });
             expect(parsed.found).toBe(true);
             if (!parsed.found)
               return;
@@ -126,7 +130,10 @@ await describe({
         it({
           name: 'refuses an answer that is not JSON, and says so',
           fn: async () => {
-            const parsed = parseRunOutcome('watch exit 1');
+            const parsed = parseRunOutcome({
+              run: 'watch exit 1',
+              jobs: [],
+            });
             expect(parsed.found).toBe(false);
             if (parsed.found)
               return;
@@ -136,20 +143,28 @@ await describe({
         it({
           name: 'refuses an answer without a workflow name, a status or a creation time',
           fn: async () => {
-            const noWorkflowName = parseRunOutcome('{"createdAt":"2026-11-11T00:00:00Z","status":"completed","jobs":[]}');
-            const emptyWorkflowName = parseRunOutcome('{"workflowName":"","createdAt":"2026-11-11T00:00:00Z","status":"completed","jobs":[]}');
-            const noStatus = parseRunOutcome('{"workflowName":"cargo-publish","createdAt":"2026-11-11T00:00:00Z","jobs":[]}');
-            const noCreatedAt = parseRunOutcome('{"workflowName":"cargo-publish","status":"completed","jobs":[]}');
-            expect(noWorkflowName.found).toBe(false);
-            expect(emptyWorkflowName.found).toBe(false);
-            expect(noStatus.found).toBe(false);
-            expect(noCreatedAt.found).toBe(false);
+            [
+              '{"created_at":"2026-11-11T00:00:00Z","status":"completed"}',
+              '{"name":"","created_at":"2026-11-11T00:00:00Z","status":"completed"}',
+              '{"name":"cargo-publish","created_at":"2026-11-11T00:00:00Z"}',
+              '{"name":"cargo-publish","status":"completed"}',
+              '[]',
+              'null',
+            ].forEach(function isRefused(run) {
+              expect(parseRunOutcome({
+                run,
+                jobs: [],
+              }).found).toBe(false);
+            });
           },
         }),
         it({
           name: 'keeps the jobs of an answer that reports none, so a run without jobs is still read',
           fn: async () => {
-            const parsed = parseRunOutcome('{"workflowName":"cargo-publish","createdAt":"2026-11-11T00:00:00Z","status":"in_progress"}');
+            const parsed = parseRunOutcome({
+              run: '{"name":"cargo-publish","created_at":"2026-11-11T00:00:00Z","status":"in_progress","conclusion":null}',
+              jobs: [],
+            });
             expect(parsed.found).toBe(true);
             if (!parsed.found)
               return;
@@ -159,6 +174,60 @@ await describe({
               runId: '42',
               outcome: parsed.value
             })).toBe('cargo-publish.yml run 42 is still going: in_progress');
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: parseJobsPage.name,
+      children: [
+        it({
+          name: 'reads how many jobs the run has and the jobs of the page, from a real answer',
+          fn: async () => {
+            const page = parseJobsPage(JSON.stringify(recorded.jobs));
+            expect(page.found ? page.value.total : -1).toBe(recorded.jobs.total_count);
+            expect(page.found ? page.value.jobs.length : -1).toBe(recorded.jobs.jobs.length);
+          },
+        }),
+        ...[
+          '',
+          'not json',
+          '[]',
+          '{"jobs":[]}',
+          '{"total_count":1}',
+        ].map(function refusedCase(body) {
+          return it({
+            name: `reports no page for ${JSON.stringify(body)}`,
+            fn: async () => {
+              expect(parseJobsPage(body).found).toBe(false);
+            },
+          });
+        }),
+      ],
+    }),
+    describe({
+      name: 'a real answer of GitHub',
+      children: [
+        it({
+          name: 'is read with the names its jobs, their steps and their identifiers have there',
+          fn: async () => {
+            const parsed = parseRunOutcome({
+              run: JSON.stringify(recorded.run),
+              jobs: recorded.jobs.jobs,
+            });
+            expect(parsed.found).toBe(true);
+            if (!parsed.found)
+              return;
+            expect(parsed.value.workflowName).toBe(recorded.run.name);
+            expect(parsed.value.createdAt).toBe(recorded.run.created_at);
+            expect(parsed.value.attempt).toBe(recorded.run.run_attempt);
+            expect(runPassed(parsed.value)).toBe(true);
+            expect(parsed.value.jobs.map(function idOf(job) {
+              return job.databaseId;
+            })).toEqual(recorded.jobs.jobs.map(function idOf(job) {
+              return job.id;
+            }));
+            expect(parsed.value.jobs[0]?.steps[0]?.name).toBe('Set up job');
           },
         }),
       ],
@@ -184,11 +253,8 @@ await describe({
         it({
           name: 'names each job that did not pass, with the step that did not pass when it reports one',
           fn: async () => {
-            const parsed = parseRunOutcome(JSON.stringify({
-              workflowName: 'crate-release',
-              createdAt: '2026-11-11T00:00:00Z',
-              status: 'completed',
-              conclusion: 'failure',
+            const parsed = parseRunOutcome({
+              run: '{"name":"crate-release","created_at":"2026-11-11T00:00:00Z","status":"completed","conclusion":"failure"}',
               jobs: [
                 {
                   name: 'release',
@@ -216,7 +282,7 @@ await describe({
                   steps: []
                 },
               ],
-            }));
+            });
             expect(parsed.found).toBe(true);
             if (!parsed.found)
               return;

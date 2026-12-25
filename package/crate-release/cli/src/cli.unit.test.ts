@@ -30,6 +30,8 @@ import {
   recordedCargoPublishRunPassed,
   recordedReleaseRunFailed,
   recordedReleaseRunPassed,
+  restJobsOf,
+  restRunOf,
 } from './fixture/recorded-run-answers.ts';
 import { requestFileName } from './push-run.ts';
 import {
@@ -289,6 +291,76 @@ function runWait({
     '1',
     ...extra,
   ], { env: fixture.environment(), encoding: 'utf8' });
+}
+
+/**
+ A body as `gh api --include` prints it for a success.
+
+ @param body - the body
+ @returns the status line, the empty line that ends the headers, and the body
+ */
+function printedByGh(body: string): string {
+  return `HTTP/2.0 200 OK\n\n${body}`;
+}
+
+/**
+ Start of the key of a stubbed request about the workflow runs of the repository of the working directory.
+ */
+const actionsStubKey = 'gh.api-repos_{owner}_{repo}_actions_';
+
+/**
+ Make the stubbed `gh` answer the requests about one run with a recorded answer.
+
+ @param fixture - the stub fixture
+ @param runId - run the answers are about
+ @param recorded - a recorded answer of `gh run view`
+ */
+async function scriptRun({
+  fixture,
+  runId,
+  recorded,
+}: {
+  readonly fixture: StubFixture;
+  readonly runId: string;
+  readonly recorded: unknown;
+}): Promise<void> {
+  /**
+   The jobs of the recorded run.
+   */
+  const jobs = restJobsOf(recorded);
+  await fixture.script({
+    key: `${actionsStubKey}runs_${runId}`,
+    stdout: printedByGh(restRunOf(recorded)),
+  });
+  await fixture.script({
+    key: `${actionsStubKey}runs_${runId}_jobs?per_page=100&page=1`,
+    stdout: printedByGh(JSON.stringify({
+      total_count: jobs.length,
+      jobs,
+    })),
+  });
+}
+
+/**
+ Make the stubbed `gh` answer a listing of the publish workflow's runs.
+
+ @param fixture - the stub fixture
+ @param query - the query of the listing
+ @param runs - the listed runs, each with the fields the program reads
+ */
+async function scriptListing({
+  fixture,
+  query,
+  runs,
+}: {
+  readonly fixture: StubFixture;
+  readonly query: string;
+  readonly runs: readonly Readonly<Record<string, unknown>>[];
+}): Promise<void> {
+  await fixture.script({
+    key: `${actionsStubKey}workflows_cargo-publish.yml_runs?${query}`,
+    stdout: printedByGh(JSON.stringify({ workflow_runs: runs })),
+  });
 }
 
 /**
@@ -900,16 +972,29 @@ await describe({
           name: 'follows the release run and the publish run it started, then checks crates.io and the release',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
-            const unrelated = { databaseId: 901, headSha: 'a'.repeat(40), createdAt: '2026-11-11T01:04:00Z' };
-            const own = { databaseId: 902, headSha: 'b'.repeat(40), createdAt: '2026-11-11T01:05:00Z' };
-            await fixture.script({ key: 'gh.run-list', stdout: JSON.stringify([own, unrelated]) });
+            const unrelated = { id: 901, head_sha: 'a'.repeat(40), created_at: '2026-11-11T01:04:00Z' };
+            const own = { id: 902, head_sha: 'b'.repeat(40), created_at: '2026-11-11T01:05:00Z' };
+            await scriptRun({
+              fixture,
+              runId: '500',
+              recorded: recordedReleaseRunPassed,
+            });
+            await scriptRun({
+              fixture,
+              runId: '902',
+              recorded: recordedReleaseRunPassed,
+            });
+            await scriptListing({
+              fixture,
+              query: 'branch=release%2Fforbidden-strings-0.6.1&event=workflow_dispatch&per_page=10',
+              runs: [own, unrelated],
+            });
             await fixture.script({
-              key: manifestStubKey(unrelated.headSha),
+              key: manifestStubKey(unrelated.head_sha),
               stdout: '[package]\nname = "forbidden-strings"\nversion = "0.6.0"\n',
             });
             await fixture.script({
-              key: manifestStubKey(own.headSha),
+              key: manifestStubKey(own.head_sha),
               stdout: '[package]\nname = "forbidden-strings"\nversion = "0.6.1"\n',
             });
             await fixture.script({ key: 'curl', stdout: '{"version":{"created_at":"2026-11-01T10:30:00+00:00"}}' });
@@ -938,15 +1023,21 @@ await describe({
             const summaries = calls.map(function argsOf(call) {
               return call.args.slice(0, call.args[0] === 'api' ? 2 : 3).join(' ');
             });
-            const manifestReads = [`api ${manifestEndpoint(unrelated.headSha)}`, `api ${manifestEndpoint(own.headSha)}`];
-            expect(summaries.slice(0, 2)).toEqual([
-              'run view 500',
-              'run list --workflow=cargo-publish.yml',
-            ]);
+            const manifestReads = [`api ${manifestEndpoint(unrelated.head_sha)}`, `api ${manifestEndpoint(own.head_sha)}`];
+            /**
+             The requests made before the manifests are read.
+             */
+            const before = [
+              'api repos/{owner}/{repo}/actions/runs/500',
+              'api repos/{owner}/{repo}/actions/runs/500/jobs?per_page=100&page=1',
+              'api repos/{owner}/{repo}/actions/workflows/cargo-publish.yml/runs?branch=release%2Fforbidden-strings-0.6.1&event=workflow_dispatch&per_page=10',
+            ];
+            expect(summaries.slice(0, before.length)).toEqual(before);
             // The manifests are read at once, so the order in which the two stubs started is not defined.
-            expect(summaries.slice(2, 2 + manifestReads.length).toSorted()).toEqual(manifestReads.toSorted());
-            expect(summaries.slice(2 + manifestReads.length)).toEqual([
-              'run view 902',
+            expect(summaries.slice(before.length, before.length + manifestReads.length).toSorted()).toEqual(manifestReads.toSorted());
+            expect(summaries.slice(before.length + manifestReads.length)).toEqual([
+              'api repos/{owner}/{repo}/actions/runs/902',
+              'api repos/{owner}/{repo}/actions/runs/902/jobs?per_page=100&page=1',
               '--silent --show-error --max-time',
               'api repos/{owner}/{repo}/releases/tags/forbidden-strings-v0.6.1',
             ]);
@@ -956,7 +1047,11 @@ await describe({
           name: 'exits 1 without looking for a publish run when the release run failed, naming the job and the step',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunFailed) });
+            await scriptRun({
+              fixture,
+              runId: '500',
+              recorded: recordedReleaseRunFailed,
+            });
             const child = spawnSync('node', [
               awaitBin,
               '--root',
@@ -971,14 +1066,19 @@ await describe({
             expect(child.stdout).toContain(
               'job release concluded failure at step "Install Node, pnpm and the workspace dependencies"',
             );
-            expect(await fixture.calls()).toHaveLength(1);
+            // The run and its jobs.
+            expect(await fixture.calls()).toHaveLength(2);
           },
         }),
         it({
           name: 'refuses a cargo-publish run before following anything and says where the release run comes from',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedCargoPublishRunPassed) });
+            await scriptRun({
+              fixture,
+              runId: '50855231753',
+              recorded: recordedCargoPublishRunPassed,
+            });
             const child = spawnSync('node', [
               awaitBin,
               '--root',
@@ -993,7 +1093,8 @@ await describe({
             expect(child.stdout).toContain('workflow "cargo-publish"');
             expect(child.stdout).toContain('release.wait takes the run the release command printed after RELEASE STARTED');
             expect(child.stdout).toContain(`gh run list --workflow=${releaseWorkflow}`);
-            expect(await fixture.calls()).toHaveLength(1);
+            // The run and its jobs.
+            expect(await fixture.calls()).toHaveLength(2);
           },
         }),
         it({
@@ -1145,10 +1246,15 @@ await describe({
           name: 'finds the run, reads what it says about itself, checks crates.io and the release, and prints PUBLISHED',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
-            await fixture.script({
-              key: 'gh.run-list',
-              stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
+            await scriptRun({
+              fixture,
+              runId: '77',
+              recorded: recordedReleaseRunPassed,
+            });
+            await scriptListing({
+              fixture,
+              query: 'per_page=10',
+              runs: [{ id: 77, head_sha: 'abcdef0123456789abcdef0123456789abcdef01' }],
             });
             await fixture.script({ key: 'curl', stdout: '{"version":{"created_at":"2026-10-29T12:00:00+00:00"}}' });
             await fixture.script({
@@ -1167,19 +1273,29 @@ await describe({
             const calls = await fixture.calls();
             expect(calls.map(function argsOf(call) {
               return call.args.slice(0, 2).join(' ');
-            })).toEqual(['run list', 'run view', '--silent --show-error', 'api repos/{owner}/{repo}/releases/tags/demo-cli-v0.4.10']);
-            expect(calls[3]?.args[1]).toBe('repos/{owner}/{repo}/releases/tags/demo-cli-v0.4.10');
+            })).toEqual([
+              'api repos/{owner}/{repo}/actions/workflows/cargo-publish.yml/runs?per_page=10',
+              'api repos/{owner}/{repo}/actions/runs/77',
+              'api repos/{owner}/{repo}/actions/runs/77/jobs?per_page=100&page=1',
+              '--silent --show-error',
+              'api repos/{owner}/{repo}/releases/tags/demo-cli-v0.4.10',
+            ]);
           },
         }),
         it({
           name: 'checks no release assets for a registered library crate and succeeds on the publish run alone',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({
-              key: 'gh.run-list',
-              stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
+            await scriptListing({
+              fixture,
+              query: 'per_page=10',
+              runs: [{ id: 77, head_sha: 'abcdef0123456789abcdef0123456789abcdef01' }],
             });
-            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
+            await scriptRun({
+              fixture,
+              runId: '77',
+              recorded: recordedReleaseRunPassed,
+            });
             const child = spawnSync('node', [
               waitBin,
               '--root',
@@ -1197,7 +1313,7 @@ await describe({
             expect(child.stdout).toContain('PUBLISHED monochromatic-file-enforcer-v0.1.3-alpha.1');
             const calls = await fixture.calls();
             expect(calls.some(function isRelease(call) {
-              return (call.program === 'gh') && (call.args[0] === 'release');
+              return call.args[1]?.includes('/releases/tags/') === true;
             })).toBe(false);
             expect(calls.some(function isCurl(call) {
               return call.program === 'curl';
@@ -1208,7 +1324,11 @@ await describe({
           name: 'exits 1 and names the bound when no run appears',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({ key: 'gh.run-list', stdout: '[]' });
+            await scriptListing({
+              fixture,
+              query: 'per_page=10',
+              runs: [],
+            });
             const child = runWait({ fixture, extra: ['abcdef0', '0.4.10'] });
             expect(child.status).toBe(failureExitCode);
             expect(child.stdout).toContain('no cargo-publish.yml run for abcdef0 within 2 seconds');
@@ -1218,13 +1338,18 @@ await describe({
           name: 'exits 1 when crates.io does not know the version',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({
-              key: 'gh.run-list',
-              stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
+            await scriptListing({
+              fixture,
+              query: 'per_page=10',
+              runs: [{ id: 77, head_sha: 'abcdef0123456789abcdef0123456789abcdef01' }],
             });
             // The release must have succeeded before the absent crate can be the reason for failure.
             // An unanswered workflow read otherwise spends the full follow budget in this fixture.
-            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
+            await scriptRun({
+              fixture,
+              runId: '77',
+              recorded: recordedReleaseRunPassed,
+            });
             await fixture.script({ key: 'curl', stdout: '{"errors":[]}' });
             const child = runWait({ fixture, extra: ['abcdef0', '0.4.10'] });
             expect(child.status).toBe(failureExitCode);
@@ -1236,11 +1361,16 @@ await describe({
           name: 'exits 1 and says crates.io could not be checked when curl fails',
           fn: async () => {
             await using fixture = await createStubFixture();
-            await fixture.script({
-              key: 'gh.run-list',
-              stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
+            await scriptListing({
+              fixture,
+              query: 'per_page=10',
+              runs: [{ id: 77, head_sha: 'abcdef0123456789abcdef0123456789abcdef01' }],
             });
-            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
+            await scriptRun({
+              fixture,
+              runId: '77',
+              recorded: recordedReleaseRunPassed,
+            });
             await fixture.script({ key: 'curl', status: 7 });
             const child = runWait({ fixture, extra: ['abcdef0', '0.4.10'] });
             expect(child.status).toBe(failureExitCode);
