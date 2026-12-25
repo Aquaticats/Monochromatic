@@ -282,7 +282,8 @@ fn a_measurement_finds_the_held_bytes() {
 }
 
 /// Repeat one:
-/// the track that follows is the one that plays.
+/// the track that follows is the one that plays,
+/// and the one that a press on Next reaches stays held beside it.
 #[test]
 fn a_track_on_repeat_is_held_once_and_stays_the_listed_one() {
     let path = copy("tone.flac", "repeat");
@@ -290,11 +291,11 @@ fn a_track_on_repeat_is_held_once_and_stays_the_listed_one() {
     let mut player = ReadAhead::default();
     let playing = player.play(&path);
     until(&mut || return playing.is_whole());
-    // Fetched for the list before repeat was chosen.
+    // The track that a press on Next reaches.
     player.fetch_next(&other);
     let staged = player.keep_next(&path);
     let [_, next] = player.held();
-    assert!(next.is_none(), "nothing else follows, and no second copy is kept");
+    assert_eq!(next.map(|(held_path, _)| return held_path), Some(other), "a repeat leaves it held");
     let again = player.play(&path);
     let listed = join(&path).expect("the file that is heard is listed");
     // Letting one go lets all go when they are one.
@@ -544,4 +545,29 @@ fn the_reading_ahead_opens_nothing_while_its_drive_is_leaving() {
     let read: std::io::Result<usize> = std::io::Read::read(&mut held.reader(), &mut [0_u8; 16]);
     crate::sweep_gate::SweepGate::shared().set_drive_leaving(false);
     assert!(read.is_err(), "the file was opened and read: {read:?}");
+}
+
+/// While one track repeats,
+/// a press on Next is the only way to another one:
+/// that one is in memory,
+/// and stays there from round to round.
+#[test]
+fn the_track_that_next_reaches_is_held_while_one_repeats() {
+    let path = copy("tone.flac", "repeat-next");
+    copy("tone.wav", "repeat-next");
+    let mut controller = Controller::new(Box::new(|_| {}), None, CacheHandle::open_degraded());
+    controller.scan_root_into_queue(path.parent().expect("folder").to_path_buf());
+    controller.handle_command(crate::command::Command::SetPlaybackMode(crate::command::PlaybackMode::Repeat));
+    assert!(controller.load_current());
+    let (playing_path, playing) = controller.read_ahead.held()[0].clone().expect("the track is held");
+    until(&mut || return playing.is_whole());
+    controller.fetch_next_ahead();
+    let (next_path, next) = controller.read_ahead.held()[1].clone().expect("the track that Next reaches is held");
+    assert_ne!(next_path, playing_path);
+    until(&mut || return next.is_whole());
+    let spec = controller.spec.expect("a loaded track");
+    let (producer, _consumer) = HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
+    controller.producer = Some(producer);
+    assert!(controller.stage_next_track(), "the track follows itself in the same stream");
+    assert!(controller.read_ahead.holds_whole(&next_path), "the repeat leaves it held");
 }
