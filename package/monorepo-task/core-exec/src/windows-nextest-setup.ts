@@ -132,6 +132,9 @@ export function publishedDigestOf({
  ```
  */
 async function installLockedNextest(): Promise<void> {
+  /**
+   The shared download retry policy.
+   */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The version the lock records, of any JSON type.

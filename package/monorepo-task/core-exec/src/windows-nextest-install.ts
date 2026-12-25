@@ -121,6 +121,9 @@ export async function installNextestOnWindows({
   readonly sha256: string;
   readonly runnerTemp: string;
 },): Promise<void> {
+  /**
+   The shared download retry policy.
+   */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The archive file name.

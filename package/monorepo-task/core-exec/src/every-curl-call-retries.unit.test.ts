@@ -161,7 +161,7 @@ fs.writeFileSync(output, ${JSON.stringify('the downloaded bytes\n',)});
         const runner = join(directory.path, 'run-download.mts',);
         await writeFile(
           runner,
-          `import { download, } from ${JSON.stringify(new URL('./repo-tools-setup-release-archive.ts', import.meta.url,).href)};\nawait download({ url: 'https://example.invalid/archive.tgz', output: ${JSON.stringify(output,)} },);\n`,
+          `import { download, } from ${JSON.stringify(new URL('repo-tools-setup-release-archive.ts', import.meta.url,).href)};\nawait download({ url: 'https://example.invalid/archive.tgz', output: ${JSON.stringify(output,)} },);\n`,
         );
         const result = await collect({
           command: [process.execPath, runner,],

@@ -214,6 +214,9 @@ export async function indexLists(
     readonly version: string;
   },
 ): Promise<boolean> {
+  /**
+   The shared download retry policy.
+   */
   const { curlExistenceRetryFlags, } = await loadDownloadRetry();
   /**
    What the index answered.
@@ -261,6 +264,9 @@ export async function apiHoldsVersion(
     readonly version: string;
   },
 ): Promise<boolean> {
+  /**
+   The shared download retry policy.
+   */
   const { curlExistenceRetryFlags, } = await loadDownloadRetry();
   /**
    How the request ended; its body and its error text are not wanted.

@@ -126,6 +126,9 @@ async function readAndRemoveText(path: string,): Promise<string> {
  ```
  */
 async function communityMirrors(path: string,): Promise<readonly string[]> {
+  /**
+   The shared download retry policy.
+   */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The list request, written to a file so curl's progress never mixes with the list.
@@ -254,6 +257,9 @@ export async function downloadZigArchive(
     },);
     return;
   }
+  /**
+   The shared download retry policy.
+   */
   const { curlExistenceRetryFlags, } = await loadDownloadRetry();
   /**
    The archive's file name on every mirror.

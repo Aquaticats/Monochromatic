@@ -172,6 +172,9 @@ const DOWNLOAD_TIMEOUT_MS = 300_000;
  */
 export async function downloadBytes(url: string,): Promise<Uint8Array> {
   try {
+    /**
+     The shared download retry policy.
+     */
     const { fetchDownloadWithRetries, } = await loadDownloadRetry();
     /**
      The response; redirects are followed because release assets are served from another host.

@@ -296,6 +296,9 @@ async function fetchLibrary(
     readonly folder: string;
   },
 ): Promise<string> {
+  /**
+   The shared download retry policy.
+   */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The release the suites' Playwright is.

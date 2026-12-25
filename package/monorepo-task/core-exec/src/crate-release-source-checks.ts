@@ -200,6 +200,9 @@ export async function requirePublishedFromRunCommit(
 ): Promise<void> {
   if (releaseBranchOfRun() === '')
     return;
+  /**
+   The shared download retry policy.
+   */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The commit this run is built from.

@@ -15,19 +15,22 @@ import type * as DownloadRetry from '@monochromatic-dev/download-retry-core/ts';
  Candidate source addresses: from `src`, then from `dist/final/node`.
  */
 const CANDIDATE_URLS: readonly URL[] = [
-  new URL('../../../download-retry/core/src/index.ts', import.meta.url,),
-  new URL('../../../../../download-retry/core/src/index.ts', import.meta.url,),
+  new URL(
+    '../../../download-retry/core/src/index.ts',
+    import.meta.url,
+  ),
+  new URL(
+    '../../../../../download-retry/core/src/index.ts',
+    import.meta.url,
+  ),
 ];
-
-/**
- The module once loaded, shared by every call.
- */
-let loaded: Promise<typeof DownloadRetry> | undefined;
 
 /**
  Checks that a loaded module is the shared download retry policy.
 
  @param value - What a dynamic import returned
+
+ @returns Nothing; it narrows the value
 
  @throws {@link Error} When the module lacks one of the policy's functions
 
@@ -89,7 +92,7 @@ async function loadExistingSource(): Promise<typeof DownloadRetry> {
 }
 
 /**
- Loads the shared download retry policy, loading and checking it once.
+ Loads the shared download retry policy from its package source.
 
  @returns The policy module, with its flags and retrying fetch
 
@@ -101,6 +104,5 @@ async function loadExistingSource(): Promise<typeof DownloadRetry> {
  ```
  */
 export async function loadDownloadRetry(): Promise<typeof DownloadRetry> {
-  loaded ??= loadExistingSource();
-  return await loaded;
+  return await loadExistingSource();
 }

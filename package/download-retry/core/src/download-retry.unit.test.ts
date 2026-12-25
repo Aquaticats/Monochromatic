@@ -271,14 +271,15 @@ async function runCurl(
         encoding: 'utf8',
       },
       function done(
-        error: Error | null,
+        error: unknown,
         stdout: string,
         stderr: string,
       ) {
         resolve({
           status: error === null
             ? 0
-            : ((typeof Reflect.get(error, 'code',)) === 'number'
+            : (((typeof error) === 'object')
+              && ((typeof Reflect.get(error, 'code',)) === 'number')
               ? Reflect.get(error, 'code',) as number
               : (-1)),
           stdout,

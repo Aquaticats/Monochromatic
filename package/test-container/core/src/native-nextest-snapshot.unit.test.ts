@@ -5,8 +5,8 @@
 
 import { createHash, } from 'node:crypto';
 import {
-  access,
   readFile,
+  stat,
 } from 'node:fs/promises';
 import {
   createServer,
@@ -65,6 +65,28 @@ function sha256OfText(bytes: string,): string {
   return createHash('sha256',)
     .update(bytes,)
     .digest('hex',);
+}
+
+/**
+ Runs a download that must fail and returns the caught value.
+
+ @param action - download call expected to throw
+
+ @returns the thrown value
+
+ @example
+ ```ts
+ const caught = await caughtOf(async () => { await downloadNextestArchive({ archive }); });
+ ```
+ */
+async function caughtOf(action: () => Promise<void>,): Promise<unknown> {
+  try {
+    await action();
+    return undefined;
+  }
+  catch (error) {
+    return error;
+  }
 }
 
 /**
@@ -181,18 +203,14 @@ await describe({
          Where the download would write.
          */
         const archive = join(directory.path, 'cargo-nextest-musl.tar.gz',);
-        let caught: unknown;
-        try {
+        const caught = await caughtOf(async function downloadMissing() {
           await downloadNextestArchive({
             archive,
             url: server.url,
             sha256: sha256OfText(BODY_TEXT,),
             retryDelayMilliseconds: SHORT_RETRY_DELAY_MILLISECONDS,
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
         expect(caught,).toBeInstanceOf(NativeVerificationError,);
         expect(server.requests,).toHaveLength(1,);
       },
@@ -212,30 +230,16 @@ await describe({
          Where the download would write.
          */
         const archive = join(directory.path, 'cargo-nextest-musl.tar.gz',);
-        let caught: unknown;
-        try {
+        const caught = await caughtOf(async function downloadWrongChecksum() {
           await downloadNextestArchive({
             archive,
             url: server.url,
             sha256: sha256OfText('other bytes\n',),
             retryDelayMilliseconds: SHORT_RETRY_DELAY_MILLISECONDS,
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
         expect(caught,).toBeInstanceOf(NativeVerificationError,);
-        let present = true;
-        try {
-          await access(archive,);
-        }
-        catch (error) {
-          if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
-            present = false;
-          else
-            throw error;
-        }
-        expect(present,).toBe(false,);
+        expect((await stat(archive, { throwIfNoEntry: false, },)) === undefined,).toBe(true,);
       },
     },),
   ],

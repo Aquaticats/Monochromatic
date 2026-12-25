@@ -154,6 +154,11 @@ export async function prepareSource({
  @param archiveFile - cache path of the archive
 
  @throws when the archive address fails or the bytes do not match the pin
+
+ @example
+ ```ts
+ await fetchArchive({ pinned, archiveFile: 'target/ghostty-offline/archives/one.tar.gz' },);
+ ```
  */
 export async function fetchArchive({
   pinned,

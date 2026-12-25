@@ -50,6 +50,9 @@ import {
  ```
  */
 async function installLockedRustTools(): Promise<void> {
+  /**
+   The shared download retry policy.
+   */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The parsed lock file.

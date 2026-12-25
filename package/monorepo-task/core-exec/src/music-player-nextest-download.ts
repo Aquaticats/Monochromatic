@@ -56,6 +56,9 @@ export async function downloadNextestArchive(
     readonly checksumArguments: readonly string[];
   },
 ): Promise<void> {
+  /**
+   The shared download retry policy.
+   */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   await runProgramOrEnd({
     file: 'mkdir',
