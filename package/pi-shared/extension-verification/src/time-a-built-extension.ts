@@ -295,7 +295,17 @@ export type ExtensionSpeedTest = {
  Describes one plugin's speed test through the shared timed comparison, giving it a disposable folder and a test line
  naming its calls and bound.
 
- @param test - the plugin's name, module, event, calls and bound
+ @param extensionName - plugin's name the suite names
+
+ @param builtExtensionUrl - URL of the built file Pi loads
+
+ @param eventName - event whose handler is called, absent for a plugin that registers none of its own
+
+ @param event - event payload the handler is given fresh at each call
+
+ @param calls - times the handler is called, or zero when only the load is timed
+
+ @param mostTimes - most processor time the run may take, as a multiple of the control
 
  @throws TimeAgainstControlError when the extension stays over the bound
 
@@ -328,7 +338,10 @@ export async function describeHowFastAnExtensionLoadsAndAnswers(
     children: [
       it({
         name: answers,
-        fn: async () => {
+        fn: async function runTheSpeedTest(): Promise<void> {
+          /**
+           Disposable folder the run is given as its home, temporary folder and working folder.
+           */
           await using folder = await usingTempDirectory({ prefix: 'speed-of-a-pi-extension-', },);
           await expectExtensionWithinTimesOfAnEmptyOne({
             builtExtensionUrl,
