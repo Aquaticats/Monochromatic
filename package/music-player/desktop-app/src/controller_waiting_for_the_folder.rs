@@ -527,6 +527,7 @@ impl Controller {
         } else if self.queue.current_path().is_none() {
             // Another folder than the stored one, and no track of it: the stored name, position and time belong to
             // the folder that was left. Kept, they would pass for a newer place than the one this folder records.
+            next.last_place = None;
             next.selected_sealed = None;
             next.position_secs = 0.0;
             next.position_written_at_nanos = None;

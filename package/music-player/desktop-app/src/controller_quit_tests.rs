@@ -521,7 +521,14 @@ fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
     // A worker still running keeps its writer number, and the next start would read another copy's files.
     worker_ended(&first);
     // The player was since left in another folder.
-    let _stored = store_a_sealed_place(tree.path("another"));
+    let mut stored = store_a_sealed_place(tree.path("another"));
+    // The folder that is left has a song of the same name, heard later than anything the named folder records.
+    stored.last_place = Some(crate::session::PlaceByHash {
+        track: crate::session::hash_of_a_track(SONGS[1].as_bytes()),
+        position_secs: 41.0,
+        written_at_nanos: u64::MAX / 2,
+    });
+    stored.save().expect("the session is written");
     // A folder chosen in the window is written into the session as it is chosen. A named one is not.
     let named = Command::OpenPath {
         path: tree.path("music"),
