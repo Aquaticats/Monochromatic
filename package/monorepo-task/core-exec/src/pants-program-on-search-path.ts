@@ -30,6 +30,12 @@ import {
 export const PANTS_PROGRAM_NAME = 'pants';
 
 /**
+ The folder beside this module that holds only the `pants` command guard: a link named as the program, which continuous
+ integration puts first on the search path.
+ */
+export const GUARD_FOLDER_NAME = 'on-search-path-before-the-locked-pants';
+
+/**
  Start of the file name of the guard program, in its source and in anything built from it.
  */
 export const GUARD_PROGRAM_NAME_START = 'pants-command-goal-guard.';

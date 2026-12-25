@@ -2467,6 +2467,12 @@ the shared configuration package,
 a rule plugin
 or a TypeScript configuration package changed,
 and every package the record says was red.
+Of the changed packages and their dependents,
+only those whose `BUILD` file declares a `lint.oxlint` task are listed.
+A red package that no longer declares it stays listed and stays red;
+one that left the tree is let go.
+A leg whose list names no package fails and records nothing,
+because the plan starts the job only for packages to lint.
 
 A package that passed and has not changed since is not looked at again.
 
@@ -2621,7 +2627,9 @@ and when a type check left to a step of the workflow is no longer run by one.
   one that left the tree,
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
-  the plan's shared inputs,
+  a file the job itself runs,
+  the root `BUILD`,
+  whose targets the job runs,
   the compiler options of `package/config/typescript/`,
   which some packages take without declaring the dependency,
   the root files `sandbox_root_inputs` names,
@@ -2629,8 +2637,20 @@ and when a type check left to a step of the workflow is no longer run by one.
   `pnpm` or `pants` in `chromapm.lock.json`,
   and a change of `pnpm-lock.yaml` that reaches them all.
 
-Two shared inputs of the plan are read more closely than that,
-because each changes many times a day:
+The files the job itself runs are read from the commit under test by
+`ci-push-checks-package-tests-job-files.ts`,
+so no list of them is kept:
+the programs the job's steps and composite actions start,
+the programs the preparation and every package's type check and test targets start,
+and everything those import,
+with the source folder of each workspace package they import by name.
+The rest of the package that holds most of them,
+`package/monorepo-task/core-exec`,
+is tested like any other package.
+This check does not use the plan's other shared inputs:
+a change to one selects the packages that depend on it or declare they read it.
+
+Two inputs that change many times a day are read more closely:
 
 - `.github/workflows/` and `.github/actions/` select only the packages that declare they read them,
   by the project's choice:
@@ -2731,17 +2751,21 @@ with its reason:
 a lingering user manager,
 unprivileged user namespaces,
 the repository's history,
+the job's Node on the system path,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
 a Pants task run first,
 a container image pulled first
+a variable in the environment of the package's own tests
 or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
 and the test loop runs the tasks,
-pulls the images and fetches the files,
+pulls the images,
+fetches the files and gives each package's tests their variables,
 so a task that fails,
-a pull a registry refuses or a fetch that fails is that package's red alone.
+a pull a registry refuses or a fetch that fails is that package's red alone,
+and a variable one package states reaches no other.
 The checkout holds a Git LFS file only as its pointer,
 so a package whose tests read one names the pattern that fetches it,
 or makes what it reads itself.
@@ -2753,7 +2777,11 @@ Podman,
 which the runner image holds,
 its container test's image and `systemctl` and `systemd-run` in `/usr/bin`,
 which the runner image holds too,
-so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables.
+so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables for them.
+One test of one of its files needs this repository's Git wrapper as the `git` on `PATH`,
+which the runner's `git` is not,
+so its tests alone are given `PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED=1`
+and that test is skipped and counted as skipped.
 
 #### What is built first
 
@@ -2918,7 +2946,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - For `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
-  (`ci-push-checks-rust-lint-job-prerequisites.data.ts`).
+  (`ci-push-checks-rust-job-prerequisites.data.ts`,
+  which the Rust tests check reads too).
 
 ### The Rust tests check
 
@@ -3024,6 +3053,8 @@ and where a target passes `--no-tests=pass` the summary still says that no test 
   as the developers' machine has it.
 - The Ubuntu packages `rust-ubuntu-packages.ts` lists for a crate's compile,
   which the closure rule and Rust lint checks share.
+- The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
+  which the Rust lint check reads too.
 - What its tests need beyond that,
   in `ci-push-checks-rust-tests-runner-needs.data.ts`:
   Ubuntu packages,
@@ -3125,7 +3156,8 @@ the bound and both mirrors.
 
 `src/ci-push-checks-closure-package-selection.ts` selects the changed Rust packages,
 every package whose check reads a changed package or shared input,
-and the packages that were red at the last run that looked at them;
+and the packages that were red at the last run that looked at them and still hold a crate;
+a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the quick job's outputs.
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
