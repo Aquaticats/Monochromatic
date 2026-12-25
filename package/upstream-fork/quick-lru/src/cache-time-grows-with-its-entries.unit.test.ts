@@ -28,8 +28,9 @@ import {
 //region Bound
 
 /**
- Time ratio per doubling that separates the two growths. Measured in this
- run on the rented machine, see the report beside the branch.
+ Time ratio per doubling that separates the two growths. Runs on 2026-12-25
+ on Beam and Google Cloud measured filling a full cache that evicts at 2.53
+ to 2.67 and reading every key of a full cache at 2.13 to 2.75.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 

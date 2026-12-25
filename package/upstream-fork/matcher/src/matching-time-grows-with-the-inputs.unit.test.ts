@@ -28,8 +28,9 @@ import {
 //region Bound
 
 /**
- Time ratio per doubling that separates the two growths. Measured in this
- run on the rented machine, see the report beside the branch.
+ Time ratio per doubling that separates the two growths. Runs on 2026-12-25
+ on Beam and Google Cloud measured many inputs at 1.86 to 2.51, the guarded
+ fold text at 1.85 to 2.67, and many patterns at 1.89 to 2.20.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 

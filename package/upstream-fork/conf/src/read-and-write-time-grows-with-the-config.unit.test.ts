@@ -39,8 +39,10 @@ import {
 //region Bound
 
 /**
- Time ratio per doubling that separates the two growths. Measured in this
- run on the rented machine, see the report beside the branch.
+ Time ratio per doubling that separates the two growths. Runs on 2026-12-25
+ on Beam and Google Cloud measured reading one key at 2.06 to 2.46 and
+ setting many values at 2.12 to 2.40. Before the single-copy write, setting
+ many values measured 4.16.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
