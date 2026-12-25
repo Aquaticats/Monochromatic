@@ -4,6 +4,7 @@
  and configuring serial console autologin on Linux guests.
  */
 
+import type { DevToolsCompiledFile, } from './dev-tools-compiled-programs.ts';
 import type { InitSystem, } from './registry.ts';
 
 //region Guest agent under a confining SELinux policy
@@ -229,7 +230,7 @@ function templateRuncmdSystemd({
   machineTraces,
 }: {
   readonly devTools?: {
-    readonly compiledFiles?: readonly { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[];
+    readonly compiledFiles?: readonly DevToolsCompiledFile[];
     readonly script: string;
     readonly scriptPath: string;
   };
@@ -277,6 +278,9 @@ function templateRuncmdSystemd({
       },),
       'umount /mnt/mvm-seed',
     ];
+  /**
+   Commands that install the recipe, clear traces and start the guest agent.
+   */
   const bakeSteps = [
     ...compiledCopySteps,
     ...(devTools === undefined
@@ -422,7 +426,7 @@ export function templateRuncmd({
   machineTraces,
 }: {
   readonly devTools?: {
-    readonly compiledFiles?: readonly { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[];
+    readonly compiledFiles?: readonly DevToolsCompiledFile[];
     readonly script: string;
     readonly scriptPath: string
   };

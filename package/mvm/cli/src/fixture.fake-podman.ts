@@ -381,12 +381,21 @@ async function buildOf({
     recipe,
   ];
   /**
+   Words that name a compiler or build tool when a line asks for one.
+   */
+  const compilerWords = ['make', 'gcc', 'cc', 'clang', 'rustc', 'cargo', 'cmake', 'ninja',];
+  /**
    Recipe lines that invoke a compiler or build tool.
    */
   const compilerLines = recipe.split('\n',)
     .filter(function compiles(line,) {
-      return (/(^|[\s(])(make|gcc|cc|clang|rustc|cargo|cmake|ninja)([\s]|$)/u).test(line,)
-        || line.includes('./configure',);
+      /**
+       Line with parentheses as spaces so a word boundary is a plain space.
+       */
+      const padded = ` ${line.replaceAll('(', ' ').replaceAll(')', ' ')} `;
+      return compilerWords.some(function namesWord(word,) {
+        return padded.includes(` ${word} `,);
+      },) || line.includes('./configure',);
     },);
   state.compilerInvocations = [
     ...(state.compilerInvocations ?? []),

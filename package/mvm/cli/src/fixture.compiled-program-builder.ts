@@ -14,7 +14,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { COMPILED_PROGRAM_BUILDER_ENV, } from './dev-tools-compiled-programs.ts';
+import { COMPILED_PROGRAM_BUILDER_ENV, } from '../dist/final/node/index.mjs';
 
 //region Constants
 
@@ -32,8 +32,6 @@ export const COMPILED_PROGRAM_BUILDER_CALLS = 'calls.jsonl';
  builder variable at it.
 
  @param home - disposable home the script and its calls log live under
-
- @param callsPath - path the script records each call in
 
  @returns path of the calls log
 

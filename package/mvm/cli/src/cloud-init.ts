@@ -2,6 +2,7 @@ import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import type { DevToolsCompiledFile, } from './dev-tools-compiled-programs.ts';
 import {
   templateBootcmd,
   templatePowerState,
@@ -142,7 +143,7 @@ export function templateUserData(
     name,
   }: {
     readonly devTools?: {
-      readonly compiledFiles?: readonly { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[];
+      readonly compiledFiles?: readonly DevToolsCompiledFile[];
       readonly script: string;
       readonly scriptPath: string
     };
@@ -219,7 +220,7 @@ export async function createSeedIso({
   vmDir,
 }: {
   readonly devTools?: {
-    readonly compiledFiles?: readonly { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[];
+    readonly compiledFiles?: readonly DevToolsCompiledFile[];
     readonly script: string;
     readonly scriptPath: string
   };

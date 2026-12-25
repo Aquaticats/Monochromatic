@@ -7,7 +7,10 @@
  @module
  */
 
-import { COMPILED_PROGRAM_GUEST_DIR, } from './dev-tools-compiled-programs.ts';
+import {
+  gitCompiledLinesOf,
+  opensshCompiledLinesOf,
+} from './dev-tools-recipe-compiled-lines.ts';
 import {
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_DIGEST_PLACEHOLDER,
@@ -89,34 +92,24 @@ export function releaseFolderOf({
 
  @param pins - recipe pins
 
+ @param compiledSha256 - sha256 of a finished archive to install instead of building, absent to build
+
  @returns shell lines
 
  @example
  ```ts
- gitBuildLinesOf(pins);
+ gitBuildLinesOf({ pins });
  ```
  */
-export function gitBuildLinesOf(
-  pins: DevToolsRecipePins,
-  compiledSha256?: string,
-): readonly string[] {
-  if (compiledSha256 !== undefined) {
-    /**
-     Folder the finished archive is delivered in.
-     */
-    const delivery = COMPILED_PROGRAM_GUEST_DIR;
-    return [
-      `echo ${quotedWord(`mvm dev tools: installing git ${pins.git.release} from its finished archive`,)}`,
-      `printf '%s  %s\\n' ${compiledSha256} ${delivery}/git.tar.gz | sha256sum --check --strict -`,
-      `tar --extract --gzip --file ${delivery}/git.tar.gz --directory /opt/mvm-dev-tools`,
-      `rm --force ${delivery}/git.tar.gz ${delivery}/git.tar.gz.sha256`,
-      'mkdir --parents /usr/local/share/man',
-      `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.gitManpages.url}`,
-      `printf '%s  %s\\n' ${pins.gitManpages.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
-      `tar --extract --xz --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory /usr/local/share/man`,
-      `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
-    ];
-  }
+export function gitBuildLinesOf({
+  compiledSha256,
+  pins,
+}: {
+  readonly compiledSha256?: string;
+  readonly pins: DevToolsRecipePins;
+},): readonly string[] {
+  if (compiledSha256 !== undefined)
+    return gitCompiledLinesOf({ pins, sha256: compiledSha256, },);
   /**
    Folder the source unpacks into.
    */
@@ -193,30 +186,24 @@ export function gitLfsLinesOf(pins: DevToolsRecipePins,): readonly string[] {
 
  @param pins - recipe pins
 
+ @param compiledSha256 - sha256 of a finished archive to install instead of building, absent to build
+
  @returns shell lines
 
  @example
  ```ts
- opensshBuildLinesOf(pins);
+ opensshBuildLinesOf({ pins });
  ```
  */
-export function opensshBuildLinesOf(
-  pins: DevToolsRecipePins,
-  compiledSha256?: string,
-): readonly string[] {
-  if (compiledSha256 !== undefined) {
-    /**
-     Folder the finished archive is delivered in.
-     */
-    const delivery = COMPILED_PROGRAM_GUEST_DIR;
-    return [
-      `echo ${quotedWord(`mvm dev tools: installing OpenSSH ${pins.openssh.release} from its finished archive`,)}`,
-      `printf '%s  %s\\n' ${compiledSha256} ${delivery}/openssh.tar.gz | sha256sum --check --strict -`,
-      `tar --extract --gzip --file ${delivery}/openssh.tar.gz --directory /opt/mvm-dev-tools`,
-      `rm --force ${delivery}/openssh.tar.gz ${delivery}/openssh.tar.gz.sha256`,
-      `install --directory --mode=0755 ${DEV_TOOLS_OPENSSH_PREFIX}/var/empty`,
-    ];
-  }
+export function opensshBuildLinesOf({
+  compiledSha256,
+  pins,
+}: {
+  readonly compiledSha256?: string;
+  readonly pins: DevToolsRecipePins;
+},): readonly string[] {
+  if (compiledSha256 !== undefined)
+    return opensshCompiledLinesOf({ pins, sha256: compiledSha256, },);
   /**
    Folder the source unpacks into.
    */

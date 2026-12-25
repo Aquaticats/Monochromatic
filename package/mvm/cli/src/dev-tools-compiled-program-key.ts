@@ -159,6 +159,32 @@ export type CompiledProgramRecipeEntry = {
   readonly sha256: string;
 };
 
+/**
+ Recipe entries for the compiled archives, one optional per program.
+ */
+export type CompiledProgramRecipeEntries = {
+  readonly git?: CompiledProgramRecipeEntry;
+  readonly openssh?: CompiledProgramRecipeEntry;
+};
+
+/**
+ One finished archive or checksum file a seed ISO carries into the guest.
+ */
+export type DevToolsCompiledFile = {
+  /**
+   Bytes of the file.
+   */
+  readonly bytes: Uint8Array;
+  /**
+   Path name inside the guest's compiled delivery folder.
+   */
+  readonly guestName: string;
+  /**
+   Name of the file on the seed ISO.
+   */
+  readonly isoName: string;
+};
+
 //endregion Shapes
 
 //region Keys and cache paths
@@ -205,7 +231,13 @@ export function compiledProgramKey(program: DevToolsCompiledProgramInput,): stri
  ```
  */
 export function compiledProgramsRoot(): string {
-  return process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR ?? CACHE_DIR;
+  /**
+   Folder named by the environment, empty when unset.
+   */
+  const override = process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR ?? '';
+  if (override === '')
+    return CACHE_DIR;
+  return override;
 }
 
 /**

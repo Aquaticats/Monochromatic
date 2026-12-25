@@ -10,6 +10,7 @@
  @module
  */
 
+import type { Dirent, } from 'node:fs';
 import {
   mkdir,
   readdir,
@@ -32,7 +33,9 @@ import {
   devToolsCompiledBaseOf,
   type CompiledProgramBuilder,
   type CompiledProgramName,
+  type CompiledProgramRecipeEntries,
   type CompiledProgramRecipeEntry,
+  type DevToolsCompiledFile,
   type DevToolsCompiledProgram,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
@@ -50,11 +53,16 @@ export {
   devToolsCompiledBaseOf,
   type CompiledProgramBuilder,
   type CompiledProgramName,
+  type CompiledProgramRecipeEntries,
   type CompiledProgramRecipeEntry,
+  type DevToolsCompiledFile,
   type DevToolsCompiledProgram,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
-export { buildOnRentedMachine, remoteBuildScriptOf, } from './dev-tools-compiled-program-build.ts';
+export {
+  buildOnRentedMachine,
+  remoteBuildScriptOf,
+} from './dev-tools-compiled-program-build.ts';
 
 //region Constants
 
@@ -62,6 +70,11 @@ export { buildOnRentedMachine, remoteBuildScriptOf, } from './dev-tools-compiled
  Logger root for this module.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Sentinel saying no standing archive matched its recorded sha256.
+ */
+const NO_MATCHING_ARCHIVE: unique symbol = Symbol('no standing compiled archive matches its recorded sha256',);
 
 //endregion Constants
 
@@ -74,7 +87,7 @@ const l = tagged({ tag: 'mvm', },);
 
  @param checksumPath - path holding the recorded sha256
 
- @returns the matching sha256, or undefined when absent, unreadable or different
+ @returns the matching sha256, or {@link NO_MATCHING_ARCHIVE} when absent, unreadable or different
 
  @example
  ```ts
@@ -87,7 +100,7 @@ async function matchingArchiveDigest({
 }: {
   readonly archivePath: string;
   readonly checksumPath: string;
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_MATCHING_ARCHIVE> {
   try {
     /**
      Recorded checksum, trimmed.
@@ -103,7 +116,9 @@ async function matchingArchiveDigest({
       algorithm: 'sha256',
       path: archivePath,
     },);
-    return ((recorded !== '') && (recorded === actual)) ? actual : undefined;
+    if ((recorded !== '') && (recorded === actual))
+      return actual;
+    return NO_MATCHING_ARCHIVE;
   }
   catch (error: unknown) {
     // A cache entry that is absent or unreadable is a miss, not a failure.
@@ -112,7 +127,7 @@ async function matchingArchiveDigest({
       l,
     },)
       .debug(`no readable compiled archive stands at ${archivePath}: ${caughtValueText(error,)}`,);
-    return undefined;
+    return NO_MATCHING_ARCHIVE;
   }
 }
 
@@ -251,7 +266,11 @@ export async function ensureCompiledProgram({
   /**
    Guest path the recipe reads the archive from.
    */
-  const guestPath = COMPILED_PROGRAMS[program.name].archivePath;
+  const programPaths = COMPILED_PROGRAMS[program.name];
+  /**
+   Guest path the recipe reads the archive from.
+   */
+  const guestPath = programPaths.archivePath;
   /**
    Digest of a valid standing archive, if one is there.
    */
@@ -259,7 +278,7 @@ export async function ensureCompiledProgram({
     archivePath,
     checksumPath,
   },);
-  if (existing !== undefined) {
+  if ((typeof existing) !== 'symbol') {
     rl.debug(`using cached compiled ${program.name} ${program.release} under ${key}`,);
     return {
       archivePath,
@@ -413,14 +432,29 @@ async function pruneOlderKeysOf({
   /**
    Cache folders that may belong to this program and base.
    */
-  const entries = await readdir(
-    root,
-    { withFileTypes: true, },
-  ).catch(function noCacheYet(): [] {
-    return [];
-  },);
+  const entries = await (async function readEntries(): Promise<readonly Dirent[]> {
+    try {
+      return await readdir(
+        root,
+        { withFileTypes: true, },
+      );
+    }
+    catch (error: unknown) {
+      // A cache folder that does not exist yet has no older key to prune.
+      tagged({
+        tag: pruneOlderKeysOf.name,
+        l,
+      },)
+        .debug(`could not list ${root}: ${caughtValueText(error,)}`,);
+      return [];
+    }
+  },)();
   for (const entry of entries) {
-    if ((!entry.isDirectory()) || (entry.name === newestKey) || (!entry.name.startsWith(prefix,)))
+    if (!entry.isDirectory())
+      continue;
+    if (entry.name === newestKey)
+      continue;
+    if (!entry.name.startsWith(prefix,))
       continue;
     /**
      Folder of one older key.
@@ -468,31 +502,50 @@ async function pruneOlderKeysOf({
  devToolsCompiledProgramInputsOf(pins, 'ubuntu');
  ```
  */
-export function devToolsCompiledProgramInputsOf(
-  pins: {
-    readonly git: { readonly release: string; readonly sha256: string; readonly url: string };
-    readonly openssh: { readonly release: string; readonly sha256: string; readonly url: string };
-  },
-  system: 'cachyos' | 'ubuntu' = 'ubuntu',
-): readonly DevToolsCompiledProgramInput[] {
+export function devToolsCompiledProgramInputsOf({
+  pins,
+  system = 'ubuntu',
+}: {
+  readonly pins: {
+    readonly git: {
+      readonly release: string;
+      readonly sha256: string;
+      readonly url: string;
+    };
+    readonly openssh: {
+      readonly release: string;
+      readonly sha256: string;
+      readonly url: string;
+    };
+  };
+  readonly system?: 'cachyos' | 'ubuntu';
+},): readonly DevToolsCompiledProgramInput[] {
   /**
    Base bound into both keys.
    */
   const base = devToolsCompiledBaseOf(system,);
+  /**
+   Git pin fields.
+   */
+  const git = pins.git;
+  /**
+   OpenSSH pin fields.
+   */
+  const openssh = pins.openssh;
   return [
     {
       base,
       name: 'git',
-      release: pins.git.release,
-      sha256: pins.git.sha256,
-      url: pins.git.url,
+      release: git.release,
+      sha256: git.sha256,
+      url: git.url,
     },
     {
       base,
       name: 'openssh',
-      release: pins.openssh.release,
-      sha256: pins.openssh.sha256,
-      url: pins.openssh.url,
+      release: openssh.release,
+      sha256: openssh.sha256,
+      url: openssh.url,
     },
   ];
 }
@@ -511,15 +564,19 @@ export function devToolsCompiledProgramInputsOf(
  */
 export function compiledProgramRecipeEntriesOf(
   ensured: ReadonlyMap<CompiledProgramName, DevToolsCompiledProgram>,
-): Readonly<Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>>> {
+): CompiledProgramRecipeEntries {
   /**
-   Entries collected from the ensured archives.
+   Git entry when its archive was ensured.
    */
-  const entries: Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>> = {};
-  for (const [name, program,] of ensured) {
-    entries[name] = { sha256: program.sha256, };
-  }
-  return entries;
+  const gitProgram = ensured.get('git',);
+  /**
+   OpenSSH entry when its archive was ensured.
+   */
+  const opensshProgram = ensured.get('openssh',);
+  return {
+    ...((gitProgram === undefined) ? {} : { git: { sha256: gitProgram.sha256, }, }),
+    ...((opensshProgram === undefined) ? {} : { openssh: { sha256: opensshProgram.sha256, }, }),
+  };
 }
 
 //endregion Program sources and recipe entries

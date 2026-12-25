@@ -14,8 +14,7 @@ import { createHash, } from 'node:crypto';
 
 import {
   COMPILED_PROGRAM_BUILD_VERSION,
-  type CompiledProgramName,
-  type CompiledProgramRecipeEntry,
+  type CompiledProgramRecipeEntries,
 } from './dev-tools-compiled-programs.ts';
 import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
@@ -62,7 +61,7 @@ export type DevToolsRecipe = {
   /**
    Finished archives the script installs instead of compiling Git and OpenSSH.
    */
-  readonly compiledPrograms?: Readonly<Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>>>;
+  readonly compiledPrograms?: CompiledProgramRecipeEntries;
 };
 
 //endregion Shapes
@@ -78,6 +77,8 @@ export type DevToolsRecipe = {
  @param system - system the script prepares, Ubuntu 24.04 when omitted
 
  @param lockText - lock text to read instead of the folder's own file
+
+ @param compiledPrograms - finished archives to install instead of compiling, absent to compile
 
  @returns the recipe's digest and shell script, with the digest written into the
  script's marker
@@ -95,7 +96,7 @@ export async function devToolsRecipeOf({
   system = 'ubuntu',
   lockText,
 }: {
-  readonly compiledPrograms?: Readonly<Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>>>;
+  readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly root: string;
   readonly system?: DevToolsSystem;
   readonly lockText?: string;

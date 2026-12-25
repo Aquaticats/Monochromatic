@@ -26,7 +26,7 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
-import type { CompiledProgramName, CompiledProgramRecipeEntry, } from './dev-tools-compiled-programs.ts';
+import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-programs.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -148,6 +148,8 @@ function binaryInstallLinesOf({
 
  @param system - system whose package names, install command and cleaning differ
 
+ @param compiledPrograms - finished archives to install instead of compiling, absent to compile
+
  @returns one POSIX shell script ending nonzero when a step fails
 
  @example
@@ -160,7 +162,7 @@ export function devToolsRecipeTemplateOf({
   pins,
   system = 'ubuntu',
 }: {
-  readonly compiledPrograms?: Readonly<Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>>>;
+  readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): string {
@@ -231,9 +233,15 @@ export function devToolsRecipeTemplateOf({
       release: pins.podman,
       stripComponents: 0,
     },),
-    ...gitBuildLinesOf(pins, compiledPrograms?.git?.sha256,),
+    ...gitBuildLinesOf({
+      ...(compiledPrograms?.git === undefined ? {} : { compiledSha256: compiledPrograms.git.sha256, }),
+      pins,
+    },),
     ...gitLfsLinesOf(pins,),
-    ...opensshBuildLinesOf(pins, compiledPrograms?.openssh?.sha256,),
+    ...opensshBuildLinesOf({
+      ...(compiledPrograms?.openssh === undefined ? {} : { compiledSha256: compiledPrograms.openssh.sha256, }),
+      pins,
+    },),
     ...rustLinesOf(pins,),
     `mkdir --parents ${DEV_TOOLS_BIN_DIR}`,
     `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,

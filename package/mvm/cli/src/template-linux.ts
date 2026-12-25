@@ -24,6 +24,7 @@ import {
 } from './dev-tools-image.ts';
 import {
   COMPILED_PROGRAM_DELIVERY_FILES,
+  type DevToolsCompiledFile,
   compiledProgramRecipeEntriesOf,
   devToolsCompiledProgramInputsOf,
   ensureDevToolsCompiledPrograms,
@@ -134,7 +135,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   /**
    Finished archives and their checksums carried by the seed ISO.
    */
-  const compiledDelivery: { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[] = [];
+  const compiledDelivery: DevToolsCompiledFile[] = [];
   if (isDevToolsImage(spec,)) {
     /**
      Which image the fallback or lock selects for this bake.
@@ -177,7 +178,10 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
        */
       const compiled = await ensureDevToolsCompiledPrograms({
         namedBy: baseRecipe.digest,
-        programs: devToolsCompiledProgramInputsOf(pins, system,),
+        programs: devToolsCompiledProgramInputsOf({
+          pins,
+          system,
+        },),
       },);
       /**
        Recipe installing those archives.
@@ -197,6 +201,9 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
         const program = compiled.get(file.program,);
         if (program === undefined)
           continue;
+        /**
+         Bytes of one finished program archive.
+         */
         // oxlint-disable-next-line no-await-in-loop -- one archive at a time read into the seed ISO
         const archiveBytes = await readFile(program.archivePath,);
         compiledDelivery.push(

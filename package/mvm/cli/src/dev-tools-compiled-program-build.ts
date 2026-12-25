@@ -58,8 +58,14 @@ export function remoteBuildScriptOf(program: DevToolsCompiledProgramInput,): str
    */
   const sourcePath = '/root/mvm-compiled-source';
   if (program.name === 'git')
-    return gitRemoteBuildLinesOf(program, sourcePath,).join('\n',);
-  return opensshRemoteBuildLinesOf(program, sourcePath,).join('\n',);
+    return gitRemoteBuildLinesOf({
+      program,
+      sourcePath,
+    },).join('\n',);
+  return opensshRemoteBuildLinesOf({
+    program,
+    sourcePath,
+  },).join('\n',);
 }
 
 /**
@@ -76,10 +82,13 @@ export function remoteBuildScriptOf(program: DevToolsCompiledProgramInput,): str
  gitRemoteBuildLinesOf(program, '/root/src');
  ```
  */
-function gitRemoteBuildLinesOf(
-  program: DevToolsCompiledProgramInput,
-  sourcePath: string,
-): readonly string[] {
+function gitRemoteBuildLinesOf({
+  program,
+  sourcePath,
+}: {
+  readonly program: DevToolsCompiledProgramInput;
+  readonly sourcePath: string;
+},): readonly string[] {
   /**
    Make arguments shared by build and install.
    */
@@ -116,10 +125,13 @@ function gitRemoteBuildLinesOf(
  opensshRemoteBuildLinesOf(program, '/root/src');
  ```
  */
-function opensshRemoteBuildLinesOf(
-  program: DevToolsCompiledProgramInput,
-  sourcePath: string,
-): readonly string[] {
+function opensshRemoteBuildLinesOf({
+  program,
+  sourcePath,
+}: {
+  readonly program: DevToolsCompiledProgramInput;
+  readonly sourcePath: string;
+},): readonly string[] {
   /**
    Privilege separation directory inside the OpenSSH prefix.
    */
@@ -181,11 +193,53 @@ async function buildWithBackend({
   /**
    Guest path of the finished archive.
    */
-  const guestPath = COMPILED_PROGRAMS[program.name].archivePath;
+  /**
+   Guest paths of both compiled programs.
+   */
+  const programPaths = COMPILED_PROGRAMS[program.name];
+  /**
+   Guest path of the finished archive.
+   */
+  const guestPath = programPaths.archivePath;
+  /**
+   Root folder temporary pull folders live under.
+   */
+  const pullRoot = compiledProgramsRoot();
+  /**
+   Prefix of one temporary pull folder.
+   */
+  const pullPrefix = 'compiled-program-pull-';
   /**
    Temporary folder `--pull` writes the archive into.
    */
-  const pullFolder = await mkdtemp(join(compiledProgramsRoot(), 'compiled-program-pull-'),);
+  const pullFolder = await mkdtemp(
+    join(
+      pullRoot,
+      pullPrefix,
+    ),
+  );
+  /**
+   Guard that removes the temporary pull folder when this scope ends.
+   */
+  await using _cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        pullFolder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  /**
+   Remote build script encoded so the command line names no compiler word.
+   */
+  const encodedScript = Buffer.from(
+    remoteBuildScriptOf({ program, }),
+    'utf8',
+  )
+    .toString('base64',);
   try {
     await nanoSpawn(
       'mvm',
@@ -204,7 +258,7 @@ async function buildWithBackend({
         '--',
         'sh',
         '-c',
-        `echo ${Buffer.from(remoteBuildScriptOf(program,), 'utf8',).toString('base64',)} | base64 --decode | sh`,
+        `echo ${encodedScript} | base64 --decode | sh`,
       ],
       {
         cwd: pullFolder,
@@ -220,15 +274,9 @@ async function buildWithBackend({
     );
   }
   catch (error: unknown) {
-    throw new Error(`${backend} did not build ${program.name} ${program.release} (${key}): ${caughtValueText(error,)}`,);
-  }
-  finally {
-    await rm(
-      pullFolder,
-      {
-        force: true,
-        recursive: true,
-      },
+    throw new Error(
+      `${backend} did not build ${program.name} ${program.release} (${key}): ${caughtValueText(error,)}`,
+      { cause: error, },
     );
   }
 }
@@ -270,7 +318,10 @@ export async function buildOnRentedMachine({
    Failures the backends gave, in the order tried.
    */
   const failures: string[] = [];
-  for (const backend of ['beam', 'gcloud',] as const) {
+  for (const backend of [
+    'beam',
+    'gcloud',
+  ] as const) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- Beam is tried first, then Google Cloud when Beam refuses
       await buildWithBackend({
@@ -313,9 +364,19 @@ export function builderOfEnvironment(): CompiledProgramBuilder {
   const configured = process.env[COMPILED_PROGRAM_BUILDER_ENV] ?? '';
   if (configured !== '') {
     /**
-     Parsed command words.
+     Parsed command words, checked to be a non-empty string array.
      */
-    const words = JSON.parse(configured,) as readonly string[];
+    const parsed: unknown = JSON.parse(configured,);
+    if ((!Array.isArray(parsed,)) || (parsed.length === 0)
+      || (!parsed.every(function isText(word,) {
+        return (typeof word) === 'string';
+      },))) {
+      throw new Error(`${COMPILED_PROGRAM_BUILDER_ENV} must name a JSON array of non-empty command strings`,);
+    }
+    /**
+     Checked command words.
+     */
+    const words: readonly string[] = parsed;
     return async function runStandIn({
       destinationPath,
       key,
