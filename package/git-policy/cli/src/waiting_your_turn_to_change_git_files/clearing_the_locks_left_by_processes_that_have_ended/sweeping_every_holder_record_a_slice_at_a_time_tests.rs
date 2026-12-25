@@ -14,10 +14,12 @@
 use super::{
     LockSearch,
     MOST_ENTRIES_OF_ONE_GIT_DIRECTORY,
-    SWEEP_NOTE_FILE,
     Slice,
     WholeFolderSweep,
     locks_of_the_repository,
+};
+use super::super::the_note_that_lets_one_sweep_run_at_a_time::{
+    SWEEP_NOTE_FILE,
     sweep_is_due,
 };
 use super::super::abandoned_locks::{
