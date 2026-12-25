@@ -264,7 +264,8 @@ fn a_worktree_inside_whose_record_names_no_folder_keeps_the_outer_one() {
     }
 }
 
-/// The two typed removals the wrapper hands to real Git without its own walk keep it too:
+/// The typed removals the wrapper hands to real Git without its own walk keep it too:
+/// one typed with the copy opt-out,
 /// one whose name a second registration ends in,
 /// ignoring case,
 /// and one typed from outside every worktree.
@@ -296,7 +297,9 @@ fn a_removal_git_alone_performs_keeps_a_worktree_inside_whose_record_is_gone() {
     let target: &str = first.to_str().expect("a fixture path is text");
     let from_outside: [&str; 4] = [git_dir.as_str(), "worktree", "remove", target];
     let ambiguous: [&str; 3] = ["worktree", "remove", "topic-a"];
+    let opted_out: [&str; 4] = ["worktree", "remove", "--no-enforce-worktree-copy", target];
     for (directory, arguments) in [
+        (repo.as_path(), opted_out.as_slice()),
         (repo.as_path(), ambiguous.as_slice()),
         (fixture.root.as_path(), from_outside.as_slice()),
     ] {

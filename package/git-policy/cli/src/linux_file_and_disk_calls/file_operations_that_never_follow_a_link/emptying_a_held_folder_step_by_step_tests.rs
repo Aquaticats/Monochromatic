@@ -263,6 +263,9 @@ fn the_entry_named_to_go_last_stays_when_the_walk_is_cut_short() {
     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     assert!(tree.join(last.as_str()).exists(), "{last} is still there");
     empty_directory_taking_last(&held, tree.as_path(), last.as_str()).expect("the walk ends");
-    assert_eq!(std::fs::read_dir(tree.as_path()).expect("listing").count(), 0);
+    assert_eq!(
+        std::fs::read_dir(tree.as_path()).expect("listing").count(),
+        0
+    );
     remove(parent.as_path());
 }
