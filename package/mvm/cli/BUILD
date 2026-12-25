@@ -8,7 +8,7 @@ files(name="build_outputs", sources=["dist/**"])
 run_shell_command(
     name="run",
     command="exec node src/cli.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore", "//package/desktop-notification/core:build"],
+    execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
 

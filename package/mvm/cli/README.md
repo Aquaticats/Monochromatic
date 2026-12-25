@@ -1388,8 +1388,7 @@ and why not.
 A notification that cannot be shown is logged and changes nothing else about the command.
 Posting needs that package's native library,
 which `pants --no-pantsd export-codegen //package/desktop-notification/core:build` compiles with Cargo,
-and which this package's `build`,
-`watch:build` and `run` tasks build too.
+and which this package's `build` and `watch:build` tasks build too.
 Where the library is missing,
 `mvm` does its work all the same and says why nothing was shown.
 An image one of the three cannot make,
