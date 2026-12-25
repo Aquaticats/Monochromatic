@@ -227,8 +227,12 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     '.github/workflows/ide-release.yml',
     '.github/workflows/music-player-release.yml',
   ].map((path,) => ({ path, role: 'hosted-runner' as const, }),),
-  // The docker run of pnpr-publish.yml, which the runner's root docker daemon accepts with `--blkio-weight`.
-  { path: '.github/workflows/pnpr-publish.yml', role: 'starts' as const, },
+  // The docker run of the two disposable registries of pnpr-publish.yml, which the runner's root docker daemon accepts
+  // with `--blkio-weight`. The workflow itself only removes the containers this module starts.
+  { path: 'package/config/pnpr/src/disposable-registry.ts', role: 'starts' as const, },
+  { path: '.github/workflows/pnpr-publish.yml', role: 'reads' as const, },
+  // The pnpr step tests' stand-in `docker`, a shell program that records its words and starts nothing.
+  { path: 'package/config/pnpr/src/pnpr-step-fixture.ts', role: 'reads' as const, },
   // The music player's Alpine packaging and runtime smoke steps, which spell their container bounds from the job's
   // BUILD_* and CONTAINER_EXTRA_OPTIONS variables.
   { path: 'package/monorepo-task/core-exec/src/music-player-alpine-action-package.ts', role: 'starts' as const, },
@@ -623,6 +627,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/local-beam-gcloud/create-container-local-step.ts',
     'package/mvm/cli/src/backend/local-beam-gcloud/create-failure-kinds.ts',
     'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-chain.ts',
+    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-local-admission.ts',
     'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-ports.ts',
     'package/mvm/cli/src/backend/local-container-toolchain.ts',
     'package/mvm/cli/src/backend/podman/config.ts',
@@ -1242,13 +1247,14 @@ await describe({
       },
     },),
     it({
-      name: 'spells the weight of the docker run in pnpr-publish.yml as the shared weight',
+      name: 'spells the weight of the docker run of pnpr-publish.yml\'s disposable registries as the shared weight',
       fn: async () => {
         /**
-         The workflow text; docker has `--blkio-weight` and no `--cgroup-conf`.
+         The module that writes the run; docker has `--blkio-weight` and no `--cgroup-conf`, and the job that imports the
+         module installs no dependency to take the constant from.
          */
-        const workflow = textOf('.github/workflows/pnpr-publish.yml',);
-        expect(workflow,).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
+        const module = textOf('package/config/pnpr/src/disposable-registry.ts',);
+        expect(module,).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
         expect(LOWEST_DISK_WEIGHT,).toBe(10,);
       },
     },),

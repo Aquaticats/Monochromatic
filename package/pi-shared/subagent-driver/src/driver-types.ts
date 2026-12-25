@@ -281,6 +281,34 @@ export type EndedCommand = {
 };
 
 /**
+ One tool call the driver's report reserve cut, as the summary carries it: what the call was and how long it had been open.
+ */
+export type CutCall = {
+  readonly tool: string;
+  readonly toolCallId?: string;
+  readonly command?: string;
+  readonly argumentsPreview: string;
+  readonly openMilliseconds: number;
+};
+
+/**
+ What the summary records of a run's last stretch: when its steering message went, and the calls the report reserve cut when any
+ stood open.
+ */
+export type LastStretch = {
+  /**
+   How long the run had lasted when the steering message went, in milliseconds.
+   */
+  readonly beganMilliseconds: number;
+
+  /**
+   The calls that were open when the report reserve was reached and were cut for a report, oldest first. Absent when no call
+   was cut.
+   */
+  readonly cutCalls?: readonly CutCall[];
+};
+
+/**
  What `summary.json` holds.
  */
 export type RunSummary = {
@@ -426,6 +454,19 @@ export type RunSummary = {
    none has no field.
    */
   readonly endedUnits?: readonly string[];
+
+  /**
+   The run's last stretch, present only when its wall clock was long enough for one and the steering message went: when it went,
+   and the calls that were still open when the report reserve was reached and were cut for a report. A run with no wall clock, or
+   one that finished before the stretch, has no field.
+   */
+  readonly lastStretch?: LastStretch;
+
+  /**
+   Whether an assistant message that said words came after the report reserve cut the calls still open, so a reader tells a
+   report the run wrote on its own from one rescued by that cut. Absent when no call was cut.
+   */
+  readonly reportAfterCallCut?: boolean;
 };
 
 /**
@@ -458,6 +499,17 @@ export type DriverOptions = {
   readonly wallSeconds: number;
   readonly idleSeconds: number;
   readonly turnCap: number;
+
+  /**
+   Seconds before the wall clock ends that the last-stretch steering message goes; absent reads the shipped default.
+   */
+  readonly lastStretchSeconds?: number;
+
+  /**
+   Seconds before the wall clock ends that the driver keeps for the report and cuts a call still open; absent reads the shipped
+   default.
+   */
+  readonly reportReserveSeconds?: number;
 
   /**
    How many attempts follow a model error another attempt may fix. Zero ends every such run as it ended before: on the first
@@ -610,6 +662,21 @@ export type RecordOfPiRun = {
    is read from.
    */
   readonly millisecondsSoFar: () => number;
+
+  /**
+   Counts that the last-stretch steering message went, recording the moment for the summary.
+   */
+  readonly noteLastStretchBegan: () => void;
+
+  /**
+   Notes the calls the report reserve cut for a report, which the summary carries.
+   */
+  readonly noteCallsCut: (calls: readonly CutCall[]) => void;
+
+  /**
+   Whether an assistant message that said words came after the report reserve cut the calls still open.
+   */
+  readonly reportAfterCallCut: () => boolean;
 
   /**
    The tool calls Pi started and has not ended, oldest first: the call a reader waits on, and the one a run names when it passes the

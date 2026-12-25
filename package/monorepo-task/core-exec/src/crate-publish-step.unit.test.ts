@@ -374,10 +374,14 @@ await describe({
             },);
             expect(run.status,).toBe(0,);
             expect(await cargoRuns(fixture,),).toEqual([['publish', '--no-verify',],],);
-            expect(await readIfPresent(join(
+            /**
+             What the step asked GitHub.
+             */
+            const asked = await readIfPresent(join(
               fixture.records,
               'gh.jsonl',
-            ),),).toContain('repos/o/r/git/ref/heads/release/a-1.0.0',);
+            ),);
+            expect(asked,).toContain('repos/o/r/git/ref/heads/release/a-1.0.0',);
           },
         },),
         ...[

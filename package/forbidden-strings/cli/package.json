@@ -21,7 +21,10 @@
     "@monochromatic-dev/mutation-test-cli-cargo-mutants": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "remark-parse": "catalog:",
+    "remark-rehype": "catalog:",
+    "unified": "catalog:"
   },
   "version": "0.0.1",
   "repository": {

@@ -7,10 +7,12 @@
  Reads `NPM_PACKAGE` (the package's folder under `package/`, such as `logger/core`), `NPM_PACK_DIR` (the folder
  `pnpm pack` wrote its one tarball into) and `RUNNER_TEMP` (where the tarball is unpacked).
 
- The tests load the package's built files from `dist/` in its folder, so the program first replaces those with the ones
- the tarball holds, and after every task compares them again: a task that rebuilds the package is allowed only to write
- the same bytes. What runs comes from `npm-package-test-runs.ts`: every test target Pants lists for the folder and its
- sidecars, and the browser and end-to-end test files of those folders. A package with no test target fails.
+ The tests of a package with a `build` target load its built files from `dist/` in its folder, so the program first
+ replaces those with the ones the tarball holds, and after every task compares them again: a task that rebuilds the
+ package is allowed only to write the same bytes. A package with no `build` target publishes its sources as they are, so
+ every file of its tarball has to be the folder's before the first task and after every one. What runs comes from
+ `npm-package-test-runs.ts`: every test target Pants lists for the folder and its sidecars, and the browser and
+ end-to-end test files of those folders. A package with no test target fails.
 
  The tarball's manifest is not put in place, because it drops the `./ts` entries the repository's own imports use; the
  pack job's tarball inspection and smoke test check the packed manifest.
@@ -43,18 +45,23 @@ import {
   runStep,
   say,
   sayOnStandardError,
-  StepExitError,
 } from './github-actions-step-support.ts';
+import {
+  placedBuiltFiles,
+  sourcesAsPacked,
+} from './npm-package-files-that-publish.ts';
 import {
   type ListedTarget,
   testRunsOf,
 } from './npm-package-test-runs.ts';
 import {
-  builtDifferences,
-  builtEntries,
+  chosenPackageFolderOf,
+  declaresBuild,
+  listedTargetsOf,
+} from './npm-publish-chosen-package.ts';
+import {
   filesUnder,
   onlyTarball,
-  placeBuiltFiles,
 } from './packed-npm-package.ts';
 import {
   PANTS_PROGRAM,
@@ -64,52 +71,12 @@ import {
 //region The package and its folders
 
 /**
- Parts of a package's folder under `package/`: its category and its name.
- */
-const PACKAGE_NAME_PARTS = 2;
-
-/**
  Folders of a package whose test files are not the package's own.
  */
 const SKIPPED_FOLDERS: readonly string[] = [
   'node_modules',
   'dist',
 ];
-
-/**
- The package's folder, checked to be one folder of one category.
-
- @param name - `category/name`, as the workflow's choice gives it
-
- @returns `package/category/name`
-
- @throws {@link StepExitError} When the name is no such folder or holds no `BUILD`
-
- @example
- ```ts
- const folder = await packageFolderOf('logger/core');
- ```
- */
-async function packageFolderOf(name: string,): Promise<string> {
-  /**
-   The category and the name.
-   */
-  const parts = name.split('/',);
-  /**
-   The folder from the repository root.
-   */
-  const folder = `package/${name}`;
-  if ((parts.length !== PACKAGE_NAME_PARTS)
-    || parts.some(function isNoFolderName(part: string,): boolean {
-      return (part === '') || part.startsWith('.',);
-    },)
-    || (!(await pathFacts(`${folder}/BUILD`,)).isFile))
-    failWith({
-      message: `::error::NPM_PACKAGE is '${name}', and ${folder}/BUILD is no package's. Give the folder under package/, such as logger/core, and run from the repository root.`,
-      status: 1,
-    },);
-  return folder;
-}
 
 /**
  The sidecar folders beside a package: `<name>.<kind>` in the same category, with a `BUILD`.
@@ -174,7 +141,7 @@ async function sidecarFoldersOf(folder: string,): Promise<readonly string[]> {
 
  @param folder - The package folder
 
- @throws {@link StepExitError} When the two manifests name different releases
+ @throws StepExitError When the two manifests name different releases
 
  @example
  ```ts
@@ -228,75 +195,6 @@ async function checkSameRelease(
 //region What Pants and the folders declare
 
 /**
- Whether a value is a target as `pants peek` prints it.
-
- @param value - One element of the printed array
-
- @returns True when it holds an address and a target type
-
- @example
- ```ts
- isListedTarget({ address: 'package/a/b:test.unit', target_type: 'adhoc_tool', });
- ```
- */
-function isListedTarget(value: unknown,): value is ListedTarget {
-  return ((typeof jsonAt({
-    value,
-    keys: ['address',],
-  },)) === 'string') && ((typeof jsonAt({
-    value,
-    keys: ['target_type',],
-  },)) === 'string');
-}
-
-/**
- Every runnable target the folders' `BUILD` files declare, as Pants reads them.
-
- @param folders - Package folders
-
- @returns The targets
-
- @throws {@link StepExitError} With Pants' status when it cannot list them
-
- @throws {@link Error} When it prints something else than targets
-
- @example
- ```ts
- const targets = await listedTargetsOf(['package/logger/core',],);
- ```
- */
-async function listedTargetsOf(folders: readonly string[],): Promise<readonly ListedTarget[]> {
-  /**
-   What Pants printed about them.
-   */
-  const answer = await runProgram({
-    file: PANTS_PROGRAM,
-    args: [
-      '--no-pantsd',
-      '--no-colors',
-      '--level=error',
-      '--filter-target-type=adhoc_tool,run_shell_command',
-      'peek',
-      '--exclude-defaults',
-      ...folders.map(function everyTargetOf(folder: string,): string {
-        return `${folder}:`;
-      },),
-    ],
-    cwd: process.cwd(),
-    captureStdout: true,
-  },);
-  if (answer.status !== 0)
-    throw new StepExitError(answer.status,);
-  /**
-   The parsed array.
-   */
-  const targets: unknown = JSON.parse(answer.stdout,);
-  if ((!Array.isArray(targets,)) || (!targets.every(isListedTarget,)))
-    throw new Error(`pants peek printed no list of targets for ${folders.join(', ',)}`,);
-  return targets;
-}
-
-/**
  The test files of the folders that end in one suffix, from the repository root.
 
  @param folders - Package folders
@@ -347,7 +245,7 @@ async function testFilesOf(
 /**
  Tests the packed package.
 
- @throws {@link StepExitError} With status 1 when a task failed or left other built files than the packed ones
+ @throws StepExitError With status 1 when a task failed or left other files than the packed ones
 
  @example
  ```ts
@@ -358,7 +256,7 @@ async function testPackedPackage(): Promise<void> {
   /**
    The package's folder.
    */
-  const folder = await packageFolderOf(requiredEnvironment('NPM_PACKAGE',),);
+  const folder = await chosenPackageFolderOf(requiredEnvironment('NPM_PACKAGE',),);
   /**
    The one tarball, which the publish job uploads.
    */
@@ -394,15 +292,6 @@ async function testPackedPackage(): Promise<void> {
     folder,
   },);
   /**
-   What the tarball holds under `dist/`.
-   */
-  const entries = await builtEntries(unpacked,);
-  await placeBuiltFiles({
-    unpacked,
-    folder,
-    entries,
-  },);
-  /**
    The package's folder and its sidecars'.
    */
   const folders = [
@@ -413,6 +302,21 @@ async function testPackedPackage(): Promise<void> {
    The targets those folders declare.
    */
   const targets = await listedTargetsOf(folders,);
+  /**
+   What publishes, which every task has to leave as the tarball holds it.
+   */
+  const published = declaresBuild({
+    folder,
+    targets,
+  },)
+    ? await placedBuiltFiles({
+      unpacked,
+      folder,
+    },)
+    : await sourcesAsPacked({
+      unpacked,
+      folder,
+    },);
   /**
    Their browser and end-to-end test files.
    */
@@ -434,7 +338,7 @@ async function testPackedPackage(): Promise<void> {
     browserFiles: browserFiles ?? [],
     e2eFiles: e2eFiles ?? [],
   },);
-  say(`Testing the built files of ${basename(tarball,)} with ${String(runs.length,)} tasks of ${folders.join(', ',)}.`,);
+  say(`Testing the ${published.named} of ${basename(tarball,)} with ${String(runs.length,)} tasks of ${folders.join(', ',)}.`,);
 
   /**
    How each task ended.
@@ -482,13 +386,9 @@ async function testPackedPackage(): Promise<void> {
         env: invocation.env,
       },);
       /**
-       Built files that are no longer the packed ones.
+       Files that are no longer the packed ones.
        */
-      const differences = await builtDifferences({
-        unpacked,
-        folder,
-        entries,
-      },);
+      const differences = await published.differences();
       for (const difference of differences)
         sayOnStandardError(`::error::After ${line}, ${folder}/${difference}, so what was tested is not what publishes.`,);
       return differences.length === 0 ? status : status || 1;
@@ -514,7 +414,7 @@ async function testPackedPackage(): Promise<void> {
       message: `::error::${String(failed,)} of ${String(statuses.length,)} tasks failed; ${basename(tarball,)} is not published.`,
       status: 1,
     },);
-  say(`All ${String(statuses.length,)} tasks passed against the built files of ${basename(tarball,)}.`,);
+  say(`All ${String(statuses.length,)} tasks passed against the ${published.named} of ${basename(tarball,)}.`,);
 }
 
 //endregion The step

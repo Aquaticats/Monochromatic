@@ -147,7 +147,7 @@ jobs:
     - name: Install the system libraries the compositor crate links
       if: ${{ inputs.crate == 'monochromatic-nested-wayland-session' }}
       run: |
-        sudo apt-get update
+        node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
         sudo apt-get install --yes --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev libdrm-dev libegl-dev clang libclang-dev
 
     - name: Set the identity of the local release commit

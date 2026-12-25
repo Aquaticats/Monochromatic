@@ -315,6 +315,10 @@ export {
   GCLOUD_EXEC_TIMEOUT_MS,
 } from './ssh.ts';
 export {
+  pullFileFromGcloudMachine,
+  pushFileToGcloudMachine,
+} from './gcloud-guest-file-transfer.ts';
+export {
   gcloudPull,
   gcloudPush,
 } from './scp.ts';

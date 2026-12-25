@@ -93,7 +93,7 @@ function parseElectronBinaryPath({ value, }: { readonly value: unknown; },): str
  const electron = electronBinaryPath();
  ```
  */
-function electronBinaryPath(): string {
+export function electronBinaryPath(): string {
   return parseElectronBinaryPath({ value: require('electron',) as unknown, },);
 }
 

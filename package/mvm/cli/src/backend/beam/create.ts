@@ -63,12 +63,12 @@ import {
   beamQuotaRetryIntervalMs,
   handleAccountQuotaRefusal,
 } from './quota-wait.ts';
-import { readyLine, } from '../../ready-line.ts';
 import { runBeam, } from './runner.ts';
 import { beamTiersToTry, } from './size.ts';
 import {
   fallBackFromRefusedBeamTemplate,
 } from './stored-image-fallback.ts';
+import { beamCreatedAnswer, } from './created-answer.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -91,7 +91,7 @@ const l = tagged({ tag: 'mvm', },);
  create bound the repository's guest recipe uses (`CREATE_BOUNDS.createMs`,
  300,000 ms).
  */
-const CREATE_TIMEOUT_MS = 300_000;
+export const CREATE_TIMEOUT_MS = 300_000;
 
 //endregion Constants
 
@@ -459,17 +459,16 @@ export async function beamCreate({
     prices,
   },);
   rl.info(sizeLine,);
-  rl.info(readyLine({
-    backend: 'beam',
-    cloud: 'Beam',
+  return beamCreatedAnswer({
+    allocation,
+    fullName,
+    made,
+    madeTier,
     name,
-    tier: made.tier ?? madeTier,
-  },),);
-  return {
-    provider: 'beam',
-    providerName: fullName,
+    prices,
+    rl,
     sizeLine,
-  };
+  },);
 }
 
 //endregion Create
