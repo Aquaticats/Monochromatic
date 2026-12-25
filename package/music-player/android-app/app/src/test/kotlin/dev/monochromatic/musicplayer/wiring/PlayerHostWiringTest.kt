@@ -50,6 +50,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
+/** What a read of measures logs before its first question, with its number of tracks. */
+private val READ_BEGUN: Regex = Regex("^track measures read count=(\\d+)")
+
 // What:     `class PlayerHostWiringTest` groups the cases of the real player host.
 // Why:      The host passes `state.currentIndex` to the list through `LocalPlayingIndex`, builds the rows of the shown
 //           page in a `remember` block with its own keys, and hands the list a line source; a mistake at any of those
@@ -263,12 +266,14 @@ class PlayerHostWiringTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
         }
-        // The page's pass and the one for the rows on screen ask about the same tracks side by side. Counting the
-        // questions of both let the rest of the slower one follow the clearing below.
+        // The page's read and the one for the rows on screen ask about the same tracks side by side. Each logs its
+        // number of tracks before its first question, so once that many were asked neither has any left to ask, and
+        // none of theirs can follow the clearing below.
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            /** What the passes have logged so far. */
-            val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
-            "page measures are complete attempted=60" in lines && "scroll measures complete" in lines
+            /** Number of tracks of each read begun so far. */
+            val begun: List<Int> = ShadowLog.getLogsForTag(MEASURE_TAG)
+                .mapNotNull { entry -> READ_BEGUN.find(entry.msg)?.groupValues?.get(1)?.toInt() }
+            begun.size >= 2 && provider.queried.size == begun.sum()
         }
         provider.queried.clear()
         change { SweepProgress.report(done = 1, total = 60) }
