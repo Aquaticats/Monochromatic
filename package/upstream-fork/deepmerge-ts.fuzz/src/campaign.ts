@@ -203,6 +203,8 @@ function roundLimitOf(raw?: string,): number | typeof NO_ROUND_LIMIT {
    Numeric reading of the raw value.
    */
   const rounds = Number(raw,);
+  if ((!Number.isInteger(rounds,)) || (rounds <= 0))
+    throw new Error(`${ROUNDS_ENV_NAME} must be a positive whole number, got ${JSON.stringify(raw,)}`,);
   return rounds;
 }
 
@@ -300,7 +302,7 @@ export async function runCampaign(): Promise<void> {
         console.error(`Campaign failed in round ${String(round,)} with seed ${String(seed,)} in ${file}:`,);
         console.error(`Smallest failing input and output:\n${outcome.output}`,);
         console.error(`Replay record written to ${recordPath}`,);
-      }
+        throw new CampaignFailureError(recordPath,);
     }
     console.log(`round ${String(round,)} passed (seed ${String(seed,)})`,);
     if ((roundLimit !== NO_ROUND_LIMIT) && (round >= roundLimit)) {
