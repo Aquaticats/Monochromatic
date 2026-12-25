@@ -30,7 +30,6 @@ use super::error::ToolchainError;
 use super::install_support::{
     artifact_for_host,
     download_verified,
-    failed_step,
     run_checked,
 };
 /// Imports `go_bin_dir_of` from `super::layout`.
@@ -44,10 +43,7 @@ use super::observe::{
     satisfies_lock,
 };
 /// Imports the request a program is started with and the answer it gives.
-use super::runner::{
-    RunOutcome,
-    RunRequest,
-};
+use super::runner::RunRequest;
 /// The staged uv install whose real step keeps a restorable copy of the old tool.
 mod installing_uv_in_a_folder_of_its_own;
 
