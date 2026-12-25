@@ -259,8 +259,28 @@ pub fn invoke_os(
         // Return the error from this zero-argument closure (`||`).
         return io::Error::other("native hook stdin pipe missing");
     })?;
-    // Convert borrowed text to borrowed UTF-8 bytes for the pipe.
-    pipe.write_all(input.as_bytes())?;
+    // What:
+    // `write_all` returns `Result<()>`, and `match` tells its failures apart.
+    // `as_bytes` lends the text as UTF-8 bytes.
+    // Why:
+    // A hook that refuses its arguments exits without reading standard input,
+    // so whether this write finds the pipe still open depends on which of the two processes runs first:
+    // it ended `BrokenPipe` on a GitHub runner.
+    // Codex ignores exactly that error and reads the exit status
+    // (`codex-rs/hooks/src/engine/command_runner.rs` at tag `rust-v0.180.0`, function `run_command`),
+    // so the test does the same and judges the child by what it answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { child.stdin.write(input); } catch (error) { if (error.code !== 'EPIPE') throw error; }
+    // ```
+    match pipe.write_all(input.as_bytes()) {
+        Ok(()) => {}
+        // `if` after the pattern takes this branch only for a closed pipe.
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => {}
+        // `Err(error)` hands every other failure to the test.
+        Err(error) => return Err(error),
+    }
     // wait_with_output closes stdin before waiting, allowing read-to-end in the hook.
     return child.wait_with_output();
 }
