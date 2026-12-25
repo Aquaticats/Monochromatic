@@ -8,7 +8,10 @@
 import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import { isRecord, } from '../gcloud/record-fields.ts';
 import { podmanDevToolsImageNameOf, } from './dev-tools-image.ts';
-import { podmanOutputExcerpt, runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 

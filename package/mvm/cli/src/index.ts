@@ -200,7 +200,7 @@ export {
  */
 export { sizes, } from './sizes.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
-export * from './backend/gcloud/exports-for-built-artifact-verification.ts';
+export * from './backend/exports-for-built-artifact-verification.ts';
 export * from './backend/price-lists/index.ts';
 export * from './backend/local-beam-gcloud/index.ts';
 export * from './backend/machine-kind.ts';
@@ -213,6 +213,14 @@ export type {
   RunCommitPort,
 } from './backend/run-commit/port.ts';
 export { runCommitWithPorts, } from './backend/run-commit/run-commit-core.ts';
+export * from './backend/run-owned-machines.ts';
+export * from './backend/create-timeout.ts';
+export {
+  printBackgroundMessages,
+  startDetachedProcess,
+  writeBackgroundMessage,
+} from './backend/background-process.ts';
+export { computerMark, } from './backend/computer-mark.ts';
 export type { RunCommitOutcome, } from './backend/run-commit/run-commit-outcome.ts';
 export * from './backend/route-failure.ts';
 export * from './backend/local-container-toolchain.ts';
@@ -225,6 +233,7 @@ export {
   createProviderRecordStore,
   DEFAULT_RECORD_IO,
   isProviderRecord,
+  isRecordProviderName,
   NO_PROVIDER_RECORD,
   PROVIDER_RECORD_VERSION,
   PROVIDER_RECORDS_DIR_ENV,
@@ -232,9 +241,11 @@ export {
   ProviderRecordExistsError,
   providerRecordPath,
   providerRecordsDir,
+  RECORD_PROVIDER_NAMES,
   type ProcessStartAnswer,
   type ProviderName,
   type ProviderRecord,
+  type RecordProviderName,
   type ProviderRecordIo,
   type ProviderRecordIoOverrides,
   type ProviderRecordState,

@@ -6,13 +6,13 @@
  @module
  */
 
-import { once, } from 'node:events';
 import { mkdir, } from 'node:fs/promises';
-import {
-  createServer,
-  type Server,
-} from 'node:net';
 import { join, } from 'node:path';
+
+import {
+  listenThatCloses,
+  type ListenerThatCloses,
+} from './fixture.wait-with-an-end.ts';
 
 /**
  Bind the disposable listener used by this test's virsh.
@@ -26,7 +26,7 @@ import { join, } from 'node:path';
  await using server = await listenForFixtureGuest(sandbox.home,);
  ```
  */
-export async function listenForFixtureGuest(home: string,): Promise<Server> {
+export async function listenForFixtureGuest(home: string,): Promise<ListenerThatCloses> {
   /**
    The fake daemon uses the same relative socket path as virtqemud.
    */
@@ -38,19 +38,11 @@ export async function listenForFixtureGuest(home: string,): Promise<Server> {
     folder,
     { recursive: true, },
   );
-  /**
-   The harness owns the listening socket through the test's lifetime.
-   */
-  const server = createServer();
-  server.listen(join(
+  // The harness owns the listening socket through the test's lifetime.
+  return await listenThatCloses(join(
     folder,
     'virtqemud-sock',
   ),);
-  await once(
-    server,
-    'listening',
-  );
-  return server;
 }
 
 /**
