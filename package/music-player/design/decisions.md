@@ -5787,3 +5787,158 @@ How that is read here (**Written by Claude**):
 - A new entry is a new text size,
   which D150 rules out for now.
   A text that seems to need one takes the nearest size there is.
+
+### D162. In a short window the desktop's deck becomes a round button (2026-12-24T19:57:11-05:00)
+
+At 370 by 427 pixels the playback controls left one track row in view.
+Seven ways out were built and shown;
+the owner took none of them and answered:
+"A short window:
+Deck becomes a FAB.
+[a video]
+Click/scroll anywhere else to dismiss full deck.
+The FAB's 'icon' is 'first char of current album',
+'first char of current track',
+'play pause status',
+'current mode',
+each in a quarter."
+
+The video (`radial-04-radialarc-v5-remapped.webm`) is Material Design's radial transformation:
+a press on the button sends it along an arc to where the card will stand,
+while its circle grows until the card fills it and the background darkens.
+Closing runs the same way back.
+
+So:
+
+- In a short window a round button floats over the list,
+  and the list has the room the deck took.
+- Pressing it turns it into the full deck,
+  with every control the deck has.
+- A click or a scroll anywhere else turns the deck back into the button.
+- The button shows four things,
+  a quarter each:
+  the first character of the current album,
+  the first character of the current track,
+  whether it plays or is paused,
+  and the current mode.
+
+How the rest is read (**Written by Claude**,
+and the owner can overrule each point):
+
+- A window is short when the full deck would leave less than two track rows in view.
+- The album is the folder the deck names,
+  and both characters are the first ones of what the deck shows,
+  as they stand there.
+  A character is what a reader takes for one,
+  also when it is made of several code points.
+- The quarters stand in the order the owner named them:
+  album and track above,
+  play status and mode below.
+- The button is one target.
+  Its quarters show and are not pressed one by one,
+  because a quarter is smaller than the 48 pixels a target has.
+- The click that closes the deck does nothing else.
+  A scroll closes it and moves the list.
+- Escape closes it too,
+  and the shortcuts work without opening it.
+- With the system's reduced motion the deck appears and goes without travelling.
+- The letters take a size from the catalog (D161).
+
+Turned down with it:
+a smallest window height,
+title lines that give way first,
+one button for the four modes,
+list and controls that scroll as one,
+controls beside the list,
+and the row of these one after another.
+
+### D163. Undo by keyboard works while its message is there (2026-12-24T20:02:24-05:00)
+
+The owner,
+on bringing a deleted track back with the keyboard:
+"Ctrl+Z only while the message is there."
+
+So Ctrl+Z,
+on the Mac ⌘Z,
+does what the button `Undo` in the message does,
+on the desktop and on Android with a keyboard.
+Once the message is gone it does nothing,
+and nothing is remembered longer than the message shows.
+
+### D164. The desktop pauses when the headphones are pulled out (2026-12-24T20:02:24-05:00)
+
+The owner,
+between pausing and going on through the speakers:
+"Pause".
+
+It is what the phone does.
+Music never starts to come out loud because a plug or a radio link was lost.
+
+### D165. Files that are only in the cloud are measured like all others (2026-12-24T20:02:24-05:00)
+
+OneDrive,
+iCloud and Google Drive list files that are not on the computer until something reads them.
+Measuring all of them downloads the whole library.
+The owner,
+asked whether to measure only those already there:
+"We talked about this,
+measure all anyway."
+
+So the background measuring makes no exception for them,
+as the owner had said before
+("Everything,
+in the bg").
+
+### D166. In a narrow window "Open folder" becomes an icon button (2026-12-24T20:02:24-05:00)
+
+The owner,
+on a folder name that is cut beside the button:
+"the button becomes an icon button in this case."
+
+This widens D139.
+There the label went only when the name then fitted whole;
+now it goes whenever the name is cut and gets more room without it.
+Tooltip,
+spoken name and the 48 px target stay as D139 has them,
+on the desktop and on Android.
+
+### D167. Two lines are laid out as well as limits allow (2026-12-24T20:02:24-05:00)
+
+Asked to choose between lines of equal length and letters that are never spaced out,
+the owner took neither:
+"we are using a pretext-like algorithm to layout the text as good as it can be within limits."
+
+So breaks and spacing are weighed together,
+as the sections of 2026-12-18 under D136 began it
+("bounded changes to letter and word spacing",
+the break before the spacing).
+Equal length is wanted and not forced:
+where it would take more spacing than the limit,
+the lines stay unequal.
+
+### D168. The Flatpak may ask the system about drives (2026-12-24T20:02:24-05:00)
+
+The owner,
+on letting the Flatpak talk to UDisks so that it lets go of a drive that is ejected:
+"yes".
+
+The package names that one permission,
+and what for,
+beside those of D153.
+
+### D169. Other apps on Android see a part of a long queue (2026-12-24T20:03:15-05:00)
+
+The owner,
+on what an app that controls the player gets to see of the queue:
+"a part".
+
+That is up to 1,000 songs around the one playing,
+and the part moves with it.
+With shuffle over everything the whole queue would take more memory than Android gives the app
+from about 180,000 songs on (worked out,
+not seen).
+The notification,
+the lock screen,
+the car,
+watches and headphones show no list,
+so nothing changes there.

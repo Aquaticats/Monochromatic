@@ -7,8 +7,9 @@ images and volumes that nothing uses,
 and pause processes nobody needs.
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
-No release of this crate is out,
-and no timer runs it until somebody runs `podman-lean service-install`.
+Its releases are alphas and are on GitHub as archives,
+in no registry.
+No timer runs it until somebody runs `podman-lean service-install`.
 
 It works as the account that starts it,
 never as root.

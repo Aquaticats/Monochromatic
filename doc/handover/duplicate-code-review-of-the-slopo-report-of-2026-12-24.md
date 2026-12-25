@@ -98,10 +98,51 @@ so they do not rest on the review that was thrown away.
 - `waiting_removal_notices` in `worktree_waiting_removal_notices.rs` renames a notice before reading it,
   and never gives back one it cannot read.
 
+## Bringing the open issues up to date
+
+- One native Sonnet subagent writes the new text of one issue to
+  `~/temp/agent/slopo-report-snapshot-2026-12-24/issues/issue-<number>-new-body.md`.
+  The session then checks each claim at the source and posts the text with `gh issue edit`.
+- Posted on 2026-12-24:
+  #623,
+  #624 and #670.
+  In #624 one claim was false and was corrected first:
+  a private function had the name of the shared one.
+- The other 30 are #611,
+  #613,
+  #615,
+  #616,
+  #617,
+  #618,
+  #619,
+  #622,
+  #636,
+  #637,
+  #638,
+  #639,
+  #642,
+  #643,
+  #644,
+  #646,
+  #647,
+  #648,
+  #649,
+  #651,
+  #652,
+  #653,
+  #654,
+  #660,
+  #665,
+  #666,
+  #667,
+  #668,
+  #669,
+  #671.
+  A text that lies in that folder and is not posted has not been checked.
+- Claude Code runs 16 subagents at a time.
+
 ## Next steps
 
-1.  Review every cluster and keep one ledger row for each.
-2.  Bring the open issues of the October review up to date with current paths and counts.
-3.  File issues for groups that have none.
-4.  After any later `slopo analyze`,
-    review the clusters whose hash has no ledger row.
+1.  Check and post each text that comes in.
+2.  File issues for the two groups that have none.
+3.  Read the reports of new problems the writers met outside their own issue.

@@ -541,6 +541,9 @@ and the tools `forbidden-strings`,
 `monochromatic-nested-wayland-session`,
 `monochromatic-lint`,
 `monochromatic-pnpm-shadow`,
+`monochromatic-podman-lean`
+(an alpha so far,
+so its archives are on GitHub and no registry has it),
 `monochromatic-file-enforcer-cli`,
 `monochromatic-cargo-shadow`,
 `monochromatic-git-policy-cli` and `monochromatic-chromapm`.
