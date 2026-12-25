@@ -18,6 +18,15 @@ use monochromatic_file_read_ahead::{
     Drive,
     HeldFile,
     HeldReader,
+    RaiseSign,
+};
+/// The charging job's turns:
+/// what is heard holds them back,
+/// and its measuring reads take them.
+use crate::measuring_reads_take_turns::{
+    ReadingTurns,
+    TakingTurns,
+    turns_of_this_thread,
 };
 /// The rule that turns a memory limit into room for passing use.
 use truepeak_core::cache_budget;
@@ -86,16 +95,32 @@ pub(crate) fn hold(
 /// [`hold`] for anything that is read like a drive,
 /// with the length the decoder is told,
 /// so that a test can give one that fails.
+/// It holds what is heard,
+/// so the charging job's measuring reads wait while it is being read.
 pub(crate) fn hold_drive(
     drive: Box<dyn Drive>,
     length: Option<u64>,
     room: usize,
 ) -> (HeldFile, HeldSource) {
+    let turns = ReadingTurns::shared();
+    // The reading thread holds what `raise` gives for as long as it reads.
+    let raise_sign: RaiseSign = Box::new(move || return Box::new(turns.raise()));
+    return held_from(drive, length, room, raise_sign);
+}
+
+/// Reads `drive` ahead,
+/// raising `raise_sign` while it reads.
+fn held_from(
+    drive: Box<dyn Drive>,
+    length: Option<u64>,
+    room: usize,
+    raise_sign: RaiseSign,
+) -> (HeldFile, HeldSource) {
     let held = HeldFile::start(
         // `move` hands `drive` to the reading thread, which "opens" it by taking it.
         Box::new(move || return Ok(drive)),
         room,
-        Box::new(|| return Box::new(())),
+        raise_sign,
     );
     let source = HeldSource {
         reader: held.leading_reader(),
@@ -109,8 +134,29 @@ pub(crate) fn hold_drive(
 /// memory
 /// when the whole file fits in the measuring room beside the others being measured,
 /// else the file itself.
+/// On a thread of the charging job its reads take turns behind what is heard.
 pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
-    let Some(length) = file.metadata().ok().and_then(|found| return usize::try_from(found.len()).ok()) else {
+    let length = file.metadata().ok().and_then(|found| return usize::try_from(found.len()).ok());
+    // What:     `if let Some(turns) = ...` runs the block only when there is a value, and names it.
+    // Why:      only the charging job's threads have turns to take.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const turns = turnsOfThisThread(); if (turns) return measuringFrom(new TakingTurns(file, turns), length);
+    // ```
+    if let Some(turns) = turns_of_this_thread() {
+        return measuring_from(TakingTurns::new(file, turns), length);
+    }
+    return measuring_from(file, length);
+}
+
+/// [`for_measuring`] for a file with or without turns.
+/// `<F: Drive + MediaSource + 'static>` is any type that can be both read ahead and decoded and borrows nothing.
+fn measuring_from<F: Drive + MediaSource + 'static>(
+    file: F,
+    length: Option<usize>,
+) -> Box<dyn MediaSource> {
+    let Some(length) = length else {
         return Box::new(file);
     };
     let room = room_bytes();
@@ -121,7 +167,9 @@ pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
     if reserved.is_err() {
         return Box::new(file);
     }
-    let (_held, mut source) = hold(file, room);
+    // A measured file is not heard, so reading it raises no sign.
+    let quiet: RaiseSign = Box::new(|| return Box::new(()));
+    let (_held, mut source) = held_from(Box::new(file), u64::try_from(length).ok(), room, quiet);
     source.reserved = length;
     return Box::new(source);
 }
