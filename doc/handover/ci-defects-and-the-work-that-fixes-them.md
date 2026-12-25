@@ -215,12 +215,11 @@ so each gap is confirmed before a test is written.
 
 ## Security
 
-- **29 checkouts left their token for every later step.**
-  12 of them are in the small workflows,
-  and 11 of those are changed;
-  `npm-release.yml` keeps its token because it pushes.
-  17 are in `cargo-publish.yml`,
-  in work.
+- **One checkout leaves its token for every later step**,
+  the one in `npm-release.yml`,
+  because that job pushes.
+  Not a defect;
+  28 others were repaired on 2026-12-24.
 - **No workflow runs zizmor**,
   though it is in the lock file.
   In work.
@@ -235,15 +234,11 @@ so each gap is confirmed before a test is written.
 
 ## Workflows that break the repository's own rules
 
-- **75 jobs had no time limit**,
-  so one that hangs holds a runner for GitHub's six hours:
-  51 in `cargo-publish.yml`,
-  15 in the small workflows,
-  6 in `music-player-release.yml`,
-  3 in `ide-release.yml`.
-  The small ones and `ide-release.yml` have limits now,
-  sized from measured runs;
-  the rest in work.
+- **6 jobs have no time limit**,
+  all in `music-player-release.yml`,
+  so one that hangs holds a runner for GitHub's six hours.
+  75 had none on the afternoon of 2026-12-24.
+  In work.
 - **18 shell steps are over two lines**
   ([the limit](../planning/workflow-shell-line-limit.md)):
   17 in `music-player-release.yml`,
@@ -258,7 +253,8 @@ so each gap is confirmed before a test is written.
   `site-publish.yml`.
   In work,
   except `pnpr-publish.yml`.
-- **64 steps use short options** (rule `LFF`).
+- **10 steps use short options** (rule `LFF`),
+  8 of them in `music-player-release.yml`.
   In work.
 - **Two music player steps install a floating nightly toolchain**
   instead of the locked one.
