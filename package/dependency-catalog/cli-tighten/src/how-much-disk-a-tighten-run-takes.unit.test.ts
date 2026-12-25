@@ -263,12 +263,17 @@ await describe({
                 failedOpens: 1,
               };
             }
+            // Node asks each folder it loads a module from for a manifest, and no source folder has one.
+            if (path.startsWith(SOURCE_FOLDER,) && path.endsWith('/package.json',)) {
+              return {
+                failedOpens: 1,
+                stats: ANY_NUMBER,
+              };
+            }
             return {
               ...await readingEachFileOnce(path,),
               // Node resolves the program's path and looks at the folders it starts in; looks read nothing.
               stats: ANY_NUMBER,
-              // Node asks each folder it loads a module from for a manifest, and no source folder has one.
-              ...(path.startsWith(SOURCE_FOLDER,) && path.endsWith('/package.json',) ? { failedOpens: 1, } : {}),
             };
           },
           mustOpen: [
