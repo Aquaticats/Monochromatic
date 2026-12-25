@@ -252,7 +252,8 @@ fn untracked_folders_without_an_attributes_file_start_no_listing() {
 /// git(repo, ['config', 'core.untrackedCache', 'false']); expect(changedPaths(repo).attributesChanged).toBe(true);
 /// ```
 #[test]
-fn the_repositorys_untracked_cache_setting_decides_what_the_status_lists_and_the_index_is_not_written() {
+fn the_repositorys_untracked_cache_setting_decides_what_the_status_lists_and_the_index_is_not_written()
+ {
     let root: PathBuf = fixture("changed-paths-stale-cache");
     let repo: PathBuf = a_repository(root.as_path());
     git(repo.as_path(), &["config", "core.untrackedCache", "true"]);
@@ -329,13 +330,14 @@ fn the_status_start_carries_no_untracked_cache_override() {
         .collect();
     assert_eq!(status_starts.len(), 1, "{starts:?}");
     assert!(
-        status_starts[0].ends_with(
-            " status --porcelain=v1 -z --untracked-files=normal --no-renames"
-        ),
+        status_starts[0]
+            .ends_with(" status --porcelain=v1 -z --untracked-files=normal --no-renames"),
         "the status carries the wrapper's words alone: {status_starts:?}"
     );
     assert!(
-        !starts.iter().any(|start| return start.contains("untrackedCache")),
+        !starts
+            .iter()
+            .any(|start| return start.contains("untrackedCache")),
         "no start overrides the repository's untracked cache: {starts:?}"
     );
     remove(root.as_path());

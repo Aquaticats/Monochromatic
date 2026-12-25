@@ -3706,10 +3706,10 @@ fn starts_of_git_subcommand(
         if !words.contains(&subcommand) {
             continue;
         }
-        if let Some(needed) = required_word {
-            if !words.contains(&needed) {
-                continue;
-            }
+        if let Some(needed) = required_word
+            && !words.contains(&needed)
+        {
+            continue;
         }
         starts.push(words.join(" "));
     }
