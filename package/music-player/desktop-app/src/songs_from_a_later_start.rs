@@ -401,7 +401,7 @@ fn embedding_start_requested() -> bool {
     // ```ts
     // const args = process.argv.slice(1);
     // ```
-    let arguments = std::env::args_os().skip(1);
+    let mut arguments = std::env::args_os().skip(1);
     // What:     `any` checks each argument for the COM switch, ignoring ASCII case.
     // Why:      Old COM servers accept both slash and dash forms.
     //
