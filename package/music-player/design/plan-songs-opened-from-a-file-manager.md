@@ -390,33 +390,50 @@ not approved):
     the player window came to front and selected `one`,
     playing (pause control shown);
     no notice appeared after two seconds.
-    Pictures:
-    `trial-gnome-a.png` after,
-    `trial3/a1-before-open.png` (scratch).
-  - (b) minimized with Super+H then open:
-    picture `trial3/b2-after-open-while-minimized.png` was taken with the player not raised and Files covering it;
-    the minimized state could not be confirmed from the picture here,
-    so this row is not established.
-  - (c) several songs opened by selecting all in Files:
-    picture `trial3/c1-after-open-several.png` shows Files covering the player;
-    no raise was seen,
-    not established.
-  - (d) second start from a shell without `XDG_ACTIVATION_TOKEN`/`DESKTOP_STARTUP_ID` while Files was in front:
-    the player stayed behind and GNOME showed the notification `Music Player`,
-    `"one" is ready`;
-    a click at its banner position did not bring the player forward in this run (picture `trial3/d3-after-click-notice.png` still shows Files).
+    Picture after:
+    `trial-gnome-a.png`.
+  - Corrected after a second trial on a rented Google Cloud VM (same Ubuntu 24.04.5 and GNOME Shell 46.0 headless) that read the focused window and its minimized state from a GNOME Shell extension each step (the first trial's Files automation had failed for b and c:
+    in the first trial's log b received `has_activation_token=true files=1` and c produced no `took songs` line at all):
+  - (a) as above:
+    state before `focus=songs`;
+    after `focus=one` with Nautilus not focused;
+    no empty banner field after two seconds;
+    notification monitor count unchanged (2 before and after,
+    the window's own analysing and no-sound notices).
+  - (b) minimized through the shell (`minimized one`,
+    state `minimized=true hidden=true focus=false`,
+    Files focused),
+    then `song two.mp3` opened in Files:
+    state after `focus=two`,
+    player `minimized=false hidden=false focus=true`,
+    Nautilus focused false;
+    log `has_activation_token=true files=1`.
+    Picture:
+    `trial-gnome-b.png`.
+  - (c) three songs selected in Files (status `3 items selected`) and Return:
+    state after `focus=one`,
+    player focused true,
+    Nautilus false;
+    log `has_activation_token=true files=3`.
+    Picture:
+    `trial-gnome-c.png`.
+  - (d) with Files focused,
+    second start from a shell without `XDG_ACTIVATION_TOKEN`/`DESKTOP_STARTUP_ID`:
+    state after keeps `focus=songs`,
+    player not focused and the shell's banner field reads `Music Player / “one” is ready`;
+    the shell extension then called the notification's own `activate()` (`clicked-notice Music Player / “one” is ready`),
+    and state after `focus=one`,
+    player focused true,
+    banner null.
     Picture of the notice:
     `trial-gnome-d.png`.
-  - (e) player already in front,
+  - (e) player in front,
     second start without a token:
-    none of the two runs raised or moved anything;
-    the notification monitor counted the same two Notify calls before d and after e,
-    so no additional notice appeared.
-    (Which of the earlier steps produced the two calls could not be read back from the monitor log in time.)
-  - X11:
-    a plain Xvfb with openbox did not activated Files (xdotool windowactivate had no effect:
-    before-a active was already Music Player),
-    so a and b on X11 were not shown.
+    state before and after `focus=one` (title same,
+    player focused true);
+    the shell's banner field stayed null and the notification monitor count stayed 2.
+  - X11 was not tried in the second round (out of scope of that brief) and the first round's plain Xvfb with openbox did not focus Files,
+    so X11 a and b are still not shown.
   - Not shown in this run:
     a nested-compositor test (Smithay has `wayland::xdg_activation` with `XdgActivationState` and `XdgActivationHandler`,
   but the nested compositor does not wire it yet).

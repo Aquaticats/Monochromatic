@@ -450,8 +450,11 @@ and `music-player` takes any number of songs and folders there.
   2026-12-25,
   not approved;
   tried with the real player on GNOME 46 under Ubuntu 24.04 on a rented machine:
-  opening a song in Files brought the player forward and played it;
-  a later start from a terminal without a token showed the "one" is ready notice.
+  opening a song in Files brought the player forward and played it,
+  also from minimized and with several songs;
+  a later start from a terminal without a token showed the "one" is ready notice,
+  and the shell's own activate of that notice brought the player forward;
+  with the player already in front no notice appeared.
   X11 was not shown (no window manager activation in the plain Xvfb attempt)).
   `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
   it wraps winit's window and one standing-window request,
