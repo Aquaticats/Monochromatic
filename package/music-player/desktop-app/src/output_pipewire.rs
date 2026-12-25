@@ -405,6 +405,22 @@ impl<T, E: std::fmt::Debug> AtStep<T> for Result<T, E> {
 /// ```
 pub struct Output {
     /// What:
+    ///     The registry listener;
+    ///     dropping it ends the listening.
+    ///     Its name starts with `_` because nothing reads it.
+    /// Why:
+    ///     It is what tells `watched`,
+    ///     and is dropped before the connection.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly registryListener: Listener;
+    /// ```
+    _registry_listener: pw::registry::Listener,
+    /// What the registry said about the output,
+    /// and whether to keep silent meanwhile.
+    watched: Arc<output_watch::Watched>,
+    /// What:
     ///      `listener: Option<StreamListener<ProcessData>>`.
     ///  The live callback registration,
     ///  or `None` before the first stream.
@@ -632,9 +648,13 @@ impl Output {
         let lost = Arc::new(AtomicBool::new(false));
         let core_listener = lost_reports::watch_connection(&core, Arc::clone(&lost), worker.clone());
 
+        // Sinks, links and routes are heard on the same connection, before the stream is linked.
+        let watched = Arc::new(output_watch::Watched::default());
+        let registry_listener = output_watch::listen(&core, &watched).at_step("registry")?;
+
         thread_loop.start();
 
-        // What:     `let playing = Arc::new(AtomicBool::new(false));`. Build the shared
+        // What:     `let playing` = Arc::new(AtomicBool::new(false));`. Build the shared
         //           play/pause flag, initially `false` (paused). `Arc::new` heap-allocates
         //           the cell and starts its reference count at 1; `AtomicBool::new(false)`
         //           is the initial value.
@@ -656,6 +676,8 @@ impl Output {
         // return new Output(null, null, core, context, threadLoop, playing, worker);
         // ```
         return Ok(Output {
+            _registry_listener: registry_listener,
+            watched,
             listener: None,
             stream: None,
             lost,
@@ -759,6 +781,7 @@ impl Output {
             worker: self.worker.clone(),
             meter: Arc::clone(&self.meter),
             draining: Arc::clone(&self.draining),
+            watched: Arc::clone(&self.watched),
         };
 
         // What:     `let stream = StreamRc::new(self.core.clone(), "music-player", properties! { ...
@@ -795,6 +818,7 @@ impl Output {
         self.flow.store(lost_reports::STARTING, Ordering::Release);
         let flow = Arc::clone(&self.flow);
         let to_wake = self.worker.clone();
+        let watched = Arc::clone(&self.watched);
         let listener = stream
             .add_local_listener_with_user_data(process_data)
             // What:     `.process(process_stream_buffer)`. Register the realtime callback. `process_stream_buffer`
@@ -809,7 +833,12 @@ impl Output {
             // ```
             .process(process_stream_buffer)
             // A stream the server ended, or one that lost its connection, takes no more samples.
-            .state_changed(move |_stream, _data, old, new| {
+            .state_changed(move |stream_now, _data, old, new| {
+                // The stream has a number once the server knows it.
+                let node = stream_now.node_id();
+                if node != pw::constants::ID_ANY {
+                    watched.tell(|watch| return watch.own_node_is(node));
+                }
                 lost_reports::note_state(&lost, &flow, &to_wake, &old, &new);
             })
             .register()
@@ -1046,7 +1075,17 @@ impl Output {
 
     /// Whether the present stream takes samples,
     /// or waits for somewhere to play to.
+    /// Whether the output was just found to be pulled out;
+    /// the stream stays silent from then on.
+    pub fn take_pulled_out(&self) -> bool {
+        return self.watched.take_pulled_out(&self.playing);
+    }
+
     pub fn flow(&self) -> Flow {
+        // While it is in doubt, a stream left without a sink is not yet one with nowhere to play.
+        if self.watched.held.load(Ordering::Acquire) {
+            return Flow::Starting;
+        }
         return lost_reports::flow_of(&self.flow);
     }
 
@@ -1130,6 +1169,19 @@ mod lost_reports;
 mod named_properties;
 
 /// The realtime callback and what it owns.
+/// What:
+///     `#[path = "..."]` names the file of the module;
+/// `mod` compiles it as `output_watch`.
+/// Why:
+///     Listening to the registry is a subject of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as outputWatch from "./output_pipewire_watch";
+/// ```
+#[path = "output_pipewire_watch.rs"]
+mod output_watch;
+
 #[path = "output_pipewire_callback.rs"]
 mod realtime_callback;
 

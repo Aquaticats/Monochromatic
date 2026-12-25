@@ -52,6 +52,7 @@
 /// ```
 use std::sync::atomic::{
     AtomicBool,
+    AtomicU8,
     Ordering,
 };
 
@@ -253,7 +254,106 @@ fn ends_stream(kind: ErrorKind) -> bool {
 /// ```ts
 /// class Output { device: AudioDevice; stream: AudioStream | null; playing: { value: boolean }; worker: WorkerRef; }
 /// ```
+/// What an error that may mean a pull-out leaves for the engine's thread to look into.
+/// What:
+///     `u8` is a small whole number (not `u32`):
+/// the three states fit,
+/// and an atomic of it exists.
+/// Why:
+///     The error callback runs on the sound system's thread and may only note what it saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOTHING = 0, ROUTE_ENDED = 1, DEVICE_NOT_AVAILABLE = 2;
+/// ```
+const NOTHING: u8 = 0;
+/// The stream or its route ended or changed.
+const ROUTE_ENDED: u8 = 1;
+/// The device itself is not available.
+const DEVICE_NOT_AVAILABLE: u8 = 2;
+
+/// What:
+///     `Option<u8>` is "a note or nothing".
+/// Why:
+///     Dropouts and refused priorities leave the device where it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteFor(kind: ErrorKind): number | undefined
+/// ```
+fn note_for(kind: ErrorKind) -> Option<u8> {
+    // What:     `match` picks by the variant; `|` is "or", `_` every other one.
+    //           `Some(x)` is "there is one", `None` "there is none".
+    // Why:      Three kinds can follow a pulled plug.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (kind) { ... }
+    // ```
+    return match kind {
+        ErrorKind::DeviceNotAvailable => Some(DEVICE_NOT_AVAILABLE),
+        ErrorKind::StreamInvalidated | ErrorKind::DeviceChanged => Some(ROUTE_ENDED),
+        _ => None,
+    };
+}
+
+/// Whether the output a stream was opened on was pulled out.
+/// Where a device's name outlives it (ALSA's `default`),
+/// only the error can say;
+/// elsewhere the device is gone when the system no longer lists it.
+/// What:
+///     `Option<&str>` is a borrowed text or nothing;
+/// `&[String]` a borrowed list of owned texts.
+/// Why:
+///     A pure function of what was seen,
+/// so it is tested without a device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pulledOut(note: number, namesOutlive: boolean, openedOn: string | undefined, present: string[]): boolean
+/// ```
+fn pulled_out(
+    note: u8,
+    names_outlive_devices: bool,
+    opened_on: Option<&str>,
+    present: &[String],
+) -> bool {
+    if names_outlive_devices {
+        return note == DEVICE_NOT_AVAILABLE;
+    }
+    // What:     `is_some_and` asks only when there is a name; `.iter().any(...)` is TS's `.some(...)`.
+    // Why:      An unknown name proves nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return openedOn !== undefined && !present.includes(openedOn);
+    // ```
+    return opened_on.is_some_and(|old| return !present.iter().any(|name| return name == old));
+}
+
+/// What:
+///     `Option<String>` is an owned text or nothing.
+///     `.ok()?` turns an error into nothing and leaves.
+///     `.id()` asks the device for its lasting name,
+///     `.to_string()` prints it.
+/// Why:
+///     The name of what plays now is compared with the list later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function defaultOutputName(): string | undefined
+/// ```
+fn default_output_name() -> Option<String> {
+    return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
+}
+
 pub struct Output {
+    /// What the stream was opened on,
+    /// by its lasting name.
+    opened_on: Option<String>,
+    /// What the error callback noted;
+    /// the stream is silent until it is looked into.
+    noted: Arc<AtomicU8>,
     /// What:
     ///      `device: cpal::Device`.
     ///  The chosen output device (speakers/DAC),
@@ -397,6 +497,8 @@ impl Output {
         // return new Output(device, null, playing, worker);
         // ```
         return Ok(Output {
+            opened_on: None,
+            noted: Arc::new(AtomicU8::new(NOTHING)),
             device,
             stream: None,
             lost: Arc::new(AtomicBool::new(false)),
@@ -443,6 +545,10 @@ impl Output {
         self.lost = Arc::new(AtomicBool::new(false));
         let lost = Arc::clone(&self.lost);
         let lost_wake = self.worker.clone();
+        self.noted = Arc::new(AtomicU8::new(NOTHING));
+        let noted = Arc::clone(&self.noted);
+        let silenced = Arc::clone(&self.noted);
+        self.opened_on = default_output_name();
 
         // What:     `let config = StreamConfig { channels, sample_rate: rate, buffer_size: BufferSize::Default };`.
         //           Build the stream description. `channels` is field shorthand (the `u16`
@@ -542,7 +648,7 @@ impl Output {
                     // ```ts
                     // const isPlaying = Atomics.load(playingFlag, 0) !== 0;
                     // ```
-                    let is_playing = playing.load(Ordering::Relaxed);
+                    let is_playing = playing.load(Ordering::Relaxed) && silenced.load(Ordering::Acquire) == NOTHING;
 
                     // What:     `let got = if is_playing { consumer.pop_slice(data) } else { 0 };`.
                     //           When playing, `pop_slice(data)` pops up to `data.len()`
@@ -614,6 +720,10 @@ impl Output {
                 // ```
                 move |err| {
                     tracing::error!(error = %err, "cpal stream error");
+                    if let Some(note) = note_for(err.kind()) {
+                        noted.fetch_max(note, Ordering::AcqRel);
+                        lost_wake.unpark();
+                    }
                     if ends_stream(err.kind()) {
                         lost.store(true, Ordering::Release);
                         lost_wake.unpark();
@@ -728,6 +838,37 @@ impl Output {
 
     /// These systems report a stream that stops,
     /// so an open one is taken to flow.
+    /// Whether the output was just found to be pulled out;
+    /// the stream stays silent from then on.
+    pub fn take_pulled_out(&mut self) -> bool {
+        let note = self.noted.load(Ordering::Acquire);
+        if note == NOTHING {
+            return false;
+        }
+        // What:     `output_devices()` lists what can play now; `.filter_map(...)` keeps the names that can be read,
+        //           `.collect()` gathers them into a list. `.map(...).unwrap_or_default()` gives an empty list on error.
+        // Why:      The old device is looked for among them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const present = host.outputDevices().flatMap((device) => device.id() ?? []);
+        // ```
+        let present: Vec<String> = cpal::default_host()
+            .output_devices()
+            .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect())
+            .unwrap_or_default();
+        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), &present);
+        if pulled {
+            self.playing.store(false, Ordering::Release);
+        } else {
+            // A system that moved the stream itself (CoreAudio) now plays on the new default.
+            self.opened_on = default_output_name();
+        }
+        self.noted.store(NOTHING, Ordering::Release);
+        tracing::info!(note, pulled, "what became of the sound output");
+        return pulled;
+    }
+
     pub fn flow(&self) -> Flow {
         return Flow::Flowing;
     }
