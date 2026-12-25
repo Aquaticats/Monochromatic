@@ -83,19 +83,37 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its Cargo settings link with dylint-link, and its tests build and load a Dylint library',
   },
   {
+    folder: 'package/media-controls/core-rust',
+    needs: ['apt:dbus',],
+    reason: 'its tests start a private dbus-daemon',
+  },
+  {
     folder: 'package/nested-wayland-session/cli',
     needs: [
       'apt:at-spi2-core',
       'apt:bubblewrap',
       'apt:dbus',
+      'apt:libegl-mesa0',
+      'apt:libegl1',
+      'apt:libgl1-mesa-dri',
+      'apt:libgles2',
       'apt:orca',
+      'user-namespaces',
     ],
-    reason: 'its tests start the accessibility registry, a private dbus-daemon and Orca inside bubblewrap',
+    reason: 'its tests start the accessibility registry, a private dbus-daemon and Orca inside bubblewrap, and load EGL',
   },
   {
     folder: 'package/terminal/app',
     needs: ['tool:zig',],
     reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig',
+  },
+  {
+    folder: 'package/wg/cli-quicker-exempt',
+    needs: [
+      'apt:bubblewrap',
+      'user-namespaces',
+    ],
+    reason: 'its tests start the built program under bubblewrap',
   },
   {
     folder: 'package/zfs/request-to-openzfs-kernel-device',

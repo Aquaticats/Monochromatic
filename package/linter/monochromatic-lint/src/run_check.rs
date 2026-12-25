@@ -215,7 +215,6 @@ impl<'run> HostChecker<'run> {
         ));
         return true;
     }
-
 }
 
 /// Virtual-file checking:

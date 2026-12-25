@@ -16,7 +16,9 @@ import {
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
 import {
+  CARGO_RUNNABLE,
   CRATE_TEST_TARGET_NAME,
+  crateTestTargetNameOf,
   foldersTestedByOtherChecks,
   targetsReaderOf,
 } from './ci-push-checks-rust-tests-other-checks.ts';
@@ -43,11 +45,6 @@ import {
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 
 //region Constants
-
-/**
- The runnable of a target that runs Cargo and nothing else.
- */
-const CARGO_RUNNABLE = '//:cargo';
 
 //endregion Constants
 
@@ -86,6 +83,8 @@ export type TestableCrates = TestablePackages & {
 
  @param folder - the package folder
 
+ @param name - the name of the target that tests the crate
+
  @returns the task reference
 
  @example
@@ -93,8 +92,14 @@ export type TestableCrates = TestablePackages & {
  crateTestTaskOf({ folder: 'package/a/core-rust' }); // '//package/a/core-rust:test'
  ```
  */
-export function crateTestTaskOf({ folder, }: { readonly folder: string; },): string {
-  return `//${folder}:${CRATE_TEST_TARGET_NAME}`;
+export function crateTestTaskOf({
+  folder,
+  name = CRATE_TEST_TARGET_NAME,
+}: {
+  readonly folder: string;
+  readonly name?: string;
+},): string {
+  return `//${folder}:${name}`;
 }
 
 //endregion What the check can test
@@ -238,10 +243,18 @@ function crateTargetOf({
   readonly cargoFolders: ReadonlySet<string>;
 },): Absence<PackageTestTarget> {
   /**
+   The targets of the crate's own `BUILD` file.
+   */
+  const targets = targetsOf(folder,);
+  /**
+   The name of the one that tests the crate.
+   */
+  const name = crateTestTargetNameOf({ targets, },);
+  if (!name.present) return NOTHING_FOUND;
+  /**
    The crate's own test target.
    */
-  const target = targetsOf(folder,)
-    .get(CRATE_TEST_TARGET_NAME,);
+  const target = targets.get(name.value,);
   if (target === undefined) return NOTHING_FOUND;
   /**
    The folders of the other packages whose tasks the target runs first.
@@ -266,7 +279,7 @@ function crateTargetOf({
       starts: [
         {
           folder,
-          name: CRATE_TEST_TARGET_NAME,
+          name: name.value,
         },
       ],
       targetsOf,
@@ -275,6 +288,10 @@ function crateTargetOf({
   },);
   return present({
     folder,
+    // A crate's test runs Cargo, so it has no TypeScript unit test, type check or tsconfig of the package kind.
+    unitTestTask: '',
+    typeCheckTask: '',
+    tsconfigFolders: [],
     taskDependencyFolders: [...new Set(dependencyFolders,),],
     outsideReads: readsOfCrate({
       folder,
@@ -366,7 +383,18 @@ export function testedCratesOf({
   ): number {
     return left.localeCompare(right,);
   },)) {
-    if (testedElsewhere.has(folder,) || named.has(pantsTargetAddressOf({ task: crateTestTaskOf({ folder, },), },),)) {
+    /**
+     The name of the target that tests the crate, or the usual one for a folder that declares none.
+     */
+    const testTarget = crateTestTargetNameOf({ targets: targetsOf(folder,), },);
+    /**
+     The crate's test task.
+     */
+    const task = crateTestTaskOf({
+      folder,
+      ...(testTarget.present ? { name: testTarget.value, } : {}),
+    },);
+    if (testedElsewhere.has(folder,) || named.has(pantsTargetAddressOf({ task, },),)) {
       leftOut.add(folder,);
       continue;
     }

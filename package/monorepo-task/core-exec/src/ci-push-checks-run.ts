@@ -523,6 +523,7 @@ export async function decideRun({
     runner,
     namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
     manifests,
+    namedPackages: environmentOf('CI_PUSH_CHECKS_PACKAGES',),
   },);
   /**
    Every check's answer for this run.

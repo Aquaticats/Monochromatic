@@ -544,7 +544,8 @@ pub async fn remove_scratch_root(
     // ```ts
     // const waitMilliseconds = deadlineMilliseconds ?? DEFAULT_HOLDER_DEADLINE_MILLISECONDS;
     // ```
-    let wait_milliseconds: u64 = deadline_milliseconds.unwrap_or(DEFAULT_HOLDER_DEADLINE_MILLISECONDS);
+    let wait_milliseconds: u64 =
+        deadline_milliseconds.unwrap_or(DEFAULT_HOLDER_DEADLINE_MILLISECONDS);
     // What: Resolve the tree to the canonical spelling `/proc` links use.
     // Why:  a caller may pass through a symbolic link.
     //

@@ -18,12 +18,21 @@ import {
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
 import {
+  decideRustLintCheck,
+  RUST_LINT_CHECK_ID,
+} from './ci-push-checks-rust-lint-check.ts';
+import { rustLintShardMatrixOf, } from './ci-push-checks-rust-lint-shards.ts';
+import {
   decideRustTestsCheck,
   RUST_TESTS_CHECK_ID,
 } from './ci-push-checks-rust-tests-check.ts';
 import { rustTestsShardMatrixOf, } from './ci-push-checks-rust-tests-shards.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  decideWindowsFirewallCheck,
+  WINDOWS_FIREWALL_CHECK_ID,
+} from './ci-push-checks-windows-firewall-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
@@ -107,6 +116,20 @@ export function nothingTestable(): TestablePackages {
  */
 export function nothingToRead(): Promise<string> {
   return Promise.resolve('',);
+}
+
+/**
+ The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
+
+ @returns the matrix
+
+ @example
+ ```ts
+ oneShardMatrix();
+ ```
+ */
+function oneShardMatrix(): string {
+  return shardMatrixOf({ shards: 1, },);
 }
 
 /**
@@ -220,6 +243,32 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: packageTestsShardMatrixOf,
+    },);
+  }
+  if (id === RUST_LINT_CHECK_ID) {
+    return present({
+      decision: async function decideLintOfRust(): Promise<PackageDecision> {
+        return await decideRustLintCheck({
+          ...run,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: rustLintShardMatrixOf,
+    },);
+  }
+  if (id === WINDOWS_FIREWALL_CHECK_ID) {
+    return present({
+      decision: async function decideWindows(): Promise<PackageDecision> {
+        return await decideWindowsFirewallCheck({
+          ...run,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: oneShardMatrix,
     },);
   }
   if (id === RUST_TESTS_CHECK_ID) {

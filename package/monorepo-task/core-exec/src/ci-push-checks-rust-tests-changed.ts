@@ -28,10 +28,16 @@ import {
   publishRedState,
   startDeadlineOf,
 } from './ci-push-checks-per-package-step.ts';
-import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
+import {
+  testCrates,
+  type CrateTestOutcome,
+} from './ci-push-checks-rust-tests-run.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
-import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
-import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
+import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
+import {
+  settleToolchain,
+  skipGlobalZshCompletions,
+} from './ci-push-checks-rust-tests-toolchain.ts';
 import {
   appendToRunnerFile,
   failWith,
@@ -45,23 +51,27 @@ import { pantsCommandLineOf, } from './pants-task-invocation.ts';
 /**
  Writes the commands that run the red crates' tests again, which the job's last step prints beside the check's name.
 
- @param redCrates - the crate folders that are red
+ @param outcomes - what became of each crate, with the tasks that run a red one again
 
  @example
  ```ts
- await publishRepeatCommands(['package/a/core-rust']);
+ await publishRepeatCommands([]);
  ```
  */
-async function publishRepeatCommands(redCrates: readonly string[],): Promise<void> {
+async function publishRepeatCommands(outcomes: readonly PackageTestOutcome[],): Promise<void> {
   if ((process.env
     .GITHUB_OUTPUT
     ?? '') === '') return;
   /**
-   One command for each red crate.
+   One command for each task of a red crate.
    */
-  const commands = redCrates.map(function commandOfCrate(folder: string,): string {
-    return pantsCommandLineOf({ task: crateTestTaskOf({ folder, },), },);
-  },);
+  const commands = outcomes
+    .flatMap(function tasksOfOutcome(outcome: PackageTestOutcome,): readonly string[] {
+      return outcome.redTasks;
+    },)
+    .map(function commandOfTask(task: string,): string {
+      return pantsCommandLineOf({ task, },);
+    },);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
     text: `repeat=${JSON.stringify(commands,)}\n`,
@@ -110,14 +120,31 @@ async function runRustTestsStep(): Promise<void> {
   const cwd = process.cwd();
   say(`Testing ${String(folders.length,)} crate(s): ${folders.join(' ',)}`,);
   await settleToolchain({ cwd, },);
+  await skipGlobalZshCompletions(cwd,);
   /**
    What became of each.
    */
-  const outcomes = await testCrates({
+  const tried = await testCrates({
     folders,
     cwd,
     deadline: startDeadlineOf(startedAt,),
   },);
+  /**
+   The same, each red crate with the task that runs it again.
+   */
+  const outcomes: readonly PackageTestOutcome[] = await Promise.all(tried.map(
+    async function withTask(outcome: CrateTestOutcome,): Promise<PackageTestOutcome> {
+      return {
+        ...outcome,
+        redTasks: outcome.verdict === 'passed'
+          ? []
+          : [await crateTestTaskIn({
+            folder: outcome.folder,
+            cwd,
+          },),],
+      };
+    },
+  ),);
   for (const line of summaryLinesOf({ outcomes, },)) say(line,);
   /**
    The crates the next push must test again.
@@ -133,7 +160,7 @@ async function runRustTestsStep(): Promise<void> {
     shard,
   },);
   if (red.length === 0) return;
-  await publishRepeatCommands(red,);
+  await publishRepeatCommands(outcomes,);
   throw new StepExitError(1,);
 }
 

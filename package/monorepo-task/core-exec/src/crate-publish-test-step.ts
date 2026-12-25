@@ -24,7 +24,10 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
-import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
+import {
+  settleToolchain,
+  skipGlobalZshCompletions,
+} from './ci-push-checks-rust-tests-toolchain.ts';
 import { cratePublishTestOf, } from './crate-publish-test-plan.ts';
 import {
   legText,
@@ -130,6 +133,7 @@ async function test(): Promise<void> {
     cwd,
     buildsOutsideCheckout: planned.task === crateTestTaskOf({ folder, },),
   },);
+  await skipGlobalZshCompletions(cwd,);
   /**
    What became of the crate.
    */

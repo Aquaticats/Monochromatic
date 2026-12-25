@@ -23,6 +23,7 @@ export {
   failingLinesOf,
   redReasonOf,
   runStreamed,
+  typeCheckRedReasonOf,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
@@ -47,10 +48,17 @@ export {
   testedPackageMillisecondsOf,
 } from './ci-push-checks-package-tests-shards.ts';
 export {
+  tsconfigReadsOf,
+  typeCheckTargetOf,
+} from './ci-push-checks-package-type-checks.ts';
+export {
+  leftOutAddressesOf,
+  packageTasksOf,
   PACKAGE_UNIT_TEST_TASK,
   packageTestTargetOf,
   packageUnitTestTaskOf,
   testedPackagesOf,
+  type PackageTasks,
   type PackageTestExemption,
   type PackageTestTarget,
 } from './ci-push-checks-package-tests-targets.ts';
@@ -77,6 +85,7 @@ export {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
+export { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 export {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,

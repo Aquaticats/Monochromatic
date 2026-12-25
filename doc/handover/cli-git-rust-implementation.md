@@ -193,58 +193,76 @@ Still open:
   whatever its brief names:
   one wrote into the collection branch's worktree on 2026-12-24.
   A brief therefore opens with the folder that is the writer's own.
-- **Being written beside it**,
-  needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
-  - `podman-lean` 0.1.0-alpha.2 (`package/podman/lean`,
-    issue 7277) is installed since 2026-12-24T20:04-05:00,
-    and its own user timer starts a pass each hour,
-    the first at 21:00.
-    Once a pass has been seen,
-    `cargo-shadow` is released without its Podman part;
-    that release also brings the working `cargo fetch` of issue 7213.
-    Until then both clean up,
-    which does no harm;
+- **Release `0.6.1-alpha.143` of the wrapper is being made** since 2026-12-24T21:23-05:00.
+  All of its contents are on `main`:
+  - lock records of a boot that is over go (issue 7276);
+  - an ordinary worktree add sets folders aside several at once:
+    41 s was its median over 63 adds of 2026-12-24,
+    15 of them for that step;
   - a new worktree gets only the finished libraries it can use,
-    47,392 blocks instead of 1,967,003 (`perf/git-policy-cli-a-new-worktree-gets-only-the-finished-libraries-it-can-use`),
-    decided on 2026-12-24.
-    The filling as it is stretches the pool's write cycles to 49 s
-    ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)),
-    which every add,
-    commit and push waits for.
-    The commits pay for it too:
-    from 2026-12-24T16:20 to 19:35-05:00,
-    50 of 563 commits spent more than ten seconds writing the prepared index
-    (`index_before_lock_ms` in the service's journal,
-    44 minutes in all),
-    and one stood 122 s in the copy under the lock during write cycles of 53,
-    80 and 45 s.
-    After its release:
-    measure the cycles and these two figures again,
-    and stop naming `CARGO_BUILD_BUILD_DIR` in the briefs of writers;
-  - an ordinary worktree add takes less time:
-    41 s at the median over 63 adds of 2026-12-24,
-    15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
-  - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
-    `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
-  - after the wrapper's next release (issue 7276,
-    on `main` since 2026-12-24T19:37-05:00):
-    add the old boot's ID,
+    47,392 blocks instead of 1,967,003;
+  - a landed worktree whose copied ignored files nobody touched goes
+    ([issue 7282](https://github.com/Aquaticats/Monochromatic/issues/7282)):
+    10 of 17 kept ones are held by that alone;
+  - a Git object that is not there yet is looked for again
+    ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280)).
+
+  The gate `rg-r25` runs since 21:37 (unit `gate-rg-r25-6360`,
+  answer in `keep/gate-27.txt` of the session's scratch),
+  the whole ZFS suite beside it (`zfs-add-suite-143-6360`,
+  `keep/zc.txt`),
+  and two reviews on DeepSeek since 21:24:
+  what the release may delete,
+  and what it copies and reads (units `pi-review-of-143-*`).
+  Until it is released `main` gets no other wrapper code.
+  After it is installed:
+  - add the old boot's ID,
     which the commit service then names in its log,
     to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
     and see the 563,968 records go;
+  - see the 10 landed worktrees go;
+  - measure the pool's write cycles again
+    ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)):
+    they stretched to 49 s,
+    and from 16:20 to 19:35 on 2026-12-24
+    50 of 563 commits spent more than ten seconds writing the prepared index
+    (`index_before_lock_ms` in the service's journal,
+    44 minutes in all);
+  - read `notes.leaveOutWalkMs` and `leaveOutMoveMs` of real adds;
+  - count how often the source of a filling is stale:
+    after a lock update or a change of the profile the first build compiles nearly everything,
+    filtered or not;
+  - stop naming `CARGO_BUILD_BUILD_DIR` in the briefs of writers.
+- **`podman-lean`** 0.1.0-alpha.2 cleans up after Podman each hour,
+  by its own user timer,
+  since 2026-12-24T21:00-05:00.
+  Its first pass removed the two containers and two images its dry run had named.
+  **`cargo-shadow`** 0.1.5-alpha.66,
+  without its Podman part and with the working `cargo fetch` of issue 7213,
+  is installed since 21:10.
+  Issues 7277 and 7213 close when both have been seen in use.
+- **For the release after it** (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
+  - an add that starts again asks the pool what was written instead of walking every entry (issue 7264,
+    `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`):
+    finished,
+    read by the session and not merged.
+    It takes effect only with the ZFS permission `diff` on the clone container for this account,
+    which the owner decides;
+  - a merge judges a dead empty `index.lock` as a commit does
+    ([issue 7289](https://github.com/Aquaticats/Monochromatic/issues/7289));
+  - a saved merge whose target moved is made again
+    ([issue 7290](https://github.com/Aquaticats/Monochromatic/issues/7290)):
+    a dead lock held up `main` from 21:26 to 21:30 on 2026-12-24,
+    and at least one merge saved meanwhile did not land;
+  - `doctor` says first what needs a person
+    ([issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281)).
+- **Being written beside it**,
+  needed by no release:
   - the tests of `mvm` hold on a busy computer (`test/mvm-cli-tests-hold-on-a-busy-computer`):
     four landings of 2026-12-24 met a test that only the speed of the computer decided;
-  - a Git object that is not there yet is looked for again
-    ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280),
-    `fix/git-policy-cli-an-object-that-is-not-there-yet-is-looked-for-again`):
-    a `worktree add` beside a landing commit called the tree of HEAD unreadable;
-  - a landed worktree whose copied ignored files nobody touched goes
-    ([issue 7282](https://github.com/Aquaticats/Monochromatic/issues/7282),
-    `fix/git-policy-cli-a-file-untouched-since-the-add-keeps-no-landed-worktree`):
-    10 of 17 kept ones are held by that alone;
-  - ready and nobody on it:
-    [issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281),
-    `doctor` prints hundreds of lines about healthy worktrees;
+  - the tests of the Pi driver pass on a GitHub machine
+    (`test/pi-shared-subagent-driver-the-tests-pass-on-a-github-runner`);
+  - a read-only run judges which of eleven older issues real use has settled.
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
@@ -304,7 +322,7 @@ Still open:
   with a tested patch.
   Whether to send it to the Git project waits in [questions for the owner](questions-for-the-owner.md).
 - **Podman pause processes and container images**:
-  `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
+  `cargo-shadow` `0.1.5-alpha.66` is installed since 2026-12-24T21:10-05:00.
   Its first pass left 280 of 816 images and 2 of 114 pause processes,
   and Podman's images take 88.5 GB instead of 137.4.
   The `fuse-overlayfs` processes that share a namespace with some pause processes

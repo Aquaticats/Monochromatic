@@ -277,6 +277,16 @@ data class HostKeyContext(
     // ```
     /** True while the Settings memory number field is being typed in. */
     val numberEditing: Boolean = false,
+
+    // What:     `val undoOffered: Boolean` is true while a message with `Undo` is on the screen.
+    // Why:      D163 binds `Ctrl+Z` only then.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // undoOffered: boolean;
+    // ```
+    /** True while a message with `Undo` is on the screen. */
+    val undoOffered: Boolean = false,
 )
 
 // What:     `data class HostKeyPress(...)` joins one key-down with the host state that it arrived in.
@@ -651,6 +661,16 @@ interface HostKeyActions {
     // ```
     /** Closes the folder picker, as the Back button does. */
     fun closePicker()
+
+    // What:     `fun undoTrash()` presses the `Undo` button of the message.
+    // Why:      The chord goes through the button's own path, and does nothing once the message is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // undoTrash(): void;
+    // ```
+    /** Does what the message's `Undo` button does, or nothing when no such message is left. */
+    fun undoTrash()
 }
 
 // What:     `fun hostKeyExecutes(command: HostKeyCommand): Boolean` is true when the command runs a host operation.
@@ -910,6 +930,7 @@ class HostKeyDispatcher(
             KeyFocusTracks -> actions.focusZone(HostKeyZone.TRACKS)
             KeyOpenFolderDialog -> actions.openFolderDialog()
             KeyClosePicker -> actions.closePicker()
+            KeyUndoTrash -> actions.undoTrash()
             is ListKeyCommand -> Unit
         }
     }

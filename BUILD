@@ -565,6 +565,8 @@ files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type
 
 files(name="external_inputs_package_oxlint-plugin_test-support", sources=["package/test-fixture/oxlint-tsdoc/**"])
 
+files(name="external_inputs_package_pi-shared_model-review", sources=["package/pi-plugin/goal/src/review-attempts.ts", "package/pi-plugin/goal/src/review-runner.ts"])
+
 files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/git-policy/cli/README.md", "package/git-policy/cli/src/**", "package/test-fixture/oxlint-test-import/case/standard/package.json"])
 
 files(name="external_inputs_package_pnpm-override_stub-throwing", sources=[".pnpmfile.policies.json", "doc/dependency-blocklist.md"])

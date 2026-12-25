@@ -11,6 +11,36 @@
 //! ```
 
 /// What:
+///  `RoundSample`,
+///  `paired_rounds` and the report records come from the shared pure modules.
+/// Why:
+///  the measure loop feeds the existing statistics and verdict inputs without duplicate formulas.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pairedRounds, type RoundSample } from './native-perf-statistics.ts';
+/// import { scenarioReport, type ScenarioKind, type ScenarioMeasurement, type SampleFailure } from './native-perf-measure.ts';
+/// ```
+use crate::latency_scenario_report::{
+    SampleFailure,
+    ScenarioKind,
+    ScenarioMeasurement,
+    scenario_report,
+};
+/// What:
+///  `RoundSample` and `paired_rounds` check whether any round has both sides successful.
+/// Why:
+///  a scenario with no paired round reports only its failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pairedRounds, type RoundSample } from './native-perf-statistics.ts';
+/// ```
+use crate::latency_statistics::{
+    RoundSample,
+    paired_rounds,
+};
+/// What:
 ///  `MeasureGitError` is the shared failure returned by measurement.
 /// Why:
 ///  preparation,
@@ -47,36 +77,6 @@ use crate::measure_git_git::{
 /// import { evictRepositoryCache } from './native-perf-shape.ts';
 /// ```
 use crate::measure_git_shape::evict_repository_cache;
-/// What:
-///  `RoundSample`,
-///  `paired_rounds` and the report records come from the shared pure modules.
-/// Why:
-///  the measure loop feeds the existing statistics and verdict inputs without duplicate formulas.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pairedRounds, type RoundSample } from './native-perf-statistics.ts';
-/// import { scenarioReport, type ScenarioKind, type ScenarioMeasurement, type SampleFailure } from './native-perf-measure.ts';
-/// ```
-use crate::latency_scenario_report::{
-    SampleFailure,
-    ScenarioKind,
-    ScenarioMeasurement,
-    scenario_report,
-};
-/// What:
-///  `RoundSample` and `paired_rounds` check whether any round has both sides successful.
-/// Why:
-///  a scenario with no paired round reports only its failures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pairedRounds, type RoundSample } from './native-perf-statistics.ts';
-/// ```
-use crate::latency_statistics::{
-    RoundSample,
-    paired_rounds,
-};
 /// What:
 ///  `Future`,
 ///  `Pin`,
@@ -146,9 +146,7 @@ use std::time::Duration;
 /// ```ts
 /// type PrepareFuture = Promise<void>;
 /// ```
-pub type PrepareFuture<'a> = Pin<
-    Box<dyn Future<Output = Result<(), MeasureGitError>> + Send + 'a>,
->;
+pub type PrepareFuture<'a> = Pin<Box<dyn Future<Output = Result<(), MeasureGitError>> + Send + 'a>>;
 
 /// What:
 ///  `PrepareSample` prepares one side's repository before its timer starts.
@@ -300,9 +298,7 @@ async fn run_sample(
             // const side = wrapped ? 'wrapped' : 'direct';
             // ```
             let side: &str = if wrapped { "wrapped" } else { "direct" };
-            Some(
-                trace_directory.join(format!("{}-{sample}-{side}.strace", setting.name)),
-            )
+            Some(trace_directory.join(format!("{}-{sample}-{side}.strace", setting.name)))
         }
         None => None,
     };

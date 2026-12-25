@@ -74,7 +74,7 @@ pub(crate) fn wire_notification_clicks(app: &AppWindow) {
 /// Brings the window to the front,
 /// as far as the system lets an app do that to itself.
 /// The window comes by value because the event loop hands it over that way.
-fn bring_to_front(app: AppWindow) {
+pub(crate) fn bring_to_front(app: AppWindow) {
     app.window().set_minimized(false);
     // `if let Err` runs only when showing failed.
     if let Err(error) = app.window().show() {

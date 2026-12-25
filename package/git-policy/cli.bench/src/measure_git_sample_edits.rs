@@ -12,6 +12,19 @@
 //! ```
 
 /// What:
+///  `RunRequest` and `run_command` list tracked text files from the fixture index.
+/// Why:
+///  the repository's own Git reports the tracked text paths in index order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommand } from './native-perf-verification-process.ts';
+/// ```
+use crate::measure_git_command::{
+    RunRequest,
+    run_command,
+};
+/// What:
 ///  `Write` appends the sample's edit lines through the standard file writer.
 /// Why:
 ///  a sample's preparation runs before its timer and edits real files.
@@ -21,6 +34,16 @@
 /// import { appendFile, writeFile } from 'node:fs/promises';
 /// ```
 use crate::measure_git_error::MeasureGitError;
+/// What:
+///  `setup` runs real Git to stage new sample files.
+/// Why:
+///  added files enter the commit only after `git add` records them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { setup } from './native-perf-git.ts';
+/// ```
+use crate::measure_git_git::setup;
 /// What:
 ///  `PrepareSample` is the per-side preparation seam the measure loop awaits before timing.
 /// Why:
@@ -45,28 +68,25 @@ use crate::measure_git_paths::{
     parse_js_number,
 };
 /// What:
-///  `setup` runs real Git to stage new sample files.
+///  `Read` reads eight bytes of system randomness for the production random source.
 /// Why:
-///  added files enter the commit only after `git add` records them.
+///  a real run needs fresh text for every appended edit line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { setup } from './native-perf-git.ts';
+/// // Math.random()
 /// ```
-use crate::measure_git_git::setup;
+use std::io::Read;
 /// What:
-///  `RunRequest` and `run_command` list tracked text files from the fixture index.
+///  `Write` provides `write_all` on an opened fixture file.
 /// Why:
-///  the repository's own Git reports the tracked text paths in index order.
+///  appended lines are written as bytes to the fixture file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runCommand } from './native-perf-verification-process.ts';
+/// await appendFile(path, text);
 /// ```
-use crate::measure_git_command::{
-    RunRequest,
-    run_command,
-};
+use std::io::Write;
 /// What:
 ///  `AsyncWriteExt` and `PathBuf` write append lines and own the fixture paths.
 /// Why:
@@ -90,26 +110,6 @@ use std::path::{
 /// // Math.random is process-wide.
 /// ```
 use std::sync::Arc;
-/// What:
-///  `Read` reads eight bytes of system randomness for the production random source.
-/// Why:
-///  a real run needs fresh text for every appended edit line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Math.random()
-/// ```
-use std::io::Read;
-/// What:
-///  `Write` provides `write_all` on an opened fixture file.
-/// Why:
-///  appended lines are written as bytes to the fixture file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await appendFile(path, text);
-/// ```
-use std::io::Write;
 
 /// What:
 ///  `RandomSource` supplies the fractional text of one edited line.
@@ -176,23 +176,23 @@ impl RandomSource for SystemRandom {
         if let Ok(mut source) = std::fs::File::open("/dev/urandom")
             && source.read_exact(&mut bytes).is_ok()
         {
-                // What: `value` interprets the bytes as an unsigned 64-bit count.
-                // Why:  shifting off eleven bits leaves the double's 53-bit mantissa.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const value = new DataView(bytes.buffer).getBigUint64(0);
-                // ```
-                let value: u64 = u64::from_le_bytes(bytes);
-                // What: `fraction` divides the 53-bit value by two to the fifty-third.
-                // Why:  every result is in `[0, 1)`.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return Number(value >> 11n) / 2 ** 53;
-                // ```
-                let fraction: f64 = ((value >> 11) as f64) / 9_007_199_254_740_992.0;
-                return fraction;
+            // What: `value` interprets the bytes as an unsigned 64-bit count.
+            // Why:  shifting off eleven bits leaves the double's 53-bit mantissa.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const value = new DataView(bytes.buffer).getBigUint64(0);
+            // ```
+            let value: u64 = u64::from_le_bytes(bytes);
+            // What: `fraction` divides the 53-bit value by two to the fifty-third.
+            // Why:  every result is in `[0, 1)`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return Number(value >> 11n) / 2 ** 53;
+            // ```
+            let fraction: f64 = ((value >> 11) as f64) / 9_007_199_254_740_992.0;
+            return fraction;
         }
         // What: Fall back to the process clock when the random device cannot be read.
         // Why:  the edit line still receives a changing finite decimal.
@@ -258,7 +258,10 @@ impl SampleEdits {
     /// ```ts
     /// pathsOf(sample) { return [...names, ...addedBy(sample)]; }
     /// ```
-    pub fn paths_of(&self, sample: i64) -> Vec<String> {
+    pub fn paths_of(
+        &self,
+        sample: i64,
+    ) -> Vec<String> {
         // What: `paths` starts with the tracked text files the sample edits.
         // Why:  the first commit paths are the tracked ones in index order.
         //
@@ -399,9 +402,8 @@ impl PrepareSample for SampleEdits {
         &'a self,
         directory: &'a Path,
         sample: i64,
-    ) -> std::pin::Pin<
-        Box<dyn std::future::Future<Output = Result<(), MeasureGitError>> + Send + 'a>,
-    > {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), MeasureGitError>> + Send + 'a>>
+    {
         // What: `Box::pin` allocates the preparation future with this record's lifetime.
         // Why:  the trait object keeps the future without naming its concrete type.
         //
@@ -447,7 +449,9 @@ pub async fn sample_edits_of_with_random(
         // ```ts
         // throw new Error('--files must be a positive integer');
         // ```
-        return Err(MeasureGitError::message("--files must be a positive integer"));
+        return Err(MeasureGitError::message(
+            "--files must be a positive integer",
+        ));
     }
     // What: Convert the validated count into a bounded list length.
     // Why:  a huge numeric value still compares as fewer files than asked for.
@@ -469,7 +473,11 @@ pub async fn sample_edits_of_with_random(
     // const names = count === 1 ? [shaped ? 'README.md' : 'file-0.txt'] : listed.split('\0').filter(Boolean).slice(0, count);
     // ```
     let names: Vec<String> = if count_number == 1.0 {
-        vec![String::from(if shaped { "README.md" } else { "file-0.txt" })]
+        vec![String::from(if shaped {
+            "README.md"
+        } else {
+            "file-0.txt"
+        })]
     } else {
         // What: Ask Git for tracked Markdown, TypeScript, Rust and text files.
         // Why:  only text sources count as files an appended line meaningfully changes.
@@ -507,7 +515,9 @@ pub async fn sample_edits_of_with_random(
         outcome
             .stdout
             .split('\0')
-            .filter(|name| { return !name.is_empty(); })
+            .filter(|name| {
+                return !name.is_empty();
+            })
             .take(count_limit)
             .map(String::from)
             .collect::<Vec<String>>()

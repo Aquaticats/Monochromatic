@@ -35,6 +35,10 @@ import {
   stepsNeededBy,
   testedPackagesOf,
   testToolsOf,
+  typeCheckTargetOf,
+  leftOutAddressesOf,
+  packageTasksOf,
+  targetsIn,
   type CommitTextReader,
   type PackageSelection,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
@@ -123,6 +127,12 @@ const BUILD_FILES: ReadonlyMap<string, string> = new Map(PACKAGE_FOLDERS
  */
 const TESTABLE = testedPackagesOf({
   buildFiles: BUILD_FILES,
+  tsconfigTexts: new Map(PACKAGE_FOLDERS.map(function entryOf(folder: string,) {
+    return [
+      folder,
+      textOf(`${folder}/tsconfig.json`,),
+    ] as const;
+  },),),
   rootBuildText: textOf('BUILD',),
   otherChecksTasks: OTHER_CHECKS_TASKS,
   exemptions: PACKAGE_TEST_EXEMPTIONS,
@@ -254,6 +264,55 @@ const UNTESTED = [...GRAPH.folderOfName
         .has(folder,));
   },) ?? '';
 
+/**
+ The plan of one manual run that names checks and packages, over this checkout.
+
+ @param namedChecks - the checks it names
+
+ @param namedPackages - the package folders it names
+
+ @returns every check's decision
+
+ @example
+ ```ts
+ await namedRun({ namedChecks: ['package-tests'], namedPackages: ['package/or-throw/core'] });
+ ```
+ */
+async function namedRun({
+  namedChecks,
+  namedPackages,
+}: {
+  readonly namedChecks: readonly string[];
+  readonly namedPackages: readonly string[];
+},): Promise<readonly CheckDecision[]> {
+  return await planOf({
+    kind: 'dispatch',
+    headCommit: HEAD,
+    baseCommit: '',
+    dayStart: '',
+    checks: CHECK_CATALOGUE,
+    graph: GRAPH,
+    cargoFolders: new Set(PACKAGE_FOLDERS.filter(function holdsCrate(folder: string,): boolean {
+      return textOf(`${folder}/Cargo.toml`,) !== '';
+    },),),
+    recordOf: function none() {
+      return { kind: 'absent', } as const;
+    },
+    changedPathsFrom: async function none(): Promise<ChangedPaths> {
+      return {
+        start: BASE,
+        paths: new Set(),
+      };
+    },
+    testablePackages: TESTABLE,
+    lintedFolders: new Set(PACKAGE_FOLDERS.filter(function declaresLint(folder: string,): boolean {
+      return textOf(`${folder}/BUILD`,).includes('name="lint.oxlint",',);
+    },),),
+    namedChecks,
+    namedPackages,
+  },);
+}
+
 await describe({
   name: '',
   children: [
@@ -267,12 +326,16 @@ await describe({
              The packages that declare each glob.
              */
             const declarers = new Map<string, string[]>();
-            for (const folder of TESTABLE.tested
-              .keys()) {
+            for (const [folder, target,] of TESTABLE.tested) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- the BUILD files are read once and every later call answers from them
               for (const glob of await declaredInputsOf({
                 root: REPOSITORY_ROOT,
-                tasks: [packageUnitTestTaskOf({ folder, },),],
+                tasks: [
+                  target.unitTestTask,
+                  target.typeCheckTask,
+                ].filter(function isRun(task: string,): boolean {
+                  return task !== '';
+                },),
               },)) {
                 declarers.set(
                   glob,
@@ -290,7 +353,7 @@ await describe({
             for (const [glob, folders,] of declarers) {
               /**
                A tracked file the glob reads. The linter's configuration and rules are every task's declared inputs and no
-               unit test's, as the catalogue's coverage suite records.
+               type check's or unit test's, as the catalogue's coverage suite records.
                */
               const sample = TRACKED.find(function isRead(path: string,): boolean {
                 return (!path.startsWith('package/config/oxlint/',))
@@ -373,6 +436,64 @@ await describe({
           },
         },),
         it({
+          name: 'selects a package that reads another by a relative path only its tsconfig names, and not without that reading',
+          fn: async () => {
+            /**
+             A file of a package the ide app reads by relative imports, which no manifest of it declares.
+             */
+            const changed = 'package/caught-value/core/src/index.ts';
+            expect((await selectionOf({ paths: [changed,], },)).packages,).toContain('package/ide/app',);
+            /**
+             The same change planned without reading any tsconfig, which shows the reading is what selects the app.
+             */
+            const without = await selectTestedPackages({
+              changed: {
+                start: BASE,
+                paths: new Set([changed,],),
+              },
+              redPackages: [],
+              graph: GRAPH,
+              testable: testedPackagesOf({
+                buildFiles: BUILD_FILES,
+                tsconfigTexts: new Map(),
+                rootBuildText: textOf('BUILD',),
+                otherChecksTasks: OTHER_CHECKS_TASKS,
+                exemptions: PACKAGE_TEST_EXEMPTIONS,
+              },),
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(without.packages,).not.toContain('package/ide/app',);
+          },
+        },),
+        it({
+          name: 'selects a package that reads a changed one only through others, as a changed type reaches it',
+          fn: async () => {
+            /**
+             What a change of a package at the bottom of many others selects.
+             */
+            const selection = await selectionOf({ paths: ['package/const/core/src/index.ts',], },);
+            /**
+             Packages that declare no dependency on it and read it through another package.
+             */
+            const indirect = selection.packages
+              .filter(function declaresItNot(folder: string,): boolean {
+                return (folder !== 'package/const/core') && (!(GRAPH.declares
+                  .get(folder,)
+                  ?? []).includes('package/const/core',));
+              },);
+            expect(indirect.length,).toBeGreaterThan(0,);
+          },
+        },),
+        it({
+          name: 'selects every package on a change to the compiler options, which some packages read without declaring them',
+          fn: async () => {
+            expect((await selectionOf({ paths: ['package/config/typescript/tsconfig.options.json',], },)).all,).toBe(true,);
+          },
+        },),
+        it({
           name: 'selects every package on a change to a shared input, a root file the root BUILD gives every test included',
           fn: async () => {
             for (const path of [
@@ -421,7 +542,7 @@ await describe({
           },
         },),
         it({
-          name: 'keeps a red package that no longer declares a test target, and lets go one that left the tree or another check runs',
+          name: 'keeps a red package that declares nothing to run any more, and lets go one that left the tree or one other checks run whole',
           fn: async () => {
             expect(UNTESTED,).not.toBe('',);
             /**
@@ -432,10 +553,156 @@ await describe({
               redPackages: [
                 UNTESTED,
                 'package/gone/core',
-                'package/logger/core',
+                // Its unit tests are a catalogue check's and its type check runs among a fuzz check's steps.
+                'package/toml-edit/core',
               ],
             },);
             expect(selection.packages,).toStrictEqual([UNTESTED,],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: typeCheckTargetOf.name,
+      children: [
+        it({
+          name: 'gives a type check to each package whose lint.types names the compiler anywhere it reaches, however it runs it',
+          fn: async () => {
+            /**
+             Each package that names the compiler under its lint.types and got no type check, read from the text of each
+             target reached so the reading does not share the check's own.
+             */
+            const unchecked = [...BUILD_FILES,].filter(function namesCompilerUnchecked([folder, text,],): boolean {
+              /**
+               The package's targets.
+               */
+              const targets = targetsIn(text,);
+              if (typeCheckTargetOf({
+                folder,
+                targets,
+              },).present) return false;
+              /**
+               The target names still to read.
+               */
+              const pending = ['lint.types',];
+              /**
+               The names read.
+               */
+              const read = new Set<string>();
+              while (pending.length > 0) {
+                /**
+                 The next name.
+                 */
+                const name = pending.pop() ?? '';
+                if (read.has(name,) || (!targets.has(name,))) continue;
+                read.add(name,);
+                for (const address of [
+                  ...targets.get(name,)
+                    ?.dependencies
+                    ?? [],
+                  ...targets.get(name,)
+                    ?.invokes
+                    ?? [],
+                ]) {
+                  pending.push(address.startsWith(':',) ? address.slice(1,) : address.replace(`//${folder}:`, '',),);
+                }
+              }
+              // Each target of a generated BUILD file ends with a bracket alone on its line.
+              return text.split('\n)\n',)
+                .some(function isReachedCompile(block: string,): boolean {
+                  return [...read,].some(function isItsName(name: string,): boolean {
+                    return block.includes(`name="${name}"`,);
+                  },) && (block.includes('tsrs',) || block.includes('//:tsc"',));
+                },);
+            },)
+              .map(function folderOfEntry([folder,],): string {
+                return folder;
+              },);
+            expect(unchecked,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'runs the target of the TypeScript part where lint.types also compiles Rust, and none for a Rust package',
+          fn: async () => {
+            /**
+             The target each of three packages of this checkout is type checked by.
+             */
+            const targets = [
+              'package/terminal/app',
+              'package/agent-harness-shared/qwen-token-plan-individual-listing',
+              'package/git-policy/cli',
+            ].map(function targetOfFolder(folder: string,): string {
+              /**
+               The package's type check target, when it has one.
+               */
+              const target = typeCheckTargetOf({
+                folder,
+                targets: targetsIn(textOf(`${folder}/BUILD`,),),
+              },);
+              return target.present ? target.value
+                .name : '';
+            },);
+            expect(targets,).toStrictEqual([
+              'lint.types.tooling',
+              'lint.types',
+              '',
+            ],);
+          },
+        },),
+        it({
+          name: 'expects no compiler line of a target that runs the compiler by itself, which prints none on a pass',
+          fn: async () => {
+            expect(typeCheckTargetOf({
+              folder: 'package/zfs/request-to-openzfs-kernel-device',
+              targets: targetsIn(textOf('package/zfs/request-to-openzfs-kernel-device/BUILD',),),
+            },),).toStrictEqual({
+              present: true,
+              value: {
+                name: 'lint.types.tooling',
+                printsWhatItWrote: false,
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'leaves a type check another check runs to that check, and keeps the unit tests of the same package',
+          fn: async () => {
+            /**
+             The tasks of a package whose type check a fuzz check's step runs, and of one whose tests a catalogue check runs.
+             */
+            const tasks = [
+              'package/toml-edit/core.fuzz',
+              'package/logger/core',
+            ].map(function tasksOfFolder(folder: string,) {
+              /**
+               What this check runs of it.
+               */
+              const {
+                typeCheckTask,
+                unitTestTask,
+              } = packageTasksOf({
+                folder,
+                targets: targetsIn(textOf(`${folder}/BUILD`,),),
+                leftOutAddresses: leftOutAddressesOf({
+                  otherChecksTasks: OTHER_CHECKS_TASKS,
+                  exemptions: PACKAGE_TEST_EXEMPTIONS,
+                },),
+              },);
+              return [
+                typeCheckTask,
+                unitTestTask,
+              ];
+            },);
+            expect(tasks,).toStrictEqual([
+              [
+                '',
+                '//package/toml-edit/core.fuzz:test:unit',
+              ],
+              [
+                '//package/logger/core:lint:types',
+                '',
+              ],
+            ],);
           },
         },),
       ],
@@ -582,6 +849,112 @@ await describe({
             expect(refusal,).toContain('package-test',);
           },
         },),
+        it({
+          name: 'looks only at the packages it names, records nothing, and leaves a named check with none of its own packages alone',
+          fn: async () => {
+            /**
+             The plan of a run that names two checks and two TypeScript packages, one of them twice.
+             */
+            const decisions = await namedRun({
+              namedChecks: [
+                PACKAGE_TESTS_CHECK_ID,
+                'closure-rust',
+              ],
+              namedPackages: [
+                'package/typeface/aquaticat',
+                'package/pi-shared/subagent-driver',
+                'package/typeface/aquaticat',
+              ],
+            },);
+            /**
+             The package tests check's answer.
+             */
+            const tests = decisions.find(function isTests(decision: CheckDecision,): boolean {
+              return decision.id === PACKAGE_TESTS_CHECK_ID;
+            },);
+            expect(tests,).toMatchObject({
+              run: true,
+              packages: 'package/pi-shared/subagent-driver package/typeface/aquaticat',
+              record: 'never',
+              matrix: '[{"shard":1,"shards":1}]',
+            },);
+            expect(tests?.carry,).toBe(undefined,);
+            expect(decisions.filter(function runs(decision: CheckDecision,): boolean {
+              return decision.run;
+            },)
+              .map(function idOf(decision: CheckDecision,): string {
+                return decision.id;
+              },),).toStrictEqual([PACKAGE_TESTS_CHECK_ID,],);
+            expect(decisions.find(function isClosure(decision: CheckDecision,): boolean {
+              return decision.id === 'closure-rust';
+            },)
+              ?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+          },
+        },),
+        it({
+          name: 'gives the Oxlint and closure checks the named packages that are theirs',
+          fn: async () => {
+            /**
+             The plan of a run that names both checks and one package of each.
+             */
+            const decisions = await namedRun({
+              namedChecks: [
+                'oxlint-packages',
+                'closure-rust',
+              ],
+              namedPackages: [
+                'package/or-throw/core',
+                'package/fy/cli-rust',
+              ],
+            },);
+            expect(decisions.find(function isLint(decision: CheckDecision,): boolean {
+              return decision.id === 'oxlint-packages';
+            },)
+              ?.packages,).toBe('package/or-throw/core',);
+            expect(decisions.find(function isClosure(decision: CheckDecision,): boolean {
+              return decision.id === 'closure-rust';
+            },)
+              ?.packages,).toBe('package/fy/cli-rust',);
+          },
+        },),
+        it({
+          name: 'fails the plan for a folder no named check can check, for names without a check, and for a check that decides as one',
+          fn: async () => {
+            for (const [namedChecks, namedPackages, word,] of [
+              [
+                [PACKAGE_TESTS_CHECK_ID,],
+                ['package/or-throw/cores',],
+                'package/or-throw/cores',
+              ],
+              [
+                [],
+                ['package/or-throw/core',],
+                'checks input',
+              ],
+              [
+                ['lint',],
+                ['package/or-throw/core',],
+                'the check lint',
+              ],
+            ] as const) {
+              /**
+               Why the run was refused.
+               */
+              let refusal = '';
+              try {
+                // oxlint-disable-next-line eslint/no-await-in-loop -- each refused run is its own case
+                await namedRun({
+                  namedChecks,
+                  namedPackages,
+                },);
+              }
+              catch (error) {
+                refusal = String(error,);
+              }
+              expect(refusal,).toContain(word,);
+            }
+          },
+        },),
       ],
     },),
     describe({
@@ -594,10 +967,45 @@ await describe({
               return check.id === PACKAGE_TESTS_CHECK_ID;
             },)
               ?.marker,).toBe(PACKAGE_TESTS_MARKER,);
+            // Its unit tests are a catalogue check's, so only its type check is left to run here.
             expect(TESTABLE.tested
-              .has('package/logger/core',),).toBe(false,);
+              .get('package/logger/core',)
+              ?.unitTestTask,).toBe('',);
             expect(TESTABLE.tested
-              .has('package/monorepo-task/core-exec',),).toBe(true,);
+              .get('package/monorepo-task/core-exec',)
+              ?.unitTestTask,).toBe('//package/monorepo-task/core-exec:test:unit',);
+            /**
+             Each task of the check that another check runs as well.
+             */
+            const twice = [...TESTABLE.tested
+              .values(),].flatMap(function tasksRunTwice(target,): readonly string[] {
+                return [
+                  target.typeCheckTask,
+                  target.unitTestTask,
+                ].filter(function isRunElsewhere(task: string,): boolean {
+                  return OTHER_CHECKS_TASKS.includes(task,);
+                },);
+              },);
+            expect(twice,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves a type check to another check only while a step of the workflow runs it, so none is run by nobody',
+          fn: async () => {
+            /**
+             The push checks workflow, whose steps name the tasks they run.
+             */
+            const workflow = textOf('.github/workflows/push-checks.yml',);
+            /**
+             The type checks left to other checks that no line of the workflow runs.
+             */
+            const unrun = OTHER_CHECKS_TASKS.filter(function isUnrunTypeCheck(task: string,): boolean {
+              return task.endsWith(':lint:types',) && (!workflow.split('\n',)
+                .some(function isLine(line: string,): boolean {
+                  return line.trim() === task;
+                },));
+            },);
+            expect(unrun,).toStrictEqual([],);
           },
         },),
         it({

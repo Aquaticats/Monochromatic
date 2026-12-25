@@ -2117,6 +2117,14 @@ A landed worktree is removed provided all of these hold:
    one with such a file stays and the reason names the branch and the files,
    and one whose files cannot be listed stays.
    The reason names the folder that was compared and why it was taken.
+   A file of a ZFS clone that differs keeps nothing when it stands as the add put it there
+   and the compared checkout has a file at its path,
+   which is what happens when that checkout's file was changed after the add.
+   It stands so when the change time of the file,
+   and of every folder between the worktree and the file,
+   is older than the snapshot the clone was made from,
+   and the pool confirms the clone and that snapshot.
+   In every other case the worktree stays.
 - no merge,
    rebase,
    cherry-pick,
@@ -13985,7 +13993,13 @@ read the [file preparation steps](SPEC.md#timing-logs) alongside `zfsFill`.
 Each duration excludes the time already charged to a nested step.
 Git `0.6.1-alpha.101` is the first published version with these ZFS timings.
 For a slow `zfsLeaveOuts` step,
-compare `notes.copiedWorktrees` with `notes.copyScanWorkers`.
+read `notes.leaveOutWalkMs` and `notes.leaveOutMoveMs`:
+the first is the time listing the snapshot's folders,
+several at once,
+and the second the time moving what the walk found into the trash.
+`notes.leaveOutFoldersListed`,
+`notes.leaveOutEntriesListed` and `notes.leaveOutEntryLookups` count the walk's work.
+Also compare `notes.copiedWorktrees` with `notes.copyScanWorkers`.
 The first counts the copies of registered worktrees in the snapshot.
 The second limits how many the wrapper can inspect together.
 The wrapper moves them in order.

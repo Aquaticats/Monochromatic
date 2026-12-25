@@ -54,6 +54,12 @@ const MILLISECONDS_PER_SECOND = 1_000;
 //region What a run reads and does
 
 /**
+ What became of one crate of a shard: a package's outcome without the tasks that run it again, which the step that
+ publishes them reads from the crate's `BUILD` file.
+ */
+export type CrateTestOutcome = Omit<PackageTestOutcome, 'redTasks'>;
+
+/**
  Fetches one crate's locked dependencies.
  */
 export type CrateFetcher = (request: {
@@ -272,7 +278,7 @@ async function outcomeOfCrate({
   readonly runNeeded: NeededStepRunner;
   readonly runTest: CrateTestRunner;
   readonly print: (line: string,) => void;
-},): Promise<Omit<PackageTestOutcome, 'milliseconds'>> {
+},): Promise<Omit<CrateTestOutcome, 'milliseconds'>> {
   /**
    Why the dependencies the tests read are not all there, when a fetch failed.
    */
@@ -377,11 +383,11 @@ export async function testCrates({
   readonly runTest?: CrateTestRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
-},): Promise<readonly PackageTestOutcome[]> {
+},): Promise<readonly CrateTestOutcome[]> {
   /**
    What became of each crate.
    */
-  const outcomes: PackageTestOutcome[] = [];
+  const outcomes: CrateTestOutcome[] = [];
   /**
    The steps already met, so a step two crates need runs once.
    */
