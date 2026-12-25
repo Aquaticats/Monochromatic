@@ -446,6 +446,17 @@ mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
    `mvm` opens `/dev/kvm` to the login account,
    and deletes a machine that has none and says so.
    Its `d2-4` was seen to have the device.
+- **AWS** offers nested virtualization,
+   per Amazon's EC2 API documentation of
+   `CpuOptions.NestedVirtualization`,
+   only on eighth-generation Intel types
+   (`c8i`,
+   `m8i`,
+   `r8i` and their flex variants):
+   a create asking for `kvm` offers only those types and enables nested
+   virtualization in its launch template,
+   and a request naming any other type is refused before anything is rented.
+   No machine at AWS was yet tried with `/dev/kvm`.
 - **Beam** and **Hetzner** have no `/dev/kvm` on any machine that was tried,
    so `--backend beam` and `--backend hetzner` refuse the job before anything is rented,
    and `--backend local-beam-gcloud` does not send it to Beam.
