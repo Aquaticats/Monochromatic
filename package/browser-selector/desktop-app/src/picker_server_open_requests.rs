@@ -757,14 +757,14 @@ impl Server {
             self.end();
         } else {
             self.restart_idle_timer();
-            // What:     Asks the keeper thread for one pass after the last window closed; it returns at once.
+            // What:     Tells the keeper thread to look again after the last window closed; it returns at once.
             // Why:      The pass runs off the event loop, so a link arriving meanwhile is answered first.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // afterWindowClosed();
+            // lookAgain();
             // ```
-            crate::server_pages_kept_in_memory::after_window_closed();
+            crate::server_pages_kept_in_memory::look_again();
         }
     }
 

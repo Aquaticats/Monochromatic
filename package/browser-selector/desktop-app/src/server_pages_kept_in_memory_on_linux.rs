@@ -198,16 +198,18 @@ pub(crate) fn start(this_program: &Path) -> io::Result<()> {
 }
 
 /// What:
-///     Tells the keeper thread that a window closed,
+///     Tells the keeper thread to look again at which pages the server needs,
+///     whatever the reason,
 ///     without waiting for its pass.
 /// Why:
-///     The pass happens after a window closed and must not hold up the next link.
+///     A closed window is one reason and reading the browser list again is another;
+///     the pass must not hold up the next link or the thread that asks for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function afterWindowClosed(): void { windowClosedSender?.postMessage(undefined); }
+/// function lookAgain(): void { windowClosedSender?.postMessage(undefined); }
 /// ```
-pub(crate) fn after_window_closed() {
+pub(crate) fn look_again() {
     // What:     `if let Some(sender) = WINDOW_CLOSED_SENDER.get()` takes the sender once it is set;
     //           `let _ = sender.send(())` queues one pass and discards a failure when the thread is gone.
     // Why:      A keeper that failed to start leaves nothing to tell.

@@ -430,6 +430,86 @@ impl HeldFilePages {
     /// Why:
     ///     After every closed window the server looks again and tells a helper only new pages.
     pub(crate) fn hold_new_pages(&mut self) -> io::Result<HeldFilePagesOutcome> {
+        // What:     `self.drop_ended_helpers_and_held_pages();` checks each helper with `try_wait` and, when one
+        //           ended, forgets what was held and restarts the helpers.
+        // Why:      A helper killed by the system releases its locked pages, so the pages it held must be
+        //           offered again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.dropEndedHelpersAndHeldPages();
+        // ```
+        self.drop_ended_helpers_and_held_pages();
+        return self.hold_pages_attempt(0);
+    }
+
+    /// What:
+    ///     Checks each helper with `try_wait` and,
+    ///     when one ended,
+    ///     drops every helper and forgets every held interval.
+    /// Why:
+    ///     A helper's locked pages leave memory when it dies;
+    ///     restarting all helpers is less code than
+    ///     remembering which pages each one held.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function dropEndedHelpersAndHeldPages(): void;
+    /// ```
+    fn drop_ended_helpers_and_held_pages(&mut self) {
+        // `let mut ended = false;` records whether any helper has ended.
+        let mut ended = false;
+        // `for helper in &mut self.helpers` visits each helper, lent to change for `try_wait`.
+        for helper in &mut self.helpers {
+            // What:     `helper.child.try_wait()` answers `Ok(Some(status))` when the helper ended,
+            //           `Ok(None)` while it still runs and `Err(_)` when it cannot be asked.
+            // Why:      A helper killed when the system ran out of memory ends without being asked.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const status = tryWait(helper.child); if (status !== undefined || errored) ended = true;
+            // ```
+            match helper.child.try_wait() {
+                Ok(Some(_status)) => ended = true,
+                Ok(None) => {}
+                Err(_error) => ended = true,
+            }
+        }
+        // `if ended { self.restart_helpers(); }` forgets the held pages and drops the helpers.
+        if ended {
+            self.restart_helpers();
+        }
+    }
+
+    /// What:
+    ///     Drops every helper and forgets every interval they held.
+    /// Why:
+    ///     The pages must be offered again to new helpers.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function restartHelpers(): void { this.heldIntervals.clear(); this.helpers.length = 0; }
+    /// ```
+    fn restart_helpers(&mut self) {
+        self.held_intervals.clear();
+        // `while let Some(helper) = self.helpers.pop()` takes each helper and drops it, which kills and reaps it.
+        while let Some(helper) = self.helpers.pop() {
+            drop(helper);
+        }
+    }
+
+    /// What:
+    ///     Runs one pass of offering file pages to helpers,
+    ///     retrying once from a fresh scan when a helper does not answer.
+    ///     `attempt` is 0 for the first try.
+    /// Why:
+    ///     A helper that died mid-pass must not leave its pages counted as held.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function holdPagesAttempt(attempt: number): HeldFilePagesOutcome;
+    /// ```
+    fn hold_pages_attempt(&mut self, attempt: u8) -> io::Result<HeldFilePagesOutcome> {
         // What:     `let page = mapped_pages::page_size_bytes();` is one page's length.
         // Why:      Only whole pages can be locked, and a helper with less room than a page holds none.
         //
@@ -620,17 +700,23 @@ impl HeldFilePages {
                     self.report_shortfall(&format!(
                         "the file pages helper program did not answer: {error}"
                     ));
-                    let dead = self.helpers.remove(index);
-                    drop(dead);
-                    continue;
+                    if attempt == 0 {
+                        self.restart_helpers();
+                        return self.hold_pages_attempt(1);
+                    }
+                    self.restart_helpers();
+                    break;
                 }
             };
             // `if answers.len() != sent.len()` treats a mismatched answer list as a broken helper.
             if answers.len() != sent.len() {
                 self.report_shortfall("the file pages helper program answered the wrong number of ranges");
-                let dead = self.helpers.remove(index);
-                drop(dead);
-                continue;
+                if attempt == 0 {
+                    self.restart_helpers();
+                    return self.hold_pages_attempt(1);
+                }
+                self.restart_helpers();
+                break;
             }
             // What:     `let mut locked_here = 0_u64;` counts this batch's locked bytes;
             //           `let mut refused_lock = false;` records whether an answer said a lock was refused.
@@ -725,10 +811,11 @@ impl HeldFilePages {
             if locked_here > 0 {
                 self.helpers[index].remaining = self.helpers[index].remaining.saturating_sub(locked_here);
             }
-            // `if locked_here == 0 && refused_lock` removes a helper whose lock was refused with no progress.
+            // `if locked_here == 0 && refused_lock` restarts every helper, dropping one whose lock was refused
+            // with no progress, and clears the pages held before, which its death released.
             if locked_here == 0 && refused_lock {
-                let dead = self.helpers.remove(index);
-                drop(dead);
+                self.restart_helpers();
+                continue;
             }
         }
         // `HeldFilePagesOutcome { ... }` returns what this pass did.
@@ -1112,7 +1199,9 @@ impl HeldFilePages {
         //           descriptor above standard error in one call; when that call fails, a loop closes descriptors
         //           3 to 1024 one by one.
         // Why:      The child inherits the server's descriptors across `fork`, and without this it would keep the
-        //           listening socket and the Wayland connection open.
+        //           listening socket and the Wayland connection open. `CLOSE_RANGE_CLOEXEC` marks them to be closed
+        //           by the exec, which leaves the pipe open through which `std::process::Command` learns that
+        //           exec failed; closing that pipe would hide a missing helper program.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1120,10 +1209,15 @@ impl HeldFilePages {
         // ```
         unsafe {
             command.pre_exec(|| {
-                let closed = libc::syscall(libc::SYS_close_range, 3_u32, u32::MAX, 0_u32);
-                if closed != 0 {
+                let marked = libc::syscall(
+                    libc::SYS_close_range,
+                    3_u32,
+                    u32::MAX,
+                    libc::CLOSE_RANGE_CLOEXEC,
+                );
+                if marked != 0 {
                     for descriptor in 3..=1024 {
-                        let _ = libc::close(descriptor);
+                        let _ = libc::fcntl(descriptor, libc::F_SETFD, libc::FD_CLOEXEC);
                     }
                 }
                 return Ok(());

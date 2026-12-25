@@ -149,18 +149,6 @@ impl PrivatePages {
     /// lockPresentPrivatePages(): PrivateLockingOutcome;
     /// ```
     pub(crate) fn lock_present_private_pages(&mut self) -> io::Result<PrivateLockingOutcome> {
-        // What:     This temporary red-run line makes the server lock none of its private pages, for the red
-        //           evidence without the server's own locking; it is restored by the next commit.
-        // Why:      The test must fail with hundreds of major faults when only file pages are held.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { newlyLockedBytes: 0, shortfall: undefined };
-        // ```
-        return Ok(PrivateLockingOutcome {
-            newly_locked_bytes: 0,
-            shortfall: None,
-        });
         // Reads this process's mappings and opens its page map.
         let mappings = mapped_pages::read_mappings()?;
         let pagemap = File::open("/proc/self/pagemap")?;

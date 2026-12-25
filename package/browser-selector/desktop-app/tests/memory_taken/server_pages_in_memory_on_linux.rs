@@ -111,6 +111,17 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Making a copied program executable.
+/// What:
+///     `PermissionsExt` adds Unix mode bits to file permissions.
+/// Why:
+///     The test copies the server program to a folder with no helper program beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
 /// A value that can be written through a shared reference.
 /// What:
 ///     `RefCell` holds a value and lends it to change even through a shared reference.
@@ -1666,5 +1677,154 @@ fn a_killed_server_leaves_no_helper_behind() {
     // Waits until nothing remains in the group and no helper process is left.
     wait_until_cgroup_empty(&cgroup);
     assert_helpers_gone(&helpers);
+    drop(cgroup);
+}
+
+/// What:
+///     A server with no helper program beside it writes one line that the helper program is missing,
+///     starts nothing again after a later window,
+///     and still shows windows.
+///     Needs root,
+///     swap and a writable cgroup2 memory controller;
+///     fails naming which is missing.
+/// Why:
+///     The descriptor closing before exec must leave open the pipe through which the start reports a missing
+///     program;
+///     otherwise the server would think a helper started that never ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a server without its helper program still shows windows', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary, root, swap and a writable cgroup; run via the test.memory-taken Pants target"]
+fn a_server_without_a_helper_program_logs_it_once_and_still_shows_windows() {
+    let cgroup = require_trial_cgroup();
+    drop_page_cache();
+    let mut desk = Desk::new("server-without-helper");
+    // What:     Copies the server program alone into the test's folder, with no helper program beside it.
+    // Why:      The server looks for the helper beside its own file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copied = join(folder, 'monochromatic-browser-selector-server'); copyFileSync(SERVER_PROGRAM, copied); chmodSync(copied, 0o755);
+    // ```
+    let copied = desk
+        .hosting
+        .folder
+        .path
+        .join("monochromatic-browser-selector-server");
+    std::fs::copy(SERVER_PROGRAM, &copied).expect("copy the server program");
+    std::fs::set_permissions(&copied, std::fs::Permissions::from_mode(0o755))
+        .expect("make the copied server executable");
+    let mut server = start_server_in_cgroup(&mut desk, &cgroup, &copied, 300);
+    let server_pid = desk.listening_server();
+    let _ = open_window_and_count_faults(&mut desk, server_pid, "https://example.test/first");
+    wait_for_keep_passes(&desk, 1);
+    // What:     `let log_after_first = desk.server_log();` reads what the server wrote so far;
+    //           `.matches("the helper program").count()` counts its lines naming the missing helper.
+    // Why:      The missing program must be named once and no helper may have started.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const log = desk.serverLog(); assert.equal(count(log, 'the helper program'), 1); assert.equal(helperProcesses(pid).length, 0);
+    // ```
+    let log_after_first = desk.server_log();
+    assert_eq!(
+        log_after_first.matches("the helper program").count(),
+        1,
+        "the missing helper was not named once; log:\n{log_after_first}"
+    );
+    assert!(
+        log_after_first.contains("could not be started"),
+        "the line does not say the helper could not be started; log:\n{log_after_first}"
+    );
+    assert!(
+        helper_processes(server_pid).is_empty(),
+        "a helper ran although its program is missing"
+    );
+    let _ = open_window_and_count_faults(&mut desk, server_pid, "https://example.test/second");
+    wait_for_keep_passes(&desk, 2);
+    let log_after_second = desk.server_log();
+    assert_eq!(
+        log_after_second.matches("the helper program").count(),
+        1,
+        "the missing helper was named again after a later window; log:\n{log_after_second}"
+    );
+    assert!(
+        helper_processes(server_pid).is_empty(),
+        "a helper ran although its program is missing"
+    );
+    desk.ask_the_server_to_leave();
+    server.wait_until_ended();
+    wait_until_cgroup_empty(&cgroup);
+    drop(cgroup);
+}
+
+/// What:
+///     A killed helper's pages are held again after the next window closes.
+///     Needs root,
+///     swap and a writable cgroup2 memory controller;
+///     fails naming which is missing.
+/// Why:
+///     A helper killed when the system ran out of memory releases its pages;
+///     the server must notice it ended and offer those pages to a new helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a killed helper is replaced after the next window', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary, root, swap and a writable cgroup; run via the test.memory-taken Pants target"]
+fn a_killed_helper_s_held_pages_are_held_again_after_the_next_window() {
+    let cgroup = require_trial_cgroup();
+    drop_page_cache();
+    let mut desk = Desk::new("helper-killed-and-replaced");
+    let mut server = start_server_in_cgroup(&mut desk, &cgroup, Path::new(SERVER_PROGRAM), 300);
+    let server_pid = desk.listening_server();
+    let _ = open_window_and_count_faults(&mut desk, server_pid, "https://example.test/first");
+    wait_for_keep_passes(&desk, 1);
+    let helpers = check_helpers(server_pid);
+    let killed = helpers[0];
+    // What:     `unsafe { libc::kill(killed, libc::SIGKILL) }` kills the chosen helper at once.
+    // Why:      It is the process the server must notice ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // process.kill(killed, 'SIGKILL');
+    // ```
+    let answered = unsafe { libc::kill(killed, libc::SIGKILL) };
+    assert_eq!(answered, 0, "kill helper {killed}");
+    assert_helpers_gone(&[killed]);
+    let _ = open_window_and_count_faults(&mut desk, server_pid, "https://example.test/second");
+    wait_for_keep_passes(&desk, 2);
+    // What:     `desk.server_log().lines().filter(|line| line.contains(KEEPING_THE_PAGES)).last()` takes the
+    //           latest keep-pass line; the assertion requires it to say that new file bytes were held.
+    // Why:      The killed helper's pages must have been offered and held again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lastKeep = desk.serverLog().split('\n').filter((line) => line.includes(KEEPING_THE_PAGES)).at(-1) ?? '';
+    // assert(!lastKeep.includes(' 0 new file bytes held,'), lastKeep);
+    // ```
+    let log = desk.server_log();
+    let last_keep_line = log
+        .lines()
+        .filter(|line| return line.contains(KEEPING_THE_PAGES))
+        .last()
+        .unwrap_or("");
+    assert!(
+        !last_keep_line.contains(" 0 new file bytes held,"),
+        "the pages the killed helper held were not asked for again: {last_keep_line}\n{log}"
+    );
+    let helpers_now = helper_processes(server_pid);
+    assert!(!helpers_now.is_empty(), "no helper runs after the killed one: {log}");
+    assert!(
+        !helpers_now.contains(&killed),
+        "the killed helper {killed} is still listed: {helpers_now:?}"
+    );
+    desk.ask_the_server_to_leave();
+    server.wait_until_ended();
+    wait_until_cgroup_empty(&cgroup);
     drop(cgroup);
 }
