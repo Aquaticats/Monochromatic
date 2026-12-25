@@ -1,16 +1,5 @@
 //! The counts of threads.
 
-/// The readings that are tested.
-/// What:
-///     `super::` is the file that holds these tests.
-/// Why:
-///     The tests call it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spentSince } from './scheduler-times.ts';
-/// ```
-use super::spent_since;
 /// The record of one thread.
 /// What:
 ///     `ThreadTime` of the same file.
@@ -22,6 +11,17 @@ use super::spent_since;
 /// import type { ThreadTime } from './scheduler-times.ts';
 /// ```
 use super::ThreadTime;
+/// The readings that are tested.
+/// What:
+///     `super::` is the file that holds these tests.
+/// Why:
+///     The tests call it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spentSince } from './scheduler-times.ts';
+/// ```
+use super::spent_since;
 /// The reading of the caller's thread.
 /// What:
 ///     `this_thread` of the same file.
@@ -99,8 +99,14 @@ fn a_new_thread_counts_whole_and_an_old_one_from_the_first_reading() {
     let spent = spent_since(&before, &after);
     // `assert_eq!(a, b)` fails unless both are equal.
     assert_eq!(spent.len(), 2);
-    assert_eq!((spent[0].ran, spent[0].waited), (Duration::from_millis(4), Duration::from_millis(5)));
-    assert_eq!((spent[1].ran, spent[1].waited), (Duration::from_millis(5), Duration::from_millis(1)));
+    assert_eq!(
+        (spent[0].ran, spent[0].waited),
+        (Duration::from_millis(4), Duration::from_millis(5))
+    );
+    assert_eq!(
+        (spent[1].ran, spent[1].waited),
+        (Duration::from_millis(5), Duration::from_millis(1))
+    );
 }
 
 /// What:
@@ -119,5 +125,8 @@ fn this_thread_is_counted_and_stands_among_its_process_s_threads() {
     let mine = this_thread();
     let all = threads_of(std::process::id());
     // `.iter().any(f)` is "some element".
-    assert!(all.iter().any(|thread| return thread.timeslices > 0), "{all:?}, mine {mine:?}");
+    assert!(
+        all.iter().any(|thread| return thread.timeslices > 0),
+        "{all:?}, mine {mine:?}"
+    );
 }

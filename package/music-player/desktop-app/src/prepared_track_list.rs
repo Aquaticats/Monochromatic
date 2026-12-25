@@ -76,6 +76,10 @@ use std::path::{Path, PathBuf};
 /// ```
 use std::sync::Arc;
 
+/// The name of the one page of a list of opened songs,
+/// shown in the header and as the page's label.
+pub(crate) const OPENED_SONGS_PAGE_LABEL: &str = "Opened songs";
+
 /// What:
 ///     the rule that names the page of one path,
 ///     from this package's path helpers.
@@ -357,6 +361,9 @@ pub(crate) struct ListIndex {
     /// Whether every track sorts before the next in the order of the folder walk,
     /// so a binary search finds a path.
     pub(crate) walk_ordered: bool,
+    /// Whether each track's shown path is its file name alone,
+    /// as for a list of opened songs.
+    pub(crate) names_are_file_names: bool,
     /// The pages in the order the window lists them.
     pages: Vec<Page>,
     /// The page with each identity.
@@ -525,6 +532,52 @@ impl PreparedList {
         return list;
     }
 
+    /// What:
+    ///     `opened_songs` prepares a virtual folder:
+    ///     the songs in the order named,
+    ///     each shown by its file name,
+    ///     all on one page.
+    /// Why:
+    ///     songs on different drives share no folder to walk,
+    ///     so the list is itself the source and one page lets every playback mode walk all of it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static openedSongs(tracks: string[]): PreparedList
+    /// ```
+    pub(crate) fn opened_songs(tracks: Vec<PathBuf>) -> PreparedList {
+        // `crate::walked::note` adds this pass to the running thread's count.
+        crate::walked::note(tracks.len());
+        let mut names: Vec<String> = Vec::with_capacity(tracks.len());
+        for path in &tracks {
+            names.push(crate::relpath::song_file_name(path));
+        }
+        let pages_index: PageIndex = PageIndex::one_page(OPENED_SONGS_PAGE_LABEL, names.len());
+        let identity: String = format!("folder:{OPENED_SONGS_PAGE_LABEL}");
+        let mut pages: Vec<Page> = Vec::new();
+        let mut by_identity: HashMap<String, usize> = HashMap::new();
+        let mut starts: Vec<(usize, usize)> = Vec::new();
+        if !tracks.is_empty() {
+            let scope: Scope = Scope::whole(tracks.len());
+            for (range, _before) in scope.runs.iter() {
+                starts.push((range.start, 0));
+            }
+            by_identity.insert(identity.clone(), 0);
+            pages.push(Page { identity, scope });
+        }
+        let index: ListIndex = ListIndex {
+            root: None,
+            prefix_len: 0,
+            walk_ordered: false,
+            names_are_file_names: true,
+            pages,
+            by_identity,
+            starts,
+            shown: Some(Shown { names: Arc::new(names), pages: Arc::new(pages_index) }),
+        };
+        return PreparedList { tracks: Arc::new(tracks), index };
+    }
+
     /// Go over `tracks` once and keep what the controller will ask about them,
     /// without the names the window draws.
     /// It costs a pass over all of the list;
@@ -636,6 +689,7 @@ impl PreparedList {
             root: root.map(Path::to_path_buf),
             prefix_len,
             walk_ordered,
+            names_are_file_names: false,
             pages,
             by_identity,
             starts,

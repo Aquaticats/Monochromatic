@@ -2,7 +2,8 @@
  Controls for the stored dev-tools image a Google Cloud `run-commit` boots its
  fresh worktree template disk from: the image a create would choose, the plain
  family and one bake when none stands, the fallback when the image is refused,
- the kept disk that wins over any image, and an image too large for the disk.
+ the kept disk that wins over any image in its own zone and in no other, and an
+ image too large for the disk.
 
  Every case runs the built `mvm` against the `gcloud` stand-in, in a disposable
  home. No machine, disk or image is made at any provider, and no claim about
@@ -312,6 +313,47 @@ await describe({
             return line.startsWith('compute instances create',);
           },);
         expect(instanceCreate,).toContain(`--disk=name=mvm-${ENDED_RUN_NAME},boot=yes,auto-delete=no`,);
+      },
+    },),
+    it({
+      name: 'boots a fresh disk from the stored image in another zone when the zone of the kept disk has no capacity',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Zone that has room, dearer to reach than the kept disk's own.
+         */
+        const otherZone = 'us-central1-a';
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            ...endedRunOffers([ENDED_RUN_ZONE, otherZone,]),
+            disks: [{
+              creationTimestamp: new Date()
+                .toISOString(),
+              labels: {
+                mvm: 'true',
+                'mvm-run-commit': ENDED_RUN_NAME,
+                'mvm-run-host': '0123456789abcdef',
+                'mvm-template': ENDED_RUN_NAME,
+              },
+              name: `mvm-${ENDED_RUN_NAME}`,
+              zone: ENDED_RUN_ZONE,
+            },],
+            images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
+            project: 'blue-example-project',
+            spotCapacityZones: [ENDED_RUN_ZONE,],
+            standardCapacityZones: [ENDED_RUN_ZONE,],
+          },
+        },);
+        const result = await runCommit({ prepared, sandbox, },);
+        expect((result.exitCode === 0) ? '' : result.stderr,).toBe('',);
+        expect(result.stderr,).toContain('a machine in another zone starts from the stored dev-tools image mvm-devtools-fresh',);
+        const creates = await diskCreates(prepared.state,);
+        expect(creates,).toHaveLength(1,);
+        expect(creates[0],).toContain(`--zone=${otherZone}`,);
+        expect(creates[0],).toContain('--image=mvm-devtools-fresh',);
+        expect(creates[0],).not.toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
     },),
     it({

@@ -1,7 +1,4 @@
 {
-  "package/advisor/pi-plugin": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
   "package/advisor/reviewer-prompt": {
     "nothing-takes-time": "it holds the Advisor reviewer system prompt string only, so nothing in it takes time."
   },
@@ -60,10 +57,7 @@
     }
   },
   "package/array-at/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/async-iter/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "it returns one array element at a computed index or throws one ArrayAtError naming its diagnostics, so no work in it grows with the array."
   },
   "package/async-time/core": {
     "covered-by": {
@@ -137,9 +131,6 @@
   "package/config/lfs-r2-worker": {
     "nothing-takes-time": "it is a Git LFS worker whose time is R2 and the network's, not code of ours that runs on a machine."
   },
-  "package/config/opensnitch-ebpf-module-rebuild": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/config/oxlint": {
     "nothing-takes-time": "it exports the shared Oxlint configuration object, whose run is the linter's and has nothing of its own to time."
   },
@@ -163,9 +154,6 @@
       "package": "package/monorepo-task/core-exec",
       "reason": "its cost is the caller's: the speed test of package/monorepo-task/core-exec runs through it."
     }
-  },
-  "package/crate-release/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/css/core-edit": {
     "covered-by": {
@@ -191,9 +179,6 @@
   "package/dependency-catalog/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/deps-update/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/desktop-notification/c-library": {
     "covered-by": {
       "package": "package/desktop-notification/core",
@@ -206,14 +191,17 @@
       "reason": "its cost is the caller's: desktop-notification/core's posting speed test posts through the c-library that calls this crate."
     }
   },
+  "package/disk-stored-names/core-rust": {
+    "covered-by": {
+      "package": "package/music-player/desktop-app",
+      "reason": "its cost is the caller's: the desktop music player asks for a named path's stored names once when it opens a named path."
+    }
+  },
   "package/disposable-test-folders/core-rust": {
     "covered-by": {
       "package": "package/secret-store/cli",
       "reason": "its cost is the caller's: the speed test of package/secret-store/cli runs through it."
     }
-  },
-  "package/dom/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/done/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
@@ -248,9 +236,6 @@
   "package/file-manager/variant-electron": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/firewall/ivpn-ipv6-rule-repair": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -273,10 +258,7 @@
     }
   },
   "package/function-arity/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/fuzz/coverage-gate": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "it returns a wrapper that forwards one or two positional arguments to the wrapped function and calls it once per invocation, so nothing in it grows with an input."
   },
   "package/garage-file-sync/linux-client": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
@@ -291,7 +273,7 @@
     "test-still-to-be-written": "a Git wrapper in front of every command a person runs; only ignored measurements exist, so its automatic speed test is still to be written."
   },
   "package/gradle/switch-library-sites": {
-    "test-still-to-be-written": "a Gradle settings script that runs inside the Android app and Kotlin linter builds; its speed test is still to be written."
+    "test-still-to-be-written": "it is a Gradle settings and init script, not a command: it runs only inside Gradle builds, and its own test downloads a Gradle distribution and builds against local stand-in sites, so no command of it starts to time in a job."
   },
   "package/hardware-error/watch": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
@@ -304,9 +286,6 @@
       "package": "package/mcp/mvm",
       "reason": "its cost is the caller's: the speed test of package/mcp/mvm runs through it."
     }
-  },
-  "package/i18n-compose/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/ide/app": {
     "test-still-to-be-written": "a window app; its first-picture speed test is still to be written and its latency test is ignored by default."
@@ -322,15 +301,6 @@
   },
   "package/intellij-plugin/islands-black": {
     "nothing-takes-time": "it holds a theme assets JAR only, so nothing in it takes time."
-  },
-  "package/jsonc-edit/core-ts": {
-    "test-still-to-be-written": "a comment-preserving JSONC reader and editor over large input; its growth test is still to be written."
-  },
-  "package/kv-store/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/kv-store/memoize": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/learning/rust": {
     "nothing-takes-time": "it holds learning notes and HTML pages only, so nothing in it takes time."
@@ -377,9 +347,6 @@
   "package/music-player/design": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/music-player/desktop-e2e": {
-    "test-still-to-be-written": "a command that runs the desktop music player's end-to-end suite and that a person waits for; its speed test is still to be written."
-  },
   "package/music-player/help": {
     "nothing-takes-time": "it holds help markdown only, so nothing in it takes time."
   },
@@ -389,9 +356,6 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/music-player/readme-gallery": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/music-player/search-core": {
     "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
@@ -400,15 +364,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/music-player/truepeak-core": {
-    "covered-by": {
-      "package": "package/music-player/desktop-app",
-      "reason": "its cost is the caller's: the desktop music player's speed tests run the app that uses it."
-    }
-  },
-  "package/mutation-test/cli-cargo-mutants": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/mvm/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
@@ -444,7 +399,7 @@
     }
   },
   "package/observable/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "it stores one value and calls its change handler once per write, so no work in it grows with an input."
   },
   "package/old-leftover-removal/core-rust": {
     "covered-by": {
@@ -494,56 +449,11 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/pi-plugin/agent-settled-notification": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/ask-user-question": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
   "package/pi-plugin/auto-mode": {
     "nothing-takes-time": "the package is a placeholder that exports nothing until its rebuild lands, so nothing runs."
   },
-  "package/pi-plugin/bash-poke": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
   "package/pi-plugin/cost-dismissal": {
     "nothing-takes-time": "its default extension registers no handlers and stays off, so no code runs in a session."
-  },
-  "package/pi-plugin/current-time-context": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/goal": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/model-retirement": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/neuralwatt": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/openai-fast": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/openference": {
-    "test-still-to-be-written": "a Pi plugin that runs in front of an agent call; its speed test is still to be written."
-  },
-  "package/pi-plugin/qwen-token-plan-individual": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/rate-limit-fallback": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/refresh-before-load": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/spawn": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/pi-plugin/thinking-default": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/pi-plugin/vercel-token-pass": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
   },
   "package/pi-shared/extension-verification": {
     "covered-by": {
@@ -552,16 +462,22 @@
     }
   },
   "package/pi-shared/model-pool": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "covered-by": {
+      "package": "package/pi-plugin/openference",
+      "reason": "its cost is the caller's: the speed test of package/pi-plugin/openference runs through it."
+    }
   },
   "package/pi-shared/model-review": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "covered-by": {
+      "package": "package/pi-plugin/goal",
+      "reason": "its cost is the caller's: the speed test of package/pi-plugin/goal runs through it."
+    }
   },
   "package/pi-shared/subagent-driver": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/pipe/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "it applies at most nine named pipeline steps in order, each once, so its own work is bounded and grows with no input."
   },
   "package/plasma/systemtray-two-rows": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
@@ -590,9 +506,6 @@
   "package/podman/lean": {
     "test-still-to-be-written": "a command that removes what Podman leaves behind and that a person waits for; its speed test is still to be written."
   },
-  "package/rgffplay/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/rss/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
@@ -613,9 +526,6 @@
   },
   "package/search-fetch/dsh-plugin": {
     "nothing-takes-time": "it is a configuration-only DeepSeek Harness bundle that runs no code of its own."
-  },
-  "package/search-fetch/pi-plugin": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
   },
   "package/shell-argument/core": {
     "covered-by": {
@@ -638,15 +548,6 @@
   "package/terminal-recording/player-page": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/terminal-recording/readme-images": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/terminal-recording/recorder": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/terminal-recording/windows-desktop-video": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/test-container/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -656,9 +557,6 @@
       "reason": "its cost is the caller's: the speed test of package/test-harness/core runs through it."
     }
   },
-  "package/test-harness/core-matrix": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/test-harness/core-sandbox": {
     "covered-by": {
       "package": "package/test-harness/core",
@@ -666,7 +564,7 @@
     }
   },
   "package/throws/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "it throws the Error instance it is given and never returns, so nothing in it grows with an input."
   },
   "package/trash-and-put-back/core-rust": {
     "covered-by": {
@@ -701,20 +599,11 @@
   "package/upstream-fork/pify": {
     "nothing-takes-time": "it returns one proxy around a function or module, and each member read checks the selection rules and each call forwards once to the wrapped function and settles one promise with its callback, so no work of its own grows with an input's size."
   },
-  "package/vm-builder/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/vmsync/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/wc/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/wg/cli-quicker": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/wg/core-allowedips": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/windows-firewall/command-app": {
     "test-still-to-be-written": "a command a person waits for on Windows; its speed test is still to be written."

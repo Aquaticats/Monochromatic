@@ -1090,8 +1090,10 @@ later runs attach the kept disk with `auto-delete=no`,
 so deleting the
 ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
-then the standard model in that zone on a capacity refusal,
-then another zone preparing from the start.
+for every machine type there that meets the ask,
+cheapest first and spot before standard,
+then another zone preparing from the start only when none of them can be made;
+one line says why the run left the kept disk behind.
 A normal end,
 including a failed command,
 keeps the template disk,
@@ -1781,7 +1783,9 @@ so no image label reaches the disk.
 A refused stored image falls back to the plain family with one line saying why
 and starts one bake;
 no image starts one detached bake in `mvm-gcloud-stored-image-bake`.
-A kept template disk still wins over any image.
+In its own zone a kept template disk still wins over any image.
+When that zone has no machine to rent,
+the machine in another zone starts from the stored image and builds no tools again.
 The guest preparation skips every component the image manifest names with the
 same release and install-line digest (Git,
 Node,

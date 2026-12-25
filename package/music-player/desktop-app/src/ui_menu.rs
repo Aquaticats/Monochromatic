@@ -26,7 +26,8 @@ use search_core::track_entries::track_title_for;
 /// Imports the menu actions and the list of them for a track.
 use music_player::track_menu::{
     TrackMenuAction,
-    track_menu_actions_for,
+    track_menu_actions_for_lent_song,
+    track_menu_actions_offering,
 };
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
@@ -43,7 +44,7 @@ use crate::ui_host::Host;
 use crate::ui_menu_model::{
     copied_text,
     human_size,
-    menu_items,
+    menu_items_for_actions,
     moved_to_trash_text,
     shown_in_file_manager_text,
 };
@@ -65,6 +66,33 @@ use crate::{
     AppWindow,
     TrackMenuItem,
 };
+
+/// Whether the trash entry is offered for the track at `path`.
+/// What:
+///     in an opened-songs list it reads the answer the drive's thread gave for the song's folder,
+///     offering the entry until that answer says no;
+/// in an ordinary folder it always offers the entry.
+/// Why:
+///     the window thread never asks the disk,
+/// so a silent share cannot hold the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function offeredTrashFor(path: string): boolean {
+///   const s = readScreen();
+///   return s.openedSongs ? (s.openedFolderWritable.get(dirname(path)) ?? true) : true;
+/// }
+/// ```
+fn offered_trash_for(path: &Path) -> bool {
+    let state = read_screen();
+    if !state.opened_songs {
+        return true;
+    }
+    let Some(folder) = path.parent() else {
+        return true;
+    };
+    return state.opened_folder_writable.get(folder).copied().unwrap_or(true);
+}
 
 /// What:
 /// `menu_dismissed` clears the menu highlight when the menu closes without an action.
@@ -100,7 +128,7 @@ pub(crate) fn wire(
     app.on_menu_select(move |position| {
         if let Some(window) = select_weak.upgrade() {
             let chosen = match usize::try_from(position) {
-                Ok(at) => track_menu_actions_for().get(at).copied(),
+                Ok(at) => read_screen().menu_actions.get(at).copied(),
                 Err(_error) => None,
             };
             if let Some(action) = chosen {
@@ -153,8 +181,10 @@ fn fill_menu(
     };
     // The size when the drive has it at once; a later answer fills its row by itself.
     let size = crate::ui_menu_size::ask(window, &path);
+    let actions = actions_offered_for(&path);
+    write_screen().menu_actions = actions.to_vec();
     let mut rows: Vec<TrackMenuItem> = Vec::new();
-    for row in menu_items(size.as_deref(), crate::ui_keys::platform()) {
+    for row in menu_items_for_actions(size.as_deref(), crate::ui_keys::platform(), actions) {
         rows.push(TrackMenuItem {
             label: row.label.as_str().into(),
             label_before: row.label_before.as_str().into(),
@@ -170,6 +200,45 @@ fn fill_menu(
     window.set_menu_title(track_title_for(&name).as_str().into());
     window.set_menu_items(model_of(rows));
     tracing::debug!("track menu filled");
+}
+
+/// Whether `path` is a song the document portal lent the player.
+/// Why:
+/// a lent song has no host folder to show and nothing may be written beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLentTarget = (path: string): boolean => hasLentSong([path], process.env.XDG_RUNTIME_DIR);
+/// ```
+pub(crate) fn is_lent_target(path: &Path) -> bool {
+    let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from);
+    let owned = path.to_path_buf();
+    return music_player::named_paths::has_lent_song(
+        std::slice::from_ref(&owned),
+        runtime_dir.as_deref(),
+    );
+}
+
+/// The menu actions offered for the track at `path`:
+/// a lent song has neither the file manager nor the trash,
+/// and a song whose folder may not be written has no trash.
+/// Why:
+/// one place decides it;
+/// the open menu keeps the answer in `menu_actions`,
+/// which its rows,
+/// its keys and a click read,
+/// and a shortcut without a menu asks here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actionsOfferedFor = (path: string): readonly TrackMenuAction[] =>
+///   isLentTarget(path) ? trackMenuActionsForLentSong() : trackMenuActionsOffering(offeredTrashFor(path));
+/// ```
+pub(crate) fn actions_offered_for(path: &Path) -> &'static [TrackMenuAction] {
+    if is_lent_target(path) {
+        return track_menu_actions_for_lent_song();
+    }
+    return track_menu_actions_offering(offered_trash_for(path));
 }
 
 /// What:
@@ -259,6 +328,10 @@ pub(crate) fn run_action_with(
         show_error(window, "The track is no longer in the library.");
         return;
     };
+    if !actions_offered_for(&path).contains(&action) {
+        tracing::info!(path = %path.display(), ?action, "the action is not offered for this song");
+        return;
+    }
     match action {
         TrackMenuAction::Play => crate::ui_wire::play_row_now(host, index, &path),
         TrackMenuAction::ShuffleFromHere => shuffle_from_here(host, index, &path),

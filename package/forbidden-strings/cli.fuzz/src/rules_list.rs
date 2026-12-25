@@ -15,10 +15,11 @@ use forbidden_strings::{
 };
 
 // Pieces a generated list is assembled from: the separator, the optional marker, doubled markers, empty entries,
-// lookalike delimiters, whitespace, percent-escapes (which carry no meaning here), non-ASCII commas, and paths.
+// lookalike delimiters, whitespace, percent-escapes (which carry no meaning here), non-ASCII commas, paths, and the
+// pieces that spell one path in two ways.
 const TOKENS: &[&str] = &[
     ",", "?", "??", ",,", ",?", "a", "b.txt", "x/y.txt", " ", "%2C", "%3F", "\\", "\n", "\u{ff0c}",
-    "..", "a?b", "-", "C:/rules", ";", "\u{fe0f}",
+    "..", "a?b", "-", "C:/rules", ";", "\u{fe0f}", "/", "./",
 ];
 
 /// Maximum tokens one generated rules-list value assembles from fuzz bytes.
@@ -31,6 +32,30 @@ pub fn generated_rules_list(data: &[u8]) -> String {
         value.push_str(TOKENS[usize::from(*byte) % TOKENS.len()]);
     }
     return value;
+}
+
+// What:     One path as the grammar compares it: whether it is absolute, and its names without `.`, without empty names,
+//           and with an inner `..` folded into the name before it.
+// Why:      The grammar refuses two spellings of one path (`foo` and `./foo`, `a//b` and `a/b`), so the reference has to
+//           know them too. It splits the text itself and shares no code with the implementation, which walks
+//           `std::path::Components`. The fuzz targets run on Linux, where `/` is the only separator.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function namesOfPath(path: string): { absolute: boolean; names: string[] } { ... }
+// ```
+fn names_of_path(path: &str) -> (bool, Vec<&str>) {
+    let mut names: Vec<&str> = Vec::new();
+    for name in path.split('/') {
+        match name {
+            "" | "." => {}
+            ".." if names.last().is_some_and(|last| return *last != "..") => {
+                names.pop();
+            }
+            _ => names.push(name),
+        }
+    }
+    return (path.starts_with('/'), names);
 }
 
 // An independent reference parse: scans characters once instead of splitting, so it shares no code path with
@@ -61,7 +86,7 @@ pub fn reference_parse(value: &str) -> Result<Vec<(String, bool)>, RulesListErro
         }
         if let Some(first) = parsed
             .iter()
-            .position(|(earlier, _)| return *earlier == name)
+            .position(|(earlier, _)| return names_of_path(earlier) == names_of_path(&name))
         {
             return Err(RulesListError::DuplicatePath {
                 first: first + 1,

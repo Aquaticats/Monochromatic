@@ -16,7 +16,7 @@ use jni::{
     objects::JClass,
 };
 
-/// Called by each thread of the charging job before it opens a file to measure.
+/// Called by each measuring thread of either job before it opens a file to measure.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeGiveWayOnThisThread<'local>(
     _env: EnvUnowned<'local>,

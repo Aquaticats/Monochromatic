@@ -26,8 +26,8 @@ import {
   NO_PRICE_RATE,
   PRICE_FETCH_TIMEOUT_MS,
 } from './price-list-types.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
-import { runGcloud, } from '../gcloud/runner.ts';
+import { isRecord, } from '../plain-record.ts';
+import { runGcloud, } from '../gcloud-command-runner.ts';
 
 export * from './gcloud-price-list-types.ts';
 export {

@@ -115,6 +115,14 @@ class FakeAudioEngine : AudioEngine {
     // ```
     var playWhenReadyValue: Boolean = false
 
+    /** Mount folders of volumes the controller told the engine are leaving, in order. */
+    val volumesLeft: MutableList<String> = mutableListOf()
+
+    /** Records that the volume at [folder] is leaving. */
+    override fun volumeLeaving(folder: String) {
+        volumesLeft.add(folder)
+    }
+
     /** Handler that the controller registered for a load that could not start; null until it registers one. */
     private var onLoadFailed: ((uri: String, reason: LoadFailure) -> Unit)? = null
 
