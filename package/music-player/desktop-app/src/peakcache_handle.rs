@@ -5,8 +5,6 @@
 //! refresh,
 //! and page-lookup request methods live in `peakcache_handle_listing_and_lookup.rs`,
 //! and asynchronous visible-row lookups and the test actor hold live in `peakcache_handle_visible_lookup.rs`.
-/// Import `HashSet` returned by `known_paths`.
-use std::collections::HashSet;
 /// Import path types for track lookups and test directories.
 use std::path::{
     Path,
@@ -95,7 +93,6 @@ impl CacheHandle {
         let memory_limit_mb = crate::session::Session::load_memory_limit();
         let (read_tx, write_tx, gains) = service::spawn_with_events(
             super::cache_root(),
-            true,
             None,
             events,
             memory_limit_mb,
@@ -126,7 +123,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(Some(path), false, Some([0xA5_u8; 32]), None);
+        let (read_tx, write_tx, gains) = service::spawn(Some(path), Some([0xA5_u8; 32]), None);
         // What:     Build the handle over the spawned actor's senders.
         // Why:      the handle needs both senders before it can ask the worker for the test secret.
         //
@@ -174,7 +171,7 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), false, Some(answer), events, None);
+        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), Some(answer), events, None);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -189,7 +186,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(None, false, None, None);
+        let (read_tx, write_tx, gains) = service::spawn(None, None, None);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -437,21 +434,6 @@ impl CacheHandle {
         }) {
             let _ = reply_rx.recv();
         }
-    }
-
-    /// Return the subset of `paths` that already carry an exact cached decision.
-    pub(crate) fn known_paths(
-        &self,
-        paths: &[PathBuf],
-    ) -> HashSet<PathBuf> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::KnownPaths {
-            paths: paths.to_vec(),
-            reply: reply_tx,
-        }) {
-            return HashSet::new();
-        }
-        return reply_rx.recv().unwrap_or_default();
     }
 
     /// Queue a whole-unit lock rebuild after a folder scan or sweep finishes.

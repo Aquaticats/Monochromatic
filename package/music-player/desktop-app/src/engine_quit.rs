@@ -195,6 +195,8 @@ impl Controller {
             &self.reported_unplayable,
         ));
         crate::prepared_track_list::free_elsewhere(reported);
+        // So are the failures that wait for a look at the folder.
+        crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.waiting_failures));
         self.replace_known_facts(Default::default());
         // `drop` frees the controller here.
         drop(self);
@@ -277,7 +279,6 @@ fn session_with_named_place(
         // The stored name, position and time belong to the folder that was left: with them the next start would
         // take them for a newer place than the one this folder records.
         if stored.source_root.as_ref() != Some(root) {
-            next.selected = None;
             next.selected_sealed = None;
             next.position_secs = 0.0;
             next.position_written_at_nanos = None;
@@ -305,14 +306,12 @@ fn session_with_named_place(
     let Some(sealed_name) = answer else {
         if stored.source_root.as_ref() != Some(root) {
             next.source_root = Some(root.clone());
-            next.selected = None;
             next.selected_sealed = None;
             next.position_secs = 0.0;
         }
         return next;
     };
     next.source_root = Some(root.clone());
-    next.selected = None;
     next.selected_sealed = Some(sealed_name);
     next.position_secs = place.position_secs;
     next.position_written_at_nanos = Some(

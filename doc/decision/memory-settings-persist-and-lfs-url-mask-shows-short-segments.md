@@ -9,6 +9,13 @@ Recorded by the session.
 
 ## The memory settings survive a reboot
 
+Note 2026-12-25:
+the owner took back the half about `min_ttl_ms`,
+which is 100 again with no file that sets it,
+after 1000 closed most desktop programs
+([what happened](../troubleshooting/linux-closes-the-desktop-with-memory-and-swap-free-when-min-ttl-ms-is-1000.md)).
+`vm.watermark_scale_factor` 125 stays.
+
 ### The question
 
 `vm.watermark_scale_factor` 125 and `/sys/kernel/mm/lru_gen/min_ttl_ms` 1000 were set at runtime only

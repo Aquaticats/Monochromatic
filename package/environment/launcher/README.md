@@ -151,7 +151,7 @@ it.
   they include the checkout's `.cache/chromapm-bin` tool links;
   its `shellPathPrepend` array names declaration entries that file-enforcer's
   `shell-path` rule puts ahead of the inherited shell `PATH` for agent shells only
-  (the agent marker variables it checks are listed in `kind_shell_path.rs`);
+  (the agent marker variables it checks are listed in `kind_shell_path_shell_files.rs`);
   for a person's shell those folders stand behind the inherited `PATH` as on `main`;
   its `variables` are the repository's Slint LSP variables,
   with `{{root}}` replaced by the checkout root and `{{home}}` by the canonical home directory.

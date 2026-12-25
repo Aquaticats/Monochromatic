@@ -3,31 +3,48 @@
  a record left in `creating` waits as long as the provider may still be making
  its machine.
 
+ Each bound is imported only when its provider's record is swept, so a command
+ that names one backend loads no other backend's create module.
+
  @module
  */
 
-import { CREATE_TIMEOUT_MS as BEAM_CREATE_TIMEOUT_MS, } from './beam/create.ts';
-import { ASK_TIMEOUT_MS as BEAM_CONTAINER_CREATE_TIMEOUT_MS, } from './beam-container/sandbox-on-a-tier.ts';
-import { GCLOUD_CREATE_TIMEOUT_MS, } from './gcloud/create-limits.ts';
-import { ACTION_TIMEOUT_MS as HETZNER_CREATE_TIMEOUT_MS, } from './hetzner/api.ts';
-import { RUNNING_TIMEOUT_MS as OVH_CREATE_TIMEOUT_MS, } from './ovh/instance-waits.ts';
-import { CREATE_TIMEOUT_MS as PODMAN_CREATE_TIMEOUT_MS, } from './podman/create.ts';
 import type { RecordProviderName, } from './provider-records.ts';
 
 /**
- Create bound of each provider that keeps run-owned records, in milliseconds.
+ Create bound of each provider that keeps run-owned records, each loader importing
+ only that provider's module.
  */
-const CREATE_TIME_LIMIT_MS: Readonly<Record<RecordProviderName, number>> = {
-  beam: BEAM_CREATE_TIMEOUT_MS,
-  'beam-container': BEAM_CONTAINER_CREATE_TIMEOUT_MS,
-  gcloud: GCLOUD_CREATE_TIMEOUT_MS,
-  'gcloud-run': GCLOUD_CREATE_TIMEOUT_MS,
-  hetzner: HETZNER_CREATE_TIMEOUT_MS,
+const CREATE_TIME_LIMIT_MS: Readonly<Record<RecordProviderName, () => Promise<number>>> = {
+  aws: async function awsCreateLimit(): Promise<number> {
+    return (await import('./aws/config.ts')).AWS_CALL_DEADLINE_MS;
+  },
+  beam: async function beamCreateLimit(): Promise<number> {
+    return (await import('./beam/create.ts')).CREATE_TIMEOUT_MS;
+  },
+  'beam-container': async function beamContainerCreateLimit(): Promise<number> {
+    return (await import('./beam-container/sandbox-on-a-tier.ts')).ASK_TIMEOUT_MS;
+  },
+  gcloud: async function gcloudCreateLimit(): Promise<number> {
+    return (await import('./gcloud/create-limits.ts')).GCLOUD_CREATE_TIMEOUT_MS;
+  },
+  'gcloud-run': async function gcloudRunCreateLimit(): Promise<number> {
+    return (await import('./gcloud/create-limits.ts')).GCLOUD_CREATE_TIMEOUT_MS;
+  },
+  hetzner: async function hetznerCreateLimit(): Promise<number> {
+    return (await import('./hetzner/api.ts')).ACTION_TIMEOUT_MS;
+  },
   // libvirt's create has no bound of its own; keep its record for the same
   // five-minute grace the cloud creates use.
-  libvirt: GCLOUD_CREATE_TIMEOUT_MS,
-  ovh: OVH_CREATE_TIMEOUT_MS,
-  podman: PODMAN_CREATE_TIMEOUT_MS,
+  libvirt: async function libvirtCreateLimit(): Promise<number> {
+    return (await import('./gcloud/create-limits.ts')).GCLOUD_CREATE_TIMEOUT_MS;
+  },
+  ovh: async function ovhCreateLimit(): Promise<number> {
+    return (await import('./ovh/instance-waits.ts')).RUNNING_TIMEOUT_MS;
+  },
+  podman: async function podmanCreateLimit(): Promise<number> {
+    return (await import('./podman/create.ts')).CREATE_TIMEOUT_MS;
+  },
 };
 
 /**
@@ -39,9 +56,9 @@ const CREATE_TIME_LIMIT_MS: Readonly<Record<RecordProviderName, number>> = {
 
  @example
  ```ts
- const limit = createTimeLimitMsOf('beam');
+ const limit = await createTimeLimitMsOf('beam');
  ```
  */
-export function createTimeLimitMsOf(provider: RecordProviderName,): number {
-  return CREATE_TIME_LIMIT_MS[provider];
+export async function createTimeLimitMsOf(provider: RecordProviderName,): Promise<number> {
+  return await CREATE_TIME_LIMIT_MS[provider]();
 }

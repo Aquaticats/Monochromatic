@@ -22,6 +22,7 @@ import { AwsSignInError, } from './failure.ts';
  */
 export type AwsCreateFailureKind =
   | 'capacity'
+    | 'interrupted'
     | 'name-taken'
     | 'outage'
     | 'quota'

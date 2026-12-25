@@ -160,6 +160,10 @@ mod ui_wire;
 
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
+/// Raising the standing winit window on Wayland through xdg_activation_v1.
+/// Wayland and its crates are on Linux only.
+#[cfg(target_os = "linux")]
+mod wayland_activation;
 /// Whether the system asks for less motion,
 /// and what the player does then (D172).
 mod system_motion;
@@ -286,6 +290,10 @@ pub(crate) use test_modules::{
 /// opens it for a row,
 /// and runs the chosen action.
 mod ui_menu;
+
+/// The file details dialog:
+/// shows a track's placeholders at once and fills in its size and header when read.
+mod ui_file_details;
 
 /// Pure track menu model:
 /// the rows,
@@ -788,22 +796,23 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    // What:     `let holder = match ... hand_over_at_start(&cli.paths)` offers this start's named songs
-    //           to a player that already runs, or takes the application's bus name for this start.
-    // Why:      A second start with songs ends here with success, before the backend, the window,
+    // What:     `let holder = match ... hand_over_at_start(&cli.paths, cli.start_playing)` offers this
+    //           start's named files or its request to come forward to a player that already runs,
+    //           or takes the application's bus name for this start.
+    // Why:      Every later start ends here with success, before the backend, the window,
     //           the peak cache or the sound output is created.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let holder: Holder | null;
-    // switch (handOverAtStart(cli.paths).kind) {
+    // switch (handOverAtStart(cli.paths, cli.startPlaying).kind) {
     //   case 'handedOver': return;
     //   case 'holding': holder = started.holder; break;
     //   case 'alone': holder = null; break;
     // }
     // ```
     let holder: Option<Arc<monochromatic_opened_files::Holder>> =
-        match songs_from_a_later_start::hand_over_at_start(&cli.paths) {
+        match songs_from_a_later_start::hand_over_at_start(&cli.paths, cli.start_playing) {
             songs_from_a_later_start::AtStart::HandedOver => return Ok(()),
             songs_from_a_later_start::AtStart::Holding(holder) => Some(holder),
             songs_from_a_later_start::AtStart::Alone => None,
@@ -1251,7 +1260,6 @@ fn main() -> Result<()> {
         if let Some(root) = session.source_root {
             engine.send(Command::RestoreWhenThere {
                 root,
-                selected: session.selected,
                 position: session.position_secs,
                 playback_mode: session.playback_mode,
             });
@@ -1278,8 +1286,18 @@ fn main() -> Result<()> {
     // if (holder) deliverOpensTo(holder, engine.sender());
     // ```
     if let Some(running_holder) = holder.as_ref() {
-        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender());
+        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender(), app.as_weak());
     }
+    // What:     `listen_for_files_opened_in_finder()` adds macOS's `application:openURLs:`
+    //           to winit's delegate class now that Slint's event loop exists, before it runs.
+    // Why:      macOS hands songs opened in Finder to the running app's delegate, not as arguments;
+    //           on Linux and Windows this call does nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listenForFilesOpenedInFinder();
+    // ```
+    songs_from_a_later_start::listen_for_files_opened_in_finder();
 
     // What:     `app.run()?; Ok(())`. Show the window and run the event loop until
     //           it closes; `?` converts any `PlatformError` into `anyhow::Error`.

@@ -236,8 +236,14 @@ impl Controller {
         }
         let opening: bool = run.selected_plain.is_none();
         self.finish_restore_from_full_queue(run.position, run.selected_plain);
+        // A saved place by hash is chosen from the walked list before the keystore is asked for a sealed name.
+        if opening
+            && let Some(root) = self.source_root.clone()
+        {
+            self.choose_the_place_that_awaited_the_walk(&root, true);
+        }
         // A sealed track is selected when the cache has opened its name.
-        if opening {
+        if opening && self.queue.current_path().is_none() {
             // The cache can open the name once it has the listing, which the walk's end does not wait for.
             if self.music_folder_start.listing_settling.is_some() {
                 self.folder_questions.sealed_ask = Some((run.position, unanswered));

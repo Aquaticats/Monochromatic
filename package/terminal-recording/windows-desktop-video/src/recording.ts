@@ -14,14 +14,14 @@ import {
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { isAbortSignalAborted, } from '@monochromatic-dev/terminal-recording-recorder/ts/abort-signal-state.ts';
 import {
   RecordingEnvironmentError,
   RecordingInterruptedError,
   RecordingPathError,
-  checkVideoScenarioSentences,
-  describeReplayResult,
-  isAbortSignalAborted,
-} from '@monochromatic-dev/terminal-recording-recorder/ts';
+} from '@monochromatic-dev/terminal-recording-recorder/ts/errors.ts';
+import { describeReplayResult, } from '@monochromatic-dev/terminal-recording-recorder/ts/replay-result.ts';
+import { checkVideoScenarioSentences, } from '@monochromatic-dev/terminal-recording-recorder/ts/video-sentences.ts';
 
 import {
   type RecordingEnvironment,

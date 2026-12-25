@@ -123,20 +123,26 @@ pub(crate) fn problem_of(
     earlier_write_worked: bool,
     bytes_needed: u64,
 ) -> Problem {
-    // What:     Look inside the error for the provider's own shape; `and_then` is TS's `?.`.
-    let provider: Option<&ProviderFailure> = error
-        .get_ref()
-        .and_then(|inner| return inner.downcast_ref::<ProviderFailure>());
+    // What:     Look inside the error for the provider's own shape.
+    let provider: Option<&ProviderFailure> = match error.get_ref() {
+        Some(inner) => inner.downcast_ref::<ProviderFailure>(),
+        None => None,
+    };
     // What:     `raw_os_error` is the Linux error number, absent for errors made by the app.
     let errno: i32 = error.raw_os_error().unwrap_or(0);
     let code: i32 = match provider {
         Some(failure) => failure.code,
         None => code_of(errno, error.kind()),
     };
+    // `match` takes the caught exception when a provider failure holds one.
+    let exception: Option<CaughtException> = match provider {
+        Some(failure) => failure.exception.clone(),
+        None => None,
+    };
     return Problem {
         code,
         errno,
-        exception: provider.and_then(|failure| return failure.exception.clone()),
+        exception,
         earlier_write_worked,
         bytes_needed,
     };

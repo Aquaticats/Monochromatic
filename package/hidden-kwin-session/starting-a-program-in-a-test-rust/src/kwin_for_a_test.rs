@@ -290,7 +290,10 @@ pub fn ended_in_time(
     // while (true) { if (child.exitCode !== null) return child.exitCode; ...; await sleep(5); }
     // ```
     loop {
-        if let Some(status) = child.try_wait().expect("ask whether a started program ended") {
+        if let Some(status) = child
+            .try_wait()
+            .expect("ask whether a started program ended")
+        {
             return status;
         }
         if began.elapsed() > STEP_LIMIT {
@@ -386,7 +389,13 @@ impl HiddenKwin {
         // ```
         let kwin = session_command(&folder, &bus, "kwin_wayland")
             .env_remove("WAYLAND_DISPLAY")
-            .args(["--virtual", "--no-lockscreen", "--no-global-shortcuts", "--socket", DISPLAY])
+            .args([
+                "--virtual",
+                "--no-lockscreen",
+                "--no-global-shortcuts",
+                "--socket",
+                DISPLAY,
+            ])
             .args(SCREEN)
             .stdout(Stdio::from(log))
             .stderr(Stdio::from(second))
@@ -399,7 +408,11 @@ impl HiddenKwin {
         // ```ts
         // const session = { kwin, bus, folder };
         // ```
-        let mut session = Self { kwin, bus, folder };
+        let mut session = Self {
+            kwin,
+            bus,
+            folder,
+        };
         session.wait_until_it_answers();
         return session;
     }
@@ -432,7 +445,11 @@ impl HiddenKwin {
                 return;
             }
             let ended = self.kwin.try_wait().expect("ask whether KWin ended");
-            assert!(ended.is_none(), "KWin ended while starting ({ended:?}); it wrote:\n{}", self.log());
+            assert!(
+                ended.is_none(),
+                "KWin ended while starting ({ended:?}); it wrote:\n{}",
+                self.log()
+            );
             assert!(
                 began.elapsed() < STEP_LIMIT,
                 "KWin was not ready within {STEP_LIMIT:?}; the last asking answered {answered:?}; it wrote:\n{}",

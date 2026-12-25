@@ -241,14 +241,17 @@ The project supports about a million songs,
 so the charging job has to carry a real share,
 and with one thread it measured about 14 a minute.
 
-### What the job does now
+### What the jobs do now
 
 - One thread for every core (`availableProcessors`),
-  all at the lowest priority,
+  all at nice 9 (`SEVERAL_MEASURE_PRIORITY`),
   while nobody uses the phone,
   with or without music.
 - The same while the player is in front and the only app visible.
-- One thread otherwise.
+- One thread at Android's thermal status `THERMAL_STATUS_MODERATE` or above,
+  and one thread otherwise.
+- The visible service (`PeakSweepService`) asks the same function for its worker count and measures with
+  `max(2, cores / 2)` threads under the same rules.
 - The count is asked again before each song,
   and a thread that sits out asks every two seconds,
   so it changes during a run.
@@ -269,9 +272,15 @@ because the player cannot see what it shows.
 so the job then measures with several.
 The notification shade and a voice assistant's sheet over the player are not told apart either.
 
+The thermal status comes from `PowerManager.getCurrentThermalStatus`,
+which Android 10 and newer answer without a permission;
+Android before 10 reports no thermal status and heat never lowers the count there.
+The status is asked with the other questions (`severalMayMeasure` in `PlayerInFront.kt`),
+so it also changes the count during a run.
+
 ### What is heard goes first
 
-The native library orders the job's reads (`rust/src/measuring_reads_take_turns.rs`):
+The native library orders both jobs' measuring reads (`rust/src/measuring_reads_take_turns.rs`):
 no measuring read starts while the playing song is read,
 and only one measuring read is out at a time.
 A playing song's read therefore waits behind one measuring read at most,
@@ -283,8 +292,96 @@ It does not order the provider's other calls (opening a file,
 asking its size),
 which several threads now make side by side.
 
-The foreground service's reads take no turns,
-as before.
+Both jobs' threads ask for their turns
+(`takeMeasuringSeat` in `MeasuringSweepThreads.kt`),
+so the visible service's reads wait behind the playing song and one another as the charging job's do.
+
+### The threads' priority
+
+One maker (`measuringSweepDispatcher` in `MeasuringSweepThreads.kt`) makes every measuring thread of either job.
+What decides the number of threads decides their priority too:
+`severalMayMeasure` (`PlayerInFront.kt`) is asked before each song for the number,
+and again by `takeMeasuringSeat` on the thread that then measures the song,
+for its priority
+(from `warmTrackBlocking` in `PeakMeasurer.kt` and `MusicFolderMeasuring.measure`):
+
+- Several threads may measure (`severalMayMeasure`):
+  nice 9,
+  one step above `Process.THREAD_PRIORITY_BACKGROUND`
+  (10),
+  named `SEVERAL_MEASURE_PRIORITY`.
+  It yields to what draws (`THREAD_PRIORITY_DEFAULT`, 0) and to what plays by its weight,
+  and it is not put among the background threads.
+- One thread measures (another app is in use,
+  or the phone is hot):
+  `Process.THREAD_PRIORITY_LOWEST` (nice 19).
+
+Nice 9 itself was not measured on the phone yet;
+the session that started this work measures it on the owner's Pixel 6.
+
+The phone's figures behind the rule (measured on the owner's Pixel 6,
+fifteen minutes each,
+in "Measured results"):
+
+- `THREAD_PRIORITY_DEFAULT`,
+  4 threads:
+  130.9 songs a minute.
+- `THREAD_PRIORITY_LOWEST`,
+  4 threads:
+  55.5 songs a minute.
+- `THREAD_PRIORITY_LOWEST`,
+  8 threads:
+  96.7 songs a minute.
+
+Thread priority is the dominant lever there:
+nice-19 threads were kept on the four small cores,
+so a visible sweep at the lowest priority took 71 minutes for a library that took 30 at default priority.
+The earlier sentence that the lowest priority runs at full speed when nothing else wants the processor is wrong
+for that phone and is withdrawn.
+
+### Where the background group begins in Android's source
+
+Android 8.0 to 12 put a thread into the background scheduling policy at `pri >= ANDROID_PRIORITY_BACKGROUND`,
+which is 10 (`android.os.Process.THREAD_PRIORITY_BACKGROUND`,
+10,
+beside `THREAD_PRIORITY_DEFAULT` 0 and
+`THREAD_PRIORITY_LOWEST` 19,
+[`Process.java` lines 346 to 371](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-12.0.0_r1/core/java/android/os/Process.java#346)):
+
+- [Android 8.0.0 r1 `libutils/Threads.cpp` lines 304 to 307](https://android.googlesource.com/platform/system/core/+/refs/tags/android-8.0.0_r1/libutils/Threads.cpp#304):
+  `if (pri >= ANDROID_PRIORITY_BACKGROUND)` calls `set_sched_policy(tid, SP_BACKGROUND)`;
+  the `else if (getpriority(PRIO_PROCESS, tid) >= ANDROID_PRIORITY_BACKGROUND)` branch calls
+  `set_sched_policy(tid, SP_FOREGROUND)`,
+  so a thread going back up from 10 or above is taken out of the
+  background policy again.
+  `libutils/Threads.cpp` lines 81 to 86 do the same for a newly created thread.
+- [Android 10.0.0 r1 `libutils/Threads.cpp` lines 299 to 308](https://android.googlesource.com/platform/system/core/+/refs/tags/android-10.0.0_r1/libutils/Threads.cpp#299):
+  the same test and both branches;
+  [`core/jni/android_util_Process.cpp` lines 506 to 524](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-10.0.0_r1/core/jni/android_util_Process.cpp#506)
+  hands `Process.setThreadPriority` to it.
+- [Android 12.0.0 r1 `libutils/Threads.cpp` lines 305 to 321](https://android.googlesource.com/platform/system/core/+/refs/tags/android-12.0.0_r1/libutils/Threads.cpp#305):
+  `pri >= ANDROID_PRIORITY_BACKGROUND` sets the task profile `SCHED_SP_BACKGROUND`,
+  and `curr_pri >= ANDROID_PRIORITY_BACKGROUND` sets the process's foreground policy profile again;
+  [`task_profiles.json` lines 596 to 598 and 620 to 622](https://android.googlesource.com/platform/system/core/+/refs/tags/android-12.0.0_r1/libprocessgroup/profiles/task_profiles.json#596)
+  gives `SCHED_SP_BACKGROUND` the `HighEnergySaving` profile (which joins the `cpu` cgroup `background`,
+  lines 57 to
+  66) and `CPUSET_SP_BACKGROUND` the `ProcessCapacityLow` profile,
+  which joins the `background` cpuset (lines 307 to 318 of that file).
+  Going back up is therefore a call out of that profile.
+- [Android 14.0.0 r1 `libutils/Threads.cpp` lines 299 to 315](https://android.googlesource.com/platform/system/core/+/refs/tags/android-14.0.0_r1/libutils/Threads.cpp#299),
+  [Android 16.0.0 r1 lines 313 to 322](https://android.googlesource.com/platform/system/core/+/refs/tags/android-16.0.0_r1/libutils/Threads.cpp#313)
+  and
+  [main lines 313 to 322](https://android.googlesource.com/platform/system/core/+/refs/heads/main/libutils/Threads.cpp#313):
+  `androidSetThreadPriority` only calls `setpriority(PRIO_PROCESS, tid, pri)`;
+  it no longer switches policy or cpuset,
+  so a thread keeps the group it had and 10 is no longer a border
+  in that call.
+  Android 16's `android_util_Process.cpp` lines 565 to 583 only checks the guarded-thread rule
+  and calls it.
+
+10 is the border where the source has one (Android 8 to 12),
+and 9 sits one step above it;
+that is the constant `SEVERAL_MEASURE_PRIORITY = 9`.
 
 ### The service and the job
 
@@ -298,7 +395,8 @@ so the job measures nothing while it stays paused.
 
 ### Storage that is slower with several readers
 
-The foreground service reads with a fixed number of threads and does not deal with this.
+Both jobs read with a fixed number of threads and do not deal with this;
+the measurements below were taken before the visible service took the same turns as the job.
 On imitated storage (eight files of 32 pieces,
 3 ms a piece):
 
@@ -312,8 +410,8 @@ On imitated storage (eight files of 32 pieces,
 
 These are one run of a model,
 not of a card or a cloud provider.
-The job's turns keep one read out at a time,
-but its pieces come from several files,
+The turns keep one read out at a time,
+but the pieces come from several files,
 so on a drive that pays to change files it pays as the four readers do,
 and on a provider that serves side by side it gains nothing.
 Proposed and not built:
@@ -323,12 +421,30 @@ for both the job and the service.
 
 ### Heat and memory
 
-The job does not ask Android's thermal status:
-in the benchmark in this page the rate held flat after its second minute while the processor throttled itself.
+Both jobs ask Android's thermal status and let one thread measure at `THERMAL_STATUS_MODERATE` or above.
+In the benchmark in this page the rate held flat after its second minute while the processor throttled itself,
+so that count is a choice to spare the phone heat,
+not a claim that several threads had stopped helping on their own.
 Each decoder's memory is native,
 outside the Java heap;
 the read-ahead of measured files stays within the share of the memory limit for track levels that it had.
 Several decoders at once on the largest files were not measured.
+
+### The playing song
+
+The visible sweep does not leave the playing song out,
+nor measure it from the bytes in memory as the desktop player does
+(`../desktop-app/src/truepeak.rs` joins the read-ahead's held file by path).
+When the playing song's exact level is not yet cached,
+the sweep opens its own descriptor and reads the whole file again to measure it,
+beside the engine's read-ahead that holds the same file whole in memory (`rust/src/engine.rs`).
+That is the file read twice while it plays.
+Neither change is small on Android:
+leaving the song out needs the service to learn which track plays,
+which no process-wide holder gives it today,
+and would leave that song's exact level unmeasured until it stops;
+measuring from the held bytes needs the engine's held file reachable from the measuring call,
+which today receives only a fresh descriptor.
 
 ### What it brings
 

@@ -71,6 +71,7 @@ export {
   buildTaskNameOf,
   hasBuildTask,
   runBuildTask,
+  runOxlintTask,
   type OxlintProgramAnswer,
   type OxlintProgramRunner,
   type OxlintTaskLookup,
@@ -289,6 +290,7 @@ export {
 } from './ci-push-checks-plugin-bundles-range.ts';
 export * from './ci-push-checks-workflow-rules-testing.ts';
 export * from './ci-push-checks-container-tests-testing.ts';
+export * from './ci-push-checks-fuzz-testing.ts';
 export {
   type Absence,
   type Ancestry,

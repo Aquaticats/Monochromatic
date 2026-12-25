@@ -42,6 +42,17 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     tasks: ['//package/vm-builder/cli:image.check',],
   },
   {
+    reason: 'needs a KWin that can draw, which takes a graphics render node or /dev/udmabuf; no job sets one up yet',
+    tasks: [
+      '//package/browser-selector/desktop-app:test.link-timing',
+      '//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin',
+    ],
+  },
+  {
+    reason: 'needs root, active swap and a writable memory controller of its own; no job sets them up yet',
+    tasks: ['//package/browser-selector/desktop-app:test.memory-taken',],
+  },
+  {
     reason: 'checks the evidence folders that the container test tasks of its package write, so without them it has nothing to check',
     tasks: ['//package/forbidden-strings/cli:verify.evidence',],
   },
@@ -54,14 +65,16 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'a fuzz or smoke run with a time budget; no schedule runs it yet',
-    tasks: [
-      '//package/{css/core-edit.fuzz,jsonc-edit/core-ts.fuzz}:fuzz*',
-      '//package/upstream-fork/*.fuzz:fuzz*',
-      '//package/*/*.fuzz:smoke*',
-      '//package/git-policy/cli.fuzz:test.planted',
-      '//package/linter/monochromatic-lint.fuzz:test.planted',
-    ],
+    reason: 'a fuzz run that needs an argument no job gives it',
+    tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz.declared-types',],
+  },
+  {
+    reason: 'runs its campaign until someone stops it',
+    tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz',],
+  },
+  {
+    reason: 'its instrumented build needs more memory than a hosted runner has',
+    tasks: ['//package/git-policy/cli.fuzz:smoke',],
   },
   {
     reason: 'spends money or needs a credential that no job holds',

@@ -96,7 +96,7 @@ type StandInScenario = {
 /**
  Calls and machines one stand-in provider holds.
  */
-type StandInKind = 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
+type StandInKind = 'aws' | 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
 
 type StandIn = {
   readonly kind: StandInKind;
@@ -432,6 +432,7 @@ function usableContainerToolchain(): LocalContainerToolchainCheck {
  */
 type World = {
   readonly backend: Backend;
+  readonly aws: StandIn;
   readonly beam: StandIn;
   readonly beamContainer: StandIn;
   readonly gcloud: StandIn;
@@ -538,6 +539,10 @@ async function buildWorld({
    */
   const gcloudRun = createStandIn('gcloud-run',);
   /**
+   Stand-in AWS provider.
+   */
+  const aws = createStandIn('aws',);
+  /**
    Notifications the owner received.
    */
   const notifications: OwnerNotice[] = [];
@@ -601,6 +606,7 @@ async function buildWorld({
       return probe;
     },
     providers: {
+      aws: aws.backend,
       beam: beam.backend,
       'beam-container': beamContainer.backend,
       gcloud: gcloud.backend,
@@ -624,6 +630,7 @@ async function buildWorld({
   },);
   return {
     backend,
+    aws,
     beam,
     beamContainer,
     clean: async function remove(): Promise<void> {
@@ -1398,9 +1405,9 @@ await describe({
       },
     ]).map(function overflowCase(testCase,) {
       return it({
-        name: `overflows to Google Cloud on a Beam ${testCase.label} refusal and passes zero quota wait to Beam`,
+        name: `overflows to Google Cloud on a Beam ${testCase.label} refusal and asks neither to wait while an offer is left`,
         fn: async () => {
-          // A workstation that cannot run the guest is no fallback, so Google Cloud keeps the caller's quota wait.
+          // The caller's quota wait is spent only when no offer is left to ask.
           await using world = await buildWorld({ toolchain: unusableToolchain(), },);
           world.beam.scenario.createError = new BeamCreateFailureError({
             kind: testCase.kind,
@@ -1415,7 +1422,7 @@ await describe({
             quotaWaitSeconds: 7,
           },);
           expect(world.beam.calls.create[0]?.quotaWaitSeconds,).toBe(0,);
-          expect(world.gcloud.calls.create[0]?.quotaWaitSeconds,).toBe(7,);
+          expect(world.gcloud.calls.create[0]?.quotaWaitSeconds,).toBe(0,);
           expect(made.provider,).toBe('gcloud',);
           expect(recordOf(await world.records.read('dev-01',)).provider,).toBe('gcloud',);
           expect(recordOf(await world.records.read('dev-01',)).zone,).toBe('stand-in-zone-a',);

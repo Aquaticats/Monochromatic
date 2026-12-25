@@ -67,6 +67,28 @@ const CHILD = join(
   'fixture.stream-detached-child.ts',
 );
 
+/**
+ Deadline of one listing call in the late-listing case, small so the case does
+ not wait a real minute.
+ */
+const LATE_LISTING_TIMEOUT_MS = 3_000;
+
+/**
+ Bounded wait for a listing answer in the late-listing case, small so the case
+ does not wait two real minutes.
+ */
+const LATE_LISTING_ANSWER_WAIT_MS = 15_000;
+
+/**
+ Pause between two listing tries in the late-listing case.
+ */
+const LATE_LISTING_ANSWER_PAUSE_MS = 1;
+
+/**
+ Pause before the tunnel is cut, so the first line has reached the caller.
+ */
+const CUT_AFTER_PRINT_MS = 400;
+
 //endregion Constants
 
 //region Helpers
@@ -419,6 +441,33 @@ await describe({
       },
     },),
     it({
+      name: 'keeps a command running when the listing that looks the machine up hangs past its deadline once',
+      fn: async () => {
+        await using box = await streamCase({
+          extraEnv: {
+            MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
+            MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
+            MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+          },
+        },);
+        const running = box.run([
+          'sh',
+          '-c',
+          String.raw`printf 'started\n'; sleep 1; printf 'done\n'`,
+        ],);
+        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
+        await delay(CUT_AFTER_PRINT_MS,);
+        await box.writeWorld({ instanceListHangsTimes: 1, },);
+        await box.breakNewestTunnel();
+        const result = await running;
+        expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toBe('started\ndone\n',);
+        expect((await box.tunnels()).length,).toBe(2,);
+        expect(result.stderr,).not.toContain('is gone',);
+      },
+    },),
+    it({
       name: 'gives up with the machine-gone status and says so when the machine is gone',
       fn: async () => {
         await using box = await streamCase();
@@ -473,7 +522,7 @@ await describe({
       fn: async () => {
         await using box = await streamCase();
         /**
-         Bounded time without a connection in this case; the command is silent for three times as long.
+         Bounded time without a connection in this case; the command is silent for twice as long.
          */
         const giveUpMs = 1_000;
         /**
@@ -483,28 +532,78 @@ await describe({
           box.sandbox.home,
           'the-first-connection-was-made',
         );
+        /**
+         Process group number the first connection writes for the case to cut.
+         */
+        const firstConnectionPid = join(
+          box.sandbox.home,
+          'first-connection.pid',
+        );
+        /**
+         Stands once the second connection was made.
+         */
+        const secondConnection = join(
+          box.sandbox.home,
+          'second-connection-was-made',
+        );
+        /**
+         Lets the command print its last line after the cut.
+         */
+        const letGo = join(
+          box.sandbox.home,
+          'after-the-first-cut',
+        );
         // The pretend guest answers a command in one piece at its end, so this case runs the guest's shell line
-        // itself: its output arrives as it is written, and the first connection is cut after twice the bounded time.
+        // itself: its output arrives as it is written. Each connection leads its own process group, and the case
+        // cuts the first group once an output event showed the stream stands.
         box.env.MVM_GCLOUD_SSH_COMMAND = JSON.stringify([
           '/bin/sh',
           '-c',
           [
             'for line; do :; done',
             `export TMPDIR='${box.sandbox.home}'`,
-            `if [ -e '${once}' ]; then exec sh -c "$line"; fi`,
-            `: > '${once}'`,
-            `timeout --signal=KILL ${String((giveUpMs * 2) / 1_000,)} sh -c "$line"`,
-            'exit 255',
+            `if [ ! -e '${once}' ]; then`,
+            `  : > '${once}'`,
+            `  exec setsid sh -c 'printf "%s\\n" "$$" > "$1"; exec sh -c "$2"' mvm-first-connection '${firstConnectionPid}' "$line"`,
+            'fi',
+            `: > '${secondConnection}'`,
+            'exec setsid sh -c "$line"',
           ].join('\n',),
         ],);
         box.env[GCLOUD_STREAM_GIVE_UP_ENV] = String(giveUpMs,);
-        const result = await box.run([
+        /**
+         Whether the command's first output reached the caller.
+         */
+        const started = { value: false, };
+        const running = box.run([
           'sh',
           '-c',
-          `sleep ${String((giveUpMs * 3) / 1_000,)}; printf 'done\\n'`,
-        ],);
+          `printf 'started\\n'; until [ -e '${letGo}' ]; do sleep 0.1; done; printf 'done\\n'`,
+        ], {
+          onStdout(text,) {
+            if (text.includes('started\n',))
+              started.value = true;
+          },
+        },);
+        expect(await box.until(async () => existsSync(firstConnectionPid,) && started.value,),).toBe(true,);
+        // The connection stands and the command stays silent for longer than the bounded time.
+        await delay(giveUpMs * 2,);
+        /**
+         Process group of the first connection.
+         */
+        const firstConnection = Number((await readFile(
+          firstConnectionPid,
+          'utf8',
+        )).trim(),);
+        process.kill(-firstConnection, 'SIGKILL',);
+        expect(await box.until(async () => existsSync(secondConnection,),),).toBe(true,);
+        await writeFile(
+          letGo,
+          '',
+        );
+        const result = await running;
         expect((result.exitCode === 0) ? '' : `status ${String(result.exitCode,)}: ${result.stderr}`,).toBe('',);
-        expect(result.stdout,).toBe('done\n',);
+        expect(result.stdout,).toBe('started\ndone\n',);
         expect(result.stderr.split('broke off',).length - 1,).toBe(1,);
         expect(result.stderr,).toContain('stands again',);
       },

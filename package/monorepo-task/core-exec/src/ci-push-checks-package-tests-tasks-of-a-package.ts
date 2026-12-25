@@ -28,7 +28,7 @@ export const PACKAGE_UNIT_TEST_TASK = 'test:unit';
 /**
  The name of the target that runs a package's unit tests.
  */
-const UNIT_TEST_TARGET = 'test.unit';
+export const UNIT_TEST_TARGET = 'test.unit';
 
 /**
  The name of the target that runs a package's window test.

@@ -201,8 +201,11 @@ and [its output](../planning/the-secret-store-without-sops-evidence/crates-that-
 - `rand_pcg` moved from `rust-random/rand` to `rust-random/rngs`.
   Its long-time owner published two releases from there before this one.
 
-The exceptions in `rust-catalog.toml` wait for the owner,
-who approved each earlier one.
+The owner was asked on 2026-12-25 whether these four releases may be used,
+with this comparison and the advice to approve,
+and answered "yes".
+`rust-catalog.toml` therefore excepts exactly these four versions.
+Later versions are checked as usual.
 
 ### Left for later
 

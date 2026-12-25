@@ -322,10 +322,28 @@ All runs used hidden sessions while other work loaded the machine.
   The server locked 6.5 MB of private memory there,
   against 1.8 to 3.4 MB on rented machines with few fonts,
   and with the client's file 0.9 MB were left of what one process may lock.
+- **The version that is installed holds it in the middle and not for every link.**
+  On 2026-12-25 between 12:22 and 12:25 -05:00,
+  with `some avg10` between 23 and 51 and a load of about 50,
+  60 links took 5.1 ms at the median and 57 took less than 20 ms.
+  Three took 27.9 to 32.5 ms.
+  Two of them were the first link of a fresh hidden KWin.
+  The client and the server worked less than 4 ms for each of the three,
+  and KWin took the window's frame 16 to 27 ms after it had been sent.
+- **Installed** on the owner's computer on 2026-12-25T12:26-05:00,
+  built from the commits that are on `main`.
+- **Used on the owner's desktop** since 2026-12-25T16:48-05:00.
+  The owner's words:
+  "I'm trying it and it feels fine."
+  The server's log of the first link shows the window opened,
+  a row chosen and its browser started.
+  After that window closed the server had locked 6.7 MB of its own memory
+  and three helpers held 23.9 MB of files.
 - Not measured yet on the owner's computer:
-  a link in the desktop's own KWin,
+  how many milliseconds a link takes in the desktop's own KWin,
   and a link after hours without one,
   when the server's memory was taken.
+  The owner did not say whether a link from a Flatpak app was among those tried.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
 - An idle server does not stay in memory on this machine by itself,
   except the client's file its server now locks.

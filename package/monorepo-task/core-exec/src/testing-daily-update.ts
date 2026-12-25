@@ -9,6 +9,7 @@
  */
 
 export {
+  atStepStart,
   dailyUpdateGroups,
   ENVIRONMENT_LAUNCHER_SCRIPT,
   INSTALL_TIMEOUT_MS,
@@ -148,6 +149,7 @@ export {
   guestLineOf,
   type ProgramRequest,
   PUSH_WAIT,
+  RENTING_PLACES,
   writeDueGradleChecksums,
 } from './daily-update-gradle-checksums.ts';
 export {
@@ -192,6 +194,7 @@ export type {
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-outcome-words.ts';
 export {
+  errorWithWhatGitPrinted,
   NOTIFICATION_BODY_CHARACTERS,
   notifyOwner,
   realEffects,

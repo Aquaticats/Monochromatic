@@ -293,6 +293,32 @@ Compute Engine deletes both at the end.
   an arm64 create,
   and a create whose boot disk is smaller than the stored image's disk keep
   today's behaviour and start no bake.
+- A Google Cloud `run-commit` with no kept template disk reads the same listing
+  beside its machine-type choice and uses the same `gcloudBootImageOf` rules.
+  Its fresh template disk boots the stored image when one fits;
+  that disk is 50 GiB,
+  the image's disk size,
+  while the plain-family run-commit
+  disk stays 20 GiB.
+  Its labels are `mvm=true`,
+  `mvm-run-commit` and `mvm-run-host`,
+  plus
+  `mvm-template` once saved,
+  so an image label such as `mvm-image-made-at`
+  never stands on the disk.
+  A refused stored image falls back to the plain family with one line and starts
+  one bake;
+  no image starts the detached `mvm-gcloud-stored-image-bake` unit.
+  In its own zone a kept template disk still wins over any image.
+  When that zone has no machine to rent,
+  the machine in another zone starts from the stored image and builds no tools again.
+  The guest preparation skips each component whose manifest entry under
+  `/opt/mvm-dev-tools/manifest` names the same release and the same digest of
+  its own install lines;
+  a component whose entry is absent or differs installs
+  again,
+  and an older image whose entries carry no digest installs every
+  component once.
 - An expired mvm-labelled image met while reading that listing is deleted
   (`gcloud compute images delete <name> --quiet`),
   and `mvm --backend gcloud update` reads the same listing and removes expired
@@ -311,8 +337,14 @@ Compute Engine deletes both at the end.
   US$0.000068493 per gibibyte hour for image storage
   (read 2026-12-23).
   A 50 GiB image kept for its one day costs roughly a thirtieth of a month,
+  or at most about US$0.082 a day (50 GiB times US$0.000068493 per gibibyte
+  hour times 24 hours),
   and the bake's `e2-medium` spot machine runs only for the minutes of the
   recipe.
+  A `run-commit` template disk made from a stored image is 50 GiB instead of
+  20 GiB,
+  so it is billed at the disk rate for two and a half times the space
+  for its one day of life.
 - Compute Engine allows one image creation per 10 minutes and at most six per
   60 minutes per project
   (`https://cloud.google.com/compute/docs/images/create-custom`,

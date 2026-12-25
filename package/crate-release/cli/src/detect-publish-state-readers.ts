@@ -8,6 +8,7 @@ import { readFile, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { curlExistenceRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
 
 import {
   cratesIoIndexBase,
@@ -236,6 +237,7 @@ async function indexListsVersion({
       '--silent',
       '--show-error',
       '--fail',
+      ...curlExistenceRetryFlags(),
       '--max-time',
       String(defaultCurlMaxTimeSeconds),
       '--user-agent',

@@ -12,55 +12,25 @@
  @module
  */
 
-import { VM_PREFIX, } from '../../config.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
+import { LIST_TIMEOUT_MS, } from '../gcloud-command-config.ts';
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 
+/**
+ The command, project override, listing bound and name rule, re-exported from
+ their shared modules so this file stays the backend's public configuration.
+ */
+export {
+  GCLOUD_COMMAND_ENV,
+  GCLOUD_PROJECT_ENV,
+  GCLOUD_REMEDY,
+  gcloudCommand,
+  gcloudProjectOverride,
+  LIST_TIMEOUT_MS,
+} from '../gcloud-command-config.ts';
+export { validateGcloudName, } from '../machine-name-rules.ts';
+
 //region Command
-
-/**
- Environment variable naming the command that runs `gcloud`, as a JSON array of
- non-empty strings, as `MVM_BEAM_COMMAND` names `beam`.
- */
-export const GCLOUD_COMMAND_ENV = 'MVM_GCLOUD_COMMAND';
-
-/**
- Advice shown when the `gcloud` command cannot be found or started.
- */
-export const GCLOUD_REMEDY =
-  'The gcloud backend needs the Google Cloud CLI (`gcloud`) on PATH, or MVM_GCLOUD_COMMAND set to a JSON array naming it (for example ["gcloud"]).';
-
-/**
- The command mvm runs for every Google Cloud operation: the executable and any
- leading arguments, read from {@link GCLOUD_COMMAND_ENV} at call time so a test
- can point it at a stand-in.
-
- @returns executable followed by its leading arguments
-
- @throws {@link ToolCommandConfigError} when the variable is not a JSON array of non-empty strings
-
- @example
- ```ts
- gcloudCommand(); // ['gcloud']
- ```
- */
-export function gcloudCommand(): readonly [
-  string,
-  ...string[],
-] {
-  /**
-   Value of the variable, empty text when unset.
-   */
-  const value = process.env[GCLOUD_COMMAND_ENV] ?? '';
-  if (value === '') {
-    return ['gcloud',];
-  }
-  return parseToolCommand({
-    example: JSON.stringify(['gcloud',],),
-    value,
-    variable: GCLOUD_COMMAND_ENV,
-  },);
-}
 
 /**
  Environment variable naming the command that runs `ssh`, as a JSON array of
@@ -169,12 +139,6 @@ export function gcloudConnectionIdleSeconds(): number {
 //region Tunables
 
 /**
- Environment variable naming the project id, which takes precedence over the
- project `gcloud` itself is configured with.
- */
-export const GCLOUD_PROJECT_ENV = 'MVM_GCLOUD_PROJECT';
-
-/**
  Environment variable naming the ordered zone list, comma-separated or
  whitespace-separated, which takes precedence over every zone `gcloud` lists.
  */
@@ -210,21 +174,6 @@ export const DEFAULT_NETWORK_ROUTE: GcloudNetworkRoute = 'iap-nat';
  ```
  */
 export type GcloudNetworkRoute = 'external-ip' | 'iap-nat';
-
-/**
- The project id named through {@link GCLOUD_PROJECT_ENV}, or empty text when the
- environment names none.
-
- @returns the trimmed project id, or `''`
-
- @example
- ```ts
- gcloudProjectOverride(); // '' unless MVM_GCLOUD_PROJECT is set
- ```
- */
-export function gcloudProjectOverride(): string {
-  return (process.env[GCLOUD_PROJECT_ENV] ?? '').trim();
-}
 
 /**
  Reads whether `c` separates entries of a zone list held as one string: a comma
@@ -412,82 +361,6 @@ export const GCLOUD_PLAIN_IMAGE_NAME: string = 'ubuntu-plain';
  */
 export const GCLOUD_GUEST_ACCOUNT = 'ubuntu';
 
-/**
- Maximum length of a Compute Engine instance name, in characters.
- */
-const MAX_GCLOUD_NAME_LENGTH = 63;
-
-/**
- Whether `c` is allowed in a Compute Engine instance name: a lowercase ASCII
- letter, a decimal digit or a hyphen.
-
- @param c - character to inspect
-
- @returns whether `c` is allowed
-
- @example
- ```ts
- isGcloudNameChar('a'); // true
- isGcloudNameChar('A'); // false
- ```
- */
-function isGcloudNameChar(c: string,): boolean {
-  return ((c >= 'a') && (c <= 'z'))
-    || ((c >= '0') && (c <= '9'))
-    || (c === '-');
-}
-
-/**
- Validates a VM name so the resulting `mvm-<name>` is a valid Compute Engine
- instance name: at most 63 characters of lowercase letters, digits and hyphens,
- starting with a letter after mvm's prefix and ending with a letter or digit.
-
- @param name - candidate VM name without the mvm- prefix
-
- @throws Error when the resulting name is invalid
-
- @example
- ```ts
- validateGcloudName('dev-01'); // OK
- validateGcloudName('dev_01'); // throws (underscore)
- ```
- */
-export function validateGcloudName(name: string,): void {
-  /**
-   Full Compute Engine instance name the create would use.
-   */
-  const fullName = `${VM_PREFIX}${name}`;
-  if (name.length === 0) {
-    throw new Error('invalid VM name: must not be empty',);
-  }
-  if (fullName.length > MAX_GCLOUD_NAME_LENGTH) {
-    throw new Error(
-      `invalid VM name "${name}": machine name ${fullName} exceeds ${String(MAX_GCLOUD_NAME_LENGTH,)} characters`,
-    );
-  }
-  /**
-   First character of the caller's name, which must be a lowercase letter.
-   */
-  const first = name.split('',)[0] ?? '';
-  if (!((first >= 'a') && (first <= 'z'))) {
-    throw new Error(
-      `invalid VM name "${name}": Google Compute Engine names must begin with a lowercase letter after the mvm- prefix`,
-    );
-  }
-  if (name.endsWith('-',)) {
-    throw new Error(
-      `invalid VM name "${name}": Google Compute Engine names must end with a letter or digit, not a hyphen`,
-    );
-  }
-  for (const c of name) {
-    if (!isGcloudNameChar(c,)) {
-      throw new Error(
-        `invalid VM name "${name}": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names`,
-      );
-    }
-  }
-}
-
 //endregion Machines and naming
 
 //region Pinned prices and boot disks
@@ -652,15 +525,32 @@ export const NO_PRICE_ROW: unique symbol = Symbol('answers when the Google Cloud
 //region Judge and wait limits
 
 /**
- Longest one `gcloud` listing command may take before mvm treats it as
- unanswered.
-
- The probe measured the create at 9.892 s and the delete at 52.171 s
- (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`, section `2.
- Startup` and section `4. Price`); a read-only listing is bounded at sixty
- seconds, the same bound the Beam backend gives one listing read.
+ Environment variable overriding {@link LIST_TIMEOUT_MS}, in milliseconds, for
+ a test that cannot wait a real minute; invalid or non-positive values keep the
+ default.
  */
-export const LIST_TIMEOUT_MS = 60_000;
+export const LIST_TIMEOUT_ENV = 'MVM_GCLOUD_LIST_TIMEOUT_MS';
+
+/**
+ Reads the deadline of one listing command from {@link LIST_TIMEOUT_ENV} or
+ {@link LIST_TIMEOUT_MS}.
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ gcloudListTimeoutMs(); // 60_000 without the variable
+ ```
+ */
+export function gcloudListTimeoutMs(): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[LIST_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : LIST_TIMEOUT_MS;
+}
 
 /**
  Longest one `gcloud compute machine-types list` may take, a bound of its own

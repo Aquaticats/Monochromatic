@@ -1,5 +1,5 @@
 //! Linux:
-//! the session bus's single-instance hand-over of named files.
+//! the session bus's single-instance hand-over of named files and window requests.
 //!
 //! The start asks for one well-known name,
 //! the application id.
@@ -7,8 +7,9 @@
 //! and goes on as the program.
 //! A later start with files finds the name taken and sends `Open` with those files as `file:` addresses,
 //! then ends.
-//! A later start without files,
-//! and a start whose `Open` times out or is refused,
+//! A later start without files finds the name taken and sends `Activate`,
+//! then ends;
+//! a start whose `Open` or `Activate` times out or is refused
 //! goes on as its own program and serves nobody.
 
 /// Imports the environment's string type and the byte map of a D-Bus dictionary.
@@ -128,6 +129,18 @@ use zbus::fdo::{
     RequestNameReply,
 };
 
+/// Imports the shared queue and callback of received opens.
+/// What:
+///     `DeliveryState` holds the opens that arrived before the program's callback is registered,
+///     then hands every open to that callback in arrival order.
+/// Why:
+///     The served object fills it and the holder keeps it for the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from './delivery';
+/// ```
+use crate::delivery::DeliveryState;
 /// Imports the crate's two shared values and the platform's `Started` vocabulary.
 /// What:
 ///     `Opened` is what one open call says;
@@ -326,6 +339,55 @@ async fn send_open(
 }
 
 /// What:
+///     `send_activate` asks the holder of `app_id` to bring its window forward,
+///     at `object_path` on `APPLICATION_INTERFACE`,
+///     with `platform_data` as the call's one argument.
+///     The references lend the connection and the dictionary for the call only.
+/// Why:
+///     This is the freedesktop `Activate` method a later start without files calls on the running program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function sendActivate(connection: Connection, appId: string, objectPath: string,
+///                             platformData: Map<string, Variant>): Promise<void> {
+///   await connection.callMethod(appId, objectPath, 'org.freedesktop.Application', 'Activate', [platformData]);
+/// }
+/// ```
+async fn send_activate(
+    connection: &Connection,
+    app_id: &str,
+    object_path: &str,
+    platform_data: &HashMap<&'static str, Variant<'static>>,
+) -> zbus::Result<()> {
+    // What:     `call_method` builds and sends the call and resolves with the holder's reply message;
+    //           the body is `(platform_data,)`, a one-element tuple that serializes as `(a{sv})`.
+    // Why:      The reply holds nothing the caller needs;
+    //           a successful reply means the holder took the activation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await connection.callMethod(appId, objectPath, APPLICATION_INTERFACE, 'Activate', [platformData]);
+    // ```
+    let _reply: zbus::Message = connection
+        .call_method(
+            Some(app_id),
+            object_path,
+            Some(APPLICATION_INTERFACE),
+            "Activate",
+            &(platform_data,),
+        )
+        .await?;
+    // What:     `Ok(())` is the empty success value.
+    // Why:      Nothing of the reply is needed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return;
+    // ```
+    return Ok(());
+}
+
+/// What:
 ///     `Holder` is the name this start holds on the session bus.
 ///     While it lives,
 ///     it serves `org.freedesktop.Application` through its bus connection,
@@ -343,7 +405,7 @@ pub struct Holder {
     /// The application id that is the well-known name.
     app_id: String,
     /// The queue and callback of the served object.
-    delivery: Arc<application_service::DeliveryState>,
+    delivery: Arc<DeliveryState>,
     /// The longest one bus step may take,
     /// used when the name is released.
     bound: Duration,
@@ -361,6 +423,8 @@ impl Holder {
     ///     `deliver` is any callable that takes an `Opened`,
     ///     may be called from any thread,
     ///     and is kept for the holder's life.
+    ///     The callback runs during the call,
+    ///     so it hands the songs on and returns at once.
     /// Why:
     ///     The program wires the holder to its engine once the engine exists;
     ///     an open that came while the window was being built is waiting.
@@ -445,22 +509,43 @@ impl Holder {
 }
 
 /// What:
+///     `install_macos_open_handler` does nothing on Linux.
+/// Why:
+///     The player calls it on every system;
+///     Linux receives files over the session bus instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installMacosOpenHandler(): void {}
+/// ```
+pub fn install_macos_open_handler() {
+    // What:     Nothing runs on Linux.
+    // Why:      The call is shared with macOS without a `cfg` at the player's call site.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return;
+    // ```
+}
+
+/// What:
 ///     `hand_over_or_serve` is the platform entry point:
 ///     it connects to the session bus,
 ///     serves the application object,
-///     and either takes the name or hands `paths` to the holder.
+///     and either takes the name or hands `paths` and `start_playing` to the holder.
 /// Why:
 ///     One call at a start decides whether this process opens files itself or ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverOrServe(appId: string, paths: string[], bound: number): Started {
-///   return alongBus(Builder.session(), appId, paths, bound);
+/// function handOverOrServe(appId: string, paths: string[], startPlaying: boolean, bound: number): Started {
+///   return alongBus(Builder.session(), appId, paths, startPlaying, bound);
 /// }
 /// ```
 pub(crate) fn hand_over_or_serve(
     app_id: &str,
     paths: &[PathBuf],
+    start_playing: bool,
     bound: Duration,
 ) -> Started {
     // What:     `Builder::session()` is the builder of the session bus the environment names.
@@ -468,13 +553,14 @@ pub(crate) fn hand_over_or_serve(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return alongBus(sessionBuilder(), appId, paths, bound);
+    // return alongBus(sessionBuilder(), appId, paths, startPlaying, bound);
     // ```
-    return along_bus(Builder::session(), app_id, paths, bound);
+    return along_bus(Builder::session(), app_id, paths, start_playing, bound);
 }
 
 /// What:
 ///     `hand_over_on` is the same hand-over against the session bus at `address`,
+///     with no play-at-once request,
 ///     for the crate's tests.
 /// Why:
 ///     A test starts a private `dbus-daemon` and must never reach the session bus of the person
@@ -484,7 +570,7 @@ pub(crate) fn hand_over_or_serve(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function handOverOn(address: string, appId: string, paths: string[], bound: number): Started {
-///   return alongBus(Builder.address(address), appId, paths, bound);
+///   return alongBus(addressBuilder(address), appId, paths, false, bound);
 /// }
 /// ```
 #[cfg(test)]
@@ -494,41 +580,77 @@ pub(crate) fn hand_over_on(
     paths: &[PathBuf],
     bound: Duration,
 ) -> Started {
+    // What:     `hand_over_on_with_flag` is the same hand-over with the flag passed explicitly.
+    // Why:      Most tests do not pass `--start-playing`, so they keep the shorter call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return handOverOnWithFlag(address, appId, paths, false, bound);
+    // ```
+    return hand_over_on_with_flag(address, app_id, paths, false, bound);
+}
+
+/// What:
+///     `hand_over_on_with_flag` is the same hand-over against the session bus at `address`,
+///     with `start_playing` as the flag the start named.
+/// Why:
+///     Tests of `--start-playing` and of activation need the flag explicit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOverOnWithFlag(address: string, appId: string, paths: string[], startPlaying: boolean, bound: number): Started {
+///   return alongBus(addressBuilder(address), appId, paths, startPlaying, bound);
+/// }
+/// ```
+#[cfg(test)]
+pub(crate) fn hand_over_on_with_flag(
+    address: &str,
+    app_id: &str,
+    paths: &[PathBuf],
+    start_playing: bool,
+    bound: Duration,
+) -> Started {
     // What:     `Builder::address` names one bus by its address instead of the environment.
     // Why:      The test's private bus has an address of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return alongBus(addressBuilder(address), appId, paths, bound);
+    // return alongBus(addressBuilder(address), appId, paths, startPlaying, bound);
     // ```
-    return along_bus(Builder::address(address), app_id, paths, bound);
+    return along_bus(Builder::address(address), app_id, paths, start_playing, bound);
 }
 
 /// What:
 ///     `along_bus` carries out the hand-over on the connection `builder` describes:
 ///     it serves `org.freedesktop.Application`,
 ///     asks for `app_id`,
-///     and holds the name or sends `paths` to its holder.
+///     and holds the name or sends `paths` or an activation to its holder.
 /// Why:
 ///     The production entry and the test entry differ only in which builder they pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function alongBus(builder: Builder, appId: string, paths: string[], bound: number): Started {
+/// function alongBus(builder: Builder, appId: string, paths: string[], startPlaying: boolean, bound: number): Started {
 ///   const delivery = new DeliveryState();
 ///   const connection = connect(builder.serveAt(objectPathOf(appId), new ApplicationService(delivery)), bound);
 ///   if (claimTheName(connection, appId)) return { kind: 'holding', holder: new Holder(...) };
-///   if (paths.length === 0) return { kind: 'alone' };
+///   if (paths.length === 0) {
+///     const platform = fromEnvironment(false);
+///     try { step(bound, sendActivate(connection, appId, objectPathOf(appId), platform)); return { kind: 'handedOver' }; }
+///     catch (error) { warn(error); return { kind: 'alone' }; }
+///   }
 ///   const uris = urisOf(paths);
 ///   if (uris.length === 0) return { kind: 'alone' };
-///   sendOpen(connection, appId, objectPathOf(appId), uris, fromEnvironment());
-///   return { kind: 'handedOver' };
+///   const platform = fromEnvironment(startPlaying);
+///   try { step(bound, sendOpen(connection, appId, objectPathOf(appId), uris, platform)); return { kind: 'handedOver' }; }
+///   catch (error) { warn(error); return { kind: 'alone' }; }
 /// }
 /// ```
 fn along_bus(
     base_builder: Builder<'_>,
     app_id: &str,
     paths: &[PathBuf],
+    start_playing: bool,
     bound: Duration,
 ) -> Started {
     // What:     `delivery` is the queue and callback shared by the served object and the holder.
@@ -539,8 +661,7 @@ fn along_bus(
     // ```ts
     // const delivery = new DeliveryState();
     // ```
-    let delivery: Arc<application_service::DeliveryState> =
-        Arc::new(application_service::DeliveryState::new());
+    let delivery: Arc<DeliveryState> = Arc::new(DeliveryState::new());
     // What:     `object_path` is where the served object lives for this application id.
     // Why:      The caller's `Open` names the same path.
     //
@@ -622,19 +743,59 @@ fn along_bus(
         }
     }
     // What:     `if paths.is_empty()` handles a start that named no files.
-    // Why:      A start without files goes on as a program of its own and serves nobody;
-    //           it does not take over the name or send `Activate` (D171 is open on that).
+    // Why:      Such a start asks the running player to come forward and ends;
+    //           its token goes along in the platform data, and `start_playing` is ignored.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (paths.length === 0) return { kind: 'alone' };
+    // if (paths.length === 0) { ... }
     // ```
     if paths.is_empty() {
-        tracing::debug!(
-            app_id,
-            "another player holds the name; this start without files is its own program"
-        );
-        return Started::Alone;
+        // What:     `platform` carries the token this process was given under the specification's keys;
+        //           no play-at-once request goes with an activation.
+        // Why:      The running player brings its window forward with the token, or asks for attention.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const platform = fromEnvironment(false);
+        // ```
+        let platform: HashMap<&'static str, Variant<'static>> = platform_data::from_environment(false);
+        // What:     `sent` runs `send_activate` as one bounded step;
+        //           `match` turns a reply into `HandedOver` and a refusal or timeout into `Alone`.
+        // Why:      A holder that does not answer must not hold the new start;
+        //           the new start then opens as a program of its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try {
+        //   step(bound, sendActivate(connection, appId, objectPath, platform));
+        //   info('the running player was asked to come forward');
+        //   return { kind: 'handedOver' };
+        // } catch (error) {
+        //   warn(error, 'the running player did not take the activation; this start is its own program');
+        //   return { kind: 'alone' };
+        // }
+        // ```
+        return match bus_bound::step(
+            bound,
+            send_activate(&connection, app_id, &object_path, &platform),
+        ) {
+            Ok(()) => {
+                tracing::info!(
+                    app_id,
+                    "the running player was asked to come forward"
+                );
+                Started::HandedOver
+            }
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    app_id,
+                    "the running player did not take the activation; this start is its own program"
+                );
+                Started::Alone
+            }
+        };
     }
     // What:     `uris` turns the start's paths into `file:` addresses in the same order.
     // Why:      The `Open` method takes addresses.
@@ -658,14 +819,15 @@ fn along_bus(
         );
         return Started::Alone;
     }
-    // What:     `platform` carries the token this process was given, under the specification's keys.
-    // Why:      The running holder reads it from the call.
+    // What:     `platform` carries the token this process was given under the specification's keys,
+    //           and the play-at-once flag when the start asked for it.
+    // Why:      The running holder reads both from the call.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const platform = fromEnvironment();
+    // const platform = fromEnvironment(startPlaying);
     // ```
-    let platform: HashMap<&'static str, Variant<'static>> = platform_data::from_environment();
+    let platform: HashMap<&'static str, Variant<'static>> = platform_data::from_environment(start_playing);
     // What:     `sent` runs `send_open` as one bounded step;
     //           `match` turns a reply into `HandedOver` and a refusal or timeout into `Alone`.
     // Why:      A holder that does not answer must not hold the new start;
@@ -718,3 +880,17 @@ fn along_bus(
 #[cfg(test)]
 #[path = "linux/linux_tests.rs"]
 mod tests;
+
+/// Speed tests of the Linux hand-over,
+/// in the sidecar file `hand_over_speed_tests.rs`.
+/// Role of the module:
+/// Linux:
+/// the session bus's single-instance hand-over of named files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './hand_over_speed_tests';
+/// ```
+#[cfg(test)]
+#[path = "linux/hand_over_speed_tests.rs"]
+mod hand_over_speed_tests;

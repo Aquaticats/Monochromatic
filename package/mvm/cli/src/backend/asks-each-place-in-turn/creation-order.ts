@@ -82,7 +82,7 @@ export function askOrder({
  @example
  ```ts
  describeAskOrder({ kind: 'container', standing: 'last' });
- // "Beam's and Google Cloud's fitting offers come first, in the order they are worth trying, then this workstation's Podman last, which costs nothing by the hour"
+ // "the fitting containers and virtual machines of Beam, Google Cloud and AWS by price first, then this workstation's Podman last when no cloud takes the job, which costs nothing by the hour"
  ```
  */
 export function describeAskOrder({
@@ -102,8 +102,8 @@ export function describeAskOrder({
    The cloud offers of this kind, as a person reads them.
    */
   const clouds = (kind === 'container')
-    ? "Beam's and Google Cloud's fitting offers, in the order they are worth trying (a container that costs no more than the machine it replaces first, then cheapest first)"
-    : "Beam's and Google Cloud's fitting virtual machines, cheapest first";
+    ? 'the fitting containers and virtual machines of Beam, Google Cloud and AWS by price'
+    : 'the fitting virtual machines of Beam, Google Cloud and AWS by price';
   /**
    One phrase per place, in the order the chain asks them.
    */

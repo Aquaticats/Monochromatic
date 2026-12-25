@@ -14,8 +14,8 @@ import {
   NO_CONTAINER_ROUTE_RECORD,
   readContainerRouteRecord,
 } from '../container-routes/route-store.ts';
-import { runGcloud, } from '../gcloud/runner.ts';
-import { maskGcloudText, } from '../gcloud/masking.ts';
+import { runGcloud, } from '../gcloud-command-runner.ts';
+import { maskGcloudText, } from '../gcloud-command-masking.ts';
 import {
   gcloudRunJobName,
   validateGcloudRunName,

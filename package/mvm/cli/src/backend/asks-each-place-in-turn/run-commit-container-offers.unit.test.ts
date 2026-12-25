@@ -39,6 +39,7 @@ import {
 
 import {
   ContainerRouteFailureError,
+  GcloudRunCommitFailureError,
   LXO_JOB_THRESHOLD_PERCENT,
   LXO_THRESHOLD_PERCENT,
   createAsksEachPlaceInTurnBackend,
@@ -87,7 +88,7 @@ import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 /**
  One provider a stand-in stands for.
  */
-type StandInKind = 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
+type StandInKind = 'aws' | 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
 
 /**
  One stand-in provider's calls and held machines.
@@ -211,6 +212,7 @@ function standIn(kind: StandInKind,): StandIn {
  */
 function standIns(): Readonly<Record<StandInKind, StandIn>> {
   return {
+    aws: standIn('aws',),
     beam: standIn('beam',),
     'beam-container': standIn('beam-container',),
     gcloud: standIn('gcloud',),
@@ -239,6 +241,8 @@ function standIns(): Readonly<Record<StandInKind, StandIn>> {
  */
 function portsOfStandIns(providers: Readonly<Record<StandInKind, StandIn>>,): ReadonlyMap<ProviderName, RunCommitPort> {
   return new Map([...defaultRunCommitPorts({
+    aws: providers.aws
+      .backend,
     beam: providers.beam
       .backend,
     'beam-container': providers['beam-container'].backend,
@@ -250,7 +254,7 @@ function portsOfStandIns(providers: Readonly<Record<StandInKind, StandIn>>,): Re
     podman: providers.podman
       .backend,
   },),].filter(function staysHere([place,],) {
-    return (place !== 'beam') && (place !== 'gcloud');
+    return (place !== 'aws') && (place !== 'beam') && (place !== 'gcloud');
   },),);
 }
 
@@ -468,6 +472,7 @@ async function buildWorld({
       return probe;
     },
     providers: {
+      aws: providers.aws.backend,
       beam: providers.beam.backend,
       'beam-container': providers['beam-container'].backend,
       gcloud: providers.gcloud.backend,
@@ -830,6 +835,7 @@ await describe({
          The default port map built over them.
          */
         const ports = defaultRunCommitPorts({
+          aws: providers.aws.backend,
           beam: providers.beam.backend,
           'beam-container': providers['beam-container'].backend,
           gcloud: providers.gcloud.backend,
@@ -951,6 +957,67 @@ await describe({
         expect(world.providers['beam-container'].creates,).toHaveLength(1,);
         expect(world.providers.podman.creates,).toHaveLength(1,);
         expect(said.join('',),).toContain('a cloud refused for a reason that is not room: beam-container: the token was not accepted',);
+      },
+    },),
+    it({
+      name: 'asks no other place, this workstation included, once a signal interrupted the create at the cheapest',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        /**
+         Stand-ins behind the ports of this case.
+         */
+        const asked = standIns();
+        const ports = portsOfStandIns(asked,);
+        const container = ports.get('beam-container',);
+        if (container === undefined)
+          throw new Error('the stand-ins have no Beam container port',);
+        /**
+         How often Google Cloud was asked for a machine.
+         */
+        const google = { creates: 0, };
+        await using world = await buildWorld({
+          probe: OVER_THRESHOLD,
+          runCommitPorts: new Map<ProviderName, RunCommitPort>([
+            ...ports,
+            [
+              'gcloud',
+              {
+                ...container,
+                createMachine: async function interruptedCreate(): Promise<CreatedMachine> {
+                  google.creates += 1;
+                  throw new GcloudRunCommitFailureError({
+                    kind: 'interrupted',
+                    message: 'the create was interrupted by SIGINT',
+                  },);
+                },
+                isRecoverableCreateFailure: function neverRecoverable(): boolean {
+                  return false;
+                },
+                kind: 'gcloud',
+              },
+            ],
+          ],),
+        },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        let caught: unknown;
+        try {
+          await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('interrupted by SIGINT',);
+        expect(google.creates,).toBe(1,);
+        expect(asked['beam-container'].creates,).toHaveLength(0,);
+        expect(asked.podman.creates,).toHaveLength(0,);
       },
     },),
     it({

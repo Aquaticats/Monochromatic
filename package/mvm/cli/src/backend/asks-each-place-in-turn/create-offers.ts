@@ -1,13 +1,11 @@
 /**
  Collecting every offer that fits a job and handing them to the rule that orders
- them by what they are worth (`offers-worth-their-price.ts`), naming the fallback
- when a provider's price list is stale or unreadable.
+ them, cheapest first (`offers-worth-their-price.ts`), naming the fallback when a
+ provider's price list is stale or unreadable.
 
- A job that declares no need is offered containers and whole machines: a
- container that costs no more than the same company's machine is tried first, and
- a machine takes the job before a dearer container does. A job that declares a
- need only a virtual machine meets is offered virtual machines alone, and only
- those of the providers whose machines meet that need.
+ A job that declares no need is offered containers and whole machines. A job that
+ declares a need only a virtual machine meets is offered virtual machines alone,
+ and only those of the providers whose machines meet that need.
 
  This workstation is not one of these cloud offers: it is tried first while the
  `LXO` probe admits it and costs nothing by the hour. Unpriced offers follow
@@ -16,6 +14,7 @@
  @module
  */
 
+import type { AwsChainOffer, } from '../aws/chain-offers.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import {
   gcloudRunPricedOffers,
@@ -37,6 +36,7 @@ import type {
 import type { VirtualCreateRequest, } from './create-attempt.ts';
 import type { ImageExclusions, } from './image-exclusions.ts';
 import {
+  awsMachineOffers,
   beamContainerOffers,
   beamMachineOffers,
   cloudRunJobOffers,
@@ -86,8 +86,8 @@ function priceListFallbackNote({
 //region Plan
 
 /**
- Collects every offer this job may run on, orders them by what they are worth,
- and names the fallback notes of the price lists they were read from.
+ Collects every offer this job may run on, orders them cheapest first, and names
+ the fallback notes of the price lists they were read from.
 
  @param args - base virtual create request
 
@@ -113,6 +113,7 @@ function priceListFallbackNote({
  */
 export function planCloudOffers({
   args,
+  awsOffers = [],
   beamPrices,
   cloudRunOffers,
   cloudRunPrices = {
@@ -124,6 +125,7 @@ export function planCloudOffers({
   gcloudPrices,
 }: {
   readonly args: VirtualCreateRequest;
+  readonly awsOffers?: readonly AwsChainOffer[];
   readonly beamPrices: BeamPriceListRead;
   readonly cloudRunOffers?: readonly CloudRunPricedOffer[];
   readonly cloudRunPrices?: CloudRunPriceListRead;
@@ -154,20 +156,6 @@ export function planCloudOffers({
    */
   const typeNamed = (args.serverType ?? '') !== '';
   /**
-   Beam's machines of the size, which show what the size costs there also when
-   they cannot run this job.
-   */
-  const beamMachines = beamMachineOffers({
-    args,
-    beamPrices,
-  },);
-  /**
-   Whether Beam's machines can run it.
-   */
-  const beamMachinesWillDo = (!placeNamed)
-    && (!typeNamed)
-    && (!exclusions.has('beam',));
-  /**
    Containers and machines of every provider, containers first where prices tie
    or are unknown, and Beam before Google Cloud.
    */
@@ -180,7 +168,18 @@ export function planCloudOffers({
         beamPrices,
       },)
       : []),
-    ...(beamMachinesWillDo ? beamMachines : []),
+    ...(((!placeNamed)
+      && (!typeNamed)
+      && (!exclusions.has('beam',)))
+      ? beamMachineOffers({
+        args,
+        beamPrices,
+      },)
+      : []),
+    ...awsMachineOffers({
+      args,
+      offers: awsOffers,
+    },),
     ...gcloudMachineOffers({
       args,
       offers: gcloudOffers,
@@ -221,14 +220,12 @@ export function planCloudOffers({
         ]
         : []),
       exclusions.get('beam',) ?? '',
+      exclusions.get('aws',) ?? '',
       exclusions.get('gcloud',) ?? '',
     ].filter(function nonEmpty(note,) {
       return note !== '';
     },),
-    ...offersWorthTheirPrice({
-      offers: collected,
-      pricedOnly: beamMachinesWillDo ? [] : beamMachines,
-    },),
+    ...offersWorthTheirPrice({ offers: collected, },),
   };
 }
 

@@ -128,13 +128,15 @@ export {
  @internal
  */
 export {
-  destroyNotConfirmedMessage as gcloudDestroyNotConfirmedMessage,
   listGcloudDisks,
   listGcloudMachines,
   listGcloudMachineTypes,
-  waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
+export {
+  destroyNotConfirmedMessage as gcloudDestroyNotConfirmedMessage,
+  waitUntilGcloudGone,
+} from './wait-until-a-gcloud-machine-is-gone.ts';
 /**
  Google Cloud sizes and listing, exposed for built-artifact verification.
 
@@ -276,6 +278,7 @@ export {
   gcloudGuestCommandWords,
   RUN_COMMIT_DISK_WEIGHT,
 } from './run-commit-disk-weight.ts';
+export { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
 export {
   createGcloudRunCommitPort,
   gcloudRunCommitAttempt,

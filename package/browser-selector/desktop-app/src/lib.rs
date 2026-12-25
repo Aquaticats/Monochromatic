@@ -24,6 +24,8 @@
 //!   dark or light.
 //! - `focus_permission_through_winit_on_linux.rs`:
 //!   which window may take the keyboard.
+//! - `temporary_copy_of_a_profile_database.rs`:
+//!   the copy a Firefox database is read from.
 //! - `profiles.rs`:
 //!   the profile lists of Firefox and Helium.
 //! - `registered_applications_through_gio_on_linux.rs`:
@@ -40,6 +42,41 @@
 //! - `picker_on_its_own.rs`:
 //!   the picker in a process of its own,
 //!   without a server.
+//! - `mapped_pages_on_linux.rs`:
+//!   which pages of its memory a process has at hand
+//!   (part of the server's program and not of this library,
+//!   as the files that follow are).
+//! - `server_private_pages_on_linux.rs`:
+//!   locking the server's own private pages in memory.
+//! - `client_file_kept_in_memory_on_linux.rs`:
+//!   keeping the client's program file in memory.
+//! - `byte_intervals.rs`:
+//!   adding and subtracting byte intervals.
+//! - `file_page_priority_on_linux.rs`:
+//!   which files are offered first.
+//! - `file_pages_helper_on_linux.rs`:
+//!   one helper program and its conversation.
+//! - `present_file_pages_on_linux.rs`:
+//!   finding the server's present file pages.
+//! - `held_file_pages_record_on_linux.rs`:
+//!   the keeper's record and its pass outcome.
+//! - `held_file_pages_on_linux.rs`:
+//!   asking helper programs to hold the files the server uses.
+//! - `server_pages_kept_in_memory_on_linux.rs`:
+//!   when both of these happen:
+//!   after a window closes.
+//! - `lines_about_changes_to_the_browser_list_on_linux.rs`:
+//!   the bounded log lines about changes.
+//! - `changes_waking_the_browser_list_reading_thread_on_linux.rs`:
+//!   what a changed path means and why a change wakes the reading thread.
+//! - `gio_monitor_thread_of_the_browser_list_on_linux.rs`:
+//!   the thread that hears GIO's monitor.
+//! - `browser_list_kept_in_memory_on_linux.rs`:
+//!   the picker's rows,
+//!   read again only after a change.
+//! - `holding_file_pages_on_linux.rs`:
+//!   locking the files the server names
+//!   (the whole work of the helper program).
 //! - `picker_server_open_requests.rs`:
 //!   the server's windows (part of the server's program,
 //!   not of the library).
@@ -108,6 +145,8 @@ pub mod picker_window;
 /// import * as profiles from './profiles.ts';
 /// ```
 pub(crate) mod profiles;
+/// The copy a Firefox database is read from.
+pub(crate) mod temporary_copy_of_a_profile_database;
 /// Reading the incoming link or path.
 pub(crate) mod target;
 

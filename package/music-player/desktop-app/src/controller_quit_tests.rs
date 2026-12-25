@@ -478,7 +478,7 @@ fn store_a_sealed_place(root: PathBuf) -> crate::session::Session {
 fn restore_of(session: &crate::session::Session) -> Command {
     return Command::Restore {
         root: session.source_root.clone().expect("a saved folder"),
-        selected: session.selected.clone(),
+        selected: None,
         position: session.position_secs,
         playback_mode: session.playback_mode,
     };

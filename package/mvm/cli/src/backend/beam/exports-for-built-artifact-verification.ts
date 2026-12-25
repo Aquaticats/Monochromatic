@@ -148,6 +148,7 @@ export {
 export { beamRunCommit, } from './run-commit.ts';
 export {
   acquireRunCommitLock,
+  isRunCommitLockHeld,
   RunCommitMachineBusyError,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';
@@ -177,6 +178,7 @@ export {
   guestCommandOutcomeOf,
 } from '../run-commit/connection-lost.ts';
 export {
+  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   RUN_COMMIT_GIT_CONFIG_PATH,
   RUN_COMMIT_PHASE_MARKER_DIRECTORY,
   RUN_COMMIT_SETUP_MARKER,
@@ -184,6 +186,7 @@ export {
   runCommitEnvironmentLinesOf,
   runCommitSetupScriptOf,
 } from '../run-commit/run-commit-phase-scripts.ts';
+export { exportedNamesOf, } from '../run-commit/setup-exports-reach-the-command.ts';
 export {
   PODMAN_RELEASE,
   readToolchainPins,

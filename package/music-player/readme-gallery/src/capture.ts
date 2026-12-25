@@ -30,6 +30,7 @@ import {
 import { installedCompositorPath, } from '@monochromatic-dev/music-player-desktop-e2e/ts/compositor-path.ts';
 import {
   loadRunConfig,
+  overridesFromEnvironment,
   type RunConfig,
 } from '@monochromatic-dev/music-player-desktop-e2e/ts/config.ts';
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
@@ -123,12 +124,11 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
   );
   /**
    The libraries a session may open, each made when missing; the three built ones are checked for their first file.
+   The gallery library is opened at the place the capture rules name, so File details shows /mnt/Music rather than the
+   machine's scratch folder.
    */
   const libraries: Readonly<Record<LibraryName, string>> = {
-    gallery: join(
-      request.scratchRoot,
-      LIBRARY_DIRECTORY,
-    ),
+    gallery: '/mnt/Music',
     loose: join(
       request.scratchRoot,
       LOOSE_LIBRARY_DIRECTORY,
@@ -198,6 +198,7 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
     home: homedir(),
     defaultCompositorPath: compositorPath,
     overrides: {
+      ...overridesFromEnvironment(),
       outputRoot: rawShots,
       scratchRoot: sessions,
     },

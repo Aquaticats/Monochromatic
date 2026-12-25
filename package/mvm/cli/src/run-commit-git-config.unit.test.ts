@@ -10,7 +10,6 @@ import { execFileSync, spawnSync, } from 'node:child_process';
 import { chownSync, statSync, } from 'node:fs';
 import {
   mkdir,
-  mkdtemp,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -24,97 +23,14 @@ import {
   fixtureGitEnvironment,
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   RUN_COMMIT_GIT_CONFIG_PATH,
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from '../dist/final/node/index.mjs';
+import { gitFixture, } from './fixture.pushed-commit.ts';
 import { it, } from './fixture.test-limits.ts';
-
-/**
- Makes one checkout and bare remote under the scratch folder.
-
- @returns their paths and the pushed commit hash
- */
-async function gitFixture(): Promise<{
-  readonly bare: string;
-  readonly commit: string;
-  readonly root: string;
-  readonly work: string;
-}> {
-  const root = await mkdtemp(join(
-    scratchRoot(),
-    'mvm-run-commit-gitconfig-',
-  ),);
-  const bare = join(
-    root,
-    'bare.git',
-  );
-  const work = join(
-    root,
-    'work',
-  );
-  const env = {
-    ...fixtureGitEnvironment(),
-    GIT_CONFIG_GLOBAL: '/dev/null',
-    GIT_CONFIG_NOSYSTEM: '1',
-    HOME: root,
-  };
-  execFileSync(
-    standingGitProgram,
-    ['init', '--bare', '--quiet', bare,],
-    { env, },
-  );
-  execFileSync(
-    standingGitProgram,
-    ['init', '--quiet', work,],
-    { env, },
-  );
-  execFileSync(
-    standingGitProgram,
-    ['-C', work, 'config', 'user.email', 'test@example.invalid',],
-    { env, },
-  );
-  execFileSync(
-    standingGitProgram,
-    ['-C', work, 'config', 'user.name', 'Test',],
-    { env, },
-  );
-  await writeFile(
-    join(
-      work,
-      'file.txt',
-    ),
-    'one\n',
-  );
-  execFileSync(
-    standingGitProgram,
-    ['-C', work, 'add', 'file.txt',],
-    { env, },
-  );
-  execFileSync(
-    standingGitProgram,
-    ['-C', work, 'commit', '--quiet', '--message', 'first', '--', 'file.txt',],
-    { env, },
-  );
-  execFileSync(
-    standingGitProgram,
-    ['-C', work, 'push', '--quiet', bare, 'HEAD:refs/heads/main',],
-    { env, },
-  );
-  return {
-    bare,
-    commit: execFileSync(
-      standingGitProgram,
-      ['-C', work, 'rev-parse', 'HEAD',],
-      { env, encoding: 'utf8', },
-    ).trim(),
-    root,
-    work,
-  };
-}
 
 await describe({
   name: 'run-commit global Git configuration',
@@ -135,6 +51,7 @@ await describe({
         );
         const setup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: fixture.commit,
@@ -143,6 +60,7 @@ await describe({
         },);
         const command = runCommitCommandScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           words: ['git config --global test.key value; test -c /dev/null',],
         },);
@@ -194,6 +112,7 @@ await describe({
         );
         const setup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: fixture.commit,
@@ -240,6 +159,7 @@ await describe({
         );
         const setup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: fixture.commit,
@@ -294,6 +214,7 @@ await describe({
         ).trim();
         const secondSetup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: secondCommit,

@@ -58,6 +58,48 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Off the priority path: should the time a machine is prepared count in its price (written 2026-12-25T16:32:00-05:00)
+
+You chose "Cheapest first."
+for the order in which `mvm` asks the companies,
+and the order goes by the price of an hour.
+A `run-commit` also pays for the time before its command starts,
+while the machine is prepared.
+On 2026-12-25,
+with 8 processors,
+that took 84 and 129 seconds at Google and 781 at Amazon,
+where nothing is kept between runs.
+
+So when Google is full,
+a job goes to Amazon at 0.0434 USD an hour before Beam's container at 0.072 USD.
+If Beam needed no preparation at all,
+which was not measured,
+Amazon would be the cheaper of the two only for a command of about 20 minutes or longer.
+
+- **Count the preparation:**
+  the order goes by what the whole job is expected to cost,
+  from the times `mvm` already records for each run.
+  Pro:
+  short jobs stop paying for a long preparation,
+  in money and in waiting.
+  Con:
+  a job with no record yet needs an assumed length.
+- **Price of an hour only,**
+  as it is now.
+  Pro:
+  simple,
+  and the listing shows the order as it is.
+  Con:
+  a short job can cost more in the place that looks cheapest,
+  and wait 13 minutes there.
+
+Ranking:
+count the preparation > price of an hour only,
+because it comes closer to the least money for the whole job,
+which is what cheapest first is for.
+
+The order is in `package/mvm/cli/src/backend/offers-worth-their-price.ts`.
+
 ## Off the priority path: may `s3.amazonaws.com` leave the VPN tunnel (written 2026-12-25T11:22:10-05:00)
 
 `wg-quicker` keeps the hosts our updates come from outside the tunnel,
@@ -93,55 +135,6 @@ and B shows your address to whatever loads from there.
 A is built as the state that changes nothing
 (`FETCH_HOSTS_LEFT_IN_THE_TUNNEL` in that file);
 B is one line moved to the other list.
-
-## Three questions about the music player (written 2026-12-25T11:07:24-05:00)
-
-**Written by Claude**,
-asked in the question tool on 2026-12-25 and not answered:
-nobody was at the computer.
-Nothing waits for the second and third;
-the first holds back that songs open with the player on Windows.
-
-1. **Windows knows nothing of the player:
-   the media panel says "Unknown app",
-   and songs do not offer it under "Open with".
-   Something has to write that into Windows.
-   Who should?**
-   The four ways with what each stores and leaves behind,
-   and the ranking,
-   are in
-   [the plan's draft](../../package/music-player/design/plan-songs-opened-from-a-file-manager.md#who-registers-the-player-on-windows):
-   a setup file beside the plain program (recommended) > a button in the player's Settings > a Windows package > nothing.
-2. **The player runs,
-   and you start it again without a song,
-   for example from the menu.
-   What should happen?**
-   Today a second player opens beside the first.
-   Recommended:
-   every start goes to the running player,
-   and its window comes to the front where the system allows it
-   (a click in the menu of KDE Plasma sent no permission for that in a trial;
-   there a notice asks for your attention instead).
-   Given up:
-   two folders playing side by side.
-   The other way keeps second players and costs large selections on Linux:
-   more than about 14,000 songs opened at once then start nothing.
-3. **Where messages stand in the Android player:
-   is it right as built?**
-   Pictures:
-   [while Android asks about notifications, phone upright](../../package/music-player/design/android-messages/notifications-asked-phone-upright.png),
-   [unfolded](../../package/music-player/design/android-messages/notifications-asked-unfolded.png),
-   [sideways](../../package/music-player/design/android-messages/notifications-asked-phone-sideways.png),
-   and Undo [beside the round button](../../package/music-player/design/android-messages/undo-beside-the-round-button.png)
-   and [beside the open deck](../../package/music-player/design/android-messages/undo-beside-the-open-deck.png).
-   One weak spot:
-   sideways,
-   Android darkens the sentence beside its question,
-   and the letters are then a little pale (contrast 3.66 to 1).
-   Recommended:
-   leave it,
-   because the sentence is seen once;
-   the other way is larger letters there in a taller box.
 
 ## Waiting for the release after alpha.145: may a new worktree be checked against the frozen copy instead of the live checkout (written 2026-12-25T09:51:59-05:00)
 
@@ -203,50 +196,6 @@ Ranking:
 A > B > C,
 because A removes the cause where B only tries again,
 and B at least makes the slow way rarer where C keeps it.
-
-## Off the priority path: may another company's cheaper machine take a job before a container (written 2026-12-25T09:15:15-05:00)
-
-Asked in the question tool at 07:14-05:00 on 2026-12-25;
-nobody answered within two hours,
-so it is unanswered.
-
-When a job can run in a container,
-`mvm`'s combined provider takes the container first
-if it costs no more than the same company's own machine.
-Another company's cheaper machine does not change that.
-For 4 processors and 8 GiB,
-read on 2026-12-25:
-a Beam container on the spot tier costs 0.036 USD an hour,
-and Google's cheapest spot machine 0.016 USD.
-
-You wrote that day:
-"Still prefer containers generally.
-The idea is avoid wasting anyone's compute or money."
-
-- **Container first**,
-  as it is on `main` now.
-  Pro:
-  it started in about 3 seconds where the Google machine took about 24,
-  commands run as root,
-  and nothing is left to clean up at Google.
-  Con:
-  about twice the hourly price at this size.
-- **Cheapest first**,
-  where a container wins only a tie.
-  Pro:
-  the lowest hourly price,
-  which counts for a job of hours.
-  Con:
-  most container jobs would run on Google machines,
-  which start more slowly and take about a minute to delete,
-  and where commands sent with `run` or `exec` are not root.
-
-Ranking:
-container first > cheapest first,
-because a job of ten minutes costs about 0.006 USD in the container and 0.003 USD on the machine.
-
-The rule stands in `package/mvm/cli/src/backend/offers-worth-their-price.ts`,
-its record in [a container never costs more than the machine it replaces](../decision/a-container-never-costs-more-than-the-machine-it-replaces.md).
 
 ## Waiting for release alpha.143: may the account ask ZFS what was written to a new worktree (written 2026-12-24T22:23:00-05:00)
 

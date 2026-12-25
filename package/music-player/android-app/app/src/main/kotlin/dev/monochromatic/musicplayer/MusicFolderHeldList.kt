@@ -211,6 +211,18 @@ private const val HELD_PIECE_LENGTH_BYTES: Int = 4
 private const val HELD_LIST_MAGIC: Int = 0x4D48_4C32
 
 /**
+ * What:     first four bytes of a clear held-list file, spelling `MHLU` as a big-endian number.
+ * Why:      a folder that holds its own facts file keeps its list in clear without the private cache, and the marker
+ *           tells the reader that its pieces need no seal.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_CLEAR_FILE_MAGIC = 0x4d484c55;
+ * ```
+ */
+private const val HELD_CLEAR_FILE_MAGIC: Int = 0x4D48_4C55
+
+/**
  * What:     most bytes one `DataOutputStream.writeUTF` can encode, the format's own 65,535-byte limit.
  * Why:      one row's two texts are bounded by it, which bounds one piece's clear bytes.
  *
@@ -257,6 +269,17 @@ private const val HELD_PIECE_HEADER_BYTES: Int = 4 + 8 + 4 + 4 + 4 + 1
 private const val HELD_SEAL_BYTES: Int = 12 + 16
 
 /**
+ * One folder's held list and whether its file is sealed with the private cache key.
+ *
+ * @property tracks pairs of track URI and path below the folder
+ * @property sealed whether the file holds the pieces sealed
+ */
+internal data class HeldList(
+    val tracks: List<Pair<String, String>>,
+    val sealed: Boolean,
+)
+
+/**
  * Keeps, for a chosen folder of another provider, the tracks of its last whole walk as pairs of track URI and path
  * below the folder.
  *
@@ -269,11 +292,20 @@ internal interface MusicFolderHeldLists {
     /** Whether a list is kept for [folder] at all. */
     fun keeps(folder: String): Boolean
 
-    /** The list held for [folder]; empty when there is none or it cannot be unsealed. May wait for the key store. */
-    fun read(folder: String): List<Pair<String, String>>
+    /** The list held for [folder], empty when there is none; may wait for the key store. */
+    fun read(folder: String): HeldList
 
-    /** Replaces the list held for [folder] whole; false when it could not be written. */
-    fun write(folder: String, tracks: List<Pair<String, String>>): Boolean
+    /**
+     * Replaces the list held for [folder] whole; false when it could not be written.
+     * [sealed] keeps the names out of clear text in the app's own storage when the folder holds no facts file.
+     */
+    fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean
+
+    /**
+     * Deletes the list held for [folder] when it stands in clear text, and says whether it did. A sealed list stays: a
+     * folder that cannot be written is found out again at every start, and its list is what that start shows.
+     */
+    fun deleteClear(folder: String): Boolean
 
     /** Removes every held list but the one of [folder]; null removes all. */
     fun keepOnly(folder: String?)
@@ -285,26 +317,31 @@ internal object NoHeldLists : MusicFolderHeldLists {
     override fun keeps(folder: String): Boolean = false
 
     /** Always empty. */
-    override fun read(folder: String): List<Pair<String, String>> = emptyList()
+    override fun read(folder: String): HeldList = HeldList(emptyList(), sealed = false)
 
     /** Keeps nothing. */
-    override fun write(folder: String, tracks: List<Pair<String, String>>): Boolean = false
+    override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean = false
+
+    /** Nothing to delete. */
+    override fun deleteClear(folder: String): Boolean = false
 
     /** Nothing to remove. `Unit` is TS's `void`. */
     override fun keepOnly(folder: String?) = Unit
 }
 
 /**
- * The lists as one sealed file for each folder under [directory].
+ * The lists as one file for each folder under [directory].
  *
- * The file is a sequence of frames, each a four-byte length and one piece sealed with the private cache's key. A
- * piece's clear bytes start with magic `MHL2`, the write's random 64-bit tag, the piece's own index, the list's total
- * rows, this piece's row count and a last flag. A piece moved or doubled breaks the index order, one left out leaves
- * a gap, one taken from another file has another write tag, a file cut short ends inside a length or a piece, and any
- * changed sealed byte fails the seal's own check; a last piece that comes early or late, rows that do not add up or
- * bytes after the last piece are refused too. The writer puts the pieces into `<name>.next` and renames that over
- * the old file only after the last piece, so a write cut off at any byte leaves the old list usable. An old whole-list
- * file has no magic and reads as empty, so the next walk makes it again.
+ * A sealed file is a sequence of frames, each a four-byte length and one piece sealed with the private cache's key.
+ * A clear file starts with the file marker `MHLU` and then the same frames whose pieces are not sealed, so a folder
+ * that holds its own facts file writes and reads its list without waking the private cache. A piece's clear bytes
+ * start with magic `MHL2`, the write's random 64-bit tag, the piece's own index, the list's total rows, this piece's
+ * row count and a last flag. A piece moved or doubled breaks the index order, one left out leaves a gap, one taken
+ * from another file has another write tag, a file cut short ends inside a length or a piece, and any changed sealed
+ * byte fails the seal's own check; a last piece that comes early or late, rows that do not add up or bytes after the
+ * last piece are refused too. The writer puts the pieces into `<name>.next` and renames that over the old file only
+ * after the last piece, so a write cut off at any byte leaves the old list usable. An old whole-list file has no
+ * magic and reads as empty, so the next walk makes it again.
  *
  * No `fsync`: a list lost to a power loss is made again by the next walk.
  */
@@ -333,17 +370,26 @@ internal class MusicFolderHeldListFiles(
      * The list held for [folder], read piece by piece into packed rows. Empty when there is none, it is an old file,
      * or any piece is damaged or missing.
      */
-    override fun read(folder: String): List<Pair<String, String>> {
+    override fun read(folder: String): HeldList {
         /** The folder's file. */
         val file: File = fileOf(folder)
         if (!file.isFile) {
-            return emptyList()
+            return HeldList(emptyList(), sealed = false)
         }
         /** The folder's address, parsed to build the tracks' addresses. */
         val tree: Uri = Uri.parse(folder)
         return try {
             // `use` closes the stream however the block ends.
             openInput(file).use { input ->
+                /** The file's first four bytes, or null when the file is empty. */
+                val first: ByteArray = readOrEnd(input, HELD_PIECE_LENGTH_BYTES)
+                    ?: return HeldList(emptyList(), sealed = false)
+                /** First four bytes read as a big-endian number, either the clear marker or the first frame length. */
+                val firstWord: Int = ByteBuffer.wrap(first).getInt()
+                /** Whether the file starts with the clear marker, so its pieces are not sealed. */
+                val clearFile: Boolean = firstWord == HELD_CLEAR_FILE_MAGIC
+                /** Length prefix still to use for the next frame; the marker leaves none for the first frame. */
+                var prefix: ByteArray? = if (clearFile) null else first
                 /** The pairs as packed rows, so that no string of one outlives its read. */
                 val rows = PackedTracksBuilder()
                 // The walk files its rows under the folder's address; knowing it, the rows take them in place.
@@ -359,10 +405,17 @@ internal class MusicFolderHeldListFiles(
                 /** Whether a piece said no piece follows. */
                 var finished: Boolean = false
                 while (!finished) {
-                    /** One sealed piece, or the loop ends at a clean end of the file. */
-                    val sealed: ByteArray = readFramedPiece(input, pieceBytes) ?: break
+                    /** One piece's framed bytes, or the loop ends at a clean end of the file. */
+                    val framed: ByteArray = readFramedPiece(
+                        input = input,
+                        prefix = prefix,
+                        pieceBytes = pieceBytes,
+                        sealOverhead = if (clearFile) 0 else HELD_SEAL_BYTES,
+                    ) ?: break
+                    prefix = null
                     /** The piece's clear bytes, or null when its seal does not open. */
-                    val clear: ByteArray = unseal(sealed) ?: return emptyList()
+                    val clear: ByteArray = if (clearFile) framed
+                    else (unseal(framed) ?: return HeldList(emptyList(), sealed = false))
                     /** Whether this piece held up whole. */
                     var valid: Boolean = true
                     /** Rows this piece said it carries. */
@@ -412,32 +465,32 @@ internal class MusicFolderHeldListFiles(
                         }
                     }
                     if (!valid) {
-                        return emptyList()
+                        return HeldList(emptyList(), sealed = false)
                     }
                     rowsRead += rowsHere
                     if (last == 1 && rowsRead == totalRows) {
                         finished = true
                     } else if (last == 1 || rowsRead == totalRows) {
-                        return emptyList()
+                        return HeldList(emptyList(), sealed = false)
                     }
                     pieceIndex += 1
                 }
                 if (!finished || rowsRead != totalRows || input.read() != -1) {
-                    return emptyList()
+                    return HeldList(emptyList(), sealed = false)
                 }
-                PackedFileList(rows.snapshot(), factsInRows = false)
+                HeldList(PackedFileList(rows.snapshot(), factsInRows = false), sealed = !clearFile)
             }
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be read", failure)
-            emptyList()
+            HeldList(emptyList(), sealed = false)
         }
     }
 
     /**
-     * Seals the list piece by piece, writes it beside the old one and renames it over, so a killed process leaves the
-     * old list whole and a process killed mid-write leaves it usable.
+     * Writes the list piece by piece, sealed or clear as [sealed] says, beside the old one and renames it over, so a
+     * killed process leaves the old list whole and a process killed mid-write leaves it usable.
      */
-    override fun write(folder: String, tracks: List<Pair<String, String>>): Boolean {
+    override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean {
         /** The folder's file. */
         val file: File = fileOf(folder)
         /** Where the new list is written first. */
@@ -457,9 +510,9 @@ internal class MusicFolderHeldListFiles(
             var pieceRows: Int = 0
             /** Number of the piece being built. */
             var pieceIndex: Int = 0
-            /** Temporary file stream, opened only after the first piece is sealed. */
+            /** Temporary file stream, opened only after the first piece is ready. */
             var output: OutputStream? = null
-            /** Seals [clear] as piece [pieceIndex] and writes its length and bytes to the open stream. */
+            /** Writes [clear] as piece [pieceIndex], sealed or clear, and returns whether it was written. */
             fun finishPiece(last: Boolean): Boolean {
                 data.flush()
                 /** The piece's clear bytes, which begin with room for the header. */
@@ -473,19 +526,35 @@ internal class MusicFolderHeldListFiles(
                     .putInt(tracks.size)
                     .putInt(pieceRows)
                     .put(lastFlag)
-                /** The sealed piece, or null when the key store does not answer. */
-                val sealed: ByteArray = seal(plain) ?: return false
+                /** The bytes written for this piece: sealed when asked, the clear bytes otherwise. */
+                val piece: ByteArray = if (sealed) {
+                    /** Sealed bytes, or null when the private cache has no key. */
+                    val sealedPiece: ByteArray? = seal(plain)
+                    if (sealedPiece == null) {
+                        Log.w(HELD_LOG_TAG, "a folder's held list could not be sealed: the private cache has no key")
+                        return false
+                    }
+                    sealedPiece
+                } else {
+                    plain
+                }
                 clear.reset()
-                /** The stream receiving the piece; the first seal opens it, so a missing key creates no file. */
+                /** The stream receiving the piece; the first piece opens it, so a missing key creates no file. */
                 val stream: OutputStream = output ?: run {
-                    directory.mkdirs()
+                    if (!directory.isDirectory && !directory.mkdirs()) {
+                        Log.w(HELD_LOG_TAG, "a folder's held list folder could not be made")
+                        return false
+                    }
                     /** Newly opened temporary file stream. */
                     val opened: OutputStream = openOutput(next)
                     output = opened
                     opened
                 }
-                stream.write(ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(sealed.size).array())
-                stream.write(sealed)
+                if (!sealed && pieceIndex == 0) {
+                    stream.write(ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(HELD_CLEAR_FILE_MAGIC).array())
+                }
+                stream.write(ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(piece.size).array())
+                stream.write(piece)
                 return true
             }
             // One header placeholder is written at the start of every piece; the first one starts the buffer.
@@ -499,6 +568,7 @@ internal class MusicFolderHeldListFiles(
                     written += 1
                     if (clear.size() >= pieceBytes || written == tracks.size) {
                         if (!finishPiece(written == tracks.size)) {
+                            next.delete()
                             return false
                         }
                         pieceIndex += 1
@@ -506,20 +576,52 @@ internal class MusicFolderHeldListFiles(
                         clear.write(headerRoom)
                     }
                 }
-                // An empty list still has one piece, so its reader sees a complete sealed file.
+                // An empty list still has one piece, so its reader sees a complete file.
                 if (tracks.isEmpty()) {
                     if (!finishPiece(true)) {
+                        next.delete()
                         return false
                     }
                 }
             } finally {
                 output?.close()
             }
-            next.renameTo(file)
+            if (!next.renameTo(file)) {
+                Log.w(HELD_LOG_TAG, "a folder's held list could not replace its old file")
+                next.delete()
+                return false
+            }
+            return true
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be written", failure)
+            next.delete()
             false
         }
+    }
+
+    /** Deletes the file held for [folder] when it starts with the clear marker, or when it cannot be read at all. */
+    override fun deleteClear(folder: String): Boolean {
+        /** The folder's file. */
+        val file: File = fileOf(folder)
+        if (!file.isFile) {
+            return false
+        }
+        /** Whether names may stand in it: a file nobody can read is not worth keeping either. */
+        val clear: Boolean = try {
+            openInput(file).use { input ->
+                /** The file's first four bytes, or null when it is empty. */
+                val first: ByteArray? = readOrEnd(input, HELD_PIECE_LENGTH_BYTES)
+                first == null || ByteBuffer.wrap(first).getInt() == HELD_CLEAR_FILE_MAGIC
+            }
+        } catch (failure: IOException) {
+            Log.w(HELD_LOG_TAG, "a folder's held list could not be looked at when its folder turned private", failure)
+            true
+        }
+        if (clear && !file.delete()) {
+            Log.w(HELD_LOG_TAG, "a folder's held list could not be removed when its folder turned private")
+            return false
+        }
+        return clear
     }
 
     /** Removes the files of other folders. */
@@ -546,17 +648,25 @@ internal class MusicFolderHeldListFiles(
 }
 
 /**
- * Reads one framed sealed piece from [input], refusing a length shorter than a header or longer than a valid piece.
+ * Reads one framed piece from [input], refusing a length shorter than a header or longer than a valid piece.
  *
- * @return the sealed bytes, or null at a clean end of the file
+ * @param prefix length bytes already read, or null to read them from [input]
+ * @param pieceBytes clear bytes one piece targets
+ * @param sealOverhead bytes the seal adds to one piece, zero for a clear file
+ * @return the framed bytes, or null at a clean end of the file
  */
-private fun readFramedPiece(input: InputStream, pieceBytes: Int): ByteArray? {
+private fun readFramedPiece(
+    input: InputStream,
+    prefix: ByteArray?,
+    pieceBytes: Int,
+    sealOverhead: Int,
+): ByteArray? {
     /** The four length bytes, or null at a clean end. */
-    val prefix: ByteArray = readOrEnd(input, HELD_PIECE_LENGTH_BYTES) ?: return null
-    /** Length of the sealed piece. */
-    val length: Int = ByteBuffer.wrap(prefix).getInt()
+    val lengthBytes: ByteArray = prefix ?: readOrEnd(input, HELD_PIECE_LENGTH_BYTES) ?: return null
+    /** Length of the piece. */
+    val length: Int = ByteBuffer.wrap(lengthBytes).getInt()
     /** Most a valid piece can be: its target, one longest row, the header and the seal overhead. */
-    val longest: Int = pieceBytes + HELD_MAX_ROW_BYTES + HELD_PIECE_HEADER_BYTES + HELD_SEAL_BYTES
+    val longest: Int = pieceBytes + HELD_MAX_ROW_BYTES + HELD_PIECE_HEADER_BYTES + sealOverhead
     // A stand-in seal adds no overhead in tests, so the shortest valid piece is only its clear header.
     if (length < HELD_PIECE_HEADER_BYTES || length > longest) {
         throw IOException("a held list piece has an impossible length")
@@ -582,6 +692,21 @@ private fun readOrEnd(input: InputStream, size: Int): ByteArray? {
         read += got
     }
     return buffer
+}
+
+/**
+ * Seals a held list of a folder that does not hold its own facts file, waking the private cache and its held views
+ * when that folder's file refused a write. Never call this on the main thread.
+ */
+internal fun sealHeldList(context: Context, clear: ByteArray): ByteArray? {
+    /** Sealed bytes when the private cache already has its working key. */
+    val opened: ByteArray? = TruePeakGain.sealSelected(context, clear)
+    if (opened != null) {
+        return opened
+    }
+    // A read-only folder's walk can end before its views unlock the cache; this waits for that unlock.
+    MusicFolderPrivateViews.register(context)
+    return TruePeakGain.sealSelectedAwaitingUnlock(context, clear)
 }
 
 /**

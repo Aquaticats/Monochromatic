@@ -35,6 +35,7 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+import { theRecipesOwnText, textHoldsCode, } from './the-recipe-files-a-check-reads.ts';
 import {
   NOTHING_IS_LEFT_WORDS,
   REMOVED_WORDS,
@@ -443,18 +444,16 @@ hold({
 /**
  The recipe's own text, read once, so its call site is what the claims below are about.
  */
-const recipeText = await readFile(
-  join(
-    import.meta.dirname,
-    'run-fixture.ts',
-  ),
-  'utf8',
-);
+const recipeText = await theRecipesOwnText({
+  keeps: function isRecipeStep(name: string,): boolean {
+    return (name !== 'guest-backend.ts') && (name !== 'create-the-machine-step.ts');
+  },
+},);
 
 hold({
   claim: 'the recipe\'s create step is the one this check drove',
-  holds: (recipeText.includes('createTheMachine({',))
-    && (recipeText.includes('const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;')),
+  holds: textHoldsCode({ text: recipeText, fragment: 'createTheMachine({', },)
+    && textHoldsCode({ text: recipeText, fragment: 'const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;', },),
 },);
 hold({
   claim: 'no sentence of the recipe names a backend of its own, so a run on the cloud backend is told the cloud words',
