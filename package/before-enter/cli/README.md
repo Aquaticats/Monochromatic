@@ -114,6 +114,11 @@ eval "$(before-enter init zsh)"
 before-enter init fish | source
 ```
 
+fish has to be 4.0 or newer.
+The hook binds Enter by its name,
+which an older fish does not know,
+so lines run there without a check.
+
 Load it after anything else that changes what Enter does.
 The hook keeps what Enter did before and calls it when the line may run.
 fish runs `fish_user_key_bindings` later than its start files,
