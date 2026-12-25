@@ -109,6 +109,17 @@ use tokio::net::{
 use zeroize::Zeroizing;
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Answering the command.
 /// Why:
 /// Each question gets a task of its own.
@@ -658,6 +669,6 @@ async fn take_connections(
 /// const takeABreather = (problem: Error) => { console.error(problem); return wait(BREATHER); };
 /// ```
 async fn take_a_breather(problem: &std::io::Error) {
-    eprintln!("a connection has to wait: {problem}");
+    remark(&format!("a connection has to wait: {problem}"));
     tokio::time::sleep(BREATHER).await;
 }

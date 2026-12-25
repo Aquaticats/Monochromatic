@@ -335,15 +335,15 @@ note a decided few-sentence change in its plan by hand and build it,
 with no planning round or page of its own.
 
 LXO:
-Use local resources first.
-Once processor,
+Local resources first.
+Prefer external once processor,
 memory,
 GPU,
-disk space or disk `busy` reaches 50%,
-or work cannot run locally,
-prefer external ones;
-if none can,
-run locally anyway:
+disk space or disk `busy` hits 50%,
+work would push one over 75%,
+or can't run here.
+None can:
+run here anyway,
 never wait for room.
 
 RNT:
