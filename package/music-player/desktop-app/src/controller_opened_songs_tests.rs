@@ -552,8 +552,9 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     );
     let (mut second, _second_updates, second_reports) = controller_with(&tree, cache_second);
     let measured_anew: Arc<Mutex<Vec<PathBuf>>> = note_what_is_measured(&mut second);
-    put_song(&tree.path("one"), "d.flac");
-    let song_d: PathBuf = tree.path("one/d.flac");
+    // On the other drive than song a: two songs of one folder would open that folder, which keeps levels in its own file.
+    put_song(&tree.path("two"), "d.flac");
+    let song_d: PathBuf = tree.path("two/d.flac");
     second.named_paths_how = Some(HowToLook {
         mount_points: vec![tree.path("one"), tree.path("two")],
         ask: Arc::new(crate::named_paths::kind_of) as Ask,
@@ -574,7 +575,11 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     {
         assert!(
             Instant::now() < second_deadline,
-            "the saved level was not found under another list"
+            "the saved level was not found under another list: opened as a list {}, songs {}, level there {}, measured {:?}",
+            second.source_is_opened_songs,
+            second.queue.len(),
+            second.peaks.get_path(&song_a).is_some(),
+            measured_anew.lock().expect("measured")
         );
         drain_reports(&mut second, &second_reports);
         second.poll_folder_wait();
