@@ -233,6 +233,11 @@ pub const CLIENT_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selec
 /// as Cargo built it for this test.
 pub const SERVER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selector-server");
 
+/// The helper program that holds the server's files in memory,
+/// as Cargo built it for this test.
+/// The server starts it after a window was closed.
+pub const FILE_PAGES_HELPER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
+
 /// What:
 ///     KWin's settings file.
 ///     Focus stealing prevention level 4 is KWin's "Extreme":

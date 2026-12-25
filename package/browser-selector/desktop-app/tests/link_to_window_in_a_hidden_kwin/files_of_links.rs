@@ -173,8 +173,10 @@ use std::time::SystemTime;
 /// ```
 use std::time::UNIX_EPOCH;
 
-/// How long after a link's window is closed its files still count as its own:
-/// the server frees the window a moment after it hid it.
+/// How long the test waits after a link's window is closed before it sends the next link:
+/// the server frees the window a moment after it hid it,
+/// and then looks at its memory,
+/// which must not fall into the next link's time.
 const SETTLING: Duration = Duration::from_millis(300);
 
 /// What:
@@ -185,15 +187,18 @@ const SETTLING: Duration = Duration::from_millis(300);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FilesOfALink = { client: string[]; server: string[] };
+/// type FilesOfALink = { client: string[]; server: string[]; programsStartedByTheServer: string[] };
 /// ```
 #[derive(Clone, Debug)]
 pub struct FilesOfALink {
     /// What the client opened,
     /// over its whole life.
     pub client: Vec<String>,
-    /// What the server opened from the client's start until a moment after it closed the window.
+    /// What the server opened from the client's start until the window was seen on the screen.
+    /// What it does later delays no link.
     pub server: Vec<String>,
+    /// The programs the server started in that time.
+    pub programs_started_by_the_server: Vec<String>,
 }
 
 /// What:
@@ -411,6 +416,8 @@ pub fn trace_links(
             return window_in_log(&server_log, from)
                 .is_some_and(|window| return window.first_frame_shown.is_some());
         });
+        // The link ends here: its window is on the screen.
+        let shown = SystemTime::now().duration_since(UNIX_EPOCH).expect("a clock after 1970");
         client.kill().expect("end the client");
         client.wait().expect("wait for the client's end");
         wait_for("the server to close the traced link's window", &session.kwin, || {
@@ -418,9 +425,8 @@ pub fn trace_links(
         });
         // `std::thread::sleep` waits.
         std::thread::sleep(SETTLING);
-        let ended = SystemTime::now().duration_since(UNIX_EPOCH).expect("a clock after 1970");
         // `(a, b, c)` is a triple, a tuple.
-        spans.push((started, ended, finished_record(session, &record, client.id())));
+        spans.push((started, shown, finished_record(session, &record, client.id())));
     }
     session.end_the_server();
     let status = server.wait().expect("wait for the traced server's end");
@@ -454,6 +460,7 @@ pub fn trace_links(
         links.push(FilesOfALink {
             client: client_opened_files(&client_calls, Duration::ZERO, Duration::MAX),
             server: server_file_calls(&server_calls, *from, *to),
+            programs_started_by_the_server: paths(&server_calls, true, *from, *to),
         });
     }
     return Traced { links, programs_run };

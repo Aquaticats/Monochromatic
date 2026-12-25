@@ -539,18 +539,29 @@ fn check_the_trace(
         print_the_files(&server, &link.server, &server_list);
         check_the_files(&client, &link.client, &client_list, wrong);
         check_the_files(&server, &link.server, &server_list, wrong);
+        // Walks the programs the server started before this link's window was shown.
+        for program in &link.programs_started_by_the_server {
+            wrong.push(format!("{server} started {program} before the window was shown"));
+        }
     }
     println!("programs run: {:?}", traced.programs_run);
-    // What:     `.ends_with` on the path's text; the two programs of the picker are the only ones expected.
+    // What:     `[...].contains(&text)` asks whether the list holds the text; `.as_str()` lends a `String`'s
+    //           text, because the list holds lent texts.
     // Why:      A helper such as `dbus-send`, `gsettings` or `fc-match` costs a process for each link.
+    //           The picker's own helper is started between links, which the loop above checks.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const program of traced.programsRun) if (program !== CLIENT && program !== SERVER) wrong.push(...);
+    // for (const program of traced.programsRun) if (!ownPrograms.includes(program)) wrong.push(...);
     // ```
+    let own_programs = [
+        picker_in_the_session::CLIENT_PROGRAM,
+        picker_in_the_session::SERVER_PROGRAM,
+        picker_in_the_session::FILE_PAGES_HELPER_PROGRAM,
+    ];
     for program in &traced.programs_run {
-        if program != picker_in_the_session::CLIENT_PROGRAM && program != picker_in_the_session::SERVER_PROGRAM {
-            wrong.push(format!("a program other than the picker's two was run: {program}"));
+        if !own_programs.contains(&program.as_str()) {
+            wrong.push(format!("a program that is not the picker's was run: {program}"));
         }
     }
 }
@@ -562,7 +573,7 @@ fn check_the_trace(
 ///     the window has KWin's title bar,
 ///     keeps its first size,
 ///     takes the keyboard with the permission KWin gave and not without one;
-///     and the client and the server open only the listed files and run no helper.
+///     and the client and the server open only the listed files and run no helper before the window is shown.
 /// Why:
 ///     This is the owner's budget,
 ///     held by a test.
