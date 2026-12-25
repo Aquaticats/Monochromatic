@@ -6875,3 +6875,112 @@ which did the same for the container tests.
   The brief should have asked for the workaround first and the cause after it.
 - **Rounds:**
   one.
+
+### Three troubleshooting records on KDE System Monitor, 2026-12-25
+
+- **Asked:**
+  one record each on the page the program saves by itself,
+  on saved widget presets and on a crash,
+  each from the session's findings "to check,
+  not to copy".
+  Two fresh writers then closed the open checks of the first two records.
+- **Time:**
+  65,
+  67 and 65 minutes,
+  then 35 and 90,
+  the last one mostly waiting for its harness.
+  The first two ended when the session asked them to commit and report,
+  because nothing was committed at the hour.
+- **Done:**
+  all three records,
+  with harnesses that run when copied out of the page,
+  and one patch that removes both faults its harness shows.
+- **Report against diff:**
+  they agree.
+  Each report listed what had not run,
+  which is what the second round then closed.
+- **Found by the writers:**
+  four of the session's findings on the crash were wrong,
+  and so were four void steps of its page test.
+  One writer found that its own harness caused the delay it had recorded as unexplained.
+- **Found by a review:**
+  a filing recommendation without its evidence,
+  a patch whose hunk header did not apply,
+  and a harness result the text did not explain.
+  Behind that last one lay the worst defect of the three,
+  a page saved without its charts.
+- **Rounds:**
+  two for two of the records,
+  one for the third,
+  with small corrections by the session.
+
+### The texts of a Plasma job view, 2026-12-25
+
+- **Asked:**
+  a job's count and why it failed arrive as written,
+  also with `<` and `&`,
+  with nothing built or tested on the owner's computer.
+- **Time:**
+  32 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tested on a rented machine with and without the change.
+  It found that only Plasma's own job server may be sent entities,
+  and asks that server who it is.
+- **Report against diff:**
+  the diff bore it out.
+- **What to watch:**
+  it worked on `main`,
+  so the first commit stood there with a Clippy error until its run had ended.
+  The brief had allowed that and asked for the commit message to say so.
+- **Rounds:**
+  one.
+
+### The CPU watcher off `notify-send`, 2026-12-25
+
+- **Asked:**
+  `package/claude-cpu-cap/daemon` posts through the notification package on two channels,
+  and its installer brings the library along.
+- **Time:**
+  38 minutes of work,
+  with a stop of two minutes at a usage limit,
+  after which it went on from its transcript.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It ran the installed copy on a private bus with the owner's old channel file in place,
+  and took three guards away to see their tests fail.
+- **Report against diff:**
+  the diff bore it out,
+  and the watcher installed and alerted on the owner's machine as the report said.
+- **What to watch:**
+  the notification package has no call that only opens the library,
+  so the watcher sends it a request it cannot read.
+  If another program needs the same,
+  the package should offer that call.
+- **Rounds:**
+  one.
+
+### The file sync off `notify-send`, 2026-12-25
+
+- **Asked:**
+  `package/garage-file-sync/linux-client` posts its failure and its recovery through the notification package,
+  each on a channel of its own.
+- **Time:**
+  59 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It saw that the units run from the main checkout,
+  so that a library built before the change would refuse every notice,
+  and said so at the top of its report.
+- **Report against diff:**
+  the diff bore it out.
+- **What the session did after it:**
+  `main` had got a new layout of the `BUILD` files meanwhile,
+  so the session merged `main` and put the seven list edits into the new layout with a script
+  that compares every target.
+- **Rounds:**
+  one.

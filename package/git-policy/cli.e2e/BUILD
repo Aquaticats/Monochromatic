@@ -103,7 +103,10 @@ adhoc_tool(
 adhoc_tool(
     name="lint.monochromatic-lint",
     runnable="//:node",
-    args=["package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts", "package/git-policy/cli.e2e"],
+    args=[
+        "package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts",
+        "package/git-policy/cli.e2e",
+    ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir="/",
     environment="workspace",
@@ -118,7 +121,13 @@ adhoc_tool(
     name="lint",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":lint.types", ":lint.clippy", ":lint.monochromatic-lint"],
+    execution_dependencies=[
+        ":sources",
+        "//:gitignore",
+        ":lint.types",
+        ":lint.clippy",
+        ":lint.monochromatic-lint",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -133,7 +142,10 @@ adhoc_tool(
 adhoc_tool(
     name="format.rust",
     runnable="//:node",
-    args=["package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts", "package/git-policy/cli.e2e"],
+    args=[
+        "package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts",
+        "package/git-policy/cli.e2e",
+    ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir="/",
     environment="workspace",
@@ -149,7 +161,11 @@ adhoc_tool(
 adhoc_tool(
     name="format.rust.check",
     runnable="//:node",
-    args=["package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts", "package/git-policy/cli.e2e", "--check"],
+    args=[
+        "package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts",
+        "package/git-policy/cli.e2e",
+        "--check",
+    ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir="/",
     environment="workspace",

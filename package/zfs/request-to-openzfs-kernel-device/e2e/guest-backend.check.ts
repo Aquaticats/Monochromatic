@@ -142,8 +142,15 @@ const PACKAGE_BUILD = readFileSync(
   'utf8',
 );
 
-/** The argument or command lines of this package's `BUILD` targets, one command each. */
+/**
+ The argument or command lines of this package's `BUILD` targets, one command each.
+ The formatter puts each item of a long list on its own line, so the list is put back on one first.
+ */
 const TASK_LINES: readonly string[] = PACKAGE_BUILD
+  .replaceAll(',\n    ]', ']',)
+  .replaceAll('\n    ]', ']',)
+  .replaceAll('\n        "', ' "',)
+  .replaceAll("\n        '", " '",)
   .split('\n',)
   .map((line: string,): string => line.trim(),)
   .filter((line: string,): boolean => line.startsWith('args=[',) || line.startsWith('command=',));

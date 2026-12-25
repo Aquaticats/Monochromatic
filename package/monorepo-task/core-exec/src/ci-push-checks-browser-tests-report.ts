@@ -20,15 +20,6 @@ import {
 //region Constants
 
 /**
- The browsers every suite runs in: the projects of `playwright.browser.config.ts`, which a unit test compares.
- */
-export const BROWSER_PROJECTS: readonly string[] = [
-  'chromium',
-  'firefox',
-  'webkit',
-];
-
-/**
  One test the reporter listed as it ended: a mark, its number, its browser and where it is.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- anchored, each part ends at a character the next cannot hold, so linear.
@@ -244,7 +235,7 @@ export function browserRunReportOf({ output, }: { readonly output: string; },): 
 }
 
 /**
- Why one run of a suite's browser tests is red, or an empty string when every file of it ran in every browser, some test
+ Why one run of a suite's test files is red, or an empty string when every file of it ran in every browser, some test
  passed and none failed.
 
  @param run - the task's status and output
@@ -253,21 +244,25 @@ export function browserRunReportOf({ output, }: { readonly output: string; },): 
 
  @param files - the test files the run was given
 
+ @param projects - the browsers the run's configuration opens
+
  @returns the reason, or an empty string
 
  @example
  ```ts
- browserRunRedReasonOf({ run, report: browserRunReportOf({ output: run.output }), files });
+ browserRunRedReasonOf({ run, report: browserRunReportOf({ output: run.output }), files, projects: ['chromium'] });
  ```
  */
 export function browserRunRedReasonOf({
   run,
   report,
   files,
+  projects,
 }: {
   readonly run: PackageTestRun;
   readonly report: BrowserRunReport;
   readonly files: readonly string[];
+  readonly projects: readonly string[];
 },): string {
   if (run.stoppedAfterMilliseconds !== undefined) {
     return `its browser tests were stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
@@ -290,7 +285,7 @@ export function browserRunRedReasonOf({
   /**
    A browser with no test listed.
    */
-  const unrunProject = BROWSER_PROJECTS.find(function isUnlisted(project: string,): boolean {
+  const unrunProject = projects.find(function isUnlisted(project: string,): boolean {
     return !report.projects
       .has(project,);
   },);

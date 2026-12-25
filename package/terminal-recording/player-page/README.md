@@ -145,8 +145,19 @@ pants --no-pantsd run //:test.browser.chromium -- package/terminal-recording/pla
 The build writes the static site to `dist/site/`.
 The GitHub Actions workflow `.github/workflows/player-page.yml` builds that site from `main`
 when this package or the workflow changes,
-uploads it with `actions/upload-pages-artifact`,
+runs the unit tests and the browser tests in Chromium,
+Firefox and WebKit,
+uploads the site with `actions/upload-pages-artifact`,
 and deploys it with `actions/deploy-pages`.
+A failed test ends the build job,
+so the page is not deployed.
+A manual run with `dry-run` builds and tests any branch and stops before the deploy:
+
+```sh
+# package/terminal-recording/player-page/README.md, build and test a branch's page without deploying it
+gh workflow run player-page.yml --ref <branch> --field dry-run=true
+```
+
 Its build job has `contents: read`;
 its deploy job has `pages: write` and `id-token: write` under the `github-pages` environment.
 Every action is pinned to a full commit SHA.
