@@ -5987,10 +5987,18 @@ looked up on this day:
   Apple's list of [reason texts](https://developer.apple.com/documentation/bundleresources/protected-resources) has none for notifications,
   and the [request](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/requestauthorization%28options:completionhandler:%29)
   takes only the kinds of notification.
-- Android 17 has `android:purposeString` for a permission,
+- Android shows none either.
+  Android 17 has `android:purposeString` for a permission,
   which "may appear in the runtime permission grant dialog"
   (`attrs_manifest.xml` of its SDK).
-  Whether the dialog for notifications shows it is being tried.
+  Tried on the emulator the same evening with Android 17 QPR2 (API 37.2) and the newest Canary:
+  an app with the text installs,
+  and the dialog is the same with and without it,
+  for notifications and for the music of the device.
+  The system's switch for it is compiled in as off,
+  no code of the dialog reads it,
+  and the SDK of Android 18 Beta 2 has the attribute no more.
+  Not tried on a phone.
 - Linux and Windows do not ask.
 
 How the rest is read (**Written by Claude**):
@@ -6004,5 +6012,5 @@ How the rest is read (**Written by Claude**):
   as D151 has it.
   The page of D152 is where a person changes their mind.
 - The permission for the music of the device is still asked for only on a press (D151).
-  Where the dialog takes a text,
-  it gets one too.
+- As no system that asks shows a reason today,
+  the snackbar is the way on Android and on the Mac.
