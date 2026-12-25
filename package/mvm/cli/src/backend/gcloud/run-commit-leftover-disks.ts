@@ -18,7 +18,7 @@ import {
 import { removeGoneRunMachines, } from './run-commit-gone-run-machines.ts';
 import {
   endExpiredKeptDisksInBackground,
-  isExpiredUnusedKeptRunCommitDisk,
+  isExpiredKeptTemplateDisk,
 } from './run-commit-kept-disk-expiry.ts';
 import {
   isRunCommitDiskOfThisHost,
@@ -273,7 +273,7 @@ export async function takeOverLeftoverDisks({
        */
       const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
       if ((templateName === runName)
-        && isExpiredUnusedKeptRunCommitDisk({
+        && isExpiredKeptTemplateDisk({
           disk,
           nowMs: Date.now(),
         },)) {
