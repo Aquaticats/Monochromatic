@@ -91,9 +91,10 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'apt:imagemagick',
       'tool:agent-browser',
+      'user-namespaces',
       'lfs:package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-viewport-refinement-s200.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png,package/music-player/design/questions/evidence/cover-picker-revisit-*,package/music-player/design/questions/evidence/feedback-overlay-*,package/music-player/design/questions/evidence/first-run-access-*,package/music-player/design/questions/evidence/scan-indicator-*,package/music-player/design/questions/evidence/search-filename-actual-*,package/music-player/design/questions/evidence/search-filename-comparison-*,package/music-player/design/questions/evidence/settings-pane-*,package/music-player/design/questions/evidence/template-editor-*,package/music-player/design/questions/evidence/track-menu-*',
     ],
-    reason: 'its page tests read screenshots with ImageMagick, its render test opens the offline pages with agent-browser, and its checks of the question pages read captures, which the repository keeps in Git LFS: the patterns name the captures a trace of those tests saw them open',
+    reason: 'its page tests read screenshots with ImageMagick, its render test opens the offline pages with agent-browser, whose Chrome sandbox needs a user namespace, and its checks of the question pages read captures, which the repository keeps in Git LFS: the patterns name the captures a trace of those tests saw them open',
   },
   {
     folder: 'package/music-player/readme-gallery',
