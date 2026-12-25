@@ -109,7 +109,7 @@ async function runRustTestsStep(): Promise<void> {
    */
   const cwd = process.cwd();
   say(`Testing ${String(folders.length,)} crate(s): ${folders.join(' ',)}`,);
-  await settleToolchain(cwd,);
+  await settleToolchain({ cwd, },);
   /**
    What became of each.
    */

@@ -23,6 +23,7 @@ import {
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
+import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
 import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
 import { cratePublishTestOf, } from './crate-publish-test-plan.ts';
 import {
@@ -124,7 +125,11 @@ async function test(): Promise<void> {
    The checkout root.
    */
   const cwd = process.cwd();
-  await settleToolchain(cwd,);
+  // A crate tested through another check's task is compiled where that check compiles it.
+  await settleToolchain({
+    cwd,
+    buildsOutsideCheckout: planned.task === crateTestTaskOf({ folder, },),
+  },);
   /**
    What became of the crate.
    */

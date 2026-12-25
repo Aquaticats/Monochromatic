@@ -592,6 +592,89 @@ await describe({
       ],
     },),
     describe({
+      name: 'the settings a runner compiles a crate\'s tests with',
+      children: [
+        {
+          name: 'builds a crate of the Rust tests check below Cargo\'s home, as that check does',
+          directory: 'package/a/cli',
+          task: '//package/a/cli:test',
+          outsideCheckout: true,
+        },
+        {
+          name: 'leaves the build folder of a crate another check covers where that check has it',
+          directory: 'package/cargo-shadow/cli',
+          task: '//package/cargo-shadow/cli:test.push-check',
+          outsideCheckout: false,
+        },
+      ].map(function settingsCase({
+        name,
+        directory,
+        task,
+        outsideCheckout,
+      },) {
+        return it({
+          name,
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: { [task]: PASSES, },
+            },);
+            await Promise.all(['rustup', 'rustc',].map(async function standIn(program,) {
+              await fixture.writeProgram({
+                name: program,
+                source: recordingProgram({
+                  name: program,
+                  answers: {},
+                },),
+              },);
+            },),);
+            await mkdir(
+              join(
+                fixture.checkout,
+                directory,
+              ),
+              { recursive: true, },
+            );
+            const run = await fixture.run({
+              command: [
+                process.execPath,
+                TEST_PROGRAM,
+                'test',
+              ],
+              env: {
+                LEG: JSON.stringify(legOf({
+                  crate: 'a',
+                  changes: { directory, },
+                },),),
+                GITHUB_SHA: COMMIT,
+                GITHUB_ACTIONS: 'true',
+                RUSTUP_TOOLCHAIN: 'the-locked-toolchain',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(await runsOf({
+              fixture,
+              name: 'rustup',
+            },),).toEqual([['default', 'the-locked-toolchain',],],);
+            /**
+             The settings the step wrote into the runner's Cargo home.
+             */
+            const settings = await readIfPresent(join(
+              fixture.root,
+              '.cargo/config.toml',
+            ),);
+            expect(settings,).toContain('incremental = false',);
+            expect(settings.includes('build-dir',),).toBe(outsideCheckout,);
+            expect(await runsOf({
+              fixture,
+              name: 'pants',
+            },),).toEqual([['--no-pantsd', 'export-codegen', task,],],);
+          },
+        },);
+      },),
+    },),
+    describe({
       name: 'plan',
       children: [
         it({

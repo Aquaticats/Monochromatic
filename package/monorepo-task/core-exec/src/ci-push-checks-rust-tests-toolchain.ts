@@ -28,16 +28,29 @@ const BUILD_FOLDER_LINE = 'build-dir = "{cargo-cache-home}/build/{workspace-path
  Makes the toolchain the job installed the one every task finds, and writes the Cargo settings a runner's compile needs.
  Outside a GitHub Actions runner it does nothing, so no developer's own toolchain or Cargo settings are changed.
 
+ A crate another check covers keeps Cargo's build folder where that check has it, inside the checkout: a setting of the
+ runner's Cargo home also reaches a Cargo that a test starts below that home, over the test's own setting, which failed
+ cargo-shadow's `a_folder_cargo_named_is_known_after_a_real_build` in run 51702285246.
+
  @param cwd - the checkout root
+
+ @param buildsOutsideCheckout - whether Cargo builds into a folder below its home, as for the crates of the Rust tests
+ check
 
  @throws {@link StepExitError} With `rustup`'s own status when the toolchain cannot be made the default
 
  @example
  ```ts
- await settleToolchain(process.cwd());
+ await settleToolchain({ cwd: process.cwd() });
  ```
  */
-export async function settleToolchain(cwd: string,): Promise<void> {
+export async function settleToolchain({
+  cwd,
+  buildsOutsideCheckout = true,
+}: {
+  readonly cwd: string;
+  readonly buildsOutsideCheckout?: boolean;
+},): Promise<void> {
   if (process.env
     .GITHUB_ACTIONS
     !== 'true') return;
@@ -60,7 +73,7 @@ export async function settleToolchain(cwd: string,): Promise<void> {
     cwd,
   },);
   await appendCargoSettings({
-    buildLines: [BUILD_FOLDER_LINE,],
+    buildLines: buildsOutsideCheckout ? [BUILD_FOLDER_LINE,] : [],
     cargoHome: cargoHomeOf({
       cargoHome: process.env
         .CARGO_HOME
