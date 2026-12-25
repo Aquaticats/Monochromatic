@@ -170,21 +170,32 @@ pants --no-pantsd export-codegen //:slopo.analyze
     `/usr/bin/fc-cache-64: Permission denied`,
     and suspects AppArmor;
     nobody has read the audit log for it.
-    No program has moved yet.
     Ten briefs are written,
     in `~/temp/agent/briefs-ten-programs-off-notify-send-2026-12-25/keep/`
     (that folder expires a day after its last change).
-    The eight TypeScript programs depend on the package since `ef37c54e5d7`.
+    The eight TypeScript programs depend on the package since `ef37c54e5d7`,
+    on `main` since 02:07 on 2026-12-25.
     Ten worktree copies at once were a large part of the disk load that made the owner's typing lag
-    in the night of 2026-12-25,
-    so the programs now move one after another in one worktree,
+    in the night of 2026-12-25:
+    one took 23 minutes and more,
+    and one alone takes under a minute.
+    Worktrees are therefore made one after the other,
     and builds and tests run on rented machines with `mvm run-commit`.
-    The stopped copies left empty worktrees behind,
-    named `*-posts-through-the-notification-package`,
-    `*-posts-through-the-notification-crate` and `hardware-error-watch-shows-its-findings`:
-    remove all but the one in use,
-    with `git worktree remove --force`,
-    when the disk is calm.
+    All ten programs have a Sonnet writer since 02:24 on 2026-12-25,
+    each in a worktree and on a branch of its own:
+    `feat/hardware-error-watch-posts-its-findings`,
+    and `feat/<package>-moves-off-notify-send` for
+    `claude-cpu-cap-daemon`,
+    `garage-file-sync-linux-client`,
+    `pi-plugin-agent-settled-notification`,
+    `pi-shared-subagent-driver`,
+    `claude-code-plugin-source`,
+    `mvm-cli`,
+    `monorepo-task-core-exec`,
+    `before-enter-cli`,
+    `file-enforcer-core-rust`.
+    `feat/the-notification-crate-joins-the-release-pipeline-for-alphas` sets up the alphas on GitHub.
+    A writer on `main` encodes the texts of Plasma's job view.
     Left over:
     Plasma's job view reads markup too,
     so a `<` in a job's message can lose words

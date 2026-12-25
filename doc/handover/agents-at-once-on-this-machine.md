@@ -8,8 +8,8 @@ and holds the record of the drive searches and the owner's answers behind them.
 
 **There is no agent count.**
 The waiting-brief starter reads no level and starts each waiting brief as soon as it is queued.
-Where work runs follows `AGENTS.md` rule `LXO`,
-and work never waits for room.
+A loaded computer holds back no start of an agent,
+only heavy commands here (`AGENTS.md` rules `LXO` and `SNB`).
 The owner,
 2026-12-19 at about 18:55,
 on the level of 24 in the state folder:
@@ -284,8 +284,8 @@ a pair of readings that brackets the freeze is what the first one lacked.
 No agent count is read or held before a start.
 The waiting-brief starter `start-each-waiting-brief-the-moment-a-place-frees` starts each waiting brief as soon as it is queued,
 and a `level.txt` left in its state folder is ignored.
-Where work runs follows `AGENTS.md` rule `LXO`,
-and work never waits for room.
+A loaded computer holds back no start of an agent,
+only heavy commands here (`AGENTS.md` rules `LXO` and `SNB`).
 Each provider pool's own measured limit still bounds its runs
 (`package/pi-shared/subagent-driver/src/pool-limits.ts`,
 and the skill `pi-as-subagent`).
