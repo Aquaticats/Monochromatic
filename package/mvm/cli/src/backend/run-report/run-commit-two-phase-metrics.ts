@@ -31,11 +31,11 @@ import {
 
  @param commandScript - guest command script without measurement
 
- @param checkoutMarkPath - guest path the setup script writes its checkout mark to
+ @param checkoutMarkPath - base guest path the setup script derives its per-run checkout mark from
 
- @param markPath - guest path the command script writes its command-start mark to
+ @param markPath - base guest path the command script derives its per-run command-start mark from
 
- @param metricsPath - guest path the wrapper writes its metrics file to
+ @param metricsPath - guest path the wrapper publishes its metrics file to
 
  @returns the wrapped setup and command scripts
 

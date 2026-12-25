@@ -30,7 +30,8 @@ export { GUEST_METRICS_SAMPLE_SECONDS, } from './guest-metrics-shell.ts';
 export const RUN_COMMIT_METRICS_PATH = '/root/.mvm-run-metrics';
 
 /**
- Guest path the `run-commit` wrapper writes the command-start mark to.
+ Base guest path the `run-commit` wrapper derives its per-run command-start
+ mark from, adding a token so two scripts on one machine keep their own.
  */
 export const RUN_COMMIT_MARK_PATH = '/root/.mvm-run-command-start';
 
@@ -41,7 +42,8 @@ export const RUN_COMMIT_MARK_PATH = '/root/.mvm-run-command-start';
 export const RUN_METRICS_MARK_ENV = 'MVM_RUN_METRICS_MARK';
 
 /**
- Guest path the `run-commit` wrapper writes the checkout-complete mark to.
+ Base guest path the `run-commit` wrapper derives its per-run checkout-complete
+ mark from, adding a token so two scripts on one machine keep their own.
  */
 export const RUN_COMMIT_CHECKOUT_MARK_PATH = '/root/.mvm-run-checkout';
 
@@ -75,11 +77,11 @@ const MILLISECONDS_PER_SECOND = 1_000;
 /**
  Wraps the `run-commit` guest script with the measurement preamble and epilogue.
 
- @param checkoutMarkPath - guest path the script writes its checkout-complete mark to
+ @param checkoutMarkPath - base guest path the script derives its per-run checkout-complete mark from
 
- @param markPath - guest path the script writes its command-start mark to
+ @param markPath - base guest path the script derives its per-run command-start mark from
 
- @param metricsPath - guest path the script writes its metrics to
+ @param metricsPath - guest path the script publishes its metrics to
 
  @param script - base guest script without measurement
 
@@ -134,7 +136,7 @@ export function runCommitGuestScript({
  Builds one word for `run` that measures an inline shell command without
  changing its shell, output or status.
 
- @param commandLine - the shell line the guest's shell reads
+ @param commandLine - the shell line the guest's shell reads, without either metrics variable
 
  @returns the wrapper as one shell word
 
