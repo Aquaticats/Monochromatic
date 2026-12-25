@@ -895,7 +895,6 @@ await describe({
       { args: ['run', '--', 'true',], command: 'run', },
       { args: ['shell', 'x',], command: 'shell', },
       { args: ['update',], command: 'update', },
-      { args: ['run-commit', '--', 'true',], command: 'run-commit', },
       { args: ['remove-template', 'x',], command: 'remove-template', },
       { args: ['remove-network', 'x',], command: 'remove-network', },
       { args: ['remove-image', 'x',], command: 'remove-image', },
@@ -911,7 +910,7 @@ await describe({
           const result = await made.mvm(args,);
           expect(result.exitCode,).toBe(1,);
           expect(said(result.stderr,),).toEqual([
-            `mvm: mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers and sizes work there`,
+            `mvm: mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers, run-commit and sizes work there`,
           ],);
           expect(result.stdout,).toBe('',);
           expect(await made.calls(),).toEqual([],);

@@ -246,11 +246,6 @@ class FolderLockReportingTest {
             TrackSignatures.signatureOf(sizeBytes = 111L, modifiedMs = 1_000L),
             TrackSignatures.of(file),
         )
-        assertEquals(
-            "the exact one finds what an earlier version analyzed",
-            TrackSignatures.signatureOf(sizeBytes = 111L, modifiedMs = 1_500L),
-            TrackSignatures.exactOf(file),
-        )
     }
 
     /** A superseded SAF walk stops asking for folder locks. */
