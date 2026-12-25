@@ -217,6 +217,7 @@ fn a_song_in_a_subfolder_with_an_umlaut_is_named_as_the_listing_lists_it() {
 #[cfg(target_os = "macos")]
 #[test]
 fn two_names_differing_only_in_case_are_told_apart_on_a_case_sensitive_volume() {
+    let _one = one_at_a_time();
     let Some(volume) = std::env::var_os("MONOCHROMATIC_DISK_STORED_NAMES_CASE_VOLUME") else {
         eprintln!("no case-sensitive volume; skipped");
         return;

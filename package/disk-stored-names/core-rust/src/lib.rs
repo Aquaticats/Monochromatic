@@ -271,11 +271,11 @@ impl StoredNames {
             LISTINGS.fetch_add(1, Ordering::Relaxed);
             let mut entries: HashMap<String, Vec<OsString>> = HashMap::new();
             if let Ok(listing) = std::fs::read_dir(folder) {
-                for entry in listing {
-                    let Ok(entry) = entry else {
+                for listed in listing {
+                    let Ok(found) = listed else {
                         continue;
                     };
-                    let name: OsString = entry.file_name();
+                    let name: OsString = found.file_name();
                     let Some(key) = matching_key(name.as_os_str()) else {
                         continue;
                     };
