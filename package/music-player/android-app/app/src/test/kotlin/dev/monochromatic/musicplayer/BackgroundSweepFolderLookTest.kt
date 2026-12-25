@@ -97,7 +97,6 @@ import androidx.test.core.app.ApplicationProvider
 // import type { FolderWalkResult } from "./core/FolderWalkResult";
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
-import dev.monochromatic.musicplayer.core.SweepOutcome
 // What:     `LinkedBlockingQueue` is a queue whose reader waits.
 // Why:      the owner's answer thread waits for the next answer.
 //
