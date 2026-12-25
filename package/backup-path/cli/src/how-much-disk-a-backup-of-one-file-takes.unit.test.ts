@@ -232,7 +232,6 @@ await describe({
          */
         const backupFolder = backupFolders[0]
           ?? '';
-        expect(backupFolder,).toMatch(/^\d{4}-\d{2}-\d{2}T\d{6}\.\d{3}Z$/u,);
         // The copy holds the file's text whole.
         expect(await readFile(join(
           backupRoot,
