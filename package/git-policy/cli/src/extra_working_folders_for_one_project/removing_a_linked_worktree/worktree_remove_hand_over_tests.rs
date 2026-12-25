@@ -1873,8 +1873,10 @@ fn an_old_clone_removal_record_is_claimed_and_settled() {
     );
     let pending: PathBuf = state_directory(work.as_path(), PENDING);
     let claimed_directory: PathBuf = state_directory(work.as_path(), CLAIMED);
+    let done_directory: PathBuf = state_directory(work.as_path(), DONE);
     std::fs::create_dir_all(pending.as_path()).expect("pending folder");
     std::fs::create_dir_all(claimed_directory.as_path()).expect("claimed folder");
+    std::fs::create_dir_all(done_directory.as_path()).expect("done folder");
     std::fs::write(pending.join(legacy_id.as_str()), line).expect("old pending record");
     let claimed: Claimed = claim_next(work.as_path(), &ClaimTime::read())
         .expect("a claim is taken")
