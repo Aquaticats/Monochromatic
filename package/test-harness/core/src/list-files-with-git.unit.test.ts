@@ -8,7 +8,6 @@
 import {
   describe,
   expect,
-  fixtureGitEnvironment,
   it,
 } from '@monochromatic-dev/test-harness-core';
 import { spawnSync, } from 'node:child_process';
@@ -28,6 +27,7 @@ import {
 import { countDiskWork, } from '../dist/final/node/count-disk-work-of-a-run.mjs';
 import { listFilesWithGit, } from '../dist/final/node/list-files-with-git.mjs';
 import { scratchRoot, } from '../dist/final/node/scratch-root.mjs';
+import { fixtureGitEnvironment, } from './git-fixture-environment-for-tests.ts';
 
 //region Fixtures
 
