@@ -47,8 +47,7 @@ as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
-- `fix/multi-crates-whose-tests-lack-something-pass-on-a-github-machine` and
-  `fix/multi-four-crates-pass-their-tests-on-a-github-machine`:
+- `fix/multi-four-crates-pass-their-tests-on-a-github-machine`:
   the crates that are red there.
 - `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
   a job for the `test.wayland` tasks.
@@ -153,8 +152,8 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `search-shadow/cli` and `nested-wayland-session/cli` are mended on a branch
   whose run on GitHub has not ended (51723623954).
   `ide/app`,
-  `trash-and-put-back/core-rust` and `wg/cli-quicker-exempt` passed in runs 51715573653 and 51719161868,
-  and their branch is landing.
+  `trash-and-put-back/core-rust` and `wg/cli-quicker-exempt` passed in runs 51715573653 and 51719161868
+  and are on `main`.
   `music-player/desktop-app` passed in run 51722348891 and is on `main`.
 - **Two crates are unformatted and show red**:
   `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
