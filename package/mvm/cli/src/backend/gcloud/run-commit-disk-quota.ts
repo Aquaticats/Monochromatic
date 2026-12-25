@@ -14,7 +14,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { GCLOUD_RUN_COMMIT_DISK_SIZE_GB, LIST_TIMEOUT_MS, } from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { isRecord, NO_NUMBER, numberOf, } from './record-fields.ts';
-import { parseGcloudJson, } from './records.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import { isRunCommitLockHeld, } from '../run-commit/run-commit-lock.ts';
 import { isKeptRunCommitTemplateDisk, lastUsedAtMsOf, } from './run-commit-kept-disk-expiry.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
