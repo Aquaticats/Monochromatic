@@ -48,10 +48,33 @@ type PnpmStoreMountModule = {
 //region Command line
 
 /**
+ Words the task forwarded after its command.
+ */
+const forwardedArgs = process.argv.slice(2,);
+
+/**
+ Where a literal separator stands among the forwarded words, or -1 when absent.
+ */
+const separatorAt = forwardedArgs.indexOf('--',);
+
+/**
+ Forwarded words with any literal separator removed.
+ */
+const args = (separatorAt === (-1))
+  ? forwardedArgs
+  : [
+    ...forwardedArgs.slice(
+      0,
+      separatorAt,
+    ),
+    ...forwardedArgs.slice(separatorAt + 1,),
+  ];
+
+/**
  Command-line flags the task forwards to this script.
  */
 const { values, } = parseArgs({
-  args: process.argv.slice(2,),
+  args,
   options: {
     'round-runs': { type: 'string', },
     rounds: { type: 'string', },
