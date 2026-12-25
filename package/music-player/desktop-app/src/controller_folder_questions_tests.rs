@@ -375,6 +375,8 @@ fn a_sweeps_failed_files_are_reported_without_asking_the_drive() {
     let mut rig = Rig::new("failed-versions");
     let generation = rig.controller.analysis_generation;
     crate::peakcache::reset_fingerprint_calls();
+    // TEMPORARY control: let the held opening sweep reach its fingerprint after the reset.
+    std::thread::sleep(Duration::from_millis(300));
     rig.send(Command::SweepReport(crate::sweep_report::SweepReport::Unreadable {
         generation,
         versions: vec![Some(7)],
