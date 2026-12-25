@@ -352,6 +352,50 @@ pub fn empty_directory(
 }
 
 /// What:
+///     `empty_directory`,
+///     with the entry `last` of `top` deleted after every other entry is gone.
+/// Why:
+///     A worktree registration is told apart by its `gitdir` record.
+///     A walk that deleted it early and was then cut short would leave a registration that names no folder,
+///     which nothing can finish.
+///     With the record going last,
+///     what a cut-off walk leaves still names its worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await emptyDirectoryTakingLast(top, shown, 'gitdir');
+/// ```
+pub(crate) fn empty_directory_taking_last(
+    top: &File,
+    shown: &Path,
+    last: &str,
+) -> std::io::Result<()> {
+    // What:     `join` appends a name to a path; `PathBuf` is the owned path, `Path` the borrowed one.
+    // Why:      the walk leaves out the entry at exactly this path.
+    let kept: PathBuf = shown.join(last);
+    // What:     `?` returns the error to our caller at once.
+    // Why:      `last` stays when anything else could not be deleted.
+    refused_words(
+        walk(top, shown, Pass::Remove, &[kept.as_path()], None),
+        shown,
+    )?;
+    // What:     `match` on the deletion: an entry that is not there is no failure.
+    // Why:      not every folder holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { unlinkSync(join(shown, last)); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    // ```
+    return match remove_at(top, OsStr::new(last), false) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(std::io::Error::new(
+            error.kind(),
+            format!("{} cannot be removed ({error})", kept.display()),
+        )),
+        _gone => Ok(()),
+    };
+}
+
+/// What:
 ///  The first subvolume or mount point below `top`,
 /// or nothing when the tree holds neither;
 /// deletes nothing.

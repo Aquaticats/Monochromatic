@@ -15,8 +15,6 @@ use crate::peakcache::CacheHandle;
 use crate::engine::Engine;
 /// Import the session record.
 use crate::session::Session;
-/// Import the look at a path named on the command line.
-use super::look_at_named_path;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
 /// Import the owned path type.
@@ -33,6 +31,11 @@ use std::time::{
 };
 
 /// A fresh scratch folder.
+/// The look at one path named on the command line.
+fn look_at_named_path(path: &std::path::Path) -> Looked {
+    return crate::named_paths::look_at_named_paths(&[path.to_path_buf()]);
+}
+
 fn scratch(label: &str) -> PathBuf {
     let root: PathBuf = crate::test_scratch::scratch_root().join(format!(
         "mp_away_{label}_{}",
@@ -296,9 +299,10 @@ fn a_named_drive_that_is_gone_is_waited_for_under_its_own_name() {
     let base = scratch("named_gone");
     put_track(&base.join("Other"));
     let (engine, updates) = engine();
-    engine.send(Command::OpenPath {
-        path: base.join("Drive"),
-        play: false,
+    engine.send(Command::OpenNamed {
+        paths: vec![base.join("Drive")],
+        start_playing: false,
+        auto_play: false,
         volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
@@ -502,9 +506,10 @@ fn a_named_folder_is_opened_with_the_saved_volume_and_mode() {
     let base = scratch("named_settings");
     put_track(&base.join("Music"));
     let (engine, updates) = engine();
-    engine.send(Command::OpenPath {
-        path: base.join("Music"),
-        play: false,
+    engine.send(Command::OpenNamed {
+        paths: vec![base.join("Music")],
+        start_playing: false,
+        auto_play: false,
         volume: 0.25,
         playback_mode: PlaybackMode::ShuffleAll,
     });

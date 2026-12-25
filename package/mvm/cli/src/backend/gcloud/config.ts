@@ -683,6 +683,18 @@ export const NO_PRICE_ROW: unique symbol = Symbol('answers when the Google Cloud
 export const LIST_TIMEOUT_MS = 60_000;
 
 /**
+ Longest one `gcloud compute machine-types list` may take, a bound of its own
+ because it is the one listing that grows with every type of every zone.
+
+ On 2026-12-25 the listing of 130 zones took 50.7 s and printed 22,479,386 bytes
+ with every field, at a one-minute load average of 121 to 127 (`gcloud` 596.0.1),
+ under ten seconds short of {@link LIST_TIMEOUT_MS}, which the night before had
+ ended it three times (issue 7302). Three times that measurement, rounded to
+ three minutes.
+ */
+export const MACHINE_TYPES_LIST_TIMEOUT_MS = 180_000;
+
+/**
  Longest one `gcloud compute instances delete` may take before mvm treats the
  delete as unconfirmed.
 

@@ -19,6 +19,7 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
     CandidateScanner,
     RulesSource,
     ScannerError,
+    ScannerFailure,
     compiled_rules_artifact_exists,
 };
 /// Import the code of each scanner failure.
@@ -48,6 +49,23 @@ use forbidden_strings::CacheAccess;
 /// // string, but byte-preserving.
 /// ```
 use std::ffi::OsString;
+
+/// What:
+///  The sentence a refusal for rules that could not be loaded ends with.
+/// Why:
+///   A worktree keeps the rules file of the day it was made.
+///  When a new release refuses a form an old file holds,
+///  every commit there is refused,
+///  though the repair has often stood on the branch it came from for days.
+///  A merge that brings the file is judged by the file it brings,
+///  so it is the way out,
+///  and nobody would guess that from the line of the fault alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_BRANCH_MAY_HOLD_THE_REPAIR = ' If the branch ...';
+/// ```
+const ANOTHER_BRANCH_MAY_HOLD_THE_REPAIR: &str = " If the branch this one came from holds the file repaired, merge that branch into this one (`git merge <branch>`): the merge brings the repaired file and is not refused for the old one.";
 
 /// What:
 ///  Where the rules come from:
@@ -260,9 +278,15 @@ impl ScannerState {
         match &self.loaded {
             Some(Ok(scanner)) => return Ok(scanner),
             Some(Err(error)) => {
+                // Only a rules file can be repaired by a merge; a pathname the scanner cannot take cannot.
+                let way_out: &str = if matches!(error.failure, ScannerFailure::RulesNotLoaded) {
+                    ANOTHER_BRANCH_MAY_HOLD_THE_REPAIR
+                } else {
+                    ""
+                };
                 return Err(failed(
                     scanner_failure_code(error.failure),
-                    error.message.as_str(),
+                    format!("{}{way_out}", error.message).as_str(),
                 ));
             }
             None => {

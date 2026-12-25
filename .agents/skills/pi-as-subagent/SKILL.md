@@ -317,6 +317,11 @@ routing and writing briefs stay on Pi's virtual writer.
   A member whose window cannot hold the request is passed over for that request alone.
 - The driver counts such a run in no pool,
   and no member's room bounds it.
+- Work that needs a model which is neither DeepSeek nor Claude Sonnet,
+  such as a judge of both,
+  runs on Muse Ember 1.1,
+  `--provider=vercel-ai-gateway --model=meta/muse-ember-1.1`
+  ([the owner's words](../../../doc/decision/deepseek-writes-and-sonnet-reviews.md)).
 - Never use the provider `deepseek`,
   standard Neuralwatt or Kimi:
   they are closed.

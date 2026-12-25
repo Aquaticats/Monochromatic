@@ -2,6 +2,10 @@
 
 use std::path::PathBuf;
 
+use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
+    RENTED_GATE_CHECK_TASKS,
+    check_source_name_of,
+};
 use git_policy_cli_container_tests::remote_verdict_gate::{
     RemoteGateCall,
     RemoteGateEnvironment,
@@ -25,14 +29,21 @@ pub fn gate_log_of(status: i32) -> String {
     return text;
 }
 
+/// The checks' log where every check of `test.unit` ends with the first status
+/// and the type check with the second.
 pub fn checks_log_of(statuses: [i32; 2]) -> String {
-    let tasks = ["test.unit", "lint.types"];
     let mut text: String = String::new();
-    for (index, status) in statuses.iter().enumerate() {
+    for &task in RENTED_GATE_CHECK_TASKS {
+        let name: String = check_source_name_of(task);
+        let status: i32 = if name == "lint.types" {
+            statuses[1]
+        } else {
+            statuses[0]
+        };
         text.push_str(
             stamped(
                 1_796_091_005,
-                format!("CHECKS-END: {} {status}", tasks[index]).as_str(),
+                format!("CHECKS-END: {name} {status}").as_str(),
             )
             .as_str(),
         );

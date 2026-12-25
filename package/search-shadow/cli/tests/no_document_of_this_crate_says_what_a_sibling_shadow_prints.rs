@@ -516,6 +516,10 @@ const THE_TESTS: &[(&str, &str)] = &[
     ("tests/announce.rs", include_str!("../tests/announce.rs")),
     ("tests/du_total.rs", include_str!("../tests/du_total.rs")),
     (
+        "tests/how_much_disk_a_search_takes.rs",
+        include_str!("../tests/how_much_disk_a_search_takes.rs"),
+    ),
+    (
         "tests/never_start_another_shadow.rs",
         include_str!("../tests/never_start_another_shadow.rs"),
     ),

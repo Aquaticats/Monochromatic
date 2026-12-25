@@ -332,6 +332,7 @@ const EVERY_COMMAND: readonly string[] = [
   'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin',
   'pants --no-pantsd run //:chromapm.update.global',
   'pants --no-pantsd run //:chromapm.install.global',
+  'launcher exec -- node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
   'pants --no-pantsd export-codegen //:deps.update',
   'launcher exec -- cargo-shadow update',
   'pants --no-pantsd run //:catalog.tighten',
@@ -392,6 +393,44 @@ await describe({
     describe({
       name: dailyUpdateGroups.name,
       children: [
+        it({
+          name: 'writes the Gradle checksum files in a group of its own, which commits only them',
+          fn: async () => {
+            const { effects, world, } = fakeWorld({
+              tracked: {
+                ...TRACKED,
+                'package/linter/kotlin/gradle/verification-metadata.xml': 'checksums-before',
+              },
+              edits: {
+                'launcher exec -- node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts': {
+                  'package/linter/kotlin/gradle/verification-metadata.xml': 'checksums-after',
+                },
+              },
+            },);
+            await runDailyUpdate({ effects, groups: GROUPS, },);
+            /**
+             Commit that landed the file.
+             */
+            const landed = world.commits.find(function landedTheFile(commit,) {
+              return commit.paths.includes('package/linter/kotlin/gradle/verification-metadata.xml',);
+            },);
+            expect(landed?.paths,).toEqual(['package/linter/kotlin/gradle/verification-metadata.xml',],);
+            expect(landed?.message,).toContain('chore(*): daily update of the Gradle library checksum files',);
+          },
+        },),
+        it({
+          name: 'builds no Gradle project here: no command of the plan runs the program that writes the checksum files',
+          fn: async () => {
+            /**
+             Every command of every step, as its label spells it.
+             */
+            const labels = GROUPS.flatMap(group => group.steps
+              .flatMap(step => step.commands
+                .map(command => command.label)),);
+            expect(labels.filter(label => label.includes('write-library-checksums',) || label.includes('gradlew',)),)
+              .toEqual([],);
+          },
+        },),
         it({
           name: 'orders the dependency steps so catalogs come before manifests and manifests before lock files',
           fn: async () => {
@@ -456,7 +495,7 @@ await describe({
               'pnpm-lock.yaml',
               'sandbox-deps.json',
             ],);
-            expect(reports[2]?.outcome,).toBe('landed',);
+            expect(reports.at(-1,)?.outcome,).toBe('landed',);
           },
         },),
         it({
@@ -566,7 +605,7 @@ await describe({
               ['package/a/Cargo.lock', 'pnpm-lock.yaml',],
             ],);
             expect(world.notifications,).toEqual([],);
-            expect(reports.map((report,) => report.outcome,),).toEqual(['landed', 'unchanged', 'landed',],);
+            expect(reports.map((report,) => report.outcome,),).toEqual(['landed', 'unchanged', 'unchanged', 'landed',],);
           },
         },),
         it({
@@ -631,6 +670,7 @@ await describe({
               'unchanged',
               'unchanged',
               'unchanged',
+              'unchanged',
             ],);
             // A machine that never had a global toolchain is not a failed update and needs no notification.
             expect(world.notifications,).toEqual([],);
@@ -691,7 +731,7 @@ await describe({
                   throwing: ['launcher exec -- cargo-shadow update',],
                 },);
                 const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
-                expect(reports[2]?.outcome,).toBe('failed',);
+                expect(reports.at(-1,)?.outcome,).toBe('failed',);
                 // A throw is not a failed command of a soft step: the whole group goes, its first step's file too.
                 expect(world.files.get(`${REPOSITORY}/pnpm-lock.yaml`,),).toBe('pnpm-lock-before',);
                 expect(world.commits,).toEqual([],);
@@ -970,7 +1010,7 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({ tracked: TRACKED, dirty: ['package/a/Cargo.toml',], },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
-            expect(reports.map((report,) => report.outcome,),).toEqual(['unchanged', 'unchanged', 'skipped',],);
+            expect(reports.map((report,) => report.outcome,),).toEqual(['unchanged', 'unchanged', 'unchanged', 'skipped',],);
             expect(world.ran,).not.toContain('pants --no-pantsd export-codegen //:deps.update',);
             expect(world.notifications[0]?.body,).toContain('package/a/Cargo.toml',);
           },

@@ -77,14 +77,17 @@ and fails loudly on:
 4.  Rehearse first when the change is more than a version bump:
     a dry run (see "Dry run") on the branch gives the same build without a tag or a release.
 5.  Watch the run:
-    `gh run list --workflow ide-release.yml` and `gh run watch <run id>`.
+    `gh run list --workflow ide-release.yml` and `gh run watch <run id> --interval 60`
+    ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     The `proof` job beside the builds makes sure the push checks passed the product's tests at this commit,
     starts them itself when no run has or will,
     and only then lets the files be attested and published
     ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
     Its log and the run's summary name the runs that passed them.
     If it refuses because a test is red,
-    read the run it names:
+    its error names the suite,
+    the failing tests and the run.
+    Read that run:
     when the failure is not the commit's,
     re-run the failed jobs of that run and then of this one,
     and otherwise release a commit that passes.

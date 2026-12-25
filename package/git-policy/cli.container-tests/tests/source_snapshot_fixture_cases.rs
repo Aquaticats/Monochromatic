@@ -9,6 +9,10 @@
 //! // import './native-layered-build.unit.test.ts';
 //! ```
 
+/// The recorded crates a replay declares in its made-up repository.
+#[path = "recorded_wrapper_crates/mod.rs"]
+mod recorded_wrapper_crates;
+
 /// Shared fixture access,
 /// tree manifests and disposable fixture writers.
 #[path = "source_snapshot_fixture_cases/source_snapshot_support.rs"]

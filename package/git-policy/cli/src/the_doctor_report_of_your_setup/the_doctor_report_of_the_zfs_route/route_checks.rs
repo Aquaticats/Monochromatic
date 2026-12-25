@@ -69,6 +69,7 @@ use super::delegation_reply::DelegationFacts;
 use super::holder_checks::HolderFacts;
 use super::identity_checks::{
     ParentIdentityFacts,
+    RecordsLeft,
     SlotIdentityFacts,
     check_parent_identity,
     check_slot_identity,
@@ -285,13 +286,14 @@ pub struct RouteFacts {
 /// ```
 pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
     // Raw facts do not say whether the machine could list every clone.
-    return route_checks_with_inventory(facts, false);
+    return route_checks_with_inventory(facts, false, &RecordsLeft::default());
 }
 
 /// Only the live reader has evidence that the complete clone inventory is empty.
 pub(crate) fn route_checks_with_inventory(
     facts: &RouteFacts,
     empty_inventory: bool,
+    records_left: &RecordsLeft,
 ) -> Vec<CheckReport> {
     let mut reports: Vec<CheckReport> = Vec::new();
     reports.push(CheckReport::new(Check::Device, check_device(&facts.device)));
@@ -341,6 +343,7 @@ pub(crate) fn route_checks_with_inventory(
             &facts.mounts,
             &facts.datasets,
             &mut give_missing_slot_advice,
+            records_left,
         ) {
             Some(outcome) => outcome,
             None => check_slot_identity(slot),

@@ -323,7 +323,10 @@
       }
     ],
     "recordedCheckTasks": [
-      "//package/git-policy/cli:test.unit",
+      "//package/git-policy/cli:format.rust.check",
+      "//package/git-policy/cli.container-tests:test",
+      "//package/git-policy/cli.e2e:test",
+      "//package/git-policy/cli.mutation:test",
       "//package/git-policy/cli:lint.types"
     ],
     "checkAnswersSchemaVersion": 1,

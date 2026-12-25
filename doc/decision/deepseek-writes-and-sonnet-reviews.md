@@ -29,6 +29,11 @@ DeepSeek's from 2026-12-09 to the swap and Sonnet's after it:
   and 14.6 of DeepSeek's.
   The ranges overlap,
   so this shows no difference.
+  Both figures were wrong:
+  part of Sonnet's commits had been missed.
+  The right ones,
+  and the comparison that was still running,
+  are in [Sonnet 5.6 against DeepSeek V4.1 Flash as writers](../research/sonnet-5-6-against-deepseek-v4-1-flash-as-writers-2026-12-25.md).
 - A run given one prompt took 47 minutes on Sonnet and 30 on DeepSeek at the median,
   on tasks that were not matched.
 - The weekly limit had stopped 31 Sonnet agents,
@@ -48,6 +53,20 @@ The owner has not answered these separately:
   routing and brief-writing stay on Pi's virtual writer.
 - Changes Sonnet wrote between the two swaps reach their long review on Sonnet.
   For those the review is a second pass by the same vendor and is labelled so.
+
+## A model that is neither of the two
+
+The owner on 2026-12-25 at about 04:00 local time,
+after a session had judged both writers' work with GLM 5.3:
+
+> GLM doesn't have the best inference quality.
+
+> For the future,
+> when you need a model that's neither ds nor sonnet,
+> try ember in pi.
+
+Ember is Muse Ember 1.1,
+which Pi reaches through Vercel AI Gateway.
 
 ## Where it is written
 
