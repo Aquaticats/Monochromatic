@@ -40,6 +40,9 @@ libc = { workspace = true }
 # The tests read command names directly from chromapm's parser.
 clap = { workspace = true }
 
+# Takes turns of `list-targets` and `true` and judges the ratio (tests/command_line_program.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+
 [profile.release]
 lto = true
 codegen-units = 1

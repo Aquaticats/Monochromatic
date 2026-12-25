@@ -6317,6 +6317,7 @@ files(
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
         "package/scratch/parent/**",
+        "package/speed-comparison-in-turns/core-rust/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",

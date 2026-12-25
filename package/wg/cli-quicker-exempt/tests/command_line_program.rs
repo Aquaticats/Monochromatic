@@ -200,24 +200,36 @@ fn sample_folder(name: &str) -> PathBuf {
 /// ```ts
 /// function answerTo(sample: string, args: readonly string[]): SpawnSyncReturns<Buffer>;
 /// ```
-fn answer_to(
+/// What:
+///     Describes one program inside the sealed view of the machine:
+///     the whole file system read-only,
+///     an empty `/run` nobody may write to,
+///     an empty `/sys/fs/bpf`,
+///     and the sample folders in place of the cgroup tree and of `/proc`.
+///     `program` is the built program or another program to start in its place.
+/// Why:
+///     The tests and the speed test start their programs through the same seal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sealedCommand(sample: string, program: string, args: readonly string[]): Command;
+/// ```
+fn sealed_command(
     sample: &Path,
+    program: &str,
     arguments: &[&str],
-) -> Output {
+) -> Command {
     // What:     `Command::new` names the program to start, `.env_clear()` gives it no variable at all,
-    //           `.args([..])` and `.arg(..)` add arguments one by one,
-    //           `env!("CARGO_BIN_EXE_wg-quicker-exempt")` pastes in the path of the built program,
-    //           `.output()` starts it, waits and collects both streams,
-    //           and `.expect("...")` ends the test when it could not be started at all.
+    //           `.args([..])` and `.arg(..)` add arguments one by one.
     // Why:      These arguments are the seal described at the top of this file.
     //           `--perms 0555` makes the empty `/run` one that not even its owner may write to,
     //           so the program's lock file cannot be made there, whoever runs the test.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const output = spawnSync('/usr/bin/bwrap', [...seal, programPath, ...args], { env: {} });
+    // return spawnBuilder('/usr/bin/bwrap', [...seal, program, ...args], { env: {} });
     // ```
-    let output: Output = Command::new("/usr/bin/bwrap")
+    return Command::new("/usr/bin/bwrap")
         .env_clear()
         .args([
             "--unshare-user",
@@ -242,8 +254,34 @@ fn answer_to(
         .arg(sample.join("proc"))
         .arg("/proc")
         .arg("--")
-        .arg(env!("CARGO_BIN_EXE_wg-quicker-exempt"))
-        .args(arguments)
+        .arg(program)
+        .args(arguments);
+}
+
+/// What:
+///     `fn answer_to(sample: &Path, arguments: &[&str]) -> Output` starts the built program inside the sealed view,
+///     waits for it and gives back what it did.
+/// Why:
+///     Every test starts the program here,
+///     so no start can reach the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerTo(sample: string, args: readonly string[]): SpawnSyncReturns<Buffer>;
+/// ```
+fn answer_to(
+    sample: &Path,
+    arguments: &[&str],
+) -> Output {
+    // What:     `.output()` starts the program, waits and collects both streams,
+    //           and `.expect("...")` ends the test when it could not be started at all.
+    // Why:      Every test above needs the status and both streams.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = sealedCommand(sample, programPath, args).spawnSync();
+    // ```
+    let output: Output = sealed_command(sample, env!("CARGO_BIN_EXE_wg-quicker-exempt"), arguments)
         .output()
         .expect("start /usr/bin/bwrap, which these tests seal the program with");
     // What:     `assert!` ends the test unless the condition holds.
@@ -449,17 +487,17 @@ fn every_command_that_changes_the_machine_is_refused_without_rights() {
 }
 
 /// What:
-///     This test puts a sample cgroup tree and a sample process tree where `list-targets` reads them,
-///     and compares the printed list.
+///     Makes the sample trees whose cgroup and process lists one `list-targets` run reads:
+///     four groups in the sample user's app slice and two processes,
+///     one of them running the program its group's name claims and one not.
 /// Why:
-///     The list is what a person reads before letting the watcher mark those groups.
+///     The printed-list test and the speed test judge the same trees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('list-targets prints the cgroups it would mark', () => {});
+/// function listTargetsSample(): string;
 /// ```
-#[test]
-fn list_targets_prints_the_cgroups_it_would_mark_and_names_the_one_it_does_not_believe() {
+fn list_targets_sample() -> PathBuf {
     // The sample holds four groups and two processes.
     let sample: PathBuf = sample_folder("list-targets");
     // The sample user's app slice in the sample tree.
@@ -507,6 +545,24 @@ fn list_targets_prints_the_cgroups_it_would_mark_and_names_the_one_it_does_not_b
         fs::write(process.join("cgroup"), format!("0::/{APP_SLICE}/{group}\n"))
             .expect("write the sample group of a process");
     }
+    // The path of the finished sample trees.
+    return sample;
+}
+
+/// What:
+///     This test puts a sample cgroup tree and a sample process tree where `list-targets` reads them,
+///     and compares the printed list.
+/// Why:
+///     The list is what a person reads before letting the watcher mark those groups.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('list-targets prints the cgroups it would mark', () => {});
+/// ```
+#[test]
+fn list_targets_prints_the_cgroups_it_would_mark_and_names_the_one_it_does_not_believe() {
+    // The sample holds four groups and two processes.
+    let sample: PathBuf = list_targets_sample();
     // What:     `let list = format!(..)` builds the expected text; `{marked}` is filled from the name `marked`.
     //           `concat!` glues the pieces into one pattern while the test is built.
     // Why:      The program prints the marked groups in order, then each name it did not believe.
@@ -535,6 +591,424 @@ fn list_targets_prints_the_cgroups_it_would_mark_and_names_the_one_it_does_not_b
     assert_ended(&answer_to(&sample, &["list-targets", "1000"]), 0, &list, "");
     // Nothing of the sample is left behind.
     fs::remove_dir_all(&sample).expect("remove the sample trees");
+}
+
+/// What:
+///     The speed test of `list-targets`,
+///     in a module of its own so the helpers it shares need no names of the tests above.
+/// Why:
+///     `list-targets` is what a person runs before letting the watcher mark the groups,
+///     and it answers by scanning the process and cgroup trees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('listing targets is fast', () => {});
+/// ```
+#[cfg(target_os = "linux")]
+mod how_fast_listing_targets_is {
+    /// Import the comparison of two programs that take turns.
+    /// What:
+    ///     `compare_two_programs` runs a subject and a control that the shared crate
+    ///     `package/speed-comparison-in-turns/core-rust` turns against each other,
+    /// and judges the ratio.
+    /// Why:
+    ///     A busy computer slows both sides,
+    /// so the ratio says what the program costs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { compareTwoPrograms } from '@monochromatic-dev/speed-comparison-in-turns';
+    /// ```
+    use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
+        Rounds,
+        Side,
+        TimeASide,
+        compare_two_programs,
+    };
+    /// Import what the subject is held to.
+    /// What:
+    ///     `Bounds` holds the figure compared,
+    /// the most times allowed and how far the control may differ from itself,
+    ///     `Figure` picks the fastest or the middle turn.
+    /// Why:
+    ///     The limits of this test are its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import type { Bounds, Figure } from '@monochromatic-dev/speed-comparison-in-turns';
+    /// ```
+    use monochromatic_speed_comparison_in_turns::judging_the_turns::{
+        Bounds,
+        Figure,
+    };
+    /// Import the file system calls.
+    /// What:
+    ///     `fs` is the part of the standard library that removes the sample trees.
+    /// Why:
+    ///     The speed test leaves no sample folder behind.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { rmSync } from 'node:fs';
+    /// ```
+    use std::fs;
+    /// Import the type of a borrowed file system path.
+    /// What:
+    ///     `Path` views a path someone else owns;
+    /// its sibling `PathBuf` owns its text.
+    /// Why:
+    ///     The timing helper only reads the sample folder it is given.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: a path is a plain string.
+    /// ```
+    use std::path::Path;
+    /// Import the type of an owned file system path.
+    /// What:
+    ///     `PathBuf` owns its text,
+    /// where `Path` only views one.
+    /// Why:
+    ///     The record of the two sides keeps the sample folder for the whole comparison.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: a path is a plain string.
+    /// ```
+    use std::path::PathBuf;
+    /// Import where a started program's streams go.
+    /// What:
+    ///     `Stdio` says for each stream whether it is the parent's,
+    /// nothing,
+    /// a pipe or a file.
+    /// Why:
+    ///     What the timed programs print is thrown away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: the `stdio` option of spawnSync.
+    /// ```
+    use std::process::Stdio;
+    /// Import a span of time.
+    /// What:
+    ///     `Duration` is an amount of time with its unit in the type;
+    /// its sibling `Instant` is a moment on a clock.
+    /// Why:
+    ///     The comparison asks a turn for one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: a number of milliseconds.
+    /// ```
+    use std::time::Duration;
+
+    /// Import the shared helpers of the tests above.
+    /// What:
+    ///     `answer_to` runs the built program in the seal,
+    ///     `list_targets_sample` makes the sample trees,
+    /// and `sealed_command` builds the seal's command.
+    /// Why:
+    ///     The speed test starts the same program in the same kind of sample trees.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { answerTo, listTargetsSample, sealedCommand } from './command_line_program';
+    /// ```
+    use super::{
+        answer_to,
+        list_targets_sample,
+        sealed_command,
+    };
+
+    /// What:
+    ///     The program that does nothing,
+    ///     which the subject is compared with.
+    /// Why:
+    ///     It starts inside the same seal,
+    ///     so both turns pay the sandbox's own cost.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const TRUE_PROGRAM = '/usr/bin/true';
+    /// ```
+    const TRUE_PROGRAM: &str = "/usr/bin/true";
+
+    /// What:
+    ///     Counted rounds of each side before the first verdict.
+    /// Why:
+    ///     Thirty turns settle the fastest turn of a scan;
+    ///     `usize` counts them,
+    ///     its siblings being `u32` and `u64`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const TURNS = 30;
+    /// ```
+    const TURNS: usize = 30;
+
+    /// What:
+    ///     Counted rounds of each side before a failing verdict.
+    /// Why:
+    ///     One busy moment of the computer costs more turns and not a false failure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const TURNS_AT_MOST = 90;
+    /// ```
+    const TURNS_AT_MOST: usize = 90;
+
+    /// What:
+    ///     How far the two arms of `true` may differ before the run says nothing.
+    /// Why:
+    ///     The fastest turn is compared;
+    ///     this bound is provisional until the measured spread is written here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const MOST_SPREAD_OF_TRUE = 1.25;
+    /// ```
+    const MOST_SPREAD_OF_TRUE: f64 = 1.25;
+
+    /// What:
+    ///     Most processor time listing the targets may take,
+    ///     as a multiple of what `true` takes in the seal.
+    /// Why:
+    ///     The bound is set from five measured runs on unchanged code;
+    ///     the value below is provisional until those measurements are written here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const MOST_TIMES_DOING_NOTHING = 1_000_000;
+    /// ```
+    const MOST_TIMES_DOING_NOTHING: f64 = 1_000_000.0;
+
+    /// What:
+    ///     Starts one program in the seal with both streams thrown away,
+    ///     waits for it to end and answers the processor time it and its waited-for children used.
+    /// Why:
+    ///     `bwrap` starts the program as its own child and waits for it,
+    ///     so `wait4` on `bwrap`
+    ///     reports the sandbox's and the program's processor time together.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function processorTimeOfASealedTurn(sample: string, program: string, arguments: string[]): number
+    /// ```
+    fn processor_time_of_a_sealed_turn(
+        sample: &Path,
+        program: &str,
+        arguments: &[&str],
+    ) -> Duration {
+        // What:     `.stdout(Stdio::null())` and `.stderr(Stdio::null())` throw both streams away,
+        //           and `.spawn()` starts the program and answers a handle to it.
+        // Why:      The answer is not read here; the status says whether it worked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = sealedCommand(sample, program, arguments).stdio('ignore').spawn();
+        // ```
+        let child = sealed_command(sample, program, arguments)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("start /usr/bin/bwrap, which these tests seal the program with");
+        // What:     `i32::try_from(child.id())` narrows the process number to the signed 32-bit number `wait4` takes;
+        //           `i32` is signed, its siblings being the unsigned `u32` and the wider `i64`.
+        // Why:      `wait4` takes the number as a C integer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = child.pid;
+        // ```
+        let pid: i32 = i32::try_from(child.id()).expect("the process number fits a C integer");
+        // What:     `status` receives the exit status and `usage` the resource usage;
+        //           `unsafe { std::mem::zeroed() }` fills the C record with zero bytes before the call.
+        // Why:      `wait4` writes both through pointers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const status = new Int32Array(1); const usage = {};
+        // ```
+        let mut status: libc::c_int = 0;
+        let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+        // What:     `libc::wait4(pid, &mut status, 0, &mut usage)` waits for the process to end,
+        //           reaps it and fills in its resource usage; `unsafe` marks the call writing through both pointers.
+        // Why:      One call both waits and reports the processor time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const waited = wait4(pid, status, 0, usage);
+        // ```
+        let waited = unsafe { libc::wait4(pid, &mut status, 0, &mut usage) };
+        // `assert_eq!` stops the test unless `wait4` answered the very process number it waited on.
+        assert_eq!(
+            waited,
+            pid,
+            "wait4 failed: {}",
+            std::io::Error::last_os_error()
+        );
+        // What:     `libc::WIFEXITED(status)` asks whether the program ended normally and
+        //           `libc::WEXITSTATUS(status)` reads its exit code, which must be zero.
+        // Why:      A program that failed at once would look fast.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!exitedWithZero(status)) throw new Error(`ended with ${status}`);
+        // ```
+        let succeeded = libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0;
+        // `assert!` ends the test with the program's name when it did not succeed.
+        assert!(succeeded, "{program} ended with status {status}");
+        // What:     `ru_utime` and `ru_stime` are the user and kernel processor time as seconds and microseconds;
+        //           the casts read them as the unsigned 64-bit `u64` of `Duration`, its narrower sibling being `u32`.
+        // Why:      The comparison takes a `Duration`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const seconds = usage.ru_utime.tv_sec + usage.ru_stime.tv_sec;
+        // ```
+        let seconds: u64 = usage.ru_utime.tv_sec as u64 + usage.ru_stime.tv_sec as u64;
+        // The microseconds of both halves, added.
+        let microseconds = usage.ru_utime.tv_usec + usage.ru_stime.tv_usec;
+        // What:     `u32::try_from(microseconds * 1_000)` turns the sum into nanoseconds,
+        //           `u32` being the unsigned 32-bit whole number `Duration` takes for nanoseconds.
+        // Why:      `Duration` counts small parts in nanoseconds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const nanoseconds = microseconds * 1000;
+        // ```
+        let nanoseconds: u32 =
+            u32::try_from(microseconds * 1_000).expect("microseconds fit in a u32 of nanoseconds");
+        // What:     `Duration::new(seconds, nanoseconds)` builds the span; the tail expression returns it.
+        // Why:      It is the turn's time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return seconds * 1e9 + nanoseconds;
+        // ```
+        return Duration::new(seconds, nanoseconds);
+    }
+
+    /// What:
+    ///     The two sides that take turns:
+    ///     `list-targets` and `true` in the same seal.
+    /// Why:
+    ///     Both turns need the same sample trees.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type AListingAndTrue = { sample: string };
+    /// ```
+    struct AListingAndTrue {
+        /// The sample trees the sealed view puts in place of the machine's.
+        sample: PathBuf,
+    }
+
+    /// What:
+    ///     `impl TimeASide for AListingAndTrue` gives the comparison the method it asks for.
+    /// Why:
+    ///     The subject lists the sample targets and the control does nothing in the same seal.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// class AListingAndTrue { time(side: 'subject' | 'control'): number }
+    /// ```
+    impl TimeASide for AListingAndTrue {
+        fn time(
+            &mut self,
+            side: Side,
+        ) -> Duration {
+            // What:     `side == Side::Subject` asks whether this turn is the program under test.
+            // Why:      The two sides are different programs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (side === 'subject') { ... }
+            // ```
+            if side == Side::Subject {
+                // What:     `env!("CARGO_BIN_EXE_wg-quicker-exempt")` is the path of the program Cargo built for this run.
+                // Why:      The test times the built program, not an installed one.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return processorTimeOfASealedTurn(this.sample, builtProgram, ['list-targets', '1000']);
+                // ```
+                return processor_time_of_a_sealed_turn(
+                    &self.sample,
+                    env!("CARGO_BIN_EXE_wg-quicker-exempt"),
+                    &["list-targets", "1000"],
+                );
+            }
+            // `true` takes no arguments and reads no sample trees, but pays the same seal.
+            return processor_time_of_a_sealed_turn(&self.sample, TRUE_PROGRAM, &[]);
+        }
+    }
+
+    /// What:
+    ///     `#[test]` registers this function as a test;
+    ///     it fails when `list-targets` takes
+    ///     more processor time than the bound allows beside `true` in the same seal.
+    /// Why:
+    ///     A slower scan is a slower answer for the person who runs `list-targets`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// test('listing the targets costs little beside a program that does nothing', () => {});
+    /// ```
+    #[test]
+    fn listing_the_targets_costs_little_beside_a_program_that_does_nothing() {
+        // The sample trees the sealed view shows in place of the machine's.
+        let sample: PathBuf = list_targets_sample();
+        // What:     `answer_to` runs the built program once in the seal; `.status.code()` is its exit code.
+        // Why:      A test must prove the program does its work before timing it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const once = answerTo(sample, ['list-targets', '1000']);
+        // ```
+        let once = answer_to(&sample, &["list-targets", "1000"]);
+        // `assert_eq!` stops the test with the program's message unless it ended with status 0.
+        assert_eq!(
+            once.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&once.stderr)
+        );
+        // What:     `AListingAndTrue { sample }` fills the record with the owned path.
+        // Why:      The comparison asks it for turns until the test ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const programs = { sample };
+        // ```
+        let mut programs = AListingAndTrue {
+            sample,
+        };
+        // What:     `compare_two_programs` takes the turns and answers a judgement;
+        //           `.expect_within` prints its numbers and stops the test unless within the bound.
+        // Why:      Every run leaves the ratio it was judged on in the log.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // compareTwoPrograms(programs, rounds, bounds).expectWithin('listing targets against true');
+        // ```
+        compare_two_programs(
+            &mut programs,
+            Rounds {
+                warm_up: 0,
+                at_least: TURNS,
+                at_most: TURNS_AT_MOST,
+            },
+            Bounds {
+                figure: Figure::Fastest,
+                most_times: MOST_TIMES_DOING_NOTHING,
+                most_control_spread: MOST_SPREAD_OF_TRUE,
+            },
+        )
+        .expect_within("speed: listing targets against true, processor time");
+        // Nothing of the sample is left behind.
+        fs::remove_dir_all(&programs.sample).expect("remove the sample trees");
+    }
 }
 
 /// What:
