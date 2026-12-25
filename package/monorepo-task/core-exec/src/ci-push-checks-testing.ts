@@ -13,6 +13,12 @@ export {
   recordStepNameOf,
   SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-catalogue.ts';
+export {
+  GIT_WRAPPER_JOB,
+  HEAVY_LINUX_JOB,
+  HEAVY_LINUX_JOBS,
+  SCANNER_AND_LINTER_JOB,
+} from './ci-push-checks-catalogue.data.ts';
 export { SelectionError, } from './ci-push-checks-error.ts';
 export { carryTokenOf, } from './ci-push-checks-carry.ts';
 export {
@@ -140,6 +146,7 @@ export { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
 export {
   FAST_SUBSET_MARKER,
   fastSubsetTasksOf,
+  loopTasksOfJob,
   outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
