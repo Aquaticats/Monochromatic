@@ -63,6 +63,8 @@ const WINDOW_PAUSE_MILLISECONDS = 2_100;
 /** Mode of the stand-in `sudo` script: readable and executable by everyone, writable by its owner. */
 const EXECUTABLE_MODE = 0o755;
 const TOOLS_FOLDER = dirname(new URL(import.meta.url,).pathname,);
+/** Free bytes stated for a filesystem with room for every minimum of the plan. */
+const ROOMY_BYTES = Number.MAX_SAFE_INTEGER;
 
 type HomeFolder = {
   readonly path: string;
@@ -521,7 +523,14 @@ await describe({
               await mkdir(config.wiz, { recursive: true, },);
               await writeFile(join(config.wiz, 'main-du.txt',), 'Total Exclusive Set shared Filename\n1000 1000 1000 /x\n',);
               await writeFile(join(config.wiz, 'external-du.txt',), '2000\t/y\n',);
-              const passed = await preflight(config,);
+              // The free space is stated, not read: the drive the runner names is this repository owner's, and how
+              // full a computer's disks are says nothing about the rule.
+              const passed = await preflight({
+                config,
+                freeBytesOf: async function roomy() {
+                  return ROOMY_BYTES;
+                },
+              },);
               expect(passed,).toContain('pre-flight passed',);
               expect(passed,).toContain('clone-limit allowance: 13038362624 bytes',);
               expect(passed,).toContain('estimate: 12 GiB',);
@@ -529,14 +538,38 @@ await describe({
                 env: { HOME: home, MOVE_DRIVE: home, MOVE_MIN_FREE_GIB: '99999999', },
                 nodePath: process.execPath,
               },);
+              // Read from the folder itself: no filesystem holds the minimum asked for.
               let caught: unknown;
               try {
-                await preflight(tight,);
+                await preflight({ config: tight, },);
               }
               catch (error) {
                 caught = error;
               }
-              expect((caught as Error).message,).toContain('REFUSED',);
+              expect((caught as Error).message,).toContain('REFUSED: the 860',);
+            },);
+          },
+        },),
+        it({
+          name: 'preflight refuses when the NVMe is under its minimum, however much the 860 has free',
+          fn: async () => {
+            await withConfig(async ({ config, },) => {
+              await mkdir(config.wiz, { recursive: true, },);
+              await writeFile(join(config.wiz, 'main-du.txt',), 'Total Exclusive Set shared Filename\n1000 1000 1000 /x\n',);
+              await writeFile(join(config.wiz, 'external-du.txt',), '2000\t/y\n',);
+              let caught: unknown;
+              try {
+                await preflight({
+                  config,
+                  freeBytesOf: async function fullHome(path: string,) {
+                    return path === config.homeDir ? 0 : ROOMY_BYTES;
+                  },
+                },);
+              }
+              catch (error) {
+                caught = error;
+              }
+              expect((caught as Error).message,).toContain('REFUSED: the NVMe',);
             },);
           },
         },),

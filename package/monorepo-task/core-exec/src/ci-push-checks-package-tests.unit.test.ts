@@ -7,8 +7,10 @@
 
 import { spawnSync, } from 'node:child_process';
 import {
+  lstatSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
 } from 'node:fs';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
@@ -21,6 +23,8 @@ import {
 
 import {
   decidePackageTestsCheck,
+  environmentNeededBy,
+  jobFilesOf,
   legNeedsOf,
   OTHER_CHECKS_TASKS,
   PACKAGE_TEST_EXEMPTIONS,
@@ -86,6 +90,42 @@ function textOf(path: string,): string {
 }
 
 /**
+ The tracked files one Git LFS include pattern names whose attributes hand them to Git LFS.
+
+ @param pattern - one include pattern of an `lfs:` need, from the repository root
+
+ @returns their repository-relative paths
+
+ @example
+ ```ts
+ lfsFilesNamedBy({ pattern: 'package/a/core/asset/*.png', });
+ ```
+ */
+function lfsFilesNamedBy({ pattern, }: { readonly pattern: string; },): readonly string[] {
+  /**
+   The tracked files the pattern names whose `filter` attribute is Git LFS's, each ended by a NUL.
+   */
+  const listed = spawnSync(
+    'git',
+    [
+      '-C',
+      REPOSITORY_ROOT,
+      'ls-files',
+      '-z',
+      '--',
+      // One pathspec, because two would name every file either one matches.
+      `:(glob,attr:filter=lfs)${pattern}`,
+    ],
+    { encoding: 'utf8', },
+  );
+  return listed.stdout
+    .split('\0',)
+    .filter(function isPath(path: string,): boolean {
+      return path !== '';
+    },);
+}
+
+/**
  Every package folder of the checkout.
  */
 const PACKAGE_FOLDERS: readonly string[] = readdirSync(join(
@@ -125,7 +165,7 @@ const BUILD_FILES: ReadonlyMap<string, string> = new Map(PACKAGE_FOLDERS
 /**
  What can be tested in this checkout.
  */
-const TESTABLE = testedPackagesOf({
+const DECLARED = testedPackagesOf({
   buildFiles: BUILD_FILES,
   tsconfigTexts: new Map(PACKAGE_FOLDERS.map(function entryOf(folder: string,) {
     return [
@@ -155,6 +195,69 @@ const GRAPH = manifestGraphOf(PACKAGE_FOLDERS.flatMap(function manifestsOfFolder
       return file.text !== '';
     },);
 },),);
+
+/**
+ What Git holds for one path of this checkout: a link's own target, and any other file's text.
+
+ @param path - the repository-relative path
+
+ @returns that text, or an empty string when there is none
+
+ @example
+ ```ts
+ blobOf('BUILD');
+ ```
+ */
+function blobOf(path: string,): string {
+  /**
+   What stands at the path, without following a link.
+   */
+  const stands = lstatSync(
+    join(
+      REPOSITORY_ROOT,
+      path,
+    ),
+    { throwIfNoEntry: false, },
+  );
+  if (stands?.isSymbolicLink() !== true) return textOf(path,);
+  return readlinkSync(join(
+    REPOSITORY_ROOT,
+    path,
+  ),);
+}
+
+/**
+ What can be tested, with the files the job runs read from this checkout as the plan reads them from the commit under test.
+ */
+const TESTABLE = {
+  ...DECLARED,
+  jobFiles: await jobFilesOf({
+    job: PACKAGE_TESTS_CHECK_ID,
+    testable: DECLARED,
+    buildTextOf: function buildTextOf(folder: string,): string {
+      return textOf(folder === '' ? 'BUILD' : `${folder}/BUILD`,);
+    },
+    textsOf: async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
+      return new Map(paths.map(function entryOf(path: string,) {
+        return [
+          path,
+          blobOf(path,),
+        ] as const;
+      },)
+        .filter(function holdsText(entry,): boolean {
+          return entry[1] !== '';
+        },),);
+    },
+    folderOfName: GRAPH.folderOfName,
+  },),
+};
+
+/**
+ The tools the root `BUILD` gives every test, the linter's configuration and rules and the program package among them.
+ */
+const TOOL_INPUTS: readonly string[] = targetsIn(textOf('BUILD',),).get('sandbox_tools',)
+  ?.inputs
+  ?? [];
 
 /**
  Every path Git tracks in this checkout.
@@ -352,16 +455,19 @@ await describe({
             const samples = new Map<string, Set<string>>();
             for (const [glob, folders,] of declarers) {
               /**
-               A tracked file the glob reads. The linter's configuration and rules are every task's declared inputs and no
-               type check's or unit test's, as the catalogue's coverage suite records.
+               A tracked file the glob reads. The tools every test is given are declared inputs of every task, and a task
+               reads of them only what the job runs, which selects every package by the job's own files.
                */
               const sample = TRACKED.find(function isRead(path: string,): boolean {
-                return (!path.startsWith('package/config/oxlint/',))
-                  && (!path.startsWith('package/oxlint-plugin/',))
-                  && pathMatches({
+                return (!TOOL_INPUTS.some(function isTool(tool: string,): boolean {
+                  return pathMatches({
                     path,
-                    pattern: glob,
+                    pattern: tool,
                   },);
+                },)) && pathMatches({
+                  path,
+                  pattern: glob,
+                },);
               },);
               if (sample === undefined) continue;
               samples.set(
@@ -442,7 +548,21 @@ await describe({
              A file of a package the ide app reads by relative imports, which no manifest of it declares.
              */
             const changed = 'package/caught-value/core/src/index.ts';
-            expect((await selectionOf({ paths: [changed,], },)).packages,).toContain('package/ide/app',);
+            // The job's own programs import this package, which selects every package, so both plans leave the job's
+            // files out and show the graph alone.
+            expect((await selectTestedPackages({
+              changed: {
+                start: BASE,
+                paths: new Set([changed,],),
+              },
+              redPackages: [],
+              graph: GRAPH,
+              testable: DECLARED,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },)).packages,).toContain('package/ide/app',);
             /**
              The same change planned without reading any tsconfig, which shows the reading is what selects the app.
              */
@@ -505,6 +625,30 @@ await describe({
               // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
               expect((await selectionOf({ paths: [path,], },)).all,).toBe(true,);
             }
+          },
+        },),
+        it({
+          name: 'selects every package for a file the job runs, and tests the rest of its package as any other package',
+          fn: async () => {
+            for (const path of [
+              'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-one-package.ts',
+              'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
+              'package/monorepo-task/core-exec/src/tsrs-filter.ts',
+              'package/monorepo-task/core-exec/src/pants-command-goal-guard.ts',
+              'BUILD',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
+              expect((await selectionOf({ paths: [path,], },)).all,).toBe(true,);
+            }
+            /**
+             What a change to a program of another job selects.
+             */
+            const other = await selectionOf({ paths: ['package/monorepo-task/core-exec/src/music-player-desktop-action.ts',], },);
+            expect(other.all,).toBe(false,);
+            expect(other.packages,).toContain('package/monorepo-task/core-exec',);
+            expect(other.packages
+              .length,).toBeLessThan(TESTABLE.tested
+                .size / 10,);
           },
         },),
         it({
@@ -1046,12 +1190,15 @@ await describe({
                   'user-manager',
                   'user-namespaces',
                   'history',
+                  'system-node',
                   'tool:sops',
                   'tool:dprint',
                   'rust:rustfmt',
                   'apt:ffmpeg',
                   'task://package/tool/cli:build',
                   'image:registry.test/library/thing:1',
+                  'lfs:package/one/core/asset/*.png',
+                  'env:STATED_ABSENCE=a=b',
                 ],
                 reason: 'every kind',
               },
@@ -1074,6 +1221,7 @@ await describe({
               userManager: true,
               userNamespaces: true,
               history: true,
+              systemNode: true,
               tools: [
                 'age',
                 'dprint',
@@ -1089,6 +1237,7 @@ await describe({
               userManager: false,
               userNamespaces: false,
               history: false,
+              systemNode: false,
               tools: [],
               rustComponents: [],
               aptPackages: [],
@@ -1105,7 +1254,56 @@ await describe({
                 kind: 'image',
                 target: 'registry.test/library/thing:1',
               },
+              {
+                kind: 'lfs',
+                target: 'package/one/core/asset/*.png',
+              },
             ],);
+            expect(environmentNeededBy({
+              folder: 'package/one/core',
+              needs,
+            },),).toStrictEqual({ STATED_ABSENCE: 'a=b', },);
+            expect(environmentNeededBy({
+              folder: 'package/two/core',
+              needs,
+            },),).toStrictEqual({},);
+          },
+        },),
+        it({
+          name: 'refuses a variable stated without a name or a value',
+          fn: async () => {
+            for (const word of [
+              'env:NAME',
+              'env:=1',
+              'env:NAME=',
+            ]) {
+              expect(function read() {
+                return environmentNeededBy({
+                  folder: 'package/one/core',
+                  needs: [
+                    {
+                      folder: 'package/one/core',
+                      needs: [word,],
+                      reason: 'malformed',
+                    },
+                  ],
+                },);
+              },).toThrow('states no name and value',);
+            }
+          },
+        },),
+        it({
+          name: 'states the missing git wrapper for the subagent driver alone',
+          fn: async () => {
+            expect(PACKAGE_TEST_RUNNER_NEEDS.flatMap(function statedVariables(entry,) {
+              return Object.keys(environmentNeededBy({
+                folder: entry.folder,
+                needs: [entry,],
+              },),)
+                .map(function statement(name: string,) {
+                  return `${entry.folder} ${name}`;
+                },);
+            },),).toStrictEqual(['package/pi-shared/subagent-driver PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED',],);
           },
         },),
         it({
@@ -1139,6 +1337,16 @@ await describe({
                       return name.endsWith('.unit.test.ts',) && textOf(`${entry.folder}/src/${name}`,)
                         .includes(`'${step.target}'`,);
                     },),).toBe(true,);
+                  continue;
+                }
+                if (step.kind === 'lfs') {
+                  // A pattern fetches files of its own package that the repository keeps in Git LFS; one that names
+                  // none fetches nothing and serves no test.
+                  for (const pattern of step.target
+                    .split(',',)) {
+                    expect(pattern.startsWith(`${entry.folder}/`,),).toBe(true,);
+                    expect(lfsFilesNamedBy({ pattern, },).length,).toBeGreaterThan(0,);
+                  }
                   continue;
                 }
                 /**

@@ -59,6 +59,40 @@ fn copy(
     return target;
 }
 
+/// The names of the files in `folder`,
+/// without the folders in it.
+///
+/// A run of the player that opens a folder makes its hidden cache folder there,
+/// and the release's Windows job runs the player on `fixture` before the tests.
+/// Copying that folder as if it were a song ends in "Access is denied" on Windows.
+fn files_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for found in std::fs::read_dir(folder).expect("fixtures") {
+        let entry = found.expect("entry");
+        // What:     `file_type()` asks what the entry is, and `?`-less `expect` ends the test when it cannot say.
+        // Why:      Only a file can be copied and decoded; a folder is neither.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!entry.isFile()) continue;
+        // ```
+        if !entry.file_type().expect("kind of entry").is_file() {
+            continue;
+        }
+        names.push(entry.file_name().to_string_lossy().into_owned());
+    }
+    return names;
+}
+
+/// A folder the player left among the songs is not taken for one.
+#[test]
+fn the_cache_folder_a_run_left_among_the_fixtures_is_no_fixture() {
+    let folder = crate::test_scratch::scratch_root().join(format!("mp-read-ahead-{}-listed", std::process::id()));
+    std::fs::create_dir_all(folder.join(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("cache folder");
+    std::fs::write(folder.join("song.wav"), b"x").expect("song");
+    assert_eq!(files_in(&folder), ["song.wav"]);
+}
+
 /// All sound of a source from where it stands,
 /// and how it ended:
 /// a file and its held copy must end alike,
@@ -77,10 +111,8 @@ fn drain(source: &mut Box<dyn Source>) -> (Vec<f32>, Option<String>) {
 #[test]
 fn every_fixture_sounds_the_same_from_memory_as_from_the_file() {
     let mut compared = 0;
-    for entry in std::fs::read_dir("fixture").expect("fixtures") {
-        let path = entry.expect("entry").path();
+    for name in files_in(Path::new("fixture")) {
         // A copy, so that no other test's held file is joined.
-        let name = path.file_name().expect("name").to_string_lossy().into_owned();
         let own = copy(&name, "same");
         let from_file = open(&own);
         let mut player = ReadAhead::default();

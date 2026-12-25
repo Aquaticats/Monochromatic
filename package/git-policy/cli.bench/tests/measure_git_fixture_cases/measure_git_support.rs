@@ -10,26 +10,6 @@
 //! ```
 
 /// What:
-///  `JsonValue` preserves fixture member order for ordered evidence comparisons.
-/// Why:
-///  evidence records keep JavaScript object insertion order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(line)
-/// ```
-pub use git_policy_cli_bench::measure_git_json::JsonValue;
-/// What:
-///  `MonotonicClock` is implemented by the fixed clock and supplied to production calls.
-/// Why:
-///  replay tests inject fixed elapsed readings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.hrtime.bigint = () => sequence.shift();
-/// ```
-use git_policy_cli_bench::measure_git_git::MonotonicClock;
-/// What:
 ///  `RunRequest` and `run_command` let fixture checks read Git without a shell.
 /// Why:
 ///  repository lists,
@@ -45,6 +25,16 @@ use git_policy_cli_bench::measure_git_command::{
     run_command,
 };
 /// What:
+///  `MonotonicClock` is implemented by the fixed clock and supplied to production calls.
+/// Why:
+///  replay tests inject fixed elapsed readings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.hrtime.bigint = () => sequence.shift();
+/// ```
+use git_policy_cli_bench::measure_git_git::MonotonicClock;
+/// What:
 ///  `REAL_GIT` and `environment` build the same direct Git environment as fixtures.
 /// Why:
 ///  checks observe Git exactly as setup commands do.
@@ -57,6 +47,16 @@ use git_policy_cli_bench::measure_git_git::{
     REAL_GIT,
     environment,
 };
+/// What:
+///  `JsonValue` preserves fixture member order for ordered evidence comparisons.
+/// Why:
+///  evidence records keep JavaScript object insertion order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(line)
+/// ```
+pub use git_policy_cli_bench::measure_git_json::JsonValue;
 /// What:
 ///  `DeserializeOwned` lets a fixture value deserialize into the expected typed record.
 /// Why:
@@ -738,7 +738,9 @@ pub async fn git_capture(
         environment: environment(root, false, None).to_pairs(),
         allow_failure: false,
     };
-    return run_command(&request).await.expect("fixture Git command runs");
+    return run_command(&request)
+        .await
+        .expect("fixture Git command runs");
 }
 
 /// What:

@@ -365,6 +365,8 @@ export function it(opts: ItOptions,): TestDescriptor<ItResult> {
       kind: 'test',
       name: opts.name,
       ...logger === undefined ? {} : { logger, },
+      ...(opts.skip ?? false) === false ? {} : { isSkipped: true, },
+      ...ctx.isRepeat === true ? { isRepeat: true, } : {},
       run: function runObservedTest(): Promise<ItResult> {
         return runIt({
           opts,

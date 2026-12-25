@@ -178,13 +178,13 @@ async function lockImpactOfRange({
  keptRedPackagesOf({ redPackages: ['package/a/core'], testable, graph });
  ```
  */
-function keptRedPackagesOf({
+export function keptRedPackagesOf({
   redPackages,
   testable,
   graph,
 }: {
   readonly redPackages: readonly string[];
-  readonly testable: TestablePackages;
+  readonly testable: Pick<TestablePackages, 'present' | 'leftOut'>;
   readonly graph: DependencyGraph;
 },): readonly string[] {
   /**
@@ -215,7 +215,7 @@ function keptRedPackagesOf({
  readersOf({ paths: ['.github/workflows/push-checks.yml'], tested });
  ```
  */
-function readersOf({
+export function readersOf({
   paths,
   tested,
 }: {
@@ -301,6 +301,7 @@ export async function selectTestedPackages({
     ...PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
     ...testable.sharedInputs
       .filter(isNotReadByContent,),
+    ...testable.jobFiles,
   ];
   if ((changed.start === WHOLE_TREE_START)
     || paths.some(function isShared(path: string,): boolean {

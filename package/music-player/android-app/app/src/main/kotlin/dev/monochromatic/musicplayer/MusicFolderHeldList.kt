@@ -186,13 +186,19 @@ internal class MusicFolderHeldListFiles(
             DataInputStream(clear.inputStream()).use { input ->
                 /** Number of tracks written; `List(n) { }` calls the block n times. */
                 val count: Int = input.readInt()
-                List(count) {
+                /** The pairs as packed rows, so that no string of one outlives its read. */
+                val rows = PackedTracksBuilder()
+                repeat(count) {
                     /** Document id, written first. */
                     val id: String = input.readUTF()
-                    // `to` makes a pair.
-                    DocumentsContract.buildDocumentUriUsingTree(tree, id).toString() to
-                        input.readUTF()
+                    rows.add(
+                        uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(),
+                        displayPath = input.readUTF(),
+                        sizeBytes = 0L,
+                        modifiedMs = 0L,
+                    )
                 }
+                PackedFileList(rows.snapshot(), factsInRows = false)
             }
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be read", failure)

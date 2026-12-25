@@ -20,6 +20,7 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 import {
+  CHANNEL_HINT,
   NOTIFICATION_APP_NAME,
   NOTIFICATION_ATTEMPT_MILLISECONDS,
   NOTIFICATION_CAPTURE_LIMIT_BYTES,
@@ -106,7 +107,9 @@ export type NotificationProcessRunner = (attempt: NotificationAttempt) => Promis
 
  @param body - the alert lines the journal holds, one per line
 
- @returns application name, title and body, in the order the executable expects
+ @param channel - kind of notification the person can switch apart from the others, when it has one
+
+ @returns application name, the channel's hint when there is one, title and body, in the order the executable expects
 
  @example
  ```ts
@@ -116,12 +119,15 @@ export type NotificationProcessRunner = (attempt: NotificationAttempt) => Promis
 export function notificationArgumentsOf({
   title,
   body,
+  channel,
 }: Readonly<{
   title: string;
   body: string;
+  channel?: string;
 }>,): readonly string[] {
   return [
     `--app-name=${NOTIFICATION_APP_NAME}`,
+    ...(channel === undefined ? [] : [`--hint=string:${CHANNEL_HINT}:${channel}`,]),
     title,
     body,
   ];
@@ -353,6 +359,8 @@ export function notificationNotSentReasonOf({
 
  @param body - the alert lines the journal holds, one per line
 
+ @param channel - kind of notification the person can switch apart from the others, when it has one
+
  @param run - replacement process boundary for tests
 
  @throws Error when the desktop did not take the notification
@@ -365,10 +373,12 @@ export function notificationNotSentReasonOf({
 export async function sendNotification({
   title,
   body,
+  channel,
   run = runNotificationProcess,
 }: Readonly<{
   title: string;
   body: string;
+  channel?: string;
 }> & Readonly<{ run?: NotificationProcessRunner }>,): Promise<void> {
   /**
    What the one attempt reported.
@@ -378,6 +388,7 @@ export async function sendNotification({
     args: notificationArgumentsOf({
       title,
       body,
+      ...(channel === undefined ? {} : { channel, }),
     },),
     timeoutMilliseconds: NOTIFICATION_ATTEMPT_MILLISECONDS,
   },);
@@ -405,6 +416,8 @@ export type NotificationFailureReport = (line: string,) => void;
 
  @param body - the alert lines the journal holds, one per line
 
+ @param channel - kind of notification the person can switch apart from the others, when it has one
+
  @param run - replacement process boundary for tests
 
  @param report - where a line about a delivery that did not go out goes
@@ -417,11 +430,13 @@ export type NotificationFailureReport = (line: string,) => void;
 export async function deliverAndReport({
   title,
   body,
+  channel,
   run,
   report,
 }: Readonly<{
   title: string;
   body: string;
+  channel?: string;
   run: NotificationProcessRunner;
   report: NotificationFailureReport;
 }>,): Promise<void> {
@@ -429,6 +444,7 @@ export async function deliverAndReport({
     await sendNotification({
       title,
       body,
+      ...(channel === undefined ? {} : { channel, }),
       run,
     },);
   } catch (error) {
@@ -477,11 +493,13 @@ export function desktopNotifier({
   return function notify(notification: Readonly<{
     title: string;
     body: string;
+    channel?: string;
   }>,): void {
     // Deliberately not awaited: a desktop that is slow, refusing or absent must neither end nor delay the pass.
     void deliverAndReport({
       title: notification.title,
       body: notification.body,
+      ...(notification.channel === undefined ? {} : { channel: notification.channel, }),
       run,
       report: reportDeliveryFailure,
     },);

@@ -1,15 +1,29 @@
 /**
- What the checks that decide package by package read of a run beside its manifests: the packages that can be tested, a
- reader of one file at one commit, and the checks a manual run names.
+ What the checks that decide package by package read of a run beside its manifests: the packages and crates that can be
+ tested, a reader of one file at one commit, and the checks a manual run names.
 
  @module
  */
 
 import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import { fileTextOf, } from './ci-push-checks-git-file-texts.ts';
-import { packageFilesOf, } from './ci-push-checks-manifest-reads.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import {
+  fileTextOf,
+  fileTextsOf,
+} from './ci-push-checks-git-file-texts.ts';
+import {
+  cargoFoldersOf,
+  packageFilesOf,
+} from './ci-push-checks-manifest-reads.ts';
+import {
+  manifestGraphOf,
+  type ManifestFile,
+} from './ci-push-checks-manifests.ts';
+import {
+  PACKAGE_TESTS_CHECK_ID,
+  type CommitTextReader,
+} from './ci-push-checks-package-tests-check.ts';
+import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
 import {
   testedPackagesOf,
   type TestablePackages,
@@ -18,6 +32,11 @@ import { folderOfPath, } from './ci-push-checks-paths.ts';
 import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
 import { PACKAGE_TSCONFIG_NAME, } from './ci-push-checks-package-type-checks.ts';
 import { declaresOxlintTask, } from './ci-push-checks-oxlint-program.ts';
+import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
+import {
+  testedCratesOf,
+  type TestableCrates,
+} from './ci-push-checks-rust-tests-targets.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import type {
   ProgramRunner,
@@ -94,7 +113,9 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
  What one run's package-by-package checks read beside its manifests.
 
  Every package's `BUILD` file and `tsconfig.json` are read out of the commit under test, which is how the package tests
- check finds what it can check without a list naming packages.
+ check and the Rust tests check find what they can check without a list naming packages.
+
+ @param manifests - every manifest the commit holds, whose `Cargo.toml` files name the crates
 
  @param commit - the commit under test
 
@@ -104,25 +125,29 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 
  @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
 
- @returns the testable packages, the file reader, the named checks and packages and the folders the Oxlint check lints
+ @returns the testable packages and crates, the file reader, the named checks and packages and the folders the Oxlint
+ check lints
 
  @example
  ```ts
- await packageInputsOf({ commit: head, runner, namedChecks: 'package-tests' });
+ await packageInputsOf({ commit: head, runner, namedChecks: 'package-tests', manifests });
  ```
  */
 export async function packageInputsOf({
   commit,
   runner,
   namedChecks,
+  manifests,
   namedPackages = '',
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
   readonly namedChecks: string;
+  readonly manifests: readonly ManifestFile[];
   readonly namedPackages?: string;
 },): Promise<{
   readonly testablePackages: TestablePackages;
+  readonly testableCrates: TestableCrates;
   readonly textAt: CommitTextReader;
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
@@ -170,14 +195,56 @@ export async function packageInputsOf({
     commit,
     path: BUILD_FILE_NAME,
   },);
+  /**
+   The root `BUILD` file's text, or an empty text when the commit holds none.
+   */
+  const rootBuildText = rootBuild.present ? rootBuild.value : '';
+  /**
+   The `Cargo.toml` files, which make the crates' own dependency graph.
+   */
+  const cargoManifests = manifests.filter(function isCargoManifest(manifest: ManifestFile,): boolean {
+    return manifest.path
+      .endsWith('/Cargo.toml',);
+  },);
+  /**
+   What the package tests check can test.
+   */
+  const testable = testedPackagesOf({
+    buildFiles,
+    tsconfigTexts,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: PACKAGE_TEST_EXEMPTIONS,
+  },);
   return {
-    testablePackages: testedPackagesOf({
+    testableCrates: testedCratesOf({
       buildFiles,
-      tsconfigTexts,
-      rootBuildText: rootBuild.present ? rootBuild.value : '',
-      otherChecksTasks: OTHER_CHECKS_TASKS,
-      exemptions: PACKAGE_TEST_EXEMPTIONS,
+      rootBuildText,
+      cargoFolders: cargoFoldersOf(cargoManifests,),
+      cargoGraph: manifestGraphOf(cargoManifests,),
+      graph: manifestGraphOf(manifests,),
+      otherChecks: CHECK_CATALOGUE,
+      exemptions: CRATE_TEST_EXEMPTIONS,
     },),
+    testablePackages: {
+      ...testable,
+      jobFiles: await jobFilesOf({
+        job: PACKAGE_TESTS_CHECK_ID,
+        testable,
+        buildTextOf: function buildTextOf(folder: string,): string {
+          return folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '';
+        },
+        textsOf: async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
+          return await fileTextsOf({
+            runner,
+            commit,
+            paths,
+          },);
+        },
+        folderOfName: manifestGraphOf(manifests,)
+          .folderOfName,
+      },),
+    },
     textAt: async function textAt({
       commit: at,
       path,

@@ -78,6 +78,7 @@ export {
   OPTIONS_OF_SYSTEMD_RUN,
   type OptionArity,
   type OptionOfATool,
+  SYSTEMD_RELEASE_OF_THE_OPTION_TABLES,
   VERBS_OF_SYSTEMCTL_THAT_ONLY_READ,
 } from './options-the-system-manager-tools-accept.data.ts';
 

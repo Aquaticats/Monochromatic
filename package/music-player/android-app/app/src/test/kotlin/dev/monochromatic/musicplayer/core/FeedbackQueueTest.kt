@@ -84,6 +84,17 @@ private const val FOUR_SECONDS_MS: Long = 4_000L
 /** Longest visible time in milliseconds the platform's accessibility timeout setting offers. */
 private const val TWO_MINUTE_TIMEOUT_MS: Long = 120_000L
 
+/** The chord's target: the shown Undo message, and none once it is gone (D163). */
+class OfferedUndoTest {
+    /** Only a message of the Undo kind with its action is offered. */
+    @Test
+    fun onlyTheShownUndoMessageIsOffered() {
+        assertNull(offeredUndoId(emptyList()))
+        assertNull(offeredUndoId(listOf(errorMessage("e"), noticeMessage("n"))))
+        assertEquals("u", offeredUndoId(listOf(errorMessage("e"), undoMessage("u"))))
+    }
+}
+
 // What:     `private fun errorMessage(id: String): FeedbackMessage` builds one error message without an action.
 // Why:      Each test names only the id it cares about, so the other fields stay identical across tests.
 //

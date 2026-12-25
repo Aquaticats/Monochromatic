@@ -67,6 +67,16 @@ use crate::planning_version_bumps_of_dependents::dependent_version_manifest_cont
     read_package_content_facts,
 };
 /// What:
+///  Which package directory a path belongs to.
+/// Why:
+///  Changed paths are grouped by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { packageDirectoryOf } from './dependent_version_paths.ts';
+/// ```
+use crate::planning_version_bumps_of_dependents::dependent_version_paths::package_directory_of;
+/// What:
 ///  The existing plan types and the registry-name reader.
 /// Why:
 ///  The policy turns a changed-package plan into the same manifest bump records as the
@@ -129,6 +139,19 @@ use crate::planning_version_bumps_of_dependents::dependent_version_shipped::path
 /// import { replace_manifest_version } from './dependent_version_text.ts';
 /// ```
 use crate::planning_version_bumps_of_dependents::dependent_version_text::replace_manifest_version;
+/// What:
+///  The standard library's hash-based map and set.
+/// Why:
+///  One lookup answers what a search of a list answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Map and Set.
+/// ```
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 
 /// What:
 ///  How planning a changed-package rise ended.
@@ -155,33 +178,6 @@ pub enum ChangedPackagePlanOutcome {
 }
 
 /// What:
-///  The workspace package directory a changed path belongs to.
-/// Why:
-///  Package manifests and shipped files all sit under `package/<category>/<name>/`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function package_directory_of(path): Uint8Array | undefined;
-/// ```
-fn package_directory_of(path: &[u8]) -> Option<&[u8]> {
-    if !path.starts_with(b"package/") {
-        return None;
-    }
-    let mut slashes: usize = 0;
-    let mut index: usize = 0;
-    while index < path.len() {
-        if path[index] == b'/' {
-            slashes += 1;
-            if slashes == 3 {
-                return Some(&path[..index]);
-            }
-        }
-        index += 1;
-    }
-    return None;
-}
-
-/// What:
 ///  The unique package directories changed paths touch,
 ///  in first appearance order.
 /// Why:
@@ -194,14 +190,20 @@ fn package_directory_of(path: &[u8]) -> Option<&[u8]> {
 /// ```
 fn changed_package_directories(changed_paths: &[Vec<u8>]) -> Vec<Vec<u8>> {
     let mut directories: Vec<Vec<u8>> = Vec::new();
+    // What:     The directories already kept, as a set of borrowed slices beside the ordered list.
+    // Why:      Searching the list for each changed path grew with paths times packages
+    //           (`tests/time_grows_linearly.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen = new Set<string>();
+    // ```
+    let mut seen: HashSet<&[u8]> = HashSet::new();
     for path in changed_paths {
         let Some(directory) = package_directory_of(path) else {
             continue;
         };
-        if !directories
-            .iter()
-            .any(|found: &Vec<u8>| return found == directory)
-        {
+        if seen.insert(directory) {
             directories.push(directory.to_vec());
         }
     }
@@ -219,29 +221,6 @@ fn changed_package_directories(changed_paths: &[Vec<u8>]) -> Vec<Vec<u8>> {
 /// ```
 fn manifest_path_of(directory: &[u8]) -> Vec<u8> {
     return [directory, b"/package.json"].concat();
-}
-
-/// What:
-///  The manifest's mode in the candidate tracked list,
-///  if present.
-/// Why:
-///  A bump keeps executable or regular mode;
-///  a missing manifest is a deleted package and plans nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mode = tracked.find((entry) => entry.path === manifestPath)?.mode;
-/// ```
-fn tracked_manifest_mode(
-    tracked: &[TrackedPath],
-    manifest_path: &[u8],
-) -> Option<TrackedMode> {
-    for entry in tracked {
-        if entry.path == manifest_path {
-            return Some(entry.mode);
-        }
-    }
-    return None;
 }
 
 /// What:
@@ -316,18 +295,48 @@ pub fn plan_changed_package_bumps(
     }
     let tracked: Vec<TrackedPath> = content.tracked_paths()?;
     let publishable: Vec<String> = publishable_names(content, tracked.as_slice())?;
+    // What:     Three indexes, each filled by one pass: every tracked path's mode, the published names,
+    //           and the changed paths of each package directory. All borrow from the lists they index.
+    //           `.or_insert(x)` keeps the first value stored for a key.
+    // Why:      Each changed package looks itself up in them.
+    //           Going over all tracked and all changed paths once for each package
+    //           grew with the square of the number of packages (`tests/time_grows_linearly.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const modes = new Map(tracked.map(entry => [entry.path, entry.mode]));
+    // const published = new Set(publishable);
+    // const changedByDirectory = Map.groupBy(changedPaths, packageDirectoryOf);
+    // ```
+    let mut modes: HashMap<&[u8], TrackedMode> = HashMap::new();
+    for entry in &tracked {
+        modes.entry(entry.path.as_slice()).or_insert(entry.mode);
+    }
+    let mut published: HashSet<&str> = HashSet::new();
+    for name in &publishable {
+        published.insert(name.as_str());
+    }
+    let mut changed_by_directory: HashMap<&[u8], Vec<&[u8]>> = HashMap::new();
+    for path in changed_paths {
+        if let Some(directory) = package_directory_of(path) {
+            changed_by_directory
+                .entry(directory)
+                .or_default()
+                .push(path.as_slice());
+        }
+    }
     let mut bumps: Vec<ManifestBump> = Vec::new();
     let mut names: Vec<String> = Vec::new();
     for directory in &directories {
         let manifest_path: Vec<u8> = manifest_path_of(directory);
-        let Some(mode) = tracked_manifest_mode(tracked.as_slice(), manifest_path.as_slice()) else {
+        let Some(mode) = modes.get(manifest_path.as_slice()).copied() else {
             continue;
         };
         let manifest_bytes: Vec<u8> = content.candidate_bytes(manifest_path.as_slice())?;
         let manifest_text: &str = strict_text(manifest_path.as_slice(), manifest_bytes.as_slice())?;
         let manifest: PackageContentFacts =
             read_package_content_facts(manifest_path.as_slice(), manifest_text)?;
-        if !publishable.contains(&manifest.name) {
+        if !published.contains(manifest.name.as_str()) {
             continue;
         }
         let Some(base_manifest_bytes) = content.base_bytes(manifest_path.as_slice())? else {
@@ -342,9 +351,23 @@ pub fn plan_changed_package_bumps(
         else {
             continue;
         };
-        let changed: bool = changed_paths.iter().any(|path: &Vec<u8>| {
-            return path_is_shipped(directory.as_slice(), path.as_slice(), &manifest);
-        });
+        // What:     A loop over this directory's changed paths, stopping at the first one the package publishes.
+        //           `if let Some(x) = map.get(k)` runs when the directory has changed paths.
+        // Why:      Only this package's own paths can change what it publishes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const changed = changedByDirectory.get(directory)?.some(path => pathIsShipped(directory, path, manifest));
+        // ```
+        let mut changed: bool = false;
+        if let Some(own) = changed_by_directory.get(directory.as_slice()) {
+            for path in own {
+                if path_is_shipped(directory.as_slice(), path, &manifest) {
+                    changed = true;
+                    break;
+                }
+            }
+        }
         if !changed {
             continue;
         }

@@ -124,6 +124,33 @@ pub(crate) fn package_directory(manifest_path: &[u8]) -> &[u8] {
 }
 
 /// What:
+///  The workspace package directory a changed path belongs to.
+/// Why:
+///  Package manifests and shipped files all sit under `package/<category>/<name>/`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function package_directory_of(path): Uint8Array | undefined;
+/// ```
+pub(crate) fn package_directory_of(path: &[u8]) -> Option<&[u8]> {
+    if !path.starts_with(b"package/") {
+        return None;
+    }
+    let mut slashes: usize = 0;
+    let mut index: usize = 0;
+    while index < path.len() {
+        if path[index] == b'/' {
+            slashes += 1;
+            if slashes == 3 {
+                return Some(&path[..index]);
+            }
+        }
+        index += 1;
+    }
+    return None;
+}
+
+/// What:
 /// Whether a path is non-test source of the package in `directory`.
 /// Why:
 ///  The file must sit under the package's `src/`,

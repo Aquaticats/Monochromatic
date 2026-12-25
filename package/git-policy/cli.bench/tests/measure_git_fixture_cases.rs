@@ -11,22 +11,31 @@
 //! // for (const fixture of fixtures) for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
-/// Shared fixture reading,
-/// fixed clocks and disposable fixture helpers.
-#[path = "measure_git_fixture_cases/measure_git_support.rs"]
-mod measure_git_support;
+/// Paired measure loop cases with fixed clocks and stand-in commands.
+#[path = "measure_git_fixture_cases/measure_git_measure_cases.rs"]
+mod measure_git_measure_cases;
+/// Program CLI rejection and report cases.
+#[path = "measure_git_fixture_cases/measure_git_program_cases.rs"]
+mod measure_git_program_cases;
+/// Root layout and evidence cases.
+#[path = "measure_git_fixture_cases/measure_git_root_and_evidence_cases.rs"]
+mod measure_git_root_and_evidence_cases;
 /// Forwarded scenarios,
 /// strace arguments and sample environment cases.
 #[path = "measure_git_fixture_cases/measure_git_scenarios_and_git_cases.rs"]
 mod measure_git_scenarios_and_git_cases;
-/// Timed,
-/// setup,
-/// repository and signing configuration cases.
-#[path = "measure_git_fixture_cases/measure_git_timed_and_repository_cases.rs"]
-mod measure_git_timed_and_repository_cases;
-/// Root layout and evidence cases.
-#[path = "measure_git_fixture_cases/measure_git_root_and_evidence_cases.rs"]
-mod measure_git_root_and_evidence_cases;
+/// Scratch holder cases plus the ported scratch removal controls.
+#[path = "measure_git_fixture_cases/measure_git_scratch_tests.rs"]
+mod measure_git_scratch_tests;
+/// Service startup fixtures.
+#[path = "measure_git_fixture_cases/measure_git_service_cases.rs"]
+mod measure_git_service_cases;
+/// Ported service startup and answer controls.
+#[path = "measure_git_fixture_cases/measure_git_service_controls.rs"]
+mod measure_git_service_controls;
+/// Signing key and service answer fixtures.
+#[path = "measure_git_fixture_cases/measure_git_service_signing_and_answer_cases.rs"]
+mod measure_git_service_signing_and_answer_cases;
 /// Sample edit validation,
 /// paths and preparation cases.
 #[path = "measure_git_fixture_cases/measure_git_shape_cases.rs"]
@@ -34,21 +43,12 @@ mod measure_git_shape_cases;
 /// Eviction request and shaped repository copy cases.
 #[path = "measure_git_fixture_cases/measure_git_shape_repository_cases.rs"]
 mod measure_git_shape_repository_cases;
-/// Paired measure loop cases with fixed clocks and stand-in commands.
-#[path = "measure_git_fixture_cases/measure_git_measure_cases.rs"]
-mod measure_git_measure_cases;
-/// Service startup fixtures.
-#[path = "measure_git_fixture_cases/measure_git_service_cases.rs"]
-mod measure_git_service_cases;
-/// Signing key and service answer fixtures.
-#[path = "measure_git_fixture_cases/measure_git_service_signing_and_answer_cases.rs"]
-mod measure_git_service_signing_and_answer_cases;
-/// Ported service startup and answer controls.
-#[path = "measure_git_fixture_cases/measure_git_service_controls.rs"]
-mod measure_git_service_controls;
-/// Scratch holder cases plus the ported scratch removal controls.
-#[path = "measure_git_fixture_cases/measure_git_scratch_tests.rs"]
-mod measure_git_scratch_tests;
-/// Program CLI rejection and report cases.
-#[path = "measure_git_fixture_cases/measure_git_program_cases.rs"]
-mod measure_git_program_cases;
+/// Shared fixture reading,
+/// fixed clocks and disposable fixture helpers.
+#[path = "measure_git_fixture_cases/measure_git_support.rs"]
+mod measure_git_support;
+/// Timed,
+/// setup,
+/// repository and signing configuration cases.
+#[path = "measure_git_fixture_cases/measure_git_timed_and_repository_cases.rs"]
+mod measure_git_timed_and_repository_cases;

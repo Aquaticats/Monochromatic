@@ -191,6 +191,7 @@ await describe({
               '.cargo/config.toml',
               '.github/workflows/push-checks.yml',
               '.github/actions/pants-setup/action.yml',
+              'package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
             ]) expect({ path, starts: starts(path,), },).toStrictEqual({ path, starts: true, },);
           },
         },),
@@ -210,7 +211,7 @@ await describe({
           },
         },),
         it({
-          name: 'leaves every check on the shared inputs but those of its own job and the Rust lint check',
+          name: 'leaves every check on the shared inputs but those of its own job and the two Rust checks with jobs of their own',
           fn: async () => {
             expect(CHECK_CATALOGUE.filter(function replacesShared(check: PushCheck,): boolean {
               return check.sharedInputs !== undefined;
@@ -221,6 +222,7 @@ await describe({
                 'linter-kotlin',
                 'music-player-android-app',
                 'rust-lint',
+                'windows-firewall-tests',
               ],);
           },
         },),

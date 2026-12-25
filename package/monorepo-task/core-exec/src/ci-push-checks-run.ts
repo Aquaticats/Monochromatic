@@ -516,12 +516,17 @@ export async function decideRun({
     runner,
   },);
   /**
+   The dependency graph of the commit under test.
+   */
+  const graph = manifestGraphOf(manifests,);
+  /**
    What the checks that decide package by package read of this run beside the manifests.
    */
   const packageInputs = await packageInputsOf({
     commit: head,
     runner,
     namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
+    manifests,
     namedPackages: environmentOf('CI_PUSH_CHECKS_PACKAGES',),
   },);
   /**
@@ -533,7 +538,7 @@ export async function decideRun({
     baseCommit: kind === 'request' ? compared.commit : '',
     dayStart: kind === 'schedule' ? compared.commit : '',
     checks: CHECK_CATALOGUE,
-    graph: manifestGraphOf(manifests,),
+    graph,
     cargoFolders: cargoFoldersOf(manifests,),
     recordOf: recordOfCheck,
     changedPathsFrom: changedPathsReader({
