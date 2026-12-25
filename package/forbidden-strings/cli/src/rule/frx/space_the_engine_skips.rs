@@ -1,8 +1,8 @@
-//! Finds a space in a one-line `/PATTERN/` that the always-verbose engine would skip.
+//! Finds a space or a raw tab in a one-line `/PATTERN/` that the always-verbose engine would skip.
 //!
 //! The engine ignores whitespace outside character classes,
-//! so a space written to be matched is lost and the rule matches something else than what was written.
-//! The one space written for reading that stays is the space beside a set operator,
+//! so a space or a tab written to be matched is lost and the rule matches something else than what was written.
+//! The only ones written for reading that stay are those beside a set operator,
 //! as in `(?:a) & ~(b)`,
 //! which the README shows.
 //! The walk follows the engine's own grammar only as far as this question needs:
@@ -33,6 +33,27 @@ use std::iter::Peekable;
 /// // const bytes: Uint8Array = new TextEncoder().encode(text);
 /// ```
 use std::str::Bytes;
+
+/// What:
+///     Which of the two the engine would skip.
+///     An `enum` is one of a fixed list of values;
+///     `#[derive(...)]` gives it copying,
+///     printing for debugging and `==`.
+/// Why:
+///     The loader words a space and a tab differently,
+///     because they are written differently to be matched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SkippedBlank = 'space' | 'tab';
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SkippedBlank {
+    /// A plain space.
+    Space,
+    /// A raw tab.
+    Tab,
+}
 
 /// What:
 ///     Takes the rest of a character class from `bytes`,
@@ -82,9 +103,10 @@ fn skip_class(bytes: &mut Peekable<Bytes<'_>>) {
 }
 
 /// What:
-///     Whether `pattern`,
+///     The first space or raw tab of `pattern`,
 ///     the text between the slashes of a one-line rule,
-///     holds a space that is skipped and is not beside a set operator `&` or `|`.
+///     that is skipped and is not beside a set operator `&` or `|`,
+///     or `None` when there is none.
 ///     `&str` is borrowed text;
 ///     its sibling `String` owns its bytes,
 ///     which a question about them does not need.
@@ -93,9 +115,9 @@ fn skip_class(bytes: &mut Peekable<Bytes<'_>>) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hasSkippedSpace(pattern: string): boolean
+/// function firstSkippedBlank(pattern: string): SkippedBlank | undefined
 /// ```
-pub(super) fn has_skipped_space(pattern: &str) -> bool {
+pub(super) fn first_skipped_blank(pattern: &str) -> Option<SkippedBlank> {
     // What:     `.bytes()` hands out the bytes of the text, and `.peekable()` allows a look ahead.
     // Why:      One walk from left to right answers the question.
     //
@@ -106,29 +128,44 @@ pub(super) fn has_skipped_space(pattern: &str) -> bool {
     let mut bytes: Peekable<Bytes<'_>> = pattern.bytes().peekable();
     // Whether the last thing read that is not whitespace was `&` or `|`
     let mut after_operator: bool = false;
-    // Whether a space is waiting for a `&` or `|` after it to account for it
-    let mut waiting_space: bool = false;
+    // The first space or tab still waiting for a `&` or `|` after it to account for it
+    let mut waiting: Option<SkippedBlank> = None;
     // One turn per byte that is not part of an escape or a class
     while let Some(byte) = bytes.next() {
-        if byte == b' ' {
-            waiting_space = waiting_space || !after_operator;
-            continue;
-        }
-        // What:     `is_ascii_whitespace` is true for tab, newline, form feed, carriage return and space.
-        // Why:      The other ones are skipped by the engine as well and change nothing about a space.
+        // What:     `match` picks the value for the byte: `b' '` is a space, `b'\t'` a tab, `_` any other.
+        // Why:      Both are treated alike, and the answer says which it was.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (/[\t\n\f\r]/.test(byte)) continue;
+        // const blank = byte === ' ' ? 'space' : byte === '\t' ? 'tab' : undefined;
+        // ```
+        let blank: Option<SkippedBlank> = match byte {
+            b' ' => Some(SkippedBlank::Space),
+            b'\t' => Some(SkippedBlank::Tab),
+            _ => None,
+        };
+        if blank.is_some() {
+            if !after_operator {
+                // `.or(blank)` keeps the one already waiting and takes this one only when there is none
+                waiting = waiting.or(blank);
+            }
+            continue;
+        }
+        // What:     `is_ascii_whitespace` is also true for newline, form feed and carriage return.
+        // Why:      The engine skips these as well, and they change nothing about a waiting space.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (/[\n\f\r]/.test(byte)) continue;
         // ```
         if byte.is_ascii_whitespace() {
             continue;
         }
         let operator: bool = byte == b'&' || byte == b'|';
-        if waiting_space && !operator {
-            return true;
+        if waiting.is_some() && !operator {
+            return waiting;
         }
-        waiting_space = false;
+        waiting = None;
         after_operator = operator;
         if byte == b'\\' {
             // The escaped byte is matched as written, a space included
@@ -138,5 +175,5 @@ pub(super) fn has_skipped_space(pattern: &str) -> bool {
             skip_class(&mut bytes);
         }
     }
-    return waiting_space;
+    return waiting;
 }

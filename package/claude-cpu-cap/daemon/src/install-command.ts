@@ -6,6 +6,7 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 import { parseArgs, } from 'node:util';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
@@ -16,12 +17,13 @@ import {
   DAEMON_BUNDLE_FILE_NAME,
   DEFAULT_NODE_PROGRAM,
   InstalledCopyError,
+  NOTIFICATION_LIBRARY_FILE_NAME,
 } from './installed-daemon-paths.ts';
 
 /**
  Usage line for an option the command line cannot use.
  */
-const USAGE_LINE = 'usage: install [--home=<folder>] [--node=<path>] [--bundle=<path>]';
+const USAGE_LINE = 'usage: install [--home=<folder>] [--node=<path>] [--bundle=<path>] [--library=<path>]';
 
 /**
  What the command line named.
@@ -33,6 +35,7 @@ type InstallOptions = Readonly<{
   home: string;
   nodePath?: string;
   bundlePath?: string;
+  libraryPath?: string;
 }>;
 
 /**
@@ -42,6 +45,7 @@ type InstallOptionValues = Readonly<{
   home?: string;
   node?: string;
   bundle?: string;
+  library?: string;
 }>;
 
 /**
@@ -64,6 +68,7 @@ function readOptionValues(argv: readonly string[],): InstallOptionValues {
         home: { type: 'string', },
         node: { type: 'string', },
         bundle: { type: 'string', },
+        library: { type: 'string', },
       },
       strict: true,
       allowPositionals: false,
@@ -75,11 +80,13 @@ function readOptionValues(argv: readonly string[],): InstallOptionValues {
       home,
       node,
       bundle,
+      library,
     } = parsed.values;
     return {
       ...home === undefined ? {} : { home, },
       ...node === undefined ? {} : { node, },
       ...bundle === undefined ? {} : { bundle, },
+      ...library === undefined ? {} : { library, },
     };
   }
   catch (error) {
@@ -97,7 +104,7 @@ function readOptionValues(argv: readonly string[],): InstallOptionValues {
 
  @param defaultHome - home folder used when no `--home` is given
 
- @returns the home folder and any overridden node or bundle paths
+ @returns the home folder and any overridden node, bundle or library paths
 
  @throws InstalledCopyError when an argument is unknown or an option has no value
 
@@ -133,6 +140,10 @@ export function parseInstallOptions({
       '--bundle',
       values.bundle,
     ],
+    [
+      '--library',
+      values.library,
+    ],
   ] as const) {
     if ((value !== undefined) && (value === '')) {
       throw new InstalledCopyError(`${label} needs a value`,);
@@ -142,6 +153,7 @@ export function parseInstallOptions({
     home: values.home ?? defaultHome,
     ...values.node === undefined ? {} : { nodePath: values.node, },
     ...values.bundle === undefined ? {} : { bundlePath: values.bundle, },
+    ...values.library === undefined ? {} : { libraryPath: values.library, },
   };
 }
 
@@ -156,7 +168,8 @@ export function parseInstallOptions({
 
  @returns what was installed, for the caller to print
 
- @throws InstalledCopyError when the command line is unusable, the bundle cannot be read, or its start check fails
+ @throws InstalledCopyError when the command line is unusable, the bundle or the library cannot be read, or the start
+   check fails
 
  @example
  ```ts
@@ -192,9 +205,16 @@ export async function runInstallCommand(
     builtFolder,
     DAEMON_BUNDLE_FILE_NAME,
   );
+  /**
+   Notification library to place beside it: the one the notification package's build made, found by its package name.
+   */
+  const libraryPath = options.libraryPath ?? fileURLToPath(import.meta.resolve(
+    `@monochromatic-dev/desktop-notification-core/native/${NOTIFICATION_LIBRARY_FILE_NAME}`,
+  ),);
   return await installBuiltDaemonCopy({
     home: options.home,
     bundlePath,
+    libraryPath,
     nodePath,
   },);
 }
