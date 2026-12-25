@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T14:40-05:00.
+as of 2026-12-25T15:05-05:00.
 
 With a writer:
 
@@ -96,9 +96,10 @@ and a guard names the next one that does not.
 Run 51833298502 tested all of them with it:
 only `mvm/cli` is red,
 for causes it had before.
-The package tests check built each of them twice after that;
-`perf/monorepo-task-core-exec-a-package-that-builds-before-its-tests-is-built-once` ends that,
-and lets runs started by hand on one branch work at the same time.
+The package tests check built each of them twice after that,
+until 2026-12-25T15:02-05:00.
+Since then runs started by hand on one branch work at the same time as well,
+where the second waited and a third cancelled it.
 Of 123 packages 95 got faster with it,
 the median by 14%,
 while their sum grew from 32.7 to 34.5 minutes (runs 51833298502 and 51836043664):
