@@ -356,7 +356,10 @@ export async function runStreamed({
 }
 
 /**
- Meets one need of a package's tests: runs its Pants task, or pulls its container image.
+ Meets one need of a package's tests: runs its Pants task, pulls its container image, or fetches its Git LFS files.
+
+ The fetch installs Git LFS's filters in the checkout's own configuration first, without which `git lfs pull` leaves the
+ pointer files in place, so it is for the throwaway checkout of a hosted runner.
 
  @param step - what to do
 
@@ -384,6 +387,30 @@ export async function runNeededStep({
     ],
     cwd,
   },);
+  if (step.kind === 'lfs') {
+    /**
+     The install of the filters in this checkout, whose failure is the step's.
+     */
+    const installed = await runStreamed({
+      file: 'git',
+      args: [
+        'lfs',
+        'install',
+        '--local',
+      ],
+      cwd,
+    },);
+    if (installed.status !== 0) return installed;
+    return await runStreamed({
+      file: 'git',
+      args: [
+        'lfs',
+        'pull',
+        `--include=${step.target}`,
+      ],
+      cwd,
+    },);
+  }
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: step.target, },),
