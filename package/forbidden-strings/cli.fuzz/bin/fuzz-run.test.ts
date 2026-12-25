@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -16,6 +17,9 @@ import {
 import { delimiter, join, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 
+const PACKAGE_ROOT = resolve(import.meta.dirname, '..');
+const FIXTURE_TARGET = 'fuzz_cache_envelope';
+const GITKEEP = '.gitkeep';
 const RUNNER = resolve(import.meta.dirname, 'fuzz-run.ts');
 
 type Entry = readonly [string, string];
@@ -39,12 +43,18 @@ function snapshot(root: string): readonly Entry[] {
 
 function fakeCargoSource(): string {
   return `#!${process.execPath}
-const { appendFileSync, existsSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
+const { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const args = process.argv.slice(2);
 if (args[0] === 'fuzz' && args[1] === 'list') {
-  process.stdout.write('fuzz_target\\n');
+  process.stdout.write('${FIXTURE_TARGET}\\n');
   process.exit(0);
+}
+if (args[0] === 'fuzz' && args[1] === 'run') {
+  // cargo-fuzz creates ./artifacts/<target>/ in the fuzz directory before it starts libFuzzer.
+  const fuzzDirectoryAt = args.indexOf('--fuzz-dir');
+  const target = fuzzDirectoryAt === -1 ? '' : (args[fuzzDirectoryAt + 2] ?? '');
+  if (target !== '') mkdirSync(join(process.cwd(), 'artifacts', target), { recursive: true });
 }
 const separator = args.indexOf('--');
 const targetAt = args.indexOf('--target');
@@ -78,11 +88,20 @@ function makeFixture(): {
   const home = join(root, 'home');
   const programs = join(root, 'programs');
   const log = join(root, 'cargo.jsonl');
-  mkdirSync(join(workspace, 'seed', 'fuzz_target'), { recursive: true });
+  mkdirSync(join(workspace, 'seed', FIXTURE_TARGET), { recursive: true });
   mkdirSync(home, { recursive: true });
   mkdirSync(programs, { recursive: true });
   writeFileSync(join(programs, 'package.json'), '{"type":"commonjs"}\n');
-  writeFileSync(join(workspace, 'seed', 'fuzz_target', 'seed-existing'), 'seed-bytes');
+  writeFileSync(join(workspace, 'seed', FIXTURE_TARGET, 'seed-existing'), 'seed-bytes');
+  // The checkout holds the committed artifact directory when the package tracks one.
+  const committedArtifactDirectory = join(PACKAGE_ROOT, 'artifacts', FIXTURE_TARGET);
+  if (existsSync(join(committedArtifactDirectory, GITKEEP))) {
+    mkdirSync(join(workspace, 'artifacts', FIXTURE_TARGET), { recursive: true });
+    copyFileSync(
+      join(committedArtifactDirectory, GITKEEP),
+      join(workspace, 'artifacts', FIXTURE_TARGET, GITKEEP),
+    );
+  }
   const cargo = join(programs, 'cargo');
   writeFileSync(cargo, fakeCargoSource());
   chmodSync(cargo, 0o755);
@@ -153,7 +172,6 @@ function assertOwnCopy(fixture: ReturnType<typeof makeFixture>): void {
   assert.deepEqual(record.before[input], ['seed-existing']);
   assert.equal(existsSync(absolute), false);
   assert.ok(!existsSync(join(fixture.workspace, 'corpus')));
-  assert.ok(!existsSync(join(fixture.workspace, 'artifacts')));
 }
 
 void test('smoke writes its fuzzer output into its own work copy and leaves the package tree unchanged', () => {
@@ -174,7 +192,7 @@ void test('run writes its fuzzer output into its own work copy and leaves the pa
     const result = runRunner(
       fixture,
       ['run'],
-      { usage_target: 'fuzz_target', usage_args_json: '["-max_total_time=1"]' },
+      { usage_target: FIXTURE_TARGET, usage_args_json: '["-max_total_time=1"]' },
     );
     assert.equal(result.status, 0, result.stderr);
     assertOwnCopy(fixture);
@@ -187,21 +205,34 @@ void test('run writes its fuzzer output into its own work copy and leaves the pa
 void test('run replays a named input without creating a corpus directory', () => {
   const fixture = makeFixture();
   try {
-    mkdirSync(join(fixture.workspace, 'artifacts', 'fuzz_target'), { recursive: true });
-    const replay = join(fixture.workspace, 'artifacts', 'fuzz_target', 'crash-sample');
+    mkdirSync(join(fixture.workspace, 'artifacts', FIXTURE_TARGET), { recursive: true });
+    const replay = join(fixture.workspace, 'artifacts', FIXTURE_TARGET, 'crash-sample');
     writeFileSync(replay, 'replay-bytes');
     const before = snapshot(fixture.workspace);
     const result = runRunner(
       fixture,
       ['run'],
-      { usage_target: 'fuzz_target', usage_args_json: '["artifacts/fuzz_target/crash-sample"]' },
+      { usage_target: FIXTURE_TARGET, usage_args_json: `["artifacts/${FIXTURE_TARGET}/crash-sample"]` },
     );
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(snapshot(fixture.workspace), before);
     const record = recordsOf(fixture)[0];
-    assert.deepEqual(record?.inputs, ['artifacts/fuzz_target/crash-sample']);
+    assert.deepEqual(record?.inputs, [`artifacts/${FIXTURE_TARGET}/crash-sample`]);
   }
   finally {
     fixture.dispose();
   }
+});
+
+void test('every fuzz target has its cargo-fuzz artifact directory committed', () => {
+  const targets = readdirSync(join(PACKAGE_ROOT, 'fuzz_targets'))
+    .filter((name) => name.endsWith('.rs'))
+    .map((name) => name.slice(0, -'.rs'.length));
+  assert.ok(targets.length > 0);
+  const missing = targets.filter((target) => !existsSync(join(PACKAGE_ROOT, 'artifacts', target, GITKEEP)));
+  assert.deepEqual(
+    missing,
+    [],
+    `each target needs artifacts/<target>/${GITKEEP} so cargo-fuzz creates no new directory in the checkout`,
+  );
 });
