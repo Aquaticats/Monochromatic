@@ -2296,7 +2296,18 @@ fn the_guest_pools_objects(fixture: &Fixture) -> Vec<String> {
     return names;
 }
 
+/// How long a pass waits for the look of a commit service an add started.
+///  The looks of this suite take seconds;
+///  a longer one is a finding,
+///  and the lines of the pass then say who holds it.
+const LONGEST_LOOK_OF_ANOTHER_SERVICE: Duration = Duration::from_secs(120);
+
 /// Run one service pass while the real root handler serves its mount and unmount requests.
+///  An add asks the commit service of its own to look through what it set aside,
+///  and that service may be at it when this pass comes.
+///  One look at a time is the rule,
+///  so the pass steps back then,
+///  and is made again until the other look has ended.
 fn run_one_service_pass(fixture: &Fixture) -> Vec<String> {
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let stop_thread = std::sync::Arc::clone(&stop);
@@ -2307,10 +2318,20 @@ fn run_one_service_pass(fixture: &Fixture) -> Vec<String> {
             std::thread::sleep(POLL);
         }
     });
-    let lines: Vec<String> =
-        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones::settle_the_live_proof_refused_clones(
-            fixture.common().as_path(),
-        );
+    let deadline: Instant = Instant::now() + LONGEST_LOOK_OF_ANOTHER_SERVICE;
+    let lines: Vec<String> = loop {
+        let said: Vec<String> =
+            git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones::settle_the_live_proof_refused_clones(
+                fixture.common().as_path(),
+            );
+        let another_looks: bool = said
+            .iter()
+            .any(|line| return line.contains("is looking through the set-aside clones"));
+        if !another_looks || Instant::now() >= deadline {
+            break said;
+        }
+        std::thread::sleep(POLL);
+    };
     stop.store(true, std::sync::atomic::Ordering::SeqCst);
     handler.join().expect("the handler serving thread joins");
     return lines;
