@@ -4,9 +4,7 @@
  @module
  */
 
-import { expectExtensionWithinTimesOfAnEmptyOne, } from '@monochromatic-dev/pi-shared-extension-verification/ts/time-a-built-extension.ts';
-import { describe, it, } from '@monochromatic-dev/test-harness-core/ts';
-import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { describeHowFastAnExtensionLoadsAndAnswers, } from '@monochromatic-dev/pi-shared-extension-verification/ts/time-a-built-extension.ts';
 
 /**
  Built file Pi loads.
@@ -39,23 +37,11 @@ const CALLS_PER_RUN = 3_000;
  */
 const MOST_TIMES_AN_EMPTY_EXTENSION = 8.5;
 
-await describe({
-  name: 'how fast the terminal-title extension loads and answers',
-  concurrency: 1,
-  children: [
-    it({
-      name: `loads and answers ${String(CALLS_PER_RUN,)} calls within ${String(MOST_TIMES_AN_EMPTY_EXTENSION,)} times the processor time of an extension that registers nothing`,
-      fn: async () => {
-        await using folder = await usingTempDirectory({ prefix: 'speed-of-a-pi-extension-', },);
-        await expectExtensionWithinTimesOfAnEmptyOne({
-          builtExtensionUrl: BUILT_EXTENSION_URL,
-          eventName: 'tool_execution_start',
-          event: EVENT_UNDER_TIME,
-          calls: CALLS_PER_RUN,
-          mostTimes: MOST_TIMES_AN_EMPTY_EXTENSION,
-          folder: folder.path,
-        },);
-      },
-    },),
-  ],
+await describeHowFastAnExtensionLoadsAndAnswers({
+  extensionName: 'terminal-title',
+  builtExtensionUrl: BUILT_EXTENSION_URL,
+  eventName: 'tool_execution_start',
+  event: EVENT_UNDER_TIME,
+  calls: CALLS_PER_RUN,
+  mostTimes: MOST_TIMES_AN_EMPTY_EXTENSION,
 },);

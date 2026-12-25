@@ -548,9 +548,6 @@
   "package/pi-plugin/agent-settled-notification": {
     "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
   },
-  "package/pi-plugin/ask-user-question": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
   "package/pi-plugin/auto-mode": {
     "nothing-takes-time": "the package is a placeholder that exports nothing until its rebuild lands, so nothing runs."
   },
@@ -559,9 +556,6 @@
   },
   "package/pi-plugin/cost-dismissal": {
     "nothing-takes-time": "its default extension registers no handlers and stays off, so no code runs in a session."
-  },
-  "package/pi-plugin/current-time-context": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
   },
   "package/pi-plugin/goal": {
     "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
@@ -673,9 +667,6 @@
   },
   "package/search-fetch/dsh-plugin": {
     "nothing-takes-time": "it is a configuration-only DeepSeek Harness bundle that runs no code of its own."
-  },
-  "package/search-fetch/pi-plugin": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
   },
   "package/shell-argument/core": {
     "covered-by": {
