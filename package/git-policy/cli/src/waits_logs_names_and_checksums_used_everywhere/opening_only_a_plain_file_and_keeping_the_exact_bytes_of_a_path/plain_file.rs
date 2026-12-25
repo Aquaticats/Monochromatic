@@ -657,7 +657,7 @@ const COPY_CHUNK_BYTES: usize = 1 << 20;
 /// ```ts
 /// const copied = copyFileBytesByReadingAndWriting(source, destination); // throws on failure
 /// ```
-pub fn copy_file_bytes_by_reading_and_writing(
+pub(crate) fn copy_file_bytes_by_reading_and_writing(
     source: &Path,
     destination: &Path,
 ) -> std::io::Result<u64> {
@@ -683,7 +683,7 @@ pub fn copy_file_bytes_by_reading_and_writing(
 /// ```ts
 /// let total = 0; for (;;) { const n = reader.read(buffer); if (n === 0) break; writer.write(buffer.subarray(0, n)); total += n; } return total;
 /// ```
-pub fn copy_open_bytes_by_reading_and_writing(
+pub(crate) fn copy_open_bytes_by_reading_and_writing(
     reader: &mut dyn std::io::Read,
     writer: &mut dyn std::io::Write,
 ) -> std::io::Result<u64> {
