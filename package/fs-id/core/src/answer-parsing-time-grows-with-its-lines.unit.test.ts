@@ -32,7 +32,7 @@ const MAX_GROWTH_PER_DOUBLING = 10;
 /**
  Lines of reason the smaller timed answer carries.
  */
-const REASON_LINE_COUNT = 100_000;
+const REASON_LINE_COUNT = 400_000;
 
 /**
  Mechanism the fixture answer names, one this package knows.

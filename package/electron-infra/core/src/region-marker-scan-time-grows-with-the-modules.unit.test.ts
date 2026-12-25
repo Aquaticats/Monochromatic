@@ -47,7 +47,7 @@ const LINES_PER_MODULE = SUBSTANTIAL_MODULE_LINE_COUNT + 1;
 /**
  Lines the smaller timed long module holds.
  */
-const LONG_MODULE_LINE_COUNT = 200_000;
+const LONG_MODULE_LINE_COUNT = 400_000;
 
 //endregion Bound
 

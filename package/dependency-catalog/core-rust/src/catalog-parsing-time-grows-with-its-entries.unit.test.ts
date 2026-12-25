@@ -35,7 +35,7 @@ const MAX_GROWTH_PER_DOUBLING = 10;
 /**
  Catalog entries the smaller timed parse reads.
  */
-const CATALOG_ENTRY_COUNT = 500;
+const CATALOG_ENTRY_COUNT = 1_000;
 
 /**
  Lockfile packages the smaller timed parse reads.
@@ -190,7 +190,11 @@ await describe({
                  Position of the last entry in the catalog.
                  */
                 const last = entryCount - 1;
-                expect(document.catalog.get(crateNameOf(last,),),).toEqual({
+                /**
+                 Entry the catalog holds under the last crate name.
+                 */
+                const entry = document.catalog.get(crateNameOf(last,),);
+                expect(entry,).toEqual({
                   kind: 'registry',
                   version: floorRequirement(),
                 },);

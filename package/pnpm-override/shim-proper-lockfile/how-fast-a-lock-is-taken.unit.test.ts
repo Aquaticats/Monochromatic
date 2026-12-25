@@ -54,7 +54,7 @@ const MOST_TIMES_DECLARED_WAIT = 10;
  Lock and release pairs one timed turn takes, chosen so a turn takes many milliseconds of processor time, well above
  the millisecond step in which this thread's processor time is accounted.
  */
-const LOCKS_PER_TURN = 500;
+const LOCKS_PER_TURN = 1_000;
 
 /**
  Retries the waiting call asks for, so one extra wait is a visible share of the declared total.
@@ -201,7 +201,13 @@ await describe({
          */
         const probeRelease = lockfile.lockSync(target,);
         expect(existsSync(lockPath),).toBe(true,);
-        expect(JSON.parse(readFileSync(lockPath, 'utf8',),),).toHaveProperty('pid', process.pid,);
+        /**
+         Record the shim wrote into the lock file, read as it wrote it.
+         */
+        const probeRecord = JSON.parse(readFileSync(lockPath, 'utf8',),) as {
+          readonly pid?: unknown;
+        };
+        expect(probeRecord.pid,).toBe(process.pid,);
         probeRelease();
         expect(existsSync(lockPath),).toBe(false,);
         /**
@@ -285,31 +291,27 @@ await describe({
           await wait(DECLARED_WAIT_MILLISECONDS,);
           return performance.now() - startedAt;
         }
-        try {
-          /**
-           Timings of the refused call and the declared wait.
-           */
-          const measurement: TimeAgainstControl = await expectWithinTimesOfControl({
-            what: 'the async lock waiting out its retries while another holder holds the lock',
-            mostTimes: MOST_TIMES_DECLARED_WAIT,
-            subject: refusedCallMilliseconds,
-            control: declaredWaitMilliseconds,
-          },);
-          // A call that skipped its waits would finish at once and prove nothing about the wait.
-          expect(
-            measurement.subjectMs,
-          ).toBeGreaterThanOrEqual(DECLARED_WAIT_MILLISECONDS * MIN_SHARE_OF_DECLARED_WAIT,);
-          // The live holder's lock is untouched by every refused attempt.
-          expect(existsSync(lockPath),).toBe(true,);
-          console.log(
-            `lock retry wait: subject ${measurement.subjectMs.toFixed(1,)} ms, control ${
-              measurement.controlMs.toFixed(1,)
-            } ms, ratio ${measurement.ratio.toFixed(2,)}`,
-          );
-        }
-        finally {
-          held();
-        }
+        /**
+         Timings of the refused call and the declared wait.
+         */
+        const measurement: TimeAgainstControl = await expectWithinTimesOfControl({
+          what: 'the async lock waiting out its retries while another holder holds the lock',
+          mostTimes: MOST_TIMES_DECLARED_WAIT,
+          subject: refusedCallMilliseconds,
+          control: declaredWaitMilliseconds,
+        },);
+        // A call that skipped its waits would finish at once and prove nothing about the wait.
+        expect(
+          measurement.subjectMs,
+        ).toBeGreaterThanOrEqual(DECLARED_WAIT_MILLISECONDS * MIN_SHARE_OF_DECLARED_WAIT,);
+        // The live holder's lock is untouched by every refused attempt.
+        expect(existsSync(lockPath),).toBe(true,);
+        console.log(
+          `lock retry wait: subject ${measurement.subjectMs.toFixed(1,)} ms, control ${
+            measurement.controlMs.toFixed(1,)
+          } ms, ratio ${measurement.ratio.toFixed(2,)}`,
+        );
+        held();
       },
       timeout: TEST_TIMEOUT_MS,
     },),

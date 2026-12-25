@@ -4,10 +4,10 @@
  The shim does no work of its own after it is loaded: its export is node:stream's Readable itself, so making a stream
  through either costs the same call and would read 1.00 however slow the shim became. What the shim adds is its module
  evaluation, which copies every name node:stream answers to onto that constructor for importers of the package name, so
- each turn loads the module afresh with require's cache cleared before every load: the subject the shim, the control a
- one-line CommonJS module that answers node:stream's Readable, the least any module standing in for node:stream does.
- Requiring the builtin itself is not the control, because Node keeps builtins in its own loader and never compiles one
- twice.
+ each turn loads the module afresh with require's cache entry emptied before every load: the subject the shim, the
+ control a one-line CommonJS module that answers node:stream's Readable, the least any module standing in for
+ node:stream does. Requiring the builtin itself is not the control, because Node keeps builtins in its own loader and
+ never compiles one twice.
 
  This thread's processor time is compared and not time on the clock, which a busy computer stretches.
 
@@ -43,8 +43,8 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 const MOST_TIMES_CONTROL = 10;
 
 /**
- Fresh loads one turn makes, chosen so a turn takes many milliseconds of processor time, well above the
- millisecond step in which this thread's processor time is accounted.
+ Fresh loads one turn makes, chosen so a turn takes many milliseconds of processor time, well above the millisecond
+ step in which this thread's processor time is accounted.
  */
 const LOADS_PER_TURN = 20_000;
 
@@ -60,7 +60,7 @@ const PLAIN_MODULE_NAME = 'plain-node-stream.cjs';
 
 /**
  Source of that stand-in module: a hand-written stand-in for node:stream loaded the plain way, holding the least any
- CommonJS module answering node:stream's Readable does, and claiming no other module's output.
+ CommonJS module answering node:stream's Readable does, and claiming no other program's output.
  */
 const PLAIN_MODULE_SOURCE = "'use strict';\n\nmodule.exports = require('node:stream',).Readable;\n";
 
@@ -70,6 +70,11 @@ const PLAIN_MODULE_SOURCE = "'use strict';\n\nmodule.exports = require('node:str
  Milliseconds of processor time this thread has used.
 
  @returns user and system time together
+
+ @example
+ ```ts
+ const startedAt = threadMilliseconds();
+ ```
  */
 function threadMilliseconds(): number {
   /**
@@ -101,9 +106,14 @@ await describe({
         const plainPath = join(fixture.path, PLAIN_MODULE_NAME,);
         await writeFile(plainPath, PLAIN_MODULE_SOURCE, 'utf8',);
         /**
-         Loads one turn of the shim, with its cache entry cleared before every load.
+         Loads one turn of the shim, emptying its cache entry before every load so each one runs its code again.
 
          @returns milliseconds of processor time the turn took
+
+         @example
+         ```ts
+         const ms = await loadShimMilliseconds();
+         ```
          */
         async function loadShimMilliseconds(): Promise<number> {
           /**
@@ -115,12 +125,12 @@ await describe({
            */
           let loaded = 0;
           for (let load = 0; load < LOADS_PER_TURN; load += 1) {
-            delete requireFromHere.cache[shimPath];
+            requireFromHere.cache[shimPath] = undefined;
             /**
              What one fresh load of the shim exported.
              */
             const exported: unknown = requireFromHere(shimPath);
-            if (typeof exported === 'function')
+            if ((typeof exported) === 'function')
               loaded += 1;
           }
           /**
@@ -132,9 +142,15 @@ await describe({
           return elapsed;
         }
         /**
-         Loads one turn of the stand-in module, with its cache entry cleared before every load.
+         Loads one turn of the stand-in module, emptying its cache entry before every load so each one runs its code
+         again.
 
          @returns milliseconds of processor time the turn took
+
+         @example
+         ```ts
+         const ms = await loadPlainMilliseconds();
+         ```
          */
         async function loadPlainMilliseconds(): Promise<number> {
           /**
@@ -146,12 +162,12 @@ await describe({
            */
           let loaded = 0;
           for (let load = 0; load < LOADS_PER_TURN; load += 1) {
-            delete requireFromHere.cache[plainPath];
+            requireFromHere.cache[plainPath] = undefined;
             /**
              What one fresh load of the stand-in exported.
              */
             const exported: unknown = requireFromHere(plainPath);
-            if (typeof exported === 'function')
+            if ((typeof exported) === 'function')
               loaded += 1;
           }
           /**
@@ -162,19 +178,17 @@ await describe({
           expect(requireFromHere.cache[plainPath],).toBeDefined();
           return elapsed;
         }
-        // A cleared cache entry makes the next require load the file again, so the turns time loads and not a cache hit.
+        // An emptied cache entry makes the next require load the file again, so the turns time loads and not a cache
+        // hit: a fresh load makes a new cache entry, and the shim's own copying ran in it.
         /**
          Cache entry of one load, before the next load replaces it.
          */
         const firstEntry = requireFromHere.cache[shimPath];
-        delete requireFromHere.cache[shimPath];
+        requireFromHere.cache[shimPath] = undefined;
         /**
          What the shim exported on a fresh load, on which the copying it does of its own ran.
          */
-        const freshShim = requireFromHere(shimPath) as {
-          Writable?: unknown;
-          [key: string]: unknown;
-        };
+        const freshShim = requireFromHere(shimPath) as Record<string, unknown>;
         expect(requireFromHere.cache[shimPath],).not.toBe(firstEntry,);
         expect(freshShim,).toBe(Readable,);
         expect(freshShim.Writable,).toBe(Writable,);

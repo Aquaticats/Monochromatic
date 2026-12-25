@@ -43,7 +43,7 @@ const CONTAINERFILE_LINE_COUNT = 20_000;
 /**
  Lines the smaller timed build arguments text holds.
  */
-const BUILD_ARGUMENT_LINE_COUNT = 100_000;
+const BUILD_ARGUMENT_LINE_COUNT = 200_000;
 
 /**
  Image repository the timed tag is named under.
@@ -203,6 +203,10 @@ await describe({
          */
         const made = new Map<number, string>();
         /**
+         Containerfile whose text the tag hashes beside the arguments; it holds no instruction line.
+         */
+        const containerfile = containerfileOfLines({ lineCount: 0, },);
+        /**
          Timings of the two sizes.
          */
         const measurement = expectLinearTimeGrowth({
@@ -230,7 +234,7 @@ await describe({
             const tag = testBaseTag({
               repository: FIXTURE_REPOSITORY,
               cachyosImageId: FIXTURE_IMAGE_ID,
-              containerfileText: containerfileOfLines({ lineCount: 0, },),
+              containerfileText: containerfile,
               buildArgumentsText,
             },);
             expect(tag.startsWith(`${FIXTURE_REPOSITORY}:`),).toBe(true,);
