@@ -144,6 +144,7 @@ class NotificationQuestionAskerTest {
     fun stop() {
         AnalysisControl.setActiveTotal(0)
         NotificationQuestion.answered()
+        dev.monochromatic.musicplayer.ChosenFolderWalks.receiver = null
     }
 
     @Test
