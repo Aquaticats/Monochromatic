@@ -168,7 +168,9 @@ pub(super) fn in_a_private_server(module: &str, name: &str, body: impl FnOnce())
     /// also when several tests run one after another in one process.
     static NUMBER: AtomicUsize = AtomicUsize::new(0);
     let number = NUMBER.fetch_add(1, Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!("mp-sound-{}-{number}", std::process::id()));
+    // A socket's path is short, so no folder under the build directory serves; whoever runs these tests names one.
+    let short = std::env::var_os("TMPDIR").expect("TMPDIR names a folder with a path short enough for a socket");
+    let root = PathBuf::from(short).join(format!("mp-sound-{}-{number}", std::process::id()));
     std::fs::create_dir_all(&root).expect("the private server's folder");
     let mut servers = Servers { root: root.clone(), children: Vec::new() };
     servers.children.push(start(&root, "pipewire", &[]));
