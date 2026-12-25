@@ -309,7 +309,7 @@ impl Controller {
             let root: Option<PathBuf> = self.source_root.clone();
             // The visit's song landing keeps what was held: Next, Previous and the end are the same press's.
             let held: Held = match self.folder_questions.press_list.take() {
-                Some(before) => before.held,
+                Some(before) => before.take_held(),
                 None => Held::default(),
             };
             self.make_the_list_of_the_press_holding(row, root, held);

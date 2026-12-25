@@ -137,6 +137,11 @@ impl ListOfThePress {
     pub(crate) fn waits_for_the_walk(&self) -> bool {
         return self.ready.is_none();
     }
+
+    /// Hand over what waited for the list.
+    pub(crate) fn take_held(self) -> Held {
+        return self.held;
+    }
 }
 
 /// The controller's methods for a press during a walk.
