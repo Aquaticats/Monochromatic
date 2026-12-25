@@ -171,6 +171,8 @@ secret uninstall         # takes everything away but your secrets
   Keep a copy of the key elsewhere.
 - The secrets are in the format of [age](https://age-encryption.org/v1).
   `age --decrypt --identity key secrets/NAME.age` opens one without this program.
+  It takes a recent `age`:
+  1.3.1 can do it and 1.1.1 cannot.
 - `/usr/local/bin/secret` has a group of its own.
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.

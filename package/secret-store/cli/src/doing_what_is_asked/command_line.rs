@@ -64,6 +64,17 @@ use clap::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// The service.
 /// Why:
 /// systemd starts it through a hidden command.
@@ -98,9 +109,9 @@ use crate::doing_what_is_asked::{
         change_the_rules,
         save_the_rules,
     },
+    checking_the_store::check,
     giving_up_the_group::give_up_the_group,
     looking_at_the_store::{
-        check,
         list,
         status,
     },
@@ -277,7 +288,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
         Err(answer) => {
             // This is also how the help text and the version are shown.
             if let Err(problem) = answer.print() {
-                eprintln!("secret: {problem}");
+                remark(&format!("secret: {problem}"));
             }
             return answer.exit_code();
         }
@@ -285,7 +296,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     return match do_it(typed, arguments.get(1..).unwrap_or_default()) {
         Ok(code) => code,
         Err(words) => {
-            eprintln!("secret: {words}");
+            remark(&format!("secret: {words}"));
             1
         }
     };

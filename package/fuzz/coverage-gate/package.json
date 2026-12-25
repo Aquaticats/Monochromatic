@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/fuzz-coverage-gate",
   "description": "The one fuzz coverage gate every sidecar calls: counts covered functions or covered lines against a committed baseline, with per-sidecar target rules.",
   "type": "module",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {

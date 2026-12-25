@@ -453,7 +453,8 @@ local resources first,
 external ones once 60% or more of any one resource is in use or the work cannot run locally.
 (Since 2026-12-25 the line is 50%,
 and the rule names the busy disk among the resources:
-"Change the 60% rule to 50% and make it explicitly spell out disk (as in `busy`) too.")
+"Change the 60% rule to 50% and make it explicitly spell out disk (as in `busy`) too."
+The same night it also came to send out work that would push a resource here over 75%.)
 
 ### The design's questions, answered at about 18:40
 

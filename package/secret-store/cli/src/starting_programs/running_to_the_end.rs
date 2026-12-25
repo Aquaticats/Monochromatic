@@ -74,6 +74,17 @@ use tokio::signal::unix::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// What is added to the number of a signal to make an exit code.
 /// Why:
 /// Every shell does it like this.
@@ -130,7 +141,7 @@ fn pass_on(
     asked: Signal,
 ) {
     if let Err(problem) = kill_process(program, asked) {
-        eprintln!("secret: the program could not be told to end: {problem}");
+        remark(&format!("secret: the program could not be told to end: {problem}"));
     }
 }
 

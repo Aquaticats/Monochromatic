@@ -98,6 +98,28 @@ use tokio::net::{
 };
 
 /// What:
+/// A group of tasks that can be waited for together.
+/// Why:
+/// Answers that are still on their way are not cut off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Promise.allSettled(answering)`.
+/// ```
+use tokio::task::JoinSet;
+
+/// What:
+/// A point in time on the clock of `tokio`.
+/// Why:
+/// A test can turn that clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `performance.now()`.
+/// ```
+use tokio::time::Instant;
+
+/// What:
 /// A wrapper that overwrites its contents when they are no longer needed.
 /// Why:
 /// The text of the key is read here.
@@ -107,6 +129,17 @@ use tokio::net::{
 /// // Nothing alike: call `buffer.fill(0)` by hand on a Uint8Array.
 /// ```
 use zeroize::Zeroizing;
+
+/// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
 
 /// What:
 /// Answering the command.
@@ -245,7 +278,8 @@ const QUIET: Duration = Duration::from_secs(3 * 60 * 60);
 /// What:
 /// How long a service that cannot work goes on explaining why.
 /// Why:
-/// It is long enough for a person who tries it a second time right away.
+/// systemd gives up after five starts in ten seconds,
+/// and with this there are never that many.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -385,7 +419,7 @@ async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
     let held: Arc<Held> = match gather(start) {
         Ok(held) => Arc::new(held),
         Err(problem) => {
-            explain_until_quiet(&doors, &with_causes(problem.as_ref())).await;
+            explain_for_a_moment(&doors, &with_causes(problem.as_ref())).await;
             return Err(problem);
         }
     };
@@ -413,31 +447,40 @@ async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
 
 /// What:
 /// Tells everyone who asks why the service cannot work,
-/// until nobody asks for a moment.
+/// for a moment and not longer,
+/// also when they keep asking.
 /// Why:
 /// If it ended at once,
 /// systemd would see that somebody is still waiting and start it again and again.
+/// If every question made it stay longer,
+/// a person who has repaired something would go on hearing about the old problem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function explainUntilQuiet(doors: Doors, why: string): Promise<void>
+/// async function explainForAMoment(doors: Doors, why: string): Promise<void>
 /// ```
-async fn explain_until_quiet(
+async fn explain_for_a_moment(
     doors: &Doors,
     why: &str,
 ) {
+    let end: Instant = Instant::now() + A_MOMENT;
+    let mut answering: JoinSet<()> = JoinSet::new();
     loop {
         tokio::select! {
             asked = doors.for_the_command.accept() => {
                 if let Ok((connection, _)) = asked {
-                    tokio::spawn(refuse(connection, format!("the service cannot work: {why}")));
+                    answering.spawn(refuse(connection, format!("the service cannot work: {why}")));
                 }
             }
             // Taking a connection and letting it go closes it.
             _program = doors.for_programs.accept() => {}
             _ssh = doors.for_ssh.accept() => {}
-            () = tokio::time::sleep(A_MOMENT) => break,
+            () = tokio::time::sleep_until(end) => break,
         }
+    }
+    // Whoever asked at the last moment still gets the answer.
+    if tokio::time::timeout(A_MOMENT, answering.join_all()).await.is_err() {
+        remark("somebody began a question and did not finish it");
     }
     let mut packet: [u8; 1] = [0];
     loop {
@@ -658,6 +701,20 @@ async fn take_connections(
 /// const takeABreather = (problem: Error) => { console.error(problem); return wait(BREATHER); };
 /// ```
 async fn take_a_breather(problem: &std::io::Error) {
-    eprintln!("a connection has to wait: {problem}");
+    remark(&format!("a connection has to wait: {problem}"));
     tokio::time::sleep(BREATHER).await;
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from_start_to_end.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "from_start_to_end_tests.rs"]
+mod tests;

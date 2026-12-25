@@ -10,6 +10,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index.ts
+//! export * from './telling_the_person';
 //! export * from './keeping_secrets_in_files';
 //! export * from './reading_the_rules';
 //! export * from './making_stand_ins';
@@ -24,6 +25,9 @@
 //! export * from './installing';
 //! export * from './doing_what_is_asked';
 //! ```
+
+/// Writes lines for the person or for the log of the system.
+pub mod telling_the_person;
 
 /// Keeps each secret in an encrypted file of its own,
 /// so one can be read,

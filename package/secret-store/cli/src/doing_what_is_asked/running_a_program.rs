@@ -65,6 +65,17 @@ use std::process::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// A folder for files that are needed only for a moment.
 /// Why:
 /// It belongs to the person.
@@ -437,7 +448,7 @@ async fn serve_until_the_end(
 ) -> std::io::Result<i32> {
     let serving = tokio::spawn(async move {
         if let Err(problem) = lead(doors, to).await {
-            eprintln!("secret: the program has no way out any more: {problem}");
+            remark(&format!("secret: the program has no way out any more: {problem}"));
         }
     });
     let code: std::io::Result<i32> = run_to_the_end(program).await;
