@@ -3,10 +3,16 @@ name: trial-windows-second-start-r2
 # Branch-only round-2 trial on windows-2025. Remove this file and its script in the last commit.
 
 on:
-  push:
-    branches:
-      - feat/music-player-desktop-app-a-second-start-on-windows-goes-to-the-running-player
   workflow_dispatch:
+    inputs:
+      trial_only:
+        description: Skip the suites and build only the binaries for the built-player trial
+        type: boolean
+        default: false
+      tests_only:
+        description: Run only the two Windows suite failures on this branch and on main, then stop
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +31,7 @@ env:
 
 jobs:
   checks:
+    if: ${{ inputs.trial_only != true && inputs.tests_only != true }}
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
@@ -119,6 +126,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts install-nextest
     - name: Run the whole desktop-app suite
       id: suite
+      if: ${{ inputs.trial_only != true && inputs.tests_only != true }}
       continue-on-error: true
       working-directory: package/music-player/desktop-app
       shell: bash
@@ -126,18 +134,30 @@ jobs:
         SLINT_EMIT_DEBUG_INFO: '1'
       run: cargo nextest run --locked --no-fail-fast
     - name: Install the Clippy component
+      if: ${{ inputs.trial_only != true && inputs.tests_only != true }}
       shell: bash
       run: rustup component add clippy --toolchain "$RUSTUP_TOOLCHAIN"
     - name: Lint the desktop app with Clippy
+      if: ${{ inputs.trial_only != true && inputs.tests_only != true }}
       continue-on-error: true
       working-directory: package/music-player/desktop-app
       shell: bash
       run: cargo clippy --all-targets --locked -- -D warnings
+    - name: Run the two Windows suite failures on this branch
+      if: ${{ inputs.tests_only == true }}
+      continue-on-error: true
+      working-directory: package/music-player/desktop-app
+      shell: bash
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+      run: cargo nextest run --locked --no-fail-fast --no-capture -E 'test(=controller_opened_songs::tests::levels_go_to_the_private_cache_and_are_found_again_under_another_list) | test(=test_modules::ui_deck_mode_tests::a_cut_shuffle_name_balances_its_drawn_head_and_tail)'
     - name: Build the debug player from this branch
+      if: ${{ inputs.tests_only != true }}
       working-directory: package/music-player/desktop-app
       shell: bash
       run: cargo build --locked --bin music-player
     - name: Copy the after binary
+      if: ${{ inputs.tests_only != true }}
       shell: pwsh
       run: |
         New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\bin-out" | Out-Null
@@ -151,6 +171,7 @@ jobs:
         CARGO_TARGET_DIR="$RUNNER_TEMP/before-target" cargo build --locked --bin music-player
         cp "$RUNNER_TEMP/before-target/debug/music-player.exe" "$RUNNER_TEMP/bin-out/music-player-before.exe"
     - name: Check the three suite failures on main
+      if: ${{ inputs.trial_only != true }}
       continue-on-error: true
       shell: bash
       env:
@@ -169,6 +190,7 @@ jobs:
 
   trial:
     needs: build
+    if: ${{ inputs.tests_only != true }}
     runs-on: windows-2025
     timeout-minutes: 45
     steps:

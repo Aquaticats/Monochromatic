@@ -979,11 +979,16 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     {
         assert!(
             Instant::now() < second_deadline,
-            "the saved level was not found under another list: opened as a list {}, songs {}, level there {}, measured {:?}",
+            "the saved level was not found under another list: opened as a list {}, songs {}, level there {}, measured {:?}, current {:?}, song_d level {}, sweep started {}, measurement wanted {}, known facts {}",
             second.source_is_opened_songs,
             second.queue.len(),
             second.peaks.get_path(&song_a).is_some(),
-            measured_anew.lock().expect("measured")
+            measured_anew.lock().expect("measured"),
+            second.queue.current_path(),
+            second.peaks.get_path(&song_d).is_some(),
+            second.music_folder_start.sweep_started,
+            second.music_folder_start.measurement_wanted,
+            second.music_folder_start.known_facts.lock().expect("known facts").len()
         );
         drain_reports(&mut second, &second_reports);
         second.poll_folder_wait();
