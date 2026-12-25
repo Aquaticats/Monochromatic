@@ -365,6 +365,24 @@
     "file": "add_proof_left_over_comparison_clone",
     "why": "It hands a second clone that will not go to the commit service and removes what was handed over, a step of the add route's settles this folder holds."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_clean_removes_record.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_clean_removes_record",
+    "why": "It records what the clean of these steps removes from the clone, which their tree comparison reads back."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_attempts.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_attempts",
+    "why": "It is the one try the commit service makes to settle each unfinished add by these steps."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_notices.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_notices",
+    "why": "It says what a command elsewhere says about an unfinished add of these steps and asks the service for the try."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_asking_the_pool_which_objects_changed.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

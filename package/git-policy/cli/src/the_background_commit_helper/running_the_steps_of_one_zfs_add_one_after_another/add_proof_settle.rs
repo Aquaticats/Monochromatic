@@ -30,7 +30,10 @@ use super::add_proof_fallback::{
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
-use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_will_not_go;
+use super::add_proof_left_over_comparison_clone::{
+    AnUnansweredHandler,
+    hand_over_a_second_clone_that_will_not_go,
+};
 use super::add_proof_objects::{
     keep_a_tree_the_add_did_not_write,
     remove_a_record,
@@ -228,8 +231,12 @@ fn run_the_retry_settle(
     }
     // A second clone that will not go depends on the origin snapshot, whose name the next attempt would
     // take again, so the worktree is finished by Git's own checkout and the service removes both later.
-    if hand_over_a_second_clone_that_will_not_go(steps.device, record)
-        .map_err(StepRefusal::refused)?
+    if hand_over_a_second_clone_that_will_not_go(
+        steps.device,
+        record,
+        AnUnansweredHandler::EndsTheAdd,
+    )
+    .map_err(StepRefusal::refused)?
     {
         let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
         remove_the_adds_records(steps)?;

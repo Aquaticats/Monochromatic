@@ -15,6 +15,8 @@ on:
       - 'package/async-prompt/cli/src/**'
       - 'package/async-prompt/cli/tests/how_fast_a_prompt_is.rs'
       - 'package/async-prompt/cli/tests/screen_reading_fixtures/**'
+      # The crate that takes the turns and gives the verdict of the test.
+      - 'package/speed-comparison-in-turns/core-rust/src/**'
       - '.github/workflows/async-prompt-speed.yml'
 
 permissions:

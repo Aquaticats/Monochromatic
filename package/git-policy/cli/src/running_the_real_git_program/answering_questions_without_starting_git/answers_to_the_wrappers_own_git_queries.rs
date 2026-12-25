@@ -4,6 +4,7 @@
 //! to the exact read-only Git command lines the wrapper itself issues:
 //!  `ls-files --stage`,
 //! `ls-files --unmerged`,
+//! `ls-files -z --full-name -- *Cargo.toml`,
 //! `diff-index --cached`,
 //! `diff --cached --name-only`,
 //! `diff-tree --root -r -m`

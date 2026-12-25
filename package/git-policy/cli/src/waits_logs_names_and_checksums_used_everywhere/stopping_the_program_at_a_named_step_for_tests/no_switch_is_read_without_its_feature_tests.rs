@@ -22,11 +22,6 @@
 //! ```
 #![cfg(not(feature = "test-only-switches"))]
 
-use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::{
-    COMPANION_DEADLINE,
-    TEST_DEADLINE_VARIABLE,
-    the_deadline,
-};
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_test_switch::{
     Switch,
     TEST_SWITCH_VARIABLE as COMPANION_SWITCH_VARIABLE,
@@ -279,13 +274,6 @@ fn the_answers_a_build_without_the_feature_gives() {
         "a release build read {BIRTH_TIME_VARIABLE}"
     );
 
-    asking(TEST_DEADLINE_VARIABLE);
-    assert_eq!(
-        the_deadline(true),
-        COMPANION_DEADLINE,
-        "a release build read {TEST_DEADLINE_VARIABLE}"
-    );
-
     asking(COMPANION_SWITCH_VARIABLE);
     assert_eq!(
         the_companion_switch_from_environment(),
@@ -358,7 +346,6 @@ fn every_switch_a_control_arms(
         (RUNTIME_BUILD_PAUSE_VARIABLE, OsString::from("60000")),
         (PHASE_SIGNAL_VARIABLE, OsString::from(A_KILLED_PHASE)),
         (BIRTH_TIME_VARIABLE, OsString::from("none")),
-        (TEST_DEADLINE_VARIABLE, OsString::from("1")),
         (COMPANION_SWITCH_VARIABLE, OsString::from("disabled")),
         (
             RUNTIME_DIRECTORY_SWITCH,

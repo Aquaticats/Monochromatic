@@ -64,3 +64,79 @@ fn readers_are_taken_away_when_the_rate_falls() {
     }
     assert!(count.allowed() <= 3, "{} readers stayed", count.allowed());
 }
+
+/// Where rates jump:
+/// the windows of a walk on a busy machine,
+/// each with few answers.
+/// Feeds one rate per window and returns the readers allowed in each window.
+fn fed(count: &mut ReaderCount, windows: usize, rate: impl Fn(usize) -> f64) -> Vec<usize> {
+    let mut allowed: Vec<usize> = Vec::new();
+    for _window in 0..windows {
+        let now: usize = count.allowed();
+        allowed.push(count.next(rate(now)));
+    }
+    return allowed;
+}
+
+/// Five answers a second for each reader:
+/// a storage that only waits.
+fn only_waits(readers: usize) -> f64 {
+    return 5.0 * readers as f64;
+}
+
+/// A search whose first window was lucky,
+/// so its first trial did not pay.
+fn after_a_lucky_first_window() -> ReaderCount {
+    let mut count = ReaderCount::for_rates_that_jump(32);
+    count.next(9.0);
+    count.next(10.0);
+    assert_eq!(count.allowed(), 1, "the trial of two did not pay");
+    return count;
+}
+
+#[test]
+fn where_rates_jump_a_trial_that_did_not_pay_does_not_end_the_doubling() {
+    let mut count = after_a_lucky_first_window();
+    // The rest, then 2, 4, 8, 16 and 32.
+    let allowed = fed(&mut count, 16, only_waits);
+    assert_eq!(count.allowed(), 32, "{allowed:?}");
+}
+
+#[test]
+fn where_rates_jump_one_lucky_window_does_not_set_the_rate_to_beat() {
+    let mut count = after_a_lucky_first_window();
+    // The rest, the last window of it twice as fast as the others.
+    fed(&mut count, 9, only_waits);
+    count.next(10.0);
+    assert_eq!(count.allowed(), 1);
+    count.next(only_waits(1));
+    assert_eq!(count.allowed(), 2, "the next trial begins");
+    count.next(only_waits(2));
+    assert_eq!(count.allowed(), 4, "two paid off against the usual rate of one");
+}
+
+#[test]
+fn where_rates_jump_one_slow_window_takes_no_reader() {
+    let mut count = ReaderCount::for_rates_that_jump(8);
+    fed(&mut count, 5, only_waits);
+    assert_eq!(count.allowed(), 8);
+    count.next(0.6 * only_waits(8));
+    assert_eq!(count.allowed(), 8);
+}
+
+#[test]
+fn where_rates_jump_readers_that_bring_nothing_are_still_taken_away() {
+    let mut count = ReaderCount::for_rates_that_jump(16);
+    fed(&mut count, 6, only_waits);
+    assert_eq!(count.allowed(), 16);
+    let allowed = fed(&mut count, 400, |_readers| return only_waits(16));
+    assert_eq!(allowed.last(), Some(&1), "{allowed:?}");
+}
+
+#[test]
+fn where_rates_jump_a_storage_that_loses_with_a_second_reader_keeps_one() {
+    let mut count = ReaderCount::for_rates_that_jump(32);
+    let allowed = fed(&mut count, 300, |readers| return if readers == 1 { 150.0 } else { 60.0 });
+    assert!(share(&allowed, 1) >= 85, "{allowed:?}");
+    assert!(allowed.iter().all(|readers| return *readers <= 2), "{allowed:?}");
+}

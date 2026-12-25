@@ -1,8 +1,9 @@
 /**
  Fetches the crates of the Cargo locks the daily update committed.
  Resolving a version can leave its archive absent from Cargo's cache (issues #6938 and #6939),
- so the update's offline Rust checks, and any later offline build on this computer, would not find it.
- The fetch depends on the commits alone: not on whether package checks could be prepared, or which were selected.
+ so a later offline build on this computer would not find it. The update itself builds nothing, and a fetch compiles
+ nothing.
+ The fetch depends on the commits alone.
  The repository fetch task reads locked manifests and downloads only missing archives.
 
  @module

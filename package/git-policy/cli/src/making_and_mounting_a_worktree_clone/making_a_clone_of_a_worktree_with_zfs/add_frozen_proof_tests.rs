@@ -94,6 +94,23 @@ fn a_tracked_write_between_the_capture_and_the_clone_is_refused() {
 }
 
 #[test]
+fn a_folder_the_clone_lost_is_refused_as_a_difference() {
+    let root: PathBuf = a_repository("proof-lost-folder");
+    std::fs::create_dir(root.join("folder")).expect("the folder");
+    std::fs::write(root.join("folder").join("inner.txt"), b"inner\n").expect("the inner file");
+    git(root.as_path(), &["add", "folder"]);
+    let capture: Capture = capture_of(root.as_path());
+    std::fs::remove_dir_all(root.join("folder")).expect("the folder goes");
+    let refusal: String =
+        prove_the_clone(&capture, root.as_path()).expect_err("a lost folder is refused");
+    assert!(
+        refusal.contains("folder/inner.txt differs in its kind"),
+        "{refusal}"
+    );
+    remove(root.as_path());
+}
+
+#[test]
 fn an_index_written_between_the_capture_and_the_clone_is_refused() {
     let root: PathBuf = a_repository("proof-indexed");
     let capture: Capture = capture_of(root.as_path());

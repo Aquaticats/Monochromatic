@@ -131,7 +131,7 @@ impl Rig {
     fn restart(&mut self, saved: Option<&str>) {
         let root = self.tree.path("music");
         let selected = saved.map(|name| return self.track(name));
-        self.controller.begin_restore_now(root, selected, 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+        self.controller.begin_restore_now(root, selected, 0.0, crate::command::PlaybackMode::InOrder);
     }
 
     /// The private cache answers;

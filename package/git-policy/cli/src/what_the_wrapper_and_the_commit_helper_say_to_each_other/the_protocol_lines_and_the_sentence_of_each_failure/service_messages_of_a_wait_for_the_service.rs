@@ -191,6 +191,27 @@ pub fn unplaced_notice(waited: Duration) -> String {
 }
 
 /// What:
+///  The line that repeats,
+///  through a long wait,
+///  that the commit is still waited for,
+///  given how long it has waited.
+///  `Duration` is a length of time and `String` an owned text.
+/// Why:
+///  A wait says what it waits for for as long as it lasts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stillWaitingNotice(waited) // 'Still waiting for the commit service after 20 seconds: ...'
+/// ```
+pub(crate) fn still_waiting_notice(waited: Duration) -> String {
+    // A part second of waiting is a second waited.
+    let seconds: u64 = waited.as_secs().max(1);
+    return format!(
+        "Still waiting for the commit service after {seconds} seconds: it is alive and has not finished this commit."
+    );
+}
+
+/// What:
 ///  The line that says a commit is built again because its branch moved:
 /// the branch,
 /// how many builds were made,

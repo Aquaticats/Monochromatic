@@ -2,7 +2,7 @@
 //!  the pass on this host,
 //!  the skip as a host answers it,
 //!  the arm failure a defect answers,
-//!  the deadline,
+//!  the waiting for a late child and the finding of an ended one,
 //!  the two runs that end before any record,
 //!  the control arm that runs nothing,
 //!  and the sentence a missing runtime folder prints.
@@ -15,16 +15,18 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(runUnder(runtimeFolder('skip'), { kind: 'fixture', fixture: { step: 'uid-map', errno: 1 } }, ONE_SECOND).kind).toBe('skipped');
+//! expect(runUnder(runtimeFolder('skip'), { kind: 'fixture', fixture: { step: 'uid-map', errno: 1 } }).kind).toBe('skipped');
 //! ```
 
-use super::run_under;
+use super::{
+    run_under,
+    run_under_waiting,
+};
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_buffers::Fixture;
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_calls::{
     CompanionCall,
     Failure,
 };
-use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::COMPANION_DEADLINE;
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_lines::{
     CompanionVerdict,
     Refusal,
@@ -46,8 +48,16 @@ use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zf
 };
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_steps::CompanionStep;
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_test_switch::Switch;
+/// When a wait that goes on says so.
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_wait_until_the_child_ends::{
+    HearsThatTheWaitGoesOn,
+    Waiting,
+};
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The acknowledgement a host without user namespaces names,
 /// which the wrapper's own namespace control already reads.
@@ -72,11 +82,7 @@ fn runtime_folder(name: &str) -> RuntimeFolder {
 ///  which is what makes the other controls' failures mean something.
 #[test]
 fn every_step_passes_on_a_host_that_gives_a_user_namespace() {
-    let verdict: CompanionVerdict = run_under(
-        &runtime_folder("every-step-passes"),
-        Switch::None,
-        COMPANION_DEADLINE,
-    );
+    let verdict: CompanionVerdict = run_under(&runtime_folder("every-step-passes"), Switch::None);
     match &verdict {
         CompanionVerdict::Passed => assert!(verdict.lines().is_empty(), "a pass prints nothing"),
         CompanionVerdict::Skipped {
@@ -120,7 +126,6 @@ fn an_errno_the_skip_list_does_not_name_refuses_the_arm() {
                 errno: libc::EPERM,
             },
         },
-        COMPANION_DEADLINE,
     );
     match verdict {
         CompanionVerdict::Refused {
@@ -153,7 +158,6 @@ fn a_refused_user_namespace_skips_and_the_add_goes_ahead() {
                 errno: libc::ENOSPC,
             },
         },
-        COMPANION_DEADLINE,
     );
     let CompanionVerdict::Skipped {
         skip,
@@ -194,7 +198,6 @@ fn the_first_mapping_write_and_the_scratch_mount_both_skip() {
                 errno: libc::EPERM,
             },
         },
-        COMPANION_DEADLINE,
     );
     assert!(
         matches!(mapped, CompanionVerdict::Skipped { .. }),
@@ -208,7 +211,6 @@ fn the_first_mapping_write_and_the_scratch_mount_both_skip() {
                 errno: libc::EACCES,
             },
         },
-        COMPANION_DEADLINE,
     );
     let CompanionVerdict::Skipped {
         skip,
@@ -327,7 +329,6 @@ fn the_second_mapping_write_refuses_the_arm_and_names_that_write() {
                 errno: libc::EPERM,
             },
         },
-        COMPANION_DEADLINE,
     );
     match verdict {
         CompanionVerdict::Refused {
@@ -360,7 +361,6 @@ fn an_fsmount_refused_after_the_setup_refuses_the_managed_attach() {
                 errno: libc::EPERM,
             },
         },
-        COMPANION_DEADLINE,
     );
     match &verdict {
         CompanionVerdict::Refused {
@@ -405,7 +405,6 @@ fn einval_at_the_setup_refuses_the_arm_where_the_entry_exists() {
                 errno: libc::EINVAL,
             },
         },
-        COMPANION_DEADLINE,
     );
     assert!(
         matches!(
@@ -424,28 +423,156 @@ fn einval_at_the_setup_refuses_the_arm_where_the_entry_exists() {
 }
 
 /// What:
-///  A child held past the deadline is killed and named,
-///  and the managed attach is refused.
+///  How long a held child sleeps after the step its switch names,
+///  which `pass` in `companion_child.rs` states in milliseconds.
+/// Why:
+///  A control of the waiting judges the time it took against this.
+const A_HELD_CHILD_SLEEPS: Duration = Duration::from_millis(4_000);
+
+/// What:
+///  A hearer that keeps the time of each line of a wait.
+struct CollectsTheLines {
+    said: Vec<Duration>,
+}
+
+impl HearsThatTheWaitGoesOn for CollectsTheLines {
+    fn still_waiting(
+        &mut self,
+        _pid: libc::pid_t,
+        waited: Duration,
+    ) {
+        self.said.push(waited);
+    }
+}
+
+/// What:
+///  A hearer that ends the companion as soon as the wait first speaks.
+/// Why:
+///  That is a companion ending in the middle of the parent's wait.
+struct EndsTheCompanion;
+
+impl HearsThatTheWaitGoesOn for EndsTheCompanion {
+    fn still_waiting(
+        &mut self,
+        pid: libc::pid_t,
+        _waited: Duration,
+    ) {
+        // What:     `unsafe { .. }` marks a call the compiler cannot check;
+        //           `libc::kill` sends a signal to a process.
+        // Why:      this is the control ending the companion in the middle of the wait.
+        // SAFETY: `kill` reads two numbers, and the number is the child this run forked.
+        let answered: libc::c_int = unsafe { libc::kill(pid, libc::SIGKILL) };
+        assert_eq!(answered, 0, "the control could not end the child");
+    }
+}
+
+/// The step a control holds the child after,
+/// late enough that every namespace step has passed.
+const HELD_AFTER: Switch = Switch::Hold {
+    step: CompanionStep::Walk,
+};
+
+/// What:
+///  A child that answers seconds late is waited for,
+///  the wait says so while it goes on,
+///  and the add then takes the managed route.
+/// Why:
+///  On a loaded host the child answered past the 100 ms it used to be given,
+///  and the add left the ZFS clone for Git's own checkout (issue 7309).
+///  A child held for seconds is later than that wait and later than the two seconds a commit service is given,
+///  and only a control that holds one shows the waiting at all.
 #[test]
-fn a_child_that_outlasts_the_deadline_is_killed_and_named() {
-    let verdict: CompanionVerdict = run_under(
-        &runtime_folder("held-past-the-deadline"),
-        Switch::Hold {
-            step: CompanionStep::Walk,
+fn a_child_that_answers_late_is_waited_for_and_the_managed_attach_goes_ahead() {
+    let every: Duration = Duration::from_millis(200);
+    // What:     `Vec<Duration>` is a growable list of time spans, filled by the hearer below.
+    // Why:      each call of the waiting line is one entry, with the time waited so far.
+    let mut heard: CollectsTheLines = CollectsTheLines {
+        said: Vec::new(),
+    };
+    let runtime: RuntimeFolder = runtime_folder("answers-late");
+    // What:     `Instant` is a reading of the clock, like `performance.now()`.
+    // Why:      the control judges how long the whole run took.
+    let began: Instant = Instant::now();
+    let verdict: CompanionVerdict = run_under_waiting(
+        &runtime,
+        HELD_AFTER,
+        &mut Waiting {
+            first_after: every,
+            repeat: every,
+            hears: &mut heard,
         },
-        Duration::from_millis(30),
     );
+    let took: Duration = began.elapsed();
+    let said: Vec<Duration> = heard.said;
+    assert!(
+        verdict.the_managed_attach_goes_ahead(),
+        "a late answer is still an answer: {verdict:?}"
+    );
+    if !matches!(verdict, CompanionVerdict::Passed) {
+        eprintln!(
+            "ACCOUNT COMPANION CONTROL NOT RUN: this host skips before the held step: {verdict:?}"
+        );
+        return;
+    }
+    assert!(
+        took >= A_HELD_CHILD_SLEEPS,
+        "the child was held for {A_HELD_CHILD_SLEEPS:?} and the run took {took:?}"
+    );
+    assert!(
+        said.len() > 1,
+        "a wait of {took:?} says that it waits again and again, and it said so at {said:?}"
+    );
+    // What:     `.windows(2)` yields each pair of neighbours in the list.
+    // Why:      the first line keeps the silence asked for, and each later one comes no sooner than the repeat.
+    assert!(said[0] >= every, "{said:?}");
+    for pair in said.windows(2) {
+        assert!(pair[1] - pair[0] >= every, "{said:?}");
+    }
+}
+
+/// What:
+///  A child that ends while the parent waits for it is found at once,
+///  with no time of the waiting having to pass.
+/// Why:
+///  Waiting without a deadline must not mean waiting for a child that is gone.
+///  The next line is due a minute away,
+///  so only the child's ending can have woken the parent.
+#[test]
+fn a_child_ended_during_the_wait_is_found_at_once() {
+    let soon: Duration = Duration::from_millis(200);
+    let runtime: RuntimeFolder = runtime_folder("ended-during-the-wait");
+    let began: Instant = Instant::now();
+    let verdict: CompanionVerdict = run_under_waiting(
+        &runtime,
+        HELD_AFTER,
+        &mut Waiting {
+            first_after: soon,
+            repeat: Duration::from_secs(60),
+            hears: &mut EndsTheCompanion,
+        },
+    );
+    let took: Duration = began.elapsed();
     match verdict {
         CompanionVerdict::Refused {
-            refusal: Refusal::Deadline {
-                deadline,
-            },
-        } => assert_eq!(deadline, Duration::from_millis(30)),
-        other => panic!(
-            "a child held after the walk must miss a thirty millisecond deadline, and it answered {other:?}"
-        ),
+            refusal:
+                Refusal::ChildSignaled {
+                    signal,
+                    ..
+                },
+        } => assert_eq!(signal, libc::SIGKILL),
+        // A host that skips ends its child before the first line, so there is nothing to end.
+        CompanionVerdict::Skipped {
+            ..
+        } => {
+            eprintln!("ACCOUNT COMPANION CONTROL NOT RUN: this host skips before the held step");
+            return;
+        }
+        other => panic!("an ended child is named by its signal, and the run answered {other:?}"),
     }
-    assert!(!verdict.the_managed_attach_goes_ahead());
+    assert!(
+        took < A_HELD_CHILD_SLEEPS,
+        "the child was ended after {soon:?} and the run took {took:?}"
+    );
 }
 
 /// What:
@@ -454,7 +581,7 @@ fn a_child_that_outlasts_the_deadline_is_killed_and_named() {
 #[test]
 fn a_child_that_writes_no_record_and_one_that_dies_are_each_named() {
     let runtime: RuntimeFolder = runtime_folder("no-record-and-killed");
-    let silent: CompanionVerdict = run_under(&runtime, Switch::NoStatus, COMPANION_DEADLINE);
+    let silent: CompanionVerdict = run_under(&runtime, Switch::NoStatus);
     match silent {
         CompanionVerdict::Refused {
             refusal: Refusal::NoStatusLine {
@@ -470,7 +597,6 @@ fn a_child_that_writes_no_record_and_one_that_dies_are_each_named() {
         Switch::Signal {
             number: libc::SIGKILL,
         },
-        COMPANION_DEADLINE,
     );
     match killed {
         CompanionVerdict::Refused {
@@ -495,11 +621,7 @@ fn a_child_that_writes_no_record_and_one_that_dies_are_each_named() {
 #[test]
 fn the_control_arm_runs_nothing_and_lets_the_add_go_ahead() {
     assert_eq!(
-        run_under(
-            &runtime_folder("control-arm"),
-            Switch::Disabled,
-            COMPANION_DEADLINE
-        ),
+        run_under(&runtime_folder("control-arm"), Switch::Disabled),
         CompanionVerdict::NotRun
     );
 }

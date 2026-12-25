@@ -351,6 +351,119 @@ fn the_shapes_equal_git_in_every_state() {
     remove(root.as_path());
 }
 
+/// The manifest listing equals Git's for every path its pathspec matches and every it does not,
+/// with the files gone from the disk,
+/// with unmerged and intent-to-add entries,
+/// in a linked worktree,
+/// and is left to Git below the top and with other words.
+#[test]
+fn the_manifest_listing_equals_git() {
+    if !in_a_fixture_root_taking_any_name(
+        "running_the_real_git_program::answering_questions_without_starting_git::answers_to_the_wrappers_own_git_queries::tests::the_manifest_listing_equals_git",
+    ) {
+        return;
+    }
+    let root = fixture("repo-read-query-manifests");
+    let listing: [&str; 5] = ["ls-files", "-z", "--full-name", "--", "*Cargo.toml"];
+    for format in ["sha1", "sha256"] {
+        let repo = staged_repository(root.as_path(), format, format);
+        // No manifest yet: an empty answer.
+        answered(root.as_path(), repo.as_path(), &listing);
+        for path in [
+            "Cargo.toml",
+            "dir/Cargo.toml",
+            "dir/sub/Cargo.toml",
+            "xCargo.toml",
+            "Cargo.toml.bak",
+            "cargo.toml",
+            "Cargo.toml.d/inside",
+            "yCargo.toml/inside",
+            "*Cargo.toml/inside",
+            "sp ace/Cargo.toml",
+        ] {
+            let file = repo.join(path);
+            std::fs::create_dir_all(file.parent().expect("a folder above")).expect("folders");
+            std::fs::write(file, "x\n").expect("manifest");
+        }
+        git(repo.as_path(), &["add", "--all"]);
+        git(
+            repo.as_path(),
+            &["commit", "--quiet", "--message=manifests"],
+        );
+        answered(root.as_path(), repo.as_path(), &listing);
+        std::fs::remove_file(repo.join("dir/Cargo.toml")).expect("gone from the disk");
+        std::fs::write(repo.join("untracked-Cargo.toml"), "x\n").expect("untracked");
+        std::fs::write(repo.join("dir/later-Cargo.toml"), "x\n").expect("intent to add");
+        git(
+            repo.as_path(),
+            &["add", "--intent-to-add", "--", "dir/later-Cargo.toml"],
+        );
+        git(repo.as_path(), &["update-index", "--index-version", "4"]);
+        answered(root.as_path(), repo.as_path(), &listing);
+        // A linked worktree answers from its own index.
+        let linked = root.join(format!("{format}-linked"));
+        git(
+            repo.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "--detach",
+                linked.to_str().expect("a UTF-8 fixture path"),
+            ],
+        );
+        std::fs::write(linked.join("only-here-Cargo.toml"), "x\n").expect("manifest");
+        git(linked.as_path(), &["add", "--", "only-here-Cargo.toml"]);
+        answered(root.as_path(), linked.as_path(), &listing);
+        // Three stages of one manifest are three lines: two branches change it, and their merge stops.
+        git(repo.as_path(), &["add", "--all"]);
+        git(repo.as_path(), &["commit", "--quiet", "--message=later"]);
+        git(repo.as_path(), &["branch", "other"]);
+        std::fs::write(repo.join("Cargo.toml"), "ours\n").expect("ours");
+        git(
+            repo.as_path(),
+            &["commit", "--quiet", "--message=ours", "--", "Cargo.toml"],
+        );
+        git(repo.as_path(), &["switch", "--quiet", "other"]);
+        std::fs::write(repo.join("Cargo.toml"), "theirs\n").expect("theirs");
+        git(
+            repo.as_path(),
+            &["commit", "--quiet", "--message=theirs", "--", "Cargo.toml"],
+        );
+        let merged = git_output(repo.as_path(), &["merge", "--quiet", "main"]);
+        assert_eq!(
+            merged.status.code(),
+            Some(1),
+            "the merge stops at the conflict"
+        );
+        answered(root.as_path(), repo.as_path(), &listing);
+        declined(root.as_path(), repo.join("dir").as_path(), &listing);
+        declined(
+            root.as_path(),
+            repo.as_path(),
+            &["ls-files", "-z", "--", "*Cargo.toml"],
+        );
+        declined(
+            root.as_path(),
+            repo.as_path(),
+            &["ls-files", "-z", "--full-name", "--", "*Cargo.lock"],
+        );
+        declined(
+            root.as_path(),
+            repo.as_path(),
+            &[
+                "ls-files",
+                "-z",
+                "--full-name",
+                "--stage",
+                "--",
+                "*Cargo.toml",
+            ],
+        );
+    }
+    remove(root.as_path());
+}
+
 /// Subjects of one-line,
 /// multi-line,
 /// blank-led,
