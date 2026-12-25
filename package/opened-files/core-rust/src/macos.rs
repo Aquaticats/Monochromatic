@@ -5,7 +5,7 @@
 //! It sends `application:openURLs:` to the running app's delegate,
 //! which is winit's own class `WinitApplicationDelegate`.
 //! winit 0.30 has no such method,
-//! so [`install`] adds one to the class with `class_addMethod` after the event loop exists,
+//! so [`install_macos_open_handler`] adds one to the class with `class_addMethod` after the event loop exists,
 //! and sets the delegate again.
 //! The added method turns each file URL into its path bytes and stores them in the shared
 //! [`DeliveryState`](crate::delivery::DeliveryState);
@@ -13,7 +13,7 @@
 //! and later ones are handed to it in order.
 //!
 //! When the class or the delegate is not there under that name,
-//! [`install`] logs one line and returns `None` instead of panicking,
+//! [`install_macos_open_handler`] logs one line and returns `None` instead of panicking,
 //! so the player still starts.
 
 /// Imports the raw C string and the byte view of an operating-system string.
@@ -134,6 +134,17 @@ use crate::{
     Opened,
     Started,
 };
+/// Imports the proof that code runs on the main thread.
+/// What:
+///     `MainThreadMarker` is a token that can only be made on the main AppKit thread.
+/// Why:
+///     `NSApplication` may only be messaged on the main thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one main thread.
+/// ```
+use objc2::MainThreadMarker;
 /// Imports the owned reference to an Objective-C object.
 /// What:
 ///     `Retained` keeps an Objective-C object alive until it is dropped,
@@ -148,18 +159,12 @@ use crate::{
 use objc2::rc::Retained;
 /// Imports the Objective-C runtime's dynamic class,
 /// object,
-/// method and selector types,
-/// the implementation pointer,
-/// the class builder and the message macro.
+/// selector and implementation types.
 /// What:
 ///     `AnyClass` is an Objective-C class looked up by name;
 ///     `AnyObject` is any Objective-C object;
-///     `AnyObject::class` finds an object's class;
 ///     `Sel` is a method selector;
-///     `Imp` is a bare method implementation pointer;
-///     `ClassBuilder` builds a class at runtime;
-///     `ClassType` gives a class its name;
-///     `MainThreadMarker` proves the code runs on the main thread.
+///     `Imp` is a bare method implementation pointer.
 /// Why:
 ///     The method is added to winit's class at runtime and receives its arguments as raw objects.
 ///
@@ -170,10 +175,7 @@ use objc2::rc::Retained;
 use objc2::runtime::{
     AnyClass,
     AnyObject,
-    ClassBuilder,
-    ClassType as DelegateClassType,
     Imp,
-    MainThreadMarker,
     Sel,
 };
 /// Imports the selector macro.
@@ -191,7 +193,7 @@ use objc2::sel;
 /// What:
 ///     `NSApplication` is the one shared application object.
 /// Why:
-///     [`install`] reads the delegate from the shared application and sets it again.
+///     [`install_macos_open_handler`] reads the delegate from the shared application and sets it again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,7 +222,7 @@ use objc2_foundation::{
 /// Why:
 ///     The method is added to that class by name,
 ///     and a later winit with another name
-///     makes [`install`] report one line instead of failing.
+///     makes [`install_macos_open_handler`] report one line instead of failing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,16 +231,25 @@ use objc2_foundation::{
 const WINIT_DELEGATE_CLASS: &CStr = c"WinitApplicationDelegate";
 
 /// What:
-///     `OPEN_URLS_SELECTOR` is the AppKit delegate method that receives the files to open.
+///     `open_urls_selector` names the AppKit delegate method that receives the files to open.
 /// Why:
 ///     AppKit sends this selector,
 ///     with the application and an array of file addresses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const OPEN_URLS_SELECTOR = 'application:openURLs:';
+/// const openUrlsSelector = 'application:openURLs:';
 /// ```
-const OPEN_URLS_SELECTOR: Sel = sel!(application:openURLs:);
+fn open_urls_selector() -> Sel {
+    // What:     `sel!(application:openURLs:)` is the interned selector for the method.
+    // Why:      Objective-C finds the added method by this selector.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'application:openURLs:';
+    // ```
+    return sel!(application:openURLs:);
+}
 
 /// What:
 ///     `OPEN_URLS_TYPE_ENCODING` is the Objective-C type encoding of the added method:
@@ -527,7 +538,8 @@ pub(crate) fn add_open_urls_method(class: &AnyClass) -> bool {
     // ```ts
     // if (class.instanceMethod(selector) !== null) return false;
     // ```
-    if class.instance_method(OPEN_URLS_SELECTOR).is_some() {
+    let selector: Sel = open_urls_selector();
+    if class.instance_method(selector).is_some() {
         return false;
     }
     // What:     `class as *const AnyClass` is the raw class pointer that
@@ -556,7 +568,7 @@ pub(crate) fn add_open_urls_method(class: &AnyClass) -> bool {
     let added: bool = unsafe {
         objc2::ffi::class_addMethod(
             (class as *const AnyClass).cast_mut(),
-            OPEN_URLS_SELECTOR,
+            selector,
             implementation,
             OPEN_URLS_TYPE_ENCODING.as_ptr(),
         )
@@ -569,7 +581,7 @@ pub(crate) fn add_open_urls_method(class: &AnyClass) -> bool {
     // ```ts
     // return added;
     // ```
-    added
+    return added;
 }
 
 /// What:
@@ -759,19 +771,19 @@ pub fn install_macos_open_handler() -> Option<Holder> {
     // ```ts
     // if (holder && delegate) app.setDelegate(delegate);
     // ```
-    if holder.is_some() {
-        if let Some(previous) = delegate.as_deref() {
-            application.setDelegate(Some(previous));
-        }
+    if holder.is_some()
+        && let Some(previous) = delegate.as_deref()
+    {
+        application.setDelegate(Some(previous));
     }
-    // What:     `holder` is the tail expression and returns the holder or `None`.
+    // What:     `return holder;` returns the holder or `None`.
     // Why:      The program gets a receiver with the same `deliver_to` as on Linux.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return holder;
     // ```
-    holder
+    return holder;
 }
 
 /// What:

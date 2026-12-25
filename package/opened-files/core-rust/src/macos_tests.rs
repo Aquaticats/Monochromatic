@@ -2,6 +2,17 @@
 //! without an `NSApplication`,
 //! a window or an event loop.
 
+/// Imports the trait that gives a class its name.
+/// What:
+///     `ClassType` adds the `class()` associated function.
+/// Why:
+///     `ClassBuilder::new` needs `NSObject::class()` as the superclass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // NSObject class reference.
+/// ```
+use objc2::ClassType as ObjectClassType;
 /// Imports the message-sending macro.
 /// What:
 ///     `msg_send!` sends one Objective-C message at compile time.
@@ -47,7 +58,6 @@ use objc2::runtime::{
     AnyClass,
     AnyObject,
     ClassBuilder,
-    ClassType as ObjectClassType,
     NSObject,
 };
 /// Imports the Foundation array and string types.
@@ -414,7 +424,7 @@ fn the_added_method_delivers_paths_in_order_after_waiting_for_the_callback() {
     // expect(cls.instanceMethod('application:openURLs:')).toBeDefined();
     // ```
     assert!(
-        class.instance_method(OPEN_URLS_SELECTOR).is_some(),
+        class.instance_method(open_urls_selector()).is_some(),
         "the class must now have application:openURLs:"
     );
     // What:     `song_one`, `folder` and `song_two` are file addresses with spaces and non-ASCII letters.

@@ -1,9 +1,10 @@
 # monochromatic-opened-files
 
 Hands the files named by a second start of a desktop program to the program that already runs,
-over the session bus,
+over the session bus on Linux,
 and carries later opens into the running program.
-On a system without that bus the crate compiles and answers that there is no bus.
+On macOS it adds the delegate method that receives Finder's open URLs in the running program.
+On a system without that bus or AppKit the crate compiles and answers that there is no bus.
 
 ## Use
 
@@ -99,8 +100,54 @@ and giving the name up.
 the bound the player's notification crate already uses for its bus steps.
 A caller passes its own bound to `hand_over_or_serve`.
 
+## On macOS
+
+macOS does not start a second program for a song opened in Finder.
+AppKit sends `application:openURLs:` to the running application's delegate.
+The delegate is winit's own class `WinitApplicationDelegate`,
+which in winit 0.30.13 has no such method.
+
+- `install_macos_open_handler` (Written by Claude) adds `application:openURLs:` to that class
+  with `class_addMethod`,
+  and sets the same delegate again.
+  The player calls it after Slint has made its event loop and before it runs,
+  so the method receives opens before and after the window stands.
+- The method reads each file URL's bytes with `NSURL::fileSystemRepresentation`,
+  so spaces,
+  letters outside ASCII and names that are not UTF-8 keep their path bytes.
+  A URL that is not a file URL is logged and left out.
+  No activation token goes with this path,
+  so `activation_token` is `None`.
+- The paths go into the same `DeliveryState` as on Linux.
+  An open that arrives before the program registers its callback waits there,
+  and `Holder::deliver_to` hands the queued paths and every later one over in arrival order.
+- `hand_over_or_serve` on macOS returns `Started::Holding` with a `Holder` around that state.
+  It ignores its `app_id`,
+  `paths` and `bound` arguments because macOS has no name to take or hand over.
+  `release_name` does nothing.
+- When the class `WinitApplicationDelegate` or the application's delegate is not there under that
+  name (for example after a winit upgrade),
+  `install_macos_open_handler` logs one warning line and returns `None`.
+  The player still starts as before;
+  it never panics for it.
+- A headless test builds a class of its own and a delegate instance,
+  adds the method,
+  sends `application:openURLs:` with spaces,
+  non-ASCII labels and a folder,
+  and checks the paths and their order after the callback is registered.
+  Another test checks that a missing class or delegate gives `None` without a panic.
+
+What was not shown on the Mac:
+Finder starting the signed bundle,
+a drop on the Dock icon,
+and the system's privacy question for a song in Downloads,
+Desktop or Documents;
+the steps are in the plan's list "To be tried on the Mac".
+
 ## Other systems
 
-On macOS and Windows the crate has no bus and no dependencies beyond `tracing`.
+On Windows and every other system without Linux's bus or macOS's AppKit
+the crate has no bus and no dependencies beyond `tracing`.
 `hand_over_or_serve` returns `Started::Alone` without looking at its arguments,
+`install_macos_open_handler` returns `None`,
 and `Holder`'s methods do nothing.
