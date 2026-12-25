@@ -53,13 +53,14 @@ use sha2::Digest;
 /// What:
 ///     The places whose contents make the identity,
 ///     relative to the package's folder.
-///     `[&str; 7]` is a list of exactly seven borrowed texts.
+///     `[&str; 9]` is a list of exactly nine borrowed texts.
 ///     `..` in a path means "the folder above".
 /// Why:
 ///     The sources,
 ///     the markup and the locked dependencies are what a program is built from;
 ///     the manifest and this script say how.
-///     The crate the server and the client share is a path dependency,
+///     The crate the server and the client share and the crate that watches folders for the server
+///     are path dependencies,
 ///     whose sources `Cargo.lock` does not record,
 ///     so they are listed here.
 ///     The library that starts the server is not listed:
@@ -68,9 +69,12 @@ use sha2::Digest;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CONTENTS_OF_THE_BUILD = ['src', 'ui', 'Cargo.lock', 'Cargo.toml', 'build.rs', '../shared/src', '../shared/Cargo.toml'];
+/// const CONTENTS_OF_THE_BUILD = [
+///   'src', 'ui', 'Cargo.lock', 'Cargo.toml', 'build.rs',
+///   '../shared/src', '../shared/Cargo.toml', '../../watch/src', '../../watch/Cargo.toml',
+/// ];
 /// ```
-const CONTENTS_OF_THE_BUILD: [&str; 7] = [
+const CONTENTS_OF_THE_BUILD: [&str; 9] = [
     "src",
     "ui",
     "Cargo.lock",
@@ -78,6 +82,8 @@ const CONTENTS_OF_THE_BUILD: [&str; 7] = [
     "build.rs",
     "../shared-by-client-and-server/src",
     "../shared-by-client-and-server/Cargo.toml",
+    "../../debounced-folder-watch/core-rust/src",
+    "../../debounced-folder-watch/core-rust/Cargo.toml",
 ];
 
 /// What:

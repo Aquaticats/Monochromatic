@@ -122,3 +122,6 @@ pub(crate) mod target;
 /// ```
 #[cfg(test)]
 mod tests;
+/// Which libraries the identity of a build covers.
+#[cfg(test)]
+mod identity_of_this_build_tests;
