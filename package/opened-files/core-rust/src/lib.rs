@@ -155,7 +155,11 @@ pub enum Started {
     HandedOver,
     /// No one held the name;
     /// this start holds it now and serves later starts.
-    Holding(Holder),
+    Holding(
+        /// What keeps the name for as long as this start runs,
+        /// and hands over the files later starts send.
+        Holder,
+    ),
     /// There is no bus,
     /// or the name was taken and this start had no files to hand over,
     /// or the holder did not take them;
