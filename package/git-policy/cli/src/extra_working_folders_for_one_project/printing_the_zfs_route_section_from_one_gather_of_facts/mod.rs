@@ -73,7 +73,6 @@ pub(crate) use the_route_section::the_machines_route_section;
 /// The section's marker and the section a control builds from its own facts,
 /// which only controls read.
 #[cfg(test)]
-pub(crate) use the_route_section::{
-    ROUTE_SECTION_MARKER,
-    the_route_section,
-};
+pub(crate) use the_lines_of_the_route_section::ROUTE_SECTION_MARKER;
+#[cfg(test)]
+pub(crate) use the_route_section::the_route_section;

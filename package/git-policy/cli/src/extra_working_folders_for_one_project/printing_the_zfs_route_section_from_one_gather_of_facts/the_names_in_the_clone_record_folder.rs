@@ -177,18 +177,15 @@ fn add_record_slot(name: &str) -> Option<&str> {
             return Some(slot);
         }
     }
-    // What:     `strip_suffix` answers the rest of the name, or nothing when it ends otherwise;
-    //           `let ... else` leaves at once in the second case.
+    // What:     `strip_suffix` answers the rest of the name, or nothing when it ends otherwise.
     // Why:      the proof marker while it is written is spelled by two suffixes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return stripSuffix(stripSuffix(name, '.pending'), MARKER_SUFFIX);
     // ```
-    let Some(marker) = name.strip_suffix(".pending") else {
-        return None;
-    };
-    return marker.strip_suffix(MARKER_SUFFIX);
+    // `?` leaves at once with nothing when the name does not end so.
+    return name.strip_suffix(".pending")?.strip_suffix(MARKER_SUFFIX);
 }
 
 /// Preserve unrecognized entries without ever treating their text as a path to read.

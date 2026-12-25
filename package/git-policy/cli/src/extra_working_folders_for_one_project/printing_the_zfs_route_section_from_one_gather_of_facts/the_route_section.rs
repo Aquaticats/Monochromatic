@@ -42,11 +42,10 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::S
 /// What both forms of the section are built from.
 use super::the_lines_of_the_route_section::{
     NO_BINDINGS,
+    ROUTE_SECTION_MARKER,
     the_details_under,
     the_lines_the_section_prints,
 };
-/// The marker a control finds the section by is named here too.
-pub(crate) use super::the_lines_of_the_route_section::ROUTE_SECTION_MARKER;
 /// The removal of the two known staging forms,
 /// its request,
 /// its answer and its refusal.
