@@ -1279,6 +1279,16 @@ fn main() -> Result<()> {
     if let Some(running_holder) = holder.as_ref() {
         songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender());
     }
+    // What:     `listen_for_files_opened_in_finder()` adds macOS's `application:openURLs:`
+    //           to winit's delegate class now that Slint's event loop exists, before it runs.
+    // Why:      macOS hands songs opened in Finder to the running app's delegate, not as arguments;
+    //           on Linux and Windows this call does nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listenForFilesOpenedInFinder();
+    // ```
+    songs_from_a_later_start::listen_for_files_opened_in_finder();
 
     // What:     `app.run()?; Ok(())`. Show the window and run the event loop until
     //           it closes; `?` converts any `PlatformError` into `anyhow::Error`.
