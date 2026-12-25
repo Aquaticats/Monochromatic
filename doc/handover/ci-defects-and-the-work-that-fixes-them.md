@@ -65,7 +65,8 @@ With a writer:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
 - `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`.
-- `test/multi-three-web-packages-are-tested-in-a-browser`.
+- `feat/monorepo-task-core-exec-push-checks-run-the-browser-tests`:
+  no workflow ran `//:test.browser` until 2026-12-24.
 - `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests`,
   `test/multi-typescript-functions-over-large-input-have-growth-tests` and
   `test/multi-rust-functions-over-large-input-have-growth-tests`:
