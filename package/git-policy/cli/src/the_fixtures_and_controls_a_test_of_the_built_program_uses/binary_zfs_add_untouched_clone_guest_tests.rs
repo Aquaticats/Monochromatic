@@ -129,6 +129,28 @@ fn start_a_held_add_asking(
     return start_a_held_add_with(fixture, name, holds, asking, &[]);
 }
 
+/// The program that ends processes by their command line.
+const PROCESS_ENDER: &str = "/usr/bin/pkill";
+
+/// How the command line of every commit service reads.
+const SERVICE_COMMAND_LINE: &str = "monochromatic-git-policy-cli service run";
+
+/// What:
+///  End every commit service an earlier arm left running,
+///  and wait one poll of the handler for them to be gone.
+/// Why:
+///  Every arm's repository stands at the same path,
+///  so a service of an earlier arm watches this arm's queue,
+///  and would take its work without its holds and switches.
+fn end_the_services_of_earlier_arms() {
+    let mut ender: Command = Command::new(PROCESS_ENDER);
+    ender.args(["--signal", "KILL", "--full", SERVICE_COMMAND_LINE]);
+    // It answers 1 where no service runs, which is as good.
+    let _ended: Output = output_of_within_bound(&mut ender, COMMAND_CEILING)
+        .expect("the program that ends processes answers");
+    std::thread::sleep(POLL);
+}
+
 /// The same with further variables for the add and for the commit service it starts.
 fn start_a_held_add_with(
     fixture: &Fixture,
@@ -143,6 +165,7 @@ fn start_a_held_add_with(
         std::fs::remove_file(release.with_extension("waiting"));
     fixture.prepare_repeated_capture(name);
     open_the_checkouts_write_log(fixture);
+    end_the_services_of_earlier_arms();
     let mut command: Command = fixture.add_command(name, None);
     // A commit service keeps the environment it started with, so each arm's add starts one of its own, which
     // keeps the arm's holds and switches.
@@ -330,30 +353,40 @@ pub(super) fn require_that_the_service_keeps_the_written_clone(
     throw_away_the_kept_clone(fixture, clone.as_str());
 }
 
+/// How often a removal is run before the control gives up on it.
+const REMOVAL_ATTEMPTS: usize = 5;
+
 /// Remove the worktree a second attempt made,
 /// whose clone has a name of its own,
 /// and clear the slot.
+/// A pass of the harness's handler that runs beside the removal can hold a file of the clone while the removal
+/// scans for holders;
+/// the removal then cancels itself and says to run it again.
 pub(super) fn remove_the_new_worktree(
     fixture: &Fixture,
     name: &str,
 ) {
     let slot: PathBuf = fixture.slot(name);
-    let removed: Output = run_naming_every_clone(
-        fixture,
-        &[
-            "worktree",
-            "remove",
-            "--force",
-            "--",
-            slot.to_str().expect("a text path"),
-        ],
-    );
-    assert!(
-        removed.status.success(),
-        "the worktree of a clone with a name of its own is removed: {}",
-        String::from_utf8_lossy(removed.stderr.as_slice())
-    );
-    fixture.clear_the_slot(name);
+    let mut said: String = String::new();
+    for _attempt in 0..REMOVAL_ATTEMPTS {
+        let removed: Output = run_naming_every_clone(
+            fixture,
+            &[
+                "worktree",
+                "remove",
+                "--force",
+                "--",
+                slot.to_str().expect("a text path"),
+            ],
+        );
+        if removed.status.success() {
+            fixture.clear_the_slot(name);
+            return;
+        }
+        said = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+        assert!(said.contains("cancelled itself"), "{said}");
+    }
+    panic!("the worktree of a clone with a name of its own is not removed: {said}");
 }
 
 /// Throw away a clone the service kept,
@@ -2114,7 +2147,6 @@ fn a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read() {
     );
     let record: BindingRecord = set_aside_clones(&fixture)[0].1.clone();
     assert!(fixture.dataset_stands(clone.as_str()), "{said}");
-    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
     serve_the_services_look(
         &fixture,
         key.as_str(),
@@ -2129,6 +2161,7 @@ fn a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read() {
     );
     assert!(!fixture.dataset_stands(clone.as_str()));
     assert!(!fixture.snapshot_stands(record.origin_snapshot.as_str()));
+    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
     remove_the_new_worktree(&fixture, name);
     fixture.restore_the_proof_retry_file();
 }
