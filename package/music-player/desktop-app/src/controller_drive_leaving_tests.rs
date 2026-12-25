@@ -614,7 +614,7 @@ fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
 #[cfg(target_os = "linux")]
 #[test]
 fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
-    let Some((mut rig, root)) = playing_through_ffmpeg("eject-ffmpeg") else {
+    let Some((mut rig, _root)) = playing_through_ffmpeg("eject-ffmpeg") else {
         return;
     };
     let (notice, answered) = unmount_requested();
