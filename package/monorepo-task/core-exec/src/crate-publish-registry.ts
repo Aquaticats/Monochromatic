@@ -19,7 +19,7 @@ import {
 /**
  How crates.io asks automated clients to name themselves.
  */
-const USER_AGENT_HEADER = 'User-Agent: monochromatic-ci';
+export const USER_AGENT_HEADER = 'User-Agent: monochromatic-ci';
 
 /**
  The sparse index of crates.io.

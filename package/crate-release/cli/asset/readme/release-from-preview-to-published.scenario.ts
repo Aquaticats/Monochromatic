@@ -38,8 +38,8 @@ function sampleBashrc(): string {
     'git config core.pager cat',
     "export GIT_AUTHOR_DATE='2026-01-02T00:00:00+00:00'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
-    'git add -- pnpm-workspace.yaml package/example-tool/cli/Cargo.toml',
-    'git commit --quiet --message "first commit" -- pnpm-workspace.yaml package/example-tool/cli/Cargo.toml',
+    'git add -- pnpm-workspace.yaml package/example-tool/cli/Cargo.toml package/crate-release/cli/release-machinery-generation.json',
+    'git commit --quiet --message "first commit" -- pnpm-workspace.yaml package',
     'git init --quiet --bare --initial-branch=main "$HOME/Projects/example-origin.git"',
     'git remote add origin "$HOME/Projects/example-origin.git"',
     'git push --quiet --set-upstream origin main >/dev/null 2>&1',
@@ -86,6 +86,10 @@ const scenario: Scenario = {
     {
       path: 'Projects/example/package/example-tool/cli/Cargo.toml',
       from: 'files/example-tool-Cargo.toml',
+    },
+    {
+      path: 'Projects/example/package/crate-release/cli/release-machinery-generation.json',
+      from: 'files/release-machinery-generation.json',
     },
     {
       path: `${INSTALLED_PACKAGE}/releasable-crates.json`,
