@@ -90,6 +90,8 @@ A source or folder that does not exist yet is followed through its nearest exist
 so a first browser start reaches the list.
 A burst of changes to a source is one reading after half a second without another change,
 at most after five seconds.
+GIO's change also waits half a second after its last firing,
+so one reading sees every desktop folder a burst changed.
 A path that is not one of these sources,
 such as a Firefox profile's `places.sqlite-wal` or a file made in the home or configuration folder,
 reads nothing;
