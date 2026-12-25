@@ -191,10 +191,7 @@ export async function sizesOverChain({
     args,
     ctx,
     needs,
-    what: `${describeAskOrder({
-      kind,
-      standing: admission.order,
-    },)}:`,
+    what: 'the cheapest available machines this workstation, Beam and Google Cloud offer, in hourly price order; this workstation is first while the LXO lines admit the job, last when its load passed it over, and costs nothing by the hour:',
   },);
 }
 
