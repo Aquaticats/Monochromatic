@@ -237,7 +237,9 @@ adhoc_tool(
     name="verify.extension",
     runnable="//:node",
     args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/verify-extension.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":build", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_pi-plugin_neuralwatt"],
+    # Run after :build, as the package tests job does. :build cannot stand here: it reads the live Neuralwatt listing and
+    # writes it with the time of the read, so Pants would hold two different recordings and merge neither.
+    execution_dependencies=[":sources", "//:gitignore", ":check.pi-default-limits", "//package/agent-harness-shared/neuralwatt-listing:check.listing-recording", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_pi-plugin_neuralwatt"],
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
