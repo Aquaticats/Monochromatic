@@ -265,4 +265,8 @@ and on the owner's machine the switch stood after the first one.
 4.  Each program that uses `notify-send`,
     one writer each.
     Moved and running:
-    `package/claude-cpu-cap/daemon`.
+    `package/claude-cpu-cap/daemon`,
+    `package/garage-file-sync/linux-client`.
+    Moved,
+    and running on this machine only once an alpha of it is out and installed:
+    `package/file-enforcer` (`5c39bdfdeb4`).

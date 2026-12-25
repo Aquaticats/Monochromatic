@@ -47,41 +47,30 @@ as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
-- `feat/electron-infra-core-window-tests-run-without-a-parent-session`:
-  the window tests of the two Electron programs.
-  The Rust programs' run in the Rust tests job on `main` since 2026-12-25T00:40-05:00.
 - `feat/monorepo-task-core-exec-code-for-other-systems-is-linted`:
   Clippy over code that only Windows or macOS compiles.
 - `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
   the releases of the IDE and the music player.
-- `test/multi-the-programs-before-every-command-count-their-disk-work`:
-  the next piece of the speed tests.
-- `fix/async-prompt-cli-the-fish-speed-test-tells-a-slower-build-from-chance`
-  and `fix/advisor-claude-code-mcp-its-deadline-test-holds-on-a-busy-machine`:
-  two tests that fail now and then with nothing changed
-  (runs 51733104844 and 51727000959).
-- `test/gradle-switch-library-sites-its-test-runs-on-github`,
-  then the checksums of
-  [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
-  then a Gradle cache entry of its own for the Android checks.
-- `feat/monorepo-task-core-exec-the-browser-job-runs-the-end-to-end-files`:
-  the five end-to-end files of `dom/core` in the browser job,
-  and a deploy of `player-page.yml` that waits for its page's test.
-- the second bundle,
+- the third bundle,
   on `fix/ci-every-workflow-follows-the-repository-rules`:
-  a change of `core-exec` selects everything only for what a job runs,
-  the end-to-end files in the browser job,
-  three more silent forms of a rule file refused,
-  browser builds that rename their files into place,
-  the advisor's deadline test,
-  and two slow orders of TypeScript code.
+  a checksum of every library the Gradle builds load,
+  the test of the library site switch in CI,
+  and counts of the disk work of the programs in front of every command.
+- `fix/multi-tests-that-fail-now-and-then-on-github`:
+  every test that was red and green at the same content in the last 14 days.
+- `perf/multi-programs-ask-git-for-the-files-of-the-repository`:
+  programs that walk every folder to find our files.
+- `fix/multi-no-build-empties-its-folder-before-it-writes`:
+  the last three builds that do,
+  and a chunk that gets one of two names from the same sources.
+- `feat/monorepo-task-core-exec-a-changed-lint-rule-is-checked-on-every-file`.
+- `test/multi-how-fast-a-window-shows-its-first-picture`.
+- `refactor/async-prompt-cli-comparing-two-programs-in-turns-is-a-crate-of-its-own`,
+  if a second user of it exists.
 - `perf/monorepo-task-pants-build-a-build-step-finds-its-packages-without-reading-the-whole-store`:
   each step that uses `sandbox_setup` reads every entry a package has in pnpm's store,
   6,039 for one package,
   because entries of removed working folders stay.
-- `perf/multi-two-slow-orders-take-linear-time`:
-  the lint plugin on helpers written before their callers,
-  and one comparison in `session-transcript`.
 - `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
   a crate release takes the tested commit and not whatever `main` holds,
   so nothing on `main` waits for a release and no release is refused because `main` moved
@@ -91,12 +80,6 @@ With a writer:
   and the first group of them.
 - `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
   the container tests of the list of tasks that no workflow runs.
-- `fix/forbidden-strings-cli-words-joined-under-one-heading-are-refused`:
-  three more forms of a rule file that match nothing and say nothing.
-- `fix/config-rolldown-browser-builds-put-their-files-in-place-by-renaming`:
-  a build that never leaves a listed file missing.
-- `fix/ci-every-workflow-follows-the-repository-rules`:
-  the prompt's speed test checks who built the release it starts.
 
 
 Both this computer and GitHub are full
@@ -145,7 +128,8 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `config/pnpr`,
   mended on `main` since 01:28,
   `crate-release/cli`,
-  whose table of crates lacked the secret store (lands with the second bundle),
+  whose table of crates lacked the secret store,
+  mended on `main` since 2026-12-25T03:13-05:00,
   and `mvm/cli`,
   which hangs until its time limit and has a writer in its own session.
 - **Every Rust crate passed its tests,
@@ -288,7 +272,12 @@ Found by a review on 2026-12-24 and confirmed at the source.
   With the session that owns the app.
 - **The private registry takes a package once the push checks passed its tests**,
   on `main` since 2026-12-25T01:28-05:00.
-  The first publish of that kind has not run yet.
+  The first one (run 51748270337) sent out 105 versions
+  and held 4 for red tests of theirs or of what they need.
+  It ended 89 minutes after the push:
+  65 of them were the push checks,
+  which tested nearly every package,
+  and 12 a wait for a machine.
 - **The music player's Linux and Android files ship without their suites**;
   Windows,
   macOS and Alpine run theirs.
@@ -303,8 +292,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
   Open.
-- **`async-prompt-speed.yml` starts a downloaded release** without checking its attestation.
-  In work.
 
 ## Tests that pass without testing
 

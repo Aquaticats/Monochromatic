@@ -1,6 +1,6 @@
 /**
- One package of a shard of the browser tests check: what its suite's pages load is built, its browser test files run,
- and the run judged.
+ One package of a shard of the browser tests check: what its suite's pages load is built, its browser and end-to-end
+ test files run, and the runs judged.
 
  What a suite loads is read, not listed: the package's own build and `bundle` targets, the workspace packages whose built
  output its TypeScript imports, and the packages the harness server gives its pages.
@@ -12,17 +12,18 @@
 
 import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
 import {
-  browserRunRedReasonOf,
-  browserRunReportOf,
-} from './ci-push-checks-browser-tests-report.ts';
+  testRunVerdictOf,
+  type TestRunVerdict,
+} from './ci-push-checks-browser-tests-one-run.ts';
 import {
-  BROWSER_TEST_SUFFIX,
-  isBundleTargetName,
-} from './ci-push-checks-browser-tests-suite-needs.ts';
-import {
-  browserTestWordsOf,
-  type BrowserSuiteReader,
-  type BrowserTestRunner,
+  PLAYWRIGHT_TEST_KINDS,
+  playwrightTestRunsOf,
+  type PlaywrightTestKind,
+} from './ci-push-checks-browser-tests-kinds.ts';
+import { isBundleTargetName, } from './ci-push-checks-browser-tests-suite-needs.ts';
+import type {
+  BrowserSuiteReader,
+  BrowserTestRunner,
 } from './ci-push-checks-browser-tests-task.ts';
 import type { OxlintProgramAnswer, } from './ci-push-checks-oxlint-program.ts';
 import {
@@ -231,7 +232,7 @@ async function suiteBuildsOf({
 }
 
 /**
- Builds what one package's suite loads and runs its browser tests.
+ Builds what one package's suite loads and runs its browser and end-to-end tests.
 
  @param folder - the package
 
@@ -252,7 +253,7 @@ export async function suiteOutcomeOf({
   readonly tools: SuiteTools;
 },): Promise<Omit<PackageTestOutcome, 'milliseconds'>> {
   /**
-   The package's test files and what its pages load.
+   The package's test files of both kinds and what its pages load.
    */
   const {
     files,
@@ -264,7 +265,10 @@ export async function suiteOutcomeOf({
   if (files.length === 0) return {
     folder,
     verdict: 'failed',
-    reason: `it holds no ${BROWSER_TEST_SUFFIX} file; restore one, or remove the package`,
+    reason: `it holds no ${PLAYWRIGHT_TEST_KINDS.map(function nameOfKind(kind: PlaywrightTestKind,): string {
+      return `*${kind.suffix}`;
+    },)
+      .join(' or ',)} file; restore one, or remove the package`,
     failingLines: [],
     redTasks: [],
   };
@@ -307,45 +311,42 @@ export async function suiteOutcomeOf({
   }
   /* oxlint-enable eslint/no-await-in-loop */
   /**
-   What the test run left.
+   The runs that are red.
    */
-  const run = await tools.runTests({
-    files,
-    cwd: tools.cwd,
-  },);
-  /**
-   What its output says happened.
-   */
-  const report = browserRunReportOf({ output: run.output, },);
-  /**
-   Why it is red, or an empty string.
-   */
-  const reason = browserRunRedReasonOf({
-    run,
-    report,
-    files,
-  },);
-  if (reason === '') return {
+  const red: TestRunVerdict[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- each run takes the whole container bound, so they run one after another. */
+  for (const testRun of playwrightTestRunsOf({ files, },)) {
+    /**
+     What this run came to.
+     */
+    const judged = await testRunVerdictOf({
+      testRun,
+      cwd: tools.cwd,
+      runTests: tools.runTests,
+    },);
+    if (judged.reason !== '') red.push(judged,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  if (red.length === 0) return {
     folder,
     verdict: 'passed',
-    reason,
+    reason: '',
     failingLines: [],
     redTasks: [],
   };
   return {
     folder,
     verdict: 'failed',
-    reason,
-    failingLines: report.failed
-      .length
-      > 0
-      ? report.failed
-      : failingLinesOf({ output: run.output, },),
-    redTasks: [browserTestWordsOf({
-      files,
-      flags: [],
+    reason: red.map(function reasonOfRun(judged: TestRunVerdict,): string {
+      return judged.reason;
     },)
-      .join(' ',),],
+      .join('; ',),
+    failingLines: red.flatMap(function linesOfRun(judged: TestRunVerdict,): readonly string[] {
+      return judged.failingLines;
+    },),
+    redTasks: red.map(function taskOfRun(judged: TestRunVerdict,): string {
+      return judged.task;
+    },),
   };
 }
 

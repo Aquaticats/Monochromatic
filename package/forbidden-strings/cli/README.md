@@ -532,6 +532,26 @@ findings render it as `rule=<name>`.
   Give each rule its own header;
   inside a pattern of several lines,
   write a slash that opens a line as `[/]`.
+- Nor may every one of those lines be plain text,
+  without any of `[ ] ( ) { } ? | & ~ ^ $ \ * +`:
+  such a body is words appended under one header,
+  which would be joined into one long word that nobody wrote.
+  A `.` counts as plain text here,
+  so domain names,
+  mail addresses and IP addresses appended under a header are refused too.
+  The load fails closed naming the second of those lines and the header of the section.
+  Give each word its own header.
+  To write one long literal over two lines,
+  put one part of it in a group,
+  write a space as `[ ]`,
+  and put a `\` before a character that means something to the engine:
+
+  ```text
+  # forbidden-strings.local.txt
+  ==> qqq-long-literal <==
+  (?:the-first-part-of-a-long-literal)
+  [ ]and-the-second-part\.
+  ```
 - Any line whose trimmed form starts with `==>` without being exactly a strict header
   fails the load closed with its line number (case typos,
    indentation,
@@ -568,15 +588,23 @@ Two line shapes (shared with single-line tail sections):
    is a hard load error (so `/foo/I` and `/foo/i` both fail to load).
 
 The engine skips unescaped whitespace outside character classes,
-so a plain space in a one-line `/PATTERN/` fails the load closed,
+so a plain space or a raw tab in a one-line `/PATTERN/` fails the load closed,
 naming its line:
 `/internal codename/` would match `internalcodename` only.
-Write `[ ]` or `\ ` to match a space,
+Write `[ ]` or `\ ` to match a space and `\t` to match a tab,
 or remove it.
-A space beside a set operator `&` or `|` is allowed,
+A space or a tab beside a set operator `&` or `|` is allowed,
 as in `/(?:key_[0-9]{5}) & ~(key_00000)/`.
 A bare literal keeps its spaces as written,
 and a pattern of several lines in a tail section may be laid out with them.
+
+A comment after the closing slash fails the load closed too:
+the line `/x/ # note` would be read as a literal,
+and the pattern would never run.
+A comment goes on a line of its own.
+A `#` that touches the slash,
+as in `/docs/#install`,
+is part of a literal.
 
 Empty and whitespace-only lines are ignored.
 A line whose first non-whitespace byte is `#` is a comment.
@@ -641,7 +669,7 @@ unescaped whitespace outside character classes is ignored,
 so a pattern of several lines may be laid out for reading.
 To match a space use `[ ]` or `\ `,
 and `\t` to match a tab.
-A one-line `/PATTERN/` refuses a plain space,
+A one-line `/PATTERN/` refuses a plain space or a raw tab,
 except beside `&` or `|`
 (see "Legacy format").
 
@@ -692,13 +720,27 @@ stacked quantifiers,
 repetition whose expansion exceeds the engine's cap,
 and any pattern that can match the empty string.
 
-Two forms the engine would accept are refused before it sees them,
+Some forms that would load are refused,
 because the rule they hold can match nothing its author meant:
-a plain space in a one-line `/PATTERN/`,
-and a `/PATTERN/FLAGS` line inside a tail section body of several lines.
+
+- a plain space or a raw tab in a one-line `/PATTERN/`;
+- a comment after the closing slash of one;
+- a `/PATTERN/FLAGS` line inside a tail section body of several lines;
+- a tail section body of several lines that are all plain text.
+
 Every load checks the text for them,
 also a load that finds a compiled artifact in the cache,
 so an artifact an earlier build published does not carry such a file past the refusal.
+
+Some forms still load and match nothing:
+
+- `/Q & A/`:
+  a set operator takes what stands on each side of it,
+  so this asks for a byte that is both `Q` and `A`.
+  Write `/Q[ ]\&[ ]A/` for the text `Q & A`.
+- An indented `#` line inside a pattern of several lines:
+  only a `#` in the first column is a comment to the engine,
+  so an indented one becomes part of the pattern.
 
 Load errors are redacted:
 a compile error carries only the opaque rule index (0-based position in the
@@ -707,8 +749,8 @@ a tail-format structural error (near-header,
 duplicate name,
 empty section,
 pre-header content,
-a `/PATTERN/FLAGS` line in a body of several lines),
-like a plain space in a pattern,
+a `/PATTERN/FLAGS` line or only plain text in a body of several lines),
+like a skipped space or tab and a comment after a pattern,
 carries only source line numbers;
 rule text appears in neither.
 The redacted error type is `LoadError` in `src/rule/frx/error.rs`.
