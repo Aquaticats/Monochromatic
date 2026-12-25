@@ -7565,3 +7565,26 @@ which did the same for the container tests.
   which is now looked into on its own.
 - **Rounds:**
   one.
+
+### A late helper keeps a worktree add on the quick way, 2026-12-25
+
+- **Asked:**
+  a helper process that answers late is waited for,
+  instead of the add going over to Git's own slow checkout.
+- **Time:**
+  117 minutes,
+  a restart of the harness included;
+  695,658 tokens.
+- **Done:**
+  the deadline of 100 milliseconds is gone,
+  a line says every 15 seconds what is waited for,
+  and a second place that left the quick way was found and closed.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it listed every other deadline between the add and its helpers and what each does today,
+  which nobody had asked for and which is useful.
+  Nothing ran on a real ZFS add,
+  which it says twice.
+- **Rounds:**
+  one.
