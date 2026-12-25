@@ -429,6 +429,43 @@ fn einval_at_the_setup_refuses_the_arm_where_the_entry_exists() {
 ///  A control of the waiting judges the time it took against this.
 const A_HELD_CHILD_SLEEPS: Duration = Duration::from_millis(4_000);
 
+/// What:
+///  A hearer that keeps the time of each line of a wait.
+struct CollectsTheLines {
+    said: Vec<Duration>,
+}
+
+impl HearsThatTheWaitGoesOn for CollectsTheLines {
+    fn still_waiting(
+        &mut self,
+        _pid: libc::pid_t,
+        waited: Duration,
+    ) {
+        self.said.push(waited);
+    }
+}
+
+/// What:
+///  A hearer that ends the companion as soon as the wait first speaks.
+/// Why:
+///  That is a companion ending in the middle of the parent's wait.
+struct EndsTheCompanion;
+
+impl HearsThatTheWaitGoesOn for EndsTheCompanion {
+    fn still_waiting(
+        &mut self,
+        pid: libc::pid_t,
+        _waited: Duration,
+    ) {
+        // What:     `unsafe { .. }` marks a call the compiler cannot check;
+        //           `libc::kill` sends a signal to a process.
+        // Why:      this is the control ending the companion in the middle of the wait.
+        // SAFETY: `kill` reads two numbers, and the number is the child this run forked.
+        let answered: libc::c_int = unsafe { libc::kill(pid, libc::SIGKILL) };
+        assert_eq!(answered, 0, "the control could not end the child");
+    }
+}
+
 /// The step a control holds the child after,
 /// late enough that every namespace step has passed.
 const HELD_AFTER: Switch = Switch::Hold {
