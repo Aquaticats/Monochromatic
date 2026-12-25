@@ -213,8 +213,9 @@ export function gcloudOptionsOfAttempts({
         ? undefined
         : machineUsdPerHour + (attempt.graphicsCard === undefined
           ? 0
-          : (graphicsCardUsdPerHour ?? 0) * attempt.graphicsCard
-            .count);
+          : (graphicsCardUsdPerHour ?? 0)
+            * attempt.graphicsCard
+              .count);
       entries.push({
         option: {
           attempt,

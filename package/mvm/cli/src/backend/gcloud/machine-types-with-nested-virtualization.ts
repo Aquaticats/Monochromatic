@@ -11,9 +11,11 @@
  */
 
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
-import { gcloudGraphicsCardHourUsd, } from '../price-lists/gcloud-price-list.ts';
+import {
+  gcloudGraphicsCardHourUsd,
+  type GcloudPriceListRead,
+} from '../price-lists/gcloud-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
-import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import type { GcloudCreateAttempt, } from './create-size-types.ts';
 import type { GcloudMachineType, } from './types.ts';
 
@@ -61,8 +63,14 @@ export function hasNestedVirtualization(machineType: string,): boolean {
  machine shape), and G2 takes L4.
  */
 const GRAPHICS_CARD_BY_SERIES: ReadonlyMap<string, string> = new Map([
-  ['n1', 'nvidia-tesla-t4',],
-  ['g2', 'nvidia-l4',],
+  [
+    'n1',
+    'nvidia-tesla-t4',
+  ],
+  [
+    'g2',
+    'nvidia-l4',
+  ],
 ],);
 
 /**
@@ -119,18 +127,18 @@ export function machineTypesThatMeetTheNeeds({
   readonly needs: readonly VirtualMachineNeed[];
   readonly types: readonly GcloudMachineType[];
 },): readonly GcloudMachineType[] {
-  if (needs.includes('graphics-card',)) {
-    if ((named !== '') && (graphicsCardForMachineType(named,) === '')) {
-      throw new Error(
-        `nothing was rented: the job needs a graphics card, and a Google Cloud machine of the type ${named} cannot attach one; name a type of one of the series ${
-          [...GRAPHICS_CARD_BY_SERIES.keys(),].join(', ',)
-        }, or name none and let the floors choose one`,
-      );
-    }
+  if (needs.includes('graphics-card',) && (named !== '')
+    && (graphicsCardForMachineType(named,) === '')) {
+    throw new Error(
+      `nothing was rented: the job needs a graphics card, and a Google Cloud machine of the type ${named} cannot attach one; name a type of one of the series ${
+        [...GRAPHICS_CARD_BY_SERIES.keys(),].join(', ',)
+      }, or name none and let the floors choose one`,
+    );
   }
-  if (!needs.includes('kvm',) && (!needs.includes('graphics-card',)))
+  if ((!needs.includes('kvm',)) && (!needs.includes('graphics-card',)))
     return types;
-  if ((named !== '') && needs.includes('kvm',) && (!hasNestedVirtualization(named,))) {
+  if ((named !== '') && needs.includes('kvm',)
+    && (!hasNestedVirtualization(named,))) {
     throw new Error(
       `nothing was rented: the job needs KVM, and a Google Cloud machine of the type ${named} has no /dev/kvm; name a type of one of the series ${
         [...SERIES_WITH_NESTED_VIRTUALIZATION,].join(', ',)
@@ -172,7 +180,7 @@ export function attemptsThatMeetTheNeeds({
   readonly needs: readonly VirtualMachineNeed[];
   readonly prices?: GcloudPriceListRead;
 },): readonly GcloudCreateAttempt[] {
-  if (!needs.includes('kvm',) && (!needs.includes('graphics-card',)))
+  if ((!needs.includes('kvm',)) && (!needs.includes('graphics-card',)))
     return attempts;
   return attempts.map(function askForNested(attempt,): GcloudCreateAttempt {
     /**

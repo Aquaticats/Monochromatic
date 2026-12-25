@@ -63,7 +63,7 @@ function acceleratorTypesOf(accelerators: unknown,): readonly string[] {
      Type name without the resource URL around it.
      */
     const name = basenameOf(type,);
-    if (name !== '' && (!types.includes(name,)))
+    if ((name !== '') && (!types.includes(name,)))
       types.push(name,);
   }
   return types;

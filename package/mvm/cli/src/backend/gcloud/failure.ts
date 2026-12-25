@@ -243,8 +243,13 @@ export function quotedQuotaMetricIn(text: string,): string {
  @param text - the command's combined words
 
  @returns the region named, or empty text when none was named
+
+ @example
+ ```ts
+ regionNamedInQuotaRefusal("Quota 'NVIDIA_T4_GPUS' exceeded. Limit: 1.0 in region us-central1."); // 'us-central1'
+ ```
  */
-function regionNamedInQuotaRefusal(text: string,): string {
+export function regionNamedInQuotaRefusal(text: string,): string {
   /**
    Lower-cased text, so markers match however the answer capitalizes them.
    */

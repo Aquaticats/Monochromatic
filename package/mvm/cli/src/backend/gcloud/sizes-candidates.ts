@@ -5,11 +5,16 @@
  @module
  */
 
-import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import { byHourlyPrice, } from '../offer-order.ts';
-import { gcloudGraphicsCardHourUsd, } from '../price-lists/gcloud-price-list.ts';
+import {
+  gcloudGraphicsCardHourUsd,
+  type GcloudPriceListRead,
+} from '../price-lists/gcloud-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
-import { graphicsCardForMachineType, GRAPHICS_CARDS_PER_MACHINE, } from './machine-types-with-nested-virtualization.ts';
+import {
+  graphicsCardForMachineType,
+  GRAPHICS_CARDS_PER_MACHINE,
+} from './machine-types-with-nested-virtualization.ts';
 import {
   bootDiskTypeForMachineType,
   NO_PRICE_ROW,

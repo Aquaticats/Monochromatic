@@ -41,7 +41,11 @@ export const REAL_GRAPHICS_CARD_SKU_ROWS: readonly unknown[] = [
       },
       summary: '',
     },],
-    serviceRegions: ['us-central1', 'us-east1', 'us-west1',],
+    serviceRegions: [
+      'us-central1',
+      'us-east1',
+      'us-west1',
+    ],
   },
   {
     category: {
@@ -72,7 +76,11 @@ export const REAL_GRAPHICS_CARD_SKU_ROWS: readonly unknown[] = [
       },
       summary: '',
     },],
-    serviceRegions: ['us-central1', 'us-east1', 'us-west1',],
+    serviceRegions: [
+      'us-central1',
+      'us-east1',
+      'us-west1',
+    ],
   },
   {
     category: {
@@ -103,7 +111,11 @@ export const REAL_GRAPHICS_CARD_SKU_ROWS: readonly unknown[] = [
       },
       summary: '',
     },],
-    serviceRegions: ['us-central1', 'us-east1', 'us-west1',],
+    serviceRegions: [
+      'us-central1',
+      'us-east1',
+      'us-west1',
+    ],
   },
   {
     category: {
@@ -134,7 +146,11 @@ export const REAL_GRAPHICS_CARD_SKU_ROWS: readonly unknown[] = [
       },
       summary: '',
     },],
-    serviceRegions: ['us-central1', 'us-east1', 'us-west1',],
+    serviceRegions: [
+      'us-central1',
+      'us-east1',
+      'us-west1',
+    ],
   },
 ];
 

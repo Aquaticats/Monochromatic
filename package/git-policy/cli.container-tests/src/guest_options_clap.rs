@@ -42,7 +42,7 @@ use clap::Parser;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const backendChoices = ['beam', 'gcloud', 'libvirt', 'local-beam-gcloud', 'ovh'] as const;
+/// const backendChoices = ['beam', 'gcloud', 'libvirt', 'auto', 'ovh'] as const;
 /// ```
 use clap::ValueEnum;
 
@@ -87,7 +87,7 @@ use crate::guest_options_options::GuestDriverOptions;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BackendChoice = 'beam' | 'gcloud' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
+/// type BackendChoice = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum GuestBackendChoice {
@@ -129,16 +129,16 @@ pub enum GuestBackendChoice {
     Libvirt,
     /// What:
     ///  The virtual provider word;
-    ///  its flag spelling is `local-beam-gcloud`.
+    ///  its flag spelling is `auto`.
     /// Why:
-    ///  A runner passes `--backend local-beam-gcloud`.
+    ///  A runner passes `--backend auto`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// 'local-beam-gcloud'
+    /// 'auto'
     /// ```
-    #[value(name = "local-beam-gcloud")]
-    LocalBeamGcloud,
+    #[value(name = "auto")]
+    AsksEachPlaceInTurn,
     /// What:
     ///  The OVHcloud backend word;
     ///  its flag spelling is `ovh`.
@@ -208,16 +208,16 @@ impl GuestBackendChoice {
             // case 'libvirt': return 'libvirt';
             // ```
             GuestBackendChoice::Libvirt => return GuestBackendKind::Libvirt,
-            // What: `GuestBackendChoice::LocalBeamGcloud` is the virtual
+            // What: `GuestBackendChoice::AsksEachPlaceInTurn` is the virtual
             // provider choice.
             // Why: It names the virtual provider backend kind.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case 'local-beam-gcloud': return 'local-beam-gcloud';
+            // case 'auto': return 'auto';
             // ```
-            GuestBackendChoice::LocalBeamGcloud => {
-                return GuestBackendKind::LocalBeamGcloud;
+            GuestBackendChoice::AsksEachPlaceInTurn => {
+                return GuestBackendKind::AsksEachPlaceInTurn;
             }
             // What: `GuestBackendChoice::Ovh` is the OVHcloud choice.
             // Why: It names the OVHcloud backend kind.

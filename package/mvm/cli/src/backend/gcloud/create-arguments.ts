@@ -347,7 +347,9 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
    */
   const accelerator = (attempt.graphicsCard === undefined)
     ? []
-    : [`--accelerator=type=${attempt.graphicsCard.type},count=${String(attempt.graphicsCard.count,)}`,];
+    : [`--accelerator=type=${attempt.graphicsCard
+      .type},count=${String(attempt.graphicsCard
+        .count,)}`,];
   if (attempt.custom === undefined) {
     return [
       `--machine-type=${attempt.machineType}`,

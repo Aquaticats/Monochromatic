@@ -16,6 +16,7 @@ import {
   BACKEND_ENV_VAR,
   isBackendAvailable,
   resolveBackendKind,
+  RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND,
   selectBackend,
 } from '../../dist/final/node/index.mjs';
 import * as mvmPackage from '../../dist/final/node/index.mjs';
@@ -137,6 +138,38 @@ await describe({
       fn: async () => {
         using _env = withEnv('MVM_BACKEND', 'hetzner',);
         expect(resolveBackendKind('libvirt',),).toBe('libvirt',);
+      },
+    },),
+    it({
+      name: 'resolveBackendKind refuses the retired backend word and names auto for the flag, the variable and a tool call',
+      fn: async () => {
+        using _env = withEnv('MVM_BACKEND', undefined,);
+        /**
+         Every way the retired word can arrive: the flag, the variable and a tool argument.
+         */
+        const answers: string[] = [];
+        for (const [what, call,] of [
+          ['flag', () => resolveBackendKind(RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND,),],
+          ['variable', () => {
+            using _var = withEnv('MVM_BACKEND', RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND,);
+            return resolveBackendKind(undefined,);
+          },],
+          ['tool argument', () => resolveBackendKind(RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND,),],
+        ] as const) {
+          try {
+            call();
+          }
+          catch (error: unknown) {
+            answers.push(`${what}: ${String(error,)}`,);
+          }
+        }
+        expect(answers,).toHaveLength(3,);
+        for (const said of answers) {
+          expect(said,).toContain('is now named "auto"',);
+          expect(said,).toContain('--backend auto',);
+          expect(said,).toContain('MVM_BACKEND=auto',);
+          expect(said,).toContain('MCP backend argument',);
+        }
       },
     },),
     it({

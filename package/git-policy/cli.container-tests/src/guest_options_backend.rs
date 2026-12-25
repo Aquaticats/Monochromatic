@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
+//! export type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh';
 //! export type GuestBackend = { kind, mvmArgumentWords, ... };
 //! ```
 
@@ -185,7 +185,7 @@ const MAKES_SHARED_FOLDER: [&str; 9] = [
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
+/// type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum GuestBackendKind {
@@ -234,9 +234,9 @@ pub enum GuestBackendKind {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// 'local-beam-gcloud'
+    /// 'auto'
     /// ```
-    LocalBeamGcloud,
+    AsksEachPlaceInTurn,
     /// What:
     ///  The OVHcloud backend,
     ///  reached over SSH as the image's own account.
@@ -258,14 +258,14 @@ pub enum GuestBackendKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const KINDS = ['libvirt', 'beam', 'ovh', 'gcloud', 'local-beam-gcloud'];
+/// const KINDS = ['libvirt', 'beam', 'ovh', 'gcloud', 'auto'];
 /// ```
 pub const ALL_GUEST_BACKEND_KINDS: [GuestBackendKind; 5] = [
     GuestBackendKind::Libvirt,
     GuestBackendKind::Beam,
     GuestBackendKind::Ovh,
     GuestBackendKind::Gcloud,
-    GuestBackendKind::LocalBeamGcloud,
+    GuestBackendKind::AsksEachPlaceInTurn,
 ];
 
 /// What:
@@ -312,15 +312,15 @@ pub fn kind_word(kind: GuestBackendKind) -> &'static str {
         // case 'libvirt': return 'libvirt';
         // ```
         GuestBackendKind::Libvirt => return "libvirt",
-        // What: `GuestBackendKind::LocalBeamGcloud` is the virtual
+        // What: `GuestBackendKind::AsksEachPlaceInTurn` is the virtual
         // provider variant.
-        // Why: Its word is `local-beam-gcloud`.
+        // Why: Its word is `auto`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'local-beam-gcloud': return 'local-beam-gcloud';
+        // case 'auto': return 'auto';
         // ```
-        GuestBackendKind::LocalBeamGcloud => return "local-beam-gcloud",
+        GuestBackendKind::AsksEachPlaceInTurn => return "auto",
         // What: `GuestBackendKind::Ovh` is the OVHcloud variant.
         // Why: Its word is `ovh`.
         //
@@ -569,7 +569,7 @@ impl GuestBackend {
                 return format!("/shared/{file}");
             }
             // What: `_` is every other backend kind (Beam, Gcloud, Ovh and
-            // LocalBeamGcloud).
+            // AsksEachPlaceInTurn).
             // Why: They write the absolute path under `/mnt/shared`.
             //
             // In TS you'd write (pseudocode):
@@ -604,7 +604,7 @@ impl GuestBackend {
         &self,
         name: &str,
     ) -> String {
-        if self.kind == GuestBackendKind::LocalBeamGcloud {
+        if self.kind == GuestBackendKind::AsksEachPlaceInTurn {
             return hostname_from_machine_record(name);
         }
         return self.hostname_of_with_provider(name, "");
@@ -622,7 +622,7 @@ impl GuestBackend {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// hostnameOf(name: string): string {
-    ///   if (kind !== 'local-beam-gcloud') return kind === 'libvirt' ? name : `mvm-${name}`;
+    ///   if (kind !== 'auto') return kind === 'libvirt' ? name : `mvm-${name}`;
     ///   return virtualGuestHostnameOf({ name, provider: recordedProviderOf({ name }) });
     /// }
     /// ```
@@ -639,7 +639,7 @@ impl GuestBackend {
         // In TS you'd write (pseudocode):
         // ```ts
         // if (kind === 'libvirt') return name;
-        // if (kind === 'local-beam-gcloud') return virtualGuestHostnameOf({ name, provider });
+        // if (kind === 'auto') return virtualGuestHostnameOf({ name, provider });
         // return `mvm-${name}`;
         // ```
         match self.kind {
@@ -662,16 +662,16 @@ impl GuestBackend {
                 // ```
                 return name.to_owned();
             }
-            // What: `GuestBackendKind::LocalBeamGcloud` reads the virtual
+            // What: `GuestBackendKind::AsksEachPlaceInTurn` reads the virtual
             // provider's concrete provider word.
             // Why: Only the record tells whether the machine is libvirt or a
             // cloud instance.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case 'local-beam-gcloud': return virtualGuestHostnameOf({ name, provider });
+            // case 'auto': return virtualGuestHostnameOf({ name, provider });
             // ```
-            GuestBackendKind::LocalBeamGcloud => {
+            GuestBackendKind::AsksEachPlaceInTurn => {
                 // What: `virtual_guest_hostname_of(name, provider)` applies
                 // the libvirt-or-cloud rule.
                 // Why: A libvirt record answers the run's name and any other
@@ -832,14 +832,14 @@ pub fn guest_backend_of(kind: GuestBackendKind) -> GuestBackend {
                 action_words: None,
             };
         }
-        // What: `GuestBackendKind::Ovh`, `Gcloud` and `LocalBeamGcloud`
+        // What: `GuestBackendKind::Ovh`, `Gcloud` and `AsksEachPlaceInTurn`
         // share the SSH root words and folder maker.
         // Why: Their guest commands run as the image's own account, which
         // needs `sudo` for root and a made shared folder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // ovh/gcloud/local-beam-gcloud: { rootWords: ROOT_WORDS_OVER_SSH, makesTheSharedFolder: MAKES_SHARED_FOLDER, ... }
+        // ovh/gcloud/auto: { rootWords: ROOT_WORDS_OVER_SSH, makesTheSharedFolder: MAKES_SHARED_FOLDER, ... }
         // ```
         _ => {
             // What: `words_of(&ROOT_WORDS_OVER_SSH)` owns the three root
@@ -860,16 +860,16 @@ pub fn guest_backend_of(kind: GuestBackendKind) -> GuestBackend {
             // makesTheSharedFolder: [...MAKES_SHARED_FOLDER];
             // ```
             let makes_folder: Vec<String> = words_of(&MAKES_SHARED_FOLDER);
-            // What: `kind == GuestBackendKind::LocalBeamGcloud` decides
+            // What: `kind == GuestBackendKind::AsksEachPlaceInTurn` decides
             // whether the root-command flag is recorded as `Some(true)`.
             // Why: Only the virtual provider's commands always start as root
             // among these three.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const runsAsRoot = kind === 'local-beam-gcloud' ? true : undefined;
+            // const runsAsRoot = kind === 'auto' ? true : undefined;
             // ```
-            let runs_as_root: Option<bool> = if kind == GuestBackendKind::LocalBeamGcloud {
+            let runs_as_root: Option<bool> = if kind == GuestBackendKind::AsksEachPlaceInTurn {
                 // What: `Some(true)` marks explicit root-command behavior.
                 // Why: The virtual provider always reaches a root launcher.
                 //
@@ -944,7 +944,7 @@ fn select_words(kind: GuestBackendKind) -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const GUEST_BACKENDS = { libvirt: ..., beam: ..., ovh: ..., gcloud: ..., 'local-beam-gcloud': ... };
+/// const GUEST_BACKENDS = { libvirt: ..., beam: ..., ovh: ..., gcloud: ..., 'auto': ... };
 /// ```
 pub fn all_guest_backends() -> Vec<GuestBackend> {
     // What: Map the ordered kind list through `guest_backend_of`.
@@ -1293,7 +1293,7 @@ pub fn recorded_provider_of(
 /// What:
 ///  The provider a machine's backend names for a line a person reads:
 ///  the concrete backend's own kind,
-///  or the concrete provider the virtual provider's record names when the backend is `local-beam-gcloud` and its
+///  or the concrete provider the virtual provider's record names when the backend is `auto` and its
 ///  record is readable.
 ///  `backend: &GuestBackend` and `records_directory: &Path` are borrowed
 ///  and the result is an owned `String`.
@@ -1303,7 +1303,7 @@ pub fn recorded_provider_of(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function machineProviderNameOf({ backend, name }: { backend: GuestBackend; name: string }): string {
-///   if (backend.kind !== 'local-beam-gcloud') return backend.kind;
+///   if (backend.kind !== 'auto') return backend.kind;
 ///   return recordedProviderOf({ name }) || backend.kind;
 /// }
 /// ```
@@ -1312,15 +1312,15 @@ pub fn machine_provider_name_of(
     name: &str,
     records_directory: &Path,
 ) -> String {
-    // What: `if backend.kind != GuestBackendKind::LocalBeamGcloud` checks
+    // What: `if backend.kind != GuestBackendKind::AsksEachPlaceInTurn` checks
     // for every concrete backend.
     // Why: A concrete backend answers its own kind without reading a record.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (backend.kind !== 'local-beam-gcloud') return backend.kind;
+    // if (backend.kind !== 'auto') return backend.kind;
     // ```
-    if backend.kind != GuestBackendKind::LocalBeamGcloud {
+    if backend.kind != GuestBackendKind::AsksEachPlaceInTurn {
         // What: `kind_word(backend.kind).to_owned()` copies the backend's
         // kind word into an owned String.
         // Why: The caller prints the provider word.

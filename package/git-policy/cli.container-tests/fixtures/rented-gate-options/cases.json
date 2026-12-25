@@ -1255,24 +1255,24 @@
       }
     },
     {
-      "id": "machine-size/gateMachineVcpusOf/vcpus-local-beam-gcloud",
+      "id": "machine-size/gateMachineVcpusOf/vcpus-auto",
       "group": "machine-size",
       "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
       "operation": "gateMachineVcpusOf",
       "input": {
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": {
         "value": 8
       }
     },
     {
-      "id": "machine-size/gateMachineSizeWords/size-words-local-beam-gcloud",
+      "id": "machine-size/gateMachineSizeWords/size-words-auto",
       "group": "machine-size",
       "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
       "operation": "gateMachineSizeWords",
       "input": {
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": {
         "value": [
@@ -1284,12 +1284,12 @@
       }
     },
     {
-      "id": "machine-size/gateMachineSizeLineOf/size-line-local-beam-gcloud",
+      "id": "machine-size/gateMachineSizeLineOf/size-line-auto",
       "group": "machine-size",
       "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
       "operation": "gateMachineSizeLineOf",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "ovhFlavor": ""
       },
       "expected": {
@@ -1486,17 +1486,17 @@
       }
     },
     {
-      "id": "machine-size/gateFlavorVerdict/flavor-verdict-local-beam-gcloud-with-flavor",
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-auto-with-flavor",
       "group": "machine-size",
       "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
       "operation": "gateFlavorVerdict",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "flavor": "c3-16-flex"
       },
       "expected": {
         "kind": "refused",
-        "problem": "--flavor names a size in a provider's catalogue, and backend 'local-beam-gcloud' has no catalogue of named sizes: drop --flavor, so this gate asks for 8 vCPUs and 32 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend local-beam-gcloud sizes --vcpus 8 --memory 32"
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'auto' has no catalogue of named sizes: drop --flavor, so this gate asks for 8 vCPUs and 32 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend auto sizes --vcpus 8 --memory 32"
       }
     },
     {
@@ -1567,12 +1567,12 @@
       }
     },
     {
-      "id": "machine-image/gateMachineCreateWords/create-words-local-beam-gcloud",
+      "id": "machine-image/gateMachineCreateWords/create-words-auto",
       "group": "machine-image",
       "sourceTest": "gives the guest recipe the catalogue image, which is a cloud image and not a template",
       "operation": "gateMachineCreateWords",
       "input": {
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": {
         "value": [
@@ -1638,12 +1638,12 @@
       }
     },
     {
-      "id": "machine-image/gateMachineImageLineOf/image-line-local-beam-gcloud",
+      "id": "machine-image/gateMachineImageLineOf/image-line-auto",
       "group": "machine-image",
       "sourceTest": "names the image and the reason it was chosen in one line a person reads",
       "operation": "gateMachineImageLineOf",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "name": "zb-r1"
       },
       "expected": {

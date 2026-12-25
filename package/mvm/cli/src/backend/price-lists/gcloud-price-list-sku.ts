@@ -281,7 +281,10 @@ function acceleratorOfDescription({
   )
     .trim()
     .toLowerCase()
-    .replaceAll(' ', '-',);
+    .replaceAll(
+    ' ',
+    '-',
+    );
   return (name.startsWith('nvidia-',)) ? name : `nvidia-${name}`;
 }
 
@@ -514,7 +517,8 @@ export function isGcloudPriceEntries(value: unknown,): value is GcloudPriceEntri
       return false;
     return ((typeof entry.family) === 'string')
       && ((typeof entry.region) === 'string')
-      && ((entry.resource === 'CPU') || (entry.resource === 'GPU') || (entry.resource === 'RAM'))
+      && ((entry.resource === 'CPU') || (entry.resource === 'GPU')
+        || (entry.resource === 'RAM'))
       && ((entry.usage === 'OnDemand') || (entry.usage === 'Preemptible'))
       && ((typeof entry.usdPerHour) === 'number')
       && Number.isFinite(entry.usdPerHour,);

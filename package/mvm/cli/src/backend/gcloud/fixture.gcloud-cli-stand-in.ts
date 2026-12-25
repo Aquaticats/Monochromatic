@@ -38,7 +38,7 @@ import {
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import {
   LAST_RESORT_MS,
-} from '../../fixture.test-limits.ts';
+} from '../../fixture.test-limits-values.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
 //region State
@@ -674,12 +674,13 @@ function listInstances({
             resourceStatus: { scheduling: { terminationTimestamp: instance.terminationTimestamp, }, },
           }),
           ...((instance.accelerators === undefined) ? {} : {
-            guestAccelerators: instance.accelerators.map(function oneAccelerator(accelerator,) {
-              return {
-                acceleratorCount: accelerator.acceleratorCount ?? 1,
-                acceleratorType: `${API_BASE}/${project}/zones/${instance.zone}/acceleratorTypes/${accelerator.acceleratorType}`,
-              };
-            },),
+            guestAccelerators: instance.accelerators
+              .map(function oneAccelerator(accelerator,) {
+                return {
+                  acceleratorCount: accelerator.acceleratorCount ?? 1,
+                  acceleratorType: `${API_BASE}/${project}/zones/${instance.zone}/acceleratorTypes/${accelerator.acceleratorType}`,
+                };
+              },),
           }),
           selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
           status: instance.status ?? 'RUNNING',
@@ -1943,13 +1944,19 @@ async function createInstance({
     argv,
     name: 'accelerator',
   },);
+  /**
+   Card type that option names, or empty text when it names none.
+   */
+  const askedCardType = acceleratorWord
+    .split(',',)
+    .find(function isType(part,) {
+      return part.startsWith('type=',);
+    },)
+    ?.slice('type='.length,)
+    ?? '';
   if ((acceleratorWord !== '') && (world.acceleratorTypes !== undefined)
-    && (!world.acceleratorTypes.includes(acceleratorWord.split(',',)
-      .find(function isType(part,) {
-        return part.startsWith('type=',);
-      },)
-      ?.slice('type='.length,)
-      ?? '',))) {
+    && (!world.acceleratorTypes
+      .includes(askedCardType,))) {
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - Accelerator type is not found in the zone`,);
     return;
   }
@@ -1977,7 +1984,10 @@ async function createInstance({
       },)
       ?.slice('count='.length,)
       ?? '1',);
-    return (type === '') ? [] : [{ acceleratorCount: count, acceleratorType: type, },];
+    return (type === '') ? [] : [{
+      acceleratorCount: count,
+      acceleratorType: type,
+    },];
   })();
   /**
    Cards of this accelerator type already attached to running instances in the
@@ -1992,29 +2002,49 @@ async function createInstance({
       return instance.accelerators ?? [];
     },)
     .filter(function sameType(accelerator,) {
-      return accelerator.acceleratorType === accelerators[0]?.acceleratorType;
+      return accelerator.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType;
     },)
-    .reduce(function total(sum, accelerator,) {
+    .reduce(
+    function total(
+      sum,
+      accelerator,
+    ) {
       return sum + (accelerator.acceleratorCount ?? 1);
-    }, 0,);
+    },
+    0,
+    );
   /**
    Graphics-card quota for this card type and region, when the world holds one.
    */
   const cardQuota = (world.graphicsCardQuotas ?? [])
     .find(function sameCard(quota,) {
-      return (quota.acceleratorType === accelerators[0]?.acceleratorType)
+      return (quota.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType)
         && (quota.region === regionOfZone(zone,));
     },);
-  if ((cardQuota !== undefined) && ((cardsInRegion + (accelerators[0]?.acceleratorCount ?? 0)) > cardQuota.limit)) {
+  if ((cardQuota !== undefined) && ((cardsInRegion + (accelerators[0]
+    ?.acceleratorCount
+    ?? 0)) > cardQuota.limit)) {
     // A refusal shaped after the family quota refusal captured on 2026-12-23; this
     // graphics-card quota refusal is a stand-in and no claim about real Google
     // Cloud words rests on it.
     /**
      Upper-case card token the quota metric carries.
      */
-    const token = (accelerators[0]?.acceleratorType ?? '')
-      .replace('nvidia-', '',)
-      .replaceAll('-', '_',)
+    const token = (accelerators[0]
+      ?.acceleratorType
+      ?? '')
+      .replace(
+      'nvidia-',
+      '',
+      )
+      .replaceAll(
+      '-',
+      '_',
+      )
       .toUpperCase();
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - Quota '${token}_GPUS' exceeded. Limit: ${String(cardQuota.limit,)}.0 in region ${regionOfZone(zone,)}`,);
     return;
@@ -2703,7 +2733,8 @@ async function computeSsh({
   if (world.sshFails !== undefined) {
     process.stderr
       .write(`${world.sshFails}\n`,);
-    process.exitCode = 1;
+    // gcloud ends with the status `ssh` gave: `CommandError` in its `command_lib/util/ssh/ssh.py` hands the return code on.
+    process.exitCode = 255;
     return;
   }
   /**

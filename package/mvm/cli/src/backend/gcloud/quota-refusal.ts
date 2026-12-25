@@ -19,6 +19,7 @@ import {
   gcloudFailureText,
   isGraphicsCardQuotaRefusal,
   quotedQuotaMetricIn,
+  regionNamedInQuotaRefusal,
 } from './failure.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
 import {
@@ -131,52 +132,14 @@ export async function buildQuotaRefusalMessage({
       /**
        Region the refusal named, or empty text when it named none.
        */
-      const region = (function regionNamedIn(text: string,): string {
-        /**
-         Lower-cased words, so the marker matches however the answer capitalizes it.
-         */
-        const lower = text.toLowerCase();
-        /**
-         Marker a quota refusal puts before its region.
-         */
-        const marker = 'in region ';
-        /**
-         Where the marker stands, or -1 when absent.
-         */
-        const at = lower.indexOf(marker,);
-        if (at === (-1))
-          return '';
-        /**
-         Cursor after the marker and its spaces.
-         */
-        let cursor = at + marker.length;
-        while ((cursor < lower.length) && (lower.charAt(cursor,) === ' '))
-          cursor += 1;
-        /**
-         Cursor at the end of the location token.
-         */
-        let end = cursor;
-        while (end < lower.length) {
-          /**
-           Character at the end cursor.
-           */
-          const c = lower.charAt(end,);
-          /**
-           Whether this character belongs to a region name.
-           */
-          const locationChar = ((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9'))
-            || (c === '-');
-          if (!locationChar)
-            break;
-          end += 1;
-        }
-        return lower.slice(cursor, end,);
-      })(`${answer.stderr}${answer.stdout}`,);
+      const region = regionNamedInQuotaRefusal(`${answer.stderr}${answer.stdout}`,);
       /**
        Running mvm-owned machine holding a card there, when one does.
        */
       const holder = running.find(function holdsCard(machine,) {
-        return (machine.acceleratorTypes.length > 0)
+        return (machine.acceleratorTypes
+          .length
+          > 0)
           && ((region === '') || (machine.region === region));
       },);
       if (holder !== undefined)
