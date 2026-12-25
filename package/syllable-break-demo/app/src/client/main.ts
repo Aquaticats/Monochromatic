@@ -183,11 +183,6 @@ textarea.value = DEFAULT_TEXT;
 textarea.addEventListener(
   'input',
   function handleInput(): void {
-    // Planted cost for the red speed-test run.
-    const plantedStart = performance.now();
-    while ((performance.now() - plantedStart) < 100) {
-      // Busy wait until the planted processor cost is spent.
-    }
     updateOutputs(textarea.value,);
   },
 );
