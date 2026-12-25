@@ -12,6 +12,7 @@
 //! and cluster construction live in `actor_page_listing.rs`.
 
 /// Import the set type returned by exact-path queries.
+#[cfg(test)]
 use std::collections::HashSet;
 /// Import the owned path type used by page lookups.
 use std::path::PathBuf;
@@ -407,6 +408,7 @@ impl ActorState {
     ///     `pub(super) fn known_paths(&mut self, paths)` returns paths with an exact decision.
     /// Why:
     ///     the sweep needs the exact paths.
+    #[cfg(test)]
     pub(super) fn known_paths(
         &mut self,
         paths: &[PathBuf],

@@ -646,11 +646,11 @@ fn a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring() {
         )
     )]
     let notify: crate::sweep_report::MeasureNotify = Arc::new(
-        move |path: &Path, _stamp: crate::sweep_report::FileStamp, _decision: &Decision| {
+        move |measured_path: &Path, _stamp: crate::sweep_report::FileStamp, _decision: &Decision| {
             sink_measured
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
-                .push(path.to_path_buf());
+                .push(measured_path.to_path_buf());
         },
     );
     let gate = Arc::new(SweepGate::new());

@@ -6,6 +6,7 @@
 //! and page-lookup request methods live in `peakcache_handle_listing_and_lookup.rs`,
 //! and asynchronous visible-row lookups and the test actor hold live in `peakcache_handle_visible_lookup.rs`.
 /// Import `HashSet` returned by `known_paths`.
+#[cfg(test)]
 use std::collections::HashSet;
 /// Import path types for track lookups and test directories.
 use std::path::{
@@ -439,6 +440,7 @@ impl CacheHandle {
     }
 
     /// Return the subset of `paths` that already carry an exact cached decision.
+    #[cfg(test)]
     pub(crate) fn known_paths(
         &self,
         paths: &[PathBuf],
