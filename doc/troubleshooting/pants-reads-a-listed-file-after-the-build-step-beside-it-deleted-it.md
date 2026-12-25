@@ -5,7 +5,8 @@ Status:
 unapproved and non-final.
 The source was read and the throwaway project in this page was run on 2026-12-24,
 and the variants of "What renaming into place changes" on 2026-12-25.
-The repository mends its committed `BUILD` files and guards them with a test.
+The repository mends its committed `BUILD` files and its builds,
+and guards both with tests.
 Open work:
 what "What stays exposed" describes.
 
@@ -148,12 +149,17 @@ and the line that raises is in Rust
   and a file it no longer makes,
   such as a chunk whose hashed name changed with the sources,
   is.
-- These still delete before they write,
-  all in application packages:
-  the first build step of `package/file-manager/variant-electron` and `package/electron-infra/app-counter`
-  removes their `dist` folders,
-  their own Rolldown configurations for the preload and tools output set `cleanDir`,
-  and `package/ssg/aquati.cat` starts with `rm -rf dist` and renames assets to hashed names afterwards.
+- No step of a committed build deletes its output before writing it any more.
+  Until 2026-12-25,
+  `package/file-manager/variant-electron` and `package/electron-infra/app-counter` removed their built folders
+  in their first build step and two of their Rolldown configurations cleaned their folder,
+  and `package/ssg/aquati.cat` started with `rm -rf dist`.
+  Each of those builds now writes into a folder beside its output folder and moves the result in
+  (`buildBesideAndMoveIn` of `package/config/rolldown`),
+  and `package/monorepo-task/pants-build/src/no-build-empties-its-folder-before-it-writes.unit.test.ts`
+  names a step that deletes first.
+  `package/electron-infra/core` still removes `dist/distribution` before packaging an app into it:
+  a release step that no list beside it reads.
 
 ### Does Pants retry here
 
@@ -492,44 +498,51 @@ if (mode === 'clean') {
 
 ## What stays exposed
 
-With the lists as they are,
-no task meets the fault through a folder its own steps write.
-The lists stay needed in three places:
+A listed file that the build still makes is never missing.
+A file a rebuild no longer makes is,
+and with the builds as they are that takes a checkout whose built files are older than its sources:
+a chunk is named by a hash of its content,
+so a changed chunk gets another name and the old one is removed.
+A CI job starts from a fresh checkout and builds from one set of sources,
+so it does not meet this.
+The one build whose chunk names changed from unchanged sources was mended
+([the declaration plugin's early load](rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md)).
 
-- A checkout whose built files are older than its sources.
-  A build then removes the chunks it no longer makes,
-  and a hashed chunk name changes with every change of the chunk.
-  Of the 187 built folders the lists left out,
-  44 held a hashed chunk name on 2026-12-25.
-  The throwaway project removes the old name early in the build,
-  where a real build removes it at its end,
-  so how often a real task still reads its list that late was not measured.
-- A build whose chunk names change from unchanged sources.
-  `package/claude-code-plugin/session-transcript` is one:
-  one of its chunks has one of two names,
-  so a second build in the same job can remove the name the first one left,
-  on a fresh checkout too
-  ([unchanged sources build another chunk name](rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md)).
-- The application packages that delete before they write,
-  named under "Which builds of this repository delete a file".
+Because of that case the lists stay as they are.
+The throwaway project removes the old name early in the build,
+where a real build removes it at its end,
+so how often a real task still reads its list that late was not measured.
 
-Outside a task's own steps:
+Outside a task's own steps,
+the same case is all that is left:
 
+- The repository root's aggregate tasks run many packages' tasks in one invocation,
+  where one package's task lists a folder that another package's task builds.
+  On 2026-12-25,
+  `//:test.unit` and `//:_test_step_0` had 198 lists holding 21 built folders that steps of the same task write,
+  three of them with a hashed chunk name
+  (`logger/core`'s two and `desktop-notification/core`'s Node output);
+  `//:lint` and `//:_lint_step_0` had 221 lists and 21 folders,
+  six with a hashed chunk name
+  (`config/oxlint`,
+  `css/cli`,
+  `mvm/cli`,
+  `mutation-test/cli`,
+  `terminal-exec/cli` and `test-harness/core-matrix`).
+  No step of any of them deletes before it writes.
+  The push checks run one task in each invocation and do not meet the pairing at all.
 - `package/config/oxlint:lint` lists the package's `dist` in `lint.types` beside `lint.oxlint`,
   which builds the shared Oxlint configuration only when it is missing or older than its sources.
   A type check builds nothing here,
   so the guard leaves that one pairing out.
-- The repository root's aggregate tasks,
-  such as `//:test.unit` and `//:lint`,
-  run many packages' tasks in one invocation,
-  where one package's task lists a folder that another package's task builds.
-  Leaving the folder out there would take it out of the key of a task that does not build it.
-  The push checks run one task in each invocation and do not meet this.
 - Two Pants processes working in one checkout,
   where one rebuilds a folder while the other reads its list.
 
-In all three,
-a listed file goes missing only if the build no longer makes it or deletes before it writes.
+Some writers put a file in place by writing over it,
+TypeScript compiles and a few Rolldown configurations of their own among them.
+A listed file is then there but may be read half written,
+which the run under "What renaming into place changes" showed can end a task with `Missing digest`
+when it happens again and again.
 
 ## Upstream filing decision
 

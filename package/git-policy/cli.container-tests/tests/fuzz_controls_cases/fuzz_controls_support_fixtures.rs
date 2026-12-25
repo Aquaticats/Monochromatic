@@ -195,6 +195,7 @@ pub fn materialize_plant_repository(repository: &Path) {
     // ```ts
     // await writeFile(join(repository, 'package/git-policy/cli.fuzz/Cargo.toml'), ...);
     // ```
+    crate::recorded_wrapper_crates::declare_recorded_crates(&repository.join("package"));
     let inputs: [(&str, &str); 5] = [
         ("Cargo.toml", "fixture cli.fuzz manifest\n"),
         ("Cargo.lock", "fixture cli.fuzz lock\n"),

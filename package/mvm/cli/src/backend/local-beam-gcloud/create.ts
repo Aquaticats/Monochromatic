@@ -2,7 +2,8 @@
  The virtual provider's create chain: validate the name, refuse a name already
  held, try this machine when the `LXO` probe admits it, and otherwise ask the
  fitting Beam and Google Cloud offers in the order they are worth trying
- (`offers-worth-their-price.ts`) until one answers.
+ (`offers-worth-their-price.ts`) until one answers. This machine takes the job
+ last when only its load passed it over.
 
  A capacity or quota refusal moves to the next offer; the all-full
  notification fires only when every cloud offer refused for capacity or quota
@@ -24,28 +25,26 @@ import {
   type MachineKind,
 } from '../machine-kind.ts';
 import { kindOfContainerRouteFailure, } from '../route-failure.ts';
-import { localDateString, } from '../price-lists/price-list-types.ts';
 import {
   allProvidersFull,
   tellOwnerAllFull,
 } from './create-all-full.ts';
-import { runLocalContainerStep, } from './create-container-local-step.ts';
 import {
   adoptOrClearCreatingRecord,
   ensureNameIsFree,
   NO_ADOPTED_MACHINE,
 } from './create-existing-machine.ts';
-import { runLocalStep, } from './create-local-step.ts';
 import {
-  localPriceLine,
   machineInsteadOfContainerLines,
   offerPriceLine,
 } from './create-offer-lines.ts';
 import {
+  isNotAboutRoom,
   movesToNextOffer,
   providerWords,
   type OfferFailureKind,
 } from './create-failure-kinds.ts';
+import { stepsOnThisWorkstation, } from './create-this-workstation.ts';
 import { cloudOffersInTurn, } from './gather-offers.ts';
 import {
   imageExclusions,
@@ -74,17 +73,13 @@ export type {
   VirtualCreateRequest,
 } from './create-attempt.ts';
 
-//region Failure kinds
-
-//endregion Failure kinds
-
-
 //region Create over the chain
 
 /**
  Creates a machine through the chain: this workstation first while the `LXO`
- threshold admits it, then every fitting Beam and Google Cloud offer in the
- order they are worth trying.
+ lines admit the job, then every fitting Beam and Google Cloud offer in the
+ order they are worth trying, then this workstation however full it is, when it
+ was passed over only for its load.
 
  @param ctx - virtual context
 
@@ -178,51 +173,33 @@ export async function createOverChain({
    */
   const refusals: string[] = [];
   /**
+   Those of them that are not about room, such as a bad configuration, which the
+   person is told of even when the job then runs on this workstation.
+   */
+  const notAboutRoom: string[] = [];
+  /**
+   What this workstation can be asked to do for this create.
+   */
+  const workstation = stepsOnThisWorkstation({
+    args: {
+      ...args,
+      needs,
+    },
+    ctx,
+    exclusions,
+    kind,
+    localOnly,
+    name,
+    notAboutRoom,
+    refusals,
+    rl,
+  },);
+  /**
    What the local step of the needed kind answered.
    */
-  const local = (kind === 'container')
-    ? await runLocalContainerStep({
-      args: {
-        ...args,
-        needs,
-      },
-      ctx,
-      exclusions,
-      name,
-      refusals,
-      rl,
-    },)
-    : await runLocalStep({
-      args: {
-        ...args,
-        needs,
-      },
-      ctx,
-      exclusions,
-      localOnly,
-      name,
-      refusals,
-      rl,
-    },);
-  if (local.kind === 'made') {
-    /**
-     The line naming this workstation's zero hourly charge.
-     */
-    const line = localPriceLine({
-      kind,
-      pricedOn: localDateString(ctx.now(),),
-    },);
-    rl.info(line,);
-    return {
-      ...local.made,
-      notes: [
-        ...(local.made
-          .notes
-          ?? []),
-        line,
-      ],
-    };
-  }
+  const local = await workstation.beforeEveryOtherPlace();
+  if (local.kind === 'made')
+    return workstation.madeHere(local.made,);
   /**
    Fallback notes of the price lists the offers were read from.
    */
@@ -249,7 +226,12 @@ export async function createOverChain({
       provider,
       reason,
     },) {
-      refusals.push(`${(provider === 'gcloud') ? 'Google Cloud' : 'Cloud Run'} offer listing failed: ${reason}`,);
+      /**
+       What the listing refused with.
+       */
+      const failure = `${(provider === 'gcloud') ? 'Google Cloud' : 'Cloud Run'} offer listing failed: ${reason}`;
+      refusals.push(failure,);
+      notAboutRoom.push(failure,);
     },
     note: function noteFallback(text,) {
       notes.push(text,);
@@ -264,7 +246,13 @@ export async function createOverChain({
      What this priced offer's provider attempt answered.
      */
     const attempt = await tryProvider({
-      args: offer.args,
+      // A job this workstation was passed over for still has it to fall back on, so no place is waited for.
+      args: local.passedOverForLoad
+        ? {
+          ...offer.args,
+          quotaWaitSeconds: 0,
+        }
+        : offer.args,
       ctx,
       name,
       provider,
@@ -334,6 +322,8 @@ export async function createOverChain({
       );
     }
     refusals.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
+    if (isNotAboutRoom(failureKind,))
+      notAboutRoom.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
     if ((provider === 'beam') || (provider === 'beam-container'))
       kinds.beam
         .push(failureKind,);
@@ -341,6 +331,10 @@ export async function createOverChain({
       kinds.gcloud
         .push(failureKind,);
     if (!movesToNextOffer(failureKind,)) {
+      if (local.passedOverForLoad) {
+        rl.info(`${offer.description} was refused (${failureKind}): ${reason}; no dearer machine is asked`,);
+        break;
+      }
       throw new Error(
         `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; this ${failureKind} refusal is not a capacity, quota or outage refusal, so it was not moved to a dearer machine`,
       );
@@ -350,13 +344,20 @@ export async function createOverChain({
     );
   }
   /**
+   What the local step came to in the end: a machine passed over only for its
+   load takes the job now that no other place did.
+   */
+  const last = local.passedOverForLoad ? await workstation.afterEveryOtherPlace() : local;
+  if (last.kind === 'made')
+    return workstation.madeHere(last.made,);
+  /**
    Whether every cloud offer refused for capacity or full quota while this
    workstation also had no room.
    */
   const allFull = allProvidersFull({
     beamKinds: kinds.beam,
     gcloudKinds: kinds.gcloud,
-    localCapacityRefusal: local.capacityRefusal,
+    localCapacityRefusal: last.capacityRefusal,
   },);
   /**
    The line written for the owner, empty unless every provider was full.

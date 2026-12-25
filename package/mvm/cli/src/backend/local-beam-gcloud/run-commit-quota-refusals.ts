@@ -18,7 +18,10 @@ import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
 import { kindOfContainerRouteFailure, } from '../route-failure.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import { allProvidersFull, } from './create-all-full.ts';
-import type { OfferFailureKind, } from './create-failure-kinds.ts';
+import {
+  isNotAboutRoom,
+  type OfferFailureKind,
+} from './create-failure-kinds.ts';
 
 //region Quota refusals
 
@@ -231,3 +234,40 @@ export function everyPlaceFull({
 }
 
 //endregion Quota refusals
+
+//region Refusals the person is told of
+
+/**
+ The refusals of one pass over the offers that are not about room.
+
+ @param kinds - kind of each refusal, by provider, in the order asked
+
+ @param refusals - one sentence per refusal, in the same order
+
+ @returns the sentences of those that are not about room
+
+ @example
+ ```ts
+ refusalsNotAboutRoom({ kinds: [{ kind: 'request', provider: 'beam' }], refusals: ['beam: no token'] }); // ['beam: no token']
+ ```
+ */
+export function refusalsNotAboutRoom({
+  kinds,
+  refusals,
+}: {
+  readonly kinds: readonly ProviderRefusalKind[];
+  readonly refusals: readonly string[];
+},): readonly string[] {
+  return refusals.filter(function notAboutRoom(
+    _refusal,
+    index,
+  ) {
+    /**
+     Kind and provider of the same refusal.
+     */
+    const refused = kinds[index];
+    return (refused !== undefined) && isNotAboutRoom(refused.kind,);
+  },);
+}
+
+//endregion Refusals the person is told of

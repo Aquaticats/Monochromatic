@@ -27,6 +27,7 @@ import {
   BeamCreateFailureError,
   ContainerRouteFailureError,
   GcloudCreateFailureError,
+  LXO_THRESHOLD_PERCENT,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   type Backend,
@@ -369,12 +370,12 @@ const OVER_THE_LINE: LocalResourceProbe = {
   readings: [],
   thresholdResource: {
     atOrAboveThreshold: true,
-    fraction: 0.61,
+    fraction: (LXO_THRESHOLD_PERCENT + 1) / 100,
     resource: 'cpu',
     source: '/fixture/stat',
     status: 'measured',
     total: 100,
-    used: 61,
+    used: LXO_THRESHOLD_PERCENT + 1,
   },
 };
 
