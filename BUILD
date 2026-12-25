@@ -3364,6 +3364,12 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/c-library/**",
+        "package/desktop-notification/core-rust/**",
+        # The folders one by one: the whole package would take in `dist`, which a build step of these tasks writes.
+        "package/desktop-notification/core/*",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/hyperscript/core/**",
