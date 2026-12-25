@@ -256,7 +256,7 @@ await describe({
             finalFolder: output,
             build: buildNext,
             leftAlone: function isOfAnotherTask(name: string,): boolean {
-              return name === 'gone' || name.startsWith('gone/',);
+              return (name === 'gone') || name.startsWith('gone/',);
             },
           },);
           expect(await filesIn(output,),).toStrictEqual({ ...NEXT, 'gone/deeper/note.txt': 'no longer made', },);

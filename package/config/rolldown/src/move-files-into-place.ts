@@ -235,6 +235,27 @@ async function makeRoomFor({
 }
 
 /**
+ Make one folder of the target, leaving it to the move to deal with something else standing there.
+
+ @param folder - folder
+
+ @throws Error when the folder cannot be made for another reason
+ */
+async function makeFolderUnlessInTheWay(folder: string,): Promise<void> {
+  try {
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+  }
+  catch (error) {
+    if (!errorCodeIn({
+      error,
+      codes: IN_THE_WAY_CODES,
+    },)) throw error;
+  }
+}
+/**
  Rename files of one folder to the same names in another, those said to be last after all the others.
 
  So a reader that opens a file moved last finds the files it names already in place.
@@ -270,36 +291,36 @@ export async function moveFilesIntoPlace({
     { recursive: true, },
   );
   /**
-   Rename one file into place, making its folder.
+   Rename one file into place.
 
    @param name - file, named from the folder it is in
    */
   async function move(name: string,): Promise<void> {
-    /**
-     Path the file belongs at.
-     */
-    const target = join(
-      into,
-      name,
-    );
-    await mkdir(
-      dirname(target,),
-      { recursive: true, },
-    );
     await rename(
       join(
         from,
         name,
       ),
-      target,
+      join(
+        into,
+        name,
+      ),
     );
   }
   /**
    Move files side by side, then, one at a time, those that met something of another kind in their way.
 
+   Each folder is made once, not once for every file in it: a built site holds thousands of files in few folders.
+
    @param group - files to move
    */
   async function moveAll(group: readonly string[],): Promise<void> {
+    await Promise.all([...new Set(group.map(function folderOf(name: string,): string {
+      return dirname(join(
+        into,
+        name,
+      ),);
+    },),),].map(makeFolderUnlessInTheWay,),);
     /**
      Files that met something in their way.
      */
@@ -322,7 +343,15 @@ export async function moveFilesIntoPlace({
         into,
         name,
       },);
-      // oxlint-disable-next-line no-await-in-loop -- the file moves as soon as its way is clear
+      // oxlint-disable-next-line no-await-in-loop -- its folder can be made once its way is clear
+      await mkdir(
+        dirname(join(
+          into,
+          name,
+        ),),
+        { recursive: true, },
+      );
+      // oxlint-disable-next-line no-await-in-loop -- the file moves as soon as its folder is there
       await move(name,);
     }
   }
@@ -354,6 +383,11 @@ function depthOf(name: string,): number {
  Says that nothing of a folder is left alone.
 
  @returns false
+
+ @example
+ ```ts
+ nothingLeftAlone(); // false
+ ```
  */
 export function nothingLeftAlone(): boolean {
   return false;
