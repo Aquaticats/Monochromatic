@@ -343,7 +343,7 @@ object FolderIndexSource {
      * @param held the list the app holds of the folder, answered in place of a second one when the index lists the
      *   same files with the same signatures
      */
-    suspend fun query(context: Context, treeUri: Uri, held: PackedTracks? = null): List<Track>? =
+    internal suspend fun query(context: Context, treeUri: Uri, held: PackedTracks? = null): List<Track>? =
         withContext(Dispatchers.IO) { listFrom(context, treeUri, held) }
 
     /** The body of [query]. */
