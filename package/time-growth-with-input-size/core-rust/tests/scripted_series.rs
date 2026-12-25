@@ -560,3 +560,40 @@ fn every_series_over_bound_fails_naming_every_ratio() {
         "message did not say every series failed: {message}"
     );
 }
+
+/// What:
+///     The public measuring form refuses a first size of zero before reading any clock.
+/// Why:
+///     A size of zero would stay zero however often it is doubled,
+///     and this checks the public wrapper this file includes as a module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses a zero first size in measureGrowth', () => { ... });
+/// ```
+#[test]
+#[should_panic(expected = "the first size must be at least one")]
+fn measure_growth_refuses_a_zero_first_size() {
+    time_growth::measure_growth(0, |_size: usize| {}, |_input: &mut ()| {});
+}
+
+/// What:
+///     The public assertion refuses a first size of zero before reading any clock.
+/// Why:
+///     A size of zero cannot be measured,
+///     and this checks the public wrapper this file includes as a module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses a zero first size in assertTimeGrowsLinearly', () => { ... });
+/// ```
+#[test]
+#[should_panic(expected = "the first size must be at least one")]
+fn assert_time_grows_linearly_refuses_a_zero_first_size() {
+    time_growth::assert_time_grows_linearly(
+        "zero size",
+        0,
+        |_size: usize| {},
+        |_input: &mut ()| {},
+    );
+}
