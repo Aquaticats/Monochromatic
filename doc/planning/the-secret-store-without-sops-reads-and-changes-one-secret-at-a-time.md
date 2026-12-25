@@ -465,14 +465,25 @@ and served five requests that arrived together while it was stopped.
 In Bazel the client starts the server.
 Here the system has to,
 since a program of the owner's may not read the key.
-Alpine has no systemd;
-how it starts there has not been tried.
+Alpine has no systemd,
+but its `inetd` did all of the same there,
+from the package `busybox-extras`.
+macOS and Windows have such starters too,
+by their documentation;
+they were not tried.
 
 **What stand-ins cannot cover.**
-By their names,
-nearly all of the present secrets are keys sent to a web service.
+Of the secrets that active code uses,
+read in that code on 2026-12-24,
+nearly all are sent in a header,
+which the go-between replaces.
+IPinfo's token is sent in the web address:
+the first go-between left the stand-in there and the pretend service refused it,
+and it worked once the go-between replaced it there too.
 OVH's application secret signs requests and is never sent,
-so its program needs the real value.
+and its consumer key is part of what is signed,
+so that program needs the real values.
+Secrets that only paused code or no code uses were judged by their names.
 That is where an app password still has a job.
 
 ### There is no approve step
