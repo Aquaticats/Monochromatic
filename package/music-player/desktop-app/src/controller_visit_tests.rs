@@ -299,6 +299,49 @@ fn auto_play_off_selects_the_song_and_start_playing_plays_it_anyway() {
 }
 
 #[test]
+fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads() {
+    let mut rig = Rig::new("handed-over-settings");
+    let quiet = Session {
+        auto_play_on_select: false,
+        playback_mode: PlaybackMode::Repeat,
+        ..Session::default()
+    };
+    quiet.save().expect("the session is written");
+    let first = rig.tree.path("other/p.flac");
+    rig.controller
+        .handle_command(Command::OpenNamedWithSavedSettings {
+            paths: vec![first.clone()],
+        });
+    rig.turn_until("the handed-over song was not selected", |controller| {
+        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&first);
+    });
+    assert!(
+        !rig.controller.playing,
+        "Auto-play off is read from the session by the engine"
+    );
+    assert_eq!(rig.controller.queue.playback_mode(), PlaybackMode::Repeat);
+    let loud = Session {
+        auto_play_on_select: true,
+        playback_mode: PlaybackMode::ShuffleAll,
+        ..Session::default()
+    };
+    loud.save().expect("the session is written");
+    let second = rig.tree.path("other/o.flac");
+    rig.controller
+        .handle_command(Command::OpenNamedWithSavedSettings {
+            paths: vec![second.clone()],
+        });
+    rig.turn_until("the second handed-over song was not selected", |controller| {
+        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&second);
+    });
+    assert!(rig.controller.playing, "Auto-play on plays it");
+    assert_eq!(
+        rig.controller.queue.playback_mode(),
+        PlaybackMode::ShuffleAll
+    );
+}
+
+#[test]
 fn a_folder_named_alone_selects_nothing_and_does_not_play_by_auto_play() {
     let mut rig = Rig::new("visit-folder");
     chose(rig.tree.path("music"));
@@ -414,6 +457,67 @@ fn a_song_named_while_the_list_is_on_its_way_is_selected_when_it_comes() {
 }
 
 #[test]
+fn a_saved_folder_and_a_song_from_finder_are_one_folder_without_a_visit() {
+    let mut rig = Rig::new("saved-folder-spelling");
+    let parent = rig.tree.path("chosen");
+    let created_folder = parent.join("M\u{fc}sik");
+    put_songs(&created_folder, &["Lied f\u{fc}r Tokyo.flac"]);
+    let mut folders: Vec<PathBuf> = std::fs::read_dir(&parent)
+        .expect("the chosen parent lists")
+        .map(|entry| return entry.expect("the entry reads").path())
+        .collect();
+    assert_eq!(folders.len(), 1, "one folder is there: {folders:?}");
+    let stored_folder: PathBuf = folders.remove(0);
+    let mut songs: Vec<PathBuf> = std::fs::read_dir(&stored_folder)
+        .expect("the folder lists")
+        .map(|entry| return entry.expect("the entry reads").path())
+        .collect();
+    assert_eq!(songs.len(), 1, "one song is there: {songs:?}");
+    let stored_song: PathBuf = songs.remove(0);
+    let asked_folder: PathBuf = parent.join("Mu\u{308}sik");
+    let asked_song: PathBuf = asked_folder.join("Lied fu\u{308}r Tokyo.flac");
+    if std::fs::symlink_metadata(&asked_song).is_err() {
+        eprintln!("the volume does not find another normalization; skipped");
+        return;
+    }
+    Session {
+        auto_play_on_select: false,
+        ..Session::default()
+    }
+    .save()
+    .expect("the session is written");
+    rig.controller
+        .handle_command(Command::RestoreWhenThere {
+            root: asked_folder.clone(),
+            position: 0.0,
+            playback_mode: PlaybackMode::InOrder,
+        });
+    rig.turn_until("the saved folder did not open as the disk stores it", |controller| {
+        return controller.source_root.as_deref() == Some(stored_folder.as_path())
+            && controller.queue.len() == 1;
+    });
+    let lists_before: usize = rig.lists_read();
+    rig.controller.handle_command(Command::OpenNamed {
+        paths: vec![asked_song],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let wanted: PathBuf = stored_song;
+    rig.turn_until("the song from Finder was not selected in the saved folder", |controller| {
+        return controller.folder_wait.is_none()
+            && controller.queue.current_path() == Some(&wanted)
+            && controller.playing;
+    });
+    assert_eq!(rig.lists_read(), lists_before, "the folder was not listed again");
+    assert_eq!(rig.controller.source_root.as_deref(), Some(stored_folder.as_path()));
+    assert!(
+        !rig.controller.music_folder_start.away_from_the_chosen_folder,
+        "the song is not a visit to another folder"
+    );
+}
+
+#[test]
 fn several_songs_open_their_common_folder_with_the_first_selected() {
     let mut rig = Rig::new("visit-several");
     chose(rig.tree.path("other"));
@@ -466,11 +570,32 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         crate::drive_of_the_folder::remembered_for(&rig.tree.path("app"), &music).is_some(),
         "the drive remembered is still the chosen folder's"
     );
+    // Songs from two drives opened at once are a visit too, and keep the chosen folder and place.
+    let (mut songs, _songs_updates) = controller_of(&rig.tree);
+    songs.named_paths_how = Some(crate::named_paths::HowToLook {
+        mount_points: vec![rig.tree.path("music"), rig.tree.path("other")],
+        ask: Arc::new(crate::named_paths::kind_of) as crate::named_paths::Ask,
+        wait: Duration::from_secs(5),
+    });
+    songs.handle_command(Command::OpenNamed {
+        paths: vec![rig.tree.path("other/p.flac"), rig.tree.path("music/b.flac")],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let first_of_list = rig.tree.path("other/p.flac");
+    turn_until(&mut songs, "the opened songs were not listed", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first_of_list);
+    });
+    quit(songs);
+    assert_eq!(Session::load().source_root, Some(music.clone()));
+    assert!(Session::load().visited_since_the_place);
+    assert_eq!(Session::load().last_place, stored.last_place);
     let (mut again, _updates) = controller_of(&rig.tree);
     let next = Session::load();
     again.handle_command(Command::Restore {
         root: music.clone(),
-        selected: next.selected.clone(),
+        selected: None,
         position: next.position_secs,
         playback_mode: next.playback_mode,
     });

@@ -61,7 +61,7 @@
     }
   ],
   "containerfileTexts": [
-    "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+    "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
     "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\",\"/fuzz/artifacts/commit_shape_log\",\"/fuzz/artifacts/commit_shape_trace\",\"/fuzz/artifacts/policy_events\",\"/fuzz/artifacts/gate_record\",\"/fuzz/artifacts/controls_record\"]\nWORKDIR /fuzz\n"
   ],
   "cliCases": [
@@ -193,7 +193,7 @@
           {
             "path": "manifest.json",
             "kind": "file",
-            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"13g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
           }
         ],
         "contextEntries": [],
@@ -281,7 +281,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -305,7 +305,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -330,7 +330,7 @@
               "create",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -571,7 +571,7 @@
           }
         ],
         "containerfiles": [
-          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
         ]
       }
     },
@@ -705,7 +705,7 @@
           {
             "path": "manifest.json",
             "kind": "file",
-            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"13g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
           }
         ],
         "contextEntries": [],
@@ -793,7 +793,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -817,7 +817,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -842,7 +842,7 @@
               "create",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -1083,7 +1083,7 @@
           }
         ],
         "containerfiles": [
-          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
         ]
       }
     },
@@ -1171,7 +1171,7 @@
           {
             "path": "manifest.json",
             "kind": "file",
-            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 5,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 5,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"13g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
           }
         ],
         "contextEntries": [],
@@ -1259,7 +1259,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -1283,7 +1283,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -1308,7 +1308,7 @@
               "create",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -1685,7 +1685,7 @@
           }
         ],
         "containerfiles": [
-          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
           "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\",\"/fuzz/artifacts/commit_shape_log\",\"/fuzz/artifacts/commit_shape_trace\",\"/fuzz/artifacts/policy_events\",\"/fuzz/artifacts/gate_record\",\"/fuzz/artifacts/controls_record\"]\nWORKDIR /fuzz\n"
         ]
       }
@@ -1778,7 +1778,7 @@
           {
             "path": "manifest.json",
             "kind": "file",
-            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 1,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 1,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"13g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
           }
         ],
         "contextEntries": [],
@@ -1866,7 +1866,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -1890,7 +1890,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -1915,7 +1915,7 @@
               "create",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -2292,7 +2292,7 @@
           }
         ],
         "containerfiles": [
-          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
           "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\",\"/fuzz/artifacts/commit_shape_log\",\"/fuzz/artifacts/commit_shape_trace\",\"/fuzz/artifacts/policy_events\",\"/fuzz/artifacts/gate_record\",\"/fuzz/artifacts/controls_record\"]\nWORKDIR /fuzz\n"
         ]
       }
@@ -2352,7 +2352,7 @@
           {
             "path": "manifest.json",
             "kind": "file",
-            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 1,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 1,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"13g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
           }
         ],
         "contextEntries": [],
@@ -2440,7 +2440,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -2464,7 +2464,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -2489,7 +2489,7 @@
               "create",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -2808,7 +2808,7 @@
           }
         ],
         "containerfiles": [
-          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
           "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\",\"/fuzz/artifacts/commit_shape_log\",\"/fuzz/artifacts/commit_shape_trace\",\"/fuzz/artifacts/policy_events\",\"/fuzz/artifacts/gate_record\",\"/fuzz/artifacts/controls_record\"]\nWORKDIR /fuzz\n"
         ]
       }
@@ -2918,7 +2918,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -2942,7 +2942,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -2967,7 +2967,7 @@
               "create",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -3019,7 +3019,7 @@
           }
         ],
         "containerfiles": [
-          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
         ]
       }
     },
@@ -3247,7 +3247,7 @@
           {
             "path": "manifest.json",
             "kind": "file",
-            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\",\n    \"commit_shape_log\",\n    \"commit_shape_trace\",\n    \"policy_events\",\n    \"gate_record\",\n    \"controls_record\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"13g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
           }
         ],
         "contextEntries": [],
@@ -3335,7 +3335,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -3359,7 +3359,7 @@
               "--rm",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -3384,7 +3384,7 @@
               "create",
               "--init",
               "--network=none",
-              "--memory=8g",
+              "--memory=13g",
               "--cpus=2",
               "--pids-limit=512",
               "--security-opt",
@@ -3625,7 +3625,7 @@
           }
         ],
         "containerfiles": [
-          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=4 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
         ]
       }
     },

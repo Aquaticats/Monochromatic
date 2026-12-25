@@ -17,6 +17,17 @@ use crate::command::Update;
 
 /// Imports the controller whose command handling this module extends.
 use crate::controller::Controller;
+/// Import the saved session record.
+/// What:
+///     `Session` holds the running player's saved Auto-play on select setting and playback mode.
+/// Why:
+///     The engine reads them on its own thread for songs a later start handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Session } from './session.ts';
+/// ```
+use crate::session::Session;
 
 /// What:
 ///      `impl Controller { ... }`.
@@ -307,16 +318,15 @@ impl Controller {
             // Why:      The settings apply at once; the folder is restored when the looking thread finds it.
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.takeSavedMode(mode); this.restoreWhenThere(root, selected, position);
+            // this.takeSavedMode(mode); this.restoreWhenThere(root, position);
             // ```
             Command::RestoreWhenThere {
                 root,
-                selected,
                 position,
                 playback_mode,
             } => {
                 self.take_saved_mode(playback_mode);
-                self.restore_when_there(root, selected, position);
+                self.restore_when_there(root, position);
             }
             // The same for a player that never had a folder.
             Command::RestoreDefault {
@@ -335,6 +345,24 @@ impl Controller {
             } => {
                 self.take_saved_mode(playback_mode);
                 self.open_named(paths, start_playing, auto_play);
+            }
+            // What:     `Command::OpenNamedWithSavedSettings { paths }` reads the session on the engine thread.
+            // Why:      On macOS the open callback that sends this runs on the window's thread;
+            //           reading the session file there would put file I/O on it.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case "openNamedWithSavedSettings": {
+            //   const session = Session.load();
+            //   this.takeSavedMode(session.playbackMode);
+            //   this.openNamed(paths, false, session.autoPlayOnSelect);
+            // }
+            // ```
+            Command::OpenNamedWithSavedSettings {
+                paths,
+            } => {
+                let session: Session = Session::load();
+                self.take_saved_mode(session.playback_mode);
+                self.open_named(paths, false, session.auto_play_on_select);
             }
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}

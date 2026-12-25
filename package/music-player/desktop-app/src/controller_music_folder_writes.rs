@@ -102,21 +102,31 @@ impl Controller {
         self.music_folder_start.flush_wanted = true;
     }
 
-    /// Forget the previous library's look and carry-over state for one opened folder.
+    /// Forget the previous library's look and carry-over state for one opened folder,
+    /// or for a list of opened songs when `root` is `None`.
     pub(crate) fn reset_music_folder_start(
         &mut self,
-        root: &Path,
+        root: Option<&Path>,
     ) {
-        // `if let ... &&` is false at the launch's first folder, which follows no other.
-        if let Some(before) = self.music_folder_start.root.as_deref()
-            && before != root
-        {
+        // A list is another source beside a folder, so the window is told in both directions.
+        // At the launch's first source neither a folder nor a list was open yet.
+        let was_a_list: bool = self.source_is_opened_songs;
+        let is_a_list: bool = root.is_none();
+        let had_a_source: bool = self.music_folder_start.root.is_some() || was_a_list;
+        let changed: bool = self.music_folder_start.root.as_deref() != root || (was_a_list && is_a_list);
+        if had_a_source && changed {
             self.emit(Update::AnotherFolderOpened);
         }
-        self.music_folder_start.root = Some(root.to_path_buf());
+        self.music_folder_start.root = root.map(Path::to_path_buf);
+        if is_a_list {
+            self.the_source_is_a_list_now();
+        } else {
+            self.the_source_is_a_folder_now();
+        }
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;
+        self.music_folder_start.look_planned_off_thread = false;
         self.music_folder_start.wake_feed = None;
         self.music_folder_start.listing_settling = None;
         self.music_folder_start.first_restore = None;
@@ -130,6 +140,7 @@ impl Controller {
         self.music_folder_start.kept_in_private.clear();
         self.music_folder_start.sweep_started = false;
         self.music_folder_start.cache_folder = None;
+        self.music_folder_start.folder_gone = false;
     }
 
     /// Work the controller does on its own thread between worker messages.

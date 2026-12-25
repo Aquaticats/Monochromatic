@@ -216,7 +216,6 @@ a single watched Source Root and broad codec coverage.
    and the opening after it sleeps again.
    Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
    A folder opened for the first time shows its rows in batches while it is walked.
-   When the store is first needed the cache deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -429,10 +428,52 @@ and `music-player` takes any number of songs and folders there.
 - Songs of the folder that is already yours are not a visit:
   your place moves to them.
 - Songs on different drives have no folder in common.
-  For now the first one's folder opens and the songs of other drives are left out.
+  They open as one list named "Opened songs" on one page,
+  with the file names as shown paths,
+  and Next,
+  "In order" and "Shuffle the folder" walk all of them.
+  The list keeps no walk,
+  watcher,
+  library file or place in the songs' folders.
+- A path below `$XDG_RUNTIME_DIR/doc/`,
+  which a Flatpak's document portal lends,
+  makes the whole opening that same list named "Opened songs",
+  even beside a folder or a song below `~/Music`,
+  because the portal's own mount is not a folder anyone chose (Written by Claude).
+  A lent song's track menu offers Play,
+  Start shuffle from here,
+  File details and Copy filename only:
+  no trash and no "Show in file manager",
+  because nothing may be written beside it and its folder cannot be shown.
+- The header,
+  the deck's folder line and the system media controls name the list "Opened songs".
+- A rescan and a change told by the drive ask each remembered song once whether it is there,
+  off the window's thread and on one thread for each drive,
+  grouped like the named paths so a silent drive holds up no other.
+  A drive still answering is not asked again until its thread ends,
+  and a refresh asked for meanwhile runs once when that drive ends.
+  A song is gone only when the folder it lay in still answers as a folder,
+  so a pulled-out drive keeps its songs and the playing song goes on;
+  a folder deleted with its songs keeps its rows until they are played.
+  One without an answer stays,
+  and a song put back comes back at its place in the list.
+- "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
+  the drive's own thread asks each folder when the list arrives and at each refresh,
+  and the menu reads that answer without touching the disk,
+  offering the entry until an answer says no.
+  A move that fails still says why,
+  and in an ordinary folder nothing changes.
+  A move or its Undo asks the list to refresh.
+- Two songs shown under one name are told apart by their folder in the supporting line,
+  counted once when the list arrives,
+  only for those names,
+  and no folder is invented where the path has none.
 - A path that is not there and a file that is no song are passed over when something else opens.
-  A drive that has not answered after a second and a half is passed over too,
-  once another has answered.
+  When the answered songs make a list,
+  a song whose drive has not answered after a second and a half
+  stays in the list at its named place,
+  and the first song that answered is selected and sounds meanwhile.
+  A path that is not a song is passed over.
 - On Linux a start with songs hands them to a player already running on the session bus
   through `org.freedesktop.Application.Open`
   ([`opened-files`](../../opened-files/core-rust/README.md),
@@ -443,7 +484,80 @@ and `music-player` takes any number of songs and folders there.
   and playback mode,
   and gives the bus name up as the first step of its quit.
   A start without songs is still a player of its own.
-  The caller's activation token is passed to the running player and not used yet.
+  When songs arrive from a later start,
+  the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
+  on a second `wayland-client` connection over winit's display),
+  and on X11 with winit's `focus_window` after unminimizing.
+  A token that is absent,
+  empty or only whitespace is not sent;
+  after one second without a focus event the window calls `request_user_attention` so a person sees something happen,
+  and a focus event cancels that wait (Written by Claude,
+  2026-12-25,
+  not approved;
+  tried with the real player on GNOME 46 under Ubuntu 24.04 on a rented machine:
+  opening a song in Files brought the player forward and played it,
+  also from minimized and with several songs;
+  a later start from a terminal without a token showed the "one" is ready notice,
+  and the shell's own activate of that notice brought the player forward;
+  with the player already in front no notice appeared.
+  X11 was not shown (no window manager activation in the plain Xvfb attempt)).
+  `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
+  it wraps winit's window and one standing-window request,
+  and no other package consumes it.
+- On macOS Finder does not start a second program:
+  it sends `application:openURLs:` to the running app's delegate.
+  `macos/Info.plist` declares the player's audio document types and folders
+  with `LSHandlerRank` `Alternate` (Written by Claude),
+  so Finder's Open With and a drop on the Dock icon offer the running player;
+  `src/playback_tests.rs` keeps the plist's types equal to `AUDIO_EXTENSIONS`.
+  The plist refers only to types macOS itself declares:
+  macOS already maps `.flac` to `org.xiph.flac` and `.ogg`,
+  `.oga` and `.opus` to
+  `org.xiph.ogg-audio`,
+  so no imported type is declared.
+  After Slint makes its event loop and before the app runs,
+  `songs_from_a_later_start::listen_for_files_opened_in_finder` (Written by Claude)
+  adds the method to winit's delegate class through
+  [`opened-files`](../../opened-files/core-rust/README.md);
+  the method hands the file addresses' path bytes to the same delivery state as on Linux,
+  so a song,
+  a folder,
+  spaces,
+  non-ASCII letters and non-UTF-8 names arrive as paths.
+  If winit's class or the delegate is not there under that name,
+  the player starts as today and logs one line.
+  A trial on a GitHub `macos-15` runner (macOS 15.8.3,
+  2026-12-25,
+  Written by Claude)
+  built and ad-hoc signed the bundle,
+  installed it in `/Applications` and registered it with `lsregister`.
+  `open -a` while closed and while running,
+  three songs at once,
+  a folder,
+  one song from each of two folders,
+  a name with spaces,
+  an umlaut and CJK letters,
+  and `open <song>` without `-a` after the runner set the default WAV handler
+  all reached the player through `application:openURLs:`;
+  `lsregister -dump` listed the claimed audio and folder UTIs and their `Alternate` rank.
+  Two pictures from that trial are beside the plan:
+  [a song opened while closed](../design/mac-opens-songs-one-song.png) and
+  [one song from each of two folders](../design/mac-opens-songs-common-folder.png);
+  both show only the player and the invented names.
+  The runner had no sound device:
+  the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
+  and the window shows `No sound output` while the chosen song is still selected and
+  `now playing emitted` names it.
+  A song with `ü` in its name was chosen and then let go again:
+  macOS hands the letter over in two parts,
+  the disk stores it as one,
+  and the player compares names byte by byte.
+  Not yet shown on the Mac:
+  Finder itself with a signed and notarized bundle,
+  a drop on the Dock icon,
+  and the privacy question for a song in Downloads,
+  Desktop or Documents;
+  the steps are in the plan's list under "macOS".
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -882,7 +996,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    save and restore of the last session under the platform config directory
   (the Source Root,
    the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-   with legacy plaintext `selected` still read,
    the position,
    the playback mode,
   the two template texts,
@@ -900,8 +1013,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   the launch restore rebuilds the queue).
    The record shapes and their defaults are in `session_record.rs`,
    the atomic replacement of the file is in `session_file_replacement.rs`,
-   and `session.rs` reads,
-   migrates and saves through them.
+   and `session.rs` reads and saves through them.
 - `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
   a start asks nothing of the music's drive on the window's thread.
   A thread of its own looks for the saved folder,
@@ -970,8 +1082,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the encrypted peak cache.
    `peakcache.rs` holds the `config_dir/peak-cache` folder,
    the build-time decoder-stack cache identity from `Cargo.lock`,
-   the in-memory file-version token used by reload and sweep checks,
-   and the deletion of legacy plain cache files.
+   the in-memory file-version token used by reload and sweep checks.
    The actor in `peakcache_service.rs` and its modules owns `truepeak_core::PrivacyCacheLibrary`,
    the page catalog,
    read-ahead,
@@ -1334,6 +1445,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   extension or the prefix its folder's files share,
   D86) while audio plays,
    and reverts to "Music Player" when paused.
+  While a list of opened songs is shown,
+  the window's folder title,
+  the deck's folder line and the media controls name it "Opened songs".
   The custom controls take their colours from the `Theme` roles in `ui/theme.slint` rather than hardcoded values,
    so they follow the OS accent colour
   and the light/dark theme (see "Theme colours").
@@ -1548,7 +1662,8 @@ through [`package/media-controls/core-rust`](../../media-controls/core-rust/READ
 and `src/media_controls_feed.rs`.
 The folder line of the controls is the folder around the song;
 for a song directly in the opened folder it is the opened folder's name,
-where the deck shows the letter of the page.
+where the deck shows the letter of the page;
+for a song of a list of opened songs it is "Opened songs".
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
 and Windows calls the player "Unknown app":
@@ -3029,7 +3144,7 @@ or a successful recovery,
 allows a new warning.
 The player stores keyed hashes in `unplayable-notices.json` next to `session.json`,
 keyed with the OS-keystore peak-cache secret when one is available.
-Without that secret deduplication stays in memory and any legacy unkeyed file is removed.
+Without that secret deduplication stays in memory.
 The entries contain no names or tags.
 If the file's metadata is unavailable or the record cannot be written,
 the memory lasts only until exit.
@@ -3320,7 +3435,6 @@ as with the record of folders that refused writes.
 
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-with legacy plaintext `selected` still read,
 the playback position and `position_written_at_nanos`,
 which pairs that position with the library and track it belongs to and lets a start take whichever of the session and the music folder's listening state is newer for the same track,
 with a clock set back still ordering the later write after the earlier one;
@@ -3332,9 +3446,7 @@ the roaming AppData config directory on Windows,
 all resolved by the `directories` crate).
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
-so only the root and the chosen track need persisting,
-and an older session file written by a previous version (carrying a queue and index) degrades gracefully,
-its unknown fields ignored and its missing ones defaulted.
+so only the root and the chosen track need persisting.
 The file also carries the four text sizes of the Text size setting and the memory limit of the Memory for track levels
 setting as `memory_limit_mb` (see those sections).
 Because `run` executes on the host,
@@ -3349,13 +3461,13 @@ the saved Source Root is walked while the keystore and the finished folders' tim
 When the music folder holds this device's listening state,
 its track and its newer position are used and the start does not wait for the keystore;
 without it the session file counts as before,
-sealed or plain,
+sealed or by its hash,
 and a folder that cannot be written keeps the place there until a write succeeds.
 The cache opens from the keystore or a lock,
 the sealed saved track is resolved,
 and it loads paused at its saved position while the rest of the folder fills in.
 Without an opened cache the walk still rebuilds the queue,
-and a legacy plain selected path is restored after it.
+and the saved place by hash is restored after it.
 The walk rebuilds the queue from what is on disk now,
 so files added,
 removed,

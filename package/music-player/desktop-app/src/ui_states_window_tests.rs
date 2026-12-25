@@ -133,7 +133,7 @@ fn an_unplayable_file_shows_no_message_in_the_window_and_is_marked_on_its_row() 
     let (app, _host) = fresh_window_at(850.0, 900.0);
     load_library(&app);
     let broken = PathBuf::from("/nonexistent-library").join(crate::ui_test_support::LIBRARY[2]);
-    crate::ui_screen::apply_update(&app, &Update::Unplayable(vec![broken]));
+    crate::ui_screen::apply_update(&app, &Update::Unplayable(std::sync::Arc::new(vec![broken])));
     settle();
     // D122: the words about the file go to the desktop as a system notification (see unplayable_notification_logic_tests.rs
     // for the notification request); the window draws no message of any kind for it.
@@ -251,7 +251,7 @@ fn a_file_marked_unplayable_loses_its_mark_when_a_measured_peak_arrives_for_it()
     let (app, _host) = fresh_window_at(850.0, 900.0);
     load_library(&app);
     let path = PathBuf::from("/nonexistent-library").join(crate::ui_test_support::LIBRARY[2]);
-    crate::ui_screen::apply_update(&app, &Update::Unplayable(vec![path.clone()]));
+    crate::ui_screen::apply_update(&app, &Update::Unplayable(std::sync::Arc::new(vec![path.clone()])));
     settle();
     let marked = |window: &crate::AppWindow| {
         return window

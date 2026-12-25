@@ -48,10 +48,12 @@ export function createAwsRunCommitPort(): RunCommitPort {
     kind: 'aws',
     async createMachine(request,): Promise<CreatedMachine> {
       return await awsCreate({
+        ...((request.awsMarket === undefined) ? {} : { awsMarket: request.awsMarket, }),
         ...((request.location === undefined) ? {} : { location: request.location, }),
         ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
         name: request.name,
         ...((request.needs === undefined) ? {} : { needs: request.needs, }),
+        ...((request.serverType === undefined) ? {} : { serverType: request.serverType, }),
         ...((request.vcpus === undefined) ? {} : { vcpus: request.vcpus, }),
       },);
     },

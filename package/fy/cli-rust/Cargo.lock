@@ -305,7 +305,9 @@ version = "0.1.0"
 dependencies = [
  "cargo_metadata",
  "clap",
+ "libc",
  "monochromatic-fs-id",
+ "monochromatic-speed-comparison-in-turns",
  "rustdoc-types",
  "serde",
  "serde_json",
@@ -313,6 +315,10 @@ dependencies = [
  "tempfile",
  "toml",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "once_cell"

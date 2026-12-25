@@ -144,10 +144,9 @@ export function crateLegNeedsOf({
   /**
    Whether any need of the leg is one the job does not meet: the job installs the same Rust components in every leg.
    */
-  const unmet = testNeeds.history
-    || (testNeeds.rustComponents
-      .length
-      > 0);
+  const unmet = testNeeds.rustComponents
+    .length
+    > 0;
   if (unmet) {
     throw new Error(`the Rust tests check meets no such runner need yet: ${JSON.stringify(testNeeds,)}`,);
   }

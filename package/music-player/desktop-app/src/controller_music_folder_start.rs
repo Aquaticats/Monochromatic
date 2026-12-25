@@ -60,7 +60,7 @@ impl Controller {
         self.rewatch_source_root();
         let _ = id;
         let previous = self.release_worker();
-        self.reset_music_folder_start(&root);
+        self.reset_music_folder_start(Some(root.as_path()));
         // A folder that refused its last write keeps everything in the private cache, which starts awake.
         self.wake_or_sleep_for(&root);
         let library = self.start_worker(request, thread::current(), previous);
@@ -105,7 +105,7 @@ impl Controller {
         self.queue.set_display_root(Some(root.to_path_buf()));
         self.rewatch_source_root();
         let previous = self.release_worker();
-        self.reset_music_folder_start(root);
+        self.reset_music_folder_start(Some(root));
         self.wake_or_sleep_for(root);
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
@@ -149,7 +149,14 @@ impl Controller {
         let handled_listing: bool = self.poll_private_listing();
         let handled_answers: bool = self.poll_folder_answers();
         let handled_names: bool = self.poll_sealed_names();
-        return handled_events || handled_look || listening_due || handled_listing || handled_answers || handled_names;
+        let handled_opened: bool = self.poll_opened_songs_refresh();
+        return handled_events
+            || handled_look
+            || listening_due
+            || handled_listing
+            || handled_answers
+            || handled_names
+            || handled_opened;
     }
 
     /// Route one worker message.

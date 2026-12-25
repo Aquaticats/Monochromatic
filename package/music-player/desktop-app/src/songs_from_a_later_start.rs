@@ -3,8 +3,8 @@
 //! The first start that finds the application's bus name free takes it and serves later starts.
 //! A later start with songs sends them to that holder and ends before it opens a window,
 //! a cache or a sound output.
-//! The running player receives them as `Command::OpenNamed`,
-//! with its own saved auto-play setting and playback mode,
+//! The running player receives them as `Command::OpenNamedWithSavedSettings`,
+//! whose engine reads the player's own saved auto-play setting and playback mode,
 //! and gives the bus name up as the first step of its quit.
 
 /// Import the owned path type of a start's named songs.
@@ -61,7 +61,7 @@ use monochromatic_opened_files::{
 ///     `Command` is everything the engine can be asked;
 ///     its `OpenNamed` variant carries named songs and the saved settings.
 /// Why:
-///     A delivered open becomes `Command::OpenNamed` on the running player's engine.
+///     A delivered open becomes `Command::OpenNamedWithSavedSettings` on the running player's engine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,17 +79,31 @@ use music_player::command::Command;
 /// import { CommandSender } from 'music-player/engine';
 /// ```
 use music_player::engine::CommandSender;
-/// Import the saved session record.
+
+/// Import Slint's weak window handle.
 /// What:
-///     `Session` holds the saved playback mode and Auto-play on select setting.
+///     `slint::Weak<AppWindow>` is a reference to the window that does not keep it alive.
 /// Why:
-///     A handed-over visit takes the running player's saved settings.
+///     The bus callback runs on zbus's helper thread,
+///     and bringing the window forward must happen on the window's own thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Session } from 'music-player/session';
+/// import { Weak } from 'slint';
 /// ```
-use music_player::session::Session;
+use slint::Weak;
+/// Import the desktop window type.
+/// What:
+///     `AppWindow` is Slint's generated window handle;
+///     the sibling `Window` is its platform window wrapper.
+/// Why:
+///     A weak handle to it lets the bus thread queue the bring-to-front on the UI thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AppWindow } from './app.slint';
+/// ```
+use crate::AppWindow;
 
 /// Import the application's bus name.
 /// What:
@@ -169,26 +183,21 @@ pub(crate) fn hand_over_at_start(paths: &[PathBuf]) -> AtStart {
 ///     including those that arrived before the engine existed.
 /// Why:
 ///     The running player takes the songs as a visit,
-///     with its own saved Auto-play on select setting and playback mode.
+///     whose settings the engine reads on its own thread,
+///     so the callback reads no file when macOS calls it on the window's thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const deliverOpensTo = (holder: Holder, sender: CommandSender): void => {
 ///   holder.deliverTo((opened) => {
-///     const session = Session.load();
-///     sender.send({
-///       kind: 'openNamed',
-///       paths: opened.paths,
-///       startPlaying: false,
-///       autoPlay: session.autoPlayOnSelect,
-///       playbackMode: session.playbackMode,
-///     });
+///     sender.send({ kind: 'openNamedWithSavedSettings', paths: opened.paths });
 ///   });
 /// };
 /// ```
 pub(crate) fn deliver_opens_to(
     holder: &Holder,
     sender: CommandSender,
+    window: Weak<AppWindow>,
 ) {
     // What:     `holder.deliver_to(move |opened| ...)` stores the callback and calls it for each open.
     // Why:      The bus helper thread calls the callback later, after this function has returned.
@@ -198,9 +207,36 @@ pub(crate) fn deliver_opens_to(
     // holder.deliverTo((opened) => { ... });
     // ```
     holder.deliver_to(move |opened| {
-        // What:     `opened.activation_token` is the caller's token, logged for now and not used yet.
-        // Why:      Bringing the window to the front is a separate change;
-        //           this records that the token reached the running player.
+        // What:     `let token = opened.activation_token.clone();` keeps the caller's token for the window's thread.
+        // Why:      `visit_command` consumes the opened batch below,
+        //           and bringing the window forward is queued on the UI thread with this copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const token = opened.activationToken;
+        // ```
+        let token: Option<String> = opened.activation_token.clone();
+        // What:     `window.upgrade_in_event_loop(move |app| ...)` queues `front_for_a_later_start` on the window's thread.
+        // Why:      The bus helper thread must not touch the window directly;
+        //           a closed event loop simply ignores the queued call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const _ = window.upgradeInEventLoop((app) => { frontForALaterStart(app, token); });
+        // ```
+        // What:     `token_for_window` is a second owner of the same token for the queued callback.
+        // Why:      The outer callback runs once per open, so it cannot hand its only token away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tokenForWindow = token;
+        // ```
+        let token_for_window: Option<String> = token.clone();
+        let _ = window.upgrade_in_event_loop(move |app| {
+            crate::ui_window_focus::front_for_a_later_start(app, token_for_window);
+        });
+        // What:     `opened.activation_token` is the caller's token, logged for diagnosis.
+        // Why:      The log records whether a token reached the running player.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -211,59 +247,67 @@ pub(crate) fn deliver_opens_to(
             files = opened.paths.len(),
             "the running player took songs from a later start"
         );
-        // What:     `Session::load()` reads the running player's saved settings.
-        // Why:      The visit uses the running player's mode and auto-play setting, not the later start's.
+        // What:     `sender.send(visit_command(opened))` queues the visit on the engine thread and wakes it.
+        // Why:      The engine reads the saved settings itself, so the window's thread reads no session file.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const session = Session.load();
+        // sender.send(visitCommand(opened));
         // ```
-        let session: Session = Session::load();
-        // What:     `sender.send(visit_command(opened, &session))` queues the visit on the engine thread and wakes it.
-        // Why:      The controller treats it as any named visit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // sender.send(visitCommand(opened, session));
-        // ```
-        sender.send(visit_command(opened, &session));
+        sender.send(visit_command(opened));
     });
 }
 
 /// What:
+///     `listen_for_files_opened_in_finder` adds the macOS delegate method that receives
+///     songs and folders a person opens in Finder,
+///     after Slint has made its event loop and before it runs.
+/// Why:
+///     macOS sends `application:openURLs:` to the running app's delegate instead of starting
+///     a second program;
+///     on Linux and Windows there is nothing to add and this does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listenForFilesOpenedInFinder = (): void => {
+///   installMacosOpenHandler();
+/// };
+/// ```
+pub(crate) fn listen_for_files_opened_in_finder() {
+    // What:     `install_macos_open_handler()` asks for the method to be added.
+    // Why:      The holder from `hand_over_or_serve` is already wired and shares the same delivery state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installMacosOpenHandler();
+    // ```
+    monochromatic_opened_files::install_macos_open_handler();
+}
+
+/// What:
 ///     `visit_command` turns one received open into the player's named visit,
-///     with the running player's `session` settings.
-///     `&Session` is a borrowed session record.
+///     whose settings the engine reads from the running player's session.
 /// Why:
 ///     The mapping is one place,
 ///     so a test checks the visit without a bus.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const visitCommand = (opened: Opened, session: Session): Command => ({
-///   kind: 'openNamed',
+/// const visitCommand = (opened: Opened): Command => ({
+///   kind: 'openNamedWithSavedSettings',
 ///   paths: opened.paths,
-///   startPlaying: false,
-///   autoPlay: session.autoPlayOnSelect,
-///   playbackMode: session.playbackMode,
 /// });
 /// ```
-pub(crate) fn visit_command(
-    opened: Opened,
-    session: &Session,
-) -> Command {
-    // What:     `Command::OpenNamed { .. }` carries the paths, no `--start-playing`, and the saved settings.
-    // Why:      The visit plays only as the running player's Auto-play on select setting says.
+pub(crate) fn visit_command(opened: Opened) -> Command {
+    // What:     `Command::OpenNamedWithSavedSettings` carries the paths for the engine to open.
+    // Why:      The engine reads the running player's saved settings on its own thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { kind: 'openNamed', paths: opened.paths, startPlaying: false, autoPlay: session.autoPlayOnSelect, playbackMode: session.playbackMode };
+    // return { kind: 'openNamedWithSavedSettings', paths: opened.paths };
     // ```
-    return Command::OpenNamed {
+    return Command::OpenNamedWithSavedSettings {
         paths: opened.paths,
-        start_playing: false,
-        auto_play: session.auto_play_on_select,
-        playback_mode: session.playback_mode,
     };
 }
 

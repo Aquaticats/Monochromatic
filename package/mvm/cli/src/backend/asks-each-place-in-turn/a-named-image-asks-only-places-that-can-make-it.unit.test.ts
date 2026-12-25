@@ -55,6 +55,7 @@ const PLACES = [
   'beam-container',
   'gcloud',
   'gcloud-run',
+  'aws',
 ] as const;
 
 /**
@@ -265,13 +266,14 @@ async function buildWorld({
   /**
    Every place's stand-in.
    */
-  const [libvirt, podman, beam, beamContainer, gcloud, gcloudRun,] = await Promise.all([
+  const [libvirt, podman, beam, beamContainer, gcloud, gcloudRun, aws,] = await Promise.all([
     standIn('libvirt',),
     standIn('podman',),
     standIn('beam',),
     standIn('beam-container',),
     standIn('gcloud',),
     standIn('gcloud-run',),
+    standIn('aws',),
   ],);
   /**
    The assembled virtual provider.
@@ -307,6 +309,7 @@ async function buildWorld({
       return { atOrAboveThreshold: false, readings: [], };
     },
     providers: {
+      aws,
       beam,
       'beam-container': beamContainer,
       gcloud,
@@ -408,8 +411,8 @@ await describe({
     it({
       name: 'has each registered backend say which named images it cannot make',
       fn: async () => {
-        expect(await refusingPlaces('cachyos-plain',),).toEqual(['beam', 'gcloud-run',],);
-        expect(await refusingPlaces('cachyos',),).toEqual(['beam', 'beam-container', 'gcloud-run',],);
+        expect(await refusingPlaces('cachyos-plain',),).toEqual(['beam', 'gcloud-run', 'aws',],);
+        expect(await refusingPlaces('cachyos',),).toEqual(['beam', 'beam-container', 'gcloud-run', 'aws',],);
         expect(await refusingPlaces('ubuntu',),).toEqual(['beam-container',],);
         expect(await refusingPlaces('',),).toEqual([],);
         expect(await refusingPlaces('default',),).toEqual([],);

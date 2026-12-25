@@ -482,6 +482,22 @@ a refused write and a full card to distinct `io::ErrorKind` values
 The app's own folder `music-folder-library` holds the notes and installation writer number
 and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
 
+## The kept list of a folder of another provider
+
+A folder whose provider is not Android's own storage cannot have track addresses built from paths,
+so [`MusicFolderHeldListFiles`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderHeldList.kt)
+keeps the last whole walk's list under `no_backup/music-folder-lists`,
+named by the hash of the folder address.
+While the folder holds its own facts file,
+the list is clear beside that file's clear names and the private cache and its key store stay asleep;
+a folder that cannot be written keeps its list sealed with the private cache's key,
+and when it turns to the private cache its clear list is deleted.
+A refused write leaves a `MusicFolderHeldList` warning in the log;
+the last place stands in the folder's own listening-state file,
+not in this list.
+`MusicFolderHeldListTest`,
+`MusicFolderHeldListPiecesTest` and `FolderStartHeapTest` pin these rules.
+
 ## The chosen folder's library in the running app
 
 One [`MusicFolderOwner`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderOwner.kt) serves the process
@@ -619,7 +635,6 @@ Until `PlaybackService` binds,
 the real player layout over an empty `PlayerContentModel`,
 so the first frame has the player's shape instead of a starting gate.
 While the library loads the empty-library notice stays off the player's frame.
-`deleteLegacyAnalysisChannel` runs on the IO dispatcher after `onCreate` instead of before the first frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
@@ -1073,8 +1088,7 @@ the gain is the optional third line of that payload,
 written as raw bits and present only when the gain is known,
 never for a track that played at the ceiling because it was unmeasured.
 `SessionStore.read` and `openSelection*` open the gain with the address,
-so it is there as soon as the address is opened,
-and a session saved by an older version without a gain still opens.
+so it is there as soon as the address is opened.
 A saved gain can be out of date when the file was replaced while the app was not running,
 so a start from the saved session still asks the cache as a start without a gain does;
 a different answer is applied as a late gain through the engine's command queue like any other,
@@ -1842,6 +1856,7 @@ which is what `Time to take action` at 30 seconds stores,
 it left after 29.0 s;
 one run of each arm,
 the settings deleted again after.
+Neither the pause nor the longer time has been tried on a physical phone.
 
 [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
 reads both signals in composition,

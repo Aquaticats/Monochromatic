@@ -3203,6 +3203,15 @@ name = "monochromatic-common-folder"
 version = "0.1.0"
 
 [[package]]
+name = "monochromatic-disk-stored-names"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "unicode-normalization",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "monochromatic-debounced-folder-watch"
 version = "0.1.0"
 dependencies = [
@@ -3285,6 +3294,9 @@ dependencies = [
 name = "monochromatic-opened-files"
 version = "0.1.0"
 dependencies = [
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "tracing",
  "zbus 6.8.0",
  "zruntime",
@@ -3371,6 +3383,7 @@ dependencies = [
  "libc",
  "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
+ "monochromatic-disk-stored-names",
  "monochromatic-desktop-notification",
  "monochromatic-drive-answer",
  "monochromatic-drive-unmount-notice",
@@ -3399,6 +3412,9 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "truepeak-core",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "windows 0.101.0",
  "winresource",
  "zbus 6.8.0",

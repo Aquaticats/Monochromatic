@@ -60,6 +60,7 @@ export const CONTAINER_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-changed.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-needs.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-run.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-summary.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-targets.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.data.ts',
   'package/test-harness/core-matrix/src/bin/',
