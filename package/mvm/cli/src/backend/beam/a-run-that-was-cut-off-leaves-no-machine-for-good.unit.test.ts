@@ -694,7 +694,7 @@ await describe({
          */
         const calls = await beamCalls({ state, },);
         expect(calls.filter(function isListCall(call,) {
-          return (call[0] === 'vm') && (call[1] === 'list');
+          const at = call.indexOf('vm'); return call[at + 1] === 'list';
         },).length,).toBe(1,);
         const after = await readBeamWorld({ state, },);
         expect(Object.keys(after.machines,),).toContain(`mvm-${LIVE_MACHINE}`,);
@@ -831,7 +831,7 @@ await describe({
              */
             const calls = await beamCalls({ state, },);
             return calls.filter(function isListCall(call,) {
-              return (call[0] === 'vm') && (call[1] === 'list');
+              const at = call.indexOf('vm'); return call[at + 1] === 'list';
             },).length >= 2;
           },
           what: 'the worker to look at the listing',
