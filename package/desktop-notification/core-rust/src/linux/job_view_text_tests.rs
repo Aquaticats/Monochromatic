@@ -1,0 +1,256 @@
+//! Tests of what the texts of a job view look like on the bus,
+//! on a private bus with a stand-in for a job server:
+//! Plasma's gets the two texts it reads as markup encoded and the title as it is,
+//! any other job server gets all three as they are.
+
+use std::path::PathBuf;
+use std::sync::mpsc;
+use std::time::Instant;
+
+use crate::linux::dbus_step_bound::{
+    DBUS_STEP_BOUND,
+    METHOD_TIMEOUT,
+};
+use crate::linux::private_bus::PrivateBus;
+use crate::linux::progress::ProgressNotification;
+use crate::linux::progress_messages::JOB_ERROR_USER;
+use crate::linux::recording_job_server::{
+    Handed,
+    SaysItIs,
+    serve_jobs,
+};
+use crate::what_every_system_shares::notice::AppIdentity;
+use crate::what_every_system_shares::progress_view::{
+    ProgressEnd,
+    ProgressLook,
+    ProgressView,
+};
+
+/// A title with the characters markup gives a meaning.
+const TITLE_WITH: &str = "R&D: <file> is > 1 GiB";
+/// A title without them.
+const TITLE_WITHOUT: &str = "Copying \"files\"";
+/// A count with them,
+/// and with a text that already looks encoded.
+const COUNT_WITH: &str = "3 of 5: Vec<u8> -> a & b, &lt; stays";
+/// `COUNT_WITH` as Plasma has to get it.
+const COUNT_ENCODED: &str = "3 of 5: Vec&lt;u8&gt; -&gt; a &amp; b, &amp;lt; stays";
+/// A count without them.
+const COUNT_WITHOUT: &str = "412 of 1,218 'files'";
+/// Why a job failed,
+/// with them.
+const REASON_WITH: &str = "no <file> & no folder\ncp a > b";
+/// `REASON_WITH` as Plasma has to get it.
+const REASON_ENCODED: &str = "no &lt;file&gt; &amp; no folder\ncp a &gt; b";
+/// Why a job failed,
+/// without them.
+const REASON_WITHOUT: &str = "The disk is unreadable.\nTry \"another\".";
+
+/// The texts a job view was handed over one job that failed.
+#[derive(Debug, PartialEq)]
+struct Texts {
+    /// The title,
+    /// which the first update carries.
+    title: String,
+    /// The count of the first update and of the second.
+    counts: [String; 2],
+    /// Why the job failed.
+    reason: String,
+}
+
+/// The texts as they are expected,
+/// with one count for both updates.
+fn texts(
+    title: &str,
+    count: &str,
+    reason: &str,
+) -> Texts {
+    return Texts {
+        title: title.to_string(),
+        counts: [count.to_string(), count.to_string()],
+        reason: reason.to_string(),
+    };
+}
+
+/// An indicator on the private bus for a job with this title.
+fn indicator(
+    bus: &PrivateBus,
+    title: &str,
+) -> ProgressNotification {
+    let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
+    let look = ProgressLook {
+        identity: AppIdentity {
+            bundle_identifier: "org.example.app".to_string(),
+            windows_app_user_model_id: "Example.App".to_string(),
+            icon_file: None,
+            desktop_entry: "org.example.app".to_string(),
+            app_name: "Example".to_string(),
+            app_icon: "example-icon".to_string(),
+        },
+        title: title.to_string(),
+        pause: None,
+    };
+    return ProgressNotification::on_bus(look, Box::new(move || return Ok(client)), |_signal| {
+        return true;
+    });
+}
+
+/// The view of a running job with this count.
+fn view(
+    percent: u32,
+    count: &str,
+) -> ProgressView {
+    return ProgressView {
+        percent,
+        text: count.to_string(),
+        paused: false,
+    };
+}
+
+/// The texts of the job's three messages:
+/// the first update,
+/// the second and the end.
+fn read_texts(handed: &mpsc::Receiver<Handed>) -> Texts {
+    let next = || {
+        return handed
+            .recv_timeout(METHOD_TIMEOUT)
+            .expect("the job view is handed a message");
+    };
+    let Handed::Update {
+        title: Some(title),
+        count: first,
+    } = next()
+    else {
+        panic!("the first message is an update with the title");
+    };
+    let Handed::Update {
+        title: None,
+        count: second,
+    } = next()
+    else {
+        panic!("the second message is an update without a title");
+    };
+    let Handed::Terminate {
+        code: JOB_ERROR_USER,
+        reason,
+    } = next()
+    else {
+        panic!("the third message ends the job as a failure");
+    };
+    return Texts {
+        title,
+        counts: [first, second],
+        reason,
+    };
+}
+
+/// Runs one job that fails against the job server of this bus,
+/// and gives the texts its job view was handed.
+fn run_a_job(
+    bus: &PrivateBus,
+    handed: &mpsc::Receiver<Handed>,
+    title: &str,
+    count: &str,
+    reason: &str,
+) -> Texts {
+    let mut shown = indicator(bus, title);
+    shown.open(&view(10, count)).expect("opened");
+    shown.update(&view(20, count)).expect("updated");
+    shown
+        .close(&ProgressEnd::Failed(reason.to_string()))
+        .expect("closed");
+    return read_texts(handed);
+}
+
+/// What the job view of a job server that says `says` is handed.
+fn job_of(
+    says: SaysItIs,
+    title: &str,
+    count: &str,
+    reason: &str,
+) -> Texts {
+    let bus = PrivateBus::start();
+    // The stand-in lasts as long as its connection is kept.
+    let (_server, handed) = serve_jobs(&bus, says);
+    return run_a_job(&bus, &handed, title, count, reason);
+}
+
+#[test]
+fn plasmas_job_view_gets_a_title_with_markup_characters_as_it_is() {
+    let job = job_of(SaysItIs::Plasma, TITLE_WITH, COUNT_WITHOUT, REASON_WITHOUT);
+    assert_eq!(job.title, TITLE_WITH);
+}
+
+#[test]
+fn plasmas_job_view_gets_a_title_without_markup_characters_as_it_is() {
+    let job = job_of(SaysItIs::Plasma, TITLE_WITHOUT, COUNT_WITH, REASON_WITH);
+    assert_eq!(job.title, TITLE_WITHOUT);
+}
+
+#[test]
+fn plasmas_job_view_gets_a_count_with_markup_characters_encoded() {
+    let job = job_of(SaysItIs::Plasma, TITLE_WITHOUT, COUNT_WITH, REASON_WITHOUT);
+    assert_eq!(job.counts, [COUNT_ENCODED, COUNT_ENCODED]);
+}
+
+#[test]
+fn plasmas_job_view_gets_a_count_without_markup_characters_as_it_is() {
+    let job = job_of(SaysItIs::Plasma, TITLE_WITH, COUNT_WITHOUT, REASON_WITH);
+    assert_eq!(job.counts, [COUNT_WITHOUT, COUNT_WITHOUT]);
+}
+
+#[test]
+fn plasmas_job_view_gets_why_a_job_failed_with_markup_characters_encoded() {
+    let job = job_of(SaysItIs::Plasma, TITLE_WITHOUT, COUNT_WITHOUT, REASON_WITH);
+    assert_eq!(job.reason, REASON_ENCODED);
+}
+
+#[test]
+fn plasmas_job_view_gets_why_a_job_failed_without_markup_characters_as_it_is() {
+    let job = job_of(SaysItIs::Plasma, TITLE_WITH, COUNT_WITH, REASON_WITHOUT);
+    assert_eq!(job.reason, REASON_WITHOUT);
+}
+
+/// The answer of the notification server says nothing about the job server,
+/// which here is another program beside Plasma's notification server.
+#[test]
+fn a_job_server_that_says_it_is_another_program_gets_every_text_as_it_is() {
+    let bus = PrivateBus::start();
+    let (_notifications, _calls, _arrivals) = bus.serve_as_plasma(PathBuf::from("unused"));
+    let (_server, handed) = serve_jobs(&bus, SaysItIs::AnotherProgram);
+    let job = run_a_job(&bus, &handed, TITLE_WITH, COUNT_WITH, REASON_WITH);
+    assert_eq!(job, texts(TITLE_WITH, COUNT_WITH, REASON_WITH));
+}
+
+#[test]
+fn a_job_server_that_serves_no_object_to_ask_gets_every_text_as_it_is() {
+    let job = job_of(SaysItIs::NoSuchObject, TITLE_WITH, COUNT_WITH, REASON_WITH);
+    assert_eq!(job, texts(TITLE_WITH, COUNT_WITH, REASON_WITH));
+}
+
+/// The opening waits one bus step for the answer,
+/// and nothing after it asks again.
+#[test]
+fn a_job_server_that_never_says_who_it_is_gets_every_text_as_it_is_after_one_step() {
+    let bus = PrivateBus::start();
+    let (_server, handed) = serve_jobs(&bus, SaysItIs::Nothing);
+    let mut shown = indicator(&bus, TITLE_WITH);
+    let opening = Instant::now();
+    shown.open(&view(10, COUNT_WITH)).expect("opened");
+    let waited = opening.elapsed();
+    assert!(
+        waited >= DBUS_STEP_BOUND && waited < DBUS_STEP_BOUND * 2,
+        "the opening took {waited:?}"
+    );
+    let afterwards = Instant::now();
+    shown.update(&view(20, COUNT_WITH)).expect("updated");
+    shown
+        .close(&ProgressEnd::Failed(REASON_WITH.to_string()))
+        .expect("closed");
+    let spent = afterwards.elapsed();
+    assert!(spent < DBUS_STEP_BOUND, "the rest of the job took {spent:?}");
+    assert_eq!(
+        read_texts(&handed),
+        texts(TITLE_WITH, COUNT_WITH, REASON_WITH)
+    );
+}

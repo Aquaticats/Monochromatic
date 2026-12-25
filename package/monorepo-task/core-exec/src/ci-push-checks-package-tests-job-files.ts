@@ -401,12 +401,13 @@ export async function importClosureOf({
 //region The job's files
 
 /**
- The files one job of the workflow runs: the programs its steps, its composite actions and the targets it runs start, and
- everything they import.
+ The files one job of the workflow runs: the programs its steps, its composite actions and the targets it runs start, the
+ program the link on its search path points to, and everything they import.
 
  @param job - the job's id, which is the check's
 
- @param testable - what the check can test, whose tasks the job runs
+ @param runTasks - the task references the job runs through Pants beside its preparation, left out for a job that runs no
+   target
 
  @param buildTextOf - the text of one folder's `BUILD` file, the root's under the empty folder, empty for none
 
@@ -420,18 +421,18 @@ export async function importClosureOf({
 
  @example
  ```ts
- await jobFilesOf({ job: 'package-tests', testable, buildTextOf, textsOf, folderOfName });
+ await jobProgramFilesOf({ job: 'closure-rust', buildTextOf, textsOf, folderOfName });
  ```
  */
-export async function jobFilesOf({
+export async function jobProgramFilesOf({
   job,
-  testable,
+  runTasks,
   buildTextOf,
   textsOf,
   folderOfName,
 }: {
   readonly job: string;
-  readonly testable: TestablePackages;
+  readonly runTasks?: readonly string[];
   readonly buildTextOf: (folder: string,) => string;
   readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
   readonly folderOfName: ReadonlyMap<string, string>;
@@ -476,16 +477,8 @@ export async function jobFilesOf({
       ].flatMap(function programsOfStep(text: string,): readonly string[] {
         return programsStartedBy(text,);
       },),
-      ...programsOfRunTargets({
-        tasks: [...testable.tested
-          .values(),].flatMap(function tasksOfPackage(target,): readonly string[] {
-            return [
-              target.typeCheckTask,
-              target.unitTestTask,
-            ].filter(function isRun(task: string,): boolean {
-              return task !== '';
-            },);
-          },),
+      ...(runTasks === undefined ? [] : programsOfRunTargets({
+        tasks: runTasks,
         targetsOf: function targetsOf(folder: string,): ReadonlyMap<string, BuildTarget> {
           /**
            The targets an earlier read of this folder gave.
@@ -502,8 +495,58 @@ export async function jobFilesOf({
           );
           return targets;
         },
-      },),
+      },)),
     ],
+    textsOf,
+    folderOfName,
+  },);
+}
+
+/**
+ The files the package tests job runs, which runs the type check and the unit tests of every package it can test.
+
+ @param job - the job's id, which is the check's
+
+ @param testable - what the check can test, whose tasks the job runs
+
+ @param buildTextOf - the text of one folder's `BUILD` file, the root's under the empty folder, empty for none
+
+ @param textsOf - reads the files of the commit under test, leaving out what it does not hold
+
+ @param folderOfName - the folder of each workspace package by name
+
+ @returns each file, and each imported package's source folder
+
+ @example
+ ```ts
+ await jobFilesOf({ job: 'package-tests', testable, buildTextOf, textsOf, folderOfName });
+ ```
+ */
+export async function jobFilesOf({
+  job,
+  testable,
+  buildTextOf,
+  textsOf,
+  folderOfName,
+}: {
+  readonly job: string;
+  readonly testable: TestablePackages;
+  readonly buildTextOf: (folder: string,) => string;
+  readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
+  readonly folderOfName: ReadonlyMap<string, string>;
+},): Promise<readonly string[]> {
+  return await jobProgramFilesOf({
+    job,
+    runTasks: [...testable.tested
+      .values(),].flatMap(function tasksOfPackage(target,): readonly string[] {
+        return [
+          target.typeCheckTask,
+          target.unitTestTask,
+        ].filter(function isRun(task: string,): boolean {
+          return task !== '';
+        },);
+      },),
+    buildTextOf,
     textsOf,
     folderOfName,
   },);

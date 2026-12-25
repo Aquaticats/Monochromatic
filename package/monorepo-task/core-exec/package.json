@@ -103,6 +103,7 @@
   },
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/desktop-notification-core": "workspace:*",
     "string-dedent": "catalog:",
     "@monochromatic-dev/const-core": "workspace:*",
     "@optique/core": "catalog:",
@@ -112,7 +113,7 @@
     "ts-pattern": "catalog:",
     "yaml": "catalog:"
   },
-  "version": "0.0.214",
+  "version": "0.0.221",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

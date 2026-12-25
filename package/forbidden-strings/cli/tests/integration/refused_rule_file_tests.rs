@@ -39,7 +39,7 @@ use crate::{
     unique_tmp,
 };
 
-// Two rule files the scanner refuses, each with the line it must name. The word QQQHIDDEN stands for the
+// Rule files the scanner refuses, each with the line it must name. The word QQQHIDDEN stands for the
 // sensitive content a private rule file may hold.
 #[test]
 fn a_refused_rule_file_exits_2_naming_the_line_and_never_the_rule() {
@@ -60,6 +60,21 @@ fn a_refused_rule_file_exits_2_naming_the_line_and_never_the_rule() {
             "plain-space",
             "==> qqq-first <==\n/QQQHIDDEN spaced/\n",
             "line 2: a plain space",
+        ),
+        (
+            "plain-text-lines",
+            "==> qqq-first <==\nQQQHIDDEN_FIRST\nQQQHIDDEN_APPENDED\n",
+            "line 3: the section opened at line 1 holds several lines of plain text",
+        ),
+        (
+            "raw-tab",
+            "==> qqq-first <==\n/QQQHIDDEN\ttabbed/\n",
+            "line 2: a raw tab",
+        ),
+        (
+            "comment-after-pattern",
+            "==> qqq-first <==\n/QQQHIDDEN/ # QQQHIDDEN note\n",
+            "line 2: a comment after the closing '/'",
         ),
     ];
     for (label, text, reason) in cases {
@@ -117,11 +132,18 @@ fn written_spaces_and_a_verbatim_pattern_of_several_lines_load_and_match() {
             "# laid out for reading\n",
             "gam ma\n",
             "[0-9]\n",
+            "==> qqq-long-literal <==\n",
+            "(?:delta-first-half)\n",
+            "delta-second-half\n",
         ),
     )
     .expect("write rules");
     let target = dir.join("target.txt");
-    fs::write(&target, "alpha one\nbeta two\ngamma3\n").expect("write target");
+    fs::write(
+        &target,
+        "alpha one\nbeta two\ngamma3\ndelta-first-halfdelta-second-half\n",
+    )
+    .expect("write target");
 
     let output = Command::configured(BIN)
         .args(["--rules"])
@@ -136,6 +158,7 @@ fn written_spaces_and_a_verbatim_pattern_of_several_lines_load_and_match() {
         "target.txt:1 rule=qqq-class-space",
         "target.txt:2 rule=qqq-escaped-space",
         "target.txt:3 rule=qqq-verbatim",
+        "target.txt:4 rule=qqq-long-literal",
     ] {
         assert!(stderr.contains(finding), "{finding}: {stderr}");
     }

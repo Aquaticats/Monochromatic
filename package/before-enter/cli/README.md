@@ -222,14 +222,35 @@ The recording shows `before-enter info` with one rule file in the invented home:
   they are left out.
   A variable you typed yourself stays as you typed it.
 - `notify`:
-  `true` also sends the warning through `notify-send`,
+  `true` also shows the warning as a desktop notification,
   for commands that fill the screen.
+  [A warning as a notification](#a-warning-as-a-notification) says how it arrives.
 
 Patterns are those of the Rust `regex` library,
 which has no look-around and no backreferences.
 `not` and named rules cover most of what look-around is used for.
 End a pattern with `(?:\s|$)` and not with `\b`,
 because `^npm\b` also matches `npm-run-all`.
+
+### A warning as a notification
+
+A rule with `notify` posts its warning as `before-enter`,
+on the channel "Shell line check" (`monochromatic-shell-line-check`).
+It pops up,
+and Plasma lists the channel in System Settings under Notifications,
+where its pop-up and its history can be switched.
+
+The shell does not wait for the desktop.
+The check starts the program once more to post,
+as `before-enter post-notification`,
+and that process ends when the desktop has taken the notification or turned it down.
+It waits at most three seconds for each answer,
+and after twelve seconds it ends whatever it is doing.
+
+When a notification could not be shown,
+the reason of the last one is in `~/.local/state/monochromatic-dev/before-enter/last-notification-failure.log`
+(under `XDG_STATE_HOME` where that is set).
+The printed warning is shown either way.
 
 ### Conditions
 

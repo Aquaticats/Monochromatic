@@ -50,6 +50,7 @@ import {
   snapshotNameOf,
 } from './clone-parts.ts';
 import { findGcloudMachine, } from './find-machine.ts';
+import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { readyLine, } from '../../ready-line.ts';
 import {
@@ -83,6 +84,8 @@ const l = tagged({ tag: 'mvm', },);
 
  @param serverType - size named outright for the clone, which a clone refuses
 
+ @param forOneCommand - whether the clone is made for one command, which then gets an end Google Cloud holds
+
  @param source - source VM name without the mvm- prefix
 
  @throws Error on an invalid name, a named size, a missing or ambiguous source,
@@ -95,11 +98,13 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function gcloudClone({
   destination,
+  forOneCommand,
   network,
   serverType,
   source,
 }: {
   readonly destination: string;
+  readonly forOneCommand?: boolean;
   readonly network?: NetworkMode;
   readonly serverType?: string;
   readonly source: string;
@@ -269,6 +274,7 @@ export async function gcloudClone({
     const answer = await runGcloud({
       args: gcloudCreateArgs({
         attempt,
+        ...((forOneCommand === true) ? { deleteAfter: gcloudOneCommandDeleteAfter(), } : {}),
         fullName: fullDestination,
         labels,
         model,
