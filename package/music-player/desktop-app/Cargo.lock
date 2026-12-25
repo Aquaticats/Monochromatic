@@ -3315,6 +3315,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-sound-engine"
+version = "0.1.0"
+
+[[package]]
 name = "monochromatic-starting-and-watching-programs"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -3393,6 +3397,7 @@ dependencies = [
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
  "monochromatic-opened-files",
+ "monochromatic-sound-engine",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
  "objc2-app-kit 0.3.2",

@@ -582,7 +582,7 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
 - `test-alpine-x86_64` stopped at the smoke's PipeWire scenario,
   which waited 30 seconds for the log line "audio output buffer sizes".
   The engine logs the output's buffer sizes once,
-  at its first meter report (`MeterReporter::record` in `package/music-player/desktop-app/src/audio_meter.rs`),
+  at its first meter report (`MeterReporter::record` in `package/sound-engine/core-rust/src/audio_meter.rs`),
   and that report held one short callback,
   so it logged "audio output underran in the last second" with the same sizes instead,
   and the sizes line never followed.
