@@ -28,6 +28,7 @@ export {
 } from './command-the-manifest-runs.ts';
 export {
   type HookRun,
+  pluginHookEnvironment,
   runAsTheManifestDoes,
   runHookCommand,
   runHookCommandOnTerminal,

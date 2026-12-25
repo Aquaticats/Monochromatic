@@ -21,7 +21,7 @@ use truepeak_core::facts_of_a_library::{FolderLook, Level, ObservedFile};
 use truepeak_core::music_folder_library::{AppFolder, CacheFileEntry, CacheFolder, MusicFolderLibrary};
 use truepeak_core::{Decision, DecisionKind};
 
-use crate::music_folder_library_events::{Event, OpenSummary, Report};
+use crate::music_folder_library_events::{Event, OPENED_ROWS_AT_ONCE, OpenSummary, Report};
 use crate::music_folder_library_requests::{Measured, Place};
 use crate::music_folder_library_worker::{Folders, Located, MusicFolderLibraryWorker};
 use crate::music_folder_owners_by_handle::{owner, register, release};
@@ -623,10 +623,46 @@ fn next(worker: &Arc<MusicFolderLibraryWorker>) -> Option<Event> {
 }
 
 pub(crate) fn opened(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
+    // What:     `let mut` makes a value that later runs are appended to.
+    // Why:      A long list is answered in runs; these tests ask about the whole of it.
+    let mut whole: OpenSummary = opened_run(worker);
+    while whole.more_follows {
+        let mut run: OpenSummary = opened_run(worker);
+        whole.launch_list.append(&mut run.launch_list);
+        whole.more_follows = run.more_follows;
+    }
+    return whole;
+}
+
+/// The next answer,
+/// which has to be a run of the opened library.
+fn opened_run(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
     return match next(worker) {
         Some(Event::Opened(Ok(summary))) => summary,
         _ => panic!("expected the opened library"),
     };
+}
+
+#[test]
+fn a_long_list_is_opened_in_runs_and_the_next_answer_waits_behind_them() {
+    let ops = StandIn::new(7);
+    let count: usize = 2 * OPENED_ROWS_AT_ONCE + 1;
+    let files: Vec<ObservedFile> = (0..count)
+        .map(|number| return observed(format!("A/{number:05}.flac").as_bytes(), 10, 20))
+        .collect();
+    seed_measured_facts(&ops, &files, 0.5);
+    let worker = start_worker(&ops, Vec::new());
+    // A look asked for while the list is still being handed out is answered after its last run.
+    worker.send_look(look(files), 11);
+    let runs: Vec<(usize, bool)> = (0..3)
+        .map(|_| {
+            let run = opened_run(&worker);
+            return (run.launch_list.len(), run.more_follows);
+        })
+        .collect();
+    assert_eq!(runs, vec![(OPENED_ROWS_AT_ONCE, true), (OPENED_ROWS_AT_ONCE, true), (1, false)]);
+    let _ = report(&worker);
+    close_and_finish(worker);
 }
 
 pub(crate) fn report(worker: &Arc<MusicFolderLibraryWorker>) -> Report {

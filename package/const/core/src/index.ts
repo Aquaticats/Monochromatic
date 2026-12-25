@@ -2,7 +2,7 @@
  Universal constants for the Monochromatic monorepo.
  
  This package is the canonical home for values that express mathematical or
- physical relationships (time ratios, byte units, fractions), code sets
+ physical relationships (time ratios, byte units, fractions, large numbers), code sets
  defined by external specifications (HTTP status codes from RFC 9110), and
  context-free character sets (ASCII letters and digits). App-specific
  defaults (timeouts, ports, z-index tiers) are deliberately excluded so
@@ -96,3 +96,14 @@ export {
 } from './fraction.ts';
 
 //endregion fraction
+
+//region large-number
+
+export {
+  BILLION,
+  MILLION,
+  THOUSAND,
+  TRILLION,
+} from './large-number.ts';
+
+//endregion large-number

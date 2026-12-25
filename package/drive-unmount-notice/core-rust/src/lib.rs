@@ -13,6 +13,10 @@
 //! - `state.rs`:
 //!   what is known about the watched drive,
 //!   and which notice each change produces.
+//! - `linux_udisks_list.rs`:
+//!   UDisks' names and its list of every object.
+//! - `linux_sandbox.rs`:
+//!   where the drive of a folder seen from a sandbox lies.
 //! - `linux.rs`:
 //!   UDisks on the system bus.
 //! - `mac_frameworks.rs`:
@@ -39,9 +43,19 @@
 ///     Each system's code exists only in a build for it.
 #[cfg(target_os = "linux")]
 mod linux;
+/// The drive of a folder seen from a sandbox.
+#[cfg(target_os = "linux")]
+mod linux_sandbox;
+/// Its tests,
+/// against a private bus.
+#[cfg(all(test, target_os = "linux"))]
+mod linux_sandbox_tests;
 /// Tests of the Linux code against a private bus.
 #[cfg(all(test, target_os = "linux"))]
 mod linux_tests;
+/// The list of every object UDisks knows.
+#[cfg(target_os = "linux")]
+mod linux_udisks_list;
 /// DiskArbitration.
 #[cfg(target_os = "macos")]
 mod mac;

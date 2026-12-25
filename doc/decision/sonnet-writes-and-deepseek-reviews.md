@@ -1,6 +1,9 @@
 # Sonnet writes and DeepSeek reviews
 
 Decided by the owner on 2026-12-23 at about 16:39 local time.
+The owner swapped the two back on 2026-12-25
+([DeepSeek writes and Sonnet reviews](deepseek-writes-and-sonnet-reviews.md)).
+What this page records about short reviews and about what a long review is still holds.
 
 ## The owner's words
 

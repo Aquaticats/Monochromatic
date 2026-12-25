@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-shared",
-  "version": "0.0.5",
+  "version": "0.0.7",
   "private": false,
   "type": "module",
   "description": "Shared runtime primitives for Monochromatic oxlint plugin packages.",

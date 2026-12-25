@@ -7364,3 +7364,28 @@ owner /mnt/encrypted/temp/agent/{,**} rw,
   GitHub CLI may read and write the account's own files below that one folder.
 - **To undo it:**
   put back `/etc/apparmor.d/local/gh.before-the-second-drive-2026-12-24` and reload the profile.
+
+## `ssh-keygen` may write the key Beam's command makes, loaded 2026-12-25T02:26:38-05:00
+
+`beam vm new` ended with
+`Saving key "~/.beam/ssh/tmp…/identity" failed: Permission denied`
+and "Unable to prepare VM SSH identity",
+although the folder belongs to the account.
+The profile of `ssh-keygen` grants `~/.ssh` and the folders its local file names,
+and `~/.beam/ssh` was none of them.
+`/var/log/audit/audit.log` held no record of it when it was read a few minutes later,
+so the cause rests on the profile's text and on the same command working right after the change.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.beam/ssh/{,**} rwl,
+```
+
+- **What it opens:**
+  `ssh-keygen` may make,
+  replace and link the account's own files below that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh-keygen.before-beams-own-key-2026-12-25` and reload the profile.

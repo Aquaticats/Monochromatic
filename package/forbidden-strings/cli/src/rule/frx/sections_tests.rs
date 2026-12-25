@@ -379,22 +379,147 @@ const LARGE_REPEATS: usize = 200_000;
 /// and far below what a quadratic walk over them needs.
 const LARGE_TEXT_BOUND: std::time::Duration = std::time::Duration::from_secs(20);
 
-// Both checks walk their input once:
+// Each check walks its input once:
 // the body of many lines,
-// and the one long pattern with classes and spaced set operators.
+// plain up to the class on its last line,
+// the one long pattern with classes and spaced set operators,
+// and one long literal line of slashes, which is searched for a comment.
 // Parsing alone is timed,
 // nothing is compiled.
 #[test]
 fn a_large_rule_text_is_checked_in_one_pass() {
     // `.repeat` writes the piece that many times into one owned string
     let text = format!(
-        "==> qqq-tall <==\n{}==> qqq-wide <==\n/{}(?:a)/\n",
+        "==> qqq-tall <==\n{}[0-9]\n==> qqq-wide <==\n/{}(?:a)/\n==> qqq-slashes <==\n/{}1\n",
         "abcdefgh\n".repeat(LARGE_REPEATS),
         "[ ] | ".repeat(LARGE_REPEATS),
+        "ab/".repeat(LARGE_REPEATS),
     );
     let began = std::time::Instant::now();
     let rules = parse_sections(&text).expect("large rules parse");
     let took = began.elapsed();
-    assert_eq!(rules.len(), 2);
+    assert_eq!(rules.len(), 3);
     assert!(took < LARGE_TEXT_BOUND, "parsing took {took:?}");
+}
+
+// Words appended under one heading would be joined into one word that nobody wrote.
+#[test]
+fn several_lines_of_plain_text_under_one_heading_fail_closed() {
+    let err =
+        parse_sections("==> qqq-words <==\nfirst-word\nsecond word\n").expect_err("two words");
+    assert_eq!(
+        err,
+        LoadError::PlainTextLines {
+            header_line: 1,
+            line: 3
+        }
+    );
+    // The line named is the second that counts, behind comments and blank lines, in a later section;
+    // none of `-`, `/`, `#` after the first column, `_`, `:` or `@` does anything in a pattern
+    let text = concat!(
+        "==> qqq-first <==\n",
+        "abc\n",
+        "==> qqq-second <==\n",
+        "# a note with (a group)\n",
+        "a/b-c_d:e@f\n",
+        "\n",
+        "  # another [note]\n",
+        "g #h\n",
+        "third\n",
+    );
+    let later = parse_sections(text).expect_err("words in a later section");
+    assert_eq!(
+        later,
+        LoadError::PlainTextLines {
+            header_line: 3,
+            line: 8
+        }
+    );
+}
+
+// One character that means something to the engine, other than `.`, makes the body a pattern somebody wrote.
+#[test]
+fn a_pattern_of_several_lines_with_any_engine_syntax_stays_verbatim() {
+    for line in [
+        "(?:alpha)",
+        "alpha)",
+        "[0-9]",
+        "0-9]",
+        "a{2}",
+        "2}",
+        "^alpha",
+        "alpha$",
+        "al\\.pha",
+        "a*",
+        "a+",
+        "colou?r",
+        "a | b",
+        "a & b",
+        "~x",
+    ] {
+        let text = format!("==> qqq-pattern <==\n{line}\nbeta\n");
+        let rules = parse_sections(&text).expect(line);
+        assert_eq!(rules[0].pattern, format!("{line}\nbeta"), "{line}");
+    }
+}
+
+// The way the README gives to write one long literal over two lines.
+#[test]
+fn a_long_literal_over_two_lines_with_a_group_loads_and_matches() {
+    let rules = parse_sections("==> qqq-long <==\n(?:the-first-half[ ]of-it)\nand-the-second\\.\n")
+        .expect("a group and an escape");
+    let set = RegexSet::new(std::slice::from_ref(&rules[0].pattern)).expect("compile long literal");
+    assert!(set.is_match(b"x the-first-half of-itand-the-second. y"));
+    assert!(!set.is_match(b"x the-first-half of-it y"));
+}
+
+// A `.` stands in every domain name, mail address and IP address,
+// so it does not make a body a pattern:
+// joined under one heading they would match nothing.
+#[test]
+fn addresses_joined_under_one_heading_fail_closed() {
+    let cases = [
+        (
+            "domain names",
+            "first.example.invalid",
+            "second.example.invalid",
+        ),
+        ("mail address", "qqq-secret-word", "someone@example.invalid"),
+        ("IP address", "192.0.2.17", "qqq-secret-word"),
+        // A lone `.` as any byte is refused too; a group around one line says that a pattern is meant
+        ("any byte", "al.ha", "beta"),
+    ];
+    for (kind, first, second) in cases {
+        let text = format!("==> qqq-a <==\n{first}\n{second}\n");
+        let err = parse_sections(&text).expect_err(kind);
+        assert_eq!(
+            err,
+            LoadError::PlainTextLines {
+                header_line: 1,
+                line: 3
+            },
+            "{kind}"
+        );
+    }
+}
+
+// `*` and `+` still mark a body as a pattern, so it is not taken for words.
+// The engine has neither, and refuses the pattern itself naming the bounded repetition to write, which loads.
+#[test]
+fn a_body_with_a_star_or_a_plus_is_left_to_the_engine() {
+    for (line, reason) in [
+        ("alpha.*", "'*' is unsupported"),
+        ("alpha.+", "'+' is unsupported"),
+    ] {
+        let text = format!("==> qqq-a <==\n{line}\nbeta\n");
+        let rules = parse_sections(&text).expect(line);
+        assert_eq!(rules[0].pattern, format!("{line}\nbeta"), "{line}");
+        let refused = RegexSet::new(std::slice::from_ref(&rules[0].pattern))
+            .expect_err("the engine has no unbounded repetition")
+            .to_string();
+        assert!(refused.contains(reason), "{line}: {refused}");
+    }
+    let rules = parse_sections("==> qqq-a <==\nalpha.{0,8}\nbeta\n").expect("bounded repetition");
+    let set = RegexSet::new(std::slice::from_ref(&rules[0].pattern)).expect("compile bounded");
+    assert!(set.is_match(b"alpha-x-beta"));
 }

@@ -26,7 +26,10 @@ impl Write for SharedBuffer {
         &mut self,
         bytes: &[u8],
     ) -> std::io::Result<usize> {
-        self.0.lock().expect("log buffer lock").extend_from_slice(bytes);
+        self.0
+            .lock()
+            .expect("log buffer lock")
+            .extend_from_slice(bytes);
         return Ok(bytes.len());
     }
 
@@ -164,16 +167,10 @@ fn null_handles_log_both_names_and_return_failure() {
     let logs = capture_logs(|| {
         let result = start_gui(UniquePtr::null(), UniquePtr::null());
         let exit_code = finish_startup(result);
-        assert_eq!(
-            format!("{exit_code:?}"),
-            format!("{:?}", ExitCode::FAILURE)
-        );
+        assert_eq!(format!("{exit_code:?}"), format!("{:?}", ExitCode::FAILURE));
     });
     assert!(logs.contains("QGuiApplication"), "logs were: {logs}");
-    assert!(
-        logs.contains("QQmlApplicationEngine"),
-        "logs were: {logs}"
-    );
+    assert!(logs.contains("QQmlApplicationEngine"), "logs were: {logs}");
 }
 
 // What:     test that a null engine beside a live application reports the engine name.
@@ -191,15 +188,9 @@ fn null_engine_with_live_app_logs_engine_name_and_returns_failure() {
         let result = start_gui_with_url(app, UniquePtr::null(), QML_ENTRY_URL);
         let logs = capture_logs(|| {
             let exit_code = finish_startup(result);
-            assert_eq!(
-                format!("{exit_code:?}"),
-                format!("{:?}", ExitCode::FAILURE)
-            );
+            assert_eq!(format!("{exit_code:?}"), format!("{:?}", ExitCode::FAILURE));
         });
-        assert!(
-            logs.contains("QQmlApplicationEngine"),
-            "logs were: {logs}"
-        );
+        assert!(logs.contains("QQmlApplicationEngine"), "logs were: {logs}");
         assert!(!logs.contains("QGuiApplication"), "logs were: {logs}");
         return;
     }
@@ -235,9 +226,11 @@ fn missing_qml_url_is_reported_with_its_url() {
         let mut engine = QQmlApplicationEngine::new();
         let result = load_qml(&mut engine, url);
         match result {
-            Err(StartupError::QmlLoadedNoRoot { url: reported }) => {
+            Err(StartupError::QmlLoadedNoRoot {
+                url: reported,
+            }) => {
                 assert_eq!(reported, url);
-            },
+            }
             other => panic!("expected QmlLoadedNoRoot, got {other:?}"),
         }
         return;
