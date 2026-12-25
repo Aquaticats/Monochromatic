@@ -37,7 +37,7 @@ import {
 /**
  The task address of the app's unit test task.
  */
-const UNIT_APP_TASK = '//package/music-player/android-app:test.unit.app';
+const UNIT_APP_TASK = '//package/music-player/android-app:test:unit:app';
 
 /**
  A matrix leg as the workflow reads it.
@@ -151,13 +151,12 @@ await describe({
         it({
           name: 'counts the Pants build.native dependency in the instrumented APK task time',
           fn: async () => {
-            const instrumented = '//package/music-player/android-app:test.instrumented.build';
-            const dependency = '//package/music-player/android-app:build.native';
+            const instrumented = '//package/music-player/android-app:test:instrumented:build';
+            const dependency = '//package/music-player/android-app:build:native';
+            const own = ANDROID_APP_MILLISECONDS[instrumented] ?? 0;
+            const dependencyMilliseconds = ANDROID_APP_MILLISECONDS[dependency] ?? 0;
             expect(ANDROID_APP_TASK_DEPENDENCIES[instrumented],).toContain(dependency,);
-            expect(androidAppMillisecondsOf({ task: instrumented, },),).toBe(
-              (ANDROID_APP_MILLISECONDS[instrumented] ?? 0)
-              + (ANDROID_APP_MILLISECONDS[dependency] ?? 0),
-            );
+            expect(androidAppMillisecondsOf({ task: instrumented, },),).toBe(own + dependencyMilliseconds,);
           },
         },),
       ],
@@ -218,7 +217,7 @@ await describe({
               return leg.linter;
             },);
             expect(linterLegs,).toHaveLength(1,);
-            const linterLeg = linterLegs[0];
+            const [linterLeg] = linterLegs;
             if (linterLeg === undefined) throw new Error('no matrix leg runs the Kotlin linter',);
             const detektLeg = legs.find(function hasDetekt(leg: MatrixLeg,): boolean {
               return addressesOf(androidAppShardTasksOf({ shard: { index: leg.shard, total: leg.shards, }, },),)
@@ -264,19 +263,19 @@ await describe({
           fn: async () => {
             const check = androidAppCheck();
             const base = recordStepNameOf({ check, },);
-            const part = function partOf(index: number, total: number,) {
+            function partOf(index: number, total: number,) {
               return {
                 name: `${base} part=${String(index,)}/${String(total,)} state=0`,
                 succeeded: true,
               };
-            };
+            }
             const one = recordEntriesInJobsOf({
-              jobs: [[part(1, 2,),],],
+              jobs: [[partOf(1, 2,),],],
               checks: CHECK_CATALOGUE,
             },);
             expect(one.has(check.id,),).toBe(false,);
             const both = recordEntriesInJobsOf({
-              jobs: [[part(1, 2,),], [part(2, 2,),],],
+              jobs: [[partOf(1, 2,),], [partOf(2, 2,),],],
               checks: CHECK_CATALOGUE,
             },);
             expect(both.get(check.id,)?.state,).toBe('state=0',);

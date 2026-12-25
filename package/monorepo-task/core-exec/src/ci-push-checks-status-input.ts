@@ -9,11 +9,6 @@
  @module
  */
 
-import {
-  existsSync,
-  readFileSync,
-} from 'node:fs';
-
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import {
   NOTHING_FOUND,
@@ -44,9 +39,9 @@ const JOB_OUTPUTS_SUFFIX = '_OUTPUTS';
 const ANDROID_APP_JOB = 'music-player-android-app';
 
 /**
- The variable naming the downloaded artifact file that holds the Kotlin linter's outcome.
+ The variable naming the Kotlin linter outcome the status job read from the downloaded artifact.
  */
-const LINTER_KOTLIN_OUTCOME_FILE_VARIABLE = 'LINTER_KOTLIN_OUTCOME_FILE';
+const LINTER_KOTLIN_OUTCOME_VARIABLE = 'LINTER_KOTLIN_OUTCOME';
 
 //endregion The words these reads are written in
 
@@ -149,8 +144,8 @@ const PUBLISH_START_JOBS: readonly string[] = [
 ];
 
 /**
- The Kotlin linter outcome the job's one linter leg wrote into the artifact the status job downloaded, or nothing when
- no artifact file was handed over.
+ The Kotlin linter outcome the job's one linter leg wrote into the artifact the status job read, or nothing when no
+ artifact was handed over.
 
  @returns the step outcome as text, or an empty string
 
@@ -161,21 +156,10 @@ const PUBLISH_START_JOBS: readonly string[] = [
  */
 function linterKotlinOutcomeOf(): string {
   /**
-   The downloaded artifact file's path, when the workflow handed one over.
+   The outcome text the workflow read from the artifact.
    */
-  const path = process.env[LINTER_KOTLIN_OUTCOME_FILE_VARIABLE] ?? '';
-  if ((path === '') || (!existsSync(path,))) return '';
-  try {
-    return readFileSync(
-      path,
-      'utf8',
-    ).trim();
-  }
-  catch (error) {
-    // A file that cannot be read tells the comparison nothing, which reports the check as unreported instead.
-    void String(error,);
-    return '';
-  }
+  const outcome = process.env[LINTER_KOTLIN_OUTCOME_VARIABLE] ?? '';
+  return outcome.trim();
 }
 
 /**

@@ -9,7 +9,7 @@
  @module
  */
 
-import { androidAppShardMatrixOf, } from './ci-push-checks-android-app-shards.ts';
+import { withAndroidAppShardMatrix, } from './ci-push-checks-android-app-shards.ts';
 import { coverageOf, } from './ci-push-checks-coverage.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { carryTokenOf, } from './ci-push-checks-carry.ts';
@@ -66,16 +66,6 @@ export const MAIN_BRANCH_REF = 'refs/heads/main';
  What the store says about a check no run of it was ever read for.
  */
 const NO_RECORD: RecordState = { kind: 'absent', };
-
-/**
- The id of the Android music player's check, whose job runs the Kotlin linter's check in the same matrix.
- */
-const ANDROID_APP_CHECK_ID = 'music-player-android-app';
-
-/**
- The id of the Kotlin linter's check, which the Android app's job runs on one matrix leg.
- */
-const LINTER_KOTLIN_CHECK_ID = 'linter-kotlin';
 
 /**
  A comparison this run has no base for, which is how a request with no base is told from a request with an empty range.
@@ -406,28 +396,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  /**
-   The Android app's check decision, which carries the matrix the job's legs read.
-   */
-  const androidAppDecision = decisions.find(function isAndroidApp(decision: CheckDecision,): boolean {
-    return decision.id === ANDROID_APP_CHECK_ID;
-  },);
-  if (androidAppDecision !== undefined) {
-    /**
-     Whether the Kotlin linter's check runs in the same job.
-     */
-    const linterKotlinRuns = decisions.some(function isLinterKotlin(decision: CheckDecision,): boolean {
-      return (decision.id === LINTER_KOTLIN_CHECK_ID) && decision.run;
-    },);
-    decisions[decisions.indexOf(androidAppDecision,)] = {
-      ...androidAppDecision,
-      matrix: androidAppShardMatrixOf({
-        runs: androidAppDecision.run,
-        linterKotlinRuns,
-      },),
-    };
-  }
-  return decisions;
+  return withAndroidAppShardMatrix({ decisions, },);
 }
 
 /**

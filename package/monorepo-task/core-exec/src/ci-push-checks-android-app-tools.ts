@@ -31,14 +31,14 @@ export const ANDROID_APP_TOOLS: readonly string[] = [
  so a new task still runs before anyone measures what it can leave out.
  */
 export const ANDROID_APP_TOOLS_OF_TASK: Readonly<Record<string, readonly string[]>> = {
-  '//package/music-player/android-app:test.native': [
+  '//package/music-player/android-app:test:native': [
     'bin',
     'rust',
     'cargo-binstall',
     'cargo:cargo-nextest',
     'cmake',
   ],
-  '//package/music-player/android-app:lint.clippy': [
+  '//package/music-player/android-app:lint:clippy': [
     'bin',
     'rust',
     'cargo-binstall',
@@ -46,19 +46,19 @@ export const ANDROID_APP_TOOLS_OF_TASK: Readonly<Record<string, readonly string[
     'cmake',
     'android-sdk',
   ],
-  '//package/music-player/android-app:test.unit.app': [
+  '//package/music-player/android-app:test:unit:app': [
     'rust',
     'java',
     'android-sdk',
   ],
-  '//package/music-player/android-app:test.unit': [],
-  '//package/music-player/android-app:lint.detekt': ['java',],
-  '//package/music-player/android-app:lint.android': [
+  '//package/music-player/android-app:test:unit': [],
+  '//package/music-player/android-app:lint:detekt': ['java',],
+  '//package/music-player/android-app:lint:android': [
     'rust',
     'java',
     'android-sdk',
   ],
-  '//package/music-player/android-app:test.instrumented.build': [
+  '//package/music-player/android-app:test:instrumented:build': [
     'bin',
     'rust',
     'cargo-binstall',

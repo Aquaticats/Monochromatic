@@ -26,15 +26,6 @@ import { stripJsonComments, } from './rust-closure-preparation-repository.ts';
 //region What the checks need
 
 /**
- The environment name each locked tool's later steps need, by the tool that declares it.
- */
-const REQUIRED_NAMES_OF_TOOL: Readonly<Record<string, string>> = {
-  'android-sdk': 'ANDROID_HOME',
-  java: 'JAVA_HOME',
-  rust: 'RUSTUP_TOOLCHAIN',
-};
-
-/**
  The file name of the plan.
  */
 const PLAN_FILE = 'chromapm.plan.jsonc';
@@ -256,14 +247,21 @@ export async function installAndroidAppToolchain({
       ],] : [];
     },),);
   /**
+   The names the later steps need, in the order the error message reads.
+   */
+  const requiredNames = [
+    ...(tools.includes('android-sdk',) ? ['ANDROID_HOME',] : []),
+    ...(tools.includes('java',) ? ['JAVA_HOME',] : []),
+    ...(tools.includes('rust',) ? ['RUSTUP_TOOLCHAIN',] : []),
+  ];
+  /**
    The names the later steps need and the install did not declare.
    */
-  const absent = tools.flatMap(function requiredOf(tool: string,): readonly string[] {
-    /**
-     The environment variable this tool must declare, when it has one.
-     */
-    const name = REQUIRED_NAMES_OF_TOOL[tool];
-    return ((name === undefined) || Object.hasOwn(environment, name,)) ? [] : [name,];
+  const absent = requiredNames.filter(function isAbsent(name: string,): boolean {
+    return !Object.hasOwn(
+      environment,
+      name,
+    );
   },);
   if (absent.length > 0) {
     throw new Error(`chromapm install declared no ${absent.join(', ',)} in ${ENVIRONMENT_FILE}, so Gradle and cargo-ndk would use the runner image's own tools instead of the locked ones`,);

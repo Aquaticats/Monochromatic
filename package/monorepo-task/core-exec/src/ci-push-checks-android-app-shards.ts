@@ -29,6 +29,7 @@ import {
   shardCountOfWork,
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
+import type { CheckDecision, } from './ci-push-checks-types.ts';
 
 //region The measured shard sizing
 
@@ -47,7 +48,17 @@ export const ANDROID_APP_SETUP_MILLISECONDS: number = 140_000;
 /**
  The task whose Gradle build output the Kotlin linter's test shares, so the linter runs on the leg that runs this task.
  */
-export const ANDROID_APP_LINTER_KOTLIN_SHARD_TASK: string = '//package/music-player/android-app:lint.detekt';
+export const ANDROID_APP_LINTER_KOTLIN_SHARD_TASK: string = '//package/music-player/android-app:lint:detekt';
+
+/**
+ The id of the Android music player's check, whose job runs the Kotlin linter's check in the same matrix.
+ */
+const ANDROID_APP_CHECK_ID = 'music-player-android-app';
+
+/**
+ The id of the Kotlin linter's check, which the Android app's job runs on one matrix leg.
+ */
+const LINTER_KOTLIN_CHECK_ID = 'linter-kotlin';
 
 //endregion The measured shard sizing
 
@@ -141,6 +152,22 @@ export function androidAppShardCountOf({
 }
 
 /**
+ The measured time of one task address, as the assignment reads it.
+
+ @param task - the Pants task address
+
+ @returns the time in milliseconds
+
+ @example
+ ```ts
+ millisecondsOfTask('//package/music-player/android-app:test:native');
+ ```
+ */
+function millisecondsOfTask(task: string,): number {
+  return androidAppMillisecondsOf({ task, },);
+}
+
+/**
  The tasks one matrix leg runs: the measured assignment, longest first, in the app's own order.
 
  @param shard - the matrix leg
@@ -165,9 +192,7 @@ export function androidAppShardTasksOf({
       return task.task;
     },),
     shard,
-    millisecondsOf: function millisecondsOf(task: string,): number {
-      return androidAppMillisecondsOf({ task, },);
-    },
+    millisecondsOf: millisecondsOfTask,
   },);
   /**
    The assigned addresses, which keeps the app's original task order below.
@@ -250,6 +275,54 @@ export function androidAppShardMatrixOf({
       };
     },
   ),);
+}
+
+/**
+ The plan's decisions with the Android app's matrix filled in, so the workflow can expand its legs.
+
+ @param decisions - every check's plan decision
+
+ @returns the decisions with the Android app's matrix when the catalogue has that check
+
+ @example
+ ```ts
+ withAndroidAppShardMatrix({ decisions });
+ ```
+ */
+export function withAndroidAppShardMatrix({
+  decisions,
+}: {
+  readonly decisions: readonly CheckDecision[];
+},): readonly CheckDecision[] {
+  /**
+   Where the Android app check's decision stands.
+   */
+  const index = decisions.findIndex(function isAndroidApp(decision: CheckDecision,): boolean {
+    return decision.id === ANDROID_APP_CHECK_ID;
+  },);
+  /**
+   The Android app check's decision.
+   */
+  const androidApp = decisions[index];
+  if (androidApp === undefined) return decisions;
+  /**
+   Whether the Kotlin linter's check runs in the same job.
+   */
+  const linterKotlinRuns = decisions.some(function isLinterKotlin(decision: CheckDecision,): boolean {
+    return (decision.id === LINTER_KOTLIN_CHECK_ID) && decision.run;
+  },);
+  /**
+   The decisions with the app check's matrix replaced.
+   */
+  const next = [...decisions,];
+  next[index] = {
+    ...androidApp,
+    matrix: androidAppShardMatrixOf({
+      runs: androidApp.run,
+      linterKotlinRuns,
+    },),
+  };
+  return next;
 }
 
 //endregion Sizing and filling the legs

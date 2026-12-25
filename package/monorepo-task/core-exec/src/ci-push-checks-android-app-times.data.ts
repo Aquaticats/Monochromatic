@@ -18,21 +18,21 @@ export const DEFAULT_ANDROID_APP_MILLISECONDS: number = 60_000;
  The measured time of each task, by Pants task address, in milliseconds.
  */
 export const ANDROID_APP_MILLISECONDS: Readonly<Record<string, number>> = {
-  '//package/music-player/android-app:test.native': 106_000,
-  '//package/music-player/android-app:lint.clippy': 91_000,
-  '//package/music-player/android-app:test.unit.app': 792_000,
-  '//package/music-player/android-app:test.unit': 1_000,
-  '//package/music-player/android-app:lint.detekt': 71_000,
-  '//package/music-player/android-app:lint.android': 157_000,
-  '//package/music-player/android-app:build.native': 225_000,
-  '//package/music-player/android-app:test.instrumented.build': 103_000,
+  '//package/music-player/android-app:test:native': 106_000,
+  '//package/music-player/android-app:lint:clippy': 91_000,
+  '//package/music-player/android-app:test:unit:app': 792_000,
+  '//package/music-player/android-app:test:unit': 1_000,
+  '//package/music-player/android-app:lint:detekt': 71_000,
+  '//package/music-player/android-app:lint:android': 157_000,
+  '//package/music-player/android-app:build:native': 225_000,
+  '//package/music-player/android-app:test:instrumented:build': 103_000,
 };
 
 /**
  The tasks Pants runs as dependencies of another task, by the task that depends on them.
  */
 export const ANDROID_APP_TASK_DEPENDENCIES: Readonly<Record<string, readonly string[]>> = {
-  '//package/music-player/android-app:test.instrumented.build': ['//package/music-player/android-app:build.native',],
+  '//package/music-player/android-app:test:instrumented:build': ['//package/music-player/android-app:build:native',],
 };
 
 /**
