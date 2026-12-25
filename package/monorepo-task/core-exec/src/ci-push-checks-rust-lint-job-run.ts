@@ -75,6 +75,10 @@ export type CrateLintOutcome = {
    */
   readonly problems: readonly string[];
   /**
+   The tasks that did not pass, which a person runs again to see them.
+   */
+  readonly failedTasks: readonly string[];
+  /**
    How many findings its targets printed.
    */
   readonly findingCount: number;
@@ -276,6 +280,10 @@ async function outcomeOf({
    The findings its targets printed.
    */
   const findings: string[] = [];
+  /**
+   The tasks that did not pass.
+   */
+  const failedTasks: string[] = [];
   if (targets.clippyTasks
     .length
     === 0) {
@@ -294,6 +302,7 @@ async function outcomeOf({
       folder,
       verdict: 'failed',
       problems,
+      failedTasks,
       findingCount: 0,
       findings: [],
     };
@@ -327,6 +336,7 @@ async function outcomeOf({
     const problem = problemOfRun({ run, },);
     if (problem === '') continue;
     problems.push(`${task} ${problem}`,);
+    failedTasks.push(task,);
     findings.push(...findingsOfOutput({ output: run.output, },),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
@@ -334,6 +344,7 @@ async function outcomeOf({
     folder,
     verdict: problems.length === 0 ? 'passed' : 'failed',
     problems,
+    failedTasks,
     findingCount: findings.length,
     findings: findings.slice(
       0,
@@ -453,6 +464,7 @@ export async function lintCrates({
         folder,
         verdict: 'not-looked-at',
         problems: [reason,],
+        failedTasks: [],
         findingCount: 0,
         findings: [],
         milliseconds: 0,

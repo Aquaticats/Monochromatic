@@ -26,6 +26,7 @@ import {
   startDeadlineOf,
 } from './ci-push-checks-per-package-step.ts';
 import {
+  appendToRunnerFile,
   failWith,
   requiredEnvironment,
   runStep,
@@ -92,6 +93,17 @@ async function runPackageTestsStep(): Promise<void> {
     redPackages: red,
     shard,
   },);
+  if ((process.env
+    .GITHUB_OUTPUT
+    ?? '') !== '') {
+    // The job's last step prints these beside the check's name, one command for each red package.
+    await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: `repeat=${JSON.stringify(red.map(function commandOf(folder: string,): string {
+        return `pants --no-pantsd export-codegen //${folder}:test.unit`;
+      },),)}\n`,
+    },);
+  }
   if (red.length > 0) throw new StepExitError(1,);
 }
 

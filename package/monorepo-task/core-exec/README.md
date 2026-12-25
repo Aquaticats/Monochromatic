@@ -2385,6 +2385,9 @@ A leg stops starting packages after `START_LIMIT_MINUTES` and records the ones i
 so its record step still runs inside the job's time limit and the next push tests them.
 A leg whose package list is empty fails and records nothing.
 
+The leg's last step is the one every job with a check ends with:
+it turns the job red and prints the command that runs each red package again.
+
 #### What a package needs of the runner
 
 `ci-push-checks-tested-package-runner-needs.data.ts` holds one entry for each package whose tests need something before they start,
@@ -2417,7 +2420,8 @@ each before the one that imports it,
 read the same way as for the Oxlint check.
 The package is then built by its own `build` target when it declares one,
 as its `buildAndTest` target does,
-because a test that runs the built program imports nothing a scan of imports can see.
+because a test that runs the built program imports nothing a scan of imports can see;
+its `build.js` runs first when its `build` target does not run it.
 `ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
 each with its reason.
 

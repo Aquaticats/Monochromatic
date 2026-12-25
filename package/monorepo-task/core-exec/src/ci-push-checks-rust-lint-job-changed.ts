@@ -24,7 +24,9 @@ import {
   type CrateLintOutcome,
 } from './ci-push-checks-rust-lint-job-run.ts';
 import { rustLintShardFoldersOf, } from './ci-push-checks-rust-lint-shards.ts';
+import { pantsCommandLineOf, } from './pants-task-invocation.ts';
 import {
+  appendToRunnerFile,
   failWith,
   requiredEnvironment,
   runStep,
@@ -81,5 +83,19 @@ await runStep(async function runRustLintStep(): Promise<void> {
     redPackages: red,
     shard,
   },);
+  if ((process.env
+    .GITHUB_OUTPUT
+    ?? '') !== '') {
+    // The job's last step prints these beside the check's name, one command for each task that did not pass.
+    await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: `repeat=${JSON.stringify(outcomes.flatMap(function commandsOf(outcome: CrateLintOutcome,): readonly string[] {
+        return outcome.failedTasks
+          .map(function commandOfTask(task: string,): string {
+            return pantsCommandLineOf({ task, },);
+          },);
+      },),)}\n`,
+    },);
+  }
   if (red.length > 0) throw new StepExitError(1,);
 },);

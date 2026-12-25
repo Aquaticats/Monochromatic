@@ -730,6 +730,8 @@ await describe({
             expect(errors,).toStrictEqual([
               '::error::package/a/core failed the Rust lint: //package/a/core:lint:clippy ended with exit status 1 (1 finding(s))',
             ],);
+            // What the job's last step gives a person to run again.
+            expect(outcomes[0]?.failedTasks,).toStrictEqual(['//package/a/core:lint:clippy',],);
             expect(summaryLinesOfLint({ outcomes, },).join('\n',),).toContain('1 of 2 crate(s) are red:',);
           },
         },),
