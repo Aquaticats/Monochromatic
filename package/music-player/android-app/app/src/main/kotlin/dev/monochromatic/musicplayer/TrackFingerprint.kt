@@ -168,6 +168,30 @@ import kotlinx.coroutines.withContext
 internal const val PRIVATE_CACHE_UNIT: String = "private-cache"
 
 /**
+ * The provider display name of each song opened from outside, so the private cache names it the same under every
+ * address. `ConcurrentHashMap` lets the playback and page threads read names the opening thread put down.
+ */
+internal object OpenedSongCacheMeta {
+    /** Display name by the address the song was opened with. */
+    private val names: ConcurrentHashMap<String, String> = ConcurrentHashMap()
+
+    /** Remembers the provider display name of the song at [uri], so its level is found under any address. */
+    fun remember(uri: String, name: String) {
+        if (uri.isNotEmpty() && name.isNotBlank()) {
+            names[uri] = name
+        }
+    }
+
+    /** Returns the provider display name remembered for [uri], or null when it is no opened song. */
+    fun nameOf(uri: String): String? = names[uri]
+
+    /** Forgets every opened song's display name; tests call this between cases. */
+    fun clear() {
+        names.clear()
+    }
+}
+
+/**
  * Defines track fingerprint object for this music-player component; the TypeScript-oriented notes above explain
  * its shared role.
  */
@@ -277,8 +301,8 @@ object TrackFingerprint {
 
     /**
      * Reads `(folder, name, size, mtimeNs, unit)` for one track URI, or null when size cannot be read.
-     * A track no listing names is keyed by its provider's display name with no folder key, so its level is found
-     * again under any address for the same file.
+     * An opened song is keyed by the provider's display name with no folder key, so its level is found again under
+     * any address for the same file.
      */
     suspend fun metaOf(context: Context, uri: Uri): CacheMeta? = withContext(Dispatchers.IO) {
         /** Metadata the active scan already read for this URI, when one has. */
@@ -295,36 +319,34 @@ object TrackFingerprint {
         val rawPath: String = uri.lastPathSegment ?: uri.toString()
         /** Index of the last slash in [rawPath], or -1 when there is none. */
         val slash: Int = rawPath.lastIndexOf('/')
-        /** File name after the last slash, used only when the provider tells no display name. */
+        /** File name the URI address gives after the last slash. */
         val pathName: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
-        /** Name the provider shows for the file, or null when it does not answer with one. */
-        val shownName: String? = displayNameOf(context, uri)
-        /** File name the cache names the track by: the provider's display name when it gave one. */
-        val name: String = shownName ?: pathName
-        /** Metadata told to the cache under one stable key for tracks no folder listing named. */
+        /** Provider display name when the song was opened from outside, else null. */
+        val openedName: String? = OpenedSongCacheMeta.nameOf(uri.toString())
+        /** File name the cache names the track by: the provider's display name for an opened song. */
+        val name: String = openedName ?: pathName
+        /** Folder name one level above the file, or the URI authority at the root. */
+        val folder: String = if (openedName != null) {
+            ""
+        } else if (slash > 0) {
+            /** Path before the file name, whose own last segment names the folder. */
+            val parent = rawPath.substring(0, slash)
+            /** Index of the last slash in [parent], or -1 when there is none. */
+            val prevSlash = parent.lastIndexOf('/')
+            if (prevSlash >= 0) parent.substring(prevSlash + 1) else parent
+        } else {
+            uri.authority ?: ""
+        }
+        /** Metadata told to the cache under one stable key for songs opened from outside. */
         val meta: CacheMeta = CacheMeta(
-            folder = "",
+            folder = folder,
             name = name,
             size = size,
             mtimeNs = wholeSecondNanos(modifiedMs),
-            unit = PRIVATE_CACHE_UNIT,
+            unit = if (openedName != null) PRIVATE_CACHE_UNIT else uri.authority ?: "",
         )
         remembered[uri.toString()] = meta
         return@withContext meta
-    }
-
-    /** Display name the provider shows for [uri], or null when it reports none or refuses the query. */
-    private fun displayNameOf(context: Context, uri: Uri): String? = try {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { row ->
-            if (row.moveToFirst() && !row.isNull(0)) {
-                row.getString(0)?.trim()?.takeIf { text -> text.isNotEmpty() }
-            } else {
-                null
-            }
-        }
-    } catch (expectedFailure: Exception) {
-        Log.w(FINGERPRINT_TAG, "the display name of one track could not be read", expectedFailure)
-        null
     }
 
     /**

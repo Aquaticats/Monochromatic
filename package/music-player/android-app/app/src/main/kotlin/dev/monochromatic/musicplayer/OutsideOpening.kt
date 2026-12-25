@@ -263,6 +263,7 @@ internal class OutsideOpening(
         val named: List<OutsideSong> = withContext(Dispatchers.IO) { OutsideSongs.withFolderNames(context, placed) }
         /** Folder names the providers told, by the shown address of each song. */
         val folderNames: Map<String, String> = folderNamesOf(named, tracks)
+        rememberOpenedNames(songs = named, tracks = tracks)
         registerLevels(tracks)
         showAlone(tracks)
         controller.visit = OutsideVisit(
@@ -312,6 +313,7 @@ internal class OutsideOpening(
         val named: List<OutsideSong> = withContext(Dispatchers.IO) { OutsideSongs.withFolderNames(context, placed) }
         /** Folder names the providers told, by the shown address of each song. */
         val folderNames: Map<String, String> = folderNamesOf(named, tracks)
+        rememberOpenedNames(songs = named, tracks = tracks)
         registerLevels(tracks)
         controller.visit = OutsideVisit(
             name = OPENED_SONGS_NAME,
@@ -351,6 +353,16 @@ internal class OutsideOpening(
         Log.i(TAG, "the folder of the opened songs holds ${whole.size} tracks: ${folder.key}")
     }
 
+}
+
+/** Remembers each opened song's provider display name under its play address and its shown address. */
+private fun rememberOpenedNames(songs: List<OutsideSong>, tracks: List<Track>) {
+    for (index in songs.indices) {
+        OpenedSongCacheMeta.remember(songs[index].playAddress.toString(), songs[index].name)
+        if (index < tracks.size) {
+            OpenedSongCacheMeta.remember(tracks[index].uri, songs[index].name)
+        }
+    }
 }
 
 /** Folder names providers told for [songs], keyed by the shown address each song has in [tracks]. */
@@ -464,6 +476,7 @@ internal suspend fun refreshOpenedSongs(
             displayPath = "$OPENED_SONGS_NAME/${song.name.replace('/', '_')}",
         )
     }
+    rememberOpenedNames(songs = present, tracks = tracks)
     controller.visit = visit.copy(folderNames = folderNamesOf(present, tracks))
     controller.reconcileFromScan(tracks, since = since, keepFolders = true)
     Log.i(TAG, "the opened songs were asked again: ${tracks.size} of ${visit.opened.size} remain")

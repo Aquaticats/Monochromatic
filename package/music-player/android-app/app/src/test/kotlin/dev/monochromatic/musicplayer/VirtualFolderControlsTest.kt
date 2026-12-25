@@ -16,6 +16,7 @@ class VirtualFolderControlsTest {
         val controller = PlayerController(FakeAudioEngine())
         controller.beginLoad()
         controller.openLibrary(listOf(Track(uri = "content://invented/one", displayPath = "Opened songs/one.flac")))
+        controller.playIndex(0)
         val item = controller.snapshot().items.single()
         assertEquals("Opened songs", item.folder)
         val player = BrainPlayer(controller, Looper.getMainLooper())

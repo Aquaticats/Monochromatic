@@ -184,7 +184,7 @@ fun trashRouteFor(
     if (authority == TRASH_MEDIA_AUTHORITY) {
         return TrashRoute.MEDIASTORE_TRASH_REQUEST
     }
-    if (authority == TRASH_SAF_AUTHORITY) {
+    if (authority != null) {
         return safRouteFor(trackUri = trackUri, treeUri = treeUri, writableGrant = writableGrant)
     }
     return TrashRoute.UNAVAILABLE

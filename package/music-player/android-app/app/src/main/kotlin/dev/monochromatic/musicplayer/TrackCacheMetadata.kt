@@ -21,5 +21,6 @@ object TrackCacheMetadata {
     fun clear() {
         HeldTrackFacts.clear()
         TrackFingerprint.clearRemembered()
+        OpenedSongCacheMeta.clear()
     }
 }
