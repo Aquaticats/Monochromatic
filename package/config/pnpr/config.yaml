@@ -138,6 +138,7 @@ auth:
             - '@monochromatic-dev/pi-plugin-model-retirement'
             - '@monochromatic-dev/pi-plugin-neuralwatt'
             - '@monochromatic-dev/pi-plugin-openai-fast'
+            - '@monochromatic-dev/pi-plugin-openference'
             - '@monochromatic-dev/pi-plugin-qwen-token-plan-individual'
             - '@monochromatic-dev/pi-plugin-rate-limit-fallback'
             - '@monochromatic-dev/pi-plugin-spawn'
