@@ -248,6 +248,9 @@ pub const SERVER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selec
 /// ```
 const KWIN_CONFIGURATION: &str = "[Windows]\nFocusStealingPreventionLevel=4\n";
 
+/// How many of the last characters of a window's messages a failure shows.
+const MESSAGES_SHOWN: usize = 6_000;
+
 /// The address the window that holds the keyboard is opened for.
 const HOLDING_LINK: &str = "https://holds-the-keyboard.example.test/";
 
@@ -380,11 +383,32 @@ impl PickerSession {
             .expect("start the holding window");
         // `Some(child)` is "there is one now".
         self.holder = Some(child);
-        wait_for("the holding window to be shown with the keyboard", &self.kwin, || {
-            // `.is_some_and(f)` is "there is a window and `f` says yes of it".
-            return window_in_log(&log, 0)
-                .is_some_and(|window| return window.has_had_the_keyboard && window.first_frame_shown.is_some());
-        });
+        // What:     `loop` repeats until `break`; `.is_some_and(f)` is "there is a window and `f` says yes of it".
+        //           `assert!` fails with the message when the limit passed, which shows the end of the log.
+        // Why:      A window that never gets the keyboard is told by its own messages, not only by KWin's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (!windowInLog(log)?.hasKeyboard) { assert(!late, `...${readFile(log).slice(-4000)}`); }
+        // ```
+        let began = Instant::now();
+        loop {
+            let window = window_in_log(&log, 0);
+            if window
+                .as_ref()
+                .is_some_and(|seen| return seen.has_had_the_keyboard && seen.first_frame_shown.is_some())
+            {
+                break;
+            }
+            assert!(
+                began.elapsed() < STEP_LIMIT,
+                "the holding window was not shown with the keyboard within {STEP_LIMIT:?}: {window:?}; its messages \
+                 end:\n{}\nKWin wrote:\n{}",
+                last_of(&written_since(&log, 0), MESSAGES_SHOWN),
+                self.kwin.log()
+            );
+            std::thread::sleep(Duration::from_millis(1));
+        }
     }
 
     /// What:
@@ -483,6 +507,27 @@ impl Drop for PickerSession {
             self.end_the_server();
         }
     }
+}
+
+/// What:
+///     The last `count` characters of a text.
+///     `&str` is text lent to read,
+///     the sibling of the owned `String`.
+/// Why:
+///     A failure shows the end of a long log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lastOf = (text: string, count: number) => text.slice(-count);
+/// ```
+pub fn last_of(
+    text: &str,
+    count: usize,
+) -> String {
+    // `.chars().count()` is the number of characters; `.skip(n)` leaves out the first `n` and
+    // `.saturating_sub` subtracts and stops at zero.
+    let length = text.chars().count();
+    return text.chars().skip(length.saturating_sub(count)).collect();
 }
 
 /// What:
