@@ -1598,7 +1598,7 @@ await describe({
             expect(step,).toBeDefined();
             expect(step?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             expect(step?.fields.get('continue-on-error',),).toBe('true',);
-            expect(step?.fields.get('run',),).toBe('pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check',);
+            expect(step?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts',);
             const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Install strace and sqlite3 for the cargo-shadow private-namespace tests';
             },);

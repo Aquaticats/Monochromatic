@@ -1279,7 +1279,7 @@ jobs:
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
         continue-on-error: true
         timeout-minutes: 30
-        run: pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
       - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
         run: echo cargo-shadow-suite passed at this commit
