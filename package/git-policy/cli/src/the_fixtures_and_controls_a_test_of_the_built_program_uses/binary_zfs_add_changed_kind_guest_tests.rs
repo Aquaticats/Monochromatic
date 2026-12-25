@@ -122,14 +122,29 @@ impl Arm {
         let fixture: Fixture = Fixture::prepare();
         fixture.prepare_the_real_handler();
         fixture.clear_the_slot(name);
+        // A pool that ran this arm before still holds its branch,
+        // which the add is about to make.
+        if !fixture.git(&["branch", "--list", name]).is_empty() {
+            fixture.git(&["branch", "--delete", "--force", name]);
+        }
         let folder: PathBuf = fixture.root.join(name);
+        // The same pool also holds the folder; it is written again from nothing.
+        // `let _` discards the answer, which on a new pool is that there is no folder.
+        let _gone: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
         // `expect` ends the arm with these words when the step fails.
         std::fs::create_dir_all(folder.as_path()).expect("the arm's folder");
         std::fs::write(folder.join("pointed-at.txt"), POINTED_AT).expect("the pointed-at file");
         std::fs::write(folder.join("ordinary.txt"), ORDINARY).expect("the ordinary file");
         std::os::unix::fs::symlink("pointed-at.txt", folder.join("link")).expect("the link");
         fixture.git(&["add", "--", name]);
-        fixture.git(&["commit", "--quiet", "-m", name, "--", name]);
+        // A pool that ran this arm before holds the same files in a commit,
+        // and Git refuses a commit of nothing.
+        if !fixture
+            .git(&["status", "--porcelain", "--", name])
+            .is_empty()
+        {
+            fixture.git(&["commit", "--quiet", "-m", name, "--", name]);
+        }
         // `Arm { fixture, name }` builds the record, and as the last line it is the return value.
         return Arm {
             fixture,
