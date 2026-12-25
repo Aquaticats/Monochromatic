@@ -101,14 +101,9 @@ const { recordingService, } = process.platform === 'linux'
 //region Running Pi's side
 
 /**
- How one run of the fixture ended.
+ What one run of the fixture, ended with status 0, told.
  */
 type SettleRun = {
-  /**
-   Exit status of the process, or the signal that ended it.
-   */
-  readonly ending: string;
-
   /**
    Milliseconds Pi's quit took, absent when the process ended without quitting.
    */
@@ -129,7 +124,9 @@ type SettleRun = {
 
  @param quitting - whether Pi's quit event is delivered before the process ends
 
- @returns how the run ended
+ @returns what the run told
+
+ @throws Error when the process did not end with status 0, with what it logged
  */
 async function settleInPi({
   address,
@@ -207,14 +204,15 @@ async function settleInPi({
    Milliseconds the program said its quit took.
    */
   const reported: unknown = reportLine.startsWith('{"quitMs":',) ? JSON.parse(reportLine,) : {};
-  /**
-   How the process ended.
-   */
-  const ending = child.signalCode ?? `exit ${String(child.exitCode,)}`;
+  if (child.exitCode !== 0) {
+    throw new Error(
+      `the settling process ended with ${child.signalCode ?? `status ${String(child.exitCode,)}`}: ${errorOutput}`,
+    );
+  }
   if (((typeof reported) === 'object') && (reported !== null) && ('quitMs' in reported)
     && ((typeof reported.quitMs) === 'number'))
-    return { ending, errorOutput, quitMs: reported.quitMs, };
-  return { ending, errorOutput, };
+    return { errorOutput, quitMs: reported.quitMs, };
+  return { errorOutput, };
 }
 
 /**
@@ -277,11 +275,10 @@ await describe({
       skip: LINUX_ONLY,
       timeout: TEST_TIMEOUT_MS,
       fn: async () => {
-        const { run, calls, channelFile, desktopSwitches, } = await settleOnAPrivateBus({
+        const { calls, channelFile, desktopSwitches, } = await settleOnAPrivateBus({
           serviceArgs: ['--plasma',],
         },);
 
-        expect(run.ending,).toBe('exit 0',);
         expect(calls,).toHaveLength(1,);
         expect(calls[0],).toMatchObject({
           appName: 'Pi',
@@ -304,12 +301,11 @@ await describe({
       skip: LINUX_ONLY,
       timeout: TEST_TIMEOUT_MS,
       fn: async () => {
-        const { run, calls, } = await settleOnAPrivateBus({
+        const { calls, } = await settleOnAPrivateBus({
           serviceArgs: ['--plasma',],
           quitting: false,
         },);
 
-        expect(run.ending,).toBe('exit 0',);
         expect(calls,).toEqual([],);
       },
     },),
@@ -326,7 +322,6 @@ await describe({
           ],
         },);
 
-        expect(run.ending,).toBe('exit 0',);
         expect(calls,).toHaveLength(1,);
         expect(run.quitMs,).toBeGreaterThanOrEqual(FIRST_REPEAT_WAIT_MS,);
       },
@@ -344,7 +339,6 @@ await describe({
           ],
         },);
 
-        expect(run.ending,).toBe('exit 0',);
         expect(run.quitMs,).toBeLessThan(UNANSWERED_QUIT_MOST_MS,);
         expect(run.errorOutput,).toContain('settled-agent desktop notification unavailable',);
       },
@@ -360,7 +354,6 @@ await describe({
         /** How the run without a bus ended. */
         const run = await settleInPi({ address: NO_BUS, person: person.path, },);
 
-        expect(run.ending,).toBe('exit 0',);
         expect(run.errorOutput,).toContain('settled-agent desktop notification unavailable',);
       },
     },),

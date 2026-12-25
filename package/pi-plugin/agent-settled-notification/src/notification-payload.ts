@@ -1,34 +1,29 @@
 /**
- Payload of the Freedesktop desktop notification a settled Pi agent sends.
+ The desktop notification a settled Pi agent posts, and the channel it is posted on.
 
- Two properties of the payload are load-bearing, and both are the notification
- server's rules rather than this package's preferences:
+ The body names the settled agent's working folder, because many agents run at once and a notification that says
+ only "an agent finished" says nothing about which one. It also keeps consecutive settlements of different agents
+ apart in the one comparison Plasma's notification server makes before it refuses a request: two notifications
+ whose application name, title, body, desktop entry, event id, action names, icon and URLs all match, the later
+ one less than 1000 ms after the accepted one, are refused with
+ `org.freedesktop.Notifications.Error.ExcessNotificationGeneration`
+ (`libnotificationmanager/server_p.cpp` of plasma-workspace v6.8.4).
 
- - The body names the settled agent's working folder, because many agents run at
-   once and a notification that says only "an agent finished" says nothing about
-   which one.
- - The body therefore differs between agents, which keeps consecutive
-   settlements far apart in the one comparison Plasma's notification server makes
-   before it refuses a request: two notifications whose application name,
-   summary, body, desktop entry, event id, action names, icon and URLs all match,
-   sent less than 1000 ms apart, are refused with
-   `org.freedesktop.Notifications.Error.ExcessNotificationGeneration`
-   (`libnotificationmanager/server_p.cpp:220-231` in plasma-workspace 6.8.2).
+ Urgency, sound and how long it stays are left to `postNotification`'s defaults: `normal`, a sound if the desktop
+ plays one, and gone by the desktop's own rule.
 
  @module
  */
 
-import type { NotificationInvocation, } from './notification-process.ts';
+import type {
+  DesktopNotification,
+  NotificationChannel,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 
 //region Constants
 
 /**
- Executable implementing the local Freedesktop desktop-notification boundary.
- */
-const NOTIFICATION_COMMAND = 'notify-send';
-
-/**
- Application name the desktop attributes the notification to.
+ Application name the desktop shows in the notification's header.
  */
 const NOTIFICATION_APP_NAME = 'Pi';
 
@@ -45,9 +40,20 @@ const NOTIFICATION_TITLE = 'Pi agent finished';
  */
 const NOTIFICATION_BODY_WITHOUT_FOLDER = 'Agent is idle and ready for input.';
 
+/**
+ Kind of notification this is, which the person reads and sets apart in System Settings under its title.
+ */
+const NOTIFICATION_CHANNEL: NotificationChannel = {
+  name: 'monochromatic-pi-agent-finished',
+  title: 'Pi agent finished',
+  description: 'An agent is idle and ready for input',
+  icon: '',
+  startsWithoutPopUp: false,
+};
+
 //endregion Constants
 
-//region Body
+//region Notification
 
 /**
  Renders the notification body that names which agent finished.
@@ -72,81 +78,45 @@ function notificationBody(
 }
 
 /**
- Builds the argument list handed to the desktop-notification executable.
-
- Every value stays a separate argument, so no part of the payload is ever read as
- shell syntax.
-
- @param body - notification body, which names the settled agent
-
- @returns application name, title and body, in the order the executable expects
-
- @example
- ```ts
- notificationArguments({ body: 'Idle in /work/agent-7', });
- // ['--app-name=Pi', 'Pi agent finished', 'Idle in /work/agent-7']
- ```
- */
-function notificationArguments(
-  {
-    body,
-  }: {
-    readonly body: string;
-  },
-): readonly string[] {
-  return [
-    `--app-name=${NOTIFICATION_APP_NAME}`,
-    NOTIFICATION_TITLE,
-    body,
-  ];
-}
-
-//endregion Body
-
-//region Invocation
-
-/**
- Builds the command and arguments that deliver one settled-agent notification.
+ Builds the notification of one settled agent.
 
  @param folder - working folder Pi reported for the settled agent, when it reported one
 
- @returns executable plus the argument list that names this agent
+ @returns what `postNotification` is asked to post
 
  @example
  ```ts
- notificationInvocation({ folder: '/work/agent-7', });
- // { command: 'notify-send', args: ['--app-name=Pi', 'Pi agent finished', 'Idle in /work/agent-7'] }
+ await postNotification(settledNotification({ folder: '/work/agent-7', }));
  ```
  */
-function notificationInvocation(
+function settledNotification(
   {
     folder,
   }: {
     readonly folder?: string;
   },
-): NotificationInvocation {
+): DesktopNotification {
   /**
    Folder with surrounding whitespace removed, so a blank value reads as absent.
    */
   const namedFolder = folder?.trim() ?? '';
   return {
-    command: NOTIFICATION_COMMAND,
-    args: notificationArguments({
-      body: namedFolder.length === 0
-        ? NOTIFICATION_BODY_WITHOUT_FOLDER
-        : notificationBody({ folder: namedFolder, },),
-    },),
+    appName: NOTIFICATION_APP_NAME,
+    title: NOTIFICATION_TITLE,
+    body: namedFolder.length === 0
+      ? NOTIFICATION_BODY_WITHOUT_FOLDER
+      : notificationBody({ folder: namedFolder, },),
+    channel: NOTIFICATION_CHANNEL,
   };
 }
 
-//endregion Invocation
+//endregion Notification
 
 export {
   NOTIFICATION_APP_NAME,
   NOTIFICATION_BODY_WITHOUT_FOLDER,
-  NOTIFICATION_COMMAND,
+  NOTIFICATION_CHANNEL,
   NOTIFICATION_TITLE,
-  notificationArguments,
   notificationBody,
-  notificationInvocation,
+  settledNotification,
 };

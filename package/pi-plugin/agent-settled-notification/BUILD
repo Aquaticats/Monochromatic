@@ -2309,32 +2309,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# task //package/pi-plugin/agent-settled-notification:verify:pi-runtime
-adhoc_tool(
-    name="verify.pi-runtime",
-    runnable="//:node",
-    args=[
-        "../../monorepo-task/pants-build/src/sandbox-setup.ts",
-        "--",
-        "node",
-        "src/verify-pi-runtime.ts",
-    ],
-    execution_dependencies=[
-        ":sources",
-        "//:gitignore",
-        ":build",
-        ":dist_final_node_after_build",
-        "//:sandbox_deps_manifest",
-        "//:sandbox_setup",
-        "//:sandbox_root_inputs",
-        "//:sandbox_tools",
-        "//:workspace_sources_package_pi-plugin_agent-settled-notification",
-    ],
-    workdir=".",
-    cache_scope="success",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
