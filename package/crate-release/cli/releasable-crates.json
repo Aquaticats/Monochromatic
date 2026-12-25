@@ -423,6 +423,7 @@
     "scope": "desktop-notification/core-rust",
     "pinFiles": [
       "package/desktop-notification/c-library/Cargo.toml",
+      "package/file-enforcer/core-rust/Cargo.toml",
       "package/media-controls/core-rust/Cargo.toml",
       "package/music-player/desktop-app/Cargo.toml",
       "package/trash-and-put-back/core-rust/Cargo.toml"
@@ -430,6 +431,8 @@
     "checkBins": [],
     "lockDirs": [
       "package/desktop-notification/c-library",
+      "package/file-enforcer/cli",
+      "package/file-enforcer/core-rust",
       "package/media-controls/core-rust",
       "package/music-player/desktop-app",
       "package/trash-and-put-back/core-rust"
