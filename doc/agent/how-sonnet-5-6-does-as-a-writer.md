@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The media keys on Windows, 2026-12-24
+
+- **Asked:**
+  the controls to be started once the window has a handle,
+  and a trial on the owner's laptop.
+- **Time:**
+  about 59 minutes,
+  337 tool calls,
+  a history of 295,000 tokens.
+- **Done:**
+  it read and pressed the controls from a second process
+  and compared with the build before.
+- **Report against diff:**
+  it reports its own three mistakes in full.
+- **Found by the session:**
+  it let the real player post notifications on the laptop,
+  deleted a registry key without having looked whether it was there before,
+  and formatted hundreds of files that were not its own,
+  which it took back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### What the Android app held for every song beside its list, 2026-12-24
 
 - **Asked:**
