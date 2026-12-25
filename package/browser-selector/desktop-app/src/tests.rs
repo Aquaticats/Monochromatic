@@ -32,6 +32,20 @@ fn fixture() -> anyhow::Result<tempfile::TempDir> {
 }
 
 /// What:
+/// A current folder for inputs that do not depend on one.
+/// Why:
+/// Web links and full paths are read the same from every folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixtureFreeFolder = () => '/';
+/// ```
+fn fixture_free_folder() -> &'static Path {
+    // `&'static` is a borrow that lives as long as the program: the text is built into it.
+    return Path::new("/");
+}
+
+/// What:
 /// Checks that a web URL keeps its query and fragment byte for byte.
 /// Why:
 /// The picker must forward the supplied address unchanged.
@@ -43,7 +57,7 @@ fn fixture() -> anyhow::Result<tempfile::TempDir> {
 #[test]
 fn web_url_keeps_escaping_and_fragment() -> anyhow::Result<()> {
     let address = "https://example.test/path?q=%23%25%26&name=work#tab";
-    let parsed = target::parse(OsStr::new(address))?;
+    let parsed = target::parse(OsStr::new(address), fixture_free_folder())?;
     assert_eq!(parsed.uri, address);
     assert_eq!(parsed.display, address);
     return Ok(());
@@ -63,13 +77,16 @@ fn file_path_round_trips_through_desktop_uri() -> anyhow::Result<()> {
     let fixture = fixture()?;
     let path = fixture.path().join("a # b% 雪.htm");
     fs::write(&path, "<title>Fixture</title>")?;
-    let parsed = target::parse(path.as_os_str())?;
+    let parsed = target::parse(path.as_os_str(), fixture_free_folder())?;
     let recovered = gio::File::for_uri(&parsed.uri).path();
     assert_eq!(recovered.as_deref(), Some(path.as_path()));
-    let from_uri = target::parse(OsStr::new(&parsed.uri))?;
+    let from_uri = target::parse(OsStr::new(&parsed.uri), fixture_free_folder())?;
     assert_eq!(from_uri.uri, parsed.uri);
-    assert!(target::parse(OsStr::new("ftp://example.test/path")).is_err());
-    assert!(target::parse(fixture.path().as_os_str()).is_err());
+    // The same file named relative to the folder it is opened from.
+    let relative = target::parse(OsStr::new("a # b% 雪.htm"), fixture.path())?;
+    assert_eq!(relative.uri, parsed.uri);
+    assert!(target::parse(OsStr::new("ftp://example.test/path"), fixture_free_folder()).is_err());
+    assert!(target::parse(fixture.path().as_os_str(), fixture_free_folder()).is_err());
     return Ok(());
 }
 
@@ -119,7 +136,7 @@ fn firefox_sqlite_and_legacy_profiles_keep_channel_identity() -> anyhow::Result<
          INSERT INTO Profiles VALUES ('Work', 'work'), ('Personal', 'personal'), ('Stale', 'missing');",
     )?;
 
-    let found = profiles::firefox_profiles_at(root);
+    let found = profiles::firefox_profiles_at_following(root, &mut |_: &Path, _: profiles::SourceFolder| {});
     let release_profiles = profiles::profiles_for_firefox(&found, &release.join(executable), false);
     let esr_profiles = profiles::profiles_for_firefox(&found, &esr.join(executable), false);
     let release_names: Vec<&str> = release_profiles
@@ -170,7 +187,7 @@ fn helium_uses_the_directory_key_and_ignores_stale_rows() -> anyhow::Result<()> 
         "../..":{"name":"Outside"}
     }}}"#,
     )?;
-    let found = profiles::helium_profiles(root);
+    let found = profiles::helium_profiles_following(root, &mut |_: &Path, _: profiles::SourceFolder| {});
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Work");
     assert_eq!(found[0].arguments[1], "--profile-directory=Profile 7");

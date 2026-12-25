@@ -99,6 +99,18 @@ use zbus::Connection;
 /// type Variant = string | boolean | number;
 /// ```
 use zbus::Variant;
+/// Imports what a bus connection is set up with before it opens.
+/// What:
+///     `Builder` takes the bus to reach and the interface to serve,
+///     and then opens the connection.
+/// Why:
+///     The interface has to be served from the first moment on,
+///     so it is named before the connection exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Builder } from 'dbus/connection';
+/// ```
 use zbus::connection::Builder;
 /// Imports the request-name flags and the bus's reply.
 /// What:
