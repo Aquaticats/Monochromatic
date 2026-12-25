@@ -142,7 +142,17 @@ impl Controller {
             // case "play": this.setPlaying(true); break;
             // ```
             Command::Play => {
-                self.start_playing();
+                // What:     A paused deck starts; a press on a playing deck changes no playback state.
+                // Why:      An activation while already playing leaves the music on its track and asks for a lost output.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!this.playing) this.startPlaying();
+                // this.answerPlayWithoutSoundOutput();
+                // ```
+                if !self.playing {
+                    self.start_playing();
+                }
                 self.answer_play_without_sound_output();
             }
             // What:     `Command::Pause => self.set_playing(false)`. Explicit pause.
@@ -349,6 +359,7 @@ impl Controller {
             // What:     `Command::OpenNamedWithSavedSettings { paths, start_playing }` reads the session on the engine thread.
             // Why:      On macOS the open callback that sends this runs on the window's thread;
             //           reading the session file there would put file I/O on it.
+            //           The later start's `--start-playing` reaches the visit.
             // In TS you'd write (pseudocode):
             // ```ts
             // case "openNamedWithSavedSettings": {

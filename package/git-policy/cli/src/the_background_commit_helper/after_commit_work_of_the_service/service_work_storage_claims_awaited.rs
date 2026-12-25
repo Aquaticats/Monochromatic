@@ -32,8 +32,10 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
     ClaimsOfALook,
-    claim_all_of,
+    claim_batch_of,
 };
+#[cfg(test)]
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_all_of;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
@@ -41,36 +43,26 @@ use std::path::{
     Path,
     PathBuf,
 };
+#[cfg(test)]
 use std::time::Duration;
 
+/// The ceiling its place and its job are given,
+/// so a control can reach the bound this step keeps in a moment (`service_round_tests.rs`).
 /// What:
 ///  Claim every pending record of `work_dir` of the kinds `kinds` names,
 ///  and answer what it left waiting for the programs of a command that still lives.
 /// Why:
 ///   The listing and the renames are storage,
 /// and the answer is the drain's first step of a round.
-/// The kinds are the drain's own:
-/// the round that holds the service claims the pushes alone,
-/// and the slow lane claims the rest
-///  (`the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
-/// A push record a merge or a pull left waits for the programs its command still owes it,
-///  and the drain is the caller that owes those records a later look.
-/// An error is the reason the directory could not be claimed,
-///  which ends the round where it is.
+/// A control uses this face to reach the bound the claim step keeps in a moment;
+///  the drain itself claims a small batch (`claim_batch_awaiting`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { claimed, waitingForPrograms } = await claimAllAwaiting(workDir, kinds)
+/// await claimAllWithinAwaiting(ceiling, workDir, kinds)
 /// ```
-pub(crate) async fn claim_all_awaiting(
-    work_dir: &Path,
-    kinds: &'static [WorkKind],
-) -> Result<ClaimsOfALook, String> {
-    return claim_all_within_awaiting(the_claim_steps_ceiling(), work_dir, kinds).await;
-}
-
-/// `claim_all_awaiting` with the ceiling its place and its job are given,
 /// so a control can reach the bound this step keeps in a moment (`service_round_tests.rs`).
+#[cfg(test)]
 pub(crate) async fn claim_all_within_awaiting(
     ceiling: Duration,
     work_dir: &Path,
@@ -83,6 +75,47 @@ pub(crate) async fn claim_all_within_awaiting(
         "none was claimed",
         move || {
             return claim_all_of(directory.as_path(), kinds);
+        },
+    )
+    .await
+    {
+        Ok(claimed) => claimed,
+        Err(said) => Err(said),
+    };
+}
+
+/// What:
+///  Claim one small batch of pending records of `work_dir`:
+/// the waiting kinds first,
+///  then `limit` items of the others.
+/// Why:
+///   A look that claims every pending item keeps other services from running the ones no worker will begin for minutes.
+///  The waiting kinds are taken first so housekeeping never holds up a relink or an add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimed = await claimBatchAwaiting(workDir, priority, others, limit)
+/// ```
+pub(crate) async fn claim_batch_awaiting(
+    work_dir: &Path,
+    priority: &[WorkKind],
+    others: &[WorkKind],
+    limit: usize,
+) -> Result<ClaimsOfALook, String> {
+    let directory: PathBuf = work_dir.to_path_buf();
+    let priority_owned: Vec<WorkKind> = priority.to_vec();
+    let others_owned: Vec<WorkKind> = others.to_vec();
+    return match a_storage_step_awaited_no_longer_than(
+        the_claim_steps_ceiling(),
+        "the look for this directory's pending records",
+        "none was claimed",
+        move || {
+            return claim_batch_of(
+                directory.as_path(),
+                priority_owned.as_slice(),
+                others_owned.as_slice(),
+                limit,
+            );
         },
     )
     .await
@@ -163,10 +196,10 @@ pub(crate) async fn settle_all_awaiting(
 }
 
 /// What:
-///  `settle_all_awaiting` with the last try's answer written into a failed relink record.
+///  `settle_all_awaiting` with the last try's answer written into a failed record.
 /// Why:
-///   A relink the handler itself gives up on has an answer no recovery pass will write into its record,
-///  so the settlement that moves it to `failed` writes that answer into the same record.
+///   A record the handler itself gives up on has an answer no recovery pass will write into its record,
+///  so the settlement that moves it to `failed` writes that answer and time into the same record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -60,6 +60,28 @@ fn the_stamp_of(moment: &jiff::ZonedDateTime) -> String {
 }
 
 /// What:
+///  A moment the filesystem answered,
+///  as the plan's `started` field writes one,
+///  in this machine's zone.
+///       `SystemTime` is the standard library's clock reading,
+///  and its sibling `Instant` cannot be turned into a date.
+/// Why:
+///  A refusal that says since when an add has held its slot writes the same form a person reads elsewhere.
+///  `None` is a moment outside the dates `jiff` can write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stamp = stampOfAFileTime(stat.mtime);
+/// ```
+pub(crate) fn stamp_of_a_file_time(moment: std::time::SystemTime) -> Option<String> {
+    // `.ok()?` turns a date outside `jiff`'s range into the absent value and returns it at once.
+    let instant: jiff::Timestamp = jiff::Timestamp::try_from(moment).ok()?;
+    return Some(the_stamp_of(
+        &instant.to_zoned_datetime(jiff::tz::TimeZone::system()),
+    ));
+}
+
+/// What:
 ///  This moment,
 ///  as the plan's `started` field writes it.
 /// Why:

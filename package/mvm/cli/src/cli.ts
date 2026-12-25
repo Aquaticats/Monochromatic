@@ -7,6 +7,7 @@ import { message, } from '@optique/core/message';
 // TODO: deprecate Optique
 import { runSync, } from '@optique/run';
 
+import { declareThatThisProgramRunsItsOwnWorkers, } from './backend/background-process.ts';
 import {
   BACKEND_FLAG,
   resolveBackendKind,
@@ -69,6 +70,9 @@ const CAUSE_CHAIN_DEPTH = 6;
  */
 const rawArgs = process.argv
   .slice(2,);
+
+// The hidden words of every background worker are answered right below, before anything else is read.
+declareThatThisProgramRunsItsOwnWorkers();
 
 if (rawArgs[0] === '--internal-gcloud-kept-disk-sweep') {
   /**

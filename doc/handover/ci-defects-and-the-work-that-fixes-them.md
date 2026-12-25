@@ -43,61 +43,51 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T17:54-05:00.
-The green ones land one after another through the units `ci-landing-queue-1` and `ci-landing-queue-2`.
+as of 2026-12-25T18:52-05:00.
 
 Being worked on:
 
-- `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
-  growth tests for four lint plugins,
-  which found four rules that read the whole file again for every statement.
-  Three are mended;
-  `no-arrow-function` on nested arrows stays a known red.
-  They time Oxlint itself now,
-  and both old defects turn them red;
-  Green (run 51854873281),
-  and in the queue of landings.
-- `fix/oxlint-plugin-prefer-readonly-parameter-type-the-lint-of-a-library-call-ends`:
-  the lint that hung for 28 minutes on `oxlint-plugin/test-support`.
-  Our own rule `prefer-readonly-parameter-type` searched the code of a called library again for every call it followed.
-  It reads that code once now:
-  the file that did not end in 35 seconds takes 42 with an empty cache and about one after that.
-  A test of its growth turned red with the old searches put back.
-  Green (run 51858461109),
-  and lands after the growth tests it builds on.
-  Any lint of a package is still ended after 300 seconds.
-- `perf/push-checks-the-plan-is-a-job-of-its-own`:
-  the plan of the push checks as a job of its own,
-  so that the heavy jobs do not wait for the quick checks.
-  It waits for three findings of style in `daily-update-effects.ts` and its test,
-  which the session of issue 6449 mends on `main`,
-  and then for one more run.
 - `perf/push-checks-the-android-checks-run-on-two-machines`:
   the longest job of a whole run,
-  26 to 28 minutes,
-  divided in two.
-- speed tests:
-  five commands and watchers,
-  eight shims and shared helpers and the first web page are green on GitHub and in the queue of landings;
-  then the other six pages follow the model of the first.
-- `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
-  the smoke run of the scanner deleted files of its corpus that Pants lists,
-  and Pants started it again each time.
-  It works on a copy now,
-  which ended most restarts.
-  The rest came from `cargo fuzz`,
-  which makes a folder below `artifacts/` for each target:
-  Pants does not read `.gitignore`,
-  so it saw them.
-  They are committed now,
-  as in `core.fuzz`,
-  and the task starts once (run 51851241489).
-  Green,
-  and in the queue of landings.
-  An earlier run (51841068519) also brought libFuzzer's first crash,
-  in the check and not in the scanner:
-  its own reference did not know that `foo` and `./foo` are one path.
-  It does since 2026-12-25T16:05-05:00.
+  28.5 minutes,
+  divided in two of 14 and 17 (run 51858691181).
+  Both halves,
+  the Kotlin linter and the tests are green in run 51864598199;
+  one finding of style is left,
+  and it lands by itself when Oxlint passes.
+  A new test names every answer a workflow job reads from a job it does not wait for.
+- **Three checks choose every package for files they do not read**,
+  measured in three whole runs of `main` on 2026-12-25.
+  In run 51848198654 a README,
+  a `package.json` and a list for another check,
+  together with `pnpm-lock.yaml`,
+  `sandbox-deps.json` and `speed_test_entries.json`,
+  chose every package for the closure rule (54 machine-minutes),
+  Oxlint (31) and the TypeScript tests (102),
+  of 335 in all.
+  Clippy has a narrow list of its own and took 12.
+  One writer for each gives them such a list:
+  `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
+  `perf/push-checks-oxlint-looks-at-the-packages-a-change-reaches`
+  and `perf/push-checks-the-typescript-tests-look-at-the-packages-a-change-reaches`.
+  At 18:47 that day all 20 machines worked and six jobs waited,
+  so fewer machine-minutes help every session's runs.
+- speed tests,
+  one writer for each group:
+  - `ssg/aquati.cat`,
+    whose cost is building the site;
+  - the pages that are one built file:
+    `doodle-widget/app`,
+    `syllable-break-demo/app` and `terminal-recording/player-page`;
+  - the pages a server hands out:
+    `rss/app` and `done/app`,
+    for which the shared helper learns to load from a server;
+  - `linter/kotlin`;
+  - `zfs/request-to-openzfs-kernel-device`;
+  - `electron-infra/app-counter`,
+    the model for the Electron windows;
+  - `windows-firewall/command-app`,
+    the model for the Windows programs.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -350,10 +340,21 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **43 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted on 2026-12-25;
-  a day before,
-  249 had none.
+- **24 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T18:01-05:00.
+  Ten have a writer.
+  Six belong to work of other sessions:
+  both of `browser-selector`,
+  `chromapm/cli`,
+  `git-policy/cli`,
+  and `music-player/design` and `music-player/search-core`.
+  Eight have nobody yet:
+  `done/variant-postcss` and `file-manager/variant-electron` wait for their models,
+  as do the pop-up,
+  the service and `windows-access-rust` of `windows-firewall`;
+  `ide/app`,
+  `plasma/systemtray-two-rows` and `gradle/switch-library-sites` have none.
+  On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
   another package's test covers it (58),
@@ -362,6 +363,9 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+  Three rules like it are mended since 2026-12-25;
+  this one is known and held by its test.
 - **Nested phrases of `i18n-compose/core` take the square of their depth**,
   because the joined text is copied whole at each level to read its last character.
   Its test of 2026-12-25 measures a depth no page reaches

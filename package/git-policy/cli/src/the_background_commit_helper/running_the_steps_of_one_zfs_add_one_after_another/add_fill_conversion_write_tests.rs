@@ -182,7 +182,7 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
         &source,
         &git_context(),
         (admin.as_path(), repo.as_path()),
-        source.clean.hash_length,
+        (source.clean.hash_length, NOTHING_IS_PROVEN_UNREAD),
     )
     .expect("Git writes what the rule makes of each fenced path");
     // The private index holds Git's own record of what it wrote: `-u` recorded the converted file's length.
@@ -238,6 +238,10 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
     remove(root.as_path());
 }
 
+/// An index time before every file,
+/// so no large file is taken on its stat data alone.
+const NOTHING_IS_PROVEN_UNREAD: (i64, u32) = (0, 0);
+
 /// A source whose paths need no conversion runs no write at all.
 #[test]
 fn a_source_no_conversion_rule_reaches_writes_nothing() {
@@ -258,7 +262,7 @@ fn a_source_no_conversion_rule_reaches_writes_nothing() {
         &source,
         &git_context(),
         (admin.as_path(), repo.as_path()),
-        source.clean.hash_length,
+        (source.clean.hash_length, NOTHING_IS_PROVEN_UNREAD),
     )
     .expect("nothing to write is no refusal");
     assert_eq!(written, 0, "the fence leaves no path to Git");

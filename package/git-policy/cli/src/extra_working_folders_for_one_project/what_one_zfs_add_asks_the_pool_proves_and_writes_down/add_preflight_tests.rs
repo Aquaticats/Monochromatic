@@ -69,6 +69,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
+    recorded_starts,
+    recording_context,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::{
@@ -417,6 +421,69 @@ fn an_uncommitted_file_is_a_source_the_preflight_serves() {
     );
     remove(root.as_path());
 }
+/// What:
+///  The preflight of a checkout with untracked files starts one listing of them,
+///  the source check's own,
+///  and a second one only where a wholly untracked folder holds a `.gitattributes` file.
+/// Why:
+///  Each listing reads the whole checkout,
+///  and the other questions about the untracked files are answered from what the source check's status already said.
+///  A count of the Git processes holds this,
+///  never a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(listingsOf(preflight(dirtyCheckout))).toEqual([theSourceChecksScan]);
+/// ```
+#[test]
+fn the_preflight_starts_no_listing_beyond_the_source_checks_own() {
+    let (root, route, plan) = a_checkout_the_route_serves("preflight-listings");
+    std::fs::create_dir_all(route.source_root.join("loose/deeper")).expect("the untracked folder");
+    std::fs::write(route.source_root.join("loose/deeper/file.txt"), b"one\n")
+        .expect("the untracked file");
+    let scan: &str = "ls-files --others --exclude-standard --directory --no-empty-directory -z";
+    let attributes: &str = "ls-files --others --exclude-standard -z -- :(glob)**/.gitattributes";
+    for (attributes_file, expected, sentence) in [
+        (false, vec![scan], NO_DEVICE),
+        (
+            true,
+            vec![scan, attributes],
+            "a .gitattributes file is among the uncommitted changes",
+        ),
+    ] {
+        if attributes_file {
+            std::fs::write(
+                route.source_root.join("loose/deeper/.gitattributes"),
+                b"* text\n",
+            )
+            .expect("the untracked attributes file");
+        }
+        let (context, log) = recording_context(root.as_path());
+        let refusal: StepRefusal = match preflight_the_add(&route, &plan, &context, &no_device()) {
+            Ok(_) => panic!("this fixture has no pool, so the preflight cannot serve it"),
+            Err(refusal) => refusal,
+        };
+        assert!(
+            refusal.message.contains(sentence),
+            "the preflight decided as expected: {}",
+            refusal.message
+        );
+        let listings: Vec<String> = recorded_starts(log.as_path())
+            .into_iter()
+            .filter(|start| return start.contains("ls-files"))
+            .collect();
+        assert_eq!(listings.len(), expected.len(), "{listings:?}");
+        for words in expected {
+            assert!(
+                listings.iter().any(|start| return start.ends_with(words)),
+                "{words} is among {listings:?}"
+            );
+        }
+        std::fs::remove_file(log.as_path()).expect("the log of this run");
+    }
+    remove(root.as_path());
+}
+
 /// What:
 ///  A checkout holding an untracked Git repository of its own makes the preflight decline the whole route,
 ///  before the claim,

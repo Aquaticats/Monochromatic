@@ -189,9 +189,7 @@ pub(crate) fn preflight_the_add(
     //  The checks above come first so every refusal a person can act on keeps its
     //  sentence;
     //  the device is opened after this, so a declined add asks it nothing.
-    match super::add_source_the_restore_cannot_prove::reasons_the_restore_cannot_prove((
-        context, &source,
-    )) {
+    match super::add_source_the_restore_cannot_prove::reasons_the_restore_cannot_prove(&source) {
         Ok(reasons) if reasons.is_empty() => {}
         Ok(reasons) => {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("addPreflight", format!("the route declines a source its own restore cannot prove ({} reasons, the first {:?})", reasons.len(), reasons.first()).as_str());

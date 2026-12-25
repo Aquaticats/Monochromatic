@@ -333,9 +333,9 @@ pub(crate) fn start(
         Box::new(move |handle: u64| {
             // `clone()` gives this thread a handle of its own on the quit;
             // `move |request|` is an arrow function that keeps it.
-            let quit = quit.clone();
+            let quit_for_the_thread = quit.clone();
             return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), move |request: Request| {
-                return hear_and_watch_a_quit(&quit, request);
+                return hear_and_watch_a_quit(&quit_for_the_thread, request);
             }));
         }),
     );

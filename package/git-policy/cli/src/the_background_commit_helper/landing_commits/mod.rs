@@ -306,6 +306,9 @@
 //!   the record of an index update a landed batch owes,
 //!   and the settlement of one whose named index file is gone and whose landing the branch already holds.
 //!
+//! - `owed_index_settle_before_a_command.rs`:
+//!   settles the worktree and index bytes a landed batch still owes before a later command reads them.
+//!
 //! - `index_reset_file_names_and_checksums.rs`:
 //!   in-process index update:
 //!   the bounds,
@@ -643,6 +646,9 @@ pub mod the_record_of_an_owed_index_update;
 
 /// The record of an index update a landed batch owes.
 pub mod owed_index_update;
+
+/// Settles the worktree and index bytes a landed batch still owes before a later command reads them.
+pub mod owed_index_settle_before_a_command;
 
 /// The lines `doctor` prints for the owed index records a worktree's Git directory holds,
 /// and what each record's own paths say about whether it can still be settled.

@@ -16,5 +16,11 @@
     "folder": "reading_saved_commits_and_files",
     "file": "what_is_listed_of_an_object_store",
     "why": "It holds the object folders and packs the object reader in this folder has listed, and lists them again for it."
+  },
+  "native/reading_what_git_saved_on_disk/reading_saved_commits_and_files/why_the_object_reader_stands_down.rs": {
+    "crate": "cli",
+    "folder": "reading_saved_commits_and_files",
+    "file": "why_the_object_reader_stands_down",
+    "why": "It says why the object database reader in this folder does not open a repository."
   }
 }

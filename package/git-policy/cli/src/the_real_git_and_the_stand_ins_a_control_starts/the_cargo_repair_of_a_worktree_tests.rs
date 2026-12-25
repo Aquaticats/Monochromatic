@@ -198,15 +198,20 @@ fn an_in_tree_build_directory_the_copy_carried_is_moved_aside() {
     );
 }
 
-/// An in-tree build directory that did not arrive leaves nothing to clean.
+/// An in-tree build directory that did not arrive is filled from the source,
+/// like an external one,
+/// so the commit service still reuses its dependencies without the copy.
 #[test]
-fn an_absent_in_tree_state_needs_nothing() {
+fn an_absent_in_tree_state_is_filled_from_the_source() {
     let destination: Workspace = workspace("/w/new/ws", "/w/new/ws/target", &["app"]);
     let absent: StateFacts = facts("/w/old/ws/target");
-    assert!(matches!(
+    assert_eq!(
         plan_build_state(&destination, Path::new("/w/new"), &absent),
-        BuildStatePlan::Nothing(_)
-    ));
+        BuildStatePlan::FillFromTheSource {
+            from: PathBuf::from("/w/old/ws/target"),
+            to: PathBuf::from("/w/new/ws/target")
+        }
+    );
 }
 
 /// What:

@@ -8,6 +8,9 @@
 //!  so a check whose own read waits on storage never leaves the client silent;
 //!  a client that hears nothing for its silence bound sends the commit again and may report it failed although it landed.
 //!
+//!  The connection tasks themselves run on a thread of their own (`service_server_accept_connections_as_tasks.rs`),
+//! so no work on the shared runtime delays a beat.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await Promise.all([writeUntilAnswered(socket, messages, stuckNotice), decide().then(queueOrRefuse)]);
@@ -108,6 +111,14 @@ pub(crate) async fn queue_a_commit<Decide>(
                     request.id.as_str(),
                     request.scratch.as_path(),
                 );
+                // What: The control-only switch that holds the shared runtime's workers, inert in a release build.
+                // Why:  It is held before the request is queued, so the landing meets workers that are already held.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // holdTheWorkers();
+                // ```
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hold_the_workers();
                 let _queued = queue.send(Job::Commit(
                     request,
                     reply,

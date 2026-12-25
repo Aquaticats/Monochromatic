@@ -120,6 +120,31 @@ export type DesktopNotification = {
 };
 
 /**
+ A notification that is up and can be taken away again.
+
+ @example
+ ```ts
+ await using waiting: WithdrawableNotification = await postWithdrawableNotification({
+   appName: 'Disk watcher',
+   title: 'Waiting for the disk',
+   stays: true,
+ },);
+ ```
+ */
+export type WithdrawableNotification = {
+  /**
+   Takes the notification away and waits until the notification server has done it. A person may have closed it
+   already, which is no failure. Calling it again gives the outcome of the first call.
+   */
+  readonly withdraw: () => Promise<void>;
+
+  /**
+   The same, at the end of a block that holds the notification with `await using`.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
  A notification and where the library that posts it is.
 
  @example

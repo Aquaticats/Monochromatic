@@ -54,7 +54,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     LeftoverBlocker,
     LeftoverProof,
     stamp_with_holder,
-    leftover_identity_of,
+    leftover_identity_matches_object,
     remove_proof,
     write_proof,
 };
@@ -387,12 +387,14 @@ pub(crate) fn delete_the_leftover_folder_with(
     // ```ts
     // if (leftoverIdentityOf(target, expected.device, expected.inode) !== item.oid) return skipped('folder changed');
     // ```
-    let opened_identity: String = leftover_identity_of(
+    let still_the_recorded: bool = leftover_identity_matches_object(
+        item.oid.as_str(),
         PathBuf::from(item.parent.as_str()).as_path(),
         expected.device,
         expected.inode,
+        expected.birth,
     );
-    if opened_identity != item.oid {
+    if !still_the_recorded {
         return Verdict::Skipped(format!(
             "the folder {} changed after it was compared, so nothing is removed",
             target.display()

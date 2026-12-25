@@ -106,6 +106,8 @@ pub(crate) fn reach(
     // Whether anything took a connection at the address, which is the one fact that tells an address nothing listens on from
     //  one whose connections nothing answers.
     let mut connected: bool = false;
+    // When this wait last said what it waits for, and nothing until it has.
+    let mut said_at: Option<Instant> = None;
     // What: The scope this client's steps are recorded under: the path of the socket it reaches, and nothing for an address
     //       that has no path of its own.
     // Why:  A control of a fixture owns that socket and no other, so the steps of this client reach its answer alone.
@@ -303,8 +305,25 @@ pub(crate) fn reach(
         // ```ts
         // if (!announced && started.elapsed() >= START_NOTICE_GRACE) { announced = true; write(startingNotice(addressText(address), who(lastState))) }
         // ```
-        if !*announced && started.elapsed() >= START_NOTICE_GRACE {
+        // What: Whether it is time to say what this wait is for: once after the grace in a command that has not said it,
+        //       and after that once in each notice wait, for as long as the wait lasts. `match` on `said_at` answers a
+        //       different question before and after the first line.
+        // Why:  A wait of a minute said its line at one second and nothing after it, which reads as a hang.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const every = Math.max(noticeAfter, silence);
+        // const due = saidAt === undefined ? elapsed(started) >= (announced ? every : grace) : elapsed(saidAt) >= every;
+        // ```
+        let every: Duration = config.waiting_notice_after.max(config.heartbeat_silence);
+        let due: bool = match said_at {
+            None if *announced => started.elapsed() >= every,
+            None => started.elapsed() >= START_NOTICE_GRACE,
+            Some(at) => at.elapsed() >= every,
+        };
+        if due {
             *announced = true;
+            said_at = Some(Instant::now());
             let address: String =
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&config.address);
             let who: String = match (&config.start_watch, last_answer.as_ref()) {

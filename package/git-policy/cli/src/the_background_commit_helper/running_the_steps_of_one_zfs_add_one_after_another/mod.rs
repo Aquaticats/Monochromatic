@@ -21,6 +21,8 @@
 //!   the left-out change record of one fill.
 //! - `add_proof_origin_restore_records.rs`:
 //!   the restore change record of one fill.
+//! - `add_proof_clean_removes_record.rs`:
+//!   the record of what the fill's clean removes.
 //! - `add_proof_compare_clone_record.rs`:
 //!   the recovery's compare-clone record and the private slot it names.
 //! - `add_proof_compare_clone_seams.rs`:
@@ -43,12 +45,16 @@
 //! - `add_proof_keep_tree_after_a_late_write.rs`:
 //!   keeping the tree mounted again when the watch finds a change,
 //!   and naming the path or the reason.
-//! - `add_fill_conversion_write.rs`:
-//!   the paths a `.gitattributes` rule reaches,
-//!   written through Git's own conversion.
 //! - `add_fill_post_restore_check.rs`:
 //!   every path the restore wrote,
 //!   compared with the entry Git recorded for it.
+//! - `add_fill_large_files_settings_that_leave_them_alone.rs`:
+//!   whether the new worktree's settings let Git LFS write a large file's whole content.
+//! - `add_fill_large_files_the_clone_already_holds.rs`:
+//!   the large files the conversion write leaves alone because the clone holds them as Git would write them.
+//! - `add_fill_conversion_write.rs`:
+//!   the paths a `.gitattributes` rule reaches,
+//!   written through Git's own conversion.
 //! - `add_fill_restore.rs`:
 //!   whether the restore still runs,
 //!   the reset of the clone,
@@ -64,9 +70,12 @@
 //!   the index,
 //!   the exchange and the end.
 //! - `add_proof_mount_request_back.rs`:
-//!   putting the clone's durable request back to `mount` after a refused unmount.
+//!   reading,
+//!   cancelling and putting back the clone's durable mount request.
 //! - `add_proof_unmount.rs`:
 //!   unmounting the clone an add recorded through the handler and its receipt.
+//! - `add_ask_the_commit_service.rs`:
+//!   one queue record and one wake that ask the commit service to take up what an add leaves for it.
 //! - `add_proof_origin_trash_folder.rs`:
 //!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
 //! - `add_proof_origin_folder_entries.rs`:
@@ -139,6 +148,10 @@
 //! - `add_proof_retry.rs`:
 //!   the proof attempt bound,
 //!   the settle marker and the retry's lines.
+//! - `add_proof_who_holds_the_copy.rs`:
+//!   naming the processes that keep an add's copy.
+//! - `add_proof_set_the_refused_clone_aside.rs`:
+//!   setting a refused clone aside for the commit service instead of looking through it while a person waits.
 //! - `add_proof_kept_clone.rs`:
 //!   finishing the worktree from the clone another mount namespace held,
 //!   using Git's own checkout in place.
@@ -169,8 +182,15 @@
 //!   clear and remove records.
 //! - `unfinished_add_recovery_slots.rs`:
 //!   finding the slots whose records a command meets and naming one by two spellings.
+//! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
+//!   ending a command typed in the folder of an add that is still at work or did not finish.
+//! - `unfinished_add_notices.rs`:
+//!   what a command elsewhere says about an unfinished add instead of trying to settle it,
+//!   and the one request of the commit service.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
+//! - `unfinished_add_attempts.rs`:
+//!   the commit service's one try to settle each unfinished add.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -181,6 +201,12 @@ pub mod add_fill;
 
 /// The leave-out's trash and its record.
 pub mod add_fill_leave_outs;
+
+/// The settings under which Git LFS writes a large file's whole content.
+mod add_fill_large_files_settings_that_leave_them_alone;
+
+/// The large files the conversion write leaves alone.
+mod add_fill_large_files_the_clone_already_holds;
 
 /// The fill's conversion write.
 pub mod add_fill_conversion_write;
@@ -207,6 +233,9 @@ pub(crate) mod add_proof_origin_records;
 
 /// The restore change record of one fill.
 pub(crate) mod add_proof_origin_restore_records;
+
+/// The record of what the fill's clean removes.
+pub(crate) mod add_proof_clean_removes_record;
 
 /// The recovery's compare-clone record.
 pub(crate) mod add_proof_compare_clone_record;
@@ -315,7 +344,8 @@ pub(crate) mod add_proof_fresh_clone_cleanup_outcome;
 /// Proving only the add's own changes touched the clone.
 pub(crate) mod add_proof_fresh_clone;
 
-/// Putting the clone's durable request back to `mount` after a refused unmount.
+/// Reading,
+/// cancelling and putting back the clone's durable mount request.
 pub(crate) mod add_proof_mount_request_back;
 
 /// Unmounting the clone an add recorded through the handler and its receipt.
@@ -327,6 +357,15 @@ pub(crate) mod add_proof_objects;
 /// The proof attempt bound,
 /// the settle marker and the retry's lines.
 pub(crate) mod add_proof_retry;
+
+/// Asking the commit service to take up what an add leaves for it.
+mod add_ask_the_commit_service;
+
+/// Naming the processes that keep an add's copy.
+pub(crate) mod add_proof_who_holds_the_copy;
+
+/// Setting a refused clone aside for the commit service.
+mod add_proof_set_the_refused_clone_aside;
 
 /// Finishing the worktree from the clone another mount namespace held.
 pub(crate) mod add_proof_kept_clone;
@@ -356,6 +395,9 @@ pub mod add_route_run_chosen_route;
 pub mod add_route_run;
 
 /// Finishing the exchange of an unfinished add whose restore already ran.
+/// What a command in the folder of an unfilled slot is told.
+mod refusing_a_command_in_the_folder_of_an_unfinished_add;
+
 mod unfinished_add_finish;
 
 /// Removing the pointer and registration when the registration directory is gone,
@@ -379,6 +421,12 @@ mod unfinished_add_recovery_slots;
 
 /// The scan a wrapper command runs before Git when it meets an unfinished add.
 pub(crate) mod unfinished_add_recovery;
+
+/// What a command elsewhere says about an unfinished add instead of trying to settle it.
+mod unfinished_add_notices;
+
+/// The commit service's one try to settle each unfinished add.
+pub(crate) mod unfinished_add_attempts;
 
 /// The end of one add,
 /// after the fill.

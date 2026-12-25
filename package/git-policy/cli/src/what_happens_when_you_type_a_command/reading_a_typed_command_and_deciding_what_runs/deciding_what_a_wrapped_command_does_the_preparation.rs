@@ -74,7 +74,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 ///  which a dead transaction either clears or stops.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::first_step_of_a_command::{
     Gate,
-    recover_for_command,
+    recover_for_command_for_word,
 };
 /// Import the ending these steps answer with.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::WrappedOutcome;
@@ -191,10 +191,12 @@ pub(super) fn prepare_guarded_command<F: RepositoryFacts>(
     };
     // An isolated merge whose process died is settled before configuration loads, so the checks that follow never read
     // its half-finished checkout.
-    match recover_for_command(
+    match recover_for_command_for_word(
         &checks.facts.transaction_context(),
         &location.identity,
         environment,
+        command_word(stripped),
+        command_region(stripped),
     ) {
         Gate::Clear => {}
         Gate::Stop(stderr) => {
@@ -317,14 +319,18 @@ pub(super) fn run_commit_if_real<F: RepositoryFacts>(
 pub(super) fn recover_before_read_only<F: RepositoryFacts>(
     checks: &ShippedChecks<F>,
     environment: &[(OsString, OsString)],
+    word: &[u8],
+    region: &[OsString],
 ) -> Option<WrappedOutcome> {
     let Some(Ok(location)) = checks.facts.asked_location() else {
         return None;
     };
-    match recover_for_command(
+    match recover_for_command_for_word(
         &checks.facts.transaction_context(),
         &location.identity,
         environment,
+        word,
+        region,
     ) {
         Gate::Clear => return None,
         Gate::Stop(stderr) => {

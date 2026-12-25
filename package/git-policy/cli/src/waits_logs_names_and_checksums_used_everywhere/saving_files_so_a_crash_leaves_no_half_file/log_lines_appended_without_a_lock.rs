@@ -93,6 +93,41 @@ pub fn append_line(
 }
 
 /// What:
+///  Moves the log at `target` aside when it has reached `ROTATE_AT_BYTES`,
+///  without writing a line into it,
+///  and schedules the trim of its generations.
+/// Why:
+///   The service's standard error is a file this program opened,
+///  not a log it appends lines to through this module;
+///  its own writes go straight to the descriptor,
+///  so the rotation of that log needs the same move and the same constant without an appended line
+///  (the service's log is capped by `ROTATE_AT_BYTES` and `UNPINNED_LOG`,
+///  as every other log is).
+///  A reader holding the old file keeps reading it,
+///  and the caller reopens the live name for the next writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (stat(target).size >= ROTATE_AT_BYTES) { await moveAside(target, retention); return true; } return false;
+/// ```
+///
+/// # Errors
+/// The system's error when the file cannot be opened or moved aside.
+pub(crate) fn rotate_a_full_log(
+    target: &Path,
+    retention: &LogRetention,
+) -> std::io::Result<bool> {
+    let file: std::fs::File = open_beside_the_git_directory(target)?;
+    if file.metadata()?.len() < ROTATE_AT_BYTES {
+        return Ok(false);
+    }
+    move_aside_if_still_named(target, &file)?;
+    // The trim runs on a thread of its own, so a rotation never waits for the history it reads.
+    schedule_trim(target, retention);
+    return Ok(true);
+}
+
+/// What:
 ///  Append one whole entry to a log the wrapper creates in its own folder,
 /// as one write,
 /// moving a file past the size limit aside first.

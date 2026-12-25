@@ -154,8 +154,8 @@
   "fixtures": [
     {
       "path": "gate-images.json",
-      "sha256": "5e708634d9b70a30b6fd3d0885d12e71513e2cec56aa10980d254dbcc36fe861",
-      "bytes": 3331
+      "sha256": "200b2fb7bf410ce7ae6dfee75a2bf4c49c3d34868ea84d1060dcbacbf6b1b8a0",
+      "bytes": 3332
     },
     {
       "path": "pid-namespace-controls.json",

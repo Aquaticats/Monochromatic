@@ -472,6 +472,7 @@ fn killed_after_the_checkout(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf =
@@ -2354,9 +2355,20 @@ fn a_held_merge_whose_branch_would_conflict_stays_on_its_ref() {
         "the side ref still names the commit that was saved"
     );
     assert!(
-        told.contains(&format!("the merge saved on {side} does not apply"))
-            && told.contains("cannot land as it was saved"),
-        "the line is the one the tool prints today: {told}"
+        told.contains("still waits")
+            && told.contains(side.as_str())
+            && told.contains(held.as_str())
+            && told.contains("git merge -- "),
+        "the line says the saved merge still waits, names it and says how to finish it: {told}"
+    );
+    let records: Vec<PathBuf> = records_in(
+        repo.join(".git/monochromatic-git-policy-cli-merges")
+            .as_path(),
+    );
+    assert_eq!(records.len(), 1, "the record stays while it waits: {told}");
+    assert!(
+        records[0].with_extension("waiting").exists(),
+        "the wait marker stays while it waits"
     );
     git(
         &fixture,
@@ -2487,6 +2499,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         side_ref: Some(side.clone()),
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::write_merge_intent(

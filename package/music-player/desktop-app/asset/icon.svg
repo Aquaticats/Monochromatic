@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Concentric equilateral triangles, circumradii 11 and 7. Their common centroid is (12, 12).
-     The left vertices are half a radius back and sqrt(3)/2 radii up or down.
-     Opposite winding leaves the center transparent even with a nonzero fill rule. -->
+<!-- One equilateral triangle of circumradius 7 around (12, 12), drawn twice: a wide dark stroke under a light one,
+     so the icon shows on light and on dark surfaces (D177). The corners of the wide stroke lie 12 from the center,
+     which puts the tip at the right edge. The center and the surround stay transparent. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 24 24">
-  <path fill="#ffffff" d="M23,12 L6.5,21.52628 L6.5,2.47372 Z M19,12 L8.5,5.93782 L8.5,18.06218 Z" />
+  <path fill="none" stroke="#111111" stroke-width="5" d="M19,12 L8.5,18.06218 L8.5,5.93782 Z" />
+  <path fill="none" stroke="#eeeeee" stroke-width="2" d="M19,12 L8.5,18.06218 L8.5,5.93782 Z" />
 </svg>
