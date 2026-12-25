@@ -167,6 +167,18 @@
     "file": "add_fill_conversion_write",
     "why": "The paths a .gitattributes rule reaches, written through Git's own conversion."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_large_files_settings_that_leave_them_alone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_large_files_settings_that_leave_them_alone",
+    "why": "Whether the new worktree's settings let Git LFS write a large file's whole content, asked by the fill."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_large_files_the_clone_already_holds.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_large_files_the_clone_already_holds",
+    "why": "The large files the fill's conversion write leaves alone, because the clone holds them as Git would write them."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_leave_outs.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

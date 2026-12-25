@@ -1010,6 +1010,14 @@ run the real Git unchanged.
   An add whose commit is not the checkout's `HEAD` is served the same way:
   the new worktree holds what Git's own checkout of that commit holds,
   plus the ignored files the snapshot carried.
+  A large file (Git LFS) the clone already holds as that checkout would write it is left alone
+  rather than written again through the filter,
+  and every doubt about it (another filter command,
+  a fetch filter,
+  `GIT_LFS_SKIP_SMUDGE`,
+  a pointer text in place of the content,
+  a changed file) sends the path to Git
+  (the SPEC's ZFS add section lists the conditions).
   When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
   the add settles only the clone and origin snapshot it made and recorded,
   resets the record at the same slot,
