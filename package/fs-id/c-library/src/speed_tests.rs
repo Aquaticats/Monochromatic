@@ -209,18 +209,6 @@ const MOST_SPREAD_OF_TRUE: f64 = 10.0;
 /// ```
 const MOST_TIMES_DOING_NOTHING: f64 = 100_000.0;
 /// What:
-///     The clock ticks Linux counts in one second for the per-process counters in `/proc/self/stat`.
-/// Why:
-///     Those counters are whole clock ticks;
-///     this converts them to a `Duration`
-///     and is the usual 100 ticks per second Linux keeps on these processors.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MILLIS_PER_CLOCK_TICK = 10;
-/// ```
-const MILLIS_PER_CLOCK_TICK: u64 = 10;
-/// What:
 ///     A counter that gives each fixture folder in this process a name of its own.
 /// Why:
 ///     A killed earlier run could have left a folder behind,
@@ -366,60 +354,78 @@ impl Drop for Fixture {
     }
 }
 
+/// Import the call that reads processor time in microseconds.
 /// What:
-///     Reads the processor ticks this process and its waited-for children have used.
-///     `u64` is a wide unsigned whole number;
-///     its siblings `u32` and `usize` may be narrower.
+///     `libc` is the C library binding that exposes `getrusage`,
+///     `rusage` is the record it fills,
+///     and `RUSAGE_SELF` and `RUSAGE_CHILDREN` choose this process or its waited-for children.
+/// Why:
+///     Microseconds are fine enough for one answer and one start of `true`,
+///     and the same record covers the answer's thread and the `findmnt` it waited for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.cpuUsage() gives microseconds.
+/// ```
+use libc::{
+    RUSAGE_CHILDREN,
+    RUSAGE_SELF,
+    getrusage,
+    rusage,
+};
+
+/// What:
+///     Reads the processor time this process and its waited-for children have used.
+///     `Duration` is the standard span of time with its unit in the type.
 /// Why:
 ///     The same counter covers the answer's thread and the `findmnt` it waited for,
 ///     and a spawned `true` for the control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function processorTicks(): number
+/// function processorTimeUsed(): number
 /// ```
-fn processor_ticks() -> u64 {
-    // `format!` builds this process's statistics path.
-    let path: String = format!("/proc/{}/stat", std::process::id());
-    // `fs::read_to_string` reads the one line of process statistics.
-    let text: String = fs::read_to_string(path.as_str()).expect("read /proc/self/stat");
-    // What:     `rsplit_once(')')` cuts after the program's parenthesized name,
-    //           which itself may hold spaces or parentheses, and keeps the remaining fields.
-    // Why:      Splitting from the right avoids being misled by a name with spaces.
+fn processor_time_used() -> Duration {
+    // What:     `std::mem::zeroed()` fills the C record with zero bytes before the call.
+    //           `mut` lets `getrusage` write both records.
+    // Why:      The call writes through pointers, which `unsafe` marks.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const rest = text.slice(text.lastIndexOf(')') + 1).trim();
+    // const own = {}; const children = {};
     // ```
-    let (_, rest): (&str, &str) = text.rsplit_once(')').expect("the statistics hold a name");
-    // `split_whitespace().collect()` lists the remaining fields as borrowed words.
-    let fields: Vec<&str> = rest.split_whitespace().collect();
-    // The user time is field 14, the eleventh after the closing parenthesis.
-    let user: u64 = fields[11].parse().expect("user ticks are a number");
-    // The system time is field 15.
-    let system: u64 = fields[12].parse().expect("system ticks are a number");
-    // The waited-for children's user time is field 16.
-    let children_user: u64 = fields[13]
-        .parse()
-        .expect("children's user ticks are a number");
-    // The waited-for children's system time is field 17.
-    let children_system: u64 = fields[14]
-        .parse()
-        .expect("children's system ticks are a number");
-    return user + system + children_user + children_system;
-}
-
-/// What:
-///     Turns a tick count difference into a `Duration` so the comparison can take it.
-/// Why:
-///     The comparison stores times as `Duration`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ticksToDuration(ticks: number): number
-/// ```
-fn ticks_to_duration(ticks: u64) -> Duration {
-    return Duration::from_millis(ticks.saturating_mul(MILLIS_PER_CLOCK_TICK));
+    let mut own: rusage = unsafe { std::mem::zeroed() };
+    let mut children: rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: both pointers are valid for the duration of the calls.
+    unsafe {
+        getrusage(RUSAGE_SELF, &mut own);
+        getrusage(RUSAGE_CHILDREN, &mut children);
+    }
+    // Whole seconds of user and system time of this process and its children.
+    let seconds: i64 = own.ru_utime.tv_sec
+        + own.ru_stime.tv_sec
+        + children.ru_utime.tv_sec
+        + children.ru_stime.tv_sec;
+    // Microseconds of both halves added.
+    let microseconds: i64 = own.ru_utime.tv_usec
+        + own.ru_stime.tv_usec
+        + children.ru_utime.tv_usec
+        + children.ru_stime.tv_usec;
+    // What:     `saturating_mul` and `saturating_add` keep the arithmetic whole;
+    //           `u64::try_from` turns the non-negative total into the unsigned width `Duration::from_micros` takes.
+    // Why:      `Duration` counts time forward only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1e6 + microseconds;
+    // ```
+    let total_microseconds: u64 = u64::try_from(
+        seconds
+            .saturating_mul(1_000_000)
+            .saturating_add(microseconds),
+    )
+    .expect("processor time is not negative");
+    return Duration::from_micros(total_microseconds);
 }
 
 /// What:
@@ -454,8 +460,8 @@ impl TimeASide for AnAnswerAndTrue {
         &mut self,
         side: Side,
     ) -> Duration {
-        // The counter before the work.
-        let before: u64 = processor_ticks();
+        // The processor time before the work.
+        let before: Duration = processor_time_used();
         if side == Side::Subject {
             // `answer_for` runs `fs_id_start` and asks `fs_id_take` until the text arrives.
             let answer: String = answer_for(self.fixture.path.as_c_str());
@@ -481,9 +487,9 @@ impl TimeASide for AnAnswerAndTrue {
             // `assert!` stops the test if the control failed.
             assert!(status.success(), "true ended with {status}");
         }
-        // The counter after the work; their difference is this turn's work.
-        let after: u64 = processor_ticks();
-        return ticks_to_duration(after.saturating_sub(before));
+        // The processor time after the work; their difference is this turn's work.
+        let after: Duration = processor_time_used();
+        return after.saturating_sub(before);
     }
 }
 

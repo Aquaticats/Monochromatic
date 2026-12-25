@@ -44,6 +44,7 @@ dependencies = [
 name = "monochromatic-fs-id-c-library"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "monochromatic-fs-id",
  "monochromatic-speed-comparison-in-turns",
 ]
