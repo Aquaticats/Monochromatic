@@ -224,8 +224,18 @@ export const runTool: ToolEntry = defineTool({
          The command's own output, which every caller reads first.
          */
         const output = formatExecResult(result,);
+        /**
+         What the caller should know of the machine: its size, and the notes a
+         create_vm answer carries too, such as commands that are not root there.
+         */
+        const machineLines = [
+          created.sizeLine,
+          ...(created.notes ?? []),
+        ].filter(function notEmpty(line,) {
+          return line !== '';
+        },);
         return textResponse(
-          (created.sizeLine === '') ? output : `${created.sizeLine}\n\n${output}`,
+          (machineLines.length === 0) ? output : `${machineLines.join('\n',)}\n\n${output}`,
         );
       }
       catch (err: unknown) {

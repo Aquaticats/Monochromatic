@@ -10,8 +10,8 @@ import {
 } from './daily-update-plan-shapes.ts';
 
 /**
- Milliseconds between the plan's own instant, which the offline proof evaluates time-dependent policy as of, and the
- later instant its online writer evaluates it as of.
+ Milliseconds between the instant the offline proof evaluates time-dependent policy as of and the later instant its
+ online writer evaluates it as of, which is the start of their step.
 
  pnpm's verification cache answers a run with a record checked at an instant no later than the reader's, and one later
  than the reader's does not answer for it (`past_check_time_is_not_later`,

@@ -86,6 +86,10 @@ mod interrupt_from_volume_service_jni;
 /// so its file can be closed.
 #[cfg(any(target_os = "android", test))]
 mod read_ahead;
+/// Finding the held file of a second open of the same file,
+/// and the probe inputs it gives.
+#[cfg(any(target_os = "android", test))]
+mod read_ahead_held_file;
 /// Both measuring jobs' reads go behind what is heard,
 /// one at a time.
 #[cfg(any(target_os = "android", test))]
@@ -483,12 +487,13 @@ mod service_folder_locks_jni;
 /// Why:
 ///       Both `service_jni.rs` and `peak_cache.rs` need the same metadata and content-ID helpers;
 ///  splitting them out keeps each entry file under the code-line budget (MXL).
+///       The host tests also drive its probe-input helper over an open file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import * as serviceJniSupport from "./service_jni_support";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod service_jni_support;
 /// What:
 ///      `mod service_run;` declares the actor thread's event loop (the sibling file `service_run.rs`).
@@ -528,7 +533,7 @@ mod service_gain_table_jni;
 /// ```ts
 /// import * as truepeak from "./truepeak";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod truepeak;
 
 /// What:

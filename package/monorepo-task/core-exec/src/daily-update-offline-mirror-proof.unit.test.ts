@@ -25,6 +25,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  atStepStart,
   type CommandOutcome,
   dailyUpdateGroups,
   type DailyUpdateEffects,
@@ -84,7 +85,13 @@ function withStep({
 }
 
 /**
- Every command of the group in the order the group runs them, each with its step.
+ The instant the step of the two regenerations starts in the questions about its commands.
+ */
+const STEP_START = new Date('2026-12-25T07:08:47.000Z',);
+
+/**
+ Every command of the group in the order the group runs them, each with its step, as a step that starts at
+ {@link STEP_START} runs it.
 
  @returns the commands
 
@@ -96,7 +103,7 @@ function withStep({
 function groupCommands(): readonly { command: UpdateCommand; step: UpdateGroup['steps'][number]; }[] {
   return dependencyGroup().steps.flatMap(function ofStep(step,) {
     return step.commands.map(function ofCommand(command,) {
-      return withStep({ command, step, },);
+      return withStep({ command: atStepStart({ command, stepStart: STEP_START, },), step, },);
     },);
   },);
 }
@@ -425,6 +432,73 @@ await describe({
             // `v12.26.0`). The writer runs first and its record must not answer for the proof, so its instant is the later
             // one.
             expect(Date.parse(proofTime,),).toBeLessThan(Date.parse(writerTime,),);
+          },
+        },),
+        it({
+          name: 'holds no instant in the plan, which is built before anything is resolved',
+          fn: async () => {
+            // On 2026-12-25 the plan was built at 06:36:50Z and the update resolved half an hour later. It took a version
+            // that had turned a day old in between, and the proof refused it as of the plan's instant.
+            for (const step of dependencyGroup().steps) {
+              for (const command of step.commands) {
+                expect(configValue({ command, name: 'referenceTime', },),).toBe('',);
+              }
+            }
+          },
+        },),
+        it({
+          name: 'judges the lock as of the start of its own step, after the last command that resolves',
+          fn: async () => {
+            /**
+             The night's files and what it did.
+             */
+            const world: World = {
+              files: new Map<string, FileText>([
+                [`${REPOSITORY}/pnpm-lock.yaml`, 'lock-before-the-night',],
+                [`${REPOSITORY}/pnpm-workspace.yaml`, WORKSPACE_BEFORE,],
+              ],),
+              ran: [],
+              commits: [],
+            };
+            /**
+             The scripted night.
+             */
+            const effects = scriptedEffects({ world, },);
+            /**
+             When each command before the regenerations had answered, in order.
+             */
+            const answeredAt: number[] = [];
+            /**
+             The regenerations as they ran.
+             */
+            const regenerations: UpdateCommand[] = [];
+            await runGroup({
+              effects: {
+                ...effects,
+                runCommand: async function timed(command,) {
+                  /**
+                   What the scripted night answers.
+                   */
+                  const outcome = await effects.runCommand(command,);
+                  if (isLockfileRegeneration(command,))
+                    regenerations.push(command,);
+                  else if (regenerations.length === 0)
+                    answeredAt.push(Date.now(),);
+                  return outcome;
+                },
+              },
+              group: dependencyGroup(),
+            },);
+            expect(regenerations,).toHaveLength(2,);
+            /**
+             The instants the writer and its proof were given.
+             */
+            const [writer, proof,] = regenerations.map(function instantOf(command,) {
+              return Date.parse(configValue({ command, name: 'referenceTime', },),);
+            },);
+            expect(writer,).toBeGreaterThanOrEqual(answeredAt.at(-1,) ?? Number.NaN,);
+            expect(writer,).toBeLessThanOrEqual(Date.now(),);
+            expect(proof,).toBeLessThan(writer ?? Number.NaN,);
           },
         },),
         it({

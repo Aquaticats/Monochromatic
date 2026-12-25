@@ -336,7 +336,9 @@ await describe({
           .flatMap(step => step.commands
             .map(command => command.label))),);
         expect(world.ran.length,).toBeGreaterThan(0,);
-        const unplanned = world.ran.filter(label => (!planned.has(label,))
+        // A command that asks for a fixed reference time gets it as its last argument when its step starts, so the plan's
+        // label is the part before it.
+        const unplanned = world.ran.filter(label => (!planned.has(label.split(' --config.referenceTime=',)[0] ?? label,))
           && (!label.includes(FETCH_RUST_DEPENDENCIES_PROGRAM,)));
         expect(unplanned,).toEqual([],);
         expect(world.ran.filter(label => label.includes(':lint',) || label.includes(':test',)),).toEqual([],);

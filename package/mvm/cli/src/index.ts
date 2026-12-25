@@ -229,6 +229,7 @@ export * from './backend/podman/index.ts';
 export * from './backend/beam-container/index.ts';
 export * from './backend/gcloud-run/index.ts';
 export * from './backend/gcloud-run/offers.ts';
+export * from './backend/gcloud/gone-run-machine-sweep-when.ts';
 export * from './backend/container-routes/route-store.ts';
 export {
   createProviderRecordStore,
