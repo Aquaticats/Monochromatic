@@ -403,13 +403,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-static-changed-v4`,
+    marker: `${MARKER_MASTHEAD}-static-changed-v5`,
     reads: [
       '**/*.md',
       '**/*.mdx',
       '**/*.rs',
       '**/*.yml',
       '**/*.yaml',
+      '**/monochromatic-lint.config.jsonc',
+      '**/layout-allow-list/*.txt',
+      'chromapm.lock.json',
     ],
     wholeTree: false,
     alwaysRun: true,
@@ -447,9 +450,9 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   ...DRIFT_CHECKS,
   {
     // Every package is judged, so a change anywhere under `package/` starts it: a new package is what it exists for.
-    // It reads the root `BUILD` and the list of excused packages too, which are shared inputs.
+    // It reads the root `BUILD`, the workflows and the list of excused packages too, which are shared inputs.
     id: 'package-test-kinds',
-    title: 'check that every package has the tests its kind needs',
+    title: 'check that every package has the tests its kind needs, every test task is run or listed, and Pants reads every BUILD file',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
@@ -581,6 +584,8 @@ const RUST_LINT_CHECKS: readonly PushCheck[] = [
     reads: [
       'package/',
       'chromapm.lock.json',
+      // An entry that leaves a crate's code for another system unlinted, so removing it lints that crate again.
+      'unit_test_exempt_packages.json',
     ],
     wholeTree: false,
     alwaysRun: false,
@@ -618,6 +623,31 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
 ];
 
 //endregion The Rust tests check
+
+//region The container tests check
+
+/**
+ The test tasks that need nothing but Podman, found from the packages' own `BUILD` files and run at night.
+
+ Its tasks are selected one by one (`ci-push-checks-container-tests-check.ts`), so its `reads` names every package folder;
+ it runs in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ */
+const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'container-tests',
+    title: 'run the container tests that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'container-tests',
+    marker: `${MARKER_MASTHEAD}-container-tests-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The container tests check
 
 //region The heavy checks on Linux
 
@@ -1069,6 +1099,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...PACKAGE_TEST_CHECKS,
   ...BROWSER_TEST_CHECKS,
   ...RUST_TEST_CHECKS,
+  ...CONTAINER_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
