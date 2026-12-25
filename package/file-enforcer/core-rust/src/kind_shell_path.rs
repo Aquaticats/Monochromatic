@@ -409,51 +409,43 @@ fn render_bash(
     text.push_str(&format!(
         "_file_enforcer_root=\"$(cd -- \"$_file_enforcer_dir{ascend}\" && pwd)\"\n"
     ));
-    // What:     `.iter().rev()` walks the list from its last item to its first.
-    // Why:      Each prepend puts its folder ahead of PATH, so the reverse walk leaves the first listed folder first.
+    // What:     the whole branch stands only when a folder is to be prepended.
+    // Why:      A bash `if` or `else` without a command is a syntax error, and the file would then change nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const path of [...prepended].reverse()) { ... }
+    // if (prepended.length > 0) { ... }
     // ```
-    let marker_checks: Vec<String> = AGENT_MARKERS
-        .iter()
-        .map(|name| format!("[ -n \"${{{name}+x}}\" ]"))
-        .collect();
-    text.push_str(&format!("if {}; then\n", marker_checks.join(" || ")));
-    text.push_str("  _file_enforcer_agent_prefix=\"\"\n");
-    for path in prepended.iter().rev() {
-        let quoted = quote_bash(&format!("/{path}"));
-        text.push_str(&format!(
-            "  _file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("  if [ -d \"$_file_enforcer_path\" ]; then\n");
-        text.push_str("    _file_enforcer_agent_prefix=\"$_file_enforcer_path${_file_enforcer_agent_prefix:+:$_file_enforcer_agent_prefix}\"\n");
-        text.push_str("  fi\n");
-    }
-    text.push_str("  _file_enforcer_agent_rest=\"\"\n");
-    text.push_str("  _file_enforcer_old_ifs=$IFS\n");
-    text.push_str("  IFS=:\n");
-    text.push_str("  for _file_enforcer_entry in $PATH; do\n");
-    text.push_str("    _file_enforcer_keep=1\n");
-    for path in prepended {
-        let quoted = quote_bash(&format!("/{path}"));
-        text.push_str(&format!(
-            "    _file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("    if [ \"$_file_enforcer_entry\" = \"$_file_enforcer_path\" ]; then _file_enforcer_keep=; fi\n");
-    }
-    text.push_str(
-        "    if [ -n \"$_file_enforcer_keep\" ] && [ -n \"$_file_enforcer_entry\" ]; then\n",
-    );
-    text.push_str("      _file_enforcer_agent_rest=\"$_file_enforcer_agent_rest${_file_enforcer_agent_rest:+:}$_file_enforcer_entry\"\n");
-    text.push_str("    fi\n");
-    text.push_str("  done\n");
-    text.push_str("  IFS=$_file_enforcer_old_ifs\n");
-    text.push_str("  if [ -n \"_file_enforcer_agent_prefix\" ]; then\n");
-    text.push_str("    PATH=\"$_file_enforcer_agent_prefix${_file_enforcer_agent_rest:+:$_file_enforcer_agent_rest}\"\n");
-    text.push_str("  fi\n");
     if !prepended.is_empty() {
+        let marker_checks: Vec<String> = AGENT_MARKERS
+            .iter()
+            .map(|name| return format!("[ -n \"${{{name}+x}}\" ]"))
+            .collect();
+        text.push_str(&format!("if {}; then\n", marker_checks.join(" || ")));
+        // What:     `.iter().rev()` walks the list from its last item to its first.
+        // Why:      Each prepend puts its folder ahead of PATH, so the reverse walk leaves the first listed folder first.
+        //           A folder this checkout lacks changes nothing: PATH never gets an empty entry, which would name the
+        //           folder the shell stands in, and a program lying there would run instead of the real one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const path of [...prepended].reverse()) { ... }
+        // ```
+        for path in prepended.iter().rev() {
+            let quoted = quote_bash(&format!("/{path}"));
+            text.push_str(&format!(
+                "  _file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
+            ));
+            text.push_str("  if [ -d \"$_file_enforcer_path\" ]; then\n");
+            text.push_str("    PATH=\":$PATH:\"\n");
+            text.push_str("    while [[ \"$PATH\" == *\":$_file_enforcer_path:\"* ]]; do\n");
+            text.push_str("      PATH=\"${PATH%%\":$_file_enforcer_path:\"*}:${PATH#*\":$_file_enforcer_path:\"}\"\n");
+            text.push_str("    done\n");
+            text.push_str("    PATH=\"${PATH#:}\"\n");
+            text.push_str("    PATH=\"${PATH%:}\"\n");
+            text.push_str("    PATH=\"$_file_enforcer_path${PATH:+:$PATH}\"\n");
+            text.push_str("  fi\n");
+        }
         text.push_str("else\n");
         for path in prepended {
             let quoted = quote_bash(&format!("/{path}"));
@@ -467,8 +459,8 @@ fn render_bash(
             text.push_str("    esac\n");
             text.push_str("  fi\n");
         }
+        text.push_str("fi\n");
     }
-    text.push_str("fi\n");
     for path in appended {
         let quoted = quote_bash(&format!("/{path}"));
         text.push_str(&format!(
@@ -481,7 +473,7 @@ fn render_bash(
         text.push_str("  esac\n");
         text.push_str("fi\n");
     }
-    text.push_str("unset _file_enforcer_dir _file_enforcer_root _file_enforcer_path _file_enforcer_agent_prefix _file_enforcer_agent_rest _file_enforcer_old_ifs _file_enforcer_entry _file_enforcer_keep\n");
+    text.push_str("unset _file_enforcer_dir _file_enforcer_root _file_enforcer_path\n");
     text.push_str("export PATH\n");
     return text;
 }
@@ -511,19 +503,19 @@ fn render_fish(
     text.push_str(&format!(
         "set -l _file_enforcer_root (path resolve \"$_file_enforcer_dir{ascend}\")\n"
     ));
-    let fish_checks: Vec<String> = AGENT_MARKERS
-        .iter()
-        .map(|name| format!("set -q {name}"))
-        .collect();
-    text.push_str(&format!("if {};\n", fish_checks.join("; or ")));
-    for path in prepended.iter().rev() {
-        let quoted = quote_fish(&format!("/{path}"));
-        text.push_str(&format!(
-            "    set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("    fish_add_path --path --move --prepend \"$_file_enforcer_path\"\n");
-    }
     if !prepended.is_empty() {
+        let fish_checks: Vec<String> = AGENT_MARKERS
+            .iter()
+            .map(|name| return format!("set -q {name}"))
+            .collect();
+        text.push_str(&format!("if {}\n", fish_checks.join("; or ")));
+        for path in prepended.iter().rev() {
+            let quoted = quote_fish(&format!("/{path}"));
+            text.push_str(&format!(
+                "    set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
+            ));
+            text.push_str("    fish_add_path --path --move --prepend \"$_file_enforcer_path\"\n");
+        }
         text.push_str("else\n");
         for path in prepended {
             let quoted = quote_fish(&format!("/{path}"));
@@ -532,8 +524,8 @@ fn render_fish(
             ));
             text.push_str("    fish_add_path --path --append \"$_file_enforcer_path\"\n");
         }
+        text.push_str("end\n");
     }
-    text.push_str("end\n");
     for path in appended {
         let quoted = quote_fish(&format!("/{path}"));
         text.push_str(&format!(

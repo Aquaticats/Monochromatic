@@ -447,6 +447,50 @@ fn started_shell_output(
     return String::from_utf8(output.stdout).expect("shell output is UTF-8");
 }
 
+/// What:
+///  An agent's shell in a checkout that holds none of the folders named to stand first.
+/// Why:
+///  An empty entry in PATH names the folder the shell stands in,
+///  so a program lying in a project folder would run instead of the real one.
+///  A fresh checkout has no shadow folders yet,
+///  so this is the first thing an agent meets there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('PATH gets no empty entry when no folder to prepend exists', () => { ... });
+/// ```
+#[test]
+fn shell_path_gives_an_agent_no_empty_entry_when_no_folder_to_prepend_exists() {
+    let dir = scratch_dir();
+    write_package(dir.path(), "package/a/pkg");
+    write_files(
+        dir.path(),
+        &[(
+            DECLARATION,
+            r#"{"pathEntries":[".cache/search-shadow-bin",".cache/cargo-shadow-bin"],"shellPathPrepend":[".cache/search-shadow-bin",".cache/cargo-shadow-bin"],"variables":{}}"#,
+        )],
+    );
+    let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    let home = dir.path().join("home");
+    let bashrc = format!(". \"{}\"\n", absolute(dir.path(), BASH_OUTPUT));
+    let fish_config = format!("source \"{}\"\n", absolute(dir.path(), FISH_OUTPUT));
+    write_files(
+        dir.path(),
+        &[
+            ("home/.bashrc", &bashrc),
+            ("home/.config/fish/config.fish", &fish_config),
+        ],
+    );
+    for shell in ["bash", "fish"] {
+        for marker in [Some("CLAUDECODE"), None] {
+            let said = started_shell_output(shell, &home, "/usr/bin:/bin", marker);
+            let (_lines, path) = said.rsplit_once("PATH=").expect("PATH line");
+            assert_eq!(path.trim_end(), "/usr/bin:/bin", "{shell} with {marker:?}");
+        }
+    }
+}
+
 #[test]
 fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell() {
     let dir = scratch_dir();
