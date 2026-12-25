@@ -109,6 +109,18 @@ await describe({
           },
         },),
         it({
+          name: 'ends a child that never ends, and says so',
+          fn: async () => {
+            const child = startProcess(process.execPath, ['--eval', NEVER_ENDS,], { stdio: 'ignore', },);
+            const bound = endAtTheLastResort({ child, afterMilliseconds: PASSING_BOUND_MS, },);
+            await once(child, 'close',);
+            expect(child.signalCode,).toBe('SIGKILL',);
+            expect(() => {
+              bound.throwIfEnded();
+            },).toThrow('had not closed after',);
+          },
+        },),
+        it({
           name: 'says nothing about a child that closed by itself',
           fn: async () => {
             const child = startProcess(process.execPath, ['--eval', '',], { stdio: 'ignore', },);
