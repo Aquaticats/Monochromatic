@@ -293,7 +293,7 @@ await describe({
       children: [
         it({
           name: 'sets the shared retry count and delay with --retry-all-errors',
-          fn: function downloadFlags() {
+          fn: async function downloadFlags() {
             expect(curlDownloadRetryFlags(),).toEqual([
               '--retry',
               String(DOWNLOAD_RETRY_COUNT,),
@@ -310,7 +310,7 @@ await describe({
       children: [
         it({
           name: 'sets the shared retry count and delay with --retry-connrefused, without --retry-all-errors',
-          fn: function existenceFlags() {
+          fn: async function existenceFlags() {
             expect(curlExistenceRetryFlags(),).toEqual([
               '--retry',
               String(DOWNLOAD_RETRY_COUNT,),
