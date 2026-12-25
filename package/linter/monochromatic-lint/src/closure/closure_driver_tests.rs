@@ -792,7 +792,10 @@ fn a_rustup_that_is_not_installed_is_a_machine_wide_skip() {
         panic!("a rustup that is not installed is a skip");
     };
     assert!(missing.contains("does not run"), "{missing}");
-    assert!(missing.contains("pants --no-pantsd run //:chromapm.install"), "{missing}");
+    assert!(
+        missing.contains("pants --no-pantsd run //:chromapm.install"),
+        "{missing}"
+    );
 }
 
 /// A `rustup` that exists and refuses to name a toolchain is a check that could not be made,
@@ -818,7 +821,10 @@ fn a_rustup_that_cannot_answer_is_a_check_that_could_not_be_made() {
     };
     assert!(nothing.contains("printed no toolchain"), "{nothing}");
     assert!(nothing.contains("exited 0"), "{nothing}");
-    assert!(!nothing.contains("pants --no-pantsd run //:chromapm.install"), "{nothing}");
+    assert!(
+        !nothing.contains("pants --no-pantsd run //:chromapm.install"),
+        "{nothing}"
+    );
     let directory: Fixture = Fixture::new();
     let unstartable_site: DriverSite = DriverSite {
         rustup: directory.path.clone(),

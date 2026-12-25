@@ -1,5 +1,5 @@
 /**
- Installing the Ubuntu packages the selected Rust packages need for the closure rule check, with the download bounded
+ Installing the Ubuntu packages the Rust packages of a job need, with the download bounded
  and the runner's mirror list switched when a mirror is too slow.
 
  The runner image points `/etc/apt/sources.list.d/ubuntu.sources` at `mirror+file:/etc/apt/apt-mirrors.txt`, and that
@@ -12,7 +12,7 @@
  the bytes never stopped.
 
  The bound follows from those numbers: 252 seconds is the slowest measured download that kept a useful pace, and
- 1602 seconds is the throttled one, so {@link CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS} is 300 seconds, above the
+ 1602 seconds is the throttled one, so {@link APT_DOWNLOAD_BOUND_MILLISECONDS} is 300 seconds, above the
  former and far below the latter. When the bound is reached the step puts the second mirror first in the runner's
  mirror list and runs the download again; archives already downloaded stay in `/var/cache/apt/archives` and are not
  downloaded again. When the second mirror reaches the bound too, the step ends red with a sentence naming the mirrors,
@@ -26,13 +26,13 @@ import {
   readMirrorsOf,
   switchedMirrorTextOf,
   whitespaceSeparatedWordsOf,
-} from './ci-push-checks-closure-apt-mirrors.ts';
+} from './ci-push-checks-apt-mirrors.ts';
 import {
   type BoundedRunResult,
   errorTextOf,
   MILLISECONDS_PER_SECOND,
   runBoundedProgram,
-} from './ci-push-checks-closure-bounded-program.ts';
+} from './ci-push-checks-bounded-program.ts';
 import {
   failWith,
   requiredEnvironment,
@@ -47,7 +47,7 @@ import {
  225 MB took 3 seconds at 74.9 MB/s, 252 seconds at 891 kB/s and 1602 seconds at 140 kB/s on three machines of run
  51378725186; 300 seconds lets the 891 kB/s download finish and cuts off the throttled one.
  */
-export const CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS: number = 300_000;
+export const APT_DOWNLOAD_BOUND_MILLISECONDS: number = 300_000;
 
 /**
  The runner file that lists the Ubuntu mirrors APT chooses from.
@@ -57,12 +57,12 @@ const APT_MIRRORS_FILE = '/etc/apt/apt-mirrors.txt';
 /**
  The environment variable a test sets to point the step at a disposable mirror list.
  */
-const MIRRORS_FILE_VARIABLE = 'CLOSURE_APT_MIRRORS_FILE';
+const MIRRORS_FILE_VARIABLE = 'APT_MIRRORS_FILE';
 
 /**
  The environment variable a test sets to shorten the bound so a hanging stand-in ends quickly.
  */
-const BOUND_VARIABLE = 'CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS';
+const BOUND_VARIABLE = 'APT_DOWNLOAD_BOUND_MILLISECONDS';
 
 /**
  The environment variable the previous workflow step wrote the Ubuntu package names into.
@@ -124,14 +124,14 @@ type AptInstallPlan = {
  @throws {@link StepExitError} With status 1 when the text is not a positive whole number
  */
 function boundMillisecondsOf({ text, }: { readonly text: string; },): number {
-  if (text === '') return CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS;
+  if (text === '') return APT_DOWNLOAD_BOUND_MILLISECONDS;
   /**
    The parsed bound text.
    */
   const parsed = Number(text,);
   if ((!Number.isSafeInteger(parsed,)) || (parsed <= 0)) {
     failWith({
-      message: `::error::${BOUND_VARIABLE} must be a positive whole number of milliseconds, but it holds '${text}'. Set it to the number of milliseconds one APT download may take, or unset it to use the ${String(CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS,)} millisecond bound.`,
+      message: `::error::${BOUND_VARIABLE} must be a positive whole number of milliseconds, but it holds '${text}'. Set it to the number of milliseconds one APT download may take, or unset it to use the ${String(APT_DOWNLOAD_BOUND_MILLISECONDS,)} millisecond bound.`,
       status: 1,
     },);
   }
@@ -487,17 +487,17 @@ async function runBoundedAptCommand({
 }
 
 /**
- Installs the Ubuntu packages the closure job needs: updates the package lists, downloads every package archive under
+ Installs the Ubuntu packages a job needs: updates the package lists, downloads every package archive under
  the bound, switching the mirror when the bound is reached, then installs the archives already downloaded.
 
  @throws {@link StepExitError} With status 1 or apt's own status when the install fails; the message names the packages, bound and mirrors on a timeout
 
  @example
  ```ts
- await installClosureSystemLibraries();
+ await installSystemLibraries();
  ```
  */
-export async function installClosureSystemLibraries(): Promise<void> {
+export async function installSystemLibraries(): Promise<void> {
   /**
    The packages, mirror list and bound the environment asks for.
    */

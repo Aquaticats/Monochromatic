@@ -29,6 +29,10 @@ export type BuildTarget = {
    */
   readonly runnable: string;
   /**
+   The words the runnable is given.
+   */
+  readonly args: readonly string[];
+  /**
    Whether the target's script runs the TypeScript compiler through the `tsrs-filter` wrapper, as almost every type
    check does.
    */
@@ -245,6 +249,10 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
         invokes: invokedBy({
           block,
           runnable,
+        },),
+        args: listOf({
+          block,
+          argument: 'args',
         },),
       },
     );

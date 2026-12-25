@@ -39,6 +39,7 @@ const CHECKS_WITH_STATE: readonly PushCheck[] = CHECK_CATALOGUE.filter(function 
     'closure-rust',
     'oxlint-packages',
     'package-tests',
+    'rust-lint',
   ].includes(check.id,);
 },);
 
