@@ -20,10 +20,7 @@ use jni::{
     JValue,
     jni_sig,
     jni_str,
-    objects::{
-        JObject,
-        JString,
-    },
+    objects::JString,
     sys::{
         jint,
         jlong,

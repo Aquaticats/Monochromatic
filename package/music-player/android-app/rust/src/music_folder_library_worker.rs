@@ -71,7 +71,7 @@ pub(crate) type Folders = (Box<dyn CacheFolder>, Box<dyn AppFolder>);
 /// ```ts
 /// interface OpensFolders { openFolders(): Folders; }
 /// ```
-pub(crate) trait OpensFolders {
+pub(crate) trait OpensFolders: Send {
     /// Build the cache and app folders;
     /// the writer number is read here,
     /// after the claim.
@@ -88,7 +88,7 @@ pub(crate) struct Located {
     /// Builds the two folders.
     /// Run after the claim,
     /// so the writer number is the one the earlier owner left.
-    pub(crate) folders: Box<dyn OpensFolders + Send>,
+    pub(crate) folders: Box<dyn OpensFolders>,
     /// Gives a track address's path below the opened folder.
     pub(crate) opened_path_of: Box<dyn OpenedPathOf>,
     /// What the pace of writes while measuring is timed by.
