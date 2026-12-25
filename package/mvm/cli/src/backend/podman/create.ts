@@ -82,7 +82,8 @@ export function listedNames({
 
  @param vcpus - processors the caller wrote, when any
 
- @returns the two numbers, from the default floors when the caller wrote neither
+ @returns the two numbers Podman is given: each one the caller wrote, and one
+ processor and one gibibyte for a number left out
 
  @example
  ```ts
