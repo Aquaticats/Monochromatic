@@ -13,6 +13,8 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { isRecordProviderName, } from '../provider-records.ts';
+import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import {
   RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
@@ -151,10 +153,31 @@ export async function runCommitWithPorts({
     );
   }
   /**
+   Attempts whose ports record the machine a run makes for itself before making
+   it, unless the port already writes that record.
+   */
+  const recordedAttempts = attempts.map(function withRunOwnedRecord(attempt,) {
+    /**
+     Port of one attempt, which may already write its own run-owned record.
+     */
+    const { port, } = attempt;
+    if ((port.recordsOwnMachine === true)
+      || (!isRecordProviderName(attempt.provider,))) {
+      return attempt;
+    }
+    return {
+      ...attempt,
+      port: ownedRunRecordPort({
+        port: attempt.port,
+        provider: attempt.provider,
+      },),
+    };
+  },);
+  /**
    The provider attempt that took the machine, with what the core learned.
    */
   const chosen = await chooseAttempt({
-    attempts,
+    attempts: recordedAttempts,
     machineName: plan.machineName,
     passovers,
     rl,

@@ -45,6 +45,10 @@ export type PackageCheckWords = {
    What the check looks at, when that is not TypeScript packages: `Rust crates`.
    */
   readonly subjects?: string;
+  /**
+   One of what its reason lines count, when that is no package: `container task`.
+   */
+  readonly counted?: string;
 };
 
 /**
@@ -170,6 +174,22 @@ function subjectsOf(words: PackageCheckWords,): string {
 }
 
 /**
+ One of what a check's reason lines count.
+
+ @param words - the check's words
+
+ @returns the noun, `package` when it names none
+
+ @example
+ ```ts
+ countedOf({ does: 'tests', reads: 'tests read' }); // 'package'
+ ```
+ */
+function countedOf(words: PackageCheckWords,): string {
+  return words.counted ?? 'package';
+}
+
+/**
  The decision for a pull request or a merge group, which compares against its base and records nothing.
 
  @param check - the per-package check
@@ -231,7 +251,7 @@ async function requestDecision({
     run: true,
     reason: `${check.words
       .does} ${String(selection.packages
-        .length,)} package(s) the request changed`,
+        .length,)} ${countedOf(check.words,)}(s) the request changed`,
     packages: selection.packages
       .join(' ',),
   };
@@ -318,9 +338,9 @@ export async function decidePackageCheck({
       check,
       reason: record.kind === 'unreadable'
         ? `its record could not be read, so it ${check.words
-          .does} every package: ${record.message}`
+          .does} every ${countedOf(check.words,)}: ${record.message}`
         : `no record of a passed run, so it ${check.words
-          .does} every package`,
+          .does} every ${countedOf(check.words,)}`,
       record: 'on-success',
     },);
   }
@@ -339,7 +359,7 @@ export async function decidePackageCheck({
     return everyPackageDecision({
       check,
       reason: `${decoded.reason}, so it ${check.words
-        .does} every package`,
+        .does} every ${countedOf(check.words,)}`,
       record: 'on-success',
     },);
   }
@@ -359,8 +379,8 @@ export async function decidePackageCheck({
       id: check.id,
       run: true,
       start: record.commit,
-      reason: selection.reason ?? `a change to what every package's ${check.words
-        .reads} selects every package`,
+      reason: selection.reason ?? `a change to what every ${countedOf(check.words,)}'s ${check.words
+        .reads} selects every ${countedOf(check.words,)}`,
       record: 'on-success',
       packages: check.everyPackage(decoded.value,),
       fail: false,
@@ -381,8 +401,8 @@ export async function decidePackageCheck({
       id: check.id,
       run: false,
       start: record.commit,
-      reason: `nothing the packages' ${check.words
-        .reads} changed since ${shortCommit} and no package is red`,
+      reason: `nothing the ${countedOf(check.words,)}s' ${check.words
+        .reads} changed since ${shortCommit} and no ${countedOf(check.words,)} is red`,
       record: 'always',
       packages: '',
       fail: false,
@@ -400,10 +420,10 @@ export async function decidePackageCheck({
     reason: redCount > 0
       ? `${check.words
         .does} ${String(selection.packages
-          .length,)} package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
+          .length,)} ${countedOf(check.words,)}(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
       : `${check.words
         .does} ${String(selection.packages
-          .length,)} changed package(s) since ${shortCommit}`,
+          .length,)} changed ${countedOf(check.words,)}(s) since ${shortCommit}`,
     record: 'on-success',
     packages: selection.packages
       .join(' ',),

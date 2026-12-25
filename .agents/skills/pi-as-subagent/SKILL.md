@@ -414,6 +414,18 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     `TASK_TIME_LIMIT_SECONDS` in `package/pi-shared/subagent-driver/src/run-settings-of-one-run.ts`;
     the launcher refuses a longer one before anything is made unless the start carries `--no-enforce-task-time-limit`,
     which is only for one task nobody can split.
+    The prompt names no time and no deadline:
+    the driver tells the run when a fifth of its wall clock is left,
+    asking it to commit,
+    start nothing long,
+    end its rented machines and write its report.
+    When a fifteenth is left it cuts a tool call that is still open and asks for the report again.
+    Long runs get less than those shares,
+    by the ceilings in `package/pi-shared/subagent-driver/src/last-stretch-constants.ts`.
+    A report can still be missing:
+    the driver looks for an open call only once,
+    so a call the run starts after that is not cut,
+    and a run that ends at its `--turn-cap` gets no notice.
     The driver gives each run's Pi its own temporary folder,
     `temporary-files-pi-wrote` inside the run folder (mode `0700`),
     and starts Pi with `TMPDIR`,
@@ -544,6 +556,8 @@ listed under "Command line" in `package/pi-shared/subagent-driver/README.md`:
 and `--no-enforce-task-time-limit`,
 `--scratch-folder`,
 `--idle-seconds`,
+`--last-stretch-seconds`,
+`--report-reserve-seconds`,
 `--session`,
 `--retry-cap`,
 `--retry-base-seconds`,
