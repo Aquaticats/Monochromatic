@@ -54,7 +54,7 @@ export const NPM_PROGRAM_CALLS_FILE_SUFFIX = '-calls.jsonl';
  Source of the stand-in `curl`.
 
  It reads `--output`, `--write-out`, `--head`, `--fail`, `--show-error`, `--config -` and the address, ignores the other
- options, and answers with the first scenario rule whose `urlIncludes` text the address contains: its `status`, and its
+ options including `--retry`, `--retry-delay`, `--retry-all-errors` and `--retry-connrefused`, and answers with the first scenario rule whose `urlIncludes` text the address contains: its `status`, and its
  `body` or the content of its `bodyFile`. A rule with `exit` ends with that status and prints `000` as the HTTP status, as
  `curl` does when nothing answered; no matching rule is a host that cannot be resolved (status 6).
  */
@@ -72,7 +72,7 @@ for (let index = 0; index < argv.length; index += 1) {
   else if (argument === '--head') { options.head = true; }
   else if (argument === '--fail') { options.fail = true; }
   else if (argument === '--show-error') { options.showError = true; }
-  else if ((argument === '--silent') || (argument === '--location')) { /* accepted, nothing to do */ }
+  else if ((argument === '--silent') || (argument === '--location') || (argument === '--retry-all-errors') || (argument === '--retry-connrefused')) { /* accepted, nothing to do */ }
   else { options.url = argument; }
 }
 const records = process.env.${FAKE_RECORD_DIRECTORY_VARIABLE};

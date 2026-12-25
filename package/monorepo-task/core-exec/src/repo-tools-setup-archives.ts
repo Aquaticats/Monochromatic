@@ -24,9 +24,9 @@ import {
 import { unzipProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   checkSha256,
-  download,
   fetchReleaseArchive,
 } from './repo-tools-setup-release-archive.ts';
+import { downloadZigArchive, } from './zig-community-mirror-download.ts';
 
 //region The names a runner platform has
 
@@ -387,10 +387,19 @@ export async function fetchLockedArchive(
       return url.endsWith(extension,);
     },) ?? '.tar.gz'}`,
   );
-  await download({
-    url,
-    output: archive,
-  },);
+  if (tool === 'zig') {
+    await downloadZigArchive({
+      url,
+      output: archive,
+      sha256: sum,
+    },);
+  }
+  else {
+    await download({
+      url,
+      output: archive,
+    },);
+  }
   await checkSha256({
     lines: [`${sum}  ${archive}`,],
     cwd: process.cwd(),

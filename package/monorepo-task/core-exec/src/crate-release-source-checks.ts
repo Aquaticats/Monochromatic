@@ -20,6 +20,7 @@
 import { join, } from 'node:path';
 
 import { USER_AGENT_HEADER, } from './crate-publish-registry.ts';
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import {
   failWith,
   jsonAt,
@@ -213,6 +214,7 @@ export async function requirePublishedFromRunCommit(
       '--silent',
       '--show-error',
       '--fail',
+      ...curlDownloadRetryFlags(),
       '--header',
       USER_AGENT_HEADER,
       '--output',
