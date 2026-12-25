@@ -703,6 +703,9 @@ async function listDisks({
     return;
   }
   if (world.diskListsBeforeGone !== undefined) {
+    /**
+     Listings left before the disks drop.
+     */
     const before = world.diskListsBeforeGone;
     if (before > 0) {
       await writeWorld({
@@ -2586,6 +2589,9 @@ async function computeSsh({
     && command.includes(world.sshCommandHeldContains,))
     await heldUntilReleased(stateDirectory,);
   if (world.sshContainsReplies !== undefined) {
+    /**
+     Reply matching this command, when one is scripted.
+     */
     const reply = world.sshContainsReplies.find(function matches(entry,) {
       return command.includes(entry.contains,);
     },);

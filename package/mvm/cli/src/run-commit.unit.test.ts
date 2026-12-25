@@ -2521,7 +2521,7 @@ await describe({
               return call.join(' ',).includes('-working',);
             },),).toHaveLength(1,);
             expect(diskCreates.filter(function publishedTemplate(call,) {
-              return call.join(' ',).includes('--source-snapshot=',) && !call.join(' ',).includes('-working',);
+              return call.join(' ',).includes('--source-snapshot=',) && (!call.join(' ',).includes('-working',));
             },),).toHaveLength(1,);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(1,);

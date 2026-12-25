@@ -1133,6 +1133,9 @@ async function vmExec({
    */
   const input = await readStdin();
   if (world.execContainsReplies !== undefined) {
+    /**
+     Reply matching this command body, when one is scripted.
+     */
     const entry = world.execContainsReplies.find(function matches(reply,) {
       return (command[2] ?? '').includes(reply.contains,);
     },);
@@ -1162,7 +1165,14 @@ async function vmExec({
       return (command[2] ?? '').includes(entry.contains,);
     },) !== true)) {
     if (asJson)
-      answerJson({ status: 0, value: { exit_code: 0, stderr: '', stdout: '', }, },);
+      answerJson({
+        status: 0,
+        value: {
+          exit_code: 0,
+          stderr: '',
+          stdout: '',
+        },
+      },);
     return;
   }
   if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {

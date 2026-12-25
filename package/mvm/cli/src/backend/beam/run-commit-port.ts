@@ -285,10 +285,10 @@ export const beamRunCommitPort: RunCommitPort = {
       ...(signal === undefined ? {} : { signal, }),
       words,
     },);
-    return guestCommandOutcomeOf(
+    return guestCommandOutcomeOf({
       code,
-      `beam vm exec exited ${String(code,)}`,
-    );
+      detail: `beam vm exec exited ${String(code,)}`,
+    },);
   },
   templateBeforeCommand: true,
   validateName(name: string,) {

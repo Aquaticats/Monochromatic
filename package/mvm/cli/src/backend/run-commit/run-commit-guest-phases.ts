@@ -145,7 +145,13 @@ export async function runRunCommitGuestPhases({
   readonly templatePresent: boolean;
   readonly templateState: { saved: boolean; };
 },): Promise<GuestPhasesResult> {
+  /**
+   Whether a template was created before the command started.
+   */
   const earlyTemplate: { created: boolean; } = { created: false, };
+  /**
+   Whether the connection to the machine went away.
+   */
   const lost: { happened: boolean; } = { happened: false, };
   /**
    What setup came to.
@@ -171,6 +177,9 @@ export async function runRunCommitGuestPhases({
   }
   if (!interrupted.flag) {
     try {
+      /**
+       Whether this provider removes the old template before saving the new one.
+       */
       const removesOldFirst = (port.templateIsTheMachineDisk !== true)
         && (port.templateIsReplacedAtomically !== true)
         && templatePresent;
@@ -264,6 +273,9 @@ export async function saveRunCommitTemplateAfterCommand({
   readonly templateState: { saved: boolean; };
 },): Promise<void> {
   try {
+    /**
+     Whether this provider removes the old template before saving the new one.
+     */
     const removesOldFirst = (port.templateIsTheMachineDisk !== true)
       && (port.templateIsReplacedAtomically !== true)
       && templatePresent;

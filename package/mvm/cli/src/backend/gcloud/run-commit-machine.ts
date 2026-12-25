@@ -43,10 +43,7 @@ import {
 import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
 } from './run-commit-templates.ts';
-import {
-  copyKeptGcloudDisk,
-  workingDiskNameOf,
-} from './run-commit-working-disk.ts';
+import { prepareRunCommitBootDisk, } from './run-commit-working-disk.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 //region Create
@@ -180,24 +177,6 @@ export async function createGcloudRunCommitMachine({
     attempt?: { readonly error: unknown; };
     readiness?: { readonly error: unknown; };
   } = {};
-  /**
-   Kept template disk, or its sentinel when this run has none; a kept disk is
-   copied first so the kept template stays whole when this run fails.
-   */
-  const { keptDisk, } = setup;
-  /**
-   Working copy name for a kept disk, or empty when this run has none.
-   */
-  const workingName = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) ? '' : workingDiskNameOf(setup.fullName,);
-  /**
-   Disk this run's machine boots from: a working copy when a template stood.
-   */
-  const bootDisk = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
-    ? keptDisk
-    : {
-      ...keptDisk,
-      name: workingName,
-    };
   try {
     /**
      Zones in which another disk already has the name this run would create.
@@ -218,17 +197,6 @@ export async function createGcloudRunCommitMachine({
       rl,
       route: setup.route,
     },);
-    if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
-      await copyKeptGcloudDisk({
-        candidate,
-        hostMark: setup.hostMark,
-        keptDisk,
-        project: setup.project,
-        rl,
-        templateName: request.templateName,
-        workingDiskName: workingName,
-      },);
-    }
     /**
      Options whose zone can hold this run's disk, the kept disk's zone among them.
      */
@@ -359,6 +327,18 @@ export async function createGcloudRunCommitMachine({
    */
   const madeOption = state.made
     .option;
+  /**
+   Kept template disk and the disk this run's machine boots from.
+   */
+  const { bootDisk, keptDisk, } = await prepareRunCommitBootDisk({
+    candidate,
+    fullName: setup.fullName,
+    hostMark: setup.hostMark,
+    keptDisk: setup.keptDisk,
+    project: setup.project,
+    rl,
+    templateName: request.templateName,
+  },);
   machines.set(
     request.name,
     {

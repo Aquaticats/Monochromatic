@@ -122,6 +122,9 @@ export function createGcloudRunCommitPort({
         },);
       }
       state.saving = (async function snapshotBeforeCommand(): Promise<void> {
+        /**
+         Snapshot holding setup's state before the caller's command starts.
+         */
         const snapshotName = await snapshotGcloudRunCommitDisk({
           diskName: state.diskName,
           project: state.project,
@@ -289,10 +292,10 @@ export function createGcloudRunCommitPort({
         target,
         words,
       },);
-      return guestCommandOutcomeOf(
+      return guestCommandOutcomeOf({
         code,
-        `gcloud compute ssh exited ${String(code,)}`,
-      );
+        detail: `gcloud compute ssh exited ${String(code,)}`,
+      },);
     },
     templateBeforeCommand: true,
     templateIsStaged: true,

@@ -23,7 +23,7 @@ export type GuestCommandOutcome =
 
 /**
  Exit status OpenSSH and the remote command transports use when the connection
- itself failed rather than the guest command answering.
+ itself failed rather than the guest command answered.
  */
 export const CONNECTION_LOST_EXIT_STATUS: number = 255;
 
@@ -43,13 +43,16 @@ export const CONNECTION_LOST_EXIT_STATUS: number = 255;
 
  @example
  ```ts
- guestCommandOutcomeOf(255, 'ssh: connect to host closed'); // { kind: 'connection-lost', detail: 'ssh: connect to host closed' }
+ guestCommandOutcomeOf({ code: 255, detail: 'ssh: connect to host closed' }); // { kind: 'connection-lost', detail: 'ssh: connect to host closed' }
  ```
  */
-export function guestCommandOutcomeOf(
-  code: number,
+export function guestCommandOutcomeOf({
+  code,
   detail = 'the connection to the machine went away',
-): GuestCommandOutcome {
+}: {
+  readonly code: number;
+  readonly detail?: string;
+},): GuestCommandOutcome {
   if (code === CONNECTION_LOST_EXIT_STATUS)
     return {
       detail,

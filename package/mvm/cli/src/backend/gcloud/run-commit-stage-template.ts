@@ -59,6 +59,9 @@ export function runCommitSnapshotNameOf(templateName: string,): string {
   /**
    Random suffix keeping two runs from colliding.
    */
+  /**
+   Random suffix keeping two names from colliding.
+   */
   const suffix = randomBytes(SNAPSHOT_SUFFIX_BYTES,)
     .toString('hex',);
   return `${VM_PREFIX}rc-${templateName.slice(
@@ -102,6 +105,12 @@ export async function snapshotGcloudRunCommitDisk({
   /**
    Snapshot this save creates.
    */
+  /**
+   Snapshot this save creates.
+   */
+  /**
+   Snapshot this save creates.
+   */
   const snapshotName = runCommitSnapshotNameOf(templateName,);
   /**
    What the snapshot create command answered.
@@ -120,6 +129,9 @@ export async function snapshotGcloudRunCommitDisk({
     deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
   },);
   if (answer.timedOut || ((answer.status !== undefined) && (answer.status !== 0))) {
+    /**
+     Masked command words.
+     */
     /**
      Masked command words.
      */
@@ -219,6 +231,9 @@ export async function publishGcloudRunCommitTemplate({
     deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
   },);
   if (answer.timedOut || ((answer.status !== undefined) && (answer.status !== 0))) {
+    /**
+     Masked command words.
+     */
     /**
      Masked command words.
      */
