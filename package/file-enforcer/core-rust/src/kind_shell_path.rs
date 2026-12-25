@@ -1,8 +1,6 @@
 //! What:
 //!  The `shell-path` rule kind:
-//! writes a bash file and a fish file that place the checkout's tool directories on PATH:
-//! declaration entries named in `shellPathPrepend` stand ahead of the inherited PATH,
-//! and the other declaration entries and package bin directories stand behind it.
+//! writes a bash file and a fish file that append the checkout's tool directories to PATH.
 //! Why:
 //!  An interactive shell sources the two files instead of running `jq` over two JSON files.
 //!  The fixed entries come from the launcher's repository declaration,
@@ -166,38 +164,19 @@ fn parent_depth(path: &str) -> usize {
 }
 
 /// What:
-///  The launcher declaration's path entries split by where the shell files place them.
-/// Why:
-///  Shadow folders must stand before the system's programs,
-/// while other checkout tools stay behind every other copy.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type DeclarationPathEntries = { beforeInherited: string[]; afterInherited: string[] };
-/// ```
-struct DeclarationPathEntries {
-    /// Declaration entries named in `shellPathPrepend`,
-    /// in declaration order.
-    before_inherited: Vec<String>,
-    /// Remaining declaration entries,
-    /// in declaration order.
-    after_inherited: Vec<String>,
-}
-
-/// What:
-///  Read the `pathEntries` array and optional `shellPathPrepend` array from the launcher declaration through the view.
+///  Read the `pathEntries` array from the launcher declaration through the view.
 /// Why:
 ///  The launcher's declaration is the one owner of the fixed path entries;
 /// the view records the read so watch follows the declaration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readDeclarationEntries(view: View, declaration: string): DeclarationPathEntries
+/// function readDeclarationEntries(view: View, declaration: string): string[]
 /// ```
 fn read_declaration_entries(
     view: &mut View,
     declaration: &str,
-) -> Result<DeclarationPathEntries, Diagnostic> {
+) -> Result<Vec<String>, Diagnostic> {
     let Some(text) = view.read_text(declaration)? else {
         let message = format!("the launcher declaration {declaration} does not exist");
         return Err(Diagnostic::new("input-missing", &message).with_path(declaration));
@@ -227,7 +206,6 @@ fn read_declaration_entries(
         return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
     };
     let mut entries: Vec<String> = Vec::new();
-    let mut known_entries: BTreeSet<String> = BTreeSet::new();
     for raw in entries_array {
         let Some(entry) = raw.as_str() else {
             let message = format!(
@@ -241,75 +219,9 @@ fn read_declaration_entries(
             );
             return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
         }
-        // What:     `.insert` stores the entry in the set and reports whether it was new.
-        // Why:      The set checks that every `shellPathPrepend` entry names a listed `pathEntries` entry.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // knownEntries.add(entry);
-        // ```
-        known_entries.insert(entry.to_string());
         entries.push(entry.to_string());
     }
-    let mut prepend_names: BTreeSet<String> = BTreeSet::new();
-    // What:     `if let Some(...)` runs the block only when the JSON object holds the key.
-    // Why:      `shellPathPrepend` is optional so older declarations keep working.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const raw = object['shellPathPrepend'];
-    // if (raw !== undefined) { ... }
-    // ```
-    if let Some(raw_prepend) = object.get("shellPathPrepend") {
-        let Some(prepend_array) = raw_prepend.as_array() else {
-            let message = format!(
-                "the launcher declaration {declaration} field shellPathPrepend must be an array of strings"
-            );
-            return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-        };
-        for raw in prepend_array {
-            let Some(entry) = raw.as_str() else {
-                let message = format!(
-                    "the launcher declaration {declaration} field shellPathPrepend must hold only strings"
-                );
-                return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-            };
-            if !is_safe_relative_path(entry) {
-                let message = format!(
-                    "the launcher declaration {declaration} shellPathPrepend holds {entry:?}, which is not a checkout-relative path without empty, . or .. segments"
-                );
-                return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-            }
-            if !known_entries.contains(entry) {
-                let message = format!(
-                    "the launcher declaration {declaration} shellPathPrepend holds {entry:?}, which is not in pathEntries"
-                );
-                return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-            }
-            // `.insert` records the name so the split below can test membership.
-            prepend_names.insert(entry.to_string());
-        }
-    }
-    let mut before_inherited: Vec<String> = Vec::new();
-    let mut after_inherited: Vec<String> = Vec::new();
-    for entry in entries {
-        // What:     `.contains` checks whether the set holds this entry.
-        // Why:      Entries named by `shellPathPrepend` go to the front of PATH and the rest stay behind it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (prependNames.has(entry)) before.push(entry); else after.push(entry);
-        // ```
-        if prepend_names.contains(&entry) {
-            before_inherited.push(entry);
-        } else {
-            after_inherited.push(entry);
-        }
-    }
-    return Ok(DeclarationPathEntries {
-        before_inherited,
-        after_inherited,
-    });
+    return Ok(entries);
 }
 
 /// What:
@@ -364,22 +276,20 @@ fn quote_fish(text: &str) -> String {
 
 /// What:
 ///  Render the bash file that finds the checkout root,
-/// puts prepended folders once at the front of PATH and appended folders once at its end,
+/// appends each existing folder once,
 ///  and exports PATH.
 /// Why:
 ///  The file holds only repo-relative paths,
 /// so every checkout of one commit generates the same text;
 /// a `[ -d ]` test skips a folder this checkout does not have,
 /// and a bash case guard skips a folder already on PATH without a regular expression.
-/// The prepended folders walk from last to first because each prepend puts one folder ahead of PATH.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderBash(prepended: string[], appended: string[], outputPath: string): string
+/// function renderBash(entries: string[], outputPath: string): string
 /// ```
 fn render_bash(
-    prepended: &[String],
-    appended: &[String],
+    entries: &[String],
     output_path: &str,
 ) -> String {
     let ascend = "/..".repeat(parent_depth(output_path));
@@ -391,26 +301,7 @@ fn render_bash(
     text.push_str(&format!(
         "_file_enforcer_root=\"$(cd -- \"$_file_enforcer_dir{ascend}\" && pwd)\"\n"
     ));
-    // What:     `.iter().rev()` walks the list from its last item to its first.
-    // Why:      Each prepend puts its folder ahead of PATH, so the reverse walk leaves the first listed folder first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const path of [...prepended].reverse()) { ... }
-    // ```
-    for path in prepended.iter().rev() {
-        let quoted = quote_bash(&format!("/{path}"));
-        text.push_str(&format!(
-            "_file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("if [ -d \"$_file_enforcer_path\" ]; then\n");
-        text.push_str("  case \":$PATH:\" in\n");
-        text.push_str("    *\":$_file_enforcer_path:\"*) ;;\n");
-        text.push_str("    *) PATH=\"$_file_enforcer_path:$PATH\" ;;\n");
-        text.push_str("  esac\n");
-        text.push_str("fi\n");
-    }
-    for path in appended {
+    for path in entries {
         let quoted = quote_bash(&format!("/{path}"));
         text.push_str(&format!(
             "_file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
@@ -428,22 +319,20 @@ fn render_bash(
 }
 
 /// What:
-///  Render the fish file that finds the checkout root and places prepended folders at the front of PATH and appended folders at its end.
+///  Render the fish file that finds the checkout root and appends each relative folder.
 /// Why:
 ///  The file holds only repo-relative paths,
 /// so every checkout of one commit generates the same text;
-/// `fish_add_path` skips a folder this checkout does not have,
-/// adds a missing folder once,
+/// `fish_add_path --path --append` skips a folder this checkout does not have,
+/// appends a missing folder once,
 ///  and uses no regular expression or other program.
-/// The prepended folders walk from last to first because each prepend puts one folder ahead of PATH.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderFish(prepended: string[], appended: string[], outputPath: string): string
+/// function renderFish(entries: string[], outputPath: string): string
 /// ```
 fn render_fish(
-    prepended: &[String],
-    appended: &[String],
+    entries: &[String],
     output_path: &str,
 ) -> String {
     let ascend = "/..".repeat(parent_depth(output_path));
@@ -452,14 +341,7 @@ fn render_fish(
     text.push_str(&format!(
         "set -l _file_enforcer_root (path resolve \"$_file_enforcer_dir{ascend}\")\n"
     ));
-    for path in prepended.iter().rev() {
-        let quoted = quote_fish(&format!("/{path}"));
-        text.push_str(&format!(
-            "set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("fish_add_path --path --prepend \"$_file_enforcer_path\"\n");
-    }
-    for path in appended {
+    for path in entries {
         let quoted = quote_fish(&format!("/{path}"));
         text.push_str(&format!(
             "set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
@@ -507,28 +389,21 @@ impl Rule for ShellPathRule {
         view: &mut View,
     ) -> Result<RulePlan, Diagnostic> {
         let declaration_entries = read_declaration_entries(view, &self.declaration)?;
-        let mut prepended_dirs: Vec<String> = Vec::new();
-        let mut appended_dirs: Vec<String> = Vec::new();
+        let mut relative_dirs: Vec<String> = Vec::new();
         let mut selected: BTreeSet<String> = BTreeSet::new();
-        for entry in declaration_entries.before_inherited {
+        for entry in declaration_entries {
             if selected.insert(entry.clone()) {
-                prepended_dirs.push(entry);
-            }
-        }
-        for entry in declaration_entries.after_inherited {
-            if selected.insert(entry.clone()) {
-                appended_dirs.push(entry);
+                relative_dirs.push(entry);
             }
         }
         let package_dirs = collect_committed_directory_entries(view, &self.directories)?;
         for directory in package_dirs {
             if selected.insert(directory.clone()) {
-                appended_dirs.push(directory);
+                relative_dirs.push(directory);
             }
         }
         let root = view.root().to_path_buf();
-        // `.iter().chain(...)` walks both lists in one loop without copying either.
-        for relative in prepended_dirs.iter().chain(&appended_dirs) {
+        for relative in &relative_dirs {
             let diagnostic_path = root.join(relative);
             let Some(text) = diagnostic_path.to_str() else {
                 let message = format!(
@@ -554,8 +429,8 @@ impl Rule for ShellPathRule {
                 );
             }
         }
-        let bash = render_bash(&prepended_dirs, &appended_dirs, &self.bash_output);
-        let fish = render_fish(&prepended_dirs, &appended_dirs, &self.fish_output);
+        let bash = render_bash(&relative_dirs, &self.bash_output);
+        let fish = render_fish(&relative_dirs, &self.fish_output);
         let changes = vec![
             Change::Write {
                 path: self.bash_output.clone(),

@@ -216,14 +216,11 @@ What a `check` run says about one manifest:
 ## The `shell-path` kind
 
 `shell-path` is built into the engine and writes the two files an interactive shell loads
-to place the checkout's tool directories on `PATH`:
+to append the checkout's tool directories to `PATH`:
 
 - `declaration` is the repo-relative path of the launcher's `repository-declaration.json`.
   Its `pathEntries` are the fixed folders such as `.cache/chromapm-bin`,
   read from that declaration and never copied into the file-enforcer config.
-  Its optional `shellPathPrepend` array names entries from `pathEntries` that must stand
-  ahead of the inherited `PATH`,
-  such as the checkout's shadow folders.
 - `directories` names package bin globs such as `package/*/*/node_modules/.bin`.
 - `bashOutput` and `fishOutput` name the repo-relative bash and fish output files,
   and must differ.
@@ -253,16 +250,10 @@ each file finds the checkout root from its own location when sourced
 (bash from `${BASH_SOURCE[0]}`,
 fish from `status dirname` and `path resolve`),
 so the generated files hold no checkout path.
-Bash puts each existing folder on `PATH` once with a `[ -d ]` test and a `case ":$PATH:" in`
-guard,
-then exports `PATH`;
-fish calls `fish_add_path`,
+Bash appends each existing folder once behind the current `PATH` with a `[ -d ]` test,
+a `case ":$PATH:" in` guard and exports `PATH`;
+fish calls `fish_add_path --path --append`,
 which skips missing folders.
-The entries named in `shellPathPrepend` stand ahead of the current `PATH`;
-the remaining declaration entries,
-then the sorted package bin folders,
-stand behind it.
-Both groups follow the declaration and sorted order.
 No generated line holds a regular expression or calls `jq`,
 `sed`,
 `grep` or `awk`.

@@ -300,7 +300,7 @@ and the warning says the rule's outputs are neither written nor checked.
   with quotes,
   backslashes and control characters escaped.
 - `shell-path`:
-  writes two files an interactive shell loads to place the checkout's tool directories on `PATH`.
+  writes two files an interactive shell loads to append the checkout's tool directories to `PATH`.
   `declaration` names the launcher's `repository-declaration.json`,
   whose `pathEntries` are the fixed folders,
   read through the view so the declaration has one owner and watch follows it.
@@ -313,12 +313,10 @@ and the warning says the rule's outputs are neither written nor checked.
   Every entry is repo-relative and quoted for its shell at the point it is written;
   each generated file finds the checkout root from its own location when sourced,
   so both files have the same content in every checkout of one commit.
-  Bash puts each existing folder on `PATH` once with a `[ -d ]` test and a `case ":$PATH:" in` guard,
-  then exports `PATH`;
-  fish uses `fish_add_path`,
+  Bash appends each existing folder once behind the current `PATH` with a `[ -d ]` test,
+  a `case ":$PATH:" in` guard and exports `PATH`;
+  fish uses `fish_add_path --path --append`,
   which skips missing folders.
-  The optional `shellPathPrepend` array in the declaration names `pathEntries` that stand ahead of the inherited `PATH`;
-  the remaining declaration entries and package bin folders stand behind it.
   The generated code holds no regular expression and calls no other program.
   A directory whose name holds `:` or a line break is refused with `path-entry-unrepresentable` naming it;
   a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.

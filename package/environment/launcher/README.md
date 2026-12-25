@@ -144,9 +144,6 @@ it.
   Its `pathEntries` are checkout-relative directories placed at
   the front of `PATH`;
   they include the checkout's `.cache/chromapm-bin` tool links;
-  its `shellPathPrepend` array names declaration entries that file-enforcer's
-  `shell-path` rule puts ahead of the inherited shell `PATH`,
-  so the shadow folders stand before the system's programs in an interactive shell;
   its `variables` are the repository's Slint LSP variables,
   with `{{root}}` replaced by the checkout root and `{{home}}` by the canonical home directory.
   `PNPM_CONFIG_STORE_DIR` and `FORBIDDEN_STRINGS_RULES` are not declared here:
