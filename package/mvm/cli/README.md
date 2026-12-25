@@ -750,9 +750,28 @@ on success,
 failure or a signal,
 so no machine stays alive between runs.
 The template holds the pinned toolchain,
-the checkout and its ignored build folders:
-a run boots from the template when it exists,
-then replaces it with the run's root before destroying its machine.
+the checkout and what setup itself made:
+a run boots from the template when it exists.
+On Beam and Google Cloud the run executes setup as one guest phase and the
+typed command as the next,
+and saves the template between them,
+so the kept template holds the state after
+setup and before the command starts;
+a setup phase that fails,
+or a run whose connection is lost,
+saves no template.
+Google Cloud snapshots the disk after setup and recreates the template disk
+from that snapshot only at a run's normal end.
+The local libvirt port still saves its template after the command.
+A listed template whose disk is gone is replaced in one line and the run makes
+a new one without asking other zones for it.
+The guest command's global Git configuration is an empty file under
+`/root/.mvm/gitconfig` of its own run,
+which `git config --global` may write,
+not `/dev/null`.
+Ignored files the command itself creates after setup are no longer kept in the
+template;
+delete the worktree's template with `mvm --backend <backend> remove-template <name>` when a template made by an earlier build carries them.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -831,7 +850,9 @@ ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
-A failed command still saves the template disk;
+A failed command still keeps the template disk,
+which holds the state after
+its setup phase and before that command started;
 a run that failed before its command started,
 during checkout or preparation,
 exits 125 and keeps no template,

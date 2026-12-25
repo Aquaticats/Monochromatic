@@ -47,6 +47,40 @@ The first run creates the disk from `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`
 and attaches it as the instance's boot disk.
 A later run attaches the same disk with `auto-delete=no`,
 so deleting the ephemeral instance leaves the kept disk.
+The template holds only what setup made,
+not what the typed command wrote:
+after setup succeeds and before the command starts,
+the run snapshots the boot
+disk (`gcloud compute snapshots create`),
+and when the command ends without an interruption or a lost connection the run
+deleting the old disk and creates the template disk from that snapshot
+(`gcloud compute disks create --source-snapshot=`),
+then deletes the snapshot.
+A run whose setup phase fails,
+or whose connection is lost during setup or the
+command,
+publishes no template disk.
+A template the listing names while its disk is gone is reported in one line
+and replaced by a new template disk in the run's own zone,
+without asking other zones for it.
+What the typed command builds is therefore no longer part of the template:
+the measurements recorded here are the live run's 138176 ms for `uname -a`
+and the provider's prices,
+not a comparison of a second run with and without command build output;
+`doc/what-a-baked-dev-tools-template-on-beam-is.md` measures that a template
+saves the time the tools take to install,
+not a command's build time.
+If build output is what makes a later run quick,
+keeping it needs its own
+cache outside the template (for example a separate persistent disk or a path
+restored by setup before the command starts),
+which no round here measured yet.
+The guest command also gets its own empty global Git configuration file under
+`/root/.mvm/gitconfig`,
+created by setup for each run,
+instead of `/dev/null`,
+so `git config --global` writes that file and leaves
+`/dev/null` a character device.
 The kept disk's zone is tried first;
 a capacity refusal tries the standard provisioning model in that zone,
 then another zone that prepares from the start.

@@ -29,7 +29,6 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import { RUN_COMMIT_SETUP_MARKER, } from '../dist/final/node/index.mjs';
 import {
-  checkedSandboxEnvironment,
   createSandbox,
   runCli,
 } from './fixture.cli-harness.ts';
