@@ -299,12 +299,13 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
-- **The music player cannot be released today**:
-  one test of the app fails on macOS
-  (run 51723983874,
-  `folders_read_ahead_tests.rs`),
-  and every other platform passed in that dry run.
-  With the session that owns the app.
+- **No single dry run of the music player has passed on every platform at one commit.**
+  The test that failed on macOS is mended:
+  a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
+  the other platforms passed the day before,
+  at an earlier commit (run 51723983874).
+  A release proves it,
+  and the owner wants no rehearsal of everything as a routine.
 - **The private registry takes a package once the push checks passed its tests**,
   on `main` since 2026-12-25T01:28-05:00.
   The first one (run 51748270337) sent out 105 versions
