@@ -438,6 +438,17 @@ async function probeTransientService(): Promise<
 }
 
 /**
+ Tells whether a close event's value names a signal of this system.
+
+ @param value - the close event's second value
+
+ @returns whether the value is a known signal name
+ */
+function isNodeSignal(value: unknown,): value is NodeJS.Signals {
+  return (typeof value === 'string') && Object.hasOwn(osConstants.signals, value,);
+}
+
+/**
  Waits for one child and answers its shell status, or 127 when it could not start.
 
  @param child - the running child
@@ -458,10 +469,14 @@ async function exitStatusOf({ child, }: { readonly child: ChildProcess; },): Pro
     if (typeof closed[0] === 'number')
       return closed[0];
     /**
+     The second value of the close event, which is its signal name or null.
+     */
+    const closedSignal = closed[1];
+    /**
      The signal name from the event, or SIGTERM when the event names none.
      */
-    const signal = typeof closed[1] === 'string' ? closed[1] : 'SIGTERM';
-    return SIGNAL_EXIT_BASE + (osConstants.signals[signal] ?? 0);
+    const signal = isNodeSignal(closedSignal,) ? closedSignal : 'SIGTERM';
+    return SIGNAL_EXIT_BASE + osConstants.signals[signal];
   }
   catch (error) {
     sayOnStandardError(`cargo-shadow suite: the program could not be started: ${String(error,)}`,);
