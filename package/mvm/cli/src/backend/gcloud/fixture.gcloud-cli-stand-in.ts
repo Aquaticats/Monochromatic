@@ -274,6 +274,22 @@ type StandInWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  /**
+   Replies keyed by text contained in the guest command, each with its own exit
+   status and streams; a stand-in for a guest phase that fails or loses its
+   connection while another phase succeeds.
+   */
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
+   Number of disk listings the stand-in answers with its disks before it drops
+   them, modelling a template listed while its disk is gone.
+   */
+  readonly diskListsBeforeGone?: number;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   /**
@@ -685,6 +701,16 @@ function listDisks({
   if (world.disksFails !== undefined) {
     fail(world.disksFails,);
     return;
+  }
+  if (world.diskListsBeforeGone !== undefined) {
+    const before = world.diskListsBeforeGone;
+    if (before > 0) {
+      void writeWorld({
+        ...world,
+        diskListsBeforeGone: before - 1,
+        ...((before === 1) ? { disks: [], } : {}),
+      },);
+    }
   }
   answerJson((world.disks ?? [])
     .filter(function inZones(disk,) {
@@ -2559,6 +2585,19 @@ async function computeSsh({
   if ((world.sshCommandHeldContains !== undefined)
     && command.includes(world.sshCommandHeldContains,))
     await heldUntilReleased(stateDirectory,);
+  if (world.sshContainsReplies !== undefined) {
+    const reply = world.sshContainsReplies.find(function matches(entry,) {
+      return command.includes(entry.contains,);
+    },);
+    if (reply !== undefined) {
+      process.stdout
+        .write(reply.stdout,);
+      process.stderr
+        .write(reply.stderr,);
+      process.exitCode = reply.exit_code;
+      return;
+    }
+  }
   if ((world.sshCommandFails !== undefined)
     && command.includes(world.sshCommandFails,)) {
     process.stderr

@@ -223,6 +223,16 @@ type StandInWorld = {
    Guest command body (`sh -c` script) the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
+  /**
+   Replies keyed by text contained in the guest command body, each with its own
+   exit status and streams, so setup and the caller's command can differ.
+   */
+  readonly execContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
   readonly execHeld?: boolean;
   /**
    Text `beam vm template create` writes on standard error before exiting 1.
@@ -1122,6 +1132,31 @@ async function vmExec({
    Whatever this command wrote on standard input.
    */
   const input = await readStdin();
+  if (world.execContainsReplies !== undefined) {
+    const entry = world.execContainsReplies.find(function matches(reply,) {
+      return (command[2] ?? '').includes(reply.contains,);
+    },);
+    if (entry !== undefined) {
+      if (!asJson) {
+        process.stdout
+          .write(entry.stdout,);
+        process.stderr
+          .write(entry.stderr,);
+      }
+      process.exitCode = entry.exit_code;
+      if (asJson) {
+        answerJson({
+          status: entry.exit_code,
+          value: {
+            exit_code: entry.exit_code,
+            stderr: entry.stderr,
+            stdout: entry.stdout,
+          },
+        },);
+      }
+      return;
+    }
+  }
   if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
     answerJson({
       status: 1,

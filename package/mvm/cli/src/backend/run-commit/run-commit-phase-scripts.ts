@@ -1,0 +1,231 @@
+/**
+ The two guest phases of a `run-commit` run whose provider saves the worktree
+ template before the caller's command starts: one script checks out the commit
+ and installs what the setup installs, the other runs only the caller's command
+ line with the same environment and working folder.
+
+ @module
+ */
+
+import { dirname, } from 'node:path';
+
+import { shellLineFromWords, } from '../../exec-shell.ts';
+import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
+import type { CommitSource, } from './commit-source.ts';
+
+//region Constants
+
+/**
+ Folder of the per-run Git configuration file and setup markers.
+ */
+export const RUN_COMMIT_MARKER_DIRECTORY = '/root/.mvm';
+
+/**
+ Path of the empty global Git configuration one run's command writes.
+ */
+export const RUN_COMMIT_GIT_CONFIG_PATH = `${RUN_COMMIT_MARKER_DIRECTORY}/gitconfig`;
+
+/**
+ Text in the setup phase script, which a stand-in command uses to tell setup
+ from the caller's command; no guest program reads it.
+ */
+export const RUN_COMMIT_SETUP_MARKER = 'mvm-run-commit-setup-phase';
+
+//endregion Constants
+
+//region Helpers
+
+/**
+ Quotes one word so a POSIX shell reads it back as that word alone.
+
+ @param word - one shell word
+
+ @returns the quoted word
+
+ @example
+ ```ts
+ posixQuotedWord(`it's`); // `'it'\\''s'`
+ ```
+ */
+export function phaseQuotedWord(word: string,): string {
+  return `'${word.replaceAll(
+    "'",
+    `'\\''`,
+  )}'`;
+}
+
+/**
+ The environment lines both phases export: home, Rust folders, toolchain path
+ and a run-local empty global Git configuration file.
+
+ @param gitConfigPath - path of this run's empty Git configuration file
+
+ @returns the shell lines
+
+ @example
+ ```ts
+ runCommitEnvironmentLinesOf(RUN_COMMIT_GIT_CONFIG_PATH);
+ ```
+ */
+export function runCommitEnvironmentLinesOf(
+  gitConfigPath: string = RUN_COMMIT_GIT_CONFIG_PATH,
+): readonly string[] {
+  return [
+    'export HOME=/root',
+    'export CARGO_HOME=/root/.cargo',
+    'export RUSTUP_HOME=/opt/mvm-dev-tools/rustup',
+    `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:/root/.local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `export GIT_CONFIG_GLOBAL=${phaseQuotedWord(gitConfigPath,)}`,
+    'export GIT_CONFIG_NOSYSTEM=1',
+    'export GIT_TERMINAL_PROMPT=0',
+    'export GIT_LFS_SKIP_SMUDGE=1',
+  ];
+}
+
+//endregion Helpers
+
+//region Phases
+
+/**
+ The setup phase script: checks out the pushed commit, prepares the toolchain,
+ creates this run's empty global Git configuration file, and answers status 125
+ when anything before the caller's command fails.
+
+ @param preparation - setup shell lines after the checkout
+
+ @param source - commit hash and anonymous remote URL
+
+ @param repositoryDir - folder inside the machine holding the checkout
+
+ @param gitConfigPath - path of this run's global Git configuration file
+
+ @returns the setup script
+
+ @example
+ ```ts
+ runCommitSetupScriptOf({ source, preparation: [] });
+ ```
+ */
+export function runCommitSetupScriptOf({
+  preparation = [],
+  source,
+  repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
+  gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
+}: {
+  readonly preparation?: readonly string[];
+  readonly source: CommitSource;
+  readonly repositoryDir?: string;
+  readonly gitConfigPath?: string;
+}): string {
+  /**
+   Quoted repository folder.
+   */
+  const dir = phaseQuotedWord(repositoryDir,);
+  /**
+   Quoted lock file path beside the repository.
+   */
+  const lockPath = phaseQuotedWord(`${repositoryDir}.lock`,);
+  /**
+   Quoted parent folder of the checkout.
+   */
+  const lockDirectory = phaseQuotedWord(dirname(repositoryDir,),);
+  /**
+   Quoted full commit hash.
+   */
+  const commit = phaseQuotedWord(source.commit,);
+  /**
+   Quoted anonymous remote URL.
+   */
+  const url = phaseQuotedWord(source.remoteUrl,);
+  return [
+    'set -eu',
+    `: ${RUN_COMMIT_SETUP_MARKER}`,
+    `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}' EXIT`,
+    `mkdir --parents ${lockDirectory}`,
+    `exec 9>${lockPath}`,
+    'if ! flock --nonblock 9; then',
+    `  printf '%s\\n' 'mvm run-commit: another command is running in this checkout; wait for it to finish, or run this command with another --name' >&2`,
+    '  exit 75',
+    'fi',
+    `export GIT_ASKPASS=${phaseQuotedWord('',)}`,
+    ...runCommitEnvironmentLinesOf(gitConfigPath,),
+    `mkdir --parents ${phaseQuotedWord(dirname(gitConfigPath,),)}`,
+    `: > ${phaseQuotedWord(gitConfigPath,)}`,
+    `if ! test -d ${dir}/.git; then`,
+    `  rm --recursive --force ${dir}`,
+    `  mkdir --parents ${dir}`,
+    `  git -C ${dir} init --quiet`,
+    'fi',
+    `if ! git -C ${dir} remote get-url origin > /dev/null 2>&1; then`,
+    `  git -C ${dir} remote add origin ${url}`,
+    'else',
+    `  git -C ${dir} remote set-url origin ${url}`,
+    'fi',
+    `if test "$(git -C ${dir} rev-parse HEAD 2>/dev/null || true)" != ${commit}; then`,
+    `  git -C ${dir} fetch --quiet --depth=1 origin ${commit}`,
+    `  git -C ${dir} checkout --quiet --force --detach ${commit}`,
+    'fi',
+    `git -C ${dir} reset --hard --quiet ${commit}`,
+    `git -C ${dir} clean --force -d --quiet`,
+    `if test "$(git -C ${dir} rev-parse HEAD)" != ${commit}; then`,
+    `  rm --recursive --force ${dir}`,
+    '  exit 1',
+    'fi',
+    `cd ${dir}`,
+    ...preparation,
+    '',
+  ].join('\n',);
+}
+
+/**
+ The command phase script: same environment and working folder as setup, then
+ only the caller's command line, which goes on after a failing step as any
+ shell does.
+
+ @param words - caller's command words
+
+ @param repositoryDir - folder inside the machine holding the checkout
+
+ @param gitConfigPath - path of this run's global Git configuration file
+
+ @returns the command script
+
+ @example
+ ```ts
+ runCommitCommandScriptOf({ words: ['uname', '-a'] });
+ ```
+ */
+export function runCommitCommandScriptOf({
+  words,
+  repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
+  gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
+}: {
+  readonly words: readonly string[];
+  readonly repositoryDir?: string;
+  readonly gitConfigPath?: string;
+}): string {
+  if (words.length === 0)
+    throw new Error('run-commit needs a command line after --',);
+  /**
+   Quoted repository folder.
+   */
+  const dir = phaseQuotedWord(repositoryDir,);
+  /**
+   The command line the guest's shell reads.
+   */
+  const commandLine = shellLineFromWords({
+    osFamily: 'linux',
+    words,
+  },);
+  return [
+    'set -eu',
+    ...runCommitEnvironmentLinesOf(gitConfigPath,),
+    `cd ${dir}`,
+    'set +eu',
+    commandLine,
+    '',
+  ].join('\n',);
+}
+
+//endregion Phases

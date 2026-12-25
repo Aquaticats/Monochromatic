@@ -203,6 +203,13 @@ export type GcloudWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  readonly diskListsBeforeGone?: number;
   readonly maxSessions?: number;
   readonly sshBindFails?: boolean;
   readonly closeAfterTrue?: boolean;

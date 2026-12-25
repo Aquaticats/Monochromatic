@@ -39,10 +39,18 @@ import {
 import {
   deleteGcloudRunCommitDisk,
   listGcloudRunCommitTemplates,
-  markGcloudRunCommitTemplateDisk,
-  removeOtherGcloudRunCommitTemplateDisks,
   RUN_COMMIT_TEMPLATE_LABEL,
+  templateDiskNameOf,
 } from './run-commit-templates.ts';
+import { deleteSnapshotQuietly, } from './clone-parts.ts';
+import {
+  publishGcloudRunCommitTemplate,
+  snapshotGcloudRunCommitDisk,
+} from './run-commit-stage-template.ts';
+import {
+  guestCommandOutcomeOf,
+  type GuestCommandOutcome,
+} from '../run-commit/connection-lost.ts';
 import {
   streamGcloudCommand,
 } from './run-commit-stream.ts';
@@ -102,7 +110,6 @@ export function createGcloudRunCommitPort({
     async createTemplate({
       machineName,
       templateName,
-      templatePresent,
     },): Promise<void> {
       /**
        Machine state recorded by this run's create.
@@ -111,41 +118,61 @@ export function createGcloudRunCommitPort({
       if (state === undefined) {
         throw new GcloudRunCommitFailureError({
           kind: 'outage',
-          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be saved as the template ${templateName}`,
+          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so the disk holds no snapshot of its setup for template ${templateName}`,
         },);
       }
-      state.saving = (async function saveTheDiskAsTemplate(): Promise<void> {
-        if ((!templatePresent) || state.diskWasCreatedThisRun) {
-          await markGcloudRunCommitTemplateDisk({
-            disk: {
-              name: state.diskName,
-              zone: state.zone,
-            },
-            project: state.project,
-            templateName,
-          },);
-        }
-        await removeOtherGcloudRunCommitTemplateDisks({
-          keepZone: state.zone,
+      state.saving = (async function snapshotBeforeCommand(): Promise<void> {
+        const snapshotName = await snapshotGcloudRunCommitDisk({
+          diskName: state.diskName,
           project: state.project,
-          rl,
           templateName,
-          zones: state.zones,
+          zone: state.zone,
         },);
+        state.snapshotName = snapshotName;
       })();
       await state.saving;
-      state.templateSaved = true;
     },
     async destroyMachine({
       name,
       templateSaved,
     },): Promise<void> {
+      /**
+       Recorded state of the machine this run made, when its create succeeded.
+       */
+      const state = machines.get(name,);
       await destroyGcloudRunCommitMachine({
         machines,
         name,
         rl,
         templateSaved,
       },);
+      if (state?.snapshotName !== undefined) {
+        if (templateSaved && (state !== undefined)) {
+          try {
+            await publishGcloudRunCommitTemplate({
+              ...((state.diskType === undefined) ? {} : { diskType: state.diskType, }),
+              oldDiskName: state.diskName,
+              project: state.project,
+              rl,
+              snapshotName: state.snapshotName,
+              templateDiskName: templateDiskNameOf(state.templateName,),
+              templateName: state.templateName,
+              zone: state.zone,
+              zones: state.zones,
+            },);
+          }
+          catch (error: unknown) {
+            rl.info(`could not publish the run-commit template ${state.templateName}: ${String(error)}`,);
+          }
+        }
+        else {
+          await deleteSnapshotQuietly({
+            name: state.snapshotName,
+            project: state.project,
+            rl,
+          },);
+        }
+      }
     },
     fullNameOf(name: string,): string {
       return `${VM_PREFIX}${name}`;
@@ -245,7 +272,32 @@ export function createGcloudRunCommitPort({
         words,
       },);
     },
-    templateIsTheMachineDisk: true,
+    async streamCommandOutcome({
+      name,
+      signal,
+      words,
+    },): Promise<GuestCommandOutcome> {
+      /**
+       Resolved machine and connection facts.
+       */
+      const target = await resolveGcloudTarget({ name, },);
+      /**
+       Exit status the streamed command reported.
+       */
+      const code = await streamGcloudCommand({
+        ioWeightAvailable,
+        name,
+        ...(signal === undefined ? {} : { signal, }),
+        target,
+        words,
+      },);
+      return guestCommandOutcomeOf(
+        code,
+        `gcloud compute ssh exited ${String(code,)}`,
+      );
+    },
+    templateBeforeCommand: true,
+    templateIsStaged: true,
     validateName(name: string,): void {
       validateGcloudName(name,);
     },

@@ -35,6 +35,7 @@ export type GcloudRunCommitMachineState = {
   readonly zones: readonly string[];
   readonly zone: string;
   readonly diskName: string;
+  readonly diskType?: string;
   readonly diskWasCreatedThisRun: boolean;
   readonly templateName: string;
   /**
@@ -46,6 +47,10 @@ export type GcloudRunCommitMachineState = {
    The save of the template while it runs, which a removal waits for.
    */
   saving?: Promise<void>;
+  /**
+   Snapshot of the disk taken after setup and before the caller's command.
+   */
+  snapshotName?: string;
 };
 
 //endregion State

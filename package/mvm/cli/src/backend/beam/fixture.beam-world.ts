@@ -174,6 +174,12 @@ export type BeamWorld = {
    Guest command body the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
+  readonly execContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
   /**
    Whether a general `beam vm exec` answers only once the case releases the
    stand-in.

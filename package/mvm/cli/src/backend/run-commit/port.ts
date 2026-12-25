@@ -104,6 +104,27 @@ export type RunCommitPort = {
     readonly signal?: AbortSignal;
   },) => Promise<void>;
   /**
+   Whether the worktree template is saved from the state after setup and
+   before the caller's command starts, through two streamed guest phases.
+   Providers that omit it keep the one-script flow.
+   */
+  readonly templateBeforeCommand?: boolean;
+  /**
+   Whether createTemplate stages the template and destroyMachine publishes it
+   only when templateSaved is true; a staged template never becomes visible
+   from an interrupted or connection-lost run.
+   */
+  readonly templateIsStaged?: boolean;
+  /**
+   Streams one guest command line and tells a command's own exit from a lost
+   connection; when omitted, streamCommand answers only an exit status.
+   */
+  readonly streamCommandOutcome?: (input: {
+    readonly name: string;
+    readonly signal?: AbortSignal;
+    readonly words: readonly string[];
+  },) => Promise<import('./connection-lost.ts').GuestCommandOutcome>;
+  /**
    Removes the named worktree template, on providers that replace it by removing.
    */
   readonly removeTemplate: (input: {

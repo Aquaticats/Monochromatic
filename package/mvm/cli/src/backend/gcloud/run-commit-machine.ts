@@ -339,6 +339,8 @@ export async function createGcloudRunCommitMachine({
           === setup.keptDisk
             .zone)) ? setup.keptDisk
               .name : setup.templateDiskName,
+      diskType: madeOption.attempt
+        .bootDiskType,
       diskWasCreatedThisRun: (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
         || (madeOption.attempt
           .zone

@@ -170,10 +170,12 @@ export async function runCommitWithPorts({
     .provider} provider`,);
   return await runOnChosenPort({
     chosen,
+    commandScript: plan.commandScript,
     machineName: plan.machineName,
     results: plan.results,
     rl,
     script: plan.script,
+    setupScript: plan.setupScript,
     templateName: plan.templateName,
   },);
 }
@@ -205,10 +207,12 @@ export async function runCommitWithPorts({
  */
 async function runOnChosenPort({
   chosen,
+  commandScript,
   machineName,
   results,
   rl,
   script,
+  setupScript,
   templateName,
 }: {
   readonly chosen: {
@@ -216,6 +220,7 @@ async function runOnChosenPort({
     readonly created: CreatedMachine;
     readonly templatePresent: boolean;
   };
+  readonly commandScript: string;
   readonly machineName: string;
   readonly results: readonly {
     readonly guestPath: string;
@@ -226,6 +231,7 @@ async function runOnChosenPort({
     readonly error: (message: string,) => void
   };
   readonly script: string;
+  readonly setupScript: string;
   readonly templateName: string;
 },): Promise<RunCommitOutcome> {
   /**
@@ -318,17 +324,112 @@ async function runOnChosenPort({
     },
   };
   /**
+   Streams one guest script and tells the command's exit from a lost connection.
+   */
+  async function streamGuest(guestScript: string,): Promise<
+    | { readonly kind: 'exited'; readonly code: number; }
+    | { readonly kind: 'connection-lost'; readonly detail: string; }
+  > {
+    if (port.streamCommandOutcome !== undefined) {
+      return await port.streamCommandOutcome({
+        name: machineName,
+        signal: abort.signal,
+        words: [
+          'sh',
+          '-c',
+          guestScript,
+        ],
+      },);
+    }
+    return {
+      code: await port.streamCommand({
+        name: machineName,
+        signal: abort.signal,
+        words: [
+          'sh',
+          '-c',
+          guestScript,
+        ],
+      },),
+      kind: 'exited',
+    };
+  }
+  /**
+   Whether this run's template was created before the command and must be
+   published or removed at its end.
+   */
+  const earlyTemplate: { created: boolean; } = { created: false, };
+  /**
+   Whether the connection to the machine went away during this run.
+   */
+  const lost: { happened: boolean; } = { happened: false, };
+  /**
    The command's own exit code.
    */
-  const commandExitCode = await port.streamCommand({
-    name: machineName,
-    signal: abort.signal,
-    words: [
-      'sh',
-      '-c',
-      script,
-    ],
-  },);
+  let commandExitCode: number;
+  if (port.templateBeforeCommand === true) {
+    /**
+     What the setup phase came to.
+     */
+    const setup = await streamGuest(setupScript,);
+    if (setup.kind === 'connection-lost') {
+      lost.happened = true;
+      rl.error(`the connection to the machine was lost during setup (${setup.detail}), so no template is saved from this run`,);
+      commandExitCode = 1;
+    }
+    else if (setup.code !== 0) {
+      commandExitCode = setup.code;
+    }
+    else {
+      if (!interrupted.flag) {
+        try {
+          /**
+           Whether this provider removes the old template before saving the new one.
+           */
+          const removesOldFirst = (port.templateIsTheMachineDisk !== true)
+            && (port.templateIsReplacedAtomically !== true)
+            && chosen.templatePresent;
+          if (removesOldFirst)
+            await port.removeTemplate({ templateName, },);
+          await port.createTemplate({
+            machineName,
+            signal: abort.signal,
+            templateName,
+            templatePresent: chosen.templatePresent,
+          },);
+          earlyTemplate.created = true;
+          if (port.templateIsStaged !== true)
+            templateState.saved = true;
+        }
+        catch (error: unknown) {
+          rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
+        }
+      }
+      /**
+       What the command phase came to.
+       */
+      const ran = await streamGuest(commandScript,);
+      if (ran.kind === 'connection-lost') {
+        lost.happened = true;
+        rl.error(`the connection to the machine was lost (${ran.detail}), so no template is saved from this run`,);
+        commandExitCode = 1;
+      }
+      else {
+        commandExitCode = ran.code;
+      }
+    }
+  }
+  else {
+    commandExitCode = await port.streamCommand({
+      name: machineName,
+      signal: abort.signal,
+      words: [
+        'sh',
+        '-c',
+        script,
+      ],
+    },);
+  }
   /**
    Result files that could not be copied out of the machine.
    */
@@ -340,12 +441,29 @@ async function runOnChosenPort({
   for (const failure of failures) {
     rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
   }
+  if (port.templateBeforeCommand === true) {
+    if (lost.happened || interrupted.flag) {
+      templateState.saved = false;
+      if (earlyTemplate.created && (port.templateIsStaged !== true)) {
+        try {
+          await port.removeTemplate({ templateName, },);
+        }
+        catch (error: unknown) {
+          rl.info(`could not remove the template ${templateName} of a run without a finished command: ${caughtValueText(error,)}`,);
+        }
+      }
+    }
+    else if (earlyTemplate.created) {
+      templateState.saved = true;
+    }
+  }
   /**
    Saves this run's prepared root as the worktree's template, replacing the one
    it booted from; a failure leaves the command's own status and output alone.
    A run whose guest ended before its command started keeps no template.
    */
-  if ((!interrupted.flag)
+  if ((port.templateBeforeCommand !== true)
+    && (!interrupted.flag)
     && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
     try {
       /**

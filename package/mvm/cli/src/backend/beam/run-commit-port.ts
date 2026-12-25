@@ -23,6 +23,10 @@ import type {
   RunCommitCreateRequest,
   RunCommitPort,
 } from '../run-commit/port.ts';
+import {
+  guestCommandOutcomeOf,
+  type GuestCommandOutcome,
+} from '../run-commit/connection-lost.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import {
   BEAM_REMEDY,
@@ -268,6 +272,25 @@ export const beamRunCommitPort: RunCommitPort = {
       words,
     },);
   },
+  async streamCommandOutcome({
+    name,
+    signal,
+    words,
+  },): Promise<GuestCommandOutcome> {
+    /**
+     Exit status the streamed command reported.
+     */
+    const code = await streamBeamCommand({
+      name,
+      ...(signal === undefined ? {} : { signal, }),
+      words,
+    },);
+    return guestCommandOutcomeOf(
+      code,
+      `beam vm exec exited ${String(code,)}`,
+    );
+  },
+  templateBeforeCommand: true,
   validateName(name: string,) {
     validateBeamName(name,);
   },
