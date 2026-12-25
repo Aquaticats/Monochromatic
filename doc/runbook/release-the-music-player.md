@@ -60,9 +60,10 @@ Check the public text and compare the tag and asset digests with the published o
 
 One release holds one file per platform and a checksum file:
 
+- `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe` (Inno Setup installers for the current account)
 - `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe` (linked by Visual Studio)
 - `music-player-<version>-windows-x64-gnu.exe` (built with MinGW-w64 and GNU ld,
-   no Microsoft toolchain)
+   no Microsoft toolchain) and `music-player-<version>-windows-x64-gnu-setup.exe` (its Inno Setup installer)
 - `music-player-<version>-macos-arm64.dmg` (Intel Macs are not supported)
 - `music-player-<version>-linux-x64.tar.gz` and `music-player-<version>-linux-arm64.tar.gz` (glibc)
 - `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz` (Alpine,

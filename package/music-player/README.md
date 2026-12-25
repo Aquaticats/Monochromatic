@@ -943,11 +943,18 @@ Open the [Music Player pre-release][release] and choose a file under **Assets**.
 The filename includes the version and processor.
 The same page provides [checksums](#verify-a-download) and license notices.
 
-- Windows:
+- Windows setup:
+  `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe`.
+  The setup adds Music Player to the Start menu,
+  Open with and Default apps for your account and is removed under Installed apps;
+  your settings and cache stay.
+  The plain programs are named in [Windows](#windows).
+- Windows plain program:
   `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe`.
   `music-player-<version>-windows-x64-gnu.exe` is the same source for x64 built with MinGW-w64 and GNU ld,
   without Microsoft's toolchain;
    it needs no Visual C++ runtime either.
+  `music-player-<version>-windows-x64-gnu-setup.exe` is the setup carrying that build.
 - macOS:
    `music-player-<version>-macos-arm64.dmg`,
    for Apple silicon Macs only.
@@ -979,15 +986,28 @@ Linux arm64 and physical Alpine machines is outside these automated checks.
 
 ### Windows
 
-Download the `.exe` that matches your processor and run it.
+Download `music-player-<version>-windows-x64-setup.exe` for an x64 PC,
+or `music-player-<version>-windows-arm64-setup.exe` for an arm64 PC,
+and run it once.
+It installs for your account only and asks no rights question;
+it adds Music Player to the Start menu,
+Open with and Default apps.
+Your settings and cache stay when you remove it under Installed apps.
+While Music Player runs,
+setup and removal ask you to close it first.
+The setup stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+a shortcut and registry entries under your account;
+the plain programs named in this section store none of that.
+
+Or download the plain `.exe` that matches your processor and run it.
 On an x64 processor,
 `windows-x64.exe` (built with Visual Studio's linker) and `windows-x64-gnu.exe` (built with
 MinGW-w64 and GNU ld) are built from the same source;
 choose the GNU file if you want a build without Microsoft's toolchain.
 On an arm64 processor,
 use `windows-arm64.exe`.
-Each file is one standalone program that needs no installer and no Visual C++ runtime.
-It is not signed with a developer identity,
+Each plain file is one standalone program that needs no installer and no Visual C++ runtime.
+Neither the setup nor the plain program is signed with a developer identity,
 so SmartScreen may show "Windows protected your PC":
 choose "More info",
 then "Run anyway".
