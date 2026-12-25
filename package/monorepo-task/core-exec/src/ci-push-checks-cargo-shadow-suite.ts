@@ -5,9 +5,8 @@
 
  A workflow step runs outside the account's delegated subtree, so moving a member from the step's control group into a
  scope the suite makes crosses a parent owned by root. A transient service of the user manager runs under the same
- account-owned `app.slice` as the scope the test makes, so their nearest common parent belongs to the account. The step
- prints `/proc/self/cgroup` of itself and of a probe transient service, and the owner of each common parent's
- `cgroup.procs`, so the runner log shows both states.
+ account-owned `app.slice` as the scope the test makes, so their nearest common parent belongs to the account. One line
+ says whether the suite runs as a transient service of the user manager or directly and why.
 
  The suite keeps its exact output, exit status, working directory, streams and environment. The user service inherits
  the user manager's environment rather than this process's, so the variables the suite's `test.push-check` target names
@@ -34,13 +33,6 @@ import {
 } from 'node:os';
 
 import {
-  APP_SLICE_NAME,
-  cgroupV2PathOf,
-  CGROUP_MEMBERSHIP_PATH,
-  printCgroupProof,
-  selfCgroupPath,
-} from './ci-push-checks-cargo-shadow-suite-cgroup-proof.ts';
-import {
   runProgram,
   runStep,
   say,
@@ -50,9 +42,18 @@ import {
 //region Constants
 
 /**
- The program that prints its own `/proc/self/cgroup` inside a probe transient service.
+ The user manager slice the cargo-shadow tests place their scopes in, which the suite's transient service shares.
  */
-const PROBE_PROGRAM = "process.stdout.write(require('node:fs').readFileSync('/proc/self/cgroup', 'utf8'))";
+const APP_SLICE_NAME = 'app.slice';
+
+/**
+ The command the probe transient service runs: an empty Node program that exits 0, so only starting the service is asked.
+ */
+const PROBE_COMMAND: readonly string[] = [
+  process.execPath,
+  '--eval',
+  '',
+];
 
 /**
  The suite command the workflow step ran directly before this wrapper.
@@ -197,19 +198,16 @@ function transientUnitArguments({
 //region Running the suite
 
 /**
- Starts a probe transient service and reads the cgroup path it prints.
+ Asks once whether a transient service of the user manager can be started, by starting a probe service.
 
- @returns the probe's cgroup path, or why the probe could not answer
+ @returns why the probe could not be started, or undefined when the manager started it
 
  @example
  ```ts
- const probe = await probeTransientService();
+ const failure = await probeTransientService();
  ```
  */
-async function probeTransientService(): Promise<
-  | { readonly cgroupPath: string }
-    | { readonly failure: string }
-  > {
+async function probeTransientService(): Promise<string | undefined> {
   /**
    The probe unit's name, unique to this step.
    */
@@ -223,50 +221,29 @@ async function probeTransientService(): Promise<
       unit,
       workingDirectory: process.cwd(),
       environment: process.env,
-      command: [
-        process.execPath,
-        '-e',
-        PROBE_PROGRAM,
-      ],
+      command: PROBE_COMMAND,
     },),
     cwd: process.cwd(),
     captureStdout: true,
     captureStderr: true,
     reportStartFailure: false,
   },);
-  if (ran.status !== 0) {
-    /**
-     The stream that holds the manager's or wrapper's complaint.
-     */
-    const trimmedStderr = ran.stderr
-      .trim();
-    /**
-     The stream that holds the manager's or wrapper's complaint.
-     */
-    const complaintSource = trimmedStderr === '' ? ran.stdout : ran.stderr;
-    /**
-     The manager's or wrapper's words after trimming.
-     */
-    const complaint = complaintSource.trim();
-    return {
-      failure: `systemd-run exited ${String(ran.status,)}${complaint === '' ? '' : `: ${complaint}`}`,
-    };
-  }
+  if (ran.status === 0)
+    return undefined;
   /**
-   The cgroup path the probe printed.
+   The manager's or wrapper's complaint on standard error after trimming.
    */
-  const reading = cgroupV2PathOf({ text: ran.stdout, },);
-  if ('absent' in reading) {
-    /**
-     What the probe printed, trimmed, for the refusal.
-     */
-    const printed = ran.stdout
-      .trim();
-    return {
-      failure: `the probe printed no cgroup v2 line (${JSON.stringify(printed,)})`,
-    };
-  }
-  return { cgroupPath: reading.path, };
+  const trimmedStderr = ran.stderr
+    .trim();
+  /**
+   The stream that holds the manager's or wrapper's complaint.
+   */
+  const complaintSource = trimmedStderr === '' ? ran.stdout : ran.stderr;
+  /**
+   The manager's or wrapper's words after trimming.
+   */
+  const complaint = complaintSource.trim();
+  return `systemd-run exited ${String(ran.status,)}${complaint === '' ? '' : `: ${complaint}`}`;
 }
 
 /**
@@ -464,7 +441,8 @@ async function runSuite({ unit, }: { readonly unit?: string; },): Promise<number
 //region The whole step
 
 /**
- Starts the suite in a transient user service where the manager answers, and directly where it cannot.
+ Asks once whether a transient user service can be started, starts the suite there where it can, and starts it directly
+ where it cannot, saying in one line where the suite runs.
 
  @returns the suite's exit status, or the shell status of the signal that ended the step
 
@@ -475,26 +453,14 @@ async function runSuite({ unit, }: { readonly unit?: string; },): Promise<number
  */
 async function runCargoShadowSuite(): Promise<number> {
   /**
-   The workflow step's own cgroup path.
+   Why the probe transient service could not be started, or undefined when it started.
    */
-  const stepReading = await selfCgroupPath();
-  /**
-   What the probe transient service answered.
-   */
-  const probe = await probeTransientService();
-  if ('failure' in probe) {
-    sayOnStandardError(`cargo-shadow suite: a transient user service could not be started (${probe.failure}), so the suite runs directly as before`,);
+  const serviceStartFailure = await probeTransientService();
+  if (serviceStartFailure !== undefined) {
+    sayOnStandardError(`cargo-shadow suite: a transient user service could not be started (${serviceStartFailure}), so the suite runs directly`,);
     return await runSuite({},);
   }
-  if ('absent' in stepReading) {
-    say(`cargo-shadow suite: the probe transient service's ${CGROUP_MEMBERSHIP_PATH} line is 0::${probe.cgroupPath}`,);
-  }
-  else {
-    await printCgroupProof({
-      stepPath: stepReading.path,
-      probePath: probe.cgroupPath,
-    },);
-  }
+  say(`cargo-shadow suite: the suite runs as a transient service of the user manager in ${APP_SLICE_NAME}`,);
   return await runSuite({ unit: unitNameOf({ kind: 'run', },), },);
 }
 

@@ -5303,12 +5303,12 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   reloads the system manager and restarts the running user manager so the drop-in takes effect,
   publishes its `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to later steps,
   and runs the suite through `ci-push-checks-cargo-shadow-suite.ts`.
-  That program starts the suite as a transient service of that manager in `app.slice`
+  That program asks once whether a transient user service can start,
+  starts the suite as one of that manager in `app.slice`
   (`systemd-run --user --unit=... --slice=app.slice --wait --pipe --collect --quiet`),
   so the suite and the scopes it makes through `systemd-run --user --scope` share the account-owned `app.slice` as their
   nearest common parent and a member can be written into a scope's `cgroup.procs`.
-  It prints the workflow step's and a probe transient service's `/proc/self/cgroup` lines and the owner of each common
-  parent's `cgroup.procs`,
+  It says in one line whether the suite runs as a transient service of the user manager or directly and why,
   passes the suite's output,
   exit status and six named environment variables through,
   kills the service when the step is cancelled or times out,

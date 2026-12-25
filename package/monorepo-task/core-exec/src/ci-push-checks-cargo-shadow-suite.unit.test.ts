@@ -1,7 +1,7 @@
 /**
  Exercises the cargo-shadow suite step wrapper through subprocesses with stand-in `systemd-run`, `systemctl` and `pants`
- programs: the transient service's arguments and environment, the cgroup proof it prints, the pass-through of output and
- exit status, the direct start where no user service can be started, and the end of the service on a termination signal.
+ programs: the transient service's arguments and variables, the pass-through of output and exit status, the direct start
+ where no user service can be started, and the end of the service on a termination signal.
 
  The step runs from source, as the workflow runs it.
 
@@ -18,10 +18,7 @@ import {
   spawn,
 } from 'node:child_process';
 import { once, } from 'node:events';
-import {
-  existsSync,
-  readFileSync,
-} from 'node:fs';
+import { existsSync, } from 'node:fs';
 import { dirname, join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
@@ -46,6 +43,11 @@ const SUITE_ARGUMENTS: readonly string[] = [
 ];
 
 /**
+ The location line the wrapper prints when the suite runs as a transient service of the user manager.
+ */
+const SERVICE_LOCATION_LINE = 'cargo-shadow suite: the suite runs as a transient service of the user manager in app.slice';
+
+/**
  The six environment variables the suite's target names and the wrapper copies.
  */
 const SUITE_ENVIRONMENT_NAMES: readonly string[] = [
@@ -68,11 +70,10 @@ const START_WAIT_MILLISECONDS = 5_000;
 const START_POLL_MILLISECONDS = 10;
 
 /**
- Stand-in `systemd-run`: records every call, answers the probe with a chosen cgroup line, and otherwise runs the service
- command with only its `--setenv=` environment, forwarding a termination signal to that child.
+ Stand-in `systemd-run`: records every call, answers the probe with success, and otherwise runs the service command with
+ only its `--setenv=` environment, forwarding a termination signal to that child.
 
- The stand-in reads `FAKE_SYSTEMD_RUN_FAIL` to refuse every start, `FAKE_PROBE_CGROUP` for the probe's answer, and
- `FAKE_RECORD_DIRECTORY` for where its records go.
+ The stand-in reads `FAKE_SYSTEMD_RUN_FAIL` to refuse every start and `FAKE_RECORD_DIRECTORY` for where its records go.
  */
 const FAKE_SYSTEMD_RUN_SOURCE = `
 const fs = require('node:fs');
@@ -113,7 +114,6 @@ if (process.env.FAKE_SYSTEMD_RUN_FAIL === '1') {
   process.exit(1);
 }
 if (unit.includes('-probe-')) {
-  process.stdout.write(process.env.FAKE_PROBE_CGROUP || '0::/\\n');
   process.exit(0);
 }
 const program = path.join(path.dirname(records), 'programs', command[0]);
@@ -261,39 +261,6 @@ async function fixtureWithStandIns(): Promise<StepFixture> {
 }
 
 /**
- Reads this test process's cgroup v2 path from `/proc/self/cgroup`.
-
- @returns the path after `0::`
- */
-function thisCgroupPath(): string {
-  /**
-   The cgroup v2 line.
-   */
-  const line = readFileSync('/proc/self/cgroup', 'utf8',)
-    .split('\n',)
-    .find(function isV2(entry: string,): boolean {
-      return entry.startsWith('0::',);
-    },);
-  if (line === undefined)
-    throw new Error('/proc/self/cgroup holds no cgroup v2 line',);
-  return line.slice(3,)
-    .trim();
-}
-
-/**
- A fake probe cgroup path whose parent is a real cgroup directory of this test process, so the owner read succeeds.
-
- @returns the probe path
- */
-function fakeProbeCgroupPath(): string {
-  /**
-   This process's own cgroup path.
-   */
-  const actual = thisCgroupPath();
-  return actual === '/' ? '/probe.service' : `${actual}/probe.service`;
-}
-
-/**
  The fixture's stand-in programs folder, which comes first on `PATH`.
  */
 function programsOf({ fixture, }: { readonly fixture: StepFixture; },): string {
@@ -323,7 +290,6 @@ async function runWrapper(
       RUSTUP_HOME: '/fixture/rustup',
       XDG_RUNTIME_DIR: '/run/user/1001',
       DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1001/bus',
-      FAKE_PROBE_CGROUP: `0::${fakeProbeCgroupPath()}\n`,
       ...environment,
     },
   },);
@@ -390,8 +356,8 @@ await describe({
       name: 'the cargo-shadow suite step wrapper',
       children: [
         it({
-          name: 'runs the suite in a transient user service with only the suite variables, prints the cgroup proof, and passes output and status through',
-          fn: async function runsInService() {
+          name: 'starts the suite in a transient user service with its arguments and named variables, and says where it runs',
+          fn: async function startsInService() {
             await using fixture = await fixtureWithStandIns();
             /**
              Where the stand-in pants records what it saw.
@@ -401,16 +367,12 @@ await describe({
               name: 'pants',
               source: fakePantsSource({
                 recordPath,
-                exitStatus: 42,
-                stdoutText: 'suite stdout line\n',
-                stderrText: 'suite stderr line\n',
+                exitStatus: 0,
+                stdoutText: '',
+                stderrText: '',
                 stay: false,
               },),
             },);
-            /**
-             The probe path whose parent is this process's own cgroup directory.
-             */
-            const probePath = fakeProbeCgroupPath();
             /**
              What the wrapper printed and its status.
              */
@@ -418,17 +380,19 @@ await describe({
               fixture,
               environment: {},
             },);
-            expect(run.status,).toBe(42,);
-            expect(run.stdout,).toContain('suite stdout line',);
-            expect(run.stderr,).toContain('suite stderr line',);
-            expect(run.stdout,).toContain(`the workflow step's /proc/self/cgroup line is 0::${thisCgroupPath()}`,);
-            expect(run.stdout,).toContain(`the probe transient service's /proc/self/cgroup line is 0::${probePath}`,);
-            expect(run.stdout,).toContain('cgroup.procs is owned by uid',);
+            expect(run.status,).toBe(0,);
+            expect(run.stderr,).toBe('',);
+            expect(run.stdout,).toBe(`${SERVICE_LOCATION_LINE}\n`,);
             /**
              Every recorded `systemd-run` call.
              */
             const calls = (await recordedLinesOf({ fixture, fileName: 'systemd-run-calls.jsonl', },) as readonly (readonly string[])[]);
             expect(calls,).toHaveLength(2,);
+            expect(calls.filter(function isProbeCall(call: readonly string[],): boolean {
+              return call.some(function probeUnit(word: string,): boolean {
+                return word.startsWith('--unit=cargo-shadow-suite-probe-',);
+              },);
+            },),).toHaveLength(1,);
             /**
              The suite call, which names the run unit.
              */
@@ -482,7 +446,37 @@ await describe({
           },
         },),
         it({
-          name: 'runs the suite directly with its status when no transient user service can be started',
+          name: 'passes the suite\'s output and exit status through',
+          fn: async function passesOutputAndStatus() {
+            await using fixture = await fixtureWithStandIns();
+            /**
+             Where the stand-in pants records what it saw.
+             */
+            const recordPath = join(fixture.records, 'pants-run.json',);
+            await fixture.writeProgram({
+              name: 'pants',
+              source: fakePantsSource({
+                recordPath,
+                exitStatus: 42,
+                stdoutText: 'suite stdout line\n',
+                stderrText: 'suite stderr line\n',
+                stay: false,
+              },),
+            },);
+            /**
+             What the wrapper printed and its status.
+             */
+            const run = await runWrapper({
+              fixture,
+              environment: {},
+            },);
+            expect(run.status,).toBe(42,);
+            expect(run.stdout,).toContain('suite stdout line',);
+            expect(run.stderr,).toContain('suite stderr line',);
+          },
+        },),
+        it({
+          name: 'runs the suite directly with its status when no transient user service can be started, saying so in one line',
           fn: async function fallsBack() {
             await using fixture = await fixtureWithStandIns();
             /**
@@ -507,10 +501,20 @@ await describe({
               environment: { FAKE_SYSTEMD_RUN_FAIL: '1', },
             },);
             expect(run.status,).toBe(69,);
-            expect(run.stderr,).toContain('a transient user service could not be started',);
-            expect(run.stderr,).toContain('so the suite runs directly as before',);
             expect(run.stdout,).toContain('degraded suite stdout',);
             expect(run.stderr,).toContain('degraded suite stderr',);
+            /**
+             The wrapper's own location lines on standard error.
+             */
+            const locationLines = run.stderr.split('\n',)
+              .filter(function isWrapperLine(line: string,): boolean {
+                return line.startsWith('cargo-shadow suite:',);
+              },);
+            expect(locationLines,).toHaveLength(1,);
+            expect(locationLines[0],).toContain('a transient user service could not be started',);
+            expect(locationLines[0],).toContain('fake manager unavailable',);
+            expect(locationLines[0],).toContain('so the suite runs directly',);
+            expect(run.stdout,).not.toContain('the suite runs as a transient service');
             expect(await recordedLinesOf({ fixture, fileName: 'systemd-run-calls.jsonl', },),).toHaveLength(1,);
             /**
              What the stand-in pants saw.
@@ -550,7 +554,6 @@ await describe({
                 RUSTUP_HOME: '/fixture/rustup',
                 XDG_RUNTIME_DIR: '/run/user/1001',
                 DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1001/bus',
-                FAKE_PROBE_CGROUP: `0::${fakeProbeCgroupPath()}\n`,
               },
             },);
             expect(await waitForPath({
