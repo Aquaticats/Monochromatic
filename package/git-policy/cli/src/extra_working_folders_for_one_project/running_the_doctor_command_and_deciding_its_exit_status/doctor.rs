@@ -74,6 +74,11 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
 };
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::doctor_origin_report;
+/// The box a short report's counted lines are written into while the viewpoint is only read.
+use std::cell::RefCell;
+/// The words of the two lines a short report only counts.
+use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_fsmonitor::OFF_AS_DECIDED;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_report::SAVED_COPIES_STATED;
 use std::path::{
     Path,
     PathBuf,
@@ -128,7 +133,7 @@ pub fn doctor_action(
         worktree_place: &no_worktree_place_section,
     };
     return match run_on_runtime(read_for_doctor(context, cwd)) {
-        Ok(Ok(read)) => read.report(None, sections),
+        Ok(Ok(read)) => read.report(None, sections, None),
         Ok(Err(failure)) => failure,
         Err(refusal) => {
             doctor_failure(format!("the runtime could not be entered: {refusal}").as_str())
@@ -172,6 +177,9 @@ pub struct CheckoutViewpoint<'a> {
     /// The repository's worktree place,
     ///  when its settings list `worktree-place` and do not turn it off.
     pub(crate) worktree_place: Option<&'a str>,
+    /// Where a short report counts what needs nobody;
+    /// nothing when every line is asked for.
+    pub(crate) counted: Option<&'a RefCell<Vec<String>>>,
 }
 
 /// What:
@@ -334,6 +342,7 @@ pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     // Why:      The claims live in the repository rather than under the cache, so the gather is handed the one directory Git reported.
     let section = RouteSectionFor {
         common_dir: viewpoint.common_dir,
+        counted: viewpoint.counted,
     };
     return host_route_section_with(&section, the_route_applies);
 }
@@ -396,11 +405,16 @@ where
 /// ```
 struct RouteSectionFor<'common> {
     common_dir: &'common Path,
+    /// Where a short report counts what needs nobody.
+    counted: Option<&'common RefCell<Vec<String>>>,
 }
 
 impl TheRouteSection for RouteSectionFor<'_> {
     fn section(&self) -> String {
-        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(self.common_dir);
+        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(
+            self.common_dir,
+            self.counted,
+        );
     }
 }
 
@@ -453,7 +467,7 @@ pub async fn doctor_action_with_section(
         worktree_place: &no_worktree_place_section,
     };
     return match read_for_doctor(context, cwd).await {
-        Ok(read) => read.report(home, sections),
+        Ok(read) => read.report(home, sections, None),
         Err(failure) => failure,
     };
 }
@@ -475,14 +489,59 @@ pub(crate) fn doctor_action_with_sections(
     cwd: &Path,
     home: Option<&Path>,
     sections: TheDoctorsSections<'_>,
+    counted: Option<&RefCell<Vec<String>>>,
 ) -> Finished {
     // Leave the runtime before requesting the route. On an encrypted checkout
     // that section must make a separate bounded call to the system manager.
     return match run_on_runtime(read_for_doctor(context, cwd)) {
-        Ok(Ok(read)) => read.report(home, sections),
+        Ok(Ok(read)) => read.report(home, sections, counted),
         Ok(Err(failure)) => failure,
         Err(refusal) => doctor_failure(format!("the doctor could not ask Git: {refusal}").as_str()),
     };
+}
+
+/// What:
+///  The discarded-copies lines a person has to read:
+///  with a short report,
+///  a line that only states how much is saved is counted and dropped.
+/// Why:
+///  A problem with a saved copy needs a person;
+///  its size does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = countTheSavedCopies(report, counted);
+/// ```
+fn count_the_saved_copies(
+    report: String,
+    counted: Option<&RefCell<Vec<String>>>,
+) -> String {
+    // What:     `let ... else` leaves at once when there is no list, so the report stays whole.
+    // Why:      `--every-line` hands over none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!counted) return report;
+    // ```
+    let Some(list) = counted else {
+        return report;
+    };
+    let mut kept: String = String::new();
+    let mut stated: usize = 0;
+    // `split_inclusive` walks the lines and leaves each its line feed.
+    for line in report.split_inclusive('\n') {
+        if line.contains(SAVED_COPIES_STATED) {
+            stated += 1;
+        } else {
+            // `push_str` appends the line to the text kept.
+            kept.push_str(line);
+        }
+    }
+    if stated != 0 {
+        list.borrow_mut()
+            .push(format!("doctor: discarded copies: folders holding saves: {stated}"));
+    }
+    return kept;
 }
 
 /// What:
@@ -569,6 +628,7 @@ impl DoctorRead {
         self,
         home: Option<&Path>,
         sections: TheDoctorsSections<'_>,
+        counted: Option<&RefCell<Vec<String>>>,
     ) -> Finished {
         let Self {
             location,
@@ -580,10 +640,24 @@ impl DoctorRead {
             fsmonitor,
         } = self;
         // The shims are named by the bytes of their pathnames, as the list of other hooks is, so the explanation is bytes too.
-        let shim_report: Vec<u8> = if shims.is_empty() {
-            Vec::new()
-        } else {
-            render_lfs_shims(shims.as_slice())
+        // What:     `match` on the pair of whether there are shims and whether the report is short.
+        //           `borrow_mut` takes the list of counted lines for writing.
+        // Why:      shims need nobody, so a short report counts them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shimReport = counted ? (counted.push(...), '') : renderLfsShims(shims);
+        // ```
+        let shim_report: Vec<u8> = match (shims.is_empty(), counted) {
+            (true, _) => Vec::new(),
+            (false, Some(list)) => {
+                list.borrow_mut().push(format!(
+                    "doctor: Git LFS shim hooks, byte for byte: {}",
+                    shims.len()
+                ));
+                Vec::new()
+            }
+            (false, None) => render_lfs_shims(shims.as_slice()),
         };
         let viewpoint: CheckoutViewpoint<'_> = CheckoutViewpoint {
             checkout: checkout.as_deref(),
@@ -592,6 +666,16 @@ impl DoctorRead {
             git_dir: location.git_directory.as_path(),
             common_dir: location.common_directory.as_path(),
             worktree_place: findings.worktree_place.as_deref(),
+            counted,
+        };
+        // The fsmonitor line that says it is off as decided needs nobody.
+        let fsmonitor: String = match counted {
+            Some(list) if fsmonitor.contains(OFF_AS_DECIDED) => {
+                list.borrow_mut()
+                    .push(String::from("doctor: fsmonitor: off as decided"));
+                String::new()
+            }
+            _ => fsmonitor,
         };
         // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
         // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
@@ -604,8 +688,10 @@ impl DoctorRead {
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
         // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
-        let discarded: String =
-            doctor_section(location.common_directory.as_path(), findings.discarded);
+        let discarded: String = count_the_saved_copies(
+            doctor_section(location.common_directory.as_path(), findings.discarded),
+            counted,
+        );
         // What:     the filesystem section, then the route's section, in the order a person reads them.
         // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
         let section: String = format!(

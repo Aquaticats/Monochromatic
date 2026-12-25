@@ -1575,6 +1575,8 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         empty_inventory: false,
         sweep_progress: Vec::new(),
         clone_listing: Vec::new(),
+        listing_that_needs_nobody: Default::default(),
+        records_left: Default::default(),
     };
     // What:     `the_route_section` is the text `doctor` prints for that value.
     // Why:      The control compares the whole standard error with the two sections' own text.
@@ -1605,7 +1607,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         owed_index_records: &no_owed_index_records_section,
         worktree_place: &no_worktree_place_section,
     };
-    let finished: Finished = doctor_action_with_sections(&context, repo.as_path(), None, sections);
+    let finished: Finished = doctor_action_with_sections(&context, repo.as_path(), None, sections, None);
     let (code, stdout, stderr) = exit_parts(finished);
     assert_eq!((code, stdout.as_str()), (0, ""));
     assert!(stderr.contains(filesystem_text.as_str()), "{stderr}");
@@ -1725,6 +1727,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
         repo.as_path(),
         None,
         sections,
+        None,
     ));
     assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
     assert!(

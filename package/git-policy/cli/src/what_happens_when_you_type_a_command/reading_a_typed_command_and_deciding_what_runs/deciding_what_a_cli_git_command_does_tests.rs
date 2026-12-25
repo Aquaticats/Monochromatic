@@ -1447,6 +1447,7 @@ fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
             git_dir: root.as_path(),
             common_dir: root.as_path(),
             worktree_place: None,
+            counted: None,
         };
     assert_eq!(
         filesystem_section_with_link_line(&nowhere),
@@ -1568,6 +1569,7 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
             git_dir: root.as_path(),
             common_dir: root.as_path(),
             worktree_place: None,
+            counted: None,
         };
     let without_a_report: String = host_section_with(&viewpoint, &String::new, true);
     assert!(
@@ -1619,6 +1621,7 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
             git_dir: root.as_path(),
             common_dir: root.as_path(),
             worktree_place: None,
+            counted: None,
         };
     let report: String = String::from(
         "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)\n",
@@ -1688,6 +1691,7 @@ fn the_doctors_worktree_place_section_names_a_worktree_outside_and_moves_nothing
         git_dir: common.as_path(),
         common_dir: common.as_path(),
         worktree_place: Some(".claude/worktrees"),
+        counted: None,
     };
     let section: String = host_worktree_place_section(&listed);
     assert!(
@@ -1739,6 +1743,7 @@ fn the_doctors_worktree_place_section_names_a_worktree_outside_and_moves_nothing
         git_dir: common.as_path(),
         common_dir: common.as_path(),
         worktree_place: None,
+        counted: None,
     };
     assert_eq!(host_worktree_place_section(&unlisted), String::new());
     remove(root.as_path());

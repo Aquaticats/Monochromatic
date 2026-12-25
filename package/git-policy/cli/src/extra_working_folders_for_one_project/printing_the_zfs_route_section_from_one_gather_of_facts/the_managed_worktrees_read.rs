@@ -33,7 +33,11 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::CloneFacts;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
-use std::collections::BTreeSet;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::RecordsLeft;
 use std::path::{
     Path,
     PathBuf,
@@ -47,6 +51,11 @@ pub(super) struct WorktreesRead {
     /// A missing binding,
     /// a read failure or an ordinary registration.
     pub(super) notes: Vec<String>,
+    /// The notes that need nobody,
+    /// each with the words a short report counts it under.
+    pub(super) need_nobody: BTreeMap<String, &'static str>,
+    /// The slots whose records account for a missing folder.
+    pub(super) records_left: RecordsLeft,
     /// Whether a read this listing needed was refused,
     /// so the clones it holds are not the whole set.
     pub(super) incomplete: bool,
@@ -126,9 +135,12 @@ fn registration_without_a_binding(
         && open_folder(worktree).is_ok()
         && same_registration
     {
-        slots.notes.push(format!(
-            "ordinary Git worktree `{slot}` at {worktree:?} has a registration and no clone binding or mount"
-        ));
+        slots.note_that_needs_nobody(
+            format!(
+                "ordinary Git worktree `{slot}` at {worktree:?} has a registration and no clone binding or mount"
+            ),
+            "ordinary Git worktrees with no clone",
+        );
         return;
     }
     slots.notes.push(format!(
@@ -143,11 +155,32 @@ fn inspect_unbound(
     parent: &Path,
     rows: &[MountFacts],
     slots: &mut SlotNames,
+    records_left: &RecordsLeft,
 ) {
-    for slot in slots.other_records.difference(&slots.bindings) {
-        slots.notes.push(format!(
+    // What:     `cloned` copies each name and `collect` gathers them into a list of its own.
+    // Why:      writing a note changes `slots`, so the walk may not still be reading its sets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unbound = [...slots.otherRecords].filter((slot) => !slots.bindings.has(slot));
+    // ```
+    let unbound: Vec<String> = slots
+        .other_records
+        .difference(&slots.bindings)
+        .cloned()
+        .collect();
+    for slot in unbound {
+        let note: String = format!(
             "clone records: unknown: an inventory, claim or add record stands for `{slot}` without a binding"
-        ));
+        );
+        // A cut-off add's records with no folder at the slot hold nothing a person could lose.
+        if records_left.cut_off_adds.contains(&slot) && nothing_stands(&parent.join(&slot)) {
+            slots.note_that_needs_nobody(note, "records of cut-off adds with no slot folder");
+        } else {
+            slots.notes.push(format!(
+                "{note}. Read those records and the slot's folder before removing anything."
+            ));
+        }
     }
     let mut mounted: BTreeSet<&Path> = BTreeSet::new();
     for row in rows.iter() {
@@ -184,6 +217,57 @@ fn inspect_unbound(
     }
 }
 
+/// Whether no entry of any kind stands at a path;
+/// a path that cannot be read counts as standing.
+fn nothing_stands(path: &Path) -> bool {
+    return matches!(
+        std::fs::symlink_metadata(path),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound
+    );
+}
+
+/// What:
+///  The slots whose records account for a folder that is not there.
+/// Why:
+///  A slot Git still registers,
+///  a slot with a binding and a slot a process claims are each still
+///  in use,
+///  so no record speaks for them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const left = recordsThatAccountForAGoneFolder(slots, commonGitDirectory);
+/// ```
+fn the_records_left(
+    slots: &SlotNames,
+    common: &Path,
+) -> RecordsLeft {
+    // What:     `default` builds the value with both sets empty.
+    // Why:      the loop below fills them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = { finishedRemovals: new Set<string>(), cutOffAdds: new Set<string>() };
+    // ```
+    let mut left: RecordsLeft = RecordsLeft::default();
+    // `union` walks each name that is in either set, once.
+    for slot in slots.captured.union(&slots.retired) {
+        if slots.bindings.contains(slot)
+            || slots.claimed.contains(slot)
+            || !nothing_stands(&common.join("worktrees").join(slot))
+        {
+            continue;
+        }
+        // A capture outlasts an earlier receipt: the name was added again and that add was cut off.
+        if slots.captured.contains(slot) {
+            left.cut_off_adds.insert(slot.clone());
+        } else {
+            left.finished_removals.insert(slot.clone());
+        }
+    }
+    return left;
+}
+
 /// Read the live pool only when the account actually has clone bindings.
 pub(super) fn the_worktrees_read(
     mounts: &MountCheckFacts,
@@ -204,13 +288,16 @@ pub(super) fn the_worktrees_read(
             notes: vec![format!(
                 "clone records: unknown: the mount table did not prove a single visible checkout dataset at {checkout:?}. Check its mount and encryption key before reading bindings."
             )],
+            need_nobody: BTreeMap::new(),
+            records_left: RecordsLeft::default(),
             incomplete: true,
         };
     }
     let common = checkout.join(".git");
     let parent = checkout.join(WORKTREES_PARENT_NAMES.iter().collect::<PathBuf>());
     let mut slots = names_in(checkout, &common);
-    inspect_unbound(checkout, &common, &parent, rows, &mut slots);
+    let records_left: RecordsLeft = the_records_left(&slots, &common);
+    inspect_unbound(checkout, &common, &parent, rows, &mut slots, &records_left);
     let mut clones = Vec::new();
     let cache_error: Option<String> = match cache {
         Ok(folder) => {
@@ -256,6 +343,8 @@ pub(super) fn the_worktrees_read(
     return WorktreesRead {
         clones,
         notes: slots.notes,
+        need_nobody: slots.need_nobody,
+        records_left,
         incomplete: slots.incomplete,
     };
 }

@@ -61,6 +61,21 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// A borrowed path,
 /// which the repository's common directory is.
 use std::path::Path;
+/// What:
+///  `RefCell` is a box whose contents can be changed through a shared reference,
+///  checked while the program runs.
+/// Why:
+///  The report's sections are handed one viewpoint they only read,
+///  and the counted lines must still be written into it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: any object a caller holds can be changed.
+/// ```
+use std::cell::RefCell;
+/// The short form of this section,
+/// which counts what needs nobody.
+use super::the_short_route_section::the_short_route_section;
 
 /// What:
 ///  The start of the ZFS heading in the report.
@@ -76,7 +91,7 @@ use std::path::Path;
 pub(crate) const ROUTE_SECTION_MARKER: &str = "git monochromatic-git-policy-cli doctor: zfs route:";
 
 /// The account could list the records and nothing needs a per-clone check.
-const NO_BINDINGS: &str = "no managed worktree bindings were found in the checkout";
+pub(super) const NO_BINDINGS: &str = "no managed worktree bindings were found in the checkout";
 
 /// What:
 ///  The Sanoid comparison's evidence and corrections in their original order.
@@ -109,6 +124,21 @@ fn the_sanoid_details(facts: &MachineRouteFacts) -> &[String] {
     return &comparison.lines;
 }
 
+/// The lines that follow one check's own line:
+/// Sanoid's evidence and corrections,
+/// and the sweep's progress under readiness.
+pub(super) fn the_details_under(
+    facts: &MachineRouteFacts,
+    check: Check,
+) -> &[String] {
+    return match check {
+        Check::Sanoid => the_sanoid_details(facts),
+        Check::Readiness => &facts.sweep_progress,
+        // `&[]` lends an empty list: the other checks have no further lines.
+        _ => &[],
+    };
+}
+
 /// What:
 ///  The section's text for one gathered value of this machine's facts:
 ///  the marker and what the lines are,
@@ -138,12 +168,7 @@ pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
         // What:     one line feed per report, because `line` carries none.
         // Why:      Each check gets its own row, as every other section of the report writes them.
         section.push('\n');
-        let details: &[String] = match report.check {
-            Check::Sanoid => the_sanoid_details(facts),
-            Check::Readiness => &facts.sweep_progress,
-            _ => &[],
-        };
-        for detail in details {
+        for detail in the_details_under(facts, report.check) {
             section.push_str(detail);
             section.push('\n');
         }
@@ -173,17 +198,40 @@ pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
 /// ```ts
 /// const section = theMachinesRouteSection(common); // theRouteSection(gathered) or one refusal line
 /// ```
-pub(crate) fn the_machines_route_section(common: &Path) -> String {
+pub(crate) fn the_machines_route_section(
+    common: &Path,
+    counted: Option<&RefCell<Vec<String>>>,
+) -> String {
     // What:     the places this machine's route is read from, which name the store the removal acts on.
     // Why:      One value names every path, so the section and the removal cannot disagree about the store's folder.
     let places: TheRoutePlaces = TheRoutePlaces::live();
     let mut section: String = match gather_the_machine_route_facts(common) {
-        Ok(gathered) => the_route_section(&gathered),
+        // What:     `match` on an `Option`: `Some` holds the list the short report counts into,
+        //           `None` asks for every line. `borrow_mut` takes that list for writing.
+        // Why:      the counts are printed after everything that needs a person, by the caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return counted ? shortRouteSection(gathered, counted) : theRouteSection(gathered);
+        // ```
+        Ok(gathered) => match counted {
+            Some(list) => the_short_route_section(&gathered, &mut list.borrow_mut()),
+            None => the_route_section(&gathered),
+        },
         Err(refusal) => the_one_line_of_a_refused_gather(&refusal),
     };
     // What:     the two known staging forms a killed writer left, removed after every line above was read.
     // Why:      The step's one write comes after the count and age are reported, so a person reads what was there before it went.
     let removal: Result<StagingRemoval, StagingRemovalRefusal> = the_staging_forms_removed(&places);
+    // `if let` runs this block only for a short report whose removal found nothing to remove:
+    // that line needs nobody, so it is counted.
+    if let Some(list) = counted
+        && matches!(&removal, Ok(taken) if taken.removed.is_empty())
+    {
+        list.borrow_mut()
+            .push(String::from("zfs: staging forms: none to remove"));
+        return section;
+    }
     section.push_str(the_staging_forms_line(&removal).as_str());
     return section;
 }
@@ -314,11 +362,11 @@ pub(crate) fn the_staging_forms_line(
 /// ```ts
 /// const lines = theLinesTheSectionPrints(facts); // routeChecks(facts.route) with each unread's check replaced by its unknown
 /// ```
-fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
+pub(super) fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
     // What:     `route_checks` answers every check from the gathered facts, in the design's order.
     // Why:      The section prints that list and decides no order of its own.
     let mut lines: Vec<CheckReport> =
-        route_checks_with_inventory(&facts.route, facts.empty_inventory);
+        route_checks_with_inventory(&facts.route, facts.empty_inventory, &facts.records_left);
     for unread in &facts.unread {
         // What:     `position` finds the first line of the check the failed read fed.
         // Why:      The unknown takes that line's place, so the two never stand for one check.

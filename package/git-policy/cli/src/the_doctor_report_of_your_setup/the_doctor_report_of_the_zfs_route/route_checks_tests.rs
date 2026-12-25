@@ -512,7 +512,7 @@ fn an_absent_results_folder_on_a_ready_route_with_no_clone_passes() {
         .retain(|row| return row.check() != Check::CloneProperties);
     facts.clones = Vec::new();
     facts.requests = Vec::new();
-    let reports: Vec<CheckReport> = super::route_checks_with_inventory(&facts, true);
+    let reports: Vec<CheckReport> = super::route_checks_with_inventory(&facts, true, &Default::default());
     let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
     assert!(folder.passed(), "{}", folder.line());
     assert!(

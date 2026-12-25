@@ -100,12 +100,21 @@ pub fn parse_management_arguments(
     if name == "status" {
         return parse_retired(RetiredCommand::Status, rest);
     }
-    // `doctor` takes no options or scope, so any stray argument is a usage error.
+    // `doctor` takes one option or none, so any other argument is a usage error.
     if name == "doctor" {
-        if !rest.is_empty() {
-            return Err(ManagementRefusal::Usage);
-        }
-        return Ok(ManagementAction::Doctor);
+        // What:     `match` on the slice of remaining words: none, exactly `--every-line`, or anything else.
+        // Why:      the word asks for every line in place of the short report.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (rest.length === 0) return { everyLine: false };
+        // if (rest.length === 1 && rest[0] === '--every-line') return { everyLine: true };
+        // ```
+        return match rest {
+            [] => Ok(ManagementAction::Doctor { every_line: false }),
+            [word] if word == "--every-line" => Ok(ManagementAction::Doctor { every_line: true }),
+            _ => Err(ManagementRefusal::Usage),
+        };
     }
     if name == "migrate-to-subvolume" {
         return Ok(ManagementAction::MigrateToSubvolume(

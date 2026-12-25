@@ -37,6 +37,14 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::verify;
 use super::zfs_checks_reading::Reading;
+// What:     `BTreeSet` is a set that keeps its members in order; its sibling `HashSet` keeps none.
+// Why:      the slot names a record accounts for are printed and compared, so two runs must list them alike.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: new Set<string>(), sorted when listed.
+// ```
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use super::mount_checks::MountCheckFacts;
 use super::store_listing::{
@@ -261,6 +269,41 @@ pub fn check_slot_identity(facts: &SlotIdentityFacts) -> CheckOutcome {
 }
 
 /// What:
+///  The first words of the line for a recorded folder that is missing after its removal finished.
+/// Why:
+///  The line that says it and the short report that only counts it compare these same words.
+pub const GONE_AFTER_A_FINISHED_REMOVAL: &str =
+    "The recorded folder is missing after a removal that finished";
+
+/// The first words of the line for a recorded folder that is missing after an add that was cut off.
+pub const GONE_AFTER_A_CUT_OFF_ADD: &str =
+    "The recorded folder is missing after an add that was cut off";
+
+/// The words of the line for a slot whose own mounted clone covers its recorded folder.
+pub const HIDDEN_BY_ITS_OWN_MOUNTED_CLONE: &str =
+    "It hides the underlying folder, so its recorded identity cannot be checked while mounted.";
+
+/// What:
+///  The slot names whose records in the clone record folder say what became of a missing folder.
+/// Why:
+///  A folder that vanished without either record is the only one that can mean lost work,
+///  so it alone needs a person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RecordsLeft = { finishedRemovals: Set<string>; cutOffAdds: Set<string> };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct RecordsLeft {
+    /// Slots whose removal finished and left its receipt,
+    /// `<slot>.retired`.
+    pub finished_removals: BTreeSet<String>,
+    /// Slots whose add was cut off and left its `<slot>.capture`,
+    /// with no clone bound.
+    pub cut_off_adds: BTreeSet<String>,
+}
+
+/// What:
 ///  Explain why a saved slot is missing or hidden by its own mounted clone.
 /// Why:
 ///  A completed removal can keep its root record while deleting the underlying folder.
@@ -279,6 +322,7 @@ pub(super) fn recorded_slot_explanation(
     mounts: &MountCheckFacts,
     datasets: &[DatasetFacts],
     give_missing_slot_advice: &mut bool,
+    records_left: &RecordsLeft,
 ) -> Option<CheckOutcome> {
     let Some(CloneSlotRefusal::Walk(walk)) = &slot.refusal else {
         return None;
@@ -306,6 +350,32 @@ pub(super) fn recorded_slot_explanation(
         return None;
     }
     if walk.reason == WalkRefusalReason::Missing {
+        // What:     `contains` asks the set whether it holds this slot's name.
+        // Why:      a record that accounts for the folder makes the line say so, and leaves the full
+        //           instructions to the first folder nothing accounts for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (recordsLeft.cutOffAdds.has(slot.slot)) return finding(walk.component, ...);
+        // ```
+        if records_left.cut_off_adds.contains(&slot.slot) {
+            return Some(finding(
+                walk.component.clone(),
+                format!(
+                    "{GONE_AFTER_A_CUT_OFF_ADD} (`{}.capture` stands and no clone is bound). Keep the record. Nothing needs doing.",
+                    slot.slot
+                ),
+            ));
+        }
+        if records_left.finished_removals.contains(&slot.slot) {
+            return Some(finding(
+                walk.component.clone(),
+                format!(
+                    "{GONE_AFTER_A_FINISHED_REMOVAL} (`{}.retired` stands). Keep the record. Nothing needs doing.",
+                    slot.slot
+                ),
+            ));
+        }
         // The field already names this path. Give the full instructions on the first such finding.
         if !std::mem::take(give_missing_slot_advice) {
             return Some(finding(
@@ -316,7 +386,7 @@ pub(super) fn recorded_slot_explanation(
         return Some(finding(
             walk.component.clone(),
             format!(
-                "The recorded folder `{}` is missing. A completed removal can leave its root record in place. Keep the record. A new folder cannot take its identity. For a new ZFS clone choose a new worktree name. If the old name is free, reusing it takes the reflink or ordinary Git route. If a clone should still be here, have the administrator check its records and the checkout before attempting recovery.",
+                "The recorded folder `{}` is missing, and neither a finished removal nor a cut-off add is on record for it. If you or a program deleted the folder by hand, work that was not committed there is gone, and its commits stay on its branch. Keep the record. A new folder cannot take its identity. For a new ZFS clone choose a new worktree name. If the old name is free, reusing it takes the reflink or ordinary Git route. If a clone should still be here, have the administrator check its records and the checkout before attempting recovery.",
                 walk.component
             ),
         ));
@@ -366,7 +436,7 @@ pub(super) fn recorded_slot_explanation(
         return None;
     }
     let reason = format!(
-        "the ZFS clone `{}` is mounted at slot `{}`. It hides the underlying folder, so its recorded identity cannot be checked while mounted. If a check is needed, run doctor again when the clone is unmounted.",
+        "the ZFS clone `{}` is mounted at slot `{}`. {HIDDEN_BY_ITS_OWN_MOUNTED_CLONE} If a check is needed, run doctor again when the clone is unmounted.",
         row.source, slot.slot
     );
     return Some(unknown(reason));

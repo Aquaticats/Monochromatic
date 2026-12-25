@@ -74,6 +74,11 @@ pub const FSMONITOR_DOCUMENT: &str = "doc/troubleshooting/git-fsmonitor-daemon-s
 /// The date of the owner's decision to keep Git's fsmonitor off.
 pub const DECISION_DATE: &str = "2026-11-03";
 
+/// The words of the line that says fsmonitor is off,
+/// as decided:
+/// the line a short report only counts.
+pub const OFF_AS_DECIDED: &str = "Git's fsmonitor is off by the owner's decision of";
+
 /// The one-sentence reason,
 /// from measurements of 2026-11-03 on the owner's main checkout (261 daemons held 4,591,335 watches;
 /// one daemon watched 2,269,377 directories and spent 117.7 s of CPU and 734 MB to start;
@@ -201,7 +206,7 @@ GIT_CONFIG_PARAMETERS environment variable that passes it.",
 pub fn render_fsmonitor(entries: &[FsmonitorEntry]) -> String {
     let Some(deciding) = entries.last() else {
         return format!(
-            "git monochromatic-git-policy-cli doctor: Git's fsmonitor is off by the owner's decision of {DECISION_DATE} (core.fsmonitor is not set). \
+            "git monochromatic-git-policy-cli doctor: {OFF_AS_DECIDED} {DECISION_DATE} (core.fsmonitor is not set). \
 {FSMONITOR_REASON} See {FSMONITOR_DOCUMENT}.\n"
         );
     };
@@ -219,7 +224,7 @@ pub fn render_fsmonitor(entries: &[FsmonitorEntry]) -> String {
             format!("{written} (Git reads it as false)")
         };
         return format!(
-            "git monochromatic-git-policy-cli doctor: Git's fsmonitor is off by the owner's decision of {DECISION_DATE} (core.fsmonitor is {value} in \
+            "git monochromatic-git-policy-cli doctor: {OFF_AS_DECIDED} {DECISION_DATE} (core.fsmonitor is {value} in \
 {place}). {FSMONITOR_REASON} See {FSMONITOR_DOCUMENT}.\n"
         );
     }

@@ -69,11 +69,37 @@ pub fn host_section_with(
 ) -> String {
     // What: the report, or nothing where the route cannot serve an add on this checkout.
     // Why: a person on another file system would otherwise read four lines about every managed ZFS add.
-    let said: String = match the_route_applies {
+    let mut said: String = match the_route_applies {
         true => report(),
         false => String::new(),
     };
+    // What:     `if let ... && ...` runs the block only for a short report whose group drop says
+    //           nothing needs doing; `clear` empties the text.
+    // Why:      every add prints the same skip on its own line as it runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (viewpoint.counted && said.includes(NOTHING)) { counted.push(...); said = ''; }
+    // ```
+    if let Some(list) = viewpoint.counted
+        && said.contains("nothing needs doing, because every managed ZFS add")
+    {
+        list.borrow_mut()
+            .push(String::from("doctor: the group drop every managed add skips on this host"));
+        said.clear();
+    }
     return format!("{}{}", filesystem_section_with_link_line(viewpoint), said);
+}
+
+/// Whether a filesystem section is one of the three that only describe the file system,
+/// judged by the words of its first line.
+#[cfg(target_os = "linux")]
+fn states_the_filesystem_only(section: &str) -> bool {
+    let first: &str = section.lines().next().unwrap_or("");
+    // `ends_with` and `contains` compare text, as their TS namesakes do.
+    return first.ends_with(" is on a ZFS dataset.")
+        || first.ends_with(" is on overlayfs.")
+        || first.contains(" is on a filesystem other than btrfs, overlayfs or ZFS.");
 }
 
 /// The doctor's filesystem section followed by its line about the repository's link to the 860 drive (plan item W15),
@@ -81,12 +107,21 @@ pub fn host_section_with(
 ///  Nothing is read about a file system when Git named no checkout.
 #[cfg(target_os = "linux")]
 pub fn filesystem_section_with_link_line(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    let facts: String = match viewpoint.checkout {
+    let mut facts: String = match viewpoint.checkout {
         Some(checkout) => {
             crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::checkout_section(checkout, viewpoint.layout)
         }
         None => String::new(),
     };
+    // A section that only names the file system asks nothing of a person; a btrfs section may carry
+    // commands to run and stays.
+    if let Some(list) = viewpoint.counted
+        && states_the_filesystem_only(facts.as_str())
+    {
+        list.borrow_mut()
+            .push(String::from("doctor: filesystem of the checkout"));
+        facts.clear();
+    }
     return format!(
         "{}{}",
         facts,

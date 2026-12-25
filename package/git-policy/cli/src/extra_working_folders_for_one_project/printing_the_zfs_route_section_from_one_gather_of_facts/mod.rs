@@ -23,6 +23,8 @@
 //!   the `doctor` section the checks print from that one value,
 //!   one line per check,
 //!   and observations about binding files and ordinary registrations.
+//! - `the_short_route_section.rs`:
+//!   the same facts with only what needs a person in full.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,6 +48,9 @@ pub mod the_machines_route_facts;
 
 /// The `doctor` section the checks print from one gather.
 pub(crate) mod the_route_section;
+
+/// The same section with what needs nobody counted instead of printed.
+mod the_short_route_section;
 
 /// This machine's route facts,
 /// the checks a failed read leaves unproven,
