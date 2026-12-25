@@ -14,6 +14,8 @@ import {
 
 import {
   iapNatPairLeftover,
+  awsKeptLeftover,
+  awsLeftByCreateLeftover,
   LEFTOVER_KINDS,
   leftoverLine,
   leftoverRemovalCommand,
@@ -40,6 +42,12 @@ import {
  ```
  */
 function sampleLeftover(kind: LeftoverKind,): Leftover {
+  if (kind === 'aws-left-by-create') {
+    return awsLeftByCreateLeftover({
+      display: 'sample template left by a create',
+      name: 'target',
+    },);
+  }
   if (kind === 'machine-folder') {
     return machineFolderLeftover({
       backend: 'libvirt',
@@ -85,11 +93,13 @@ await describe({
            */
           const backends: readonly BackendKind[] = (kind === 'run-commit-template')
             ? ['gcloud', 'libvirt', 'beam',]
-            : ((kind === 'iap-nat-pair')
-              ? ['gcloud',]
-              : ((kind === 'stored-image')
+            : ((kind === 'aws-left-by-create')
+              ? ['aws',]
+              : (kind === 'iap-nat-pair')
                 ? ['gcloud',]
-                : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]));
+                : ((kind === 'stored-image')
+                  ? ['gcloud',]
+                  : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]));
           for (const backendKind of backends) {
             // oxlint-disable-next-line no-await-in-loop -- one backend loaded at a time, each checked
             const backend = await selectBackend(backendKind,);
@@ -99,12 +109,21 @@ await describe({
       },);
     },),
     it({
+      name: 'names no command for what AWS keeps for later machines',
+      fn: async () => {
+        const line = leftoverLine(awsKeptLeftover('IAM role mvm-machine',),);
+        expect(line,).toContain('kept on purpose: IAM role mvm-machine',);
+        expect(line,).not.toContain('mvm --backend',);
+      },
+    },),
+    it({
       name: 'prints the command of its own kind and no other kind',
       fn: async () => {
         /**
          Expected removal command per kind.
          */
-        const expected: Readonly<Record<LeftoverKind, string>> = {
+        const expected: Readonly<Record<Exclude<LeftoverKind, 'aws-kept'>, string>> = {
+          'aws-left-by-create': 'mvm --backend aws destroy target',
           'iap-nat-pair': 'mvm --backend gcloud remove-network target',
           'machine-folder': 'mvm --backend libvirt destroy target',
           'run-commit-template': 'mvm --backend libvirt remove-template target',
@@ -114,7 +133,9 @@ await describe({
           /**
            Backend the sample entry of this kind names.
            */
-          const sampleBackend: BackendKind = ((kind === 'iap-nat-pair') || (kind === 'stored-image')) ? 'gcloud' : 'libvirt';
+          const sampleBackend: BackendKind = (kind === 'aws-left-by-create')
+            ? 'aws'
+            : (((kind === 'iap-nat-pair') || (kind === 'stored-image')) ? 'gcloud' : 'libvirt');
           /**
            Rendered line for a sample entry of this kind.
            */
