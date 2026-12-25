@@ -85,8 +85,7 @@ impl Holder {
     /// ```ts
     /// releaseName(): void {}
     /// ```
-    pub fn release_name(&self) {
-    }
+    pub fn release_name(&self) {}
 }
 
 /// What:

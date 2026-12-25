@@ -36,7 +36,10 @@ fn a_path_round_trips_through_its_address_whole() {
 fn both_address_forms_sent_by_callers_are_read() {
     let proper = "/run/user/1000/Music/it's ü.flac";
     assert_eq!(path_of_file_uri(THREE_SLASHES), Some(PathBuf::from(proper)));
-    assert_eq!(path_of_file_uri(PORTAL_ADDRESS), Some(PathBuf::from(PORTAL_PATH)));
+    assert_eq!(
+        path_of_file_uri(PORTAL_ADDRESS),
+        Some(PathBuf::from(PORTAL_PATH))
+    );
     // The same song in the two forms of the same folder.
     let one_slash = "file:/run/user/1000/Music/it's%20%C3%BC.flac";
     assert_eq!(path_of_file_uri(one_slash), Some(PathBuf::from(proper)));
@@ -66,7 +69,10 @@ fn another_scheme_and_another_host_name_no_local_path() {
     assert_eq!(path_of_file_uri("https://example.invalid/a.flac"), None);
     assert_eq!(path_of_file_uri("file://otherhost/music/a.flac"), None);
     assert_eq!(path_of_file_uri("file:relative.flac"), None);
-    assert_eq!(path_of_file_uri("file://localhost/music/a.flac"), Some(PathBuf::from("/music/a.flac")));
+    assert_eq!(
+        path_of_file_uri("file://localhost/music/a.flac"),
+        Some(PathBuf::from("/music/a.flac"))
+    );
 }
 
 #[test]
@@ -77,8 +83,17 @@ fn uris_keep_the_order_of_the_named_paths() {
         PathBuf::from("/music/c.flac"),
     ];
     let uris = uris_of(&paths);
-    let back: Vec<Option<PathBuf>> = uris.iter().map(|uri| return path_of_file_uri(uri)).collect();
-    assert_eq!(back, paths.iter().map(|path| return Some(path.clone())).collect::<Vec<_>>());
+    let back: Vec<Option<PathBuf>> = uris
+        .iter()
+        .map(|uri| return path_of_file_uri(uri))
+        .collect();
+    assert_eq!(
+        back,
+        paths
+            .iter()
+            .map(|path| return Some(path.clone()))
+            .collect::<Vec<_>>()
+    );
 }
 
 #[test]

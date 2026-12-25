@@ -17,30 +17,6 @@
 //!
 //! Nothing here reads the disk.
 
-/// Imports the borrowed path type.
-/// What:
-///     `Path` is a borrowed file path,
-///     the sibling of the owned `PathBuf`.
-/// Why:
-///     `file_uri_of` reads the path's bytes without taking it over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::path::Path;
-/// Imports the owned path type.
-/// What:
-///     `PathBuf` is an owned file path,
-///     the sibling of the borrowed `Path`.
-/// Why:
-///     A decoded path is kept after the address's text is dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string;
-/// ```
-use std::path::PathBuf;
 /// Imports the byte view of an operating-system string.
 /// What:
 ///     `OsStrExt` adds `as_bytes` to `OsStr` on Unix,
@@ -67,6 +43,30 @@ use std::os::unix::ffi::OsStrExt;
 /// // Built in: Buffer.toString('utf8') turns bytes back into the name.
 /// ```
 use std::os::unix::ffi::OsStringExt;
+/// Imports the borrowed path type.
+/// What:
+///     `Path` is a borrowed file path,
+///     the sibling of the owned `PathBuf`.
+/// Why:
+///     `file_uri_of` reads the path's bytes without taking it over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::Path;
+/// Imports the owned path type.
+/// What:
+///     `PathBuf` is an owned file path,
+///     the sibling of the borrowed `Path`.
+/// Why:
+///     A decoded path is kept after the address's text is dropped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string;
+/// ```
+use std::path::PathBuf;
 
 /// What:
 ///     `HEX` is the sixteen digits a `%XX` escape is written with,

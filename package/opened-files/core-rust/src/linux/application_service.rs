@@ -12,6 +12,17 @@
 //! one call at a time,
 //! so it must return without calling `deliver_to` again.
 
+/// Imports the key-value map type of the platform-data argument.
+/// What:
+///     `HashMap` is an unordered map from keys to values.
+/// Why:
+///     The `Open` method receives `platform_data` as a map by key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HashMap<K, V> = Map<K, V>;
+/// ```
+use std::collections::HashMap;
 /// Imports the double-ended queue.
 /// What:
 ///     `VecDeque` is a growable queue that pushes and pops at either end,
@@ -24,17 +35,6 @@
 /// type VecDeque<T> = T[];
 /// ```
 use std::collections::VecDeque;
-/// Imports the key-value map type of the platform-data argument.
-/// What:
-///     `HashMap` is an unordered map from keys to values.
-/// Why:
-///     The `Open` method receives `platform_data` as a map by key.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HashMap<K, V> = Map<K, V>;
-/// ```
-use std::collections::HashMap;
 /// Imports the shared owner,
 /// the lock and the lock guard.
 /// What:
@@ -67,17 +67,6 @@ use std::sync::{
 /// ```
 use zbus::OwnedVariant;
 
-/// Imports what one received open call says.
-/// What:
-///     `Opened` holds the paths and the activation token of one `Open`.
-/// Why:
-///     The queue and the callback carry this value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Opened } from '../lib';
-/// ```
-use crate::Opened;
 /// Imports the reader of the platform-data activation token.
 /// What:
 ///     `token_of` reads the token from a received `a{sv}` dictionary.
@@ -101,6 +90,17 @@ use super::platform_data::token_of;
 /// import { pathOfFileUri } from './uris';
 /// ```
 use super::uris::path_of_file_uri;
+/// Imports what one received open call says.
+/// What:
+///     `Opened` holds the paths and the activation token of one `Open`.
+/// Why:
+///     The queue and the callback carry this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Opened } from '../lib';
+/// ```
+use crate::Opened;
 
 /// What:
 ///     `Callback` is a shared function that takes one `Opened` and may be called from any thread.

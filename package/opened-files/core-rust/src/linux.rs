@@ -88,6 +88,17 @@ use std::time::Duration;
 /// import { Connection, connection } from 'dbus';
 /// ```
 use zbus::Connection;
+/// Imports the dynamic value type of the platform-data dictionary.
+/// What:
+///     `Variant` is one D-Bus value of any type.
+/// Why:
+///     The dictionary sent with `Open` holds the activation token as a string variant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Variant = string | boolean | number;
+/// ```
+use zbus::Variant;
 use zbus::connection::Builder;
 /// Imports the request-name flags and the bus's reply.
 /// What:
@@ -104,17 +115,6 @@ use zbus::fdo::{
     RequestNameFlags,
     RequestNameReply,
 };
-/// Imports the dynamic value type of the platform-data dictionary.
-/// What:
-///     `Variant` is one D-Bus value of any type.
-/// Why:
-///     The dictionary sent with `Open` holds the activation token as a string variant.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Variant = string | boolean | number;
-/// ```
-use zbus::Variant;
 
 /// Imports the crate's two shared values and the platform's `Started` vocabulary.
 /// What:
@@ -413,9 +413,16 @@ impl Holder {
         // const outcome = boundedStep(this.bound, this.connection.releaseName(this.appId));
         // if (outcome.ok) info('name released'); else warn(outcome.error);
         // ```
-        match bus_bound::step(self.bound, self.connection.release_name(self.app_id.as_str())) {
-            Ok(true) => tracing::info!(app_id = %self.app_id, "the running player gave its bus name up"),
-            Ok(false) => tracing::debug!(app_id = %self.app_id, "the bus name was not held any more"),
+        match bus_bound::step(
+            self.bound,
+            self.connection.release_name(self.app_id.as_str()),
+        ) {
+            Ok(true) => {
+                tracing::info!(app_id = %self.app_id, "the running player gave its bus name up")
+            }
+            Ok(false) => {
+                tracing::debug!(app_id = %self.app_id, "the bus name was not held any more")
+            }
             Err(error) => tracing::warn!(
                 %error,
                 app_id = %self.app_id,
@@ -520,7 +527,8 @@ fn along_bus(
     // ```ts
     // const delivery = new DeliveryState();
     // ```
-    let delivery: Arc<application_service::DeliveryState> = Arc::new(application_service::DeliveryState::new());
+    let delivery: Arc<application_service::DeliveryState> =
+        Arc::new(application_service::DeliveryState::new());
     // What:     `object_path` is where the served object lives for this application id.
     // Why:      The caller's `Open` names the same path.
     //
@@ -610,7 +618,10 @@ fn along_bus(
     // if (paths.length === 0) return { kind: 'alone' };
     // ```
     if paths.is_empty() {
-        tracing::debug!(app_id, "another player holds the name; this start without files is its own program");
+        tracing::debug!(
+            app_id,
+            "another player holds the name; this start without files is its own program"
+        );
         return Started::Alone;
     }
     // What:     `uris` turns the start's paths into `file:` addresses in the same order.
@@ -629,7 +640,10 @@ fn along_bus(
     // if (uris.length === 0) return { kind: 'alone' };
     // ```
     if uris.is_empty() {
-        tracing::warn!(app_id, "none of the named paths became a file address; this start is its own program");
+        tracing::warn!(
+            app_id,
+            "none of the named paths became a file address; this start is its own program"
+        );
         return Started::Alone;
     }
     // What:     `platform` carries the token this process was given, under the specification's keys.
@@ -661,7 +675,11 @@ fn along_bus(
         send_open(&connection, app_id, &object_path, &uris, &platform),
     ) {
         Ok(()) => {
-            tracing::info!(app_id, files = uris.len(), "the running player took the named files");
+            tracing::info!(
+                app_id,
+                files = uris.len(),
+                "the running player took the named files"
+            );
             return Started::HandedOver;
         }
         Err(error) => {
