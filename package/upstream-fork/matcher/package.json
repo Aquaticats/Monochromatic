@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of matcher (by Sindre Sorhus, MIT) rewritten to TypeScript: simple wildcard matching with star wildcards, negation, and case folding.",
   "type": "module",
-  "version": "0.0.15",
+  "version": "0.0.16",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {
@@ -19,6 +19,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "files": [
