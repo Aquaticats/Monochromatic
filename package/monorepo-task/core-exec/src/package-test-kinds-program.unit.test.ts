@@ -31,6 +31,7 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  kotlinFactsOf,
   rustFactsOf,
   typeScriptFactsOf,
 } from '../dist/final/node/package-test-kinds-testing.mjs';
@@ -103,7 +104,7 @@ const TESTED_PACKAGE: Readonly<Record<string, string>> = {
   'package/demo/thing/package.json': '{"name":"a"}',
   'package/demo/thing/BUILD': 'adhoc_tool(\n    name="test.unit",\n    runnable="//:node",\n    args=["-e", "run(\'root-unit-test-discovery\')"],\n)\n',
   'package/demo/thing/src/index.ts': 'export const one = 1;\n',
-  'package/demo/thing/src/index.unit.test.ts': 'export {};\n',
+  'package/demo/thing/src/index.unit.test.ts': 'expectLinearTimeGrowth();\n',
 };
 
 /**
@@ -212,6 +213,11 @@ await describe({
             name: 'Rust',
             read: rustFactsOf,
             line: '#[path = "a.rs"] mod a; /* /* nested */ */ let s = r#"raw"#; let c = \'x\';\n',
+          },
+          {
+            name: 'Kotlin',
+            read: kotlinFactsOf,
+            line: '// comment /* and */ fun f() = liveHeapBytes("x") /* /* nested */ */ val r = """raw"""; val c = \'x\'\n',
           },
         ].map(function grows({ name, read, line, },) {
           return it({

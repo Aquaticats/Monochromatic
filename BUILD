@@ -22,6 +22,7 @@ files(
     sources=[
         ".gitignore",
         "oxlint.config.ts",
+        "speed_test_entries.json",
         "unit_test_exempt_packages.json",
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",

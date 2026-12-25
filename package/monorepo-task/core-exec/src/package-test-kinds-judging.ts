@@ -89,6 +89,19 @@ export type Finding =
       readonly folder: string;
     }
     | {
+      readonly problem: 'covering-without-speed-test';
+      readonly folder: string;
+      readonly covering: string;
+      readonly gone: boolean;
+    }
+    | {
+      readonly problem: 'speed-test-stale';
+      readonly folder: string;
+      readonly entryKind: string;
+      readonly covering: string;
+      readonly why: string;
+    }
+    | {
       readonly problem: 'unreadable';
       readonly detail: string;
     };
@@ -183,6 +196,10 @@ export function needsOf(entry: PackageFolder,): readonly {
         command: '',
       } as const,]
       : []),
+    {
+      kind: 'speed-test',
+      command: '',
+    },
   ];
 }
 
@@ -211,6 +228,15 @@ export function testExtensionFor({
   readonly kind: TestKind;
   readonly command: string;
 },): string {
+  if (kind === 'speed-test') {
+    if (entry.cargo !== undefined) return '.rs';
+    return entry.files
+      .some(function isKotlin(path,): boolean {
+        return path.endsWith('.kt',);
+      },)
+      ? '.kt'
+      : '.ts';
+  }
   if (kind === 'starts-the-command') return commandsOf(entry,)
     .some(function isCrateCommand(one,): boolean {
       return (one.name === command)
