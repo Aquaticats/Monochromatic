@@ -79,7 +79,7 @@ export function detachedRunnerScript(): string {
     'guest_command=$2',
     'out_offset=$3',
     'err_offset=$4',
-    'dir=${TMPDIR:-/tmp}/mvm-run-$run_id',
+    `dir=\${TMPDIR:-/tmp}/mvm-run-$run_id`,
     'dir_existed=1',
     'if [ ! -d "$dir" ]; then dir_existed=0; fi',
     'if [ "$dir_existed" -eq 0 ]; then',
@@ -112,11 +112,11 @@ export function detachedRunnerScript(): string {
     '  if [ -f "$dir/stdout" ]; then',
     '    size=$(wc -c <"$dir/stdout" 2>/dev/null | tr -d " ")',
     '    if [ -n "$size" ] && [ "$size" -gt "$oo" ]; then',
-    '      b64=$(tail -c "+$((oo+1))" "$dir/stdout" 2>/dev/null | head -c ' + String(DETACHED_CHUNK_BYTES,) + ' | base64 -w 0 2>/dev/null)',
+    `      b64=$(tail -c "+$((oo+1))" "$dir/stdout" 2>/dev/null | head -c ${  String(DETACHED_CHUNK_BYTES,)  } | base64 -w 0 2>/dev/null)`,
     '      if [ -n "$b64" ]; then',
     `        printf '%s OUT %s\\n' '${DETACHED_RECORD_PREFIX}' "$b64"`,
     '        case $b64 in *==) pad=2 ;; *=) pad=1 ;; *) pad=0 ;; esac',
-    '        oo=$((oo + (${#b64} * 3 / 4) - pad))',
+    `        oo=$((oo + (\${#b64} * 3 / 4) - pad))`,
     '        moved=1',
     '      fi',
     '    fi',
@@ -124,11 +124,11 @@ export function detachedRunnerScript(): string {
     '  if [ -f "$dir/stderr" ]; then',
     '    size=$(wc -c <"$dir/stderr" 2>/dev/null | tr -d " ")',
     '    if [ -n "$size" ] && [ "$size" -gt "$eo" ]; then',
-    '      b64=$(tail -c "+$((eo+1))" "$dir/stderr" 2>/dev/null | head -c ' + String(DETACHED_CHUNK_BYTES,) + ' | base64 -w 0 2>/dev/null)',
+    `      b64=$(tail -c "+$((eo+1))" "$dir/stderr" 2>/dev/null | head -c ${  String(DETACHED_CHUNK_BYTES,)  } | base64 -w 0 2>/dev/null)`,
     '      if [ -n "$b64" ]; then',
     `        printf '%s ERR %s\\n' '${DETACHED_RECORD_PREFIX}' "$b64"`,
     '        case $b64 in *==) pad=2 ;; *=) pad=1 ;; *) pad=0 ;; esac',
-    '        eo=$((eo + (${#b64} * 3 / 4) - pad))',
+    `        eo=$((eo + (\${#b64} * 3 / 4) - pad))`,
     '        moved=1',
     '      fi',
     '    fi',
@@ -139,7 +139,7 @@ export function detachedRunnerScript(): string {
     '    [ -n "$s1" ] || s1=0',
     '    [ -n "$s2" ] || s2=0',
     '    if [ "$s1" -le "$oo" ] && [ "$s2" -le "$eo" ]; then',
-    '      st=$(cat "$dir/status" 2>/dev/null | tr -d "\\r\\n")',
+    String.raw`      st=$(cat "$dir/status" 2>/dev/null | tr -d "\r\n")`,
     '      [ -n "$st" ] || st=1',
     `      printf '%s END %s\\n' '${DETACHED_RECORD_PREFIX}' "$st"`,
     '      exit 0',
@@ -148,7 +148,7 @@ export function detachedRunnerScript(): string {
     '  fi',
     '  if [ "$moved" -eq 0 ]; then',
     '    if [ -f "$dir/pid" ]; then',
-    '      p=$(cat "$dir/pid" 2>/dev/null | tr -d " \\r\\n")',
+    String.raw`      p=$(cat "$dir/pid" 2>/dev/null | tr -d " \r\n")`,
     '      if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then',
     '        if [ ! -f "$dir/status" ]; then',
     `          printf '%s\\n' '${String(DETACHED_COMMAND_KILLED_EXIT_STATUS,)}' > "$dir/status.tmp.$$" 2>/dev/null`,
@@ -233,7 +233,7 @@ export function detachedRecordOfLine(line: string,): DetachedRecord | typeof NOT
     /**
      Status the command ended with.
      */
-    const status = Number.parseInt(payload, 10,);
+    const status = Math.trunc(Number(payload,),);
     if (!Number.isInteger(status,))
       throw new Error(`the detached runner sent an END record that holds no status: ${line}`,);
     return {

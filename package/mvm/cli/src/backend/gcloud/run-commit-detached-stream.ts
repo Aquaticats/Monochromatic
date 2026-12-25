@@ -66,6 +66,11 @@ const RECONNECT_DELAY_MS = 250;
  */
 const RECONNECT_MAX_DELAY_MS = 5_000;
 
+/**
+ Exit status of a run a signal interrupted, as shells report .
+ */
+const INTERRUPTED_EXIT_STATUS = 130;
+
 //endregion Constants
 
 //region Helpers
@@ -127,8 +132,8 @@ export async function streamDetachedGcloudCommand({
    */
   const runId = randomUUID()
     .replaceAll(
-      '-',
-      '',
+    '-',
+    '',
     );
   /**
    Line the guest command's shell reads.
@@ -204,8 +209,10 @@ export async function streamDetachedGcloudCommand({
       catch (error: unknown) {
         if (wasAborted(signal,))
           break;
-        if (String(error,).includes('no Google Cloud machine is named',)) {
-          process.stderr.write(`${runCommitMachineGoneSentence({
+        if (String(error,)
+          .includes('no Google Cloud machine is named',)) {
+          process.stderr
+            .write(`${runCommitMachineGoneSentence({
             fullName,
             provider: 'gcloud',
           })}\n`,);
@@ -229,7 +236,8 @@ export async function streamDetachedGcloudCommand({
         state.reconnectDelayMs = RECONNECT_DELAY_MS;
         if (record.kind === 'ready') {
           if (told.brokeOff && (!told.stoodAgain)) {
-            process.stderr.write(`mvm: connection to ${fullName} stands again\n`,);
+            process.stderr
+              .write(`mvm: connection to ${fullName} stands again\n`,);
             told.stoodAgain = true;
           }
           return;
@@ -241,23 +249,30 @@ export async function streamDetachedGcloudCommand({
             record.bytes,
             process.stdout,
           );
-          offsets.output += record.bytes.length;
+          offsets.output += record.bytes
+            .length;
           return;
         }
         stderrMasker.write(
           record.bytes,
           process.stderr,
         );
-        offsets.error += record.bytes.length;
+        offsets.error += record.bytes
+          .length;
       },
       runId,
       ...(signal === undefined ? {} : { signal, }),
       target: attemptTarget,
     },);
-    if ((state.answer.sawEnd) || wasAborted(signal,))
+    if ((state.answer
+      .sawEnd)
+      || wasAborted(signal,))
       break;
-    if (state.answer.stderrTail !== '')
-      state.lastSshWords = state.answer.stderrTail;
+    if (state.answer
+      .stderrTail
+      !== '')
+      state.lastSshWords = state.answer
+        .stderrTail;
     /**
      Milliseconds since a record last reached this call (or since it started).
      */
@@ -274,7 +289,8 @@ export async function streamDetachedGcloudCommand({
           text: state.lastSshWords,
         },);
       if (!state.sawAnyRecord) {
-        process.stderr.write(`${noRecordSentence({
+        process.stderr
+          .write(`${noRecordSentence({
           fullName,
           giveUpMs,
           sshWords: maskedWords,
@@ -283,7 +299,8 @@ export async function streamDetachedGcloudCommand({
         stderrMasker.end(process.stderr,);
         return RUN_COMMIT_NO_RECORD_EXIT_STATUS;
       }
-      process.stderr.write(`${connectionLostSentence({
+      process.stderr
+        .write(`${connectionLostSentence({
         fullName,
         giveUpMs,
         sshWords: maskedWords,
@@ -293,7 +310,8 @@ export async function streamDetachedGcloudCommand({
       return RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS;
     }
     if (!told.brokeOff) {
-      process.stderr.write(`mvm: connection to ${fullName} broke off; reconnecting\n`,);
+      process.stderr
+        .write(`mvm: connection to ${fullName} broke off; reconnecting\n`,);
       told.brokeOff = true;
       told.stoodAgain = false;
     }
@@ -307,8 +325,11 @@ export async function streamDetachedGcloudCommand({
   stdoutMasker.end(process.stdout,);
   stderrMasker.end(process.stderr,);
   if (wasAborted(signal,))
-    return 130;
-  return ((state.answer !== undefined) && state.answer.sawEnd) ? state.answer.status : 1;
+    return INTERRUPTED_EXIT_STATUS;
+  return ((state.answer !== undefined)
+    && state.answer
+      .sawEnd) ? state.answer
+        .status : 1;
 }
 
 //endregion Streaming

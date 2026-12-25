@@ -39,9 +39,10 @@ function isStreamCase(value: unknown,): value is StreamCase {
     && ((typeof value.name) === 'string')
     && ('words' in value)
     && Array.isArray(value.words,)
-    && value.words.every(function isWord(word: unknown,): boolean {
-      return (typeof word) === 'string';
-    },);
+    && value.words
+      .every(function isWord(word: unknown,): boolean {
+        return (typeof word) === 'string';
+      },);
 }
 
 /**

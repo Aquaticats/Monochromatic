@@ -116,7 +116,10 @@ async function connectionCommand({
   readonly name: string;
   readonly shellLine: string;
   readonly target: GcloudTarget;
-},): Promise<readonly [string, ...string[]]> {
+},): Promise<readonly [
+  string,
+  ...string[]
+]> {
   /**
    How this attempt reaches the machine.
    */
@@ -201,7 +204,10 @@ export async function runDetachedAttempt({
 }: {
   readonly commandLine: string;
   readonly name: string;
-  readonly offsets: { readonly error: number; readonly output: number; };
+  readonly offsets: {
+    readonly error: number;
+    readonly output: number
+  };
   readonly onRecord: (record: ReturnType<typeof detachedRecordOfLine>,) => void;
   readonly runId: string;
   readonly signal?: AbortSignal;
@@ -249,7 +255,10 @@ export async function runDetachedAttempt({
   /**
    Mutable reading state of this attempt.
    */
-  const reading: { pending: string; stderrText: string; } = {
+  const reading: {
+    pending: string;
+    stderrText: string
+  } = {
     pending: '',
     stderrText: '',
   };
@@ -257,7 +266,11 @@ export async function runDetachedAttempt({
    Whether any record arrived, whether END arrived, and the command status it
    carried.
    */
-  const seen: { end: boolean; record: boolean; status: number; } = {
+  const seen: {
+    end: boolean;
+    record: boolean;
+    status: number
+  } = {
     end: false,
     record: false,
     status: 0,
@@ -265,7 +278,7 @@ export async function runDetachedAttempt({
   /**
    Writes complete lines through the protocol parser.
 
-   * @param chunk - bytes just read
+   @param chunk - bytes just read
    */
   function readChunk(chunk: Buffer,): void {
     reading.pending += chunk.toString('utf8',);
@@ -273,16 +286,18 @@ export async function runDetachedAttempt({
       /**
        Where the next line ends.
        */
-      const newline = reading.pending.indexOf('\n',);
+      const newline = reading.pending
+        .indexOf('\n',);
       if (newline === (-1))
         return;
       /**
        One complete line, without a trailing carriage return.
        */
-      const withoutReturn = reading.pending.slice(
+      const withoutReturn = reading.pending
+        .slice(
         0,
         newline,
-      );
+        );
       /**
        The line without its trailing carriage return, when it has one.
        */
@@ -292,7 +307,8 @@ export async function runDetachedAttempt({
           -1,
         )
         : withoutReturn;
-      reading.pending = reading.pending.slice(newline + 1,);
+      reading.pending = reading.pending
+        .slice(newline + 1,);
       /**
        Record this line holds, when it is one.
        */
@@ -307,17 +323,19 @@ export async function runDetachedAttempt({
       }
     }
   }
-  child.stdout.on(
+  child.stdout
+    .on(
     'data',
     readChunk,
-  );
-  child.stderr.on(
+    );
+  child.stderr
+    .on(
     'data',
     function keepStderr(chunk: Buffer,) {
       reading.stderrText = (reading.stderrText + chunk.toString('utf8',))
         .slice(-ATTEMPT_STDERR_CHARACTERS,);
     },
-  );
+    );
   /**
    Handler that kills the attempt when the caller is interrupted.
    */
@@ -334,6 +352,7 @@ export async function runDetachedAttempt({
   /**
    Child's exit status, resolved once.
    */
+  // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
   const status = await new Promise<number>(function waitForExit(resolve,) {
     child.once(
       'error',

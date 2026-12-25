@@ -163,10 +163,10 @@ async function streamCase({
   }
   /**
    Waits until a condition holds, or the case's bound passes.
-   *
-   * @param holds - condition to wait for
-   *
-   * @returns whether it held
+   
+   @param holds - condition to wait for
+   
+   @returns whether it held
    */
   async function until(holds: () => Promise<boolean> | boolean,): Promise<boolean> {
     /**
@@ -184,10 +184,10 @@ async function streamCase({
   }
   /**
    Starts one streamed command in the stand-in guest.
-   *
-   * @param words - guest command words
-   *
-   * @returns the collected output and exit status
+   
+   @param words - guest command words
+   
+   @returns the collected output and exit status
    */
   async function run(words: readonly string[], options: { readonly deadlineMs?: number; readonly onStdout?: (text: string,) => void; } = {},) {
     /**
@@ -273,8 +273,8 @@ async function streamCase({
   }
   /**
    Kills the newest tunnel of this case, as a connection dropping does.
-   *
-   * @returns the tunnel it killed, or 0 when none stood
+   
+   @returns the tunnel it killed, or 0 when none stood
    */
   async function breakNewestTunnel(): Promise<number> {
     /**
@@ -339,9 +339,9 @@ await describe({
         await using box = await streamCase();
         // First byte of '€' is 0xE2, its remaining bytes are printed after the break.
         /**
-         * Command that prints part of a line and a partial UTF-8 character, waits, then prints the rest.
+         Command that prints part of a line and a partial UTF-8 character, waits, then prints the rest.
          */
-        const script = "printf 'before-e2:' ; printf '\\342' ; sleep 1 ; printf '\\202\\254 after\\n' ; exit 0";
+        const script = String.raw`printf 'before-e2:' ; printf '\342' ; sleep 1 ; printf '\202\254 after\n' ; exit 0`;
         const running = box.run([
           'sh',
           '-c',
@@ -364,9 +364,9 @@ await describe({
       fn: async () => {
         await using box = await streamCase();
         /**
-         * Command that appends to its folder once, then prints three lines with pauses.
+         Command that appends to its folder once, then prints three lines with pauses.
          */
-        const script = "echo x >> once.txt; printf 'one\\n'; sleep 2; printf 'two\\n'; sleep 2; printf 'three\\n'";
+        const script = String.raw`echo x >> once.txt; printf 'one\n'; sleep 2; printf 'two\n'; sleep 2; printf 'three\n'`;
         const running = box.run([
           'sh',
           '-c',
@@ -385,7 +385,7 @@ await describe({
         expect(result.stderr.split('broke off').length - 1,).toBe(1,);
         expect(result.stderr.split('stands again').length - 1,).toBe(1,);
         /**
-         * Lines in the command's own counter file.
+         Lines in the command's own counter file.
          */
         const once = await readFile(
           join(
@@ -405,7 +405,7 @@ await describe({
         const running = box.run([
           'sh',
           '-c',
-          "printf 'started\\n'; sleep 2; printf 'late\\n'",
+          String.raw`printf 'started\n'; sleep 2; printf 'late\n'`,
         ],);
         expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
         await delay(400,);
@@ -421,7 +421,7 @@ await describe({
       name: 'prints a 50 MB command output unchanged',
       fn: async () => {
         await using box = await streamCase();
-        const size = 50 * 1024 * 1024;
+        const size = 50 * 1_024 * 1_024;
         const result = await box.run([
           'sh',
           '-c',
@@ -441,7 +441,7 @@ await describe({
         const result = await box.run([
           'sh',
           '-c',
-          'sleep 2; printf "done\\n"',
+          String.raw`sleep 2; printf "done\n"`,
         ],);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toBe('done\n',);
@@ -476,7 +476,7 @@ await describe({
             MVM_GCLOUD_SSH_COMMAND: JSON.stringify([
               '/bin/sh',
               '-c',
-              'printf "Permission denied (publickey).\\n" >&2; exit 255',
+              String.raw`printf "Permission denied (publickey).\n" >&2; exit 255`,
             ],),
             MVM_GCLOUD_STREAM_GIVE_UP_MS: '900',
           },

@@ -2612,12 +2612,19 @@ async function computeSsh({
     /**
      Base64 of the configured standard output.
      */
-    const out = Buffer.from(world.sshStdout ?? '', 'utf8',).toString('base64',);
+    const out = Buffer.from(
+      world.sshStdout ?? '',
+      'utf8',
+    )
+      .toString('base64',);
     if (out !== '')
-      process.stdout.write(`MVM1 OUT ${out}\n`,);
+      process.stdout
+        .write(`MVM1 OUT ${out}\n`,);
     if (world.sshStderr !== undefined)
-      process.stderr.write(world.sshStderr,);
-    process.stdout.write(`MVM1 END ${String(world.sshExitCode ?? 0,)}\n`,);
+      process.stderr
+        .write(world.sshStderr,);
+    process.stdout
+      .write(`MVM1 END ${String(world.sshExitCode ?? 0,)}\n`,);
     return;
   }
   if (world.guestFolder !== undefined) {
