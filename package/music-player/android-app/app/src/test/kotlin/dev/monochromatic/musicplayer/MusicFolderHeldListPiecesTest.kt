@@ -371,7 +371,6 @@ class MusicFolderHeldListPiecesTest {
         readCosts.reset()
         /** The million rows read back. */
         val read: List<Pair<String, String>> = listFiles.read(FOLDER_A)
-        readCosts.mark()
         println(
             "million rows: largest write piece ${writeCosts.largest()} bytes, " +
                 "largest read piece ${readCosts.largest()} bytes",
@@ -419,9 +418,10 @@ class MusicFolderHeldListPiecesTest {
         val doubled: MutableList<ByteArray> = original.toMutableList()
         doubled.add(1, original[1])
         damagedIsEmpty(doubled)
-        /** The file cut short inside its bytes. */
-        val written: ByteArray = file.readBytes()
-        file.writeBytes(written.copyOfRange(0, written.size / 2))
+        /** The undamaged bytes put back before the cut-short case. */
+        val undamaged: ByteArray = joinPieces(original)
+        file.writeBytes(undamaged)
+        file.writeBytes(undamaged.copyOfRange(0, undamaged.size / 2))
         assertEquals(emptyList<Pair<String, String>>(), listFiles.read(FOLDER_A))
         /** A second folder's pieces, to take one piece from. */
         val otherDirectory: File = scratch.newFolder()

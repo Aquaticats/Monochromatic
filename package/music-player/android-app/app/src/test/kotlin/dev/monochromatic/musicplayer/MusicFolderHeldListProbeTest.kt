@@ -18,10 +18,50 @@ package dev.monochromatic.musicplayer
 // import { File } from 'node:fs';
 // ```
 import java.io.File
+
+// What:     `assertEquals` compares the row count written with the row count read.
+// Why:      the probe must not report a list that came back short.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { strictEqual } from "node:assert";
+// ```
 import org.junit.Assert.assertEquals
+
+// What:     `assumeTrue` skips the probe when no results file is named.
+// Why:      the probe takes minutes and runs only when asked.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test.skipIf(condition)
+// ```
 import org.junit.Assume.assumeTrue
+
+// What:     `Test` marks the measured case.
+// Why:      Gradle runs only marked methods.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { test } from "vitest";
+// ```
 import org.junit.Test
+
+// What:     `RunWith` picks the test runner.
+// Why:      document addresses need Android classes under Robolectric.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // test environment setting
+// ```
 import org.junit.runner.RunWith
+
+// What:     `RobolectricTestRunner` runs Android classes on the JVM.
+// Why:      `Uri` and `DocumentsContract` are Android classes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // jsdom, for Android
+// ```
 import org.robolectric.RobolectricTestRunner
 
 /** Bytes a bigger list is measured at. */
