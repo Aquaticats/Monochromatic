@@ -215,7 +215,7 @@ fn the_choice_is_the_one_that_looking_at_every_piece_makes() {
         dropped: 0,
         nothing: 0,
     };
-    // `1..=2000` includes its end; a seed of 0 would only ever give 0.
+    // `1..=1000` includes its end; a seed of 0 would only ever give 0.
     for seed in 1..=1000_u64 {
         // `wrapping_mul` multiplies and lets the number overflow, to spread the seeds apart.
         let mut invented = Invented(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
