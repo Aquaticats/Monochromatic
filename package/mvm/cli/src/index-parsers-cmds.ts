@@ -176,7 +176,7 @@ const needsVmOption = multiple(
     ),
     {
       description:
-        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
+        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, graphics-card, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
     },
   ),
 );

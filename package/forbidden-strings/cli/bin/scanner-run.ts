@@ -48,6 +48,10 @@ export type RunOptions = {
    terminal.
    */
   readonly transcript?: string;
+  /**
+   Environment of the child, the caller's own when absent.
+   */
+  readonly env?: NodeJS.ProcessEnv;
 };
 
 /**
@@ -128,11 +132,13 @@ async function spawnAndWait({
   args,
   capture,
   transcript,
+  env,
 }: {
   readonly command: string;
   readonly args: readonly string[];
   readonly capture: boolean;
   readonly transcript?: string;
+  readonly env?: NodeJS.ProcessEnv;
 }): Promise<RunResult> {
   /**
    Log that receives standard output, when there is a transcript.
@@ -170,6 +176,7 @@ async function spawnAndWait({
         'pipe',
         'pipe',
       ] : 'inherit',
+      ...(env === undefined ? {} : { env, }),
     },
   );
   /**
@@ -265,6 +272,7 @@ export async function run({
   capture = false,
   allowFailure = false,
   transcript,
+  env,
 }: RunOptions): Promise<RunResult> {
   /**
    How the command ended, with its captured output.
@@ -274,6 +282,7 @@ export async function run({
     args,
     capture,
     ...(transcript === undefined ? {} : { transcript }),
+    ...(env === undefined ? {} : { env }),
   });
   if (transcript !== undefined) {
     await previewLog({

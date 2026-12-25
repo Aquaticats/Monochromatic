@@ -15,7 +15,12 @@ import {
   discardFailedCreateSentence,
   type GcloudDiscardOutcome,
 } from './create-cleanup.ts';
-import { gcloudFailureText, } from './failure.ts';
+import {
+  gcloudFailureText,
+  isGraphicsCardQuotaRefusal,
+  quotedQuotaMetricIn,
+  regionNamedInQuotaRefusal,
+} from './failure.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
 import {
   readGcloudQuotaLine,
@@ -86,11 +91,16 @@ export async function buildQuotaRefusalMessage({
    */
   const prefix = callerPrefixOf(name,);
   /**
+   Whether Google Cloud refused because a graphics card is already in use.
+   */
+  const graphicsCardRefusal = isGraphicsCardQuotaRefusal(answer,);
+  /**
    Running machines read from the listing, and why it could not be read.
    */
   const listing: {
     callerCount: number;
     failure: string;
+    holder?: string;
     totalCount: number;
   } = {
     callerCount: 0,
@@ -118,17 +128,46 @@ export async function buildQuotaRefusalMessage({
         .startsWith(prefix,);
     },)
       .length;
+    if (graphicsCardRefusal) {
+      /**
+       Region the refusal named, or empty text when it named none.
+       */
+      const region = regionNamedInQuotaRefusal(`${answer.stderr}${answer.stdout}`,);
+      /**
+       Running mvm-owned machine holding a card there, when one does.
+       */
+      const holder = running.find(function holdsCard(machine,) {
+        return (machine.acceleratorTypes
+          .length
+          > 0)
+          && ((region === '') || (machine.region === region));
+      },);
+      if (holder !== undefined)
+        listing.holder = holder.fullName;
+    }
   }
   catch (error: unknown) {
     listing.failure = `; the machines could not be counted: ${caughtValueText(error,)}`;
   }
   /**
-   Quota line read from the provider at run time.
+   Quota line read from the provider at run time, or the graphics card's holder
+   sentence.
    */
-  const quotaLine = await readGcloudQuotaLine({
-    project,
-    quotaName: quotaRefOf(`${answer.stderr}${answer.stdout}`,),
-  },);
+  const quotaLine = graphicsCardRefusal
+    ? (function graphicsCardLine(): string {
+      /**
+       Metric the refusal quoted, such as `NVIDIA_T4_GPUS`.
+       */
+      const metric = quotedQuotaMetricIn(`${answer.stderr}${answer.stdout}`,);
+      if (listing.holder !== undefined) {
+        return `Google Cloud's graphics card quota${(metric === '') ? '' : ` (${metric})`} is in use by ${listing.holder}, which holds the card`;
+      }
+      return `Google Cloud's graphics card quota${(metric === '') ? '' : ` (${metric})`} is in use, and no running machine of mvm's in Google Cloud is listed as holding a card`;
+    })()
+    : await readGcloudQuotaLine({
+      project,
+      quotaName: quotaRefOf(`${answer.stderr}${answer.stdout}`,),
+    },);
   /**
    How the wait ended, in words, when the message reports one.
    */

@@ -37,6 +37,7 @@ import {
 } from './fixture.wait-for-systemd-run-calls.ts';
 
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
@@ -59,6 +60,7 @@ const WHOLE_TEMPLATE = 'whole template written by the stand-in\n';
 const home = await mkdtemp(join(scratchRoot(), 'mvm-dev-tools-template-create-',),);
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
+await installCompiledProgramBuilder({ home, },);
 
 const {
   createSandbox,

@@ -76,6 +76,29 @@ leave the issue open.
 Once verified,
 close with `gh issue close <number> --comment "..."` and cite the delivery and use evidence without private details.
 
+## How the work is laid out
+
+The levels are Linear's,
+by the owner's word of 2026-11-23.
+
+- An **initiative** is a broad effort with a reason behind it.
+  It lives on the handover page,
+  one heading each under "Initiatives".
+- A **sub-initiative** is one outcome inside an initiative that takes several runs to reach.
+  It lives on the handover page under its initiative:
+  the outcome,
+  the state,
+  what comes next,
+  and where its records are.
+- An **issue** is one run or one action with one end that can be checked.
+  While it is being worked it is an entry in the coordinating session's task list,
+  marked in progress only while a run on it is live.
+  A defect,
+  or work nobody is on,
+  is a GitHub issue.
+
+Neither an initiative nor a sub-initiative is ever an entry in the task list.
+
 ## Paused packages
 
 A paused package gets no work:

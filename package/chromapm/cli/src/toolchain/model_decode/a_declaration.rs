@@ -157,6 +157,27 @@ pub(super) fn decode_declaration_fields(
             "{path}.packageId is required for the cargo-git route: the request names a repository, so it cannot name the crate"
         ));
     }
+    // What: the `deb` route requires the one program's path and one declared bin of that basename.
+    // Why: the lock row names which member of the package is the program, and a row without it could install
+    //  no file whose name the exposure folder links.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (declaration.route === Route.Deb) { require options.debProgram and its basename in bins; }
+    // ```
+    if declaration.route == Route::Deb {
+        let Some(program) = &declaration.options.deb_program else {
+            return Err(format!(
+                "{path}.options.debProgram is required for the deb route: name the file inside the package that is the program"
+            ));
+        };
+        let basename: &str = program.rsplit('/').next().unwrap_or(program);
+        if !declaration.bins.iter().any(|bin| return bin == basename) {
+            return Err(format!(
+                "{path}.bins must name {basename:?}, the last segment of options.debProgram"
+            ));
+        }
+    }
     // The `cargo-binstall` route installs under `<toolchain root>/cargo/<package name>`.
     if declaration.route == Route::CargoBinstall
         && let Some(message) = package_name_refusal(&declared_package_name(&declaration))

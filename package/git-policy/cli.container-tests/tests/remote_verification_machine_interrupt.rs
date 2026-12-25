@@ -144,11 +144,11 @@ fn remote_verification_machine_interrupt_watch_announces_provider_and_ends_by_si
 
     let (virtual_status, virtual_stderr) = run_signal_case(
         "interrupt-virtual",
-        "local-beam-gcloud",
+        "auto",
         Some("{\"provider\":\"beam\"}\n"),
     );
     assert_eq!(virtual_status.signal(), Some(Signal::TERM.as_raw()));
-    let virtual_words = vec![String::from("--backend"), String::from("local-beam-gcloud")];
+    let virtual_words = vec![String::from("--backend"), String::from("auto")];
     let expected_virtual: String =
         interrupt_notice_line("SIGTERM", "zh-r1", "beam", virtual_words.as_slice());
     assert_eq!(virtual_stderr, format!("{expected_virtual}\n"));

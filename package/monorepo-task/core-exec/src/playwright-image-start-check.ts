@@ -56,6 +56,7 @@ import {
   PNPM_LOCK_PATH,
   playwrightVersionFromPnpmLock,
 } from './playwright-dockerfile-image-pin.ts';
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import { curlFlags, } from './playwright-image-registry-requests.ts';
 
 /**
@@ -321,6 +322,7 @@ async function fetchLibrary(
     file: 'curl',
     args: [
       ...curlFlags({ showError: true, },),
+      ...curlDownloadRetryFlags(),
       '--fail',
       '--location',
       '--output',

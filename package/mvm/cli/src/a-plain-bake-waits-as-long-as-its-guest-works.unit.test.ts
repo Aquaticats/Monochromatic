@@ -35,6 +35,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
@@ -51,6 +52,7 @@ process.env.XDG_CACHE_HOME = join(
   home,
   'cache',
 );
+await installCompiledProgramBuilder({ home, },);
 process.env.MVM_DEV_TOOLS_LOCK_ROOT = home;
 
 /**

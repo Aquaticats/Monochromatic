@@ -5,6 +5,7 @@
  @module
  */
 
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import {
   runProgram,
   runProgramOrEnd,
@@ -67,6 +68,7 @@ export async function downloadNextestArchive(
     file: 'curl',
     args: [
       ...DOWNLOAD_ARGUMENTS,
+      ...curlDownloadRetryFlags(),
       '--output',
       `${destination}/${archive}`,
       releaseAddressOf({

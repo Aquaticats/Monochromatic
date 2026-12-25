@@ -215,7 +215,7 @@ fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
     let pool_logs: String = pool_case.logs_text();
     let pooled: Output = pool_case.run(
         &["pool", "--name", "g-local", "--log-dir", pool_logs.as_str()],
-        &[("MVM_BACKEND", "local-beam-gcloud")],
+        &[("MVM_BACKEND", "auto")],
     );
     assert_eq!(pooled.status.code(), Some(0), "pool exit code");
     let pool_calls: Value = pool_case.calls();

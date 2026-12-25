@@ -152,19 +152,26 @@ await describe({
         it({
           name: 'finds the command with options, beside another command and in a one-line step',
           fn: async () => {
-            for (const script of ['sudo apt-get update', 'apt-get --quiet update', 'sudo apt-get update && sudo apt-get install --yes strace',])
-              expect(plainAptGetUpdatesIn(workflowWithRunStep(script,),),).toStrictEqual([script,],);
+            for (const script of [
+              'sudo apt-get update',
+              'apt-get --quiet update',
+              'sudo apt-get update && sudo apt-get install --yes strace',
+            ]) {
+              const found = plainAptGetUpdatesIn(workflowWithRunStep(script,),);
+              expect(found,).toStrictEqual([script,],);
+            }
             expect(plainAptGetUpdatesIn('      - run: sudo apt-get update\n',),).toStrictEqual(['- run: sudo apt-get update',],);
           },
         },),
         it({
           name: 'passes a comment, an installation and the step program',
           fn: async () => {
-            expect(plainAptGetUpdatesIn([
+            const passed = [
               '# The apt-get update of the earlier step already refreshed the lists.',
               'run: sudo apt-get install --yes --no-install-recommends strace',
               `run: ${APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND}`,
-            ].join('\n',),),).toStrictEqual([],);
+            ].join('\n',);
+            expect(plainAptGetUpdatesIn(passed,),).toStrictEqual([],);
           },
         },),
       ],
