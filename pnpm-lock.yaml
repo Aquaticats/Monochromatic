@@ -375,6 +375,12 @@ catalogs:
     remark-math:
       specifier: ^6.0.0
       version: 6.0.0
+    remark-parse:
+      specifier: '>=11.0.0'
+      version: 11.0.0
+    remark-rehype:
+      specifier: '>=11.1.2'
+      version: 11.1.2
     remark-sectionize:
       specifier: '>=2.1.0'
       version: 2.1.0
@@ -2849,6 +2855,15 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      remark-parse:
+        specifier: 'catalog:'
+        version: 11.0.0
+      remark-rehype:
+        specifier: 'catalog:'
+        version: 11.1.2
+      unified:
+        specifier: 'catalog:'
+        version: 11.0.5
 
   package/forbidden-strings/cli.fuzz:
     devDependencies:
