@@ -59,13 +59,13 @@ tag `V_9_6_P1`:
   in `errno_to_portable`
   (`sftp-server.c:221-252`,
   and `process_do_stat` at `sftp-server.c:911-920`):
-  ([source](https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/sftp-server.c#L221-L252)).
+  ([source][sftp-server]).
 - The client's `sftp_stat` is called with `quiet = 1` from the download path.
   With `quiet` set,
   the real SFTP status is only a `debug` line:
   `debug("stat remote: %s", fx2txt(status))`
   (`sftp-client.c:371-374`).
-  ([source](https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/sftp-client.c#L371-L374)).
+  ([source][sftp-client-quiet-stat]).
 - `sink_sftp` then tests that stat and prints its own fixed `ENOENT` text for any failure,
   whether the path is absent or its folder refused the way:
   `if (sftp_stat(conn, g.gl_pathv[0], 1, NULL) != 0) { error("%s: %s", src, strerror(ENOENT)); ... }`
@@ -73,16 +73,18 @@ tag `V_9_6_P1`:
   and the same in `scp.c:1571-1579`,
   `scp.c:2012-2020`,
   `scp.c:2029-2033`).
-  ([source](https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/scp.c#L1581-L1592)).
+  ([source][scp-sink-sftp]).
 - The upload path asks the server for a handle with `send_open(..., "dest", ...)`
   (`sftp-client.c:2102-2107`),
   and its `get_handle` does report the server's
   `fx2txt(status)` (`sftp-client.c:327-332`).
-  ([source](https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/sftp-client.c#L327-L332)).
+  ([source][sftp-client-open]).
 - `mvm`'s Google Cloud transfer entered the machine as the login account `ubuntu`,
   so before commit `cabf6a6c938` (run-commit pull) and this record's branch (plain pull and push),
-  both a download and an upload met that port and either read the misleading download text or could not enter the folder.
-- The same words for both conditions is what makes a missing file and a folder only root may enter indistinguishable without a root look (`namei --long` and `ls -l`).
+  both a download and an upload met that port and either read the misleading download text
+  or could not enter the folder.
+- The same words for both conditions is what makes a missing file and a folder only root may enter
+  indistinguishable without a root look (`namei --long` and `ls -l`).
 
 The earlier reading that `scp`'s message is always the server's own `strerror` was wrong:
 in SFTP download mode the client replaces every stat failure with `strerror(ENOENT)` at `scp.c:1589`;
@@ -98,8 +100,9 @@ A runnable harness with any OpenSSH server that has a folder the login account m
 
 ```sh
 # on the machine: a file below /root that exists and one that does not
-ssh ubuntu@<host> 'sudo --non-interactive -- install --mode=0600 --owner="$(id --user)" -- /root/a.txt /home/ubuntu/a-copy.txt'
 ssh ubuntu@<host> 'sudo --non-interactive -- sh -c "echo there > /root/a.txt"'
+ssh ubuntu@<host> 'echo readable > /home/ubuntu/readable.txt'
+ssh ubuntu@<host> 'sudo --non-interactive -- install --mode=0600 --owner="$(id --user)" /root/a.txt /home/ubuntu/a-copy.txt'
 
 # download of an existing file below /root: fails as if missing
 scp ubuntu@<host>:/root/a.txt ./a.txt
@@ -110,7 +113,7 @@ scp ubuntu@<host>:/root/missing.txt ./missing.txt
 # scp: /root/missing.txt: No such file or directory
 
 # download of a file the login account may read: works
-scp ubuntu@<host>:/home/ubuntu/a-copy.txt ./a-copy.txt
+scp ubuntu@<host>:/home/ubuntu/readable.txt ./readable.txt
 
 # upload below /root: fails naming permission denied (source path)
 scp ./a-copy.txt ubuntu@<host>:/root/uploaded.txt
@@ -119,11 +122,29 @@ scp ./a-copy.txt ubuntu@<host>:/root/uploaded.txt
 ```
 
 Working catalog (login account may reach the path):
-`/home/ubuntu/a-copy.txt` and any readable path in the machine's own home,
+`/home/ubuntu/readable.txt` and any readable path in the machine's own home,
 and a missing path in a readable folder still says `No such file or directory`.
 Failing catalog (login account may not enter `/root`):
 an existing file below `/root` and a missing file below `/root` both print `scp: <path>: No such file or directory`;
 an upload below `/root` prints `Permission denied` from the SFTP open.
+
+On the same class of machine on 2026-12-25,
+the branch's own `mvm` showed the
+mended calls in the log:
+
+```text
+# old plain pull of an existing file below /root
+mvm: pulling /root/mvm-real-test/payload.bin from <the machine> failed: scp exited 1: scp: /root/mvm-real-test/payload.bin: No such file or directory (machine <the machine>)
+# old plain push below /root
+mvm: pushing <host file> into <the machine> at /root/mvm-real-test/old-push.bin failed: scp exited 1: scp: dest open "/root/mvm-real-test/old-push.bin": Permission denied
+scp: failed to upload file <host file> to /root/mvm-real-test/old-push.bin (machine <the machine>)
+# new plain push and pull below /root
+pushed <host file> -> /root/mvm-real-test/payload.bin in VM <the machine>
+pulled /root/mvm-real-test/payload.bin -> <host file> from VM <the machine>
+```
+
+The host file and the copy pulled back had equal SHA-256 sums.
+The machine was destroyed after that check.
 
 The workaround in `mvm` was checked on the same class of machine:
 root stages a copy in a folder of the login account for `scp` to fetch,
@@ -188,6 +209,11 @@ Checked on 2026-12-25:
 - `openssh/openssh-portable` issue and pull-request searches for the symptom and symbols
   (`scp No such file or directory permission denied`,
   `scp sftp_glob`) returned no matching report in open or closed issues or pull requests.
+
+[sftp-server]: https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/sftp-server.c#L221-L252
+[sftp-client-quiet-stat]: https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/sftp-client.c#L371-L374
+[scp-sink-sftp]: https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/scp.c#L1581-L1592
+[sftp-client-open]: https://github.com/openssh/openssh-portable/blob/8241b9c0529228b4b86d88b1a6076fb9f97e4a99/sftp-client.c#L327-L332
 - No `.out-of-scope/` entry names OpenSSH.
 - The caller-side workaround is enough for mvm's use;
   the reporter would need to propose the message change and carry the risk of filing publicly,
