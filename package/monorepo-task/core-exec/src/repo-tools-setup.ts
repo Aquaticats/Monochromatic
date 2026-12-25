@@ -35,11 +35,11 @@ import {
   BARE_PROGRAM_TOOLS,
   KNOWN_TOOLS,
   fetchTool,
-  placeProgram,
   programOf,
   type PlatformNames,
   unpack,
 } from './repo-tools-setup-archives.ts';
+import { placeProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   CARGO_INSTALL_TOOLS,
   installCargoInstallTool,

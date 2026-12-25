@@ -244,19 +244,32 @@ export async function createStepFixture(): Promise<StepFixture> {
       );
       // A top folder is packed by name; no top folder means the members are packed by their own names, so the archive
       // lists them as `tool` and not as `./tool`, which is how the Rust tools of this repository publish their archives.
+      /**
+       What is packed, by name from the staging folder.
+       */
+      const packed = top === '' ? Object.keys(members,) : [top,];
+      // bun and dprint publish zip files; every other tool publishes a tar file.
       await collect({
-        command: [
-          'tar',
-          '--create',
-          `--${compression}`,
-          '--file',
-          path,
-          '--directory',
-          staging,
-          ...(top === '' ? Object.keys(members,) : [top,]),
-        ],
+        command: name.endsWith('.zip',)
+          ? [
+            'zip',
+            '--quiet',
+            '--recurse-paths',
+            path,
+            ...packed,
+          ]
+          : [
+            'tar',
+            '--create',
+            `--${compression}`,
+            '--file',
+            path,
+            '--directory',
+            staging,
+            ...packed,
+          ],
         env: { PATH: '/usr/bin:/bin', },
-        cwd: root,
+        cwd: name.endsWith('.zip',) ? staging : root,
       },);
       return {
         path,
