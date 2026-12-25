@@ -1780,6 +1780,40 @@
         "version": "0.31.3(rolldown@1.6.0)(tsrs@7.1.0)(typescript@7.1.2)"
       }
     },
+    "package/config/sudo-request-notice": {
+      "@monochromatic-dev/async-time-core": {
+        "kind": "workspace",
+        "path": "package/async-time/core"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/config/tofu": {
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",

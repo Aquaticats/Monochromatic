@@ -6280,3 +6280,25 @@ and the one weak spot
 Android darkens the sentence beside its own question,
 and its letters then have a contrast of 3.66 to 1),
 the owner chose "Right as it is (Recommended)" over larger letters there.
+
+### D177. The icon on computers is a light triangle on a thicker dark one (2026-12-25T17:56:33-05:00)
+
+The icon was a white triangle with nothing behind it,
+so it could not be seen on white or light surfaces,
+such as the "Open with" list,
+the title bar and the taskbar of Windows in light colors.
+Asked which icon the computer versions should get,
+and shown [today's and three others](the-desktop-icon-on-light-and-dark-options.svg)
+(a black tile,
+a white triangle with a dark edge,
+one blue),
+the owner answered in their own words:
+"#eee triangle on a bigger (as in stroke size) #111 triangle".
+
+Both strokes follow the same triangle.
+The light stroke is 2 and the dark one 5 of the icon's 24 units wide,
+chosen from five pairs drawn at real sizes:
+at 16 pixels the dark edge is then a whole pixel wide.
+**Written by Claude.**
+The Android icon stays white on black,
+because the question was about computers.
