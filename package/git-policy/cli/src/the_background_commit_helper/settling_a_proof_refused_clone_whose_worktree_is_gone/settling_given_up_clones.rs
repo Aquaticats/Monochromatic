@@ -28,7 +28,6 @@
 /// ```ts
 /// import { type SettlingClonePool, type TheSettleProofRequest } from './settling-clone-pool';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_words_about_a_kept_set_aside_clone;
 use super::settling_clone_pool::{
     SettlingClonePool,
     TheSettleProofRequest,
@@ -75,23 +74,41 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idl
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::kept_path_name;
 /// Import the way a try remembers what it came to.
 /// What:
-///     `Attempt` is who tried and what came of it,
-///     and `what_the_records_say` one text that changes when the records or the release do.
+///     `Attempt` is who tried and what came of it.
 /// Why:
-///     A clone found to hold something is not read again on every pass,
-///     the way an unfinished add that stays is not tried again.
+///     A look notes while it runs and what it came to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readAttempt, writeAttempt, whatTheRecordsSay } from './unfinished_add_attempt_record';
+/// import { Attempt, AttemptState } from './unfinished_add_attempt_record';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
     GIVEN_UP_CLONE_LOOK_LIMIT,
-    read_attempt,
-    what_the_records_say,
-    write_attempt,
+};
+/// Import the note's own questions and writers.
+/// What:
+///     `settle_a_stale_running_note` ends a note whose process is gone,
+///     `note_an_ended_look` notes a look that stopped with reason,
+///     `tries_so_far` and `it_was_looked_at_enough` count failed comparisons,
+///     `it_was_kept_already` skips a kept clone,
+///     `note_the_look` writes the note and `keep_and_name` keeps and names a clone.
+/// Why:
+///     The rules about a note stand in one sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { noteTheLook, keepAndName, settleAStaleRunningNote } from './settling_given_up_clones_notes';
+/// ```
+use super::settling_given_up_clones_notes::{
+    it_was_kept_already,
+    it_was_looked_at_enough,
+    keep_and_name,
+    note_an_ended_look,
+    note_the_look,
+    settle_a_stale_running_note,
+    tries_so_far,
 };
 /// Import the add's binding record.
 /// What:
@@ -294,6 +311,7 @@ fn look_through_one(
     clone: &GivenUpClone,
     pool: &dyn SettlingClonePool,
 ) -> Option<String> {
+    settle_a_stale_running_note(clone);
     if is_stopping() {
         return None;
     }
@@ -350,61 +368,6 @@ fn look_through_one(
 }
 
 /// What:
-///     How many looks at this copy ended with the copy not compared.
-/// Why:
-///     Only an `Asked` note says a comparison could not be made;
-///     every other state says the copy is kept or settled.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const triesSoFar = (clone): number => readAttempt(...)?.state === 'asked' ? attempt.tries : 0;
-/// ```
-fn tries_so_far(clone: &GivenUpClone) -> u32 {
-    return read_attempt(
-        clone.folder.as_path(),
-        clone.key.as_str(),
-        Some(clone.record.nonce.as_str()),
-    )
-    .filter(|attempt| return attempt.state == AttemptState::Asked)
-    .map_or(0, |attempt| return attempt.tries);
-}
-
-/// What:
-///     Whether this copy has spent the few looks it gets when its comparison cannot be made.
-/// Why:
-///     Reading a whole clone again on every pass was the slow computer issue 7300 was about.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lookedAtEnough = (clone): boolean => triesSoFar(clone) >= GIVEN_UP_CLONE_LOOK_LIMIT;
-/// ```
-fn it_was_looked_at_enough(clone: &GivenUpClone) -> bool {
-    return tries_so_far(clone) >= GIVEN_UP_CLONE_LOOK_LIMIT;
-}
-
-/// What:
-///     Whether an earlier pass found something in this clone and nothing about its records changed since.
-/// Why:
-///     Reading a large clone again on every pass would find the same.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function itWasKeptAlready(clone): boolean
-/// ```
-fn it_was_kept_already(clone: &GivenUpClone) -> bool {
-    return read_attempt(
-        clone.folder.as_path(),
-        clone.key.as_str(),
-        Some(clone.record.nonce.as_str()),
-    )
-    .is_some_and(|attempt| {
-        return attempt.state == AttemptState::Stays
-            && attempt.seen
-                == what_the_records_say(clone.folder.as_path(), clone.key.as_str(), &clone.record);
-    });
-}
-
-/// What:
 ///     Prove that the clone holds only what its origin snapshot held,
 ///     destroy it when it does,
 ///     and keep and name it when it does not.
@@ -449,6 +412,11 @@ fn prove_and_end(
     };
     if let Err(said) = pool.prove_the_clone_holds_only_the_adds_changes(request) {
         if is_stopping() {
+            // The service is stopping, so the look ends without spending one of the few tries.
+            attempt.state = AttemptState::Asked;
+            attempt.pid = std::process::id();
+            attempt.said = String::from("the look ended because the service is stopping");
+            note_the_look(clone, &attempt);
             return String::new();
         }
         // A difference the proof found is remembered. A pass that could not look tries again.
@@ -458,6 +426,7 @@ fn prove_and_end(
         }
         // `Asked` is looked at again until the few looks run out, and `doctor` reads why the last one could not.
         attempt.state = AttemptState::Asked;
+        attempt.pid = std::process::id();
         attempt.tries = tried.saturating_add(1);
         attempt.said = said.clone();
         note_the_look(clone, &attempt);
@@ -473,13 +442,35 @@ fn prove_and_end(
         );
     }
     if is_stopping() {
+        let said: String = String::from("the look ended because the service is stopping");
+        note_the_look(
+            clone,
+            &Attempt {
+                state: AttemptState::Done,
+                pid: std::process::id(),
+                seen: String::new(),
+                said,
+                tries: tried,
+            },
+        );
         return String::new();
     }
     if let Err(said) = pool.destroy_clone(record) {
-        return format!(
+        let line: String = format!(
             "the set-aside clone `{}` holds nothing of its own and could not be destroyed ({said})",
             record.clone_dataset
         );
+        note_the_look(
+            clone,
+            &Attempt {
+                state: AttemptState::Done,
+                pid: std::process::id(),
+                seen: String::new(),
+                said: line.clone(),
+                tries: tried,
+            },
+        );
+        return line;
     }
     return end_the_given_up_clone(clone, pool, "which nobody had written into");
 }
@@ -505,73 +496,25 @@ fn end_the_given_up_clone(
         clone.key.as_str(),
         record,
     ) {
-        return format!(
+        let line: String = format!(
             "the origin snapshot of the set-aside clone `{}` stays for the next pass ({said})",
             record.clone_dataset
         );
+        note_an_ended_look(clone, AttemptState::Done, line.as_str());
+        return line;
     }
     if let Err(error) = std::fs::remove_dir_all(clone.folder.as_path()) {
-        return format!(
+        let line: String = format!(
             "the records in {} cannot be removed ({error})",
             clone.folder.display()
         );
+        note_an_ended_look(clone, AttemptState::Done, line.as_str());
+        return line;
     }
     return format!(
         "removed the records and origin snapshot of the set-aside clone `{}`, {how}",
         record.clone_dataset
     );
-}
-
-/// What:
-///  Note beside a set-aside clone what the look came to.
-///  `&` lends the note.
-/// Why:
-///  A clone that is kept is not read again while nothing about it changed,
-///  and the short line and `doctor` read the reason from the note.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noteTheLook(clone: GivenUpClone, attempt: Attempt): void;
-/// ```
-fn note_the_look(
-    clone: &GivenUpClone,
-    attempt: &Attempt,
-) {
-    // `let _` keeps nothing: a note that cannot be written makes the next pass look again.
-    let _noted: std::io::Result<()> = write_attempt(
-        clone.folder.as_path(),
-        clone.key.as_str(),
-        clone.record.nonce.as_str(),
-        attempt,
-    );
-}
-
-/// What:
-///  Keep a set-aside clone:
-///  note why,
-///  and answer the words for the service's log.
-/// Why:
-///  What somebody wrote into it stays theirs until they remove it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keepAndName(clone: GivenUpClone, why: string): string;
-/// ```
-fn keep_and_name(
-    clone: &GivenUpClone,
-    why: &str,
-) -> String {
-    note_the_look(
-        clone,
-        &Attempt {
-            state: AttemptState::Stays,
-            pid: std::process::id(),
-            seen: what_the_records_say(clone.folder.as_path(), clone.key.as_str(), &clone.record),
-            said: String::from(why),
-            tries: tries_so_far(clone),
-        },
-    );
-    return the_words_about_a_kept_set_aside_clone(&clone.record, why);
 }
 
 /// Controls stay out of the release executable.
