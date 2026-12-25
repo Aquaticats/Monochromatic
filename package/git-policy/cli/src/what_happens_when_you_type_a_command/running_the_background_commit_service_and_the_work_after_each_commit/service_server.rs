@@ -165,9 +165,9 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // After-commit work (push, upkeep) runs as a task of its own, so a slow network never delays a landing.
     let (work_sender, work_receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
         unbounded_channel();
-    let handlers: GitHandlers = GitHandlers::new(context.git.clone());
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let worker_busy: Arc<AtomicUsize> = Arc::clone(&busy);
+    let handlers: GitHandlers = GitHandlers::new(context.git.clone()).with_busy(Arc::clone(&busy));
     // The finished shadows this service drew ahead of the commits that ask for one, and the answers that take them: memory of
     //  this run only, so a restarted service hands out nothing it did not draw (`service_shadow_draw.rs`).
     let drawn: Arc<crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows> =

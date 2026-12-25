@@ -1,0 +1,555 @@
+//! Controls for the two looks that run beside the repository's other work:
+//! a held look lets a relink,
+//! a prewarm,
+//! a sweep and a trash finish,
+//! a stop ends a held look and the next service takes it up,
+//! and two looks of one kind for one repository never run at once.
+
+use super::*;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::drain;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::is_acceptable;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+    fixture,
+    git_context,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::{
+    Verdict,
+    WorkKind,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
+    WorkItem,
+    work_directory,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    AttemptState,
+    read_attempt,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    NONCE,
+    common_directory_in,
+    publish_under,
+    record_naming,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
+    prepare_to_notice,
+    record_from_a_signal_handler,
+};
+use std::ffi::OsStr;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// One hold a control armed on a look thread.
+struct HeldLook {
+    /// The fault point the look reaches.
+    point: String,
+    /// Where the thread says it reached the point.
+    reached: std::sync::mpsc::Sender<()>,
+    /// The end the control sends on to let the thread go.
+    let_go: std::sync::mpsc::Receiver<()>,
+}
+
+/// The holds of this process,
+/// each taken by the first thread that reaches its point.
+static HELD_LOOKS: Mutex<Vec<HeldLook>> = Mutex::new(Vec::new());
+
+/// The pairs of look kind and repository whose thread has reached its start.
+static LOOKS_REACHED: Mutex<Vec<(LookKind, PathBuf)>> = Mutex::new(Vec::new());
+
+/// Arm a hold on the look at `point` and answer the two ends a control waits on and releases with.
+fn hold_the_look(point: &str) -> (std::sync::mpsc::Receiver<()>, std::sync::mpsc::Sender<()>) {
+    let (reached, reached_wait) = std::sync::mpsc::channel::<()>();
+    let (let_go, held) = std::sync::mpsc::channel::<()>();
+    HELD_LOOKS
+        .lock()
+        .expect("the hold registry")
+        .push(HeldLook {
+            point: String::from(point),
+            reached,
+            let_go: held,
+        });
+    return (reached_wait, let_go);
+}
+
+/// Note that a look thread of `kind` for `repository` started.
+pub(super) fn note_a_look_reached(
+    kind: LookKind,
+    repository: &Path,
+) {
+    LOOKS_REACHED
+        .lock()
+        .expect("the reached registry")
+        .push((kind, repository.to_path_buf()));
+}
+
+/// How many looks of `kind` for `repository` have started.
+fn looks_reached(
+    kind: LookKind,
+    repository: &Path,
+) -> usize {
+    return LOOKS_REACHED
+        .lock()
+        .expect("the reached registry")
+        .iter()
+        .filter(|(known, path)| return *known == kind && path.as_path() == repository)
+        .count();
+}
+
+/// Wait at `point` while a control holds the look,
+/// or until the service is stopping.
+pub(super) fn wait_while_a_control_holds(point: &str) {
+    let taken: Option<HeldLook> = {
+        let mut registry = HELD_LOOKS.lock().expect("the hold registry");
+        let found: Option<usize> = registry.iter().position(|held| return held.point == point);
+        found.map(|index| return registry.remove(index))
+    };
+    let Some(held) = taken else {
+        return;
+    };
+    let _said = held.reached.send(());
+    loop {
+        match held.let_go.recv_timeout(Duration::from_millis(10)) {
+            Ok(()) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                if is_stopping() {
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// Release a hold when the control ends,
+/// a panic included.
+struct ReleaseTheHold {
+    /// The end that lets the held look go on,
+    /// until it is sent once.
+    let_go: Option<std::sync::mpsc::Sender<()>>,
+    /// Whether the control already released the hold.
+    released: Arc<AtomicBool>,
+}
+
+impl ReleaseTheHold {
+    /// Keep the sender until this value drops.
+    fn keeping(let_go: std::sync::mpsc::Sender<()>) -> (ReleaseTheHold, Arc<AtomicBool>) {
+        let released: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+        return (
+            ReleaseTheHold {
+                let_go: Some(let_go),
+                released: Arc::clone(&released),
+            },
+            released,
+        );
+    }
+}
+
+impl Drop for ReleaseTheHold {
+    fn drop(&mut self) {
+        self.released.store(true, Ordering::SeqCst);
+        if let Some(sender) = self.let_go.take() {
+            let _sent = sender.send(());
+        }
+    }
+}
+
+/// The work items of the drain control:
+/// one of each kind the held look must not keep from finishing.
+fn work_item(
+    repository_path: &Path,
+    common: &Path,
+    kind: WorkKind,
+    oid: &str,
+) -> WorkItem {
+    return WorkItem {
+        kind,
+        repository: repository_path.to_path_buf(),
+        git_dir: common.to_path_buf(),
+        branch_ref: String::from("refs/heads/main"),
+        oid: String::from(oid),
+        parent: String::new(),
+        created: String::from("2026-01-01T00:00:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
+}
+
+/// Handlers that run the production upkeep,
+/// starting the two looks,
+/// and mark each other kind done.
+struct UpkeepStartingLooks {
+    /// The real handlers whose upkeep starts the looks.
+    real: GitHandlers,
+    /// Whether the relink finished.
+    relinked: Arc<AtomicBool>,
+    /// Whether the prewarm finished.
+    prewarmed: Arc<AtomicBool>,
+    /// Whether the sweep finished.
+    swept: Arc<AtomicBool>,
+    /// Whether the trash finished.
+    trashed: Arc<AtomicBool>,
+}
+
+impl UpkeepStartingLooks {
+    /// Mark `flag` and answer done.
+    fn marking(flag: &Arc<AtomicBool>) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'static>> {
+        let mine: Arc<AtomicBool> = Arc::clone(flag);
+        return Box::pin(async move {
+            mine.store(true, Ordering::SeqCst);
+            return Verdict::Done;
+        });
+    }
+}
+
+impl WorkHandlers for UpkeepStartingLooks {
+    fn push(
+        &self,
+        _items: &[WorkItem],
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance(
+        &self,
+        item: &WorkItem,
+    ) -> Verdict {
+        return self.real.maintenance(item);
+    }
+
+    fn maintenance_awaiting<'a>(
+        &'a self,
+        item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return self.real.maintenance_awaiting(item);
+    }
+
+    fn review(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn prewarm_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return UpkeepStartingLooks::marking(&self.prewarmed);
+    }
+
+    fn relink_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return UpkeepStartingLooks::marking(&self.relinked);
+    }
+
+    fn trash_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return UpkeepStartingLooks::marking(&self.trashed);
+    }
+
+    fn landed_sweep_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return UpkeepStartingLooks::marking(&self.swept);
+    }
+}
+
+/// What:
+///  A look held open does not keep a relink,
+///  a prewarm,
+///  a sweep and a trash from finishing.
+/// Why:
+///  The look can take many minutes,
+///  and the repository's other work must go on beside it.
+#[test]
+fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
+    let root: PathBuf = fixture("looks-beside-the-drain");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = repository_path.join(".git");
+    let kinds: [(WorkKind, &str); 5] = [
+        (
+            WorkKind::Maintenance,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        ),
+        (WorkKind::Relink, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+        (
+            WorkKind::Prewarm,
+            "cccccccccccccccccccccccccccccccccccccccc",
+        ),
+        (
+            WorkKind::LandedSweep,
+            "dddddddddddddddddddddddddddddddddddddddd",
+        ),
+        (WorkKind::Trash, "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"),
+    ];
+    let work: PathBuf = work_directory(common.as_path());
+    for (kind, oid) in kinds {
+        let item: WorkItem = work_item(repository_path.as_path(), common.as_path(), kind, oid);
+        assert!(
+            is_acceptable(&item, common.as_path()),
+            "{kind:?} is acceptable"
+        );
+        enqueue(work.as_path(), &item).expect("the record is queued");
+    }
+    let point: String = LookKind::GivenUpClones.hold_point(common.as_path());
+    let (arrived, let_go) = hold_the_look(point.as_str());
+    let (release, released): (ReleaseTheHold, Arc<AtomicBool>) = ReleaseTheHold::keeping(let_go);
+    let relinked: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let prewarmed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let swept: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let trashed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let handler: UpkeepStartingLooks = UpkeepStartingLooks {
+        real: GitHandlers::new(git_context()),
+        relinked: Arc::clone(&relinked),
+        prewarmed: Arc::clone(&prewarmed),
+        swept: Arc::clone(&swept),
+        trashed: Arc::clone(&trashed),
+    };
+    let (drained_sender, drained) = std::sync::mpsc::channel::<()>();
+    let common_for_drain: PathBuf = common.clone();
+    let runner = std::thread::spawn(move || {
+        let _watermark = drain(common_for_drain.as_path(), &handler, &ClaimTime::read());
+        let _sent = drained_sender.send(());
+    });
+    assert!(
+        arrived.recv_timeout(Duration::from_secs(30)).is_ok(),
+        "the held look reached its start"
+    );
+    let all_finished = || {
+        return relinked.load(Ordering::SeqCst)
+            && prewarmed.load(Ordering::SeqCst)
+            && swept.load(Ordering::SeqCst)
+            && trashed.load(Ordering::SeqCst);
+    };
+    let deadline: Instant = Instant::now() + Duration::from_secs(30);
+    while !all_finished() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let finished_while_held: bool = all_finished();
+    let held_still: bool = !released.load(Ordering::SeqCst);
+    drop(release);
+    let _drained_within: Result<(), std::sync::mpsc::RecvTimeoutError> =
+        drained.recv_timeout(Duration::from_secs(30));
+    let _joined = runner.join();
+    assert!(
+        finished_while_held,
+        "a held look does not hold the relink, prewarm, sweep and trash back: relinked={}, prewarmed={}, swept={}, trashed={}",
+        relinked.load(Ordering::SeqCst),
+        prewarmed.load(Ordering::SeqCst),
+        swept.load(Ordering::SeqCst),
+        trashed.load(Ordering::SeqCst)
+    );
+    assert!(
+        held_still,
+        "the other work finished while the look was still held"
+    );
+    remove(root.as_path());
+}
+
+/// The environment variable carrying the parent's common directory into the stop control's child.
+const STOP_FIXTURE_VARIABLE: &str = "CLI_GIT_TEST_LOOK_STOP_FIXTURE";
+
+/// Plant one unfinished add that no pool can settle,
+/// so its try ends with words.
+fn plant_an_unfinished_add(root: &Path) -> PathBuf {
+    let common: PathBuf = common_directory_in(root);
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.join(".git").as_path()).expect("the copied administration");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration");
+    std::fs::write(registration.join("index"), b"DIRC").expect("the published index");
+    let record = record_naming(
+        Phase::Mounted,
+        slot.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    publish_under(common.as_path(), &record, "topic");
+    return common;
+}
+
+/// Wait until `done` holds,
+/// or fail with `what` after `bound`.
+fn wait_until_within(
+    bound: Duration,
+    what: &str,
+    done: &dyn Fn() -> bool,
+) {
+    let deadline: Instant = Instant::now() + bound;
+    while !done() {
+        assert!(Instant::now() < deadline, "waited for {what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// What:
+///  A stop of the service ends a look that is held open,
+///  leaves its work for the next service,
+///  and the next service takes it up.
+/// Why:
+///  The look is work the service started,
+///  so a stop ends it cleanly and nothing it had not done is lost.
+#[test]
+fn a_stop_of_the_service_ends_a_look_and_the_next_takes_it_up() {
+    if let Some(path) = std::env::var_os(STOP_FIXTURE_VARIABLE) {
+        let common: PathBuf = PathBuf::from(path);
+        prepare_to_notice().expect("the stop can be noticed");
+        let point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
+        let (arrived, let_go) = hold_the_look(point.as_str());
+        let (_release, _released): (ReleaseTheHold, Arc<AtomicBool>) =
+            ReleaseTheHold::keeping(let_go);
+        let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+        start_the_looks_beside_the_service(
+            common.as_path(),
+            Path::new("/nonexistent-real-git"),
+            Some(Arc::clone(&busy)),
+        );
+        assert!(
+            arrived.recv_timeout(Duration::from_secs(30)).is_ok(),
+            "the held look reached its start"
+        );
+        assert!(
+            busy.load(Ordering::SeqCst) > 0,
+            "the held look keeps the service alive"
+        );
+        assert!(
+            record_from_a_signal_handler(libc::SIGTERM),
+            "the stop is recorded"
+        );
+        wait_until_within(
+            Duration::from_secs(30),
+            "the stopped look to let go",
+            &|| return busy.load(Ordering::SeqCst) == 0,
+        );
+        let home: PathBuf = home_folder(common.as_path());
+        assert!(
+            read_attempt(home.as_path(), "topic", Some(NONCE)).is_none(),
+            "the stopped look wrote nothing of the add it did not reach"
+        );
+        return;
+    }
+    let root: PathBuf = fixture("looks-stop-then-next-service");
+    let common: PathBuf = plant_an_unfinished_add(root.as_path());
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_stop_of_the_service_ends_a_look_and_the_next_takes_it_up",
+        &[(STOP_FIXTURE_VARIABLE, common.as_os_str())],
+        &[],
+        || {},
+    );
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    start_the_looks_beside_the_service(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        Some(Arc::clone(&busy)),
+    );
+    let home: PathBuf = home_folder(common.as_path());
+    wait_until_within(
+        Duration::from_secs(30),
+        "the next service to take the add up and finish",
+        &|| {
+            return busy.load(Ordering::SeqCst) == 0
+                && read_attempt(home.as_path(), "topic", Some(NONCE))
+                    .is_some_and(|attempt| return attempt.state != AttemptState::Running);
+        },
+    );
+    let attempt = read_attempt(home.as_path(), "topic", Some(NONCE)).expect("the try's record");
+    assert_eq!(
+        attempt.state,
+        AttemptState::Stays,
+        "the next service took the add up and recorded why it cannot settle"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Two looks of one kind for one repository never run at once.
+/// Why:
+///  Each look asks a great deal of the disk,
+///  and a second one beside the first would double it.
+#[test]
+fn two_looks_at_once_do_not_happen() {
+    let root: PathBuf = fixture("looks-two-at-once");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let given_up_point: String = LookKind::GivenUpClones.hold_point(common.as_path());
+    let unfinished_point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
+    let (given_up_arrived, given_up_let_go) = hold_the_look(given_up_point.as_str());
+    let (unfinished_arrived, unfinished_let_go) = hold_the_look(unfinished_point.as_str());
+    let (given_up_release, _given_up_released): (ReleaseTheHold, Arc<AtomicBool>) =
+        ReleaseTheHold::keeping(given_up_let_go);
+    let (unfinished_release, _unfinished_released): (ReleaseTheHold, Arc<AtomicBool>) =
+        ReleaseTheHold::keeping(unfinished_let_go);
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    start_the_looks_beside_the_service(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        Some(Arc::clone(&busy)),
+    );
+    assert!(
+        given_up_arrived
+            .recv_timeout(Duration::from_secs(30))
+            .is_ok(),
+        "the given-up clone look reached its start"
+    );
+    assert!(
+        unfinished_arrived
+            .recv_timeout(Duration::from_secs(30))
+            .is_ok(),
+        "the unfinished-add look reached its start"
+    );
+    start_the_looks_beside_the_service(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        Some(Arc::clone(&busy)),
+    );
+    assert_eq!(
+        busy.load(Ordering::SeqCst),
+        2,
+        "a second start begins no second look of either kind"
+    );
+    drop(given_up_release);
+    drop(unfinished_release);
+    wait_until_within(Duration::from_secs(30), "both looks to end", &|| {
+        return busy.load(Ordering::SeqCst) == 0;
+    });
+    assert_eq!(
+        looks_reached(LookKind::GivenUpClones, common.as_path()),
+        1,
+        "one given-up clone look ran for the repository"
+    );
+    assert_eq!(
+        looks_reached(LookKind::UnfinishedAdds, common.as_path()),
+        1,
+        "one unfinished-add look ran for the repository"
+    );
+    assert!(
+        settle_the_unfinished_adds_no_command_waits_for(
+            common.as_path(),
+            Path::new("/nonexistent-real-git"),
+        )
+        .is_empty(),
+        "the fixture holds no unfinished add to settle"
+    );
+    remove(root.as_path());
+}

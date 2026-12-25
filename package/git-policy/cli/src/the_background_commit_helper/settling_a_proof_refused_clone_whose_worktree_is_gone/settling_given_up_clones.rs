@@ -170,6 +170,17 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 /// ```
 use std::ffi::OsStr;
 use std::path::Path;
+/// Import the stop notice of the service's work.
+/// What:
+///     `is_stopping` tells a look between two clones that the service was told to stop.
+/// Why:
+///     A stopped look ends cleanly and its clones keep their records for the next service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isStopping } from './stop-of-the-service-noticed-by-its-children';
+/// ```
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping;
 
 /// The name of the claim one pass of a repository holds.
 const PASS_CLAIM: &str = "pass.claim";
@@ -218,6 +229,12 @@ pub(crate) fn settle_the_given_up_clones(
     let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
     let mut lines: Vec<String> = Vec::new();
     for clone in clones {
+        if is_stopping() {
+            lines.push(String::from(
+                "the look through the set-aside clones stopped because the service is stopping",
+            ));
+            break;
+        }
         // `if let Some(line)` takes the line when there is one.
         if let Some(line) = look_through_one(common_dir, &clone, pool) {
             lines.push(line);
@@ -277,6 +294,9 @@ fn look_through_one(
     clone: &GivenUpClone,
     pool: &dyn SettlingClonePool,
 ) -> Option<String> {
+    if is_stopping() {
+        return None;
+    }
     let record: &BindingRecord = &clone.record;
     if a_slot_still_names_it(common_dir, record) {
         return None;
@@ -322,7 +342,11 @@ fn look_through_one(
     if it_was_looked_at_enough(clone) {
         return None;
     }
-    return Some(prove_and_end(common_dir, clone, pool));
+    let line: String = prove_and_end(common_dir, clone, pool);
+    if is_stopping() {
+        return None;
+    }
+    return Some(line);
 }
 
 /// What:
@@ -424,6 +448,9 @@ fn prove_and_end(
         baseline: baseline.as_deref(),
     };
     if let Err(said) = pool.prove_the_clone_holds_only_the_adds_changes(request) {
+        if is_stopping() {
+            return String::new();
+        }
         // A difference the proof found is remembered. A pass that could not look tries again.
         let kept_path: std::path::PathBuf = clone.folder.join(kept_path_name(clone.key.as_str()));
         if std::fs::symlink_metadata(kept_path).is_ok() {
@@ -444,6 +471,9 @@ fn prove_and_end(
             "the set-aside clone `{}` could not be looked through and is tried again ({said})",
             record.clone_dataset
         );
+    }
+    if is_stopping() {
+        return String::new();
     }
     if let Err(said) = pool.destroy_clone(record) {
         return format!(

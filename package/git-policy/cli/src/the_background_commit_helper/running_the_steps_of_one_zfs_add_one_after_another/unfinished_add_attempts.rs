@@ -144,6 +144,19 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// import { homeFolder } from './registration_home';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+/// Import where the set-aside clones' records live,
+/// for this pass's own claim file.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder;
+/// Import the private directory maker for that claim's folder.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+/// Import the single owner of one pass.
+use crate::converting_the_main_checkout::single_owner_claim::{
+    ClaimOutcome,
+    OwnerClaim,
+    take_claim,
+};
+/// Import the borrowed file name type.
+use std::ffi::OsStr;
 /// Import borrowed and owned paths.
 /// What:
 ///  `Path` is a borrowed path and `PathBuf` an owned one.
@@ -162,6 +175,9 @@ use std::path::{
 /// The step word a test holds a try at,
 /// before it reads anything of the clone.
 const HOLD_A_TRY_STEP: &str = "unfinished-attempt";
+
+/// The name of the pass claim shared by every service that tries unfinished adds of one repository.
+const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
 
 /// What:
 ///  Make the one try for each unfinished add of a repository that has none standing,
@@ -193,6 +209,33 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
             return lines;
         }
     };
+    if meetings.is_empty() {
+        return lines;
+    }
+    if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+        return lines;
+    }
+    let pass_folder: PathBuf = given_up_folder(common_dir);
+    if let Err(error) = create_private_directory_all(pass_folder.as_path()) {
+        lines.push(format!(
+            "unfinished adds cannot be tried because their pass folder cannot be made ({error})"
+        ));
+        return lines;
+    }
+    let mut claim: OwnerClaim =
+        match take_claim(pass_folder.as_path(), OsStr::new(UNFINISHED_ADD_PASS_CLAIM)) {
+            Ok(ClaimOutcome::Held(claim)) => claim,
+            Ok(ClaimOutcome::Busy(owner)) => {
+                return vec![format!(
+                    "process {} is trying the unfinished adds, so this pass does not",
+                    owner.pid
+                )];
+            }
+            Err(error) => {
+                lines.push(format!("the unfinished adds were not tried ({error:?})"));
+                return lines;
+            }
+        };
     // What: `for (a, b, c) in &list` walks borrowed triples.
     // Why:  Each unfinished add is judged by its own record.
     //
@@ -201,12 +244,20 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     // for (const [common, slot, record] of meetings) { ... }
     // ```
     for (common, slot, record) in &meetings {
+        if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+            break;
+        }
         let meeting: Meeting<'_> = Meeting {
             common_dir: common.as_path(),
             slot: slot.as_str(),
             record,
         };
         try_one(&meeting, real_git, &mut lines);
+    }
+    if let Err(error) = claim.release() {
+        lines.push(format!(
+            "the claim on the unfinished adds could not be released ({error:?})"
+        ));
     }
     return lines;
 }
@@ -228,6 +279,9 @@ fn try_one(
     real_git: &Path,
     lines: &mut Vec<String>,
 ) {
+    if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+        return;
+    }
     let slot: &str = meeting.slot;
     let home: PathBuf = home_folder(meeting.common_dir);
     let nonce: &str = meeting.record.nonce.as_str();
@@ -261,6 +315,7 @@ fn try_one(
     let settled: Result<Option<String>, String> = hold_and_settle(meeting, real_git);
     // `.is_err()` is true when a removal's word made the try let go.
     let let_go: bool = give_way_if_asked().is_err();
+    let stopped: bool = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping();
     watch_for_the_word(None);
     // What: `match` takes each of the three ends.
     // Why:  Only a refusal is remembered as one.
@@ -281,6 +336,10 @@ fn try_one(
             return;
         }
         Err(reason) => {
+            if stopped {
+                forget(home.as_path(), slot, lines);
+                return;
+            }
             lines.push(format!("`{slot}`: {reason}"));
             if let_go {
                 forget(home.as_path(), slot, lines);
