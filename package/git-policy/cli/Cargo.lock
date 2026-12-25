@@ -1435,7 +1435,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-git-policy-cli"
-version = "0.6.1-alpha.143"
+version = "0.6.1-alpha.144"
 dependencies = [
  "bytes",
  "forbidden-strings",

@@ -1,20 +1,10 @@
 /**
- What the daily update tells the owner about the issues a check pass opened and the checks that could not be compared.
+ What the daily update tells the owner about the issues it opened for GitHub's red checks.
 
  @module
  */
 
-import type {
-  CheckComparison,
-  PublishOutcome,
-} from './daily-update-package-check-types.ts';
-
-/**
- Unknown checks named in the notification; the journal lists all of them.
- The desktop shows the first thousand characters of a notification, which fits this many lines of the form
- `package task: reason`.
- */
-export const LISTED_UNKNOWN_CHECKS = 8;
+import type { PublishOutcome, } from './daily-update-package-check-types.ts';
 
 /**
  Issues named one per line in the notification; the journal names them all.
@@ -62,10 +52,7 @@ export function outcomeWords(outcome: PublishOutcome,): string {
 }
 
 /**
- Writes what the owner is told about the issues and the checks that could not be compared: one text for all issues and
- one for all unknown checks, however many packages there are.
-
- @param comparisons - every check compared
+ Writes what the owner is told about the issues: one text for all of them, however many packages there are.
 
  @param outcomes - what came of publishing the issues
 
@@ -73,26 +60,15 @@ export function outcomeWords(outcome: PublishOutcome,): string {
 
  @example
  ```ts
- const told = problemsOf({ comparisons, outcomes, },);
+ const told = problemsOf({ outcomes, },);
  ```
  */
 export function problemsOf({
-  comparisons,
   outcomes,
 }: {
-  readonly comparisons: readonly CheckComparison[];
   readonly outcomes: readonly PublishOutcome[];
 },): readonly string[] {
-  /**
-   Checks whose result was not a clear pass or fail.
-   */
-  const unknown = comparisons.filter(function isUnknown(comparison,) {
-    return comparison.verdict === 'unknown';
-  },);
-  /**
-   The text for the issues.
-   */
-  const issuesText = outcomes.length === 0 ? [] : [
+  return outcomes.length === 0 ? [] : [
     [
       `${outcomes.length} ${outcomes.length === 1 ? 'package' : 'packages'} broke in the update; the issues:`,
       ...outcomes.slice(
@@ -107,29 +83,5 @@ export function problemsOf({
         ? [`and ${outcomes.length - LISTED_ISSUE_LINES} more; the journal lists them all.`,]
         : [],
     ].join('\n',),
-  ];
-  /**
-   The text for the checks that could not be compared.
-   */
-  const unknownText = unknown.length === 0 ? [] : [
-    [
-      `${unknown.length} package checks could not be compared across the update, so no issue was opened for them:`,
-      ...unknown.slice(
-        0,
-        LISTED_UNKNOWN_CHECKS,
-      )
-        .map(function lineOf(comparison,) {
-          return `${comparison.check
-            .package} ${comparison.check
-              .task}: ${comparison.reason}`;
-        },),
-      ...unknown.length > LISTED_UNKNOWN_CHECKS
-        ? [`and ${unknown.length - LISTED_UNKNOWN_CHECKS} more; the journal lists them all.`,]
-        : [],
-    ].join('\n',),
-  ];
-  return [
-    ...issuesText,
-    ...unknownText,
   ];
 }

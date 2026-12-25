@@ -9,17 +9,39 @@ import type { ToolCommand, } from '../libvirt-tools.ts';
 //region Constants
 
 /**
- The `LXO` threshold, in percent: a resource at or above it sends the work away.
+ The `LXO` threshold for what is in use, in percent: a resource at or above it
+ sends the work away.
 
- The value is the 60% rule `LXO` in `AGENTS.md` states, and it is a named
+ The value is the one rule `LXO` in `AGENTS.md` states, and it is a named
  constant so no call site writes a literal of its own.
  */
-export const LXO_THRESHOLD_PERCENT = 60;
+export const LXO_THRESHOLD_PERCENT = 50;
+
+/**
+ The `LXO` line for what a job would take, in percent: a job whose processors or
+ memory, added to what is in use, would pass it goes elsewhere.
+
+ A job names no share of disk busy and no GPU beforehand, so those two are left
+ to {@link LXO_THRESHOLD_PERCENT}, without a guessed figure. Swap is nothing a
+ job asks for. Disk space is left there too: a guest's disk is a thin image, so
+ its size is what the guest may write and not what creating it takes, and a
+ container is given no disk size at all.
+ */
+export const LXO_JOB_THRESHOLD_PERCENT = 75;
 
 /**
  Milliseconds between the two `/proc/stat` reads the CPU reading uses.
  */
 export const CPU_SAMPLE_INTERVAL_MS = 250;
+
+/**
+ Milliseconds between the two `/proc/diskstats` reads the disk busy share uses.
+
+ Measured on a loaded computer, the share jumped between consecutive samples
+ about as much at this interval as at 1 s and 3 s, and it is read beside the
+ processor's sample, so it adds no time of its own.
+ */
+export const DISK_BUSY_SAMPLE_INTERVAL_MS = 250;
 
 /**
  Path of the KVM device a usable local hypervisor needs.
@@ -71,6 +93,11 @@ export type ResourceReading = {
    Why a reading is absent, unknown or skipped, when it is.
    */
   readonly detail?: string;
+  /**
+   Processors of this computer, on the processor's reading, which turns the
+   number a job asks for into a share.
+   */
+  readonly processors?: number;
 };
 
 /**
@@ -104,6 +131,19 @@ export type LocalResourceSources = {
   readonly dataDir?: string;
   readonly worktreeDir?: string;
   readonly cpuSampleIntervalMs?: number;
+  /**
+   Names in a folder of `/sys`.
+   */
+  readonly listDirectory: (path: string,) => Promise<readonly string[]>;
+  /**
+   A path with every link in it followed.
+   */
+  readonly resolvePath: (path: string,) => Promise<string>;
+  /**
+   Milliseconds of a clock that only moves forward.
+   */
+  readonly now: () => number;
+  readonly diskBusySampleIntervalMs?: number;
 };
 
 /**
@@ -159,7 +199,7 @@ export type LocalToolchainSources = {
 
  @example
  ```ts
- measuredReading({ resource: 'memory', source: '/proc/meminfo', total: 100, used: 60 });
+ measuredReading({ resource: 'memory', source: '/proc/meminfo', total: 100, used: LXO_THRESHOLD_PERCENT });
  ```
  */
 export function measuredReading({

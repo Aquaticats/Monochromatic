@@ -1,5 +1,5 @@
 /**
- The fixture's scripted update and check effects over its pretend world.
+ The fixture's scripted update effects and its report of GitHub's checks over its pretend world.
 
  @module
  */
@@ -11,28 +11,13 @@ import {
   type FileText,
   FILE_NOT_THERE,
   type GhResult,
-  type ListedTask,
   type RenderedIssue,
   type UpdateCommand,
 } from '../dist/final/node/testing.mjs';
-import type { PackageSources, } from '../dist/final/node/testing-build.mjs';
 
-import {
-  FIXTURE_GLOBAL_LOCK,
-  FIXTURE_GLOBAL_PLAN,
-  FIXTURE_REPOSITORY,
-  FIXTURE_WALL_NOW,
-} from './daily-update-checks-fixture-constants.ts';
-import {
-  changedPathsInWorld,
-  checkStateOfFixture,
-  type FixtureManifest,
-  manifestsInWorld,
-  writeFixtureCheckState,
-} from './daily-update-checks-fixture-history.ts';
+import { FIXTURE_REPOSITORY, } from './daily-update-checks-fixture-constants.ts';
+import { answerApi, } from './daily-update-checks-fixture-github.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
-import { packageSourcesOf, } from './daily-update-checks-fixture-package-sources.ts';
-import { scriptedChecks, } from './daily-update-checks-fixture-scripted-checks.ts';
 import type {
   FixtureOptions,
   FixtureWorld,
@@ -94,13 +79,13 @@ export function keepNoJournal(): void {
 
  @param world - the world
 
- @param state - which pass the run is in and the commit it is at
+ @param state - the commit the repository is at
 
  @returns the effects
 
  @example
  ```ts
- const effects = updateEffects({ options, world, state: { updated: false, head: 'c0', }, },);
+ const effects = updateEffects({ options, world, state: { head: 'c0', }, },);
  ```
  */
 export function updateEffects({
@@ -110,10 +95,7 @@ export function updateEffects({
 }: {
   readonly options: FixtureOptions;
   readonly world: FixtureWorld;
-  readonly state: {
-    updated: boolean;
-    head: string
-  };
+  readonly state: { head: string };
 },): DailyUpdateEffects {
   /**
    Tracked paths in the repository.
@@ -126,7 +108,6 @@ export function updateEffects({
   return {
     repository: FIXTURE_REPOSITORY,
     runCommand: function runScripted(command: UpdateCommand,): Promise<CommandOutcome> {
-      state.updated = true;
       world.ran
         .push(command.label,);
       for (const [path, text,] of Object.entries(options.edits?.[command.label] ?? {},)) {
@@ -176,7 +157,7 @@ export function updateEffects({
       message,
       paths,
     },): Promise<void> {
-      state.head = `c${world.commits
+      state.head = `n${world.commits
         .length
         + 1}`;
       world.commits
@@ -211,85 +192,28 @@ export function updateEffects({
 }
 
 /**
- Builds the effects of the package checks over a world.
+ Builds the effects of the report of GitHub's checks over a world. A commit is in another's history when it was made
+ no later than it.
 
  @param options - the fixture options
 
  @param world - the world
 
- @param state - which pass the run is in
-
  @returns the effects
 
  @example
  ```ts
- const checkEffects = packageCheckEffects({ options, world, state: { updated: false, head: 'c0', }, },);
+ const checkEffects = githubEffects({ options, world, },);
  ```
  */
-export function packageCheckEffects({
+export function githubEffects({
   options,
   world,
-  state,
 }: {
   readonly options: FixtureOptions;
   readonly world: FixtureWorld;
-  readonly state: {
-    updated: boolean;
-    head: string
-  };
 },): CheckEffects {
-  /**
-   The scripted answer of each check, and the pretend clock those answers move.
-   */
-  const scripted = scriptedChecks({
-    checks: options.checks,
-    state,
-    world,
-    peak: world,
-  },);
-
   return {
-    listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
-      return options.listingFails === true
-        ? Promise.reject(new Error('pants list failed',),)
-        : Promise.resolve([...new Set([
-          ...Object.keys(options.checks,),
-          ...Object.keys(options.commands ?? {},),
-          ...Object.keys(options.dependencies ?? {},),
-        ],),]
-          .map(function listed(name,) {
-            return {
-              name,
-              command: options.commands?.[name] ?? '',
-              dependencies: options.dependencies?.[name] ?? [],
-            };
-          },),);
-    },
-    runCheck: options.runCheck ?? scripted.runCheck,
-    readPackage: function readPackageEffect(directory,): Promise<PackageSources> {
-      return Promise.resolve(packageSourcesOf({
-        files: world.files,
-        repository: FIXTURE_REPOSITORY,
-        directory,
-      },),);
-    },
-    readDeclaration: function readDeclarationEffect(directory,): Promise<string> {
-      /**
-       Path of the package's declaration in the world.
-       */
-      const path = `${FIXTURE_REPOSITORY}/${directory}/package.json`;
-      /**
-       Every file of the world, by absolute path.
-       */
-      const { files, } = world;
-      /**
-       The package's declaration, or nothing when the world holds none.
-       */
-      const declaration = files.get(path,);
-      if (declaration === undefined)
-        return Promise.resolve('',);
-      return Promise.resolve(declaration,);
-    },
     fileAt: function fileAt({
       commit,
       path,
@@ -299,39 +223,61 @@ export function packageCheckEffects({
         ?.get(path,)
         ?? '',);
     },
-    changedPaths: function changedPaths({
-      before,
-      after,
-    },): Promise<readonly string[]> {
-      return Promise.resolve(changedPathsInWorld({
-        world,
-        before,
-        after,
-      },),);
+    isAncestor: function isAncestor({
+      ancestor,
+      descendant,
+    },): Promise<boolean> {
+      /**
+       Every commit, oldest first.
+       */
+      const order = [...world.history
+        .keys(),];
+      return Promise.resolve(order.includes(ancestor,) && order.includes(descendant,)
+        && (order.indexOf(ancestor,) <= order.indexOf(descendant,)),);
     },
-    manifestsAt: function manifestsAt(commit,): Promise<readonly FixtureManifest[]> {
-      return Promise.resolve(manifestsInWorld({
-        world,
-        commit,
-      },),);
+    commitsBetween: function commitsBetween({
+      from,
+      to,
+    },): ReturnType<CheckEffects['commitsBetween']> {
+      /**
+       Every commit, oldest first.
+       */
+      const order = [...world.history
+        .keys(),];
+      return Promise.resolve(order.slice(
+        order.indexOf(from,) + 1,
+        order.indexOf(to,) + 1,
+      )
+        .toReversed()
+        .map(function withSubject(commit,) {
+          return {
+            commit,
+            subject: `the change of ${commit}`,
+          };
+        },),);
     },
     readCheckState: function readCheckState(): ReturnType<CheckEffects['readCheckState']> {
-      return Promise.resolve(checkStateOfFixture({
-        options,
-        world,
-      },),);
+      return Promise.resolve(world.checkState,);
     },
     writeCheckState: function writeCheckState(nextState,): Promise<void> {
-      writeFixtureCheckState({
-        world,
-        state: nextState,
-      },);
+      world.checkState = nextState;
       return Promise.resolve();
     },
-    wallNow: function wallNow(): number {
-      return Date.parse(options.wallNow ?? FIXTURE_WALL_NOW,);
-    },
     gh: function gh(request,): Promise<GhResult> {
+      if (request.args[0] === 'api') {
+        world.apiCalls
+          .push(request,);
+        return Promise.resolve(options.apiRefusal === undefined
+          ? answerApi({
+            args: request.args,
+            runs: options.runs ?? [],
+          },)
+          : {
+            exitCode: 1,
+            stdout: '',
+            stderr: options.apiRefusal,
+          },);
+      }
       world.ghCalls
         .push(request,);
       return Promise.resolve((options.gh ?? answerLikeAnEmptyTracker)(request,),);
@@ -343,6 +289,5 @@ export function packageCheckEffects({
       world.pending = issues;
       return Promise.resolve();
     },
-    now: scripted.now,
   };
 }
