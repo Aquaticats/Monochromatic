@@ -1749,6 +1749,99 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The Flatpak with media keys and drives in real desktops, 2026-12-25
+
+- **Asked:**
+  to try the player's Flatpak in GNOME and Plasma with the system's media keys and panels,
+  and to let it hear that the drive of the opened folder is being ejected.
+- **Time:**
+  six hours and five minutes in two parts,
+  much of it waiting for a guest and for rented machines,
+  ended by itself.
+- **Done:**
+  found in the guest that the permission alone did nothing,
+  because a folder from the file dialog lies below the document portal,
+  asked the portal for the real path,
+  showed the eject with and without the mend and the permission,
+  and wrote down what each desktop does.
+- **Report against diff:**
+  held.
+  It named that the last build seen in the guest is older than the last change of the code.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A message that came late and a sentence nobody understood, 2026-12-25
+
+- **Asked:**
+  to mend an Android test that had failed once on GitHub,
+  and to say in plain words why a folder cannot be shown.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  made the message come early and late on purpose,
+  so the one failure of GitHub came back with the same numbers,
+  and saw behind it a fault of the app:
+  an old error could appear over a new attempt.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  one sentence,
+  reworded by the session.
+- **Rounds:**
+  one.
+
+### The desktop pauses when headphones are pulled out, 2026-12-25
+
+- **Asked:**
+  to pause the desktop player when the output that plays is pulled out,
+  as the owner decided,
+  on every system,
+  without a sound from the speakers.
+- **Time:**
+  five hours and 25 minutes in two parts,
+  ended by itself.
+- **Done:**
+  found what tells a pulled plug from a changed output in PipeWire's own reports,
+  put the decision into the shared package where it needs no sound card to be tested,
+  counted the samples that reached the second output before and after,
+  and removed each rule to see its test fail.
+- **Report against diff:**
+  held.
+  It named what was never tried:
+  real headphones,
+  and Windows and macOS beyond compiling.
+- **Found by the session:**
+  two slips in the text,
+  the Mac not compiled,
+  and the whole suite not run after the last rewrites.
+- **Rounds:**
+  two.
+
+### The even headline break moved into the shared text package, 2026-12-25
+
+- **Asked:**
+  to move the rule that breaks a headline into even lines out of the desktop app into `paired-text`,
+  with nothing a person sees changed.
+- **Time:**
+  one hour and 14 minutes,
+  most of it waiting for rented machines,
+  ended by itself.
+- **Done:**
+  looked for other code that does the same before moving it,
+  gave the public names their edges,
+  moved with history,
+  measured what the unused code costs Android's build in alternating pairs,
+  and advised against a feature for it.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The folder pane composes only the names near the screen, 2026-12-25
 
 - **Asked:**
@@ -7027,5 +7120,60 @@ which did the same for the container tests.
 - **Found by the writer:**
   the brief said that the program logs a failed `notify-send`,
   and it had logged nothing.
+- **Rounds:**
+  one.
+
+### `before-enter` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  a rule's warning goes through the notification crate,
+  and the shell does not wait for the desktop.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It timed the shell's wait on the old and the new program in turns,
+  with a desktop that answers,
+  one that is silent and none.
+- **Report against diff:**
+  the diff bore it out.
+- **Found by the writer:**
+  a check now takes about 0.08 ms more processor time,
+  and the speed test's bound was passed in some readings.
+  It said so and left the bound alone.
+- **What the session did after it:**
+  the bound had been measured on the workstation only,
+  and the old program stood just under it on the rented machine,
+  so the session set it again by the test's own rule.
+  It also named `dbus` among what CI installs for these tests.
+- **Rounds:**
+  one.
+
+### A small client that hands each link to the picker server, 2026-12-25
+
+- **Asked:**
+  turn the program the desktop starts into a client of the picker server,
+  with tests that run both programs.
+- **Time:**
+  142 minutes,
+  ended by itself.
+- **Done:**
+  the client,
+  a crate for what both programs share,
+  window tests that pass on a rented machine,
+  and the install task.
+- **Report against diff:**
+  the client's program files bore it out;
+  the session did not read the window tests.
+- **What to watch:**
+  it read 686,000 tokens and ran far past an hour.
+  Two of its commits do not compile,
+  which it said itself.
+  It made a folder in the main checkout by mistake,
+  because the output filter had written the home folder as `~`,
+  and removed it.
+  The brief had left out that the client's file must stay in memory.
 - **Rounds:**
   one.
