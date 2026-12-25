@@ -396,6 +396,7 @@ pub fn the_removal_with(
     if !request.force.is_given()
         && matches!(&at.state, SlotRouteState::MountedManagedClone { .. })
         && let BindingReading::Record(record) = &binding
+        && record.phase != Phase::Settling
         && let Some(registration) = record.registration_path()
         && let Err(refusal) = request.cleanliness.the_slot_is_clean(
             &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotToCheck {

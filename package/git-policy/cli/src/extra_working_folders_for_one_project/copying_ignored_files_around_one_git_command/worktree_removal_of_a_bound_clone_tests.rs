@@ -1173,6 +1173,47 @@ fn the_refusal_asks_the_intent_reader_it_was_given() {
 ///  This control answers the pool itself,
 ///  so the printed proof and loss are what a person gets from the release's path without the device,
 ///  and the unchanged tree is the promise that nothing was unmounted or recorded for a step the control cannot finish.
+/// What:
+///  A binding still settling with the copied `.git` folder at its mounted slot prints no pointer refusal,
+///  and its proof and loss are the ones a removal goes on with.
+/// Why:
+///  The clone was never handed to anybody,
+///  so the binding,
+///  its registration and its mount prove the slot,
+///  and the copied `.git` folder is not a damaged link.
+#[test]
+fn a_settling_binding_with_a_copied_git_folder_is_not_refused_for_its_pointer() {
+    let mut fixture: RemovalFixture = RemovalFixture::healthy("command-path-settling-copied-git");
+    fixture.binding_lines.retain(|line| return !line.starts_with("phase="));
+    let at: usize = fixture
+        .binding_lines
+        .iter()
+        .position(|line| return line.starts_with("checkoutDataset="))
+        .expect("the binding names its checkout dataset");
+    fixture.binding_lines.insert(at, String::from("settleReason=proof"));
+    fixture.binding_lines.insert(at, String::from("phase=settling"));
+    fixture.write_the_binding();
+    std::fs::create_dir(fixture.slot_path.join(".git").as_path())
+        .expect("the copied Git administration stands at the slot");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let stderr: String = refusal_of(
+        &facts_of_the_fixture(&fixture),
+        RemovalReads::Scripted(&pool),
+    );
+    assert!(
+        !stderr.contains("link: cannot be proved"),
+        "the settling clone's pointer is not what proves its slot: {stderr}"
+    );
+    assert!(
+        !stderr.contains("kept: nothing was changed here"),
+        "the pointer report of a settling clone is not printed: {stderr}"
+    );
+    assert!(
+        stderr.contains("the lineage proof a removal makes passed without writing anything"),
+        "the removal goes on with its proof: {stderr}"
+    );
+}
+
 #[test]
 fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-healthy");
