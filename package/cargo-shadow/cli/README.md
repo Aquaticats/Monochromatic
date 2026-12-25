@@ -5335,11 +5335,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   The last is the manual measurement `the_listing_of_a_scope_with_this_many_threads_takes`,
   which starts thousands of threads and is run by hand.
   The push-check task also sets `CARGO_SHADOW_PUSH_CHECK=1`,
-  so it accepts the left-out ending of status 69 and reports status 0,
-  except when a left-out test's reason names the io controller:
-  then it reports the left-out status itself and keeps any later run that leaves such a test out red,
-  while still naming every test and its reason.
-  Nextest runs with `--success-output=final`,
+  and nextest runs with `--success-output=final`,
   so a control whose schedule the runner cannot build fails with the line `cargo-shadow tests: not run [<name>]: <reason>`,
   which the task reads to leave that test out of its totals and count it skipped for the stated reason;
   the task collects that line only from a test nextest reports as failed,
@@ -5369,8 +5365,6 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   The check runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step:
   that task and `test` both run `bin/test-suite.ts`,
   and `test:push-check` reports status 0 after printing every left-out test and its reason,
-  unless a left-out test names the missing io controller,
-  which ends 69,
   while a test that ran and failed still ends 100 and the task's own error still ends 1.
 
 [cargo-fetch]: https://doc.rust-lang.org/cargo/commands/cargo-fetch.html#:~:text=generate%20the%20lock%20file%20before%20fetching
