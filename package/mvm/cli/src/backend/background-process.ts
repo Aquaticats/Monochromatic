@@ -190,6 +190,7 @@ export async function printBackgroundMessages({
         continue;
       throw error;
     }
+    /* oxlint-disable no-await-in-loop -- one claimed line at a time, printed once before its removal */
     /**
      Claim of one message file, which removes the claimed file on scope exit.
      A reader killed after the rename leaves its claimed dot file behind, so
@@ -207,6 +208,7 @@ export async function printBackgroundMessages({
         }
       },
     };
+    /* oxlint-enable no-await-in-loop */
     /**
      Text of the claimed message, printed once then removed.
      */

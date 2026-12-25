@@ -152,7 +152,11 @@ export async function runCommitWithPorts({
    it, unless the port already writes that record.
    */
   const recordedAttempts = attempts.map(function withRunOwnedRecord(attempt,) {
-    if ((attempt.port.recordsOwnMachine === true)
+    /**
+     Port of one attempt, which may already write its own run-owned record.
+     */
+    const { port, } = attempt;
+    if ((port.recordsOwnMachine === true)
       || (!isRecordProviderName(attempt.provider,))) {
       return attempt;
     }

@@ -76,10 +76,13 @@ await describe({
   name: 'needs a provider cannot meet',
   children: [
     it({
-      name: 'leaves out Beam for KVM and nobody for a kernel of its own',
+      name: 'leaves out Beam and Hetzner for KVM and nobody for a kernel of its own',
       fn: async () => {
-        expect([...providersWithoutTheNeed(['own-kernel', 'kvm',],).keys(),],).toEqual(['beam',],);
-        expect(providersWithoutTheNeed(['own-kernel',],).size,).toBe(0,);
+        expect([...providersWithoutTheNeed({
+          needs: ['own-kernel', 'kvm',],
+          providers: ['gcloud', 'beam', 'ovh', 'hetzner',],
+        },).keys(),],).toEqual(['beam', 'hetzner',],);
+        expect(providersWithoutTheNeed({ needs: ['own-kernel',], providers: ['beam', 'hetzner',], },).size,).toBe(0,);
       },
     },),
     ...[
@@ -105,6 +108,28 @@ await describe({
           expect(ran.exitCode,).not.toBe(0,);
           expect(ran.stderr,).toContain('no /dev/kvm',);
           expect(await beamCalls({ state, },),).toEqual([],);
+        },
+      },);
+    },),
+    ...[
+      ['create', '--needs-vm', 'kvm', 'dev-01',],
+      ['run', '--needs-vm', 'kvm', '--', 'true',],
+    ].map(function refusedAtHetzner(args,) {
+      return it({
+        name: `refuses a Hetzner server for a ${args[0] ?? ''} that needs KVM before it reads a token`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          const ran = await runCli({
+            args: ['--backend', 'hetzner', ...args,],
+            backendWords: [],
+            // Empty, so that a job let through ends here and never at Hetzner.
+            env: { HCLOUD_TOKEN: '', },
+            sandbox,
+          },);
+          expect(ran.exitCode,).not.toBe(0,);
+          expect(ran.stderr,).toContain('nothing was rented',);
+          expect(ran.stderr,).toContain('no /dev/kvm',);
+          expect(ran.stderr,).not.toContain('HCLOUD_TOKEN',);
         },
       },);
     },),

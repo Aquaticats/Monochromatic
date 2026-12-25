@@ -318,7 +318,9 @@ export async function ephemeralRun(
       await ops.destroy({ word: name, },);
       if ((owned.store !== undefined) && (owned.record !== undefined)) {
         try {
-          await owned.store.remove(name,);
+          await owned
+            .store
+            .remove(name,);
         }
         catch (error: unknown) {
           rl.info(`could not remove the provider record of ${name}: ${caughtValueText(error,)}`,);
@@ -416,7 +418,7 @@ export async function ephemeralRun(
     /**
      Backend kind this run makes its machine on.
      */
-    const kind = ops.kind;
+    const { kind, } = ops;
     if ((kind !== 'local-beam-gcloud') && isRecordProviderName(kind,)) {
       /**
        Record store this run's machine records into.
@@ -473,7 +475,9 @@ export async function ephemeralRun(
         ...owned.record,
         state: 'ready',
       };
-      await owned.store.writeReplacing(owned.record,);
+      await owned
+        .store
+        .writeReplacing(owned.record,);
     }
     return made;
   })();

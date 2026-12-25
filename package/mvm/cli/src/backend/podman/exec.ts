@@ -22,7 +22,10 @@ import {
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
-import { podmanOutputExcerpt, runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 

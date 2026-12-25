@@ -133,7 +133,7 @@ export async function routeFollowUp({
     /**
      Provider the record names, when the chain reaches it.
      */
-    const recordedProvider = state.record.provider;
+    const { provider: recordedProvider, } = state.record;
     if (!isProviderName(recordedProvider,))
       throw new Error(
         `the provider record of ${VM_PREFIX}${name} names ${recordedProvider}, which the local-beam-gcloud provider does not reach; use \`mvm --backend ${recordedProvider}\``,
@@ -206,6 +206,9 @@ export async function routeFollowUp({
     .writeReplacing(adopted,);
   return {
     provider: ctx.providers[match.provider],
-    record: { ...adopted, provider: match.provider, },
+    record: {
+      ...adopted,
+      provider: match.provider,
+    },
   };
 }

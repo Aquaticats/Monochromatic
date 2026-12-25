@@ -105,33 +105,28 @@ export function recordedRunCommitPort({
       },);
       await ctx.records
         .writeReplacing(creating,);
-      try {
-        /**
-         What the provider create answered.
-         */
-        const created = await placed(async function createPlaced(): Promise<CreatedMachine> {
-          return await port.createMachine(request,);
-        },);
-        /**
-         The record marked ready with what the provider reported.
-         */
-        const ready = await markReady({
-          ctx,
-          creating,
-          ...(created.project === undefined ? {} : { project: created.project, }),
-          ...(created.providerName === undefined
-            ? { providerName: `${VM_PREFIX}${machineName}`, }
-            : { providerName: created.providerName, }),
-          ...(created.zone === undefined ? {} : { zone: created.zone, }),
-        },);
-        state.record = ready;
-        return created;
-      }
-      catch (error: unknown) {
-        // A failed create may have left a machine behind; the record stays so a
-        // later command of this provider ends it.
-        throw error;
-      }
+      // A failed create may have left a machine behind, so the record stays for
+      // the sweep of a later command of this provider.
+      /**
+       What the provider create answered.
+       */
+      const created = await placed(async function createPlaced(): Promise<CreatedMachine> {
+        return await port.createMachine(request,);
+      },);
+      /**
+       The record marked ready with what the provider reported.
+       */
+      const ready = await markReady({
+        ctx,
+        creating,
+        ...(created.project === undefined ? {} : { project: created.project, }),
+        ...(created.providerName === undefined
+          ? { providerName: `${VM_PREFIX}${machineName}`, }
+          : { providerName: created.providerName, }),
+        ...(created.zone === undefined ? {} : { zone: created.zone, }),
+      },);
+      state.record = ready;
+      return created;
     },
     async createTemplate(input,): Promise<void> {
       await placed(async function createTemplatePlaced(): Promise<void> {
