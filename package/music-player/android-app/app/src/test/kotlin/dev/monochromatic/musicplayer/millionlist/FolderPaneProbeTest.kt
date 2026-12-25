@@ -77,11 +77,14 @@ class FolderPaneProbeTest {
             "$letter folder %05d round $round".format(at)
         }
         val sections: List<RailSection> = railFor(names)
-        // A library of one folder takes the place of the last one laid out, then no library at all.
-        show(railFor(listOf("z")))
-        composeTestRule.waitForIdle()
-        show(emptyList())
-        composeTestRule.waitForIdle()
+        // A library of one folder takes the place of the last one laid out, then no library at all. Twice, because a
+        // state keeps the value written before the last one until it is written again, and with it a whole library.
+        repeat(2) {
+            show(railFor(listOf("z")))
+            composeTestRule.waitForIdle()
+            show(emptyList())
+            composeTestRule.waitForIdle()
+        }
         // Robolectric keeps every log line, so they are let go of before the count and not after it.
         ShadowLog.clear()
         val before: Long = liveHeapBytes()
