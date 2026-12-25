@@ -607,12 +607,12 @@ class RestartFromKeptListHeapTest {
         /** Known levels that already hold the rescanned list in memory. */
         val restartedKnown = MusicFolderKnownLevels(later = { action -> action() })
         restartedKnown.adopt(anew)
-        restartedKnown.answered(FOLDER, emptyMap(), emptyList(), looked = true, failed = false, worked = false)
         /** Native folder that answers no opening. */
         val restartedNative = SilentNative()
         /** A fresh owner over the same kept file, with the list already in memory. */
         val restarted = makeOwner(restartedNative, restartedKnown, lists)
         restarted.follow { FOLDER }
+        restartedKnown.answered(FOLDER, emptyMap(), emptyList(), looked = true, failed = false, worked = false)
         assertEquals("the list in memory answered, so the file was not read again", 1, lists.reads)
         // The same walk again, finding every song where it stood.
         /** The unchanged walk against the rescanned list. */
