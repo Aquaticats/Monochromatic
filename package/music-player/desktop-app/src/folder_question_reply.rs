@@ -11,17 +11,6 @@
 /// import type { Answer } from './folder_question';
 /// ```
 use super::Answer;
-/// Import the flag that needs no lock.
-/// What:
-///     it is part of this crate or the standard library.
-/// Why:
-///     the folder may be closed meanwhile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // { closed: boolean }
-/// ```
-use std::sync::atomic::{AtomicBool, Ordering};
 /// Import the shared,
 /// counted pointer.
 /// What:
@@ -34,6 +23,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// // Built in.
 /// ```
 use std::sync::Arc;
+/// Import the flag that needs no lock.
+/// What:
+///     it is part of this crate or the standard library.
+/// Why:
+///     the folder may be closed meanwhile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // { closed: boolean }
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Import the sending end of a queue.
 /// What:
 ///     it is part of this crate or the standard library.
@@ -77,7 +80,10 @@ impl Reply {
     /// Send one answer.
     /// A failed send means the controller dropped the question,
     /// so there is nobody to tell.
-    pub(crate) fn send(&self, answer: Answer) {
+    pub(crate) fn send(
+        &self,
+        answer: Answer,
+    ) {
         if self.answers.send(answer).is_ok() {
             self.wake.unpark();
         }

@@ -10,6 +10,34 @@
 //! a network drive or a sleeping disk can take minutes to answer,
 //! and the controller's thread fills one second of audio.
 
+/// The planner of queue edits and its plan.
+use crate::change_plan::{
+    Plan,
+    plan_changes,
+};
+/// The file-system answers the planner asks for.
+use crate::disk_view::RealDisk;
+/// Import what a walk could not read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Gaps } from './drive_answer';
+/// ```
+use crate::drive_answer::Gaps;
+/// The private cache,
+/// which a plain open's walk reports its listings to.
+use crate::peakcache::CacheHandle;
+/// One folder's page rows for the private cache.
+use crate::peakcache::pages::PageListingChunk;
+/// A list with its pages,
+/// made on the asking thread.
+use crate::prepared_track_list::PreparedList;
+/// The folder walk and its listener.
+use crate::scan_stream::{
+    BatchListener,
+    FolderEntry,
+    scan_streaming,
+};
 /// What:
 /// `use monochromatic_debounced_folder_watch::{Change, DirtyPaths};` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
 /// Why:
@@ -19,40 +47,31 @@
 /// ```ts
 /// import { Change, DirtyPaths } from "monochromatic-debounced-folder-watch";
 /// ```
-use monochromatic_debounced_folder_watch::{Change, DirtyPaths};
-/// The planner of queue edits and its plan.
-use crate::change_plan::{Plan, plan_changes};
-/// The file-system answers the planner asks for.
-use crate::disk_view::RealDisk;
-/// The private cache,
-/// which a plain open's walk reports its listings to.
-use crate::peakcache::CacheHandle;
-/// One folder's page rows for the private cache.
-use crate::peakcache::pages::PageListingChunk;
-/// The folder walk and its listener.
-use crate::scan_stream::{BatchListener, FolderEntry, scan_streaming};
-/// The questions' size and time record of one file.
-use truepeak_core::facts_of_a_library::ObservedFile;
+use monochromatic_debounced_folder_watch::{
+    Change,
+    DirtyPaths,
+};
 /// Observed size and time by path,
 /// and the set the facts need.
-use std::collections::{HashMap, HashSet};
-/// A list with its pages,
-/// made on the asking thread.
-use crate::prepared_track_list::PreparedList;
-/// Import what a walk could not read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Gaps } from './drive_answer';
-/// ```
-use crate::drive_answer::Gaps;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 /// Paths of the folder and its files.
-use std::path::{Path, PathBuf};
-/// The list is shared without a copy,
-/// and the flag is shared with the thread.
-use std::sync::{Arc, Mutex};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// The channel the answers come back through.
 use std::sync::mpsc::Sender;
+/// The list is shared without a copy,
+/// and the flag is shared with the thread.
+use std::sync::{
+    Arc,
+    Mutex,
+};
+/// The questions' size and time record of one file.
+use truepeak_core::facts_of_a_library::ObservedFile;
 
 /// A test's stand-in for a drive that does not answer.
 #[cfg(test)]
@@ -153,7 +172,10 @@ pub(crate) type ReportedFailures = Arc<Mutex<HashMap<PathBuf, Option<u64>>>>;
 /// ```ts
 /// function stillFailing(root: string, reported: ReportedFailures): Set<string>
 /// ```
-pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet<PathBuf> {
+pub(crate) fn still_failing(
+    root: &Path,
+    reported: &ReportedFailures,
+) -> HashSet<PathBuf> {
     // The paths are copied out so that the lock is not held while the drive is asked.
     let asked: Vec<PathBuf> = crate::mutex_poison_recovery::lock_recovering_from_poison(reported)
         .keys()
@@ -162,7 +184,8 @@ pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet
     crate::walked::note(asked.len());
     let mut vanished: Vec<PathBuf> = Vec::new();
     for path in asked {
-        if matches!(std::fs::symlink_metadata(&path), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
+        if matches!(std::fs::symlink_metadata(&path), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+        {
             vanished.push(path);
         }
     }
@@ -183,7 +206,11 @@ pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet
     // ```ts
     // return new Set([...left.keys()].slice(0, MAX_DIRTY_PATHS + 1));
     // ```
-    return left.keys().take(monochromatic_debounced_folder_watch::MAX_DIRTY_PATHS + 1).cloned().collect();
+    return left
+        .keys()
+        .take(monochromatic_debounced_folder_watch::MAX_DIRTY_PATHS + 1)
+        .cloned()
+        .collect();
 }
 
 /// A walk's result,
@@ -220,7 +247,11 @@ pub(crate) fn relist(
     // `fresh == *base` compares the two arrays element by element; `*base` reads through the shared pointer.
     if fresh == *base {
         // `Vec::new()` is an empty array and `None` is "nothing".
-        return Relisted { base, list: None, removed: Vec::new() };
+        return Relisted {
+            base,
+            list: None,
+            removed: Vec::new(),
+        };
     }
     // What:     `HashSet<&Path>` is a set of borrowed paths; `.collect()` fills it from the new list,
     //           and `.cloned()` copies each old path that the set does not hold.
@@ -243,7 +274,11 @@ pub(crate) fn relist(
     };
     let list: PreparedList = PreparedList::prepare(fresh, Some(root));
     // `Some(list)` wraps the new list.
-    return Relisted { base, list: Some(list), removed };
+    return Relisted {
+        base,
+        list: Some(list),
+        removed,
+    };
 }
 
 /// One message from the thread.
@@ -350,7 +385,11 @@ impl Listener<'_> {
     /// ```ts
     /// report(batch: string[], walkWaits: boolean): void
     /// ```
-    fn report(&mut self, batch: &[PathBuf], walk_waits: bool) {
+    fn report(
+        &mut self,
+        batch: &[PathBuf],
+        walk_waits: bool,
+    ) {
         if self.cache.is_none() {
             return;
         }
@@ -381,18 +420,29 @@ impl BatchListener for Listener<'_> {
     }
 
     /// Show one batch of a plain open.
-    fn on_batch(&mut self, batch: &[PathBuf]) {
+    fn on_batch(
+        &mut self,
+        batch: &[PathBuf],
+    ) {
         self.report(batch, false);
     }
 
     /// Show what a plain open holds while it waits for a folder.
-    fn on_walk_waits(&mut self, batch: &[PathBuf]) {
+    fn on_walk_waits(
+        &mut self,
+        batch: &[PathBuf],
+    ) {
         self.report(batch, true);
     }
 
     /// Keep or pass on one folder's rows and record its files.
-    fn on_folder_complete(&mut self, folder: &Path, entries: &[FolderEntry]) {
-        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(self.root, folder, entries);
+    fn on_folder_complete(
+        &mut self,
+        folder: &Path,
+        entries: &[FolderEntry],
+    ) {
+        let chunks =
+            crate::peakcache::pages::page_listing_chunks_for_folder(self.root, folder, entries);
         // `match` takes the `Option` apart,
         // like `if (cache !== undefined)`.
         match self.cache {
@@ -405,7 +455,9 @@ impl BatchListener for Listener<'_> {
             None => self.chunks.extend(chunks),
         }
         for entry in entries {
-            if let Some(path) = crate::music_folder_library_service::path_below_root(self.root, &entry.path) {
+            if let Some(path) =
+                crate::music_folder_library_service::path_below_root(self.root, &entry.path)
+            {
                 self.observed.push(ObservedFile {
                     path,
                     size: entry.size,
@@ -416,28 +468,44 @@ impl BatchListener for Listener<'_> {
     }
 
     /// Try a plain open's time locks for one finished folder.
-    fn on_folder_subtree_complete(&mut self, folder: &Path, _entries: &[FolderEntry]) {
+    fn on_folder_subtree_complete(
+        &mut self,
+        folder: &Path,
+        _entries: &[FolderEntry],
+    ) {
         if let Some(cache) = self.cache
             && !self.reply.is_abandoned()
         {
-            cache.try_folder_locks(crate::peakcache::pages::relative_folder_parts(self.root, folder));
+            cache.try_folder_locks(crate::peakcache::pages::relative_folder_parts(
+                self.root, folder,
+            ));
         }
     }
 
     /// Remember a path that gave no answer.
-    fn on_unanswered(&mut self, path: &Path) {
+    fn on_unanswered(
+        &mut self,
+        path: &Path,
+    ) {
         // `.to_path_buf()` copies the lent path, because the listener keeps it.
         self.unanswered.push(path.to_path_buf());
     }
 
     /// Remember a path the system denies.
-    fn on_denied(&mut self, path: &Path) {
+    fn on_denied(
+        &mut self,
+        path: &Path,
+    ) {
         self.denied.push(path.to_path_buf());
     }
 }
 
 /// A listener that has seen nothing yet.
-fn listener<'a>(root: &'a Path, reply: &'a Reply, cache: Option<&'a CacheHandle>) -> Listener<'a> {
+fn listener<'a>(
+    root: &'a Path,
+    reply: &'a Reply,
+    cache: Option<&'a CacheHandle>,
+) -> Listener<'a> {
     return Listener {
         root,
         reply,
@@ -463,7 +531,13 @@ fn drive_now(loaded: Option<PathBuf>) -> DriveNow {
 }
 
 /// Walk the whole folder again.
-fn walk_again(root: &Path, base: Arc<Vec<PathBuf>>, loaded: Option<PathBuf>, device: Option<u64>, reply: &Reply) {
+fn walk_again(
+    root: &Path,
+    base: Arc<Vec<PathBuf>>,
+    loaded: Option<PathBuf>,
+    device: Option<u64>,
+    reply: &Reply,
+) {
     tracing::info!(root = %root.display(), "the folder is walked again and every track is refreshed");
     let mut listening: Listener<'_> = listener(root, reply, None);
     // `usize::MAX` as the batch size means no batch is ever reported.
@@ -485,8 +559,19 @@ fn walk_again(root: &Path, base: Arc<Vec<PathBuf>>, loaded: Option<PathBuf>, dev
 
 /// Answer one question.
 /// Every call here may block for as long as the drive likes.
-pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
-    let Asked { root, question, tracks, loaded, reported, device } = asked;
+pub(crate) fn ask(
+    asked: Asked,
+    cache: &CacheHandle,
+    reply: &Reply,
+) {
+    let Asked {
+        root,
+        question,
+        tracks,
+        loaded,
+        reported,
+        device,
+    } = asked;
     // A test's stand-in for a drive that does not answer.
     #[cfg(test)]
     hung_drive::wait_for(&root);
@@ -520,9 +605,18 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
                 reply.send(Answer::Gone);
                 return;
             }
-            reply.send(Answer::Planned { tracks, dirty, plan, list, observed: disk.observed(), drive });
+            reply.send(Answer::Planned {
+                tracks,
+                dirty,
+                plan,
+                list,
+                observed: disk.observed(),
+                drive,
+            });
         }
-        Question::PlainOpen { settled } => {
+        Question::PlainOpen {
+            settled,
+        } => {
             let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
             // `Ok` carries whether it is a folder, `Err` why that cannot be told. `&` lends the path.
             let kind: std::io::Result<bool> = monochromatic_drive_answer::is_folder(&root);
@@ -541,7 +635,8 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             // What the walk could not read is put in the controller's terms here, so the controller walks no list.
             let gaps: Gaps = Gaps::of(&root, &listening.unanswered, &listening.denied);
             // `was_folder.then_some(..)` gives the folder for a walked folder and nothing for a single file.
-            let list: PreparedList = PreparedList::prepare(found, was_folder.then_some(root.as_path()));
+            let list: PreparedList =
+                PreparedList::prepare(found, was_folder.then_some(root.as_path()));
             reply.send(Answer::Opened {
                 list,
                 observed: listening.observed,

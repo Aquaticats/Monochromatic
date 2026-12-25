@@ -405,7 +405,14 @@ fn peak_reports_for(
         .iter()
         .map(|report| {
             return match report {
-                SweepReport::Peeked { measures, .. } | SweepReport::Measures { measures, .. } => measures
+                SweepReport::Peeked {
+                    measures,
+                    ..
+                }
+                | SweepReport::Measures {
+                    measures,
+                    ..
+                } => measures
                     .iter()
                     .filter(|(path, measure)| {
                         return path.ends_with(name) && measure.peak_dbtp.is_some();
@@ -446,7 +453,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             refresh_id: None,
             on_measured: None,
             private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
-        known_facts: Arc::default(),
+            known_facts: Arc::default(),
         });
         if !quiet {
             assert!(
@@ -510,7 +517,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             refresh_id: None,
             on_measured: None,
             private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
-        known_facts: Arc::default(),
+            known_facts: Arc::default(),
         });
         assert!(
             wait_for(10, || return unreadable(&reports) >= round),
@@ -536,7 +543,10 @@ fn a_file_the_system_denies_is_not_reported_as_unreadable() {
     std::fs::write(&broken, b"this is not audio").expect("the broken file is written");
     let _locked = crate::drive_answer::tests::Locked::new(&denied);
     let (sink, reports) = collecting_sink();
-    spawn_queue_measurement(SweepJob { sink, ..sweep_job(vec![denied, broken.clone()], cache) });
+    spawn_queue_measurement(SweepJob {
+        sink,
+        ..sweep_job(vec![denied, broken.clone()], cache)
+    });
     let told = || {
         return reports
             .lock()
@@ -544,12 +554,18 @@ fn a_file_the_system_denies_is_not_reported_as_unreadable() {
             .iter()
             .find_map(|report| {
                 return match report {
-                    SweepReport::Unreadable { files, .. } => Some(files.clone()),
+                    SweepReport::Unreadable {
+                        files,
+                        ..
+                    } => Some(files.clone()),
                     _ => None,
                 };
             });
     };
-    assert!(wait_for(10, || return told().is_some()), "the sweep reported the broken file");
+    assert!(
+        wait_for(10, || return told().is_some()),
+        "the sweep reported the broken file"
+    );
     assert_eq!(told(), Some(vec![broken]));
     remove_cache_and_sidecars(&path);
 }
@@ -673,7 +689,11 @@ fn report_unreadable_survives_a_poisoned_failure_lock() {
             };
         })
         .expect("the unreadable report was sent");
-    assert_eq!(unreadable, vec![broken], "the failure survived the poisoned lock");
+    assert_eq!(
+        unreadable,
+        vec![broken],
+        "the failure survived the poisoned lock"
+    );
 }
 
 #[test]
@@ -682,8 +702,10 @@ fn a_failed_decode_is_remembered_under_a_poisoned_failure_lock() {
         .duration_since(UNIX_EPOCH)
         .expect("system clock should be after Unix epoch")
         .as_nanos();
-    let broken = crate::test_scratch::scratch_root()
-        .join(format!("music-player-poison-broken-{}-{nanos}.flac", std::process::id()));
+    let broken = crate::test_scratch::scratch_root().join(format!(
+        "music-player-poison-broken-{}-{nanos}.flac",
+        std::process::id()
+    ));
     std::fs::write(&broken, b"this is not audio").expect("the broken file is written");
     let shared = shared_for_poison_test(crate::sweep_report::noop_sink());
     poison(&shared.failed);
@@ -722,7 +744,11 @@ mod opened_files {
         /// Start watching `root` and every directory below it for file opens.
         pub(super) fn watch_tree(root: &Path) -> Self {
             let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
-            assert!(fd >= 0, "inotify_init1 failed: {}", std::io::Error::last_os_error());
+            assert!(
+                fd >= 0,
+                "inotify_init1 failed: {}",
+                std::io::Error::last_os_error()
+            );
             let mut counter = Self {
                 fd,
                 watched: Vec::new(),
@@ -740,11 +766,24 @@ mod opened_files {
             while let Some(dir) = stack.pop() {
                 let c_path = std::ffi::CString::new(dir.as_os_str().as_bytes())
                     .expect("the fixture path has no NUL byte");
-                let wd = unsafe { libc::inotify_add_watch(self.fd, c_path.as_ptr(), libc::IN_OPEN) };
-                assert!(wd >= 0, "inotify_add_watch failed for {}: {}", dir.display(), std::io::Error::last_os_error());
+                let wd =
+                    unsafe { libc::inotify_add_watch(self.fd, c_path.as_ptr(), libc::IN_OPEN) };
+                assert!(
+                    wd >= 0,
+                    "inotify_add_watch failed for {}: {}",
+                    dir.display(),
+                    std::io::Error::last_os_error()
+                );
                 self.watched.push((wd, dir.clone()));
-                for entry in std::fs::read_dir(&dir).expect("the fixture folder is readable").flatten() {
-                    if entry.file_type().expect("the entry type is readable").is_dir() {
+                for entry in std::fs::read_dir(&dir)
+                    .expect("the fixture folder is readable")
+                    .flatten()
+                {
+                    if entry
+                        .file_type()
+                        .expect("the entry type is readable")
+                        .is_dir()
+                    {
                         stack.push(entry.path());
                     }
                 }
@@ -756,7 +795,8 @@ mod opened_files {
             let mut buffer: [u8; 4096] = [0_u8; 4096];
             let mut opened: Vec<PathBuf> = Vec::new();
             loop {
-                let count = unsafe { libc::read(self.fd, buffer.as_mut_ptr().cast(), buffer.len()) };
+                let count =
+                    unsafe { libc::read(self.fd, buffer.as_mut_ptr().cast(), buffer.len()) };
                 if count < 0 {
                     let error = std::io::Error::last_os_error();
                     if error.kind() == std::io::ErrorKind::WouldBlock {
@@ -777,7 +817,10 @@ mod opened_files {
                     let name_start: usize = offset + std::mem::size_of::<libc::inotify_event>();
                     let name_length: usize = header.len as usize;
                     let raw_name: &[u8] = &buffer[name_start..name_start + name_length];
-                    let name_end: usize = raw_name.iter().position(|byte| return *byte == 0).unwrap_or(raw_name.len());
+                    let name_end: usize = raw_name
+                        .iter()
+                        .position(|byte| return *byte == 0)
+                        .unwrap_or(raw_name.len());
                     let name = std::ffi::OsStr::from_bytes(&raw_name[..name_end]);
                     if header.mask & libc::IN_OPEN != 0
                         && header.mask & libc::IN_ISDIR == 0
@@ -798,9 +841,7 @@ mod opened_files {
     }
 
     impl Drop for OpenCounter {
-        fn drop(
-            &mut self,
-        ) {
+        fn drop(&mut self) {
             unsafe {
                 libc::close(self.fd);
             }
@@ -827,10 +868,8 @@ fn relock_unique_root(tag: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .expect("clock is after the epoch")
         .as_nanos();
-    let root = crate::test_scratch::scratch_root().join(format!(
-        "mp-relock-{}-{nanos}-{tag}",
-        std::process::id()
-    ));
+    let root = crate::test_scratch::scratch_root()
+        .join(format!("mp-relock-{}-{nanos}-{tag}", std::process::id()));
     std::fs::create_dir_all(&root).expect("the test root is created");
     return root;
 }
@@ -847,7 +886,8 @@ fn relock_library_fixture(root: &Path) -> Vec<PathBuf> {
             let extension: &str = if global % 2 == 0 { "opus" } else { "flac" };
             let path = folder.join(format!("Track {track_index:04}.{extension}"));
             let length: usize = 64 + global % 900;
-            std::fs::write(&path, vec![(global % 251) as u8; length]).expect("the fixture track is written");
+            std::fs::write(&path, vec![(global % 251) as u8; length])
+                .expect("the fixture track is written");
             paths.push(path);
         }
     }
@@ -863,7 +903,9 @@ fn seed_relock_cache(
 ) -> Vec<truepeak_core::PrivacyCacheListed> {
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
-        .map(|path| return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
+        .map(|path| {
+            return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable");
+        })
         .collect();
     let mut library = truepeak_core::PrivacyCacheLibrary::open(
         cache_dir,
@@ -925,7 +967,8 @@ fn scan_relock_root(
     root: &Path,
     cache: &CacheHandle,
 ) {
-    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    let mut controller =
+        crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
     controller.scan_root_into_queue(root.to_path_buf());
     let _ = cache.read_stats();
 }
@@ -951,7 +994,10 @@ fn lock_files(cache_dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
                 .to_string_lossy()
                 .into_owned();
             if relative.contains("/locks/") || relative.ends_with("/units") {
-                out.insert(relative, std::fs::read(&path).expect("cache file is readable"));
+                out.insert(
+                    relative,
+                    std::fs::read(&path).expect("cache file is readable"),
+                );
             }
         }
     }
@@ -994,7 +1040,10 @@ fn wait_for_decisions(
 ) {
     let deadline = std::time::Instant::now() + Duration::from_secs(30);
     loop {
-        if paths.iter().all(|path| return cache.get_path(path).is_some()) {
+        if paths
+            .iter()
+            .all(|path| return cache.get_path(path).is_some())
+        {
             return;
         }
         assert!(
@@ -1015,7 +1064,8 @@ fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
     let paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
     let _listed = seed_relock_cache(&cache_dir, &paths);
     let cache = CacheHandle::open_at(cache_dir.clone());
-    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    let mut controller =
+        crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
     controller.scan_root_into_queue(library_dir.clone());
     let _ = cache.read_stats();
     let _ = cache.lookup_page_with_fit(&paths[..20]);
@@ -1033,7 +1083,10 @@ fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
         },
     );
     let _ = cache.read_stats();
-    assert!(counter.take().is_empty(), "a start opened a cached music file");
+    assert!(
+        counter.take().is_empty(),
+        "a start opened a cached music file"
+    );
     assert_eq!(
         crate::peakcache::listed_calls(),
         0,
@@ -1093,7 +1146,8 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
     let paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
     let _listed = seed_relock_cache(&cache_dir, &paths);
     let cache = CacheHandle::open_at(cache_dir.clone());
-    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    let mut controller =
+        crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
     controller.scan_root_into_queue(library_dir.clone());
     let _ = cache.read_stats();
     let _ = cache.lookup_page_with_fit(&paths[..20]);
@@ -1102,7 +1156,11 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let tone = manifest.join("fixture").join("tone.flac");
     let changed: Vec<PathBuf> = vec![paths[101].clone(), paths[103].clone(), paths[105].clone()];
-    let removed: Vec<PathBuf> = vec![paths[2000].clone(), paths[2002].clone(), paths[2004].clone()];
+    let removed: Vec<PathBuf> = vec![
+        paths[2000].clone(),
+        paths[2002].clone(),
+        paths[2004].clone(),
+    ];
     let _ = cache.lookup_page_with_fit(&removed);
     wait_for_relock_gain(&cache, &removed[0]);
     let new_folder = library_dir.join("Album 0");
@@ -1135,7 +1193,10 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
         },
     );
     let _ = cache.read_stats();
-    assert!(counter.take().is_empty(), "a start opened a cached music file");
+    assert!(
+        counter.take().is_empty(),
+        "a start opened a cached music file"
+    );
     assert_eq!(
         crate::peakcache::listed_calls(),
         0,
@@ -1150,7 +1211,11 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
     let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
     let sender = done_tx.clone();
     controller.sweep_sink = Arc::new(move |report| {
-        if let crate::sweep_report::SweepReport::Progress { done, total, .. } = report
+        if let crate::sweep_report::SweepReport::Progress {
+            done,
+            total,
+            ..
+        } = report
             && total > 0
             && done == total
         {
@@ -1186,7 +1251,10 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
         "a cached track opened beside the changed ones: {}",
         unexpected[0].display()
     );
-    assert_eq!(opened, expected_touched, "the changed and new tracks are the only ones opened");
+    assert_eq!(
+        opened, expected_touched,
+        "the changed and new tracks are the only ones opened"
+    );
     assert_eq!(
         cache.gain_of_path(&removed[0]),
         None,
@@ -1208,7 +1276,11 @@ fn the_open_counter_sees_a_real_music_file_open() {
     std::fs::write(&track, b"bytes").expect("the fixture track is written");
     let mut counter = opened_files::OpenCounter::watch_tree(&root);
     drop(std::fs::File::open(&track).expect("the fixture track opens"));
-    assert_eq!(counter.take(), vec![track], "the counter reports the real open");
+    assert_eq!(
+        counter.take(),
+        vec![track],
+        "the counter reports the real open"
+    );
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -1227,7 +1299,8 @@ fn a_start_and_a_sweep_of_cached_tracks_open_no_music_file_for_the_locks() {
     let _ = cache.lookup_page_with_fit(&paths[..20]);
     wait_for_relock_gain(&cache, &paths[0]);
     let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
-    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    let mut controller =
+        crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
     controller.prepare_peak_for_path(
         &paths[0],
         crate::decode::AudioSpec {
@@ -1258,7 +1331,11 @@ fn a_start_and_a_sweep_of_cached_tracks_open_no_music_file_for_the_locks() {
         0,
         "an unchanged cached sweep statted files with fingerprint"
     );
-    assert_eq!(lock_files(&cache_dir), locks_before, "an unchanged sweep rewrote the locks");
+    assert_eq!(
+        lock_files(&cache_dir),
+        locks_before,
+        "an unchanged sweep rewrote the locks"
+    );
     drop(controller);
     drop(cache);
     let _ = std::fs::remove_dir_all(&root);
@@ -1281,9 +1358,12 @@ fn a_sweep_after_three_new_files_opens_at_most_those_three() {
     let new_opus = new_folder.join("New A.opus");
     let new_flac_a = new_folder.join("New B.flac");
     let new_flac_b = new_folder.join("New C.flac");
-    std::fs::copy(manifest.join("fixture").join("tone.opus"), &new_opus).expect("new opus is copied");
-    std::fs::copy(manifest.join("fixture").join("tone.flac"), &new_flac_a).expect("new flac is copied");
-    std::fs::copy(manifest.join("fixture").join("tone.flac"), &new_flac_b).expect("second new flac is copied");
+    std::fs::copy(manifest.join("fixture").join("tone.opus"), &new_opus)
+        .expect("new opus is copied");
+    std::fs::copy(manifest.join("fixture").join("tone.flac"), &new_flac_a)
+        .expect("new flac is copied");
+    std::fs::copy(manifest.join("fixture").join("tone.flac"), &new_flac_b)
+        .expect("second new flac is copied");
     let new_paths: Vec<PathBuf> = vec![new_opus.clone(), new_flac_a.clone(), new_flac_b.clone()];
     cache.refresh_listings(&new_paths);
     let _ = cache.read_stats();
@@ -1308,7 +1388,10 @@ fn a_sweep_after_three_new_files_opens_at_most_those_three() {
         "a cached music file opened beside the new ones: {}",
         unexpected[0].display()
     );
-    assert_eq!(unique_opened, new_set, "the three new files are the only ones opened");
+    assert_eq!(
+        unique_opened, new_set,
+        "the three new files are the only ones opened"
+    );
     drop(cache);
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -1331,7 +1414,8 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
     for index in 0..24_usize {
         let extension: &str = if index % 2 == 0 { "opus" } else { "flac" };
         let path = album.join(format!("Track {index:02}.{extension}"));
-        std::fs::write(&path, vec![(index % 251) as u8; 96 + index]).expect("the fixture track is written");
+        std::fs::write(&path, vec![(index % 251) as u8; 96 + index])
+            .expect("the fixture track is written");
         paths.push(path);
     }
     let old_listed = seed_relock_cache(&cache_dir, &paths);
@@ -1341,7 +1425,11 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         .expect("the cache folder is readable")
         .flatten()
         .map(|entry| return entry.path())
-        .find(|path| return path.file_name().is_some_and(|name| return name.to_string_lossy().starts_with("gen-")))
+        .find(|path| {
+            return path
+                .file_name()
+                .is_some_and(|name| return name.to_string_lossy().starts_with("gen-"));
+        })
         .expect("the cache generation exists");
     let locks_dir = generation_dir.join("locks");
     let old_min_id: u64 = old_listed
@@ -1357,8 +1445,9 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         })
         .min()
         .expect("the fixture has files");
-    let shift_seconds: u64 = u64::try_from(truepeak_core::cache_derive::SHIFT_STEP_NS / 1_000_000_000)
-        .expect("the shift step is whole seconds");
+    let shift_seconds: u64 =
+        u64::try_from(truepeak_core::cache_derive::SHIFT_STEP_NS / 1_000_000_000)
+            .expect("the shift step is whole seconds");
     let mut chosen: Option<(usize, u64)> = None;
     'search: for offset in 0..shift_seconds {
         let seconds = 1_800_000_000_u64 + offset;
@@ -1389,7 +1478,9 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
 
     let updated_listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
-        .map(|path| return crate::peakcache::listed_from_path(path).expect("updated metadata is readable"))
+        .map(|path| {
+            return crate::peakcache::listed_from_path(path).expect("updated metadata is readable");
+        })
         .collect();
     let mut contents: Vec<Option<u128>> = Vec::with_capacity(updated_listed.len());
     for index in 0..updated_listed.len() {
@@ -1417,33 +1508,52 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
 
     let salt_bytes = std::fs::read(generation_dir.join("salt")).expect("the salt file is readable");
     let salt = u64::from_le_bytes([
-        salt_bytes[0], salt_bytes[1], salt_bytes[2], salt_bytes[3],
-        salt_bytes[4], salt_bytes[5], salt_bytes[6], salt_bytes[7],
+        salt_bytes[0],
+        salt_bytes[1],
+        salt_bytes[2],
+        salt_bytes[3],
+        salt_bytes[4],
+        salt_bytes[5],
+        salt_bytes[6],
+        salt_bytes[7],
     ]);
     let time_members: Vec<truepeak_core::cache_locks::Member> = updated_listed
         .iter()
         .map(|row| {
             return truepeak_core::cache_locks::Member {
                 size: row.size,
-                digest: truepeak_core::cache_locks::member_digest(row.size, row.mtime_ns, row.btime_ns),
+                digest: truepeak_core::cache_locks::member_digest(
+                    row.size,
+                    row.mtime_ns,
+                    row.btime_ns,
+                ),
             };
         })
         .collect();
     let mut opus_members: Vec<truepeak_core::cache_locks::Member> = Vec::new();
     for index in 0..updated_listed.len() {
-        if truepeak_core::ContentFormat::from_name(&updated_listed[index].name) == truepeak_core::ContentFormat::Opus
+        if truepeak_core::ContentFormat::from_name(&updated_listed[index].name)
+            == truepeak_core::ContentFormat::Opus
             && let Some(content) = contents[index]
         {
             opus_members.push(truepeak_core::cache_locks::Member {
                 size: updated_listed[index].size,
-                digest: truepeak_core::cache_locks::opus_digest(content, updated_listed[index].size),
+                digest: truepeak_core::cache_locks::opus_digest(
+                    content,
+                    updated_listed[index].size,
+                ),
             });
         }
     }
     let mut expected_records: Vec<[u8; truepeak_core::cache_locks::REC_LEN]> = Vec::new();
     for is_root in [true, false] {
         let time_count = truepeak_core::cache_locks::lock_count(time_members.len(), is_root);
-        expected_records.extend(truepeak_core::cache_locks::build(&time_members, salt, &RELOCK_TEST_SECRET, time_count));
+        expected_records.extend(truepeak_core::cache_locks::build(
+            &time_members,
+            salt,
+            &RELOCK_TEST_SECRET,
+            time_count,
+        ));
         let opus_count = truepeak_core::cache_locks::lock_count(opus_members.len(), is_root);
         expected_records.extend(truepeak_core::cache_locks::build(
             &opus_members,
@@ -1458,7 +1568,8 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         .map(|entry| return entry.path())
         .filter(|path| return path.is_dir())
         .collect();
-    let mut lock_stores: Vec<truepeak_core::cache_store::Store> = Vec::with_capacity(lock_dirs.len());
+    let mut lock_stores: Vec<truepeak_core::cache_store::Store> =
+        Vec::with_capacity(lock_dirs.len());
     for unit_lock_dir in &lock_dirs {
         lock_stores.push(
             truepeak_core::cache_store::Store::open(
@@ -1484,8 +1595,13 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         let mut matched: bool = false;
         for lock_store in &mut lock_stores {
             raw_records.clear();
-            lock_store.get(0, id, &mut raw_records).expect("the lock lookup works");
-            if raw_records.iter().any(|raw| return raw.as_slice() == record.as_slice()) {
+            lock_store
+                .get(0, id, &mut raw_records)
+                .expect("the lock lookup works");
+            if raw_records
+                .iter()
+                .any(|raw| return raw.as_slice() == record.as_slice())
+            {
                 matched = true;
                 break;
             }

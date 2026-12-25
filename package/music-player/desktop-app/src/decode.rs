@@ -276,7 +276,6 @@ use seeking::{
     reopen_after_the_end,
 };
 
-
 /// What:
 ///      `use crate::opus::OpusSource;` imports the Opus-specific decoder source defined
 ///           in our sibling `opus.rs` module.
@@ -536,7 +535,10 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```
     if let Some(held) = crate::read_ahead::join(path) {
         // Without a look at the end of the file, which would ask the drive for a piece far from the music.
-        return open_from(path, recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(held.reader()))));
+        return open_from(
+            path,
+            recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(held.reader()))),
+        );
     }
     // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
     //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
@@ -558,7 +560,6 @@ fn open_from(
     path: &Path,
     media: Box<dyn MediaSource>,
 ) -> Result<Box<dyn Source>, PlayerError> {
-
     // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
     //           heap-allocates the file and erases it to the `MediaSource` trait object the
     //           stream wants. `Default::default()` builds the default options struct (type
@@ -1019,7 +1020,9 @@ impl SymphoniaSource {
         // if (first.length === 0) throw new PlayerError("no sound");
         // ```
         if first.is_empty() {
-            return Err(PlayerError::Unsupported("no packet of the track could be decoded".to_string()));
+            return Err(PlayerError::Unsupported(
+                "no packet of the track could be decoded".to_string(),
+            ));
         }
 
         // What:     `let duration_secs = match (source.n_frames, source.spec.rate) { ... };`.
@@ -1509,7 +1512,9 @@ impl Source for SymphoniaSource {
         // if (!this.format) throw new PlayerError("no reader");
         // ```
         let Some(format) = self.format.as_mut() else {
-            return Err(PlayerError::Unsupported("seek: the file is not open".to_string()));
+            return Err(PlayerError::Unsupported(
+                "seek: the file is not open".to_string(),
+            ));
         };
         // What:     `seek_format(format.as_mut(), ...)` lends the demuxer to the shared helper,
         //           and `Some(...)` stores "a place to reach".

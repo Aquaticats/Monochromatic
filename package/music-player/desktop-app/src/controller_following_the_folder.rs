@@ -71,7 +71,10 @@ use std::path::PathBuf;
 /// ```ts
 /// function renameTheFolder(session: Session, [before, now]: [string, string]): void
 /// ```
-fn rename_the_folder(session: &mut Session, (before, now): (&std::path::Path, &std::path::Path)) {
+fn rename_the_folder(
+    session: &mut Session,
+    (before, now): (&std::path::Path, &std::path::Path),
+) {
     if session.source_root.as_deref() == Some(before) {
         session.source_root = Some(now.to_path_buf());
     }

@@ -17,17 +17,17 @@ use std::rc::Rc;
 
 /// Imports the command that the menu sends to the engine.
 use music_player::command::Command;
-/// Imports what the menu's Play asks of the row.
-use music_player::row_activation::RowActivation;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
-/// Imports the title that a menu shows for its track.
-use search_core::track_entries::track_title_for;
+/// Imports what the menu's Play asks of the row.
+use music_player::row_activation::RowActivation;
 /// Imports the menu actions and the list of them for a track.
 use music_player::track_menu::{
     TrackMenuAction,
     track_menu_actions_for,
 };
+/// Imports the title that a menu shows for its track.
+use search_core::track_entries::track_title_for;
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 

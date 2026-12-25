@@ -584,7 +584,8 @@ fn play_to_fails_instead_of_hanging_when_the_pump_stops_producing() {
     let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         rig.play_to(10.0);
     }));
-    let panic = failed.expect_err("play_to must fail when the track ends before the wanted position");
+    let panic =
+        failed.expect_err("play_to must fail when the track ends before the wanted position");
     let message = panic
         .downcast_ref::<String>()
         .map(String::as_str)
@@ -602,13 +603,24 @@ fn play_to_fails_instead_of_hanging_when_the_pump_stops_producing() {
 fn a_rescan_that_changes_the_list_loads_the_replaced_chosen_file_again() {
     let mut rig = Rig::new("rescan-list-and-file", true);
     rig.controller.source_root = Some(rig.directory.clone());
-    rig.controller.queue.set_display_root(Some(rig.directory.clone()));
+    rig.controller
+        .queue
+        .set_display_root(Some(rig.directory.clone()));
     rig.play_to(1.0);
     rig.replace(5, 220.3, 20_000.0);
     write_wav(&rig.directory.join("t3.wav"), 1, 330.1, 8_000.0);
-    rig.controller.handle_command(crate::command::Command::Rescan);
+    rig.controller
+        .handle_command(crate::command::Command::Rescan);
     assert_eq!(rig.controller.queue.len(), 3, "the added track is listed");
-    assert_eq!(rig.controller.queue.current_index(), Some(0), "the chosen track stays chosen");
+    assert_eq!(
+        rig.controller.queue.current_index(),
+        Some(0),
+        "the chosen track stays chosen"
+    );
     assert!(rig.controller.playing);
-    assert!(rig.updates().contains(&Seen::Duration(5.0)), "the new file is loaded: {:?}", rig.updates());
+    assert!(
+        rig.updates().contains(&Seen::Duration(5.0)),
+        "the new file is loaded: {:?}",
+        rig.updates()
+    );
 }

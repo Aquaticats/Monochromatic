@@ -5,12 +5,12 @@ use music_player::command::Update;
 use slint::ComponentHandle;
 
 use crate::TextSize;
+use crate::ui_render_support::Rendered;
 use crate::ui_test_support::{
     fresh_window_at,
     load_library,
     settle,
 };
-use crate::ui_render_support::Rendered;
 
 /// The name one announced message has:
 /// the headline,
@@ -18,7 +18,10 @@ use crate::ui_render_support::Rendered;
 const NOTHING_CHOSEN: &str = "No folder is open\nOpen a folder to start. The player lists the audio files in it and in its subfolders.";
 
 /// A window with no folder open.
-fn without_folder(width: f32, height: f32) -> crate::AppWindow {
+fn without_folder(
+    width: f32,
+    height: f32,
+) -> crate::AppWindow {
     let (app, _host) = fresh_window_at(width, height);
     crate::ui_screen::apply_update(&app, &Update::SourceRoot(None));
     settle();
@@ -26,7 +29,10 @@ fn without_folder(width: f32, height: f32) -> crate::AppWindow {
 }
 
 /// How many elements assistive technology finds under `label`.
-fn named(app: &crate::AppWindow, label: &str) -> usize {
+fn named(
+    app: &crate::AppWindow,
+    label: &str,
+) -> usize {
     return ElementHandle::find_by_accessible_label(app, label).count();
 }
 
@@ -47,7 +53,10 @@ fn the_message_starts_on_the_first_track_titles_left_edge_and_middle_at_every_ti
         app.global::<TextSize>().set_track_title(size);
         settle();
         let (x, y) = words_at(&app);
-        assert_eq!(x, 450.0, "the column starts at the track pane, its text 16 px inside");
+        assert_eq!(
+            x, 450.0,
+            "the column starts at the track pane, its text 16 px inside"
+        );
         assert_eq!(y, 56.0, "the column starts under the header");
         let headline = ElementHandle::find_by_element_type_name(&app, "EvenHeadline")
             .find(|one| return one.absolute_position().x > 450.0)
@@ -77,13 +86,21 @@ fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
             in_controls,
             "{width} x {height}"
         );
-        assert_eq!(named(&app, NOTHING_CHOSEN), 1, "{width} x {height}: said once");
+        assert_eq!(
+            named(&app, NOTHING_CHOSEN),
+            1,
+            "{width} x {height}: said once"
+        );
         assert_eq!(
             named(&app, "Open a folder"),
             usize::from(!in_controls),
             "{width} x {height}: the button only above the controls"
         );
-        assert_eq!(named(&app, "Settings"), 1, "{width} x {height}: only the header's");
+        assert_eq!(
+            named(&app, "Settings"),
+            1,
+            "{width} x {height}: only the header's"
+        );
     }
 }
 
@@ -97,9 +114,15 @@ fn the_narrow_window_moves_the_words_exactly_when_they_stop_fitting() {
         settle();
         moved.push(app.get_first_run_in_controls());
     }
-    assert!(!moved[0] && moved[moved.len() - 1], "both places are reached");
+    assert!(
+        !moved[0] && moved[moved.len() - 1],
+        "both places are reached"
+    );
     assert_eq!(
-        moved.windows(2).filter(|pair| return pair[0] != pair[1]).count(),
+        moved
+            .windows(2)
+            .filter(|pair| return pair[0] != pair[1])
+            .count(),
         1,
         "one crossing"
     );
@@ -108,7 +131,11 @@ fn the_narrow_window_moves_the_words_exactly_when_they_stop_fitting() {
 #[test]
 fn the_drawn_headline_is_not_read_a_second_time() {
     let app = without_folder(900.0, 600.0);
-    assert_eq!(named(&app, "No folder is open"), 0, "only the whole message has a name");
+    assert_eq!(
+        named(&app, "No folder is open"),
+        0,
+        "only the whole message has a name"
+    );
 }
 
 #[test]
@@ -131,7 +158,9 @@ fn no_sound_output_is_said_under_the_title_and_on_the_transport_buttons_and_move
                 .expect(label);
             at.push((
                 found.absolute_position().y,
-                found.accessible_description().map(|text| return text.to_string()),
+                found
+                    .accessible_description()
+                    .map(|text| return text.to_string()),
             ));
         }
         return at;
@@ -146,7 +175,11 @@ fn no_sound_output_is_said_under_the_title_and_on_the_transport_buttons_and_move
     );
     settle();
     let after = places(&app);
-    assert_eq!(named(&app, "No sound output"), 1, "the words under the title");
+    assert_eq!(
+        named(&app, "No sound output"),
+        1,
+        "the words under the title"
+    );
     for (was, is) in before.iter().zip(&after) {
         assert_eq!(was.0, is.0, "nothing moves");
     }
@@ -155,7 +188,11 @@ fn no_sound_output_is_said_under_the_title_and_on_the_transport_buttons_and_move
     }
     app.set_sound_output_missing(false);
     settle();
-    assert_eq!(named(&app, "No sound output"), 0, "it goes when the output is back");
+    assert_eq!(
+        named(&app, "No sound output"),
+        0,
+        "it goes when the output is back"
+    );
 }
 
 #[test]
@@ -170,7 +207,10 @@ fn a_two_line_headline_is_broken_evenly_with_the_drawn_font() {
         400,
         "Inter Variable".into(),
     );
-    assert_eq!(broken.as_str(), "The folder “Music”\nis not there right now.");
+    assert_eq!(
+        broken.as_str(),
+        "The folder “Music”\nis not there right now."
+    );
     let whole = labels.invoke_even_headline(
         "No folder is open".into(),
         418.0,

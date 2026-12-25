@@ -9,14 +9,16 @@
 /// import * from './controller_music_folder';
 /// ```
 use super::*;
-use truepeak_core::KeystoreAnswer;
 /// Import the command and update types the controller speaks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Command, Update } from './command';
 /// ```
-use crate::command::{Command, Update};
+use crate::command::{
+    Command,
+    Update,
+};
 /// Import the seam that lets a test refuse writes to the music folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -38,13 +40,6 @@ use crate::peakcache::CacheHandle;
 /// import { TempTree } from './refresh_test_support';
 /// ```
 use crate::refresh_test_support::TempTree;
-/// Import the shared flags and counters.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: plain variables are shared between closures.
-/// ```
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 /// Import the lock around the recorded updates.
 ///
 /// In TS you'd write (pseudocode):
@@ -52,13 +47,28 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 /// // Built in: TypeScript runs one thread.
 /// ```
 use std::sync::Mutex;
+/// Import the shared flags and counters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: plain variables are shared between closures.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    AtomicUsize,
+    Ordering,
+};
 /// Import the time types of a bounded wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: `Date.now()` and numbers of milliseconds.
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
+use truepeak_core::KeystoreAnswer;
 
 /// One test's folders,
 /// its counter of keystore questions and the switch that refuses writes.
@@ -122,7 +132,10 @@ impl Rig {
     }
 
     /// Copy the test tone to a path below the library.
-    fn put(&self, relative: &str) {
+    fn put(
+        &self,
+        relative: &str,
+    ) {
         let path: PathBuf = self.library().join(relative);
         std::fs::create_dir_all(path.parent().expect("a file has a folder")).expect("folder");
         std::fs::copy(PathBuf::from("fixture").join("tone.flac"), path).expect("fixture copied");
@@ -144,7 +157,10 @@ impl Rig {
                 Arc::clone(&self.asks),
                 *self.keystore.lock().expect("keystore answer"),
                 crate::peakcache_events::keystore_notice_sink_from(move |event| {
-                    events.lock().expect("update sink").push(Update::KeystoreEvent(event));
+                    events
+                        .lock()
+                        .expect("update sink")
+                        .push(Update::KeystoreEvent(event));
                 }),
             ),
         );
@@ -158,18 +174,38 @@ impl Rig {
             on_cache_operation: None,
         }));
         // The engine hands each sweep report back to the controller; `until` does the same.
-        let reports: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> = Arc::new(Mutex::new(Vec::new()));
+        let reports: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> =
+            Arc::new(Mutex::new(Vec::new()));
         let report_sink = Arc::clone(&reports);
-        controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
-        return Run { controller, updates, reports };
+        controller.sweep_sink =
+            Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+        return Run {
+            controller,
+            updates,
+            reports,
+        };
     }
 
     /// The private cache was neither written nor asked about.
-    fn assert_untouched(&self, run: &Run, when: &str) {
-        assert!(run.controller.peaks.is_asleep(), "{when}: the private cache sleeps");
+    fn assert_untouched(
+        &self,
+        run: &Run,
+        when: &str,
+    ) {
+        assert!(
+            run.controller.peaks.is_asleep(),
+            "{when}: the private cache sleeps"
+        );
         run.controller.peaks.wait_for_reads();
-        assert!(!self.private().exists(), "{when}: no private store was opened");
-        assert_eq!(self.asks.load(Ordering::SeqCst), 0, "{when}: the keystore was not asked");
+        assert!(
+            !self.private().exists(),
+            "{when}: no private store was opened"
+        );
+        assert_eq!(
+            self.asks.load(Ordering::SeqCst),
+            0,
+            "{when}: the keystore was not asked"
+        );
     }
 }
 
@@ -188,7 +224,11 @@ fn refusal(refused: &AtomicBool) -> std::io::Result<()> {
 /// Driving one controller.
 impl Run {
     /// Poll as the engine does until `condition` holds.
-    fn until(&mut self, what: &str, mut condition: impl FnMut(&Controller) -> bool) {
+    fn until(
+        &mut self,
+        what: &str,
+        mut condition: impl FnMut(&Controller) -> bool,
+    ) {
         let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
         loop {
             let arrived: Vec<crate::sweep_report::SweepReport> =
@@ -222,7 +262,11 @@ impl Run {
 
     /// Open the library and wait for its list,
     /// its look and every level.
-    fn open(&mut self, root: PathBuf, tracks: usize) {
+    fn open(
+        &mut self,
+        root: PathBuf,
+        tracks: usize,
+    ) {
         self.controller.handle_command(Command::OpenRoot {
             root: root.clone(),
             select: None,
@@ -274,10 +318,18 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     first.measured();
     first.pick_second();
     // The folder's answer about that write makes the controller store the session.
-    first.until("the stored place", |_| return crate::session::Session::load().source_root.is_some());
+    first.until("the stored place", |_| {
+        return crate::session::Session::load().source_root.is_some();
+    });
     let written: crate::session::Session = crate::session::Session::load();
-    assert_eq!(written.selected, None, "no name stays readable after a write");
-    assert_eq!(written.selected_sealed, None, "no name was sealed after a write");
+    assert_eq!(
+        written.selected, None,
+        "no name stays readable after a write"
+    );
+    assert_eq!(
+        written.selected_sealed, None,
+        "no name was sealed after a write"
+    );
     rig.assert_untouched(&first, "first opening");
 
     rig.put("B/c.flac");
@@ -289,13 +341,20 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     std::fs::remove_file(rig.library().join("B/c.flac")).expect("removed");
     let mut dirty = monochromatic_debounced_folder_watch::DirtyPaths::default();
     dirty.insert(rig.library().join("B/c.flac"), false);
-    first.controller.handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
-    first.until("the watcher's event", |state| return state.queue.tracks().len() == 2);
+    first.controller.handle_command(Command::SourceChanged(
+        monochromatic_debounced_folder_watch::Change::Paths(dirty),
+    ));
+    first.until("the watcher's event", |state| {
+        return state.queue.tracks().len() == 2;
+    });
     rig.assert_untouched(&first, "watcher");
 
     first.controller.save_session();
     let stored = crate::session::Session::load();
-    assert_eq!(stored.selected, None, "no name stays readable in the session file");
+    assert_eq!(
+        stored.selected, None,
+        "no name stays readable in the session file"
+    );
     assert_eq!(stored.selected_sealed, None, "no name was sealed");
     rig.assert_untouched(&first, "quit");
     // The cache saves on its own thread: a launch right after must find what this one stored.
@@ -305,9 +364,14 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     let mut second: Run = rig.launch();
     second.restore();
     second.until("the restored list and its look", |state| {
-        return state.queue.current_path().is_some() && state.music_folder_start.integrated_looks > 0;
+        return state.queue.current_path().is_some()
+            && state.music_folder_start.integrated_looks > 0;
     });
-    assert_eq!(second.controller.queue.current_index(), Some(1), "the folder's place is restored");
+    assert_eq!(
+        second.controller.queue.current_index(),
+        Some(1),
+        "the folder's place is restored"
+    );
     rig.assert_untouched(&second, "restart");
     let notices: usize = second
         .updates
@@ -315,7 +379,10 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
         .expect("updates")
         .iter()
         .filter(|update| {
-            return matches!(update, Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed));
+            return matches!(
+                update,
+                Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed)
+            );
         })
         .count();
     assert_eq!(notices, 0, "nothing times a keystore notice");
@@ -353,8 +420,13 @@ fn a_folder_that_turns_read_only_gets_its_levels_into_the_private_cache_and_back
     second.until("the private level after a restart", move |state| {
         return !state.peaks.is_asleep() && state.peaks.get_path(&asked_again).is_some();
     });
-    second.until("the sealed track", |state| return state.queue.current_index() == Some(1));
-    assert!(rig.asks.load(Ordering::SeqCst) > 0, "the keystore was asked once the cache woke");
+    second.until("the sealed track", |state| {
+        return state.queue.current_index() == Some(1);
+    });
+    assert!(
+        rig.asks.load(Ordering::SeqCst) > 0,
+        "the keystore was asked once the cache woke"
+    );
 }
 
 #[test]
@@ -380,8 +452,12 @@ fn a_read_only_folder_is_cached_privately_and_restores_its_sealed_track() {
 
     let mut second: Run = rig.launch();
     second.restore();
-    second.until("the sealed track", |state| return state.queue.current_index() == Some(1));
-    second.until("the private level", move |state| return state.peaks.get_path(&added).is_some());
+    second.until("the sealed track", |state| {
+        return state.queue.current_index() == Some(1);
+    });
+    second.until("the private level", move |state| {
+        return state.peaks.get_path(&added).is_some();
+    });
 }
 
 #[test]
@@ -396,7 +472,9 @@ fn a_first_opening_shows_batches_before_its_list_and_a_restore_waits_for_that_li
         volume: 0.5,
         playback_mode: PlaybackMode::default(),
     });
-    run.until("the restored track", |state| return state.queue.current_index() == Some(1));
+    run.until("the restored track", |state| {
+        return state.queue.current_index() == Some(1);
+    });
     let updates = run.updates.lock().expect("updates");
     let batch: Option<usize> = updates
         .iter()
@@ -404,7 +482,10 @@ fn a_first_opening_shows_batches_before_its_list_and_a_restore_waits_for_that_li
     let list: Option<usize> = updates
         .iter()
         .position(|update| return matches!(update, Update::Library(_)));
-    assert!(batch.is_some() && batch < list, "batches {batch:?} come before the list {list:?}");
+    assert!(
+        batch.is_some() && batch < list,
+        "batches {batch:?} come before the list {list:?}"
+    );
     drop(updates);
     rig.assert_untouched(&run, "first restore");
 }
@@ -418,10 +499,17 @@ fn a_sweep_waits_until_a_waking_cache_has_its_listing() {
     run.controller.music_folder_start.wake_feed = Some(done);
     let before = run.controller.analysis_generation;
     run.controller.start_queue_measurement();
-    assert_eq!(run.controller.analysis_generation, before, "no sweep starts while the listing is on its way");
+    assert_eq!(
+        run.controller.analysis_generation, before,
+        "no sweep starts while the listing is on its way"
+    );
     done_in.send(()).expect("sent");
     assert!(run.controller.poll_private_listing());
-    assert_eq!(run.controller.analysis_generation, before + 1, "the sweep starts once it is in");
+    assert_eq!(
+        run.controller.analysis_generation,
+        before + 1,
+        "the sweep starts once it is in"
+    );
 }
 
 #[test]
@@ -432,7 +520,9 @@ fn a_quit_that_cannot_seal_keeps_the_stored_place_whole() {
     let mut run: Run = rig.launch();
     run.open(rig.library(), 2);
     run.pick_second();
-    run.until("the listing", |state| return !state.peaks.is_asleep() && state.music_folder_start.wake_feed.is_none());
+    run.until("the listing", |state| {
+        return !state.peaks.is_asleep() && state.music_folder_start.wake_feed.is_none();
+    });
     // A cache with no store seals nothing.
     run.controller.peaks = CacheHandle::open_degraded();
     run.controller.sealed_selection = Default::default();
@@ -445,7 +535,11 @@ fn a_quit_that_cannot_seal_keeps_the_stored_place_whole() {
     };
     let after = run.controller.session_over(before);
     assert_eq!(after.selected, None);
-    assert_eq!(after.selected_sealed.as_deref(), Some("0011"), "the name from before");
+    assert_eq!(
+        after.selected_sealed.as_deref(),
+        Some("0011"),
+        "the name from before"
+    );
     assert_eq!(after.position_secs, 42.0, "with its own position");
     assert_eq!(after.position_written_at_nanos, Some(7), "and its own time");
 }
@@ -476,8 +570,15 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
         unanswered: Vec::new(),
         gaps: crate::drive_answer::Gaps::of(&rig.library(), &[], &[]),
     });
-    assert_eq!(run.controller.queue.tracks().len(), 2, "the stale plan was not applied");
-    assert!(run.controller.music_folder_start.look_retry.is_some(), "the folder is looked at again");
+    assert_eq!(
+        run.controller.queue.tracks().len(),
+        2,
+        "the stale plan was not applied"
+    );
+    assert!(
+        run.controller.music_folder_start.look_retry.is_some(),
+        "the folder is looked at again"
+    );
 }
 
 /// Where a restore stands,
@@ -490,14 +591,16 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
 /// taken without a name,
 /// a track that did not load,
 /// or a cache that sleeps and was never asked.
-fn start_of_a_restore(state: &Controller, arrivals: usize, asks: usize, library: &std::path::Path) -> String {
+fn start_of_a_restore(
+    state: &Controller,
+    arrivals: usize,
+    asks: usize,
+    library: &std::path::Path,
+) -> String {
     let run: String = match state.restore_run.as_ref() {
         Some(run) => format!(
             "keyring answer taken {}, saved name opened {}, saved track loaded {}, list from the folder's file {}",
-            run.keystore_answered,
-            run.early,
-            run.loaded,
-            run.cached_start,
+            run.keystore_answered, run.early, run.loaded, run.cached_start,
         ),
         None => "no restore walk is running".to_string(),
     };
@@ -521,9 +624,13 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     rig.refused.store(true, Ordering::SeqCst);
     let mut first: Run = rig.launch();
     first.open(rig.library(), 3);
-    first.until("the refusal", |state| return !state.peaks.is_asleep() && state.music_folder_start.wake_feed.is_none());
+    first.until("the refusal", |state| {
+        return !state.peaks.is_asleep() && state.music_folder_start.wake_feed.is_none();
+    });
     first.pick_second();
-    first.until("the sealed name", |_| return crate::session::Session::load().selected_sealed.is_some());
+    first.until("the sealed name", |_| {
+        return crate::session::Session::load().selected_sealed.is_some();
+    });
     first.controller.save_session();
     // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
@@ -548,7 +655,12 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
         assert!(
             asked_to_show.elapsed() < report_at,
             "the saved track is not shown while the walk is held: {}",
-            start_of_a_restore(state, held.arrivals(), rig.asks.load(Ordering::SeqCst), &rig.library()),
+            start_of_a_restore(
+                state,
+                held.arrivals(),
+                rig.asks.load(Ordering::SeqCst),
+                &rig.library()
+            ),
         );
         return false;
     });
@@ -561,15 +673,28 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
         asked_to_show.elapsed(),
     );
     assert!(
-        second.updates.lock().expect("updates").iter().any(|update| return matches!(update, Update::Library(_))),
+        second
+            .updates
+            .lock()
+            .expect("updates")
+            .iter()
+            .any(|update| return matches!(update, Update::Library(_))),
         "the window has a list to show"
     );
-    assert_eq!(rig.asks.load(Ordering::SeqCst), 1, "one question of the keystore");
+    assert_eq!(
+        rig.asks.load(Ordering::SeqCst),
+        1,
+        "one question of the keystore"
+    );
     held.release();
     second.until("the whole list and its look", |state| {
         return state.queue.tracks().len() == 3 && state.music_folder_start.integrated_looks > 0;
     });
-    assert_eq!(crate::folder_listing::listed_folders(), 4, "each folder was walked once");
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        4,
+        "each folder was walked once"
+    );
     assert_eq!(second.controller.queue.current_path(), Some(&saved));
 }
 
@@ -606,23 +731,39 @@ fn the_window_is_told_whether_the_open_folder_needs_the_keyring() {
     let rig: Rig = Rig::new("sleep-tells-the-window");
     let other: PathBuf = rig.tree.path("other");
     std::fs::create_dir_all(&other).expect("folder");
-    std::fs::copy(PathBuf::from("fixture").join("tone.flac"), other.join("c.flac")).expect("fixture copied");
+    std::fs::copy(
+        PathBuf::from("fixture").join("tone.flac"),
+        other.join("c.flac"),
+    )
+    .expect("fixture copied");
     let mut first: Run = rig.launch();
     first.open(rig.library(), 2);
     first.measured();
-    assert_eq!(told_need(&first), Some(false), "a writable folder needs none");
+    assert_eq!(
+        told_need(&first),
+        Some(false),
+        "a writable folder needs none"
+    );
 
     rig.refused.store(true, Ordering::SeqCst);
     rig.put("B/d.flac");
     first.controller.handle_command(Command::Rescan);
     first.until("the refusal", |state| return !state.peaks.is_asleep());
-    assert_eq!(told_need(&first), Some(true), "a folder that turns read-only needs it");
+    assert_eq!(
+        told_need(&first),
+        Some(true),
+        "a folder that turns read-only needs it"
+    );
 
     rig.refused.store(false, Ordering::SeqCst);
     assert_eq!(told_another_folder(&first), 0);
     first.open(other, 1);
     first.measured();
-    assert_eq!(told_need(&first), Some(false), "the folder chosen next holds its levels itself");
+    assert_eq!(
+        told_need(&first),
+        Some(false),
+        "the folder chosen next holds its levels itself"
+    );
     assert_eq!(told_another_folder(&first), 1);
     end(first);
 }
@@ -635,7 +776,11 @@ fn a_remembered_refusal_needs_the_keyring_until_a_write_works() {
     let mut first: Run = rig.launch();
     first.open(rig.library(), 2);
     first.until("the refusal", |state| return !state.peaks.is_asleep());
-    assert_eq!(told_need(&first), Some(true), "a folder that takes no writes needs it");
+    assert_eq!(
+        told_need(&first),
+        Some(true),
+        "a folder that takes no writes needs it"
+    );
     // The cache saves on its own thread: a launch right after must find what this one stored.
     first.controller.peaks.flush();
     end(first);
@@ -645,10 +790,21 @@ fn a_remembered_refusal_needs_the_keyring_until_a_write_works() {
     let mut second: Run = rig.launch();
     second.open(rig.library(), 2);
     second.until("a write that worked", |state| {
-        return !state.music_folder_start.private_levels.load(Ordering::Acquire);
+        return !state
+            .music_folder_start
+            .private_levels
+            .load(Ordering::Acquire);
     });
-    assert_eq!(told_need(&second), Some(false), "a folder that turns writable needs none");
-    assert_eq!(told_another_folder(&second), 0, "a launch follows no folder");
+    assert_eq!(
+        told_need(&second),
+        Some(false),
+        "a folder that turns writable needs none"
+    );
+    assert_eq!(
+        told_another_folder(&second),
+        0,
+        "a launch follows no folder"
+    );
 }
 
 #[test]
@@ -666,9 +822,14 @@ fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
     rig.refused.store(false, Ordering::SeqCst);
     let mut second: Run = rig.launch();
     second.open(rig.library(), 2);
-    assert!(!second.controller.peaks.is_asleep(), "a folder that refused before starts awake");
+    assert!(
+        !second.controller.peaks.is_asleep(),
+        "a folder that refused before starts awake"
+    );
     let library: PathBuf = rig.library();
-    second.until("a write that worked", move |_| return !crate::refusing_folders::refused(&library));
+    second.until("a write that worked", move |_| {
+        return !crate::refusing_folders::refused(&library);
+    });
     end(second);
 
     let mut third: Run = rig.launch();
@@ -715,7 +876,11 @@ fn measure_a_large_library() {
         crate::folder_listing::reset_listing_counts();
         let started: Instant = Instant::now();
         if round == "first opening" {
-            run.controller.handle_command(Command::OpenRoot { root: rig.library(), select: None, play: false });
+            run.controller.handle_command(Command::OpenRoot {
+                root: rig.library(),
+                select: None,
+                play: false,
+            });
         } else {
             run.restore();
         }
@@ -735,7 +900,9 @@ fn measure_a_large_library() {
                 longest = longest.max(reported.elapsed());
             }
             for update in run.updates.lock().expect("updates").iter() {
-                if first_rows.is_none() && matches!(update, Update::ScanBatch { .. } | Update::Library(_)) {
+                if first_rows.is_none()
+                    && matches!(update, Update::ScanBatch { .. } | Update::Library(_))
+                {
                     first_rows = Some(started.elapsed());
                 }
             }
@@ -775,7 +942,10 @@ fn a_library_that_cannot_be_written_is_not_measured_again_under_another_path() {
     first.open(rig.library(), 2);
     first.measured();
     // The control: the counter sees a measurement.
-    assert!(crate::decode::audio_opens() > 0, "the first launch measured");
+    assert!(
+        crate::decode::audio_opens() > 0,
+        "the first launch measured"
+    );
     first.controller.peaks.flush();
     end(first);
 
@@ -789,7 +959,11 @@ fn a_library_that_cannot_be_written_is_not_measured_again_under_another_path() {
     // A measurement that was still to come would have opened its file by now.
     std::thread::sleep(Duration::from_millis(500));
     assert_eq!(crate::decode::audio_opens(), 0, "nothing measured again");
-    assert_eq!(crate::duration_probe::duration_probes(), 0, "no file opened for its length");
+    assert_eq!(
+        crate::duration_probe::duration_probes(),
+        0,
+        "no file opened for its length"
+    );
     second.controller.peaks.flush();
     end(second);
 
@@ -799,7 +973,10 @@ fn a_library_that_cannot_be_written_is_not_measured_again_under_another_path() {
     let mut third: Run = rig.launch();
     third.open(rig.tree.path("moved"), 2);
     third.measured();
-    assert!(crate::decode::audio_opens() > 0, "without the private cache the files are measured");
+    assert!(
+        crate::decode::audio_opens() > 0,
+        "without the private cache the files are measured"
+    );
 }
 
 /// Tests of when "The last track couldn't be reopened" is told,

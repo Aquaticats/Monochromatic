@@ -6,8 +6,15 @@ use super::*;
 /// The player and the parts a turn of it needs.
 use crate::controller::Controller;
 use crate::decode::AudioSpec;
+/// The two openings compared.
+use crate::decode::{
+    Source,
+    open,
+    open_heard,
+};
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
+use monochromatic_file_read_ahead::Readiness;
 use ringbuf::HeapRb;
 use ringbuf::traits::{
     Producer,
@@ -17,13 +24,6 @@ use std::sync::Arc;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
-};
-use monochromatic_file_read_ahead::Readiness;
-/// The two openings compared.
-use crate::decode::{
-    Source,
-    open,
-    open_heard,
 };
 /// Moments and spans of time,
 /// for waiting with an end.
@@ -52,7 +52,8 @@ fn copy(
     name: &str,
     tag: &str,
 ) -> PathBuf {
-    let folder = crate::test_scratch::scratch_root().join(format!("mp-read-ahead-{}-{tag}", std::process::id()));
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-read-ahead-{}-{tag}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("scratch folder");
     let target = folder.join(name);
     std::fs::copy(fixture(name), &target).expect("copy the fixture");
@@ -87,8 +88,10 @@ fn files_in(folder: &Path) -> Vec<String> {
 /// A folder the player left among the songs is not taken for one.
 #[test]
 fn the_cache_folder_a_run_left_among_the_fixtures_is_no_fixture() {
-    let folder = crate::test_scratch::scratch_root().join(format!("mp-read-ahead-{}-listed", std::process::id()));
-    std::fs::create_dir_all(folder.join(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("cache folder");
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("mp-read-ahead-{}-listed", std::process::id()));
+    std::fs::create_dir_all(folder.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
+        .expect("cache folder");
     std::fs::write(folder.join("song.wav"), b"x").expect("song");
     assert_eq!(files_in(&folder), ["song.wav"]);
 }
@@ -121,18 +124,33 @@ fn every_fixture_sounds_the_same_from_memory_as_from_the_file() {
         let (mut file, mut memory) = match (from_file, from_memory) {
             (Ok(file), Ok(memory)) => (file, memory),
             (Err(file), Err(memory)) => {
-                assert_eq!(file.to_string(), memory.to_string(), "{name}: the same refusal");
+                assert_eq!(
+                    file.to_string(),
+                    memory.to_string(),
+                    "{name}: the same refusal"
+                );
                 continue;
             }
-            (file, memory) => panic!("{name}: {:?} from the file, {:?} from memory", file.is_ok(), memory.is_ok()),
+            (file, memory) => panic!(
+                "{name}: {:?} from the file, {:?} from memory",
+                file.is_ok(),
+                memory.is_ok()
+            ),
         };
         let expected = drain(&mut file);
-        assert!(expected == drain(&mut memory), "{name}: from the start differs, the file ended with {:?}", expected.1);
+        assert!(
+            expected == drain(&mut memory),
+            "{name}: from the start differs, the file ended with {:?}",
+            expected.1
+        );
         for secs in [0.5, 0.1, 1.5, 0.0] {
             let sought = file.seek(secs).is_ok();
             assert_eq!(sought, memory.seek(secs).is_ok(), "{name}: seek to {secs}");
             if sought {
-                assert!(drain(&mut file) == drain(&mut memory), "{name}: after a seek to {secs}");
+                assert!(
+                    drain(&mut file) == drain(&mut memory),
+                    "{name}: after a seek to {secs}"
+                );
             }
         }
         compared += 1;
@@ -156,7 +174,10 @@ fn the_next_track_is_whole_before_it_is_asked_for_and_needs_no_drive_then() {
     let held = player.play(&second);
     let mut source = open_heard(&second, held).expect("from memory alone");
     assert!(!drain(&mut source).0.is_empty());
-    assert_eq!(source.readiness(), monochromatic_file_read_ahead::Readiness::Ready);
+    assert_eq!(
+        source.readiness(),
+        monochromatic_file_read_ahead::Readiness::Ready
+    );
 }
 
 #[test]
@@ -200,7 +221,11 @@ impl Source for Saying {
     }
 
     fn spec(&self) -> AudioSpec {
-        return AudioSpec { rate: 48_000, channels: 2, duration_secs: 1.0 };
+        return AudioSpec {
+            rate: 48_000,
+            channels: 2,
+            duration_secs: 1.0,
+        };
     }
 
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
@@ -229,8 +254,15 @@ fn asked_in_one_turn(
         producer.try_push(0.0).expect("room in the ring");
     }
     controller.producer = Some(producer);
-    controller.spec = Some(AudioSpec { rate: 48_000, channels: 2, duration_secs: 1.0 });
-    controller.source = Some(Box::new(Saying { readiness, asked: Arc::clone(&asked) }));
+    controller.spec = Some(AudioSpec {
+        rate: 48_000,
+        channels: 2,
+        duration_secs: 1.0,
+    });
+    controller.source = Some(Box::new(Saying {
+        readiness,
+        asked: Arc::clone(&asked),
+    }));
     controller.playing = true;
     let _pumped = controller.pump_audio();
     return asked.load(Ordering::Relaxed);
@@ -239,10 +271,26 @@ fn asked_in_one_turn(
 #[test]
 fn the_player_does_not_ask_for_sound_it_would_have_to_wait_for() {
     assert_eq!(asked_in_one_turn(Readiness::Ready, 0), 1);
-    assert_eq!(asked_in_one_turn(Readiness::Waiting, 0), 0, "bytes still coming");
-    assert_eq!(asked_in_one_turn(Readiness::Waiting, 8), 0, "bytes still coming");
-    assert_eq!(asked_in_one_turn(Readiness::Failing, 8), 0, "what is decoded plays first");
-    assert_eq!(asked_in_one_turn(Readiness::Failing, 0), 1, "then the track ends as it does today");
+    assert_eq!(
+        asked_in_one_turn(Readiness::Waiting, 0),
+        0,
+        "bytes still coming"
+    );
+    assert_eq!(
+        asked_in_one_turn(Readiness::Waiting, 8),
+        0,
+        "bytes still coming"
+    );
+    assert_eq!(
+        asked_in_one_turn(Readiness::Failing, 8),
+        0,
+        "what is decoded plays first"
+    );
+    assert_eq!(
+        asked_in_one_turn(Readiness::Failing, 0),
+        1,
+        "then the track ends as it does today"
+    );
 }
 
 #[test]
@@ -274,7 +322,12 @@ fn a_measurement_finds_the_held_bytes() {
     let expected = crate::truepeak::resolve_current(&path).expect("estimate");
     // Without the file on the drive both measurements still answer: they use the held bytes.
     std::fs::remove_file(&path).expect("take the file away");
-    assert_eq!(crate::truepeak::resolve_current(&path).expect("estimate").gain, expected.gain);
+    assert_eq!(
+        crate::truepeak::resolve_current(&path)
+            .expect("estimate")
+            .gain,
+        expected.gain
+    );
     assert!(crate::truepeak::resolve_full(&path).is_ok());
     player.clear();
     drop(held);
@@ -294,12 +347,18 @@ fn a_track_on_repeat_is_held_once_and_stays_the_listed_one() {
     player.fetch_next(&other);
     let staged = player.keep_next(&path);
     let [_, next] = player.held();
-    assert!(next.is_none(), "nothing else follows, and no second copy is kept");
+    assert!(
+        next.is_none(),
+        "nothing else follows, and no second copy is kept"
+    );
     let again = player.play(&path);
     let listed = join(&path).expect("the file that is heard is listed");
     // Letting one go lets all go when they are one.
     listed.let_go();
-    assert!(playing.is_spent() && staged.is_spent() && again.is_spent(), "one held copy");
+    assert!(
+        playing.is_spent() && staged.is_spent() && again.is_spent(),
+        "one held copy"
+    );
 }
 
 /// The change from the end of a repeated track to its beginning:
@@ -309,19 +368,34 @@ fn a_track_on_repeat_is_staged_over_the_held_bytes_and_is_ready_at_once() {
     let path = copy("tone.flac", "repeat-seam");
     let mut controller = Controller::new(Box::new(|_| {}), None, CacheHandle::open_degraded());
     controller.scan_root_into_queue(path.parent().expect("folder").to_path_buf());
-    controller.handle_command(crate::command::Command::SetPlaybackMode(crate::command::PlaybackMode::Repeat));
+    controller.handle_command(crate::command::Command::SetPlaybackMode(
+        crate::command::PlaybackMode::Repeat,
+    ));
     assert!(controller.load_current());
-    let (_, playing) = controller.read_ahead.held()[0].clone().expect("the track is held");
+    let (_, playing) = controller.read_ahead.held()[0]
+        .clone()
+        .expect("the track is held");
     until(&mut || return playing.is_whole());
     let spec = controller.spec.expect("a loaded track");
-    let (producer, _consumer) = HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
+    let (producer, _consumer) =
+        HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
     controller.producer = Some(producer);
-    assert!(controller.stage_next_track(), "the track follows itself in the same stream");
+    assert!(
+        controller.stage_next_track(),
+        "the track follows itself in the same stream"
+    );
     let staged = controller.source.as_ref().expect("the staged decoder");
-    assert_eq!(staged.readiness(), Readiness::Ready, "nothing is waited for at the seam");
+    assert_eq!(
+        staged.readiness(),
+        Readiness::Ready,
+        "nothing is waited for at the seam"
+    );
     assert!(controller.read_ahead.held()[1].is_none(), "no second copy");
     playing.let_go();
-    assert!(join(&path).is_none(), "the listed file is the one that plays");
+    assert!(
+        join(&path).is_none(),
+        "the listed file is the one that plays"
+    );
 }
 
 /// A drive that gives a WAV of silence,
@@ -338,12 +412,19 @@ impl monochromatic_file_read_ahead::Drive for HeldBack {
     /// Its size;
     /// the time does not matter.
     fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
-        return Ok(monochromatic_file_read_ahead::Stamp { size: self.bytes.len() as u64, modified_nanos: 0 });
+        return Ok(monochromatic_file_read_ahead::Stamp {
+            size: self.bytes.len() as u64,
+            modified_nanos: 0,
+        });
     }
 
     /// The first two pieces at once,
     /// the rest when released.
-    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
         let piece = monochromatic_file_read_ahead::PIECE_BYTES as u64;
         if offset >= 2 * piece {
             // A read that is never let go fails the test instead of hanging it.
@@ -384,9 +465,14 @@ fn silent_wav(data: u32) -> Vec<u8> {
 fn what_is_held_is_heard_while_the_next_piece_is_slow() {
     let piece = monochromatic_file_read_ahead::PIECE_BYTES;
     let released = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let drive = HeldBack { bytes: silent_wav(8 * piece as u32), released: released.clone() };
+    let drive = HeldBack {
+        bytes: silent_wav(8 * piece as u32),
+        released: released.clone(),
+    };
     let held = monochromatic_file_read_ahead::HeldFile::start(
-        Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+        Box::new(move || {
+            return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>);
+        }),
         64 * piece,
         Box::new(|| return Box::new(())),
     );
@@ -420,12 +506,19 @@ impl monochromatic_file_read_ahead::Drive for Recording {
     /// Its size;
     /// the time does not matter.
     fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
-        return Ok(monochromatic_file_read_ahead::Stamp { size: self.bytes.len() as u64, modified_nanos: 0 });
+        return Ok(monochromatic_file_read_ahead::Stamp {
+            size: self.bytes.len() as u64,
+            modified_nanos: 0,
+        });
     }
 
     /// The bytes from there on,
     /// noted down.
-    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
         self.asked.lock().expect("asked").push(offset);
         let from = (offset as usize).min(self.bytes.len());
         let count = into.len().min(self.bytes.len() - from);
@@ -446,16 +539,30 @@ fn opening_a_song_asks_the_drive_for_nothing_near_its_end() {
         let mut bytes = std::fs::read(fixture(name)).expect("fixture");
         bytes.resize(16 * piece, 0);
         let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
-        let drive = Recording { bytes, asked: asked.clone() };
+        let drive = Recording {
+            bytes,
+            asked: asked.clone(),
+        };
         let held = monochromatic_file_read_ahead::HeldFile::start(
-            Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+            Box::new(move || {
+                return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>);
+            }),
             // The smallest room, so reading ahead stays near the start.
             0,
             Box::new(|| return Box::new(())),
         );
         let mut source = open_heard(Path::new(name), held).expect(name);
-        assert!(!source.next_chunk().expect(name).is_empty(), "{name}: sound");
-        let far: Vec<u64> = asked.lock().expect("asked").iter().copied().filter(|at| return *at >= 8 * piece as u64).collect();
+        assert!(
+            !source.next_chunk().expect(name).is_empty(),
+            "{name}: sound"
+        );
+        let far: Vec<u64> = asked
+            .lock()
+            .expect("asked")
+            .iter()
+            .copied()
+            .filter(|at| return *at >= 8 * piece as u64)
+            .collect();
         assert!(far.is_empty(), "{name}: read near the end at {far:?}");
     }
 }
@@ -500,9 +607,14 @@ fn wide_wav(data: u32) -> Vec<u8> {
 fn a_large_packet_is_not_asked_of_the_drive_on_the_players_thread() {
     let piece = monochromatic_file_read_ahead::PIECE_BYTES;
     let released = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let drive = HeldBack { bytes: wide_wav(16 * piece as u32), released: released.clone() };
+    let drive = HeldBack {
+        bytes: wide_wav(16 * piece as u32),
+        released: released.clone(),
+    };
     let held = monochromatic_file_read_ahead::HeldFile::start(
-        Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+        Box::new(move || {
+            return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>);
+        }),
         64 * piece,
         Box::new(|| return Box::new(())),
     );
@@ -514,7 +626,10 @@ fn a_large_packet_is_not_asked_of_the_drive_on_the_players_thread() {
     }
     let taken = started.elapsed();
     released.store(true, Ordering::Release);
-    assert!(taken < Duration::from_secs(5), "a chunk waited for the drive: {taken:?}");
+    assert!(
+        taken < Duration::from_secs(5),
+        "a chunk waited for the drive: {taken:?}"
+    );
 }
 
 /// A FLAC file states its largest packet in its header,

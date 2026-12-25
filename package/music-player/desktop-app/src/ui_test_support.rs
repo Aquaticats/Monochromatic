@@ -19,10 +19,10 @@ use std::rc::Rc;
 
 /// Imports the command that the recording host logs.
 use music_player::command::Command;
-/// Imports the menu action that the recording host logs.
-use music_player::track_menu::TrackMenuAction;
 /// Imports the activation a row press carries.
 use music_player::row_activation::RowActivation;
+/// Imports the menu action that the recording host logs.
+use music_player::track_menu::TrackMenuAction;
 /// Imports the key and window event types that tests dispatch.
 use slint::platform::{
     Key,
@@ -128,7 +128,13 @@ impl Host for RecordingHost {
     ) {
         self.sent.borrow_mut().push(Self::describe(&command));
         // A press that starts the row reads as the selection and the start it asks for.
-        if matches!(command, Command::PressRow { activation: RowActivation::SelectAndPlay, .. }) {
+        if matches!(
+            command,
+            Command::PressRow {
+                activation: RowActivation::SelectAndPlay,
+                ..
+            }
+        ) {
             self.sent.borrow_mut().push("play".to_owned());
         }
     }
@@ -177,7 +183,8 @@ thread_local! {
 pub(crate) fn keep_records_in_scratch() {
     // What:     `format!` builds an owned text with the process number in it, and `.join` appends it to the path.
     // Why:      Test processes run side by side and keep apart.
-    let folder = crate::test_scratch::scratch_root().join(format!("player-config-window-{}", std::process::id()));
+    let folder = crate::test_scratch::scratch_root()
+        .join(format!("player-config-window-{}", std::process::id()));
     music_player::identity::keep_records_in(folder);
 }
 

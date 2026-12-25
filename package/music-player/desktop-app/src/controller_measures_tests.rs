@@ -223,7 +223,9 @@ fn opening_a_folder_clears_unplayable_reports_under_a_poisoned_lock() {
 #[test]
 fn replacing_a_broken_track_allows_one_report_for_the_new_version() {
     let (controller, log) = recording_controller();
-    let path = crate::identity::config_dir().expect("disposable profile").join("bad.mp4");
+    let path = crate::identity::config_dir()
+        .expect("disposable profile")
+        .join("bad.mp4");
     assert!(path.starts_with(crate::test_scratch::scratch_root()));
     for bytes in [b"bad".as_slice(), b"changed".as_slice()] {
         std::fs::write(&path, bytes).expect("replace broken track");
@@ -289,10 +291,8 @@ fn unique_visible_root(tag: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| return elapsed.as_nanos());
-    return crate::test_scratch::scratch_root().join(format!(
-        "mp-visible-{}-{nanos}-{tag}",
-        std::process::id()
-    ));
+    return crate::test_scratch::scratch_root()
+        .join(format!("mp-visible-{}-{nanos}-{tag}", std::process::id()));
 }
 
 /// What:
@@ -333,11 +333,8 @@ fn visible_decision(index: usize) -> Decision {
 /// Why:
 /// assertions read the paths and measures the window would receive from the visible-row update.
 fn visible_recording_controller(
-    cache: CacheHandle,
-) -> (
-    Controller,
-    Arc<Mutex<Vec<(PathBuf, TrackMeasure)>>>,
-) {
+    cache: CacheHandle
+) -> (Controller, Arc<Mutex<Vec<(PathBuf, TrackMeasure)>>>) {
     let recorded: Arc<Mutex<Vec<(PathBuf, TrackMeasure)>>> = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&recorded);
     let controller = Controller::new(
@@ -470,7 +467,10 @@ fn visible_lookup_returns_and_audio_pumps_while_cache_actor_is_held_then_answer_
     controller.queue.set_tracks(vec![track.clone()]);
     controller.queue.play_index(0);
     controller.playing = true;
-    assert!(controller.load_current(), "the fixture track loads for pumping");
+    assert!(
+        controller.load_current(),
+        "the fixture track loads for pumping"
+    );
     let (producer, mut consumer) = HeapRb::<f32>::new(TEST_RING_SAMPLES).split();
     controller.producer = Some(producer);
 
@@ -489,7 +489,10 @@ fn visible_lookup_returns_and_audio_pumps_while_cache_actor_is_held_then_answer_
         "visible lookup waited {lookup_elapsed:?} while the cache actor was held"
     );
     assert!(
-        recorded.lock().expect("the recorded measures lock").is_empty(),
+        recorded
+            .lock()
+            .expect("the recorded measures lock")
+            .is_empty(),
         "no visible answer arrived before the held actor was released"
     );
     assert!(
@@ -638,7 +641,10 @@ fn newer_visible_lookup_request_wins_and_bursts_do_not_pile_up() {
         "the old answer was read and replaced by the newest request"
     );
     assert!(
-        recorded.lock().expect("the recorded measures lock").is_empty(),
+        recorded
+            .lock()
+            .expect("the recorded measures lock")
+            .is_empty(),
         "the replaced older answer filled no row"
     );
     wait_for_recorded_measures(&mut controller, &recorded, 1);
@@ -686,9 +692,7 @@ fn the_startable_message_carries_only_the_current_track_and_visible_rows() {
         .collect();
     controller.queue.set_tracks(tracks.clone());
     controller.queue.play_index(10);
-    controller
-        .queue
-        .set_page_scope((0..PAGE_TRACKS).collect());
+    controller.queue.set_page_scope((0..PAGE_TRACKS).collect());
     controller.visible_paths = tracks[20..20 + VISIBLE_ROWS].to_vec();
     let before = cache.read_stats();
     controller.tell_startable_tracks();
@@ -715,7 +719,12 @@ fn a_report_of_the_earlier_folders_file_tells_nothing_about_the_open_folder() {
     let (mut controller, log) = recording_controller();
     controller.source_root = Some(open.clone());
     controller.analysis_generation = 2;
-    let measure = |path: &Path| return (path.to_path_buf(), crate::track_measure::TrackMeasure::default());
+    let measure = |path: &Path| {
+        return (
+            path.to_path_buf(),
+            crate::track_measure::TrackMeasure::default(),
+        );
+    };
     controller.handle_sweep_report(SweepReport::Measures {
         generation: 2,
         measures: vec![measure(&old_file)],
@@ -725,10 +734,21 @@ fn a_report_of_the_earlier_folders_file_tells_nothing_about_the_open_folder() {
         versions: vec![Some(1)],
         files: vec![old_file.clone()],
     });
-    assert_eq!(tags(&log), Vec::<String>::new(), "nothing of the earlier folder reaches the window");
-    assert!(controller.waiting_failures.unreadable.is_empty(), "nothing waits to be told");
+    assert_eq!(
+        tags(&log),
+        Vec::<String>::new(),
+        "nothing of the earlier folder reaches the window"
+    );
     assert!(
-        controller.reported_unplayable.lock().expect("the reports").is_empty(),
+        controller.waiting_failures.unreadable.is_empty(),
+        "nothing waits to be told"
+    );
+    assert!(
+        controller
+            .reported_unplayable
+            .lock()
+            .expect("the reports")
+            .is_empty(),
         "nothing is recorded as told"
     );
     // The control: the open folder's own files still arrive, also beside the earlier one's.
@@ -741,10 +761,29 @@ fn a_report_of_the_earlier_folders_file_tells_nothing_about_the_open_folder() {
         versions: vec![Some(1), Some(2)],
         files: vec![old_file.clone(), new_file.clone()],
     });
-    let mut told: Vec<PathBuf> =
-        controller.reported_unplayable.lock().expect("the reports").keys().cloned().collect();
-    told.extend(controller.waiting_failures.unreadable.iter().map(|(path, _version)| return path.clone()));
-    assert_eq!(told, vec![new_file], "only the open folder's file is told as broken");
-    assert!(tags(&log).iter().any(|tag| return tag == "measures:1"), "{:?}", tags(&log));
+    let mut told: Vec<PathBuf> = controller
+        .reported_unplayable
+        .lock()
+        .expect("the reports")
+        .keys()
+        .cloned()
+        .collect();
+    told.extend(
+        controller
+            .waiting_failures
+            .unreadable
+            .iter()
+            .map(|(path, _version)| return path.clone()),
+    );
+    assert_eq!(
+        told,
+        vec![new_file],
+        "only the open folder's file is told as broken"
+    );
+    assert!(
+        tags(&log).iter().any(|tag| return tag == "measures:1"),
+        "{:?}",
+        tags(&log)
+    );
     std::fs::remove_dir_all(&scratch).ok();
 }

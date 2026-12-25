@@ -91,7 +91,9 @@ fn opens_by_time_locks(
 ) -> bool {
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
-        .map(|path| return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
+        .map(|path| {
+            return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable");
+        })
         .collect();
     let mut library = truepeak_core::PrivacyCacheLibrary::open(
         cache_dir,
@@ -101,7 +103,9 @@ fn opens_by_time_locks(
     )
     .expect("the cache opens");
     let unlocked = library
-        .unlock(&listed, truepeak_core::KeystoreAnswer::Lost, &mut |_| return None)
+        .unlock(&listed, truepeak_core::KeystoreAnswer::Lost, &mut |_| {
+            return None;
+        })
         .expect("the cache answers");
     return unlocked.opened == truepeak_core::PrivacyCacheOpened::TimeLock;
 }
@@ -163,7 +167,8 @@ fn a_sweep_of_part_of_the_folder_leaves_locks_that_open() {
     let cache = start(&library_dir, &cache_dir, &paths);
     let smallest: usize = (0..paths.len())
         .min_by_key(|index| {
-            let row = crate::peakcache::listed_from_path(&paths[*index]).expect("fixture metadata is readable");
+            let row = crate::peakcache::listed_from_path(&paths[*index])
+                .expect("fixture metadata is readable");
             let input = truepeak_core::cache_derive::stat_input(row.size, row.mtime_ns, &row.name);
             return truepeak_core::cache_record::derive(
                 truepeak_core::cache_record::Kind::Stat,
@@ -222,7 +227,11 @@ fn without_a_keystore_the_locks_open_from_eight_files_up() {
             std::fs::remove_file(gone).expect("the extra fixture track is removed");
         }
         run_without_keystore(&library_dir, &cache_dir, &paths).close();
-        assert_eq!(opens_by_time_locks(&cache_dir, &paths), count >= fewest, "{count} files");
+        assert_eq!(
+            opens_by_time_locks(&cache_dir, &paths),
+            count >= fewest,
+            "{count} files"
+        );
     }
 }
 
@@ -248,7 +257,11 @@ fn a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written() {
     let engine = crate::engine::Engine::spawn_with_cache_and_audio(
         |_update| {},
         cache.clone(),
-        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
     );
     let decision = truepeak_core::Decision {
         gain: 0.5,
@@ -268,7 +281,10 @@ fn a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written() {
     });
     engine.quit();
     // Nothing of the first cache is closed here: this is the disk as the process would leave it.
-    assert!(opens_by_time_locks(&cache_dir, &paths), "the quit left no lock that opens the folder");
+    assert!(
+        opens_by_time_locks(&cache_dir, &paths),
+        "the quit left no lock that opens the folder"
+    );
     let mut library = truepeak_core::PrivacyCacheLibrary::open(
         &cache_dir,
         crate::peakcache::cache_identity(),
@@ -278,14 +294,23 @@ fn a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written() {
     .expect("the cache opens");
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
-        .map(|path| return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
+        .map(|path| {
+            return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable");
+        })
         .collect();
     library
-        .unlock(&listed, truepeak_core::KeystoreAnswer::Lost, &mut |_| return None)
+        .unlock(&listed, truepeak_core::KeystoreAnswer::Lost, &mut |_| {
+            return None;
+        })
         .expect("the cache answers");
-    let (found, _clusters) = library.lookup_page(&listed).expect("the levels are looked up");
+    let (found, _clusters) = library
+        .lookup_page(&listed)
+        .expect("the levels are looked up");
     held.join().expect("the hold ends");
-    assert!(found.iter().all(Option::is_some), "the quit left levels unsaved: {found:?}");
+    assert!(
+        found.iter().all(Option::is_some),
+        "the quit left levels unsaved: {found:?}"
+    );
 }
 
 /// The variable that tells the child run its folder.
@@ -327,7 +352,10 @@ fn a_run_ended_by_sigterm_had_written_the_locks() {
         .expect("the run starts");
     let deadline = std::time::Instant::now() + Duration::from_secs(30);
     while !root.join("written").exists() {
-        assert!(std::time::Instant::now() < deadline, "the run did not write in time");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the run did not write in time"
+        );
         thread::sleep(Duration::from_millis(20));
     }
     let sent = std::process::Command::new("kill")
@@ -338,6 +366,11 @@ fn a_run_ended_by_sigterm_had_written_the_locks() {
     let ended = child.wait().expect("the run ends");
     assert_eq!(ended.signal(), Some(15), "the run ended by the signal");
     let library_dir = root.join("library");
-    let paths: Vec<PathBuf> = (0..FILES).map(|index| return library_dir.join(format!("Track {index:02}.wav"))).collect();
-    assert!(opens_by_time_locks(&root.join("cache"), &paths), "the locks were written");
+    let paths: Vec<PathBuf> = (0..FILES)
+        .map(|index| return library_dir.join(format!("Track {index:02}.wav")))
+        .collect();
+    assert!(
+        opens_by_time_locks(&root.join("cache"), &paths),
+        "the locks were written"
+    );
 }

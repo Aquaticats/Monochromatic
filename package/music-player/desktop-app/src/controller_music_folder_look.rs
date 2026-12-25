@@ -31,7 +31,11 @@ impl Controller {
         gaps: crate::drive_answer::Gaps,
     ) {
         let _ = root;
-        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
+        let crate::drive_answer::Gaps {
+            ended_without_error,
+            unread,
+            ..
+        } = gaps;
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
@@ -40,7 +44,10 @@ impl Controller {
         if let Some(library) = self.music_folder_start.library.as_ref()
             && let Err(error) = library.look_leaving(look, unread, current_day())
         {
-            tracing::warn!(?error, "could not send the plain walk's look to the music-folder worker");
+            tracing::warn!(
+                ?error,
+                "could not send the plain walk's look to the music-folder worker"
+            );
         }
     }
 
@@ -63,7 +70,10 @@ impl Controller {
         let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
             None
         } else {
-            Some(wake::PrivateListing::new(self.peaks.clone(), root_path.clone()))
+            Some(wake::PrivateListing::new(
+                self.peaks.clone(),
+                root_path.clone(),
+            ))
         };
         let known = self.known_folders.clone();
         let (listed_in, private_done) = mpsc::channel::<()>();
@@ -86,11 +96,8 @@ impl Controller {
                 unanswered: Vec::new(),
                 denied: Vec::new(),
             };
-            let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(
-                &look_root,
-                usize::MAX,
-                &mut listener,
-            );
+            let tracks: Vec<PathBuf> =
+                crate::scan_stream::scan_streaming(&look_root, usize::MAX, &mut listener);
             // `&listed` lends the shared list: the comparison only reads it.
             let plan = plan_of_a_look(&listed, &tracks, &listener.unanswered);
             // The new list and its pages are made on this thread.
@@ -109,7 +116,11 @@ impl Controller {
                 plan,
                 list,
                 observed: listener.observed,
-                gaps: crate::drive_answer::Gaps::of(&listener.root, &listener.unanswered, &listener.denied),
+                gaps: crate::drive_answer::Gaps::of(
+                    &listener.root,
+                    &listener.unanswered,
+                    &listener.denied,
+                ),
                 unanswered: listener.unanswered,
             };
             if tx.send(event).is_ok() {
@@ -148,7 +159,11 @@ impl Controller {
             gaps,
         } = event;
         // The facts mark a file as gone only after a look that was answered everywhere.
-        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
+        let crate::drive_answer::Gaps {
+            ended_without_error,
+            unread,
+            ..
+        } = gaps;
         // A walk that found nothing, or could not ask about something, may have met a folder that left.
         if tracks.is_empty() || !unanswered.is_empty() {
             self.look_at_the_folder();
@@ -177,7 +192,8 @@ impl Controller {
             // if (retries < MAX) { lookRetry = [root, rescanGeneration]; return; }
             // ```
             if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
-                self.music_folder_start.look_retry = Some((root.clone(), self.music_folder_start.rescan_generation));
+                self.music_folder_start.look_retry =
+                    Some((root.clone(), self.music_folder_start.rescan_generation));
                 crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
                 return;
             }
@@ -204,13 +220,18 @@ impl Controller {
             let _detached = thread::spawn(move || drop(tracks));
         } else if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
             // The list changed while the folder was walked: the look is made again.
-            self.music_folder_start.look_retry = Some((root, self.music_folder_start.rescan_generation));
+            self.music_folder_start.look_retry =
+                Some((root, self.music_folder_start.rescan_generation));
             crate::prepared_track_list::free_elsewhere((tracks, list, observed));
             return;
         } else {
             let again = plan_of_a_look(self.queue.tracks(), &tracks, &unanswered);
             // The list kept changing under the look: this one time it is rebuilt here.
-            let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(self.queue.tracks(), &root, &again);
+            let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(
+                self.queue.tracks(),
+                &root,
+                &again,
+            );
             self.apply_look_plan(&root, &again, rebuilt);
         }
         self.choose_the_place_that_awaited_the_walk(&root, true);
@@ -222,7 +243,10 @@ impl Controller {
         if let Some(library) = self.music_folder_start.library.as_ref()
             && let Err(error) = library.look_leaving(look, unread, current_day())
         {
-            tracing::warn!(?error, "could not send the folder look to the music-folder worker");
+            tracing::warn!(
+                ?error,
+                "could not send the folder look to the music-folder worker"
+            );
         }
     }
 
@@ -294,10 +318,11 @@ impl Controller {
         if changed || !self.music_folder_start.sweep_started {
             self.start_queue_measurement();
         }
-        self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
+        self.music_folder_start.integrated_looks =
+            self.music_folder_start.integrated_looks.wrapping_add(1);
         // The answer lists every record of a first look, which takes a while to free.
-        let _detached = thread::spawn(move || drop((integration.look, integration.flush, integration.takeover)));
+        let _detached = thread::spawn(move || {
+            drop((integration.look, integration.flush, integration.takeover))
+        });
     }
-
-
 }

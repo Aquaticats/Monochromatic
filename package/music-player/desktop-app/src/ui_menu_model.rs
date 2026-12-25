@@ -9,17 +9,6 @@
 //! the grouping and the destructive row come from the Rust model;
 //! the window only draws them.
 
-/// Imports each system's word for the trash.
-use music_player::system_trash_name::{
-    System,
-    THIS_SYSTEM,
-    trash_name,
-};
-/// Imports the cut in the middle of a long file name that a message shows.
-use music_player::shortened_in_the_middle::{
-    SHOWN_NAME_MOST_CLUSTERS,
-    shortened_in_the_middle,
-};
 /// Imports the keyboard platform and the shortcut action that a menu row can name.
 use music_player::keymap::{
     KeyboardPlatform,
@@ -27,6 +16,17 @@ use music_player::keymap::{
 };
 /// Imports the shortcut text that a row shows.
 use music_player::keymap_bindings::shortcut_text;
+/// Imports the cut in the middle of a long file name that a message shows.
+use music_player::shortened_in_the_middle::{
+    SHOWN_NAME_MOST_CLUSTERS,
+    shortened_in_the_middle,
+};
+/// Imports each system's word for the trash.
+use music_player::system_trash_name::{
+    System,
+    THIS_SYSTEM,
+    trash_name,
+};
 /// Imports the track menu actions,
 /// their labels and the list and dividers of a menu.
 use music_player::track_menu::{

@@ -598,7 +598,11 @@ fn selecting_a_row_that_cannot_be_opened_keeps_that_row_selected_and_paused() {
         "the chosen file is answered in the window: {:?}",
         library.updates()
     );
-    assert_eq!(unplayable_reports(&library), 0, "and not told by a notification (D148)");
+    assert_eq!(
+        unplayable_reports(&library),
+        0,
+        "and not told by a notification (D148)"
+    );
     assert!(
         library
             .updates()
@@ -704,7 +708,11 @@ fn the_play_button_on_an_unreadable_selected_row_tries_that_row_and_not_the_next
         "Play does not move the selection to a playable file"
     );
     assert!(!controller.playing);
-    assert_eq!(tapped_unplayable(&library), 2, "the choice and the Play are each answered");
+    assert_eq!(
+        tapped_unplayable(&library),
+        2,
+        "the choice and the Play are each answered"
+    );
     assert_eq!(unplayable_reports(&library), 0);
 }
 
@@ -726,7 +734,10 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
         controller.poll_restore_events();
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    assert!(controller.restore_run.is_none(), "the background restore finished");
+    assert!(
+        controller.restore_run.is_none(),
+        "the background restore finished"
+    );
     assert_eq!(controller.queue.current_index(), Some(1));
     assert!(controller.source.is_some());
     assert!(!controller.playing);

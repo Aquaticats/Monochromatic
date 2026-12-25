@@ -3,20 +3,20 @@
 //! or is away while another folder is chosen,
 //! each with the session file before and after
 
+/// Import the look at a path named on the command line.
+use super::look_at_named_path;
 /// Import the engine and its messages.
 use crate::command::{
     Command,
     PlaybackMode,
     Update,
 };
-/// Import the cache handle that needs no keystore.
-use crate::peakcache::CacheHandle;
 /// Import the engine.
 use crate::engine::Engine;
+/// Import the cache handle that needs no keystore.
+use crate::peakcache::CacheHandle;
 /// Import the session record.
 use crate::session::Session;
-/// Import the look at a path named on the command line.
-use super::look_at_named_path;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
 /// Import the owned path type.
@@ -42,7 +42,7 @@ fn scratch(label: &str) -> PathBuf {
             .as_nanos()
     ));
     std::fs::create_dir_all(&root).expect("the scratch folder is created");
-    return root
+    return root;
 }
 
 /// Put one audio file into `folder`,
@@ -51,8 +51,11 @@ fn put_track(folder: &std::path::Path) {
     std::fs::create_dir_all(folder).expect("the folder is created");
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     // The 1.2 s fixture: the saved place of 1.0 s lies inside it, and a place past a track's end restores as its start.
-    std::fs::copy(manifest.join("fixture").join("seek.flac"), folder.join("tone.flac"))
-        .expect("the fixture track is copied");
+    std::fs::copy(
+        manifest.join("fixture").join("seek.flac"),
+        folder.join("tone.flac"),
+    )
+    .expect("the fixture track is copied");
 }
 
 /// Write the session a last run left:
@@ -71,7 +74,7 @@ fn session_before(root: &std::path::Path) -> Session {
         ..Session::default()
     };
     before.save().expect("the session before is written");
-    return before
+    return before;
 }
 
 /// An engine without sound whose updates arrive on a channel.
@@ -82,9 +85,13 @@ fn engine() -> (Engine, Receiver<Update>) {
             let _ = out.send(update);
         },
         CacheHandle::open_degraded(),
-        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
     );
-    return (engine, updates)
+    return (engine, updates);
 }
 
 /// What a quit leaves of a session while the folder is away:
@@ -132,13 +139,24 @@ fn wait_for(
             return update;
         }
         others.push(match update {
-            Update::NowPlaying { index, name, .. } => format!("NowPlaying {index:?} {name}"),
+            Update::NowPlaying {
+                index,
+                name,
+                ..
+            } => format!("NowPlaying {index:?} {name}"),
             Update::Playing(on) => format!("Playing {on}"),
             Update::Queue(names) => format!("Queue {names:?}"),
-            Update::Reading { name } => format!("Reading {name}"),
+            Update::Reading {
+                name,
+            } => format!("Reading {name}"),
             Update::SourceRoot(name) => format!("SourceRoot {name:?}"),
-            Update::FolderAway { name, answering } => format!("FolderAway {name} {answering}"),
-            Update::FolderDenied { name } => format!("FolderDenied {name}"),
+            Update::FolderAway {
+                name,
+                answering,
+            } => format!("FolderAway {name} {answering}"),
+            Update::FolderDenied {
+                name,
+            } => format!("FolderDenied {name}"),
             _ => "other".to_string(),
         });
     }
@@ -146,7 +164,13 @@ fn wait_for(
 
 /// Whether the update says the folder is away.
 fn says_away(update: &Update) -> bool {
-    return matches!(update, Update::FolderAway { answering: true, .. })
+    return matches!(
+        update,
+        Update::FolderAway {
+            answering: true,
+            ..
+        }
+    );
 }
 
 #[test]
@@ -169,7 +193,15 @@ fn a_folder_that_comes_back_opens_paused_at_its_track() {
     start(&engine, &before);
     wait_for(&updates, says_away);
     put_track(&root);
-    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| {
+        matches!(
+            update,
+            Update::NowPlaying {
+                index: Some(0),
+                ..
+            }
+        )
+    });
     wait_for(&updates, |update| matches!(update, Update::Playing(false)));
     engine.quit();
     let after = Session::load();
@@ -199,7 +231,9 @@ fn another_folder_chosen_while_one_is_away_is_saved_and_the_first_never_opens() 
     // Longer than the rest between two looks, so a wait still running would have opened it.
     std::thread::sleep(crate::waiting_for_a_folder::LOOK_AGAIN_AFTER + Duration::from_millis(500));
     assert!(
-        updates.try_iter().all(|update| return !matches!(update, Update::Reading { name } if name == "Music")),
+        updates
+            .try_iter()
+            .all(|update| return !matches!(update, Update::Reading { name } if name == "Music")),
         "the folder that was waited for is not opened any more"
     );
     engine.quit();
@@ -217,11 +251,26 @@ fn a_denied_saved_folder_is_said_to_be_denied_and_opens_once_it_may_be_read() {
     let locked = crate::drive_answer::tests::Locked::new(&root);
     let (engine, updates) = engine();
     start(&engine, &before);
-    wait_for(&updates, |update| matches!(update, Update::FolderDenied { name } if name == "Music"));
+    wait_for(
+        &updates,
+        |update| matches!(update, Update::FolderDenied { name } if name == "Music"),
+    );
     drop(locked);
-    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| {
+        matches!(
+            update,
+            Update::NowPlaying {
+                index: Some(0),
+                ..
+            }
+        )
+    });
     engine.quit();
-    assert_eq!(Session::load().position_secs, 1.0, "the saved position was sought");
+    assert_eq!(
+        Session::load().position_secs,
+        1.0,
+        "the saved position was sought"
+    );
 }
 
 #[test]
@@ -239,16 +288,27 @@ fn a_chosen_folder_that_is_denied_is_said_to_be_denied_and_opens_once_it_may_be_
         select: None,
         play: false,
     });
-    let told = |update: &Update| return matches!(update, Update::Unplayable(_) | Update::FolderWriteNotice(Some(_)));
+    let told = |update: &Update| {
+        return matches!(
+            update,
+            Update::Unplayable(_) | Update::FolderWriteNotice(Some(_))
+        );
+    };
     wait_for(&updates, |update| {
         assert!(!told(update), "a denial is told by the window alone");
         return matches!(update, Update::FolderDenied { name } if name == "Music");
     });
     // Longer than the rest between two looks, so anything the denied opening leads to has happened.
     std::thread::sleep(crate::waiting_for_a_folder::LOOK_AGAIN_AFTER + Duration::from_millis(500));
-    assert!(!updates.try_iter().any(|update| return told(&update)), "and nothing follows");
+    assert!(
+        !updates.try_iter().any(|update| return told(&update)),
+        "and nothing follows"
+    );
     drop(locked);
-    wait_for(&updates, |update| matches!(update, Update::Queue(names) if names.len() == 1));
+    wait_for(
+        &updates,
+        |update| matches!(update, Update::Queue(names) if names.len() == 1),
+    );
     engine.quit();
 }
 
@@ -260,11 +320,28 @@ fn a_named_path_opens_the_folder_above_only_for_a_file_that_is_there() {
     put_track(&music);
     assert_eq!(
         look_at_named_path(&music.join("tone.flac")),
-        Looked::Found { root: music.clone(), select: Some(music.join("tone.flac")) }
+        Looked::Found {
+            root: music.clone(),
+            select: Some(music.join("tone.flac"))
+        }
     );
-    assert_eq!(look_at_named_path(&music), Looked::Found { root: music.clone(), select: None });
-    assert_eq!(look_at_named_path(&base.join("Drive")), Looked::Away, "a drive that is gone");
-    assert_eq!(look_at_named_path(&music.join("gone.flac")), Looked::Away, "a missing file in a folder");
+    assert_eq!(
+        look_at_named_path(&music),
+        Looked::Found {
+            root: music.clone(),
+            select: None
+        }
+    );
+    assert_eq!(
+        look_at_named_path(&base.join("Drive")),
+        Looked::Away,
+        "a drive that is gone"
+    );
+    assert_eq!(
+        look_at_named_path(&music.join("gone.flac")),
+        Looked::Away,
+        "a missing file in a folder"
+    );
 }
 
 #[test]
@@ -276,8 +353,16 @@ fn a_named_path_the_system_denies_is_denied_and_nothing_above_it_is_opened() {
     let drive = base.join("Drive");
     put_track(&drive);
     let _locked = crate::drive_answer::tests::Locked::new(&drive);
-    assert_eq!(look_at_named_path(&drive), Looked::Denied, "the folder itself");
-    assert_eq!(look_at_named_path(&drive.join("tone.flac")), Looked::Denied, "a file behind the denial");
+    assert_eq!(
+        look_at_named_path(&drive),
+        Looked::Denied,
+        "the folder itself"
+    );
+    assert_eq!(
+        look_at_named_path(&drive.join("tone.flac")),
+        Looked::Denied,
+        "a file behind the denial"
+    );
     // A folder that lists and may not be searched: asking what is in it is refused, while it could be opened
     // itself. This is what a denied drive looks like from the folder above it. Windows has no such folder.
     #[cfg(unix)]
@@ -285,7 +370,11 @@ fn a_named_path_the_system_denies_is_denied_and_nothing_above_it_is_opened() {
         let above = base.join("Volumes");
         put_track(&above.join("Stick"));
         let _listed_only = crate::drive_answer::tests::Locked::without_search(&above);
-        assert_eq!(look_at_named_path(&above.join("Stick")), Looked::Denied, "not taken for a file in the folder above");
+        assert_eq!(
+            look_at_named_path(&above.join("Stick")),
+            Looked::Denied,
+            "not taken for a file in the folder above"
+        );
     }
 }
 
@@ -301,7 +390,10 @@ fn a_named_drive_that_is_gone_is_waited_for_under_its_own_name() {
         play: false,
     });
     wait_for(&updates, |update| {
-        assert!(!matches!(update, Update::Queue(_) | Update::Reading { .. }), "nothing is read");
+        assert!(
+            !matches!(update, Update::Queue(_) | Update::Reading { .. }),
+            "nothing is read"
+        );
         return matches!(update, Update::FolderAway { name, answering: true } if name == "Drive");
     });
     engine.quit();
@@ -319,11 +411,22 @@ fn a_folder_that_does_not_answer_is_said_to_be_not_answering() {
         volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
-    let update = wait_for(&updates, |update| matches!(update, Update::FolderAway { .. }));
-    assert!(matches!(update, Update::FolderAway { answering: false, .. }));
+    let update = wait_for(&updates, |update| {
+        matches!(update, Update::FolderAway { .. })
+    });
+    assert!(matches!(
+        update,
+        Update::FolderAway {
+            answering: false,
+            ..
+        }
+    ));
     let started = Instant::now();
     engine.quit();
-    assert!(started.elapsed() < Duration::from_secs(5), "the quit does not wait for the look");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "the quit does not wait for the look"
+    );
 }
 
 #[test]
@@ -375,19 +478,33 @@ fn a_folder_back_under_another_path_opens_at_its_saved_place() {
     let before_path = base.join("gone").join("Music");
     let now = base.join("back").join("Music");
     put_track(&now);
-    let mark = crate::drive_of_the_folder::ensure_mark(&now.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
-        .expect("a mark");
+    let mark = crate::drive_of_the_folder::ensure_mark(
+        &now.join(crate::music_folder_cache::CACHE_FOLDER_NAME),
+    )
+    .expect("a mark");
     let now_real = std::fs::canonicalize(&now).expect("the folder resolves");
     let before = session_before(&before_path);
     remember_drive(&before_path, &now_real, Some(&mark));
     let (engine, updates) = engine();
     start(&engine, &before);
-    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| {
+        matches!(
+            update,
+            Update::NowPlaying {
+                index: Some(0),
+                ..
+            }
+        )
+    });
     wait_for(&updates, |update| matches!(update, Update::Playing(false)));
     engine.quit();
     let after = Session::load();
     let found: PathBuf = crate::drive_of_the_folder::without_the_long_form(now_real);
-    assert_eq!(after.source_root, Some(found), "the session follows the drive");
+    assert_eq!(
+        after.source_root,
+        Some(found),
+        "the session follows the drive"
+    );
     assert_eq!(after.position_secs, 1.0, "the saved position was sought");
 }
 
@@ -397,7 +514,7 @@ fn mark_of_another(root: &std::path::Path) -> PathBuf {
     std::fs::create_dir_all(&hidden).expect("the hidden folder");
     let mark = hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME);
     std::fs::write(&mark, "ffffffffffffffffffffffffffffffff\n").expect("the mark");
-    return mark
+    return mark;
 }
 
 #[test]
@@ -412,8 +529,12 @@ fn another_folder_at_the_saved_path_is_not_opened_and_nothing_is_written_into_it
     wait_for(&updates, says_away);
     engine.quit();
     assert_eq!(Session::load(), without_the_readable_name(&before));
-    assert_eq!(std::fs::read_to_string(mark).expect("the mark"), "ffffffffffffffffffffffffffffffff\n");
-    let hidden = std::fs::read_dir(root.join(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("listed");
+    assert_eq!(
+        std::fs::read_to_string(mark).expect("the mark"),
+        "ffffffffffffffffffffffffffffffff\n"
+    );
+    let hidden =
+        std::fs::read_dir(root.join(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("listed");
     assert_eq!(hidden.count(), 1, "nothing was written beside it");
 }
 
@@ -428,7 +549,15 @@ fn a_folder_with_nothing_to_compare_opens_as_it_did() {
     remember_drive(&root, &root, None);
     let (engine, updates) = engine();
     start(&engine, &before);
-    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| {
+        matches!(
+            update,
+            Update::NowPlaying {
+                index: Some(0),
+                ..
+            }
+        )
+    });
     engine.quit();
     assert_eq!(Session::load().source_root, Some(root));
 }
@@ -445,7 +574,15 @@ fn a_folder_whose_mark_is_gone_opens() {
     remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
     let (engine, updates) = engine();
     start(&engine, &before);
-    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| {
+        matches!(
+            update,
+            Update::NowPlaying {
+                index: Some(0),
+                ..
+            }
+        )
+    });
     engine.quit();
     assert_eq!(Session::load().position_secs, 1.0);
 }
@@ -456,12 +593,18 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
     let before_path = base.join("gone").join("Music");
     let now = base.join("back").join("Music");
     put_track(&now);
-    let mark = crate::drive_of_the_folder::ensure_mark(&now.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
-        .expect("a mark");
+    let mark = crate::drive_of_the_folder::ensure_mark(
+        &now.join(crate::music_folder_cache::CACHE_FOLDER_NAME),
+    )
+    .expect("a mark");
     let now_real = std::fs::canonicalize(&now).expect("the folder resolves");
     let _before = session_before(&before_path);
     remember_drive(&before_path, &now_real, Some(&mark));
-    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+    let mut controller = crate::controller::Controller::new(
+        Box::new(|_update| {}),
+        None,
+        CacheHandle::open_degraded(),
+    );
     controller.restore_when_there(before_path, Some(PathBuf::from("tone.flac")), 1.0);
     let deadline = Instant::now() + Duration::from_secs(10);
     // The wait is over once the folder was found and its restore began.
@@ -482,13 +625,20 @@ fn another_folder_at_the_path_of_the_open_one_that_went_away_is_not_taken_back()
     let _mark = mark_of_another(&root);
     let _before = session_before(&root);
     remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
-    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+    let mut controller = crate::controller::Controller::new(
+        Box::new(|_update| {}),
+        None,
+        CacheHandle::open_degraded(),
+    );
     controller.wait_for_the_folder_again(root);
     // The first look answers at once; a wait that is over after a second took the folder.
     let deadline = Instant::now() + Duration::from_secs(1);
     while Instant::now() < deadline {
         controller.poll_folder_wait();
-        assert!(controller.folder_wait.is_some(), "another folder was taken back");
+        assert!(
+            controller.folder_wait.is_some(),
+            "another folder was taken back"
+        );
         std::thread::sleep(Duration::from_millis(10));
     }
 }

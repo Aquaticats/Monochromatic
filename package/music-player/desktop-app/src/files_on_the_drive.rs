@@ -21,6 +21,17 @@ use std::io::{
     SeekFrom,
 };
 /// What:
+///     `Path` is a borrowed file path and `PathBuf` an owned one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// What:
 ///     `AtomicU64` is a number several threads change safely without a lock;
 ///     `Ordering` says how strictly a change is seen by other threads.
 /// Why:
@@ -48,17 +59,6 @@ use std::sync::{
     Condvar,
     Mutex,
     PoisonError,
-};
-/// What:
-///     `Path` is a borrowed file path and `PathBuf` an owned one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
 };
 /// What:
 ///     `Duration` is a length of time and `Instant` a moment on a clock that only goes forward.
@@ -91,7 +91,10 @@ struct OnTheDrive {
 
 /// One lock for both,
 /// so no eject can begin between the look at the folder and the count.
-static OPEN: Mutex<OnTheDrive> = Mutex::new(OnTheDrive { open: 0, leaving: None });
+static OPEN: Mutex<OnTheDrive> = Mutex::new(OnTheDrive {
+    open: 0,
+    leaving: None,
+});
 /// Said when `OPEN` goes down.
 static CLOSED_ONE: Condvar = Condvar::new();
 /// How many opens and reads were refused since the program started.
@@ -316,7 +319,10 @@ impl<File> Counted<File> {
 impl<File: Read> Read for Counted<File> {
     /// Refuse while the drive leaves,
     /// else read.
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> std::io::Result<usize> {
         // What: the trailing `?` hands the error on to the caller at once.
         refuse_while_the_drive_leaves()?;
         return self.file.read(buffer);
@@ -327,7 +333,10 @@ impl<File: Read> Read for Counted<File> {
 impl<File: Seek> Seek for Counted<File> {
     /// A move reads nothing,
     /// so it is passed on.
-    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> std::io::Result<u64> {
         return self.file.seek(position);
     }
 }
@@ -371,7 +380,11 @@ impl monochromatic_file_read_ahead::Drive for Counted<std::fs::File> {
     }
 
     /// Passed on to the file.
-    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
         return self.file.read_at(offset, into);
     }
 }

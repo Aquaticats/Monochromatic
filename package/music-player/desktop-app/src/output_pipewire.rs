@@ -751,7 +751,8 @@ impl Output {
         // ```
         // A server that goes away reports it on the connection itself, before any stream says anything.
         let lost = Arc::new(AtomicBool::new(false));
-        let core_listener = lost_reports::watch_connection(&core, Arc::clone(&lost), worker.clone());
+        let core_listener =
+            lost_reports::watch_connection(&core, Arc::clone(&lost), worker.clone());
 
         thread_loop.start();
 
@@ -869,7 +870,9 @@ impl Output {
         // const lent = LentRing.borrow(ring); if (!lent) throw new PlayerError();
         // ```
         let Some(lent) = LentRing::borrow(ring) else {
-            return Err(PlayerError::Audio("the last output has not given the sample ring back".to_string()));
+            return Err(PlayerError::Audio(
+                "the last output has not given the sample ring back".to_string(),
+            ));
         };
 
         let process_data = ProcessData {

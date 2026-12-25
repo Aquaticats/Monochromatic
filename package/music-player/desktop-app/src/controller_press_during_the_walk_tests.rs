@@ -7,7 +7,10 @@ use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use std::sync::Mutex;
 use std::sync::mpsc::Sender;
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 use truepeak_core::KeystoreAnswer;
 
 const PROMPT: Duration = Duration::from_secs(5);
@@ -36,7 +39,10 @@ struct Rig {
 }
 
 impl Rig {
-    fn new(tag: &str, keyring: Keyring) -> Rig {
+    fn new(
+        tag: &str,
+        keyring: Keyring,
+    ) -> Rig {
         let tree = TempTree::new(tag);
         std::fs::create_dir_all(tree.path("music")).expect("the folder is made");
         for name in NAMES {
@@ -72,10 +78,18 @@ impl Rig {
             cache,
         );
         controller.folder_questions.answers_are_polled_in_a_test = true;
-        return Rig { tree, controller, updates, held: Some(held) };
+        return Rig {
+            tree,
+            controller,
+            updates,
+            held: Some(held),
+        };
     }
 
-    fn track(&self, name: &str) -> PathBuf {
+    fn track(
+        &self,
+        name: &str,
+    ) -> PathBuf {
         return self.tree.path("music").join(name);
     }
 
@@ -85,7 +99,11 @@ impl Rig {
         self.controller.poll_private_listing();
     }
 
-    fn poll_until(&mut self, what: &str, done: impl Fn(&Rig) -> bool) {
+    fn poll_until(
+        &mut self,
+        what: &str,
+        done: impl Fn(&Rig) -> bool,
+    ) {
         let deadline = Instant::now() + PROMPT;
         while !done(self) {
             assert!(Instant::now() < deadline, "{what}");
@@ -100,14 +118,20 @@ impl Rig {
             .iter()
             .map(|update| {
                 return match update {
-                    Update::ScanBatch { names, .. } => names.len(),
+                    Update::ScanBatch {
+                        names,
+                        ..
+                    } => names.len(),
                     _ => 0,
                 };
             })
             .sum();
     }
 
-    fn heard(&self, name: &str) -> bool {
+    fn heard(
+        &self,
+        name: &str,
+    ) -> bool {
         return self.controller.playing
             && self.controller.source.is_some()
             && self.controller.queue.current_path() == Some(&self.track(name));
@@ -124,14 +148,29 @@ impl Rig {
 
     fn open(&mut self) {
         let root = self.tree.path("music");
-        self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
-        self.poll_until("no rows came", |seen| return seen.rows_shown() == NAMES.len());
+        self.controller.handle_command(Command::OpenRoot {
+            root,
+            select: None,
+            play: false,
+        });
+        self.poll_until("no rows came", |seen| {
+            return seen.rows_shown() == NAMES.len();
+        });
     }
 
-    fn restart(&mut self, saved: Option<&str>) {
+    fn restart(
+        &mut self,
+        saved: Option<&str>,
+    ) {
         let root = self.tree.path("music");
         let selected = saved.map(|name| return self.track(name));
-        self.controller.begin_restore_now(root, selected, 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+        self.controller.begin_restore_now(
+            root,
+            selected,
+            0.0,
+            1.0,
+            crate::command::PlaybackMode::InOrder,
+        );
     }
 
     /// The private cache answers;
@@ -146,26 +185,49 @@ impl Rig {
     }
 }
 
-fn a_press_while_an_opening_folder_waits(tag: &str, keyring: Keyring) {
+fn a_press_while_an_opening_folder_waits(
+    tag: &str,
+    keyring: Keyring,
+) {
     let mut rig = Rig::new(tag, keyring);
     rig.open();
     rig.press_second_row();
-    assert!(rig.heard("a2.flac"), "the pressed track is heard before the cache has answered");
+    assert!(
+        rig.heard("a2.flac"),
+        "the pressed track is heard before the cache has answered"
+    );
     rig.let_the_cache_answer();
-    assert!(rig.heard("a2.flac"), "the list that arrives leaves it playing");
+    assert!(
+        rig.heard("a2.flac"),
+        "the list that arrives leaves it playing"
+    );
 }
 
-fn a_press_after_a_restart(tag: &str, keyring: Keyring) {
+fn a_press_after_a_restart(
+    tag: &str,
+    keyring: Keyring,
+) {
     let mut rig = Rig::new(tag, keyring);
     rig.restart(None);
-    rig.poll_until("no rows came", |seen| return seen.rows_shown() == NAMES.len());
+    rig.poll_until("no rows came", |seen| {
+        return seen.rows_shown() == NAMES.len();
+    });
     rig.press_second_row();
-    assert!(rig.heard("a2.flac"), "the pressed track is heard before the cache has answered");
+    assert!(
+        rig.heard("a2.flac"),
+        "the pressed track is heard before the cache has answered"
+    );
     rig.let_the_cache_answer();
-    assert!(rig.heard("a2.flac"), "the list that arrives leaves it playing");
+    assert!(
+        rig.heard("a2.flac"),
+        "the list that arrives leaves it playing"
+    );
 }
 
-fn a_saved_track_after_a_restart(tag: &str, keyring: Keyring) {
+fn a_saved_track_after_a_restart(
+    tag: &str,
+    keyring: Keyring,
+) {
     let mut rig = Rig::new(tag, keyring);
     rig.restart(Some("a2.flac"));
     let loaded = |seen: &Rig| {
@@ -173,7 +235,9 @@ fn a_saved_track_after_a_restart(tag: &str, keyring: Keyring) {
             && seen.controller.queue.current_path() == Some(&seen.track("a2.flac"));
     };
     rig.poll_until("the saved track was not loaded", loaded);
-    rig.poll_until("the list was not shown", |seen| return seen.controller.queue.len() == NAMES.len());
+    rig.poll_until("the list was not shown", |seen| {
+        return seen.controller.queue.len() == NAMES.len();
+    });
     rig.controller.handle_command(Command::Play);
     assert!(rig.heard("a2.flac"));
 }
@@ -227,7 +291,10 @@ fn a_saved_track_is_ready_before_a_missing_keyring_answers() {
 /// the files the turn walked and the time it took.
 /// Only the rows the press loads exist on the drive;
 /// the others are paths.
-fn the_turn_of_a_press(tag: &str, rows: usize) -> (u64, Duration) {
+fn the_turn_of_a_press(
+    tag: &str,
+    rows: usize,
+) -> (u64, Duration) {
     let mut rig = Rig::new(tag, Keyring::Missing);
     let root = rig.tree.path("music");
     rig.controller.source_root = Some(root.clone());
@@ -236,15 +303,23 @@ fn the_turn_of_a_press(tag: &str, rows: usize) -> (u64, Duration) {
         paths.push(root.join(format!("b{row:07}.flac")));
     }
     for (batch, chunk) in paths.chunks(crate::scan_stream::STREAM_BATCH).enumerate() {
-        rig.controller.note_walked_rows(batch * crate::scan_stream::STREAM_BATCH, chunk.to_vec());
+        rig.controller
+            .note_walked_rows(batch * crate::scan_stream::STREAM_BATCH, chunk.to_vec());
     }
     let _ = crate::walked::taken();
     let started = Instant::now();
     rig.controller.handle_command(Command::SelectIndex(1));
     let took = started.elapsed();
     let walked = crate::walked::taken();
-    assert_eq!(rig.controller.queue.current_path(), Some(&rig.track("a2.flac")), "the pressed row is chosen");
-    assert!(rig.controller.source.is_some(), "the pressed row is loaded at once");
+    assert_eq!(
+        rig.controller.queue.current_path(),
+        Some(&rig.track("a2.flac")),
+        "the pressed row is chosen"
+    );
+    assert!(
+        rig.controller.source.is_some(),
+        "the pressed row is loaded at once"
+    );
     return (walked, took);
 }
 
@@ -256,8 +331,14 @@ fn the_turn_of_a_press(tag: &str, rows: usize) -> (u64, Duration) {
 fn a_press_costs_the_same_however_many_rows_the_walk_has_shown() {
     let (walked_few, _) = the_turn_of_a_press("press-turn-few", 1_000);
     let (walked_many, took) = the_turn_of_a_press("press-turn-many", 1_000_000);
-    assert_eq!(walked_many, walked_few, "the press walked more rows in a larger library");
-    assert!(took < Duration::from_millis(500), "the press took {took:?} with a million rows walked");
+    assert_eq!(
+        walked_many, walked_few,
+        "the press walked more rows in a larger library"
+    );
+    assert!(
+        took < Duration::from_millis(500),
+        "the press took {took:?} with a million rows walked"
+    );
 }
 
 /// The figures behind the test of a press's turn,
@@ -267,7 +348,10 @@ fn a_press_costs_the_same_however_many_rows_the_walk_has_shown() {
 fn measure_the_turn_of_a_press() {
     for rows in [100_000, 1_000_000] {
         let (walked, took) = the_turn_of_a_press("press-turn-measure", rows);
-        println!("PRESS rows {rows}: turn {} us, walked {walked}", took.as_micros());
+        println!(
+            "PRESS rows {rows}: turn {} us, walked {walked}",
+            took.as_micros()
+        );
     }
 }
 
@@ -284,7 +368,9 @@ fn three_walked_rows(tag: &str) -> Rig {
 
 impl Rig {
     fn wait_for_the_list_of_the_press(&mut self) {
-        self.poll_until("the list of the press did not come", |seen| return seen.controller.queue.len() == NAMES.len());
+        self.poll_until("the list of the press did not come", |seen| {
+            return seen.controller.queue.len() == NAMES.len();
+        });
     }
 
     /// The row the window was last told is playing.
@@ -295,7 +381,10 @@ impl Rig {
             .rev()
             .find_map(|update| {
                 return match update {
-                    Update::NowPlaying { index, .. } => Some(*index),
+                    Update::NowPlaying {
+                        index,
+                        ..
+                    } => Some(*index),
                     _ => None,
                 };
             })
@@ -307,7 +396,11 @@ impl Rig {
 fn a_pressed_walked_row_is_the_row_the_window_is_told_and_stays_it_in_the_list() {
     let mut rig = three_walked_rows("press-row-told");
     rig.press_second_row();
-    assert_eq!(rig.row_told(), Some(1), "the window marks the pressed row, not the first");
+    assert_eq!(
+        rig.row_told(),
+        Some(1),
+        "the window marks the pressed row, not the first"
+    );
     assert!(rig.heard("a2.flac"), "heard before the list is made");
     rig.wait_for_the_list_of_the_press();
     assert_eq!(rig.controller.queue.current_index(), Some(1));
@@ -320,7 +413,10 @@ fn next_pressed_before_the_list_of_a_press_is_made_goes_to_the_next_row_shown() 
     rig.press_second_row();
     rig.controller.handle_command(Command::Next);
     rig.wait_for_the_list_of_the_press();
-    assert!(rig.heard("a3.flac"), "Next is answered once there is a list");
+    assert!(
+        rig.heard("a3.flac"),
+        "Next is answered once there is a list"
+    );
     assert_eq!(rig.row_told(), Some(2));
 }
 
@@ -331,7 +427,10 @@ fn a_track_that_ends_before_the_list_of_a_press_is_made_is_followed_by_the_next_
     rig.controller.on_track_end();
     assert!(rig.heard("a2.flac"), "nothing is known to follow yet");
     rig.wait_for_the_list_of_the_press();
-    assert!(rig.heard("a3.flac"), "the end of the track is answered once there is a list");
+    assert!(
+        rig.heard("a3.flac"),
+        "the end of the track is answered once there is a list"
+    );
 }
 
 #[test]
@@ -342,7 +441,10 @@ fn a_second_press_takes_the_place_of_the_first_before_its_list_is_made() {
     rig.controller.handle_command(Command::SelectIndex(0));
     rig.controller.handle_command(Command::Play);
     rig.wait_for_the_list_of_the_press();
-    assert!(rig.heard("a1.flac"), "the Next pressed before the second press is passed by");
+    assert!(
+        rig.heard("a1.flac"),
+        "the Next pressed before the second press is passed by"
+    );
 }
 
 /// D128:
@@ -354,23 +456,46 @@ fn an_unopenable_row_pressed_during_the_walk_of_a_restart_stays_chosen() {
     std::fs::write(rig.track("a2.flac"), b"no sound in here").expect("the file is spoilt");
     rig.restart(None);
     // The walk's end is held back, so that the press surely comes before it.
-    let run = rig.controller.restore_run.as_mut().expect("the restore started a run");
+    let run = rig
+        .controller
+        .restore_run
+        .as_mut()
+        .expect("the restore started a run");
     let (events_tx, events_rx) = std::sync::mpsc::channel();
     let walk_events = std::mem::replace(&mut run.events, events_rx);
     let walk_end = loop {
-        let event = walk_events.recv_timeout(PROMPT).expect("the walk sends its end");
-        if matches!(event, crate::controller::controller_restore::RestoreEvent::WalkDone { .. }) {
+        let event = walk_events
+            .recv_timeout(PROMPT)
+            .expect("the walk sends its end");
+        if matches!(
+            event,
+            crate::controller::controller_restore::RestoreEvent::WalkDone { .. }
+        ) {
             break event;
         }
         events_tx.send(event).expect("the controller's end is open");
     };
-    rig.poll_until("no rows came", |seen| return seen.rows_shown() == NAMES.len());
+    rig.poll_until("no rows came", |seen| {
+        return seen.rows_shown() == NAMES.len();
+    });
     rig.press_second_row();
-    assert_eq!(rig.controller.queue.current_path(), Some(&rig.track("a2.flac")));
-    events_tx.send(walk_end).expect("the controller's end is open");
+    assert_eq!(
+        rig.controller.queue.current_path(),
+        Some(&rig.track("a2.flac"))
+    );
+    events_tx
+        .send(walk_end)
+        .expect("the controller's end is open");
     rig.let_the_cache_answer();
-    assert_eq!(rig.controller.queue.current_path(), Some(&rig.track("a2.flac")), "the pressed row stays chosen");
-    assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
+    assert_eq!(
+        rig.controller.queue.current_path(),
+        Some(&rig.track("a2.flac")),
+        "the pressed row stays chosen"
+    );
+    assert!(
+        rig.controller.source.is_none(),
+        "no other track is loaded in its place"
+    );
     assert!(!rig.controller.playing);
 }
 
@@ -379,7 +504,13 @@ fn a_change_reported_before_the_list_of_a_press_is_made_waits_for_it() {
     let mut rig = three_walked_rows("press-change-early");
     rig.press_second_row();
     rig.controller.handle_command(Command::Rescan);
-    assert!(rig.controller.folder_questions.is_idle(), "nothing is planned against the one file standing in");
+    assert!(
+        rig.controller.folder_questions.is_idle(),
+        "nothing is planned against the one file standing in"
+    );
     rig.wait_for_the_list_of_the_press();
-    assert!(!rig.controller.folder_questions.is_idle(), "the change is asked once the list is there");
+    assert!(
+        !rig.controller.folder_questions.is_idle(),
+        "the change is asked once the list is there"
+    );
 }

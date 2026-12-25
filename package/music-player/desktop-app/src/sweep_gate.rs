@@ -176,10 +176,14 @@ impl SweepGate {
     /// ```ts
     /// setDriveLeaving(leaving: boolean): void
     /// ```
-    pub fn set_drive_leaving(&self, leaving: bool) {
+    pub fn set_drive_leaving(
+        &self,
+        leaving: bool,
+    ) {
         let _state = self.lock();
         // What: `store` writes the flag; `Release` makes the write seen by a thread that reads it next.
-        self.drive_leaving.store(leaving, std::sync::atomic::Ordering::Release);
+        self.drive_leaving
+            .store(leaving, std::sync::atomic::Ordering::Release);
         self.wake.notify_all();
         if leaving {
             crate::what_is_heard_goes_first::HeardFirst::shared().wake_waiters();
@@ -188,7 +192,9 @@ impl SweepGate {
 
     /// Whether the drive is being ejected.
     pub fn is_drive_leaving(&self) -> bool {
-        return self.drive_leaving.load(std::sync::atomic::Ordering::Acquire);
+        return self
+            .drive_leaving
+            .load(std::sync::atomic::Ordering::Acquire);
     }
 
     /// What:
@@ -210,7 +216,9 @@ impl SweepGate {
     /// a track already claimed is not interrupted.
     pub fn admit(&self) -> Admission {
         let mut state = self.lock();
-        while *state == GateState::Paused || (*state != GateState::Closed && self.is_drive_leaving()) {
+        while *state == GateState::Paused
+            || (*state != GateState::Closed && self.is_drive_leaving())
+        {
             tracing::debug!("sweep worker parked: the gate is paused");
             state = self
                 .wake

@@ -43,7 +43,6 @@ use std::time::{
     Instant,
 };
 
-
 /// What:
 ///      `pub(crate) const STREAM_BATCH: usize = 5_000`.
 ///  How many newly found tracks make a batch.
@@ -148,7 +147,8 @@ pub(crate) fn held_songs_due_at(
     // ```ts
     // const grown = LATER_BATCH_PER_SONG_MS * listed;
     // ```
-    let grown: Duration = LATER_BATCH_PER_SONG.saturating_mul(u32::try_from(listed).unwrap_or(u32::MAX));
+    let grown: Duration =
+        LATER_BATCH_PER_SONG.saturating_mul(u32::try_from(listed).unwrap_or(u32::MAX));
     return Some(listed_at + LATER_BATCH_AFTER + grown);
 }
 
@@ -394,7 +394,8 @@ pub(crate) fn scan_streaming_below(
     let mut stack: Vec<WalkFrame> = Vec::new();
     let mut pending: Option<PathBuf> = Some(root.to_path_buf());
     // `let mut` makes the source changeable: it keeps what it has read and not yet handed out.
-    let mut folders = crate::folders_read_ahead::FoldersReadAhead::new(on_batch.how_folders_are_asked(), opened);
+    let mut folders =
+        crate::folders_read_ahead::FoldersReadAhead::new(on_batch.how_folders_are_asked(), opened);
     // What:     Walk folders depth first until no folder is waiting to be read or finished.
     // Why:      Each folder is read once in walk order while its completion waits on the explicit frame stack.
     //
@@ -417,7 +418,8 @@ pub(crate) fn scan_streaming_below(
             // while ((waited = folders.get(dir, dueAt()))?.kind === 'songsDue') report();
             // ```
             let answered = loop {
-                let due_at: Option<Instant> = held_songs_due_at(started, listed_at, listed, out.len());
+                let due_at: Option<Instant> =
+                    held_songs_due_at(started, listed_at, listed, out.len());
                 match folders.get(&dir, due_at) {
                     Waited::Answered(read) => break Some(read),
                     Waited::Closed => break None,

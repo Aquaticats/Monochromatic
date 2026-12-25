@@ -24,7 +24,11 @@ const CAP_THAT_EVICTS: usize = 128;
 /// all different.
 /// The names start alike,
 /// so the three stand on one page and the next of one is the other.
-const LEVELS: [(&str, f32); 3] = [("song-1.flac", 0.2), ("song-2.flac", 0.3), ("song-3.flac", 0.4)];
+const LEVELS: [(&str, f32); 3] = [
+    ("song-1.flac", 0.2),
+    ("song-2.flac", 0.3),
+    ("song-3.flac", 0.4),
+];
 
 /// The level the folder file holds for `path`.
 fn level_in_the_folder_file(
@@ -45,7 +49,10 @@ fn assert_starts_at_its_level(
     root: &Path,
     pressed: &Path,
 ) {
-    assert_eq!(controller.queue.current_path().map(PathBuf::as_path), Some(pressed));
+    assert_eq!(
+        controller.queue.current_path().map(PathBuf::as_path),
+        Some(pressed)
+    );
     let level: f32 = level_in_the_folder_file(root, pressed);
     assert_eq!(
         controller.gain_change.current_gain().to_bits(),
@@ -53,8 +60,15 @@ fn assert_starts_at_its_level(
         "the first sound of {} has its level",
         pressed.display()
     );
-    assert_eq!(controller.gain_change.target_gain().to_bits(), level.to_bits());
-    assert!(controller.pending_peak.is_none(), "nothing is measured again for {}", pressed.display());
+    assert_eq!(
+        controller.gain_change.target_gain().to_bits(),
+        level.to_bits()
+    );
+    assert!(
+        controller.pending_peak.is_none(),
+        "nothing is measured again for {}",
+        pressed.display()
+    );
 }
 
 /// A folder of the three tracks,
@@ -62,7 +76,7 @@ fn assert_starts_at_its_level(
 /// the two tracks the table has no level for,
 /// the second right after the first.
 fn open_with_two_tracks_the_table_cannot_hold(
-    tree: &TempTree,
+    tree: &TempTree
 ) -> (Controller, Arc<Mutex<Vec<Update>>>, PathBuf, usize, usize) {
     let root = tree.path("library");
     let app = tree.path("app");
@@ -76,7 +90,9 @@ fn open_with_two_tracks_the_table_cannot_hold(
     }
     seed_cache(&root, &app, &home, &seeded);
     let (mut controller, updates) = test_controller(&app, &home);
-    controller.peaks.set_memory_cap_bytes_for_test(CAP_THAT_EVICTS);
+    controller
+        .peaks
+        .set_memory_cap_bytes_for_test(CAP_THAT_EVICTS);
     open_cached_folder(&mut controller, &root);
     wait_look_done(&mut controller, 0);
     // Answered by the actor after everything sent before it, so the table has all it will get.
@@ -92,7 +108,11 @@ fn open_with_two_tracks_the_table_cannot_hold(
     let [.., pressed, next] = evicted[..] else {
         panic!("the table holds too much for this test: without a level are {evicted:?}");
     };
-    assert_eq!(next, pressed + 1, "the track after the pressed one is one the table does not hold");
+    assert_eq!(
+        next,
+        pressed + 1,
+        "the track after the pressed one is one the table does not hold"
+    );
     return (controller, updates, root, pressed, next);
 }
 
@@ -169,7 +189,9 @@ fn a_level_the_gain_table_cannot_hold_is_there_while_another_folder_is_still_bei
         play: false,
     });
     assert!(
-        entered_rx.recv_timeout(crate::refresh_test_support::HANG_LIMIT).is_ok(),
+        entered_rx
+            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+            .is_ok(),
         "the second folder's worker reached the hanging operation"
     );
 

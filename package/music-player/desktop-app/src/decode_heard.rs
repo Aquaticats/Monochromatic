@@ -19,8 +19,6 @@ use super::{
 };
 /// The app's error type.
 use crate::error::PlayerError;
-/// The path type that is borrowed.
-use std::path::Path;
 /// The held file,
 /// the size of its pieces and how ready it is.
 use monochromatic_file_read_ahead::{
@@ -28,6 +26,8 @@ use monochromatic_file_read_ahead::{
     PIECE_BYTES,
     Readiness,
 };
+/// The path type that is borrowed.
+use std::path::Path;
 /// Import the settings of symphonia's stream.
 /// What:
 ///     `symphonia` is the Rust audio decoding library this player is built on.
@@ -56,9 +56,15 @@ pub(crate) fn open_heard(
     // The size is known once the file is open; a file that does not open fails here as `File::open` does.
     reader.size()?;
     // `inner` is the decoder over the held bytes; `?` hands its error on.
-    let inner = open_from(path, super::recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(reader))))?;
+    let inner = open_from(
+        path,
+        super::recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(reader))),
+    )?;
     // `Box::new(...)` puts the record on the heap; `Ok(...)` is the success variant.
-    return Ok(Box::new(HeardSource { inner, held }));
+    return Ok(Box::new(HeardSource {
+        inner,
+        held,
+    }));
 }
 
 /// A decoder over a held file,

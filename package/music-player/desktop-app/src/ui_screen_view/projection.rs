@@ -10,6 +10,8 @@
 //!  and turning that state into models is another,
 //!  so the projection lives here and the owner module re-exports `view`.
 
+/// Imports the page whose label the content builder is told.
+use music_player::page_index::PageGroup;
 /// What:
 ///      `use music_player::page_index::PageIndex;`.
 ///  The index that maps a queue position to its page.
@@ -22,8 +24,6 @@
 /// import { PageIndex } from "music-player/page_index";
 /// ```
 use music_player::page_index::PageIndex;
-/// Imports the page whose label the content builder is told.
-use music_player::page_index::PageGroup;
 /// What:
 ///      `use music_player::pagination::PageEntry;`.
 ///  One queue entry as a page sees it:
@@ -88,17 +88,6 @@ use music_player::title_prefix::{
 /// ```
 use music_player::track_entries::deck_folder_label;
 /// What:
-///      `use search_core::track_entries::track_title_for;`.
-///  The shared title of one track's file name.
-/// Why:
-///       The deck heading and the title shortening read the same title Search shows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { trackTitleFor } from "search_core/track_entries";
-/// ```
-use search_core::track_entries::track_title_for;
-/// What:
 ///      `use music_player::track_measure::lookup_for_positions;`.
 ///  The length and peak of each path on the page.
 /// Why:
@@ -109,6 +98,17 @@ use search_core::track_entries::track_title_for;
 /// import { lookupForPositions } from "music-player/track_measure";
 /// ```
 use music_player::track_measure::lookup_for_positions;
+/// What:
+///      `use search_core::track_entries::track_title_for;`.
+///  The shared title of one track's file name.
+/// Why:
+///       The deck heading and the title shortening read the same title Search shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trackTitleFor } from "search_core/track_entries";
+/// ```
+use search_core::track_entries::track_title_for;
 
 /// What:
 ///      `use super::{ScreenState, ScreenView};`.

@@ -19,6 +19,18 @@
 /// // Set is built in, so there is nothing to import.
 /// ```
 use std::collections::BTreeSet;
+/// Import the owned path type.
+/// What:
+///     `PathBuf` owns a path;
+/// its sibling `Path` only borrows one.
+/// Why:
+///     The expected lists keep their paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are strings, so there is nothing to import.
+/// ```
+use std::path::PathBuf;
 /// Import the channel that carries changes from the watcher's thread to the test.
 /// What:
 ///     `std::sync::mpsc` is the standard library's channel:
@@ -43,32 +55,7 @@ use std::sync::mpsc;
 /// // A number of milliseconds, so there is nothing to import.
 /// ```
 use std::time::Duration;
-/// Import the owned path type.
-/// What:
-///     `PathBuf` owns a path;
-/// its sibling `Path` only borrows one.
-/// Why:
-///     The expected lists keep their paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Paths are strings, so there is nothing to import.
-/// ```
-use std::path::PathBuf;
 
-/// Import one change the watcher reports.
-/// What:
-///     `Change` is this crate's tagged union:
-/// named paths,
-/// or "everything".
-/// Why:
-///     The watcher test reads the named paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Change } from './changeSet';
-/// ```
-use monochromatic_debounced_folder_watch::Change;
 /// Import the questions the refresh asks the disk.
 /// What:
 ///     `Disk` is the trait (interface) with `kind`,
@@ -116,6 +103,19 @@ use crate::disk_view::RealDisk;
 /// import { TempTree } from './refreshTestSupport';
 /// ```
 use crate::refresh_test_support::TempTree;
+/// Import one change the watcher reports.
+/// What:
+///     `Change` is this crate's tagged union:
+/// named paths,
+/// or "everything".
+/// Why:
+///     The watcher test reads the named paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Change } from './changeSet';
+/// ```
+use monochromatic_debounced_folder_watch::Change;
 /// Import the file watcher.
 /// What:
 ///     `FolderWatcher` watches one folder and calls back with each change.
@@ -162,12 +162,18 @@ fn the_walk_takes_no_song_out_of_a_trash_folder() {
     }
     // `let mut` is a changeable variable. `BTreeSet` holds what the walk listed, in sorted order.
     // `&tree.root` lends the path, `usize::MAX` asks for no batches, and `&mut` lends the listener to be called.
-    let listed: BTreeSet<PathBuf> =
-        crate::scan_stream::scan_streaming(&tree.root, usize::MAX, &mut crate::scan_stream::ignore_batch)
-            .into_iter()
-            .collect();
+    let listed: BTreeSet<PathBuf> = crate::scan_stream::scan_streaming(
+        &tree.root,
+        usize::MAX,
+        &mut crate::scan_stream::ignore_batch,
+    )
+    .into_iter()
+    .collect();
     // `.map(|name| ..)` is an arrow function over each name; `.collect()` gathers the results into the set.
-    let expected: BTreeSet<PathBuf> = NOT_A_TRASH.iter().map(|name| return tree.path(name)).collect();
+    let expected: BTreeSet<PathBuf> = NOT_A_TRASH
+        .iter()
+        .map(|name| return tree.path(name))
+        .collect();
     assert_eq!(listed, expected);
 }
 
@@ -179,12 +185,19 @@ fn a_folder_opened_inside_a_trash_folder_lists_its_songs() {
     let tree = TempTree::new("trash-opened");
     let song = tree.write(".Trash-1000/files/Album/one.flac", "a name only");
     let opened = tree.path(".Trash-1000/files");
-    let listed = crate::scan_stream::scan_streaming(&opened, usize::MAX, &mut crate::scan_stream::ignore_batch);
+    let listed = crate::scan_stream::scan_streaming(
+        &opened,
+        usize::MAX,
+        &mut crate::scan_stream::ignore_batch,
+    );
     // `vec![song.clone()]` is a list holding a copy of the path.
     assert_eq!(listed, vec![song.clone()]);
     let disk = RealDisk::new(&opened);
     assert_eq!(disk.kind(&song), EntryKind::Track);
-    assert_eq!(disk.entries(&opened).found, vec![(tree.path(".Trash-1000/files/Album"), EntryKind::Folder)]);
+    assert_eq!(
+        disk.entries(&opened).found,
+        vec![(tree.path(".Trash-1000/files/Album"), EntryKind::Folder)]
+    );
 }
 
 /// The look at changed folders takes no trash folder,
@@ -209,11 +222,16 @@ const PATIENCE: Duration = Duration::from_secs(10);
 
 /// Read changes until one names `awaited`,
 /// and answer every path named until then.
-fn named_until(changes: &mpsc::Receiver<Change>, awaited: &PathBuf) -> BTreeSet<PathBuf> {
+fn named_until(
+    changes: &mpsc::Receiver<Change>,
+    awaited: &PathBuf,
+) -> BTreeSet<PathBuf> {
     let mut named: BTreeSet<PathBuf> = BTreeSet::new();
     while !named.contains(awaited) {
         // `recv_timeout` waits for the next change; `.expect` ends the test when none arrives in time.
-        let change = changes.recv_timeout(PATIENCE).expect("the watcher names the awaited path");
+        let change = changes
+            .recv_timeout(PATIENCE)
+            .expect("the watcher names the awaited path");
         // `let Change::Paths(dirty) = change else { .. }` takes the paths out, and fails on "everything".
         let Change::Paths(dirty) = change else {
             panic!("expected named paths, got everything");
@@ -237,13 +255,23 @@ fn the_watcher_is_silent_about_a_trash_folder_and_names_a_song_put_back() {
     // `mpsc::channel` makes the sending and receiving ends.
     let (sender, changes) = mpsc::channel::<Change>();
     // `move |change|` is an arrow function that takes ownership of the sending end.
-    let mut watcher = FolderWatcher::new(crate::folders_the_watcher_ignores::IGNORED_BY_THE_WATCHER, move |change| {
-        let _sent = sender.send(change);
-    })
+    let mut watcher = FolderWatcher::new(
+        crate::folders_the_watcher_ignores::IGNORED_BY_THE_WATCHER,
+        move |change| {
+            let _sent = sender.send(change);
+        },
+    )
     .expect("the watcher starts");
     watcher.watch(&tree.root);
-    assert!(watcher.wait_until_handled(1, PATIENCE), "the watch is registered");
-    assert_eq!(changes.recv_timeout(PATIENCE), Ok(Change::Everything), "the catch-up of a new watch");
+    assert!(
+        watcher.wait_until_handled(1, PATIENCE),
+        "the watch is registered"
+    );
+    assert_eq!(
+        changes.recv_timeout(PATIENCE),
+        Ok(Change::Everything),
+        "the catch-up of a new watch"
+    );
 
     tree.write(".Trash-1000/files/newer.flac", "a name only");
     std::fs::rename(&song, &in_trash).expect("the song is moved into the made-up trash");
@@ -251,9 +279,17 @@ fn the_watcher_is_silent_about_a_trash_folder_and_names_a_song_put_back() {
     let mut named = named_until(&changes, &marker);
     // The rename's two halves and the marker may arrive in one burst or several.
     named.remove(&marker);
-    assert_eq!(named, BTreeSet::from([song.clone()]), "only the song's old place is named");
+    assert_eq!(
+        named,
+        BTreeSet::from([song.clone()]),
+        "only the song's old place is named"
+    );
 
     std::fs::rename(&in_trash, &song).expect("the song is put back");
-    assert!(named_until(&changes, &song).iter().all(|path| return !path.starts_with(tree.path(".Trash-1000"))));
+    assert!(
+        named_until(&changes, &song)
+            .iter()
+            .all(|path| return !path.starts_with(tree.path(".Trash-1000")))
+    );
     assert_eq!(RealDisk::new(&tree.root).kind(&song), EntryKind::Track);
 }

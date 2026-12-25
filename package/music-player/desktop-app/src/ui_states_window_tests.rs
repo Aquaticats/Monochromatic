@@ -270,7 +270,11 @@ fn a_file_marked_unplayable_loses_its_mark_when_a_measured_peak_arrives_for_it()
     crate::ui_screen::apply_update(&app, &Update::CachedMeasures(vec![(path.clone(), measure)]));
     i_slint_backend_testing::mock_elapsed_time(crate::ui_screen_throttle::PROJECT_INTERVAL);
     settle();
-    assert_eq!(marked(&app), 1, "last run's peak cannot clear the current decoder failure");
+    assert_eq!(
+        marked(&app),
+        1,
+        "last run's peak cannot clear the current decoder failure"
+    );
     crate::ui_screen::apply_update(&app, &Update::Measures(vec![(path, measure)]));
     i_slint_backend_testing::mock_elapsed_time(crate::ui_screen_throttle::PROJECT_INTERVAL);
     settle();

@@ -131,10 +131,6 @@ use std::time::Duration;
 /// ```
 use slint::ComponentHandle;
 
-/// Imports the production trash of `ui_trash_calls.rs`.
-use calls::SystemTrash;
-/// Imports the calls a trash has.
-pub(crate) use calls::Trash;
 /// Imports the window the answers are shown in.
 use crate::AppWindow;
 /// Imports the file actions and their error type.
@@ -143,6 +139,10 @@ use crate::ui_files::{
     move_broke_off,
     put_back_broke_off,
 };
+/// Imports the production trash of `ui_trash_calls.rs`.
+use calls::SystemTrash;
+/// Imports the calls a trash has.
+pub(crate) use calls::Trash;
 
 /// How long a quit waits for the trash thread to finish what was asked.
 ///

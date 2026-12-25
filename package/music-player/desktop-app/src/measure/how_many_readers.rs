@@ -42,7 +42,12 @@ enum Trial {
 }
 
 /// True when going from `fewer` readers to `more` raised the rate enough to keep the extra ones.
-fn worth_it(fewer: usize, more: usize, fewer_rate: f64, more_rate: f64) -> bool {
+fn worth_it(
+    fewer: usize,
+    more: usize,
+    fewer_rate: f64,
+    more_rate: f64,
+) -> bool {
     // What:     `as f64` turns the whole numbers into fractions.
     // Why:      The share that extra readers would bring is a fraction, and one of 28 is small.
     //
@@ -108,7 +113,10 @@ impl ReaderCount {
     }
 
     /// Takes the bytes per second of the window that just ended and returns the readers for the next.
-    pub(crate) fn next(&mut self, rate: f64) -> usize {
+    pub(crate) fn next(
+        &mut self,
+        rate: f64,
+    ) -> usize {
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {

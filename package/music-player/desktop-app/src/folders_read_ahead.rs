@@ -87,17 +87,6 @@ use std::path::PathBuf;
 /// // Built in: every object is shared.
 /// ```
 use std::sync::Arc;
-/// Import how an atomic is read.
-/// What:
-///     `Ordering` says which other writes must be seen with this one.
-/// Why:
-///     every atomic read names one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No equivalent.
-/// ```
-use std::sync::atomic::Ordering;
 /// Import the bell threads sleep on.
 /// What:
 ///     `Condvar` puts a thread to sleep until another rings it.
@@ -143,6 +132,17 @@ use std::sync::MutexGuard;
 /// // No equivalent.
 /// ```
 use std::sync::PoisonError;
+/// Import how an atomic is read.
+/// What:
+///     `Ordering` says which other writes must be seen with this one.
+/// Why:
+///     every atomic read names one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent.
+/// ```
+use std::sync::atomic::Ordering;
 /// Import the length of a time.
 /// What:
 ///     `Duration` is a length of time.
@@ -287,17 +287,26 @@ impl Shared {
     /// the guard unlocks when it goes out of scope.
     fn lock(&self) -> MutexGuard<'_, Questions> {
         // A poisoned lock still holds usable states.
-        return self.questions.lock().unwrap_or_else(PoisonError::into_inner);
+        return self
+            .questions
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
     }
 
     /// Whether the walk is over or its folder closed.
-    fn is_over(&self, questions: &Questions) -> bool {
+    fn is_over(
+        &self,
+        questions: &Questions,
+    ) -> bool {
         // `.load(Ordering::Acquire)` reads the flag.
         return questions.over || self.how.abandoned.load(Ordering::Acquire);
     }
 
     /// Whether another question may be asked now.
-    fn may_ask(&self, questions: &Questions) -> bool {
+    fn may_ask(
+        &self,
+        questions: &Questions,
+    ) -> bool {
         if questions.waiting.is_empty() {
             return false;
         }
@@ -325,7 +334,10 @@ impl Shared {
     /// Start as many askers as there is work and room for.
     /// `self: &Arc<Shared>` says this is called on the shared pointer,
     /// so each thread can own a share.
-    fn start_askers(self: &Arc<Shared>, questions: &mut Questions) {
+    fn start_askers(
+        self: &Arc<Shared>,
+        questions: &mut Questions,
+    ) {
         let mut silent: usize = 0;
         // `.values()` walks the map's values.
         for asked in questions.in_flight.values() {
@@ -334,9 +346,10 @@ impl Shared {
             }
         }
         // One for each silent question, which its thread cannot leave, and as many as are allowed beside them.
-        let wanted: usize = (questions.count.allowed() + silent + usize::from(wanted_is_waiting(questions)))
-            .min(questions.in_flight.len() + questions.waiting.len())
-            .min(MOST_FOLDERS_AT_ONCE);
+        let wanted: usize =
+            (questions.count.allowed() + silent + usize::from(wanted_is_waiting(questions)))
+                .min(questions.in_flight.len() + questions.waiting.len())
+                .min(MOST_FOLDERS_AT_ONCE);
         while questions.askers < wanted {
             // `Arc::clone` hands the new thread its own share.
             let shared: Arc<Shared> = Arc::clone(self);
@@ -368,12 +381,20 @@ impl Shared {
             if !self.may_ask(&questions) {
                 // `wait_timeout` unlocks, sleeps until rung or the time passed, and locks again.
                 // `.0` is the guard again, the first of the pair the wait returns.
-                questions = self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner).0;
+                questions = self
+                    .work
+                    .wait_timeout(questions, LOOK_FOR_SILENCE)
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .0;
                 continue;
             }
             // The drive of the walk is leaving: nothing of it is opened until it stays or is gone.
             let Some(open) = OpenOnTheDrive::unless_held_still(&self.opened) else {
-                questions = self.work.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner).0;
+                questions = self
+                    .work
+                    .wait_timeout(questions, LOOK_WHETHER_CLOSED)
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .0;
                 continue;
             };
             let Some((folder, place)) = take_next(&mut questions) else {
@@ -386,7 +407,10 @@ impl Shared {
             // `drop` unlocks before the drive is asked.
             drop(questions);
             // Tells the walk if this thread dies in the question.
-            let mut leaving = LeftUnanswered { shared: self, folder: Some(folder) };
+            let mut leaving = LeftUnanswered {
+                shared: self,
+                folder: Some(folder),
+            };
             let Some(asked) = leaving.folder.as_deref() else {
                 return;
             };
@@ -414,7 +438,12 @@ impl Shared {
     /// The returned guard is the caller's turn,
     /// still held;
     /// `'_` says it lives no longer than `self`.
-    fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) -> MutexGuard<'_, Questions> {
+    fn keep_answer(
+        &self,
+        folder: PathBuf,
+        place: Vec<u32>,
+        read: FolderRead,
+    ) -> MutexGuard<'_, Questions> {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
         let was_full: bool = questions.in_flight.len() >= allowed;
@@ -429,7 +458,9 @@ impl Shared {
                 let mut below: Vec<u32> = place.clone();
                 // `u32::try_from` narrows the number; a folder cannot hold more.
                 below.push(u32::try_from(number).unwrap_or(u32::MAX));
-                questions.folders.insert(subdir.clone(), Folder::Waiting(below.clone()));
+                questions
+                    .folders
+                    .insert(subdir.clone(), Folder::Waiting(below.clone()));
                 questions.waiting.insert((below, subdir.clone()));
             }
         }
@@ -442,7 +473,10 @@ impl Shared {
     }
 
     /// Begin a new rate.
-    fn new_window(&self, questions: &mut Questions) {
+    fn new_window(
+        &self,
+        questions: &mut Questions,
+    ) {
         questions.window_start = Instant::now();
         questions.answers = 0;
         questions.raised_before = self.how.heard.times_raised();
@@ -451,7 +485,11 @@ impl Shared {
     /// Count one answer and,
     /// when enough came with all askers busy,
     /// let the search take the rate.
-    fn judge_rate(&self, questions: &mut Questions, was_full: bool) {
+    fn judge_rate(
+        &self,
+        questions: &mut Questions,
+        was_full: bool,
+    ) {
         // A rate with idle askers says nothing about the drive.
         if !was_full {
             self.new_window(questions);
@@ -463,7 +501,8 @@ impl Shared {
         if elapsed < WINDOW || questions.answers < needed {
             return;
         }
-        let undisturbed: bool = !self.how.heard.is_raised() && self.how.heard.times_raised() == questions.raised_before;
+        let undisturbed: bool =
+            !self.how.heard.is_raised() && self.how.heard.times_raised() == questions.raised_before;
         if undisturbed {
             // `as f64` turns the whole number into a floating one.
             let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
@@ -544,7 +583,10 @@ pub(crate) struct FoldersReadAhead {
 /// The walk's side.
 impl FoldersReadAhead {
     /// Begin the questions of one walk below `opened`.
-    pub(crate) fn new(how: HowFoldersAreAsked, opened: &Path) -> FoldersReadAhead {
+    pub(crate) fn new(
+        how: HowFoldersAreAsked,
+        opened: &Path,
+    ) -> FoldersReadAhead {
         let questions = Questions {
             waiting: BTreeSet::new(),
             folders: HashMap::new(),
@@ -585,13 +627,19 @@ impl FoldersReadAhead {
     /// ```ts
     /// get(folder: string, heldDueAt: number | undefined): Waited;
     /// ```
-    pub(crate) fn get(&mut self, folder: &Path, held_due_at: Option<Instant>) -> Waited {
+    pub(crate) fn get(
+        &mut self,
+        folder: &Path,
+        held_due_at: Option<Instant>,
+    ) -> Waited {
         let shared: &Arc<Shared> = &self.shared;
         let mut questions = shared.lock();
         let heard_of: bool = questions.folders.contains_key(folder);
         // A folder asked for out of turn, or a second time, is put in front.
         if !heard_of || matches!(questions.folders.get(folder), Some(Folder::Taken)) {
-            questions.folders.insert(folder.to_path_buf(), Folder::Waiting(Vec::new()));
+            questions
+                .folders
+                .insert(folder.to_path_buf(), Folder::Waiting(Vec::new()));
             questions.waiting.insert((Vec::new(), folder.to_path_buf()));
         }
         questions.wanted = Some(folder.to_path_buf());
@@ -599,7 +647,10 @@ impl FoldersReadAhead {
             if shared.is_over(&questions) {
                 return Waited::Closed;
             }
-            match questions.folders.insert(folder.to_path_buf(), Folder::Taken) {
+            match questions
+                .folders
+                .insert(folder.to_path_buf(), Folder::Taken)
+            {
                 Some(Folder::Answered(read)) => {
                     // The walk taking an answer is where the askers may have been told of more folders.
                     shared.start_askers(&mut questions);
@@ -641,7 +692,11 @@ impl FoldersReadAhead {
             }
             shared.work.notify_one();
             // `.0` takes the guard out of what `wait_timeout` answers.
-            questions = shared.news.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner).0;
+            questions = shared
+                .news
+                .wait_timeout(questions, LOOK_WHETHER_CLOSED)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
         }
     }
 }

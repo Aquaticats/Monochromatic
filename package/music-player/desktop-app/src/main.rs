@@ -182,12 +182,6 @@ mod ui_files;
 /// so the window draws and answers while a track goes to the trash or comes back.
 mod ui_trash;
 
-/// Keyboard shortcuts for the player:
-/// each key becomes a `ShortcutRequest`,
-/// the `keymap` classifier names the action,
-/// and the action runs against the window and the host (D102,
-/// D106).
-mod ui_keys;
 /// What:
 ///     `mod main_window_leaving;` declares the sibling file that takes the window off the screen at the end.
 /// Why:
@@ -198,6 +192,12 @@ mod ui_keys;
 /// import { letTheWindowGo } from './main_window_leaving';
 /// ```
 mod main_window_leaving;
+/// Keyboard shortcuts for the player:
+/// each key becomes a `ShortcutRequest`,
+/// the `keymap` classifier names the action,
+/// and the action runs against the window and the host (D102,
+/// D106).
+mod ui_keys;
 
 /// What each classified shortcut does (D102,
 /// D106).
@@ -376,7 +376,6 @@ mod ui_font_scale;
 /// import * as uiDeckLabels from "./ui_deck_labels";
 /// ```
 mod ui_deck_labels;
-
 
 /// What:
 ///      `use anyhow::Result;` imports `anyhow`'s one-parameter application result alias.

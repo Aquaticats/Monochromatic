@@ -611,7 +611,8 @@ fn a_reported_broken_file_is_retried_after_the_reported_lock_was_poisoned() {
     };
     poison(&rig.controller.reported_unplayable);
     rig.put("good.flac", "tone.mp3");
-    rig.controller.handle_command(named(rig.root.join("good.flac"), false));
+    rig.controller
+        .handle_command(named(rig.root.join("good.flac"), false));
     assert!(
         rig.wait_for_peaks("good.flac", 2),
         "the changed file is measured"
@@ -667,10 +668,15 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
         });
         rig.settle();
     }
-    assert_eq!(crate::folder_listing::listed_folders(), 4, "each folder was read once");
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        4,
+        "each folder was read once"
+    );
     rig.put("two/deeper/c.flac", "tone.wav");
     assert!(
-        told.recv_timeout(std::time::Duration::from_secs(10)).is_ok(),
+        told.recv_timeout(std::time::Duration::from_secs(10))
+            .is_ok(),
         "a song added in a folder below is told"
     );
 }

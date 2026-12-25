@@ -27,10 +27,11 @@ impl MusicFolderStart {
         // ```ts
         // const taken = measured.splice(0);
         // ```
-        let taken: Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)> = match self.measured.lock() {
-            Ok(mut guard) => std::mem::take(&mut *guard),
-            Err(_) => Vec::new(),
-        };
+        let taken: Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)> =
+            match self.measured.lock() {
+                Ok(mut guard) => std::mem::take(&mut *guard),
+                Err(_) => Vec::new(),
+            };
         if taken.is_empty() {
             return;
         }
@@ -46,14 +47,17 @@ impl MusicFolderStart {
                 continue;
             };
             if let Ok(mut facts) = self.known_facts.lock() {
-                facts.insert(&path, crate::sweep_report::KnownFact {
-                    duration_secs: Some(decision.duration_secs),
-                    level: Some(truepeak_core::facts_of_a_library::Level {
-                        gain: decision.gain,
-                        measured_peak: decision.measured_peak,
-                        kind: decision.kind,
-                    }),
-                });
+                facts.insert(
+                    &path,
+                    crate::sweep_report::KnownFact {
+                        duration_secs: Some(decision.duration_secs),
+                        level: Some(truepeak_core::facts_of_a_library::Level {
+                            gain: decision.gain,
+                            measured_peak: decision.measured_peak,
+                            kind: decision.kind,
+                        }),
+                    },
+                );
             }
             files.push((
                 ObservedFile {
@@ -67,7 +71,10 @@ impl MusicFolderStart {
         if !files.is_empty()
             && let Err(error) = library.record_measurements(files)
         {
-            tracing::warn!(?error, "could not send measured levels to the music-folder worker");
+            tracing::warn!(
+                ?error,
+                "could not send measured levels to the music-folder worker"
+            );
         }
     }
 }
@@ -124,7 +131,9 @@ impl Controller {
         self.music_folder_start.flush_wanted = false;
         self.music_folder_start.folder_writable = None;
         self.music_folder_start.warned_by_listening = false;
-        self.music_folder_start.private_levels.store(true, std::sync::atomic::Ordering::Release);
+        self.music_folder_start
+            .private_levels
+            .store(true, std::sync::atomic::Ordering::Release);
         self.music_folder_start.measurement_wanted = false;
         self.music_folder_start.deferred_peak_path = None;
         self.music_folder_start.kept_in_private.clear();
@@ -141,7 +150,10 @@ impl Controller {
             if let Some(library) = self.music_folder_start.library.as_ref()
                 && let Err(error) = library.flush_facts()
             {
-                tracing::warn!(?error, "could not ask the music-folder worker to write the facts");
+                tracing::warn!(
+                    ?error,
+                    "could not ask the music-folder worker to write the facts"
+                );
             }
         }
         // What:     Retry a dropped look once no newer change arrived.
@@ -184,7 +196,10 @@ impl Controller {
             self.music_folder_start.last_observed = observed.clone();
         }
         if let Err(error) = library.apply_changes(observed, removed, current_day()) {
-            tracing::warn!(?error, "could not send the rescan's files to the music-folder worker");
+            tracing::warn!(
+                ?error,
+                "could not send the rescan's files to the music-folder worker"
+            );
             return;
         }
     }
@@ -236,7 +251,10 @@ impl Controller {
             return;
         };
         if let Err(error) = library.apply_changes(changed, removed, current_day()) {
-            tracing::warn!(?error, "could not send the watcher's changes to the music-folder worker");
+            tracing::warn!(
+                ?error,
+                "could not send the watcher's changes to the music-folder worker"
+            );
         }
     }
 }

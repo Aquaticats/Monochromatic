@@ -4,6 +4,8 @@
 //! The player's thread decodes only what is held in memory,
 //! so it has to know how far ahead one chunk can reach.
 
+/// The set of channels a header names.
+use symphonia::core::audio::Channels;
 /// Import the description of a track's sound.
 /// What:
 ///     `AudioCodecParameters` is what symphonia learned about a track from its header:
@@ -29,8 +31,6 @@ use symphonia::core::codecs::audio::AudioCodecParameters;
 /// import { CODEC_ID_FLAC } from "symphonia/codecs";
 /// ```
 use symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC;
-/// The set of channels a header names.
-use symphonia::core::audio::Channels;
 
 /// How many channels a header names.
 fn channel_count(channels: &Channels) -> u64 {
@@ -62,7 +62,9 @@ pub(super) fn largest_packet_bytes(params: &AudioCodecParameters) -> u64 {
     let mut frames = params.max_frames_per_packet.unwrap_or(0);
     // What:     `if ... && let Some(...)` runs only for FLAC with a header;
     //           `as_ref()` lends the bytes without taking them.
-    if params.codec == CODEC_ID_FLAC && let Some(info) = params.extra_data.as_ref() {
+    if params.codec == CODEC_ID_FLAC
+        && let Some(info) = params.extra_data.as_ref()
+    {
         // What:     `get(7..10)` lends bytes 7, 8 and 9, or nothing when the header is shorter;
         //           `[high, middle, low]` takes the three apart.
         if let Some([high, middle, low]) = info.get(7..10) {

@@ -72,9 +72,7 @@ use crate::ui_test_support::{
 // ```ts
 // import { press } from "./uiTestShortcuts";
 // ```
-use crate::ui_test_shortcuts::{
-    press,
-};
+use crate::ui_test_shortcuts::press;
 // What:     `use` brings in the action names of the binding table.
 // Why:      The test names what it does, and the table says which keys that is on each system.
 //
@@ -140,20 +138,17 @@ fn click_center(
 ) {
     let (x, y, width, height) = box_of(element);
     let position = LogicalPosition::new(x + width / 2.0, y + height / 2.0);
-    app.window()
-        .dispatch_event(WindowEvent::PointerMoved {
-            position,
-        });
-    app.window()
-        .dispatch_event(WindowEvent::PointerPressed {
-            position,
-            button: PointerEventButton::Left,
-        });
-    app.window()
-        .dispatch_event(WindowEvent::PointerReleased {
-            position,
-            button: PointerEventButton::Left,
-        });
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position,
+    });
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position,
+        button: PointerEventButton::Left,
+    });
     settle();
 }
 
@@ -248,8 +243,16 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
         );
         let (_permissions_x, permissions_y, _permissions_width, permissions_height) =
             box_of(&only(&app, "SettingsPage::permissions-touch"));
-        assert_eq!(permissions_y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
-        assert_eq!(y, permissions_y + permissions_height + ROW_GAP, "width {width}");
+        assert_eq!(
+            permissions_y,
+            memory_y + memory_height + HEADING_HEIGHT,
+            "width {width}"
+        );
+        assert_eq!(
+            y,
+            permissions_y + permissions_height + ROW_GAP,
+            "width {width}"
+        );
     }
 }
 
@@ -523,7 +526,11 @@ fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_license
     assert!(box_of(&list).0 >= left + width);
     assert!(elements(&app, "LicensesPage::back-touch").is_empty());
     let templates = elements(&app, "SettingsPage::row-touch");
-    assert!(templates.iter().all(|target| return target.accessible_checked() != Some(true)));
+    assert!(
+        templates
+            .iter()
+            .all(|target| return target.accessible_checked() != Some(true))
+    );
     templates[0].invoke_accessible_default_action();
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
@@ -634,10 +641,17 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                     settle();
                     advance(160);
                 } else {
-                    assert_eq!(count_of(&app, "TemplateEditor"), 1, "a template sits in the right pane");
+                    assert_eq!(
+                        count_of(&app, "TemplateEditor"),
+                        1,
+                        "a template sits in the right pane"
+                    );
                 }
                 if source == Some("SettingsPage::licenses-touch") {
-                    assert!(app.get_licenses_lines().row_count() > 0, "the source Licenses page holds its text");
+                    assert!(
+                        app.get_licenses_lines().row_count() > 0,
+                        "the source Licenses page holds its text"
+                    );
                 }
                 if method == "click" {
                     click_center(&app, &only(&app, target_row));
@@ -669,12 +683,22 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                         "{page} presence after opening {target_label}"
                     );
                 }
-                assert_eq!(count_of(&app, "SettingsPage"), 1, "the wide list stays mounted");
+                assert_eq!(
+                    count_of(&app, "SettingsPage"),
+                    1,
+                    "the wide list stays mounted"
+                );
                 assert!(
-                    labelled_by_id_or_label(&app, target_label).accessible_checked().unwrap_or(false),
+                    labelled_by_id_or_label(&app, target_label)
+                        .accessible_checked()
+                        .unwrap_or(false),
                     "the {target_label} row is selected"
                 );
-                assert_eq!(focus_label(&app), target_focus, "focus after opening {target_label}");
+                assert_eq!(
+                    focus_label(&app),
+                    target_focus,
+                    "focus after opening {target_label}"
+                );
                 if source == Some("SettingsPage::licenses-touch") {
                     assert_eq!(
                         app.get_licenses_lines().row_count(),
@@ -682,8 +706,15 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                         "leaving Licenses released the notice text"
                     );
                 }
-                assert!(escape(&app), "Escape closes wide Settings from {target_label}");
-                assert_eq!(app.get_route(), Route::Player.to_int(), "the way back closes Settings");
+                assert!(
+                    escape(&app),
+                    "Escape closes wide Settings from {target_label}"
+                );
+                assert_eq!(
+                    app.get_route(),
+                    Route::Player.to_int(),
+                    "the way back closes Settings"
+                );
             }
         }
     }
@@ -740,11 +771,14 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
         settle();
         advance(160);
         tap(&app, "Enter");
-        assert_eq!(focus_label(&app), if source_row == "SettingsPage::size-touch" {
-            "text-size-0-field"
-        } else {
-            "memory-field"
-        });
+        assert_eq!(
+            focus_label(&app),
+            if source_row == "SettingsPage::size-touch" {
+                "text-size-0-field"
+            } else {
+                "memory-field"
+            }
+        );
         app.window().dispatch_event(WindowEvent::KeyPressed {
             text: slint::SharedString::from("29"),
         });
@@ -752,12 +786,22 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
             text: slint::SharedString::from("29"),
         });
         settle();
-        assert!(app.get_number_editing(), "the field is editing before the switch");
+        assert!(
+            app.get_number_editing(),
+            "the field is editing before the switch"
+        );
         only(&app, target_row).invoke_accessible_default_action();
         settle();
         advance(160);
-        assert_eq!(app.get_route(), target_route.to_int(), "the {target_label} row opened its page");
-        assert!(!app.get_number_editing(), "leaving the page closed the open field");
+        assert_eq!(
+            app.get_route(),
+            target_route.to_int(),
+            "the {target_label} row opened its page"
+        );
+        assert!(
+            !app.get_number_editing(),
+            "leaving the page closed the open field"
+        );
         if source_row == "SettingsPage::size-touch" {
             assert_eq!(
                 read_state(|state| return state.text_sizes),
@@ -799,11 +843,17 @@ fn a_template_row_pressed_while_typing_applies_the_number() {
     click_center(&app, &elements(&app, "SettingsPage::row-touch")[1]);
     settle();
     advance(160);
-    assert_eq!(app.get_route(), Route::Settings.to_int(), "the template sits beside the list again");
+    assert_eq!(
+        app.get_route(),
+        Route::Settings.to_int(),
+        "the template sits beside the list again"
+    );
     assert!(!app.get_number_editing());
     assert_eq!(read_state(|state| return state.memory_limit_mb), Some(29));
     assert!(
-        elements(&app, "SettingsPage::row-touch")[1].accessible_checked().unwrap_or(false),
+        elements(&app, "SettingsPage::row-touch")[1]
+            .accessible_checked()
+            .unwrap_or(false),
         "the pressed template row is selected"
     );
 }

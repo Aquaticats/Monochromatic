@@ -83,21 +83,21 @@ fn click(
 ) {
     let position = element.absolute_position();
     let size = element.size();
-    let center = LogicalPosition::new(position.x + size.width / 2.0, position.y + size.height / 2.0);
-    app.window()
-        .dispatch_event(WindowEvent::PointerMoved {
-            position: center,
-        });
-    app.window()
-        .dispatch_event(WindowEvent::PointerPressed {
-            position: center,
-            button: PointerEventButton::Left,
-        });
-    app.window()
-        .dispatch_event(WindowEvent::PointerReleased {
-            position: center,
-            button: PointerEventButton::Left,
-        });
+    let center = LogicalPosition::new(
+        position.x + size.width / 2.0,
+        position.y + size.height / 2.0,
+    );
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: center,
+    });
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: center,
+        button: PointerEventButton::Left,
+    });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position: center,
+        button: PointerEventButton::Left,
+    });
     settle();
     advance(160);
 }
@@ -176,8 +176,18 @@ fn the_permissions_row_is_in_the_settings_list() {
         assert_eq!(row.accessible_label().as_deref(), Some("Permissions"));
         assert!(row.size().width >= TARGET_SIZE && row.size().height >= TARGET_SIZE);
         let top = row.absolute_position().y;
-        assert!(only(&app, "SettingsPage::memory-touch").absolute_position().y < top);
-        assert!(only(&app, "SettingsPage::licenses-touch").absolute_position().y > top);
+        assert!(
+            only(&app, "SettingsPage::memory-touch")
+                .absolute_position()
+                .y
+                < top
+        );
+        assert!(
+            only(&app, "SettingsPage::licenses-touch")
+                .absolute_position()
+                .y
+                > top
+        );
     }
 }
 
@@ -189,12 +199,22 @@ fn a_click_opens_the_permissions_page() {
         let app = settings_at(width);
         click(&app, &only(&app, "SettingsPage::permissions-touch"));
         assert_eq!(app.get_route(), Route::Permissions.to_int(), "at {width}");
-        assert_eq!(ElementHandle::find_by_element_type_name(&app, "PermissionsPage").count(), 1);
+        assert_eq!(
+            ElementHandle::find_by_element_type_name(&app, "PermissionsPage").count(),
+            1
+        );
         if width == WIDE_WIDTH {
             let row = only(&app, "SettingsPage::permissions-touch");
-            assert_eq!(row.accessible_checked(), Some(true), "the row is selected beside its page");
+            assert_eq!(
+                row.accessible_checked(),
+                Some(true),
+                "the row is selected beside its page"
+            );
             assert_eq!(focus_label(&app), "settings-list");
-            assert_eq!(ElementHandle::find_by_element_id(&app, "PermissionsPage::back-touch").count(), 0);
+            assert_eq!(
+                ElementHandle::find_by_element_id(&app, "PermissionsPage::back-touch").count(),
+                0
+            );
         } else {
             let back = only(&app, "PermissionsPage::back-touch");
             assert!(back.size().width >= TARGET_SIZE && back.size().height >= TARGET_SIZE);
@@ -212,25 +232,53 @@ fn the_keyboard_opens_the_page_and_every_way_back_returns_to_the_row() {
         let app = settings_at(NARROW_WIDTH);
         walk_to_the_row(&app);
         press(&app, open_key);
-        assert_eq!(app.get_route(), Route::Permissions.to_int(), "{open_key:?} opens the page");
+        assert_eq!(
+            app.get_route(),
+            Route::Permissions.to_int(),
+            "{open_key:?} opens the page"
+        );
         assert_eq!(focus_label(&app), "permissions-back");
 
         escape(&app);
-        assert_eq!(app.get_route(), Route::Settings.to_int(), "Escape returns to the list");
+        assert_eq!(
+            app.get_route(),
+            Route::Settings.to_int(),
+            "Escape returns to the list"
+        );
         assert_eq!(focus_label(&app), "settings-list");
         press(&app, "Enter");
-        assert_eq!(app.get_route(), Route::Permissions.to_int(), "Escape left the keyboard on the row");
+        assert_eq!(
+            app.get_route(),
+            Route::Permissions.to_int(),
+            "Escape left the keyboard on the row"
+        );
 
         press(&app, open_key);
-        assert_eq!(app.get_route(), Route::Settings.to_int(), "{open_key:?} on Back returns to the list");
+        assert_eq!(
+            app.get_route(),
+            Route::Settings.to_int(),
+            "{open_key:?} on Back returns to the list"
+        );
         press(&app, "Enter");
-        assert_eq!(app.get_route(), Route::Permissions.to_int(), "Back left the keyboard on the row");
+        assert_eq!(
+            app.get_route(),
+            Route::Permissions.to_int(),
+            "Back left the keyboard on the row"
+        );
 
         click(&app, &only(&app, "PermissionsPage::back-touch"));
-        assert_eq!(app.get_route(), Route::Settings.to_int(), "a click on Back returns to the list");
+        assert_eq!(
+            app.get_route(),
+            Route::Settings.to_int(),
+            "a click on Back returns to the list"
+        );
         assert_eq!(focus_label(&app), "settings-list");
         press(&app, "Enter");
-        assert_eq!(app.get_route(), Route::Permissions.to_int(), "the click left the keyboard on the row");
+        assert_eq!(
+            app.get_route(),
+            Route::Permissions.to_int(),
+            "the click left the keyboard on the row"
+        );
     }
 }
 
@@ -244,12 +292,20 @@ fn escape_and_back_close_wide_settings_from_the_permissions_page() {
     press(&app, "Enter");
     assert_eq!(app.get_route(), Route::Permissions.to_int());
     escape(&app);
-    assert_eq!(app.get_route(), Route::Player.to_int(), "Escape closes wide Settings");
+    assert_eq!(
+        app.get_route(),
+        Route::Player.to_int(),
+        "Escape closes wide Settings"
+    );
 
     let again = settings_at(WIDE_WIDTH);
     click(&again, &only(&again, "SettingsPage::permissions-touch"));
     click(&again, &only(&again, "SettingsPage::back-touch"));
-    assert_eq!(again.get_route(), Route::Player.to_int(), "Back closes wide Settings");
+    assert_eq!(
+        again.get_route(),
+        Route::Player.to_int(),
+        "Back closes wide Settings"
+    );
 }
 
 /// The page holds its header and nothing else:
@@ -305,7 +361,11 @@ fn only_page(app: &AppWindow) -> ElementHandle {
 fn the_list_takes_the_keyboard_when_the_row_is_activated_from_another_page() {
     let app = settings_at(WIDE_WIDTH);
     click(&app, &only(&app, "SettingsPage::licenses-touch"));
-    assert_ne!(focus_label(&app), "settings-list", "the Licenses page holds the keyboard");
+    assert_ne!(
+        focus_label(&app),
+        "settings-list",
+        "the Licenses page holds the keyboard"
+    );
     only(&app, "SettingsPage::permissions-touch").invoke_accessible_default_action();
     settle();
     advance(160);
@@ -320,10 +380,9 @@ fn the_list_takes_the_keyboard_when_the_row_is_activated_from_another_page() {
 fn narrowing_the_window_on_the_page_leaves_the_keyboard_on_back() {
     let app = settings_at(WIDE_WIDTH);
     click(&app, &only(&app, "SettingsPage::permissions-touch"));
-    app.window()
-        .dispatch_event(WindowEvent::Resized {
-            size: slint::LogicalSize::new(NARROW_WIDTH, WINDOW_HEIGHT),
-        });
+    app.window().dispatch_event(WindowEvent::Resized {
+        size: slint::LogicalSize::new(NARROW_WIDTH, WINDOW_HEIGHT),
+    });
     settle();
     advance(160);
     assert_eq!(app.get_route(), Route::Permissions.to_int());
@@ -359,7 +418,9 @@ impl SystemSettings for PlayedSystem {
 
 /// Waits for the next thing done to the played system.
 fn next(done: &std::sync::mpsc::Receiver<&'static str>) -> &'static str {
-    return done.recv_timeout(std::time::Duration::from_secs(5)).expect("something was done");
+    return done
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("something was done");
 }
 
 /// The Permissions page of a played system,
@@ -369,7 +430,11 @@ fn played_page(
     width: f32,
     system: PermissionSystem,
     answer: Permission,
-) -> (AppWindow, PermissionWatch, std::sync::mpsc::Receiver<&'static str>) {
+) -> (
+    AppWindow,
+    PermissionWatch,
+    std::sync::mpsc::Receiver<&'static str>,
+) {
     let (sender, done) = std::sync::mpsc::channel();
     let app = settings_at(width);
     let watch = wire_notification_permission(
@@ -410,7 +475,10 @@ fn a_system_without_the_permission_has_no_row() {
     );
     assert!(watch.is_none());
     click(&app, &only(&app, "SettingsPage::permissions-touch"));
-    assert_eq!(ElementHandle::find_by_element_id(&app, "PermissionsPage::notifications-touch").count(), 0);
+    assert_eq!(
+        ElementHandle::find_by_element_id(&app, "PermissionsPage::notifications-touch").count(),
+        0
+    );
 }
 
 /// macOS and Windows show the row,
@@ -420,10 +488,13 @@ fn a_system_without_the_permission_has_no_row() {
 #[test]
 fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
     for system in [PermissionSystem::MacOs, PermissionSystem::Windows] {
-        for (width, sentence) in [(360.0, "For measuring and problems. Optional."), (
-            WIDE_WIDTH,
-            "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.",
-        )] {
+        for (width, sentence) in [
+            (360.0, "For measuring and problems. Optional."),
+            (
+                WIDE_WIDTH,
+                "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.",
+            ),
+        ] {
             let (app, watch, _done) = played_page(width, system, Permission::Refused);
             let row = only(&app, "PermissionsPage::notifications-touch");
             assert!(row.size().height >= TARGET_SIZE);
@@ -436,7 +507,10 @@ fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
             ] {
                 app.set_notifications_status(status_words(answer).into());
                 settle();
-                assert_eq!(row.accessible_description().as_deref(), Some(format!("{sentence} {word}").as_str()));
+                assert_eq!(
+                    row.accessible_description().as_deref(),
+                    Some(format!("{sentence} {word}").as_str())
+                );
             }
             watch.shutdown();
         }
@@ -456,7 +530,11 @@ fn pressing_the_row_asks_or_opens_the_settings() {
     ] {
         let (app, watch, done) = played_page(NARROW_WIDTH, system, answer);
         click(&app, &only(&app, "PermissionsPage::notifications-touch"));
-        assert_eq!(next(&done), "read", "{system:?} {answer:?}: the press reads first");
+        assert_eq!(
+            next(&done),
+            "read",
+            "{system:?} {answer:?}: the press reads first"
+        );
         assert_eq!(next(&done), expected, "{system:?} {answer:?}");
         watch.shutdown();
     }
@@ -466,7 +544,8 @@ fn pressing_the_row_asks_or_opens_the_settings() {
 /// and Enter and Space press it.
 #[test]
 fn the_keyboard_presses_the_row() {
-    let (app, watch, done) = played_page(NARROW_WIDTH, PermissionSystem::Windows, Permission::Allowed);
+    let (app, watch, done) =
+        played_page(NARROW_WIDTH, PermissionSystem::Windows, Permission::Allowed);
     press(&app, "Tab");
     assert_eq!(focus_label(&app), "permissions-notifications");
     for key in ["\n", " "] {

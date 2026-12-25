@@ -63,9 +63,7 @@ use crate::ui_screen::{
     write_screen,
 };
 /// Imports the folder selection and the page scope lookup.
-use crate::ui_screen_view::{
-    select_folder_label,
-};
+use crate::ui_screen_view::select_folder_label;
 
 thread_local! {
     /// What:
@@ -112,7 +110,10 @@ pub(crate) fn wire(
     crate::ui_settings::wire(app, engine);
     crate::ui_search::wire(app, engine);
     crate::keystore_notices::wire(app, engine);
-    crate::ui_folder_write_notice::wire(app, music_player::folder_write_notification::open_help_page);
+    crate::ui_folder_write_notice::wire(
+        app,
+        music_player::folder_write_notification::open_help_page,
+    );
 }
 
 /// What:

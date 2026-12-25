@@ -23,7 +23,12 @@ use super::CacheHandle;
 /// import { ForgottenLevels, RetryClock, service } from './peakcache_handle';
 /// ```
 #[cfg(test)]
-use super::{ForgottenLevels, KeystoreAnswer, RetryClock, service};
+use super::{
+    ForgottenLevels,
+    KeystoreAnswer,
+    RetryClock,
+    service,
+};
 /// The folder a counting test handle opens its store in.
 ///
 /// In TS you'd write (pseudocode):

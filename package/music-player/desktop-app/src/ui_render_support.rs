@@ -1188,10 +1188,9 @@ impl Rendered {
         // ```ts
         // this.window.dispatchEvent({ kind: "pointerMoved", position: { x, y } });
         // ```
-        self.window
-            .dispatch_event(WindowEvent::PointerMoved {
-                position: LogicalPosition::new(x, y),
-            });
+        self.window.dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(x, y),
+        });
         // What:     `self.wait(160);` lets the 100 ms state-layer fade finish before a frame is drawn; 160 ms is the
         //           same settle the focus tests wait out.
         // Why:      a frame drawn mid-fade would show a blend of the layer's colour and the fill under it.

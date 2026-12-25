@@ -20,7 +20,10 @@ const SHORT_WORD_LETTERS: usize = 2;
 pub trait TextWidth {
     /// Width of `text` drawn on one line,
     /// trailing space included.
-    fn width(&mut self, text: &str) -> f32;
+    fn width(
+        &mut self,
+        text: &str,
+    ) -> f32;
 }
 
 /// What:

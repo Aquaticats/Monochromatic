@@ -155,16 +155,21 @@ fn start_writer() -> Option<Sender<Job>> {
     // ```ts
     // new Worker(async () => { for await (const job of readable) job(); });
     // ```
-    let started = std::thread::Builder::new().name("session-writer".to_string()).spawn(move || {
-        for job in receiver {
-            job();
-        }
-    });
+    let started = std::thread::Builder::new()
+        .name("session-writer".to_string())
+        .spawn(move || {
+            for job in receiver {
+                job();
+            }
+        });
     // `match` tells a thread that started from one that did not.
     match started {
         Ok(_running) => return Some(sender),
         Err(error) => {
-            tracing::warn!(?error, "no thread to save the session on; saving where the change is made");
+            tracing::warn!(
+                ?error,
+                "no thread to save the session on; saving where the change is made"
+            );
             return None;
         }
     }
@@ -190,7 +195,11 @@ fn boxed<F: FnOnce() + Send + 'static>(job: F) -> Job {
 /// ```ts
 /// function saveAndLog<State>(what: string, state: State, change: (session: Session, state: State) => void): void
 /// ```
-fn save_and_log<State>(what: &'static str, state: State, change: fn(&mut Session, State)) {
+fn save_and_log<State>(
+    what: &'static str,
+    state: State,
+    change: fn(&mut Session, State),
+) {
     if let Err(error) = Session::update(state, change) {
         tracing::warn!(?error, what, "failed to save the session");
     }
@@ -234,7 +243,11 @@ impl Session {
         match Session::parse_stored(&text) {
             Ok((stored, has_current_mode)) => {
                 let (session, former_shape) = Session::from_stored(stored, has_current_mode);
-                return Ok(Stored { session, former_shape, not_a_session: None });
+                return Ok(Stored {
+                    session,
+                    former_shape,
+                    not_a_session: None,
+                });
             }
             Err(error) => {
                 tracing::warn!(?error, path = %path.display(), "failed to parse the playback session; using defaults");
@@ -271,7 +284,10 @@ impl Session {
     /// ```ts
     /// function update<State>(state: State, change: (session: Session, state: State) => void): void
     /// ```
-    pub fn update<State>(state: State, change: fn(&mut Session, State)) -> std::io::Result<()> {
+    pub fn update<State>(
+        state: State,
+        change: fn(&mut Session, State),
+    ) -> std::io::Result<()> {
         // A profile without a config directory has nowhere to store anything.
         let Some(path) = super::session_path() else {
             return Ok(());
@@ -327,7 +343,11 @@ impl Session {
     /// ```ts
     /// function updateLater<State>(what: string, state: State, change: (session: Session, state: State) => void): void
     /// ```
-    pub fn update_later<State: Send + 'static>(what: &'static str, state: State, change: fn(&mut Session, State)) {
+    pub fn update_later<State: Send + 'static>(
+        what: &'static str,
+        state: State,
+        change: fn(&mut Session, State),
+    ) {
         // `get_or_init` starts the thread the first time.
         let Some(writer) = WRITER.get_or_init(start_writer) else {
             return save_and_log(what, state, change);

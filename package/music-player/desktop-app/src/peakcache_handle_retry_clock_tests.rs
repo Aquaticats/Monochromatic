@@ -6,15 +6,15 @@
 //! Why:
 //! retry tests give time to the code explicitly instead of sleeping and never ask the host keyring.
 
-/// Import the bounded one-shot reply channel.
-use std::sync::mpsc;
-/// Import the owned path type for the test cache folder.
-use std::path::PathBuf;
 /// Import the quiet keystore source and retry clock types used by the test constructor.
 use super::super::service::keystore_retry::{
     KeystoreSource,
     RetryClock,
 };
+/// Import the owned path type for the test cache folder.
+use std::path::PathBuf;
+/// Import the bounded one-shot reply channel.
+use std::sync::mpsc;
 
 /// Test-only retry clock movement and scripted keystore setup over the cache handle.
 impl super::CacheHandle {
@@ -55,7 +55,9 @@ impl super::CacheHandle {
     /// Why:
     ///     retry tests give time to the code explicitly instead of sleeping.
     /// Start a test actor whose keyring never answers until the returned sender is used or dropped.
-    pub(crate) fn open_at_with_silent_keyring(path: PathBuf) -> (super::CacheHandle, mpsc::Sender<()>) {
+    pub(crate) fn open_at_with_silent_keyring(
+        path: PathBuf
+    ) -> (super::CacheHandle, mpsc::Sender<()>) {
         let (answer, waiting) = mpsc::channel::<()>();
         let silent = std::sync::Mutex::new(waiting);
         let source: KeystoreSource = KeystoreSource::scripted(move || {

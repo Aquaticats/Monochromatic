@@ -63,7 +63,10 @@ fn desktop_file_wm_class_matches_app_id() {
 fn the_name_given_to_the_desktop_follows_the_flatpak_id_where_there_is_one() {
     // What:     `assert_eq!` fails the test unless both sides are equal. `Some(...)` is a present value, `None` an absent one.
     // Why:      A set ID is used; a missing or empty one leaves the usual name.
-    assert_eq!(app_id_given(Some("dev.monochromatic.musicplayer")), "dev.monochromatic.musicplayer");
+    assert_eq!(
+        app_id_given(Some("dev.monochromatic.musicplayer")),
+        "dev.monochromatic.musicplayer"
+    );
     assert_eq!(app_id_given(None), APP_ID);
     assert_eq!(app_id_given(Some("")), APP_ID);
 }

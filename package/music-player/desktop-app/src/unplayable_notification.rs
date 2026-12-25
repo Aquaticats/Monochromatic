@@ -24,18 +24,10 @@
 //! where the system shows none,
 //! the row mark is the only sign.
 
-/// Imports the path type that names an unplayable file.
-use std::path::PathBuf;
-/// Imports the receiving end of the channel through which the worker takes its inputs.
-use std::sync::mpsc::Receiver;
-/// Imports the shared ownership type that lets every clone of the notifier reach one worker.
-use std::sync::Arc;
-/// Imports the notifier's own thread.
-use monochromatic_desktop_notification::notifier_thread::NotifierThread;
-/// Imports the line to the notification server.
-use monochromatic_desktop_notification::Poster;
 /// Imports the reason a notification could not be had.
 use monochromatic_desktop_notification::NotificationError;
+/// Imports the line to the notification server.
+use monochromatic_desktop_notification::Poster;
 /// Imports the notification that the crate posts and the words for how it is shown.
 use monochromatic_desktop_notification::notice::{
     AfterPress,
@@ -44,6 +36,14 @@ use monochromatic_desktop_notification::notice::{
     Sound,
     Urgency,
 };
+/// Imports the notifier's own thread.
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
+/// Imports the path type that names an unplayable file.
+use std::path::PathBuf;
+/// Imports the shared ownership type that lets every clone of the notifier reach one worker.
+use std::sync::Arc;
+/// Imports the receiving end of the channel through which the worker takes its inputs.
+use std::sync::mpsc::Receiver;
 /// Imports the D-Bus session connection that the notification travels over.
 #[cfg(target_os = "linux")]
 use zbus::Connection;
@@ -82,7 +82,9 @@ impl UnplayableConfig {
         return UnplayableConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
+            connect: Box::new(
+                monochromatic_desktop_notification::linux::dbus_step_bound::connect_session,
+            ),
         };
     }
 }
@@ -201,7 +203,10 @@ impl UnplayableNotifier {
 
     /// A real peak proves that a track decoded.
     /// A duration alone is available even for a broken file.
-    pub fn measured(&self, measures: &[(PathBuf, crate::track_measure::TrackMeasure)]) {
+    pub fn measured(
+        &self,
+        measures: &[(PathBuf, crate::track_measure::TrackMeasure)],
+    ) {
         let mut recovered = Vec::new();
         for (path, measure) in measures {
             if measure.peak_dbtp.is_some() {

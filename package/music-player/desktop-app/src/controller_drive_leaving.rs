@@ -113,7 +113,10 @@ pub(crate) struct DriveState {
 impl Controller {
     /// Watch drives from now on,
     /// waking `engine` for each notice.
-    pub(crate) fn watch_drives_and_wake(&mut self, engine: std::thread::Thread) {
+    pub(crate) fn watch_drives_and_wake(
+        &mut self,
+        engine: std::thread::Thread,
+    ) {
         #[cfg_attr(
             dylint_lib = "monochromatic_lint_closure",
             expect(
@@ -128,7 +131,10 @@ impl Controller {
     }
 
     /// Whether `path` lies in the folder whose drive is leaving.
-    pub(crate) fn is_leaving(&self, path: &Path) -> bool {
+    pub(crate) fn is_leaving(
+        &self,
+        path: &Path,
+    ) -> bool {
         // What: `as_ref` borrows the value inside the `Option`; `let ... else` leaves when there is none.
         let Some(root) = self.drive.leaving.as_ref() else {
             return false;
@@ -178,10 +184,16 @@ impl Controller {
     }
 
     /// Act on one notice.
-    fn take_drive_notice(&mut self, notice: DriveNotice) {
+    fn take_drive_notice(
+        &mut self,
+        notice: DriveNotice,
+    ) {
         let gone: bool = self.music_folder_start.folder_gone;
         match notice {
-            DriveNotice::UnmountRequested { asked, answer } => {
+            DriveNotice::UnmountRequested {
+                asked,
+                answer,
+            } => {
                 if self.source_root.is_none() || gone {
                     answer();
                     return;
@@ -209,7 +221,9 @@ impl Controller {
                     self.folder_went_away();
                 }
             }
-            DriveNotice::CannotTell => tracing::debug!("this folder's drive gives no notice of an eject"),
+            DriveNotice::CannotTell => {
+                tracing::debug!("this folder's drive gives no notice of an eject")
+            }
         }
     }
 
@@ -252,7 +266,10 @@ impl Controller {
             Some(staged) => !self.read_ahead.holds_whole(&staged.path),
             None => false,
         };
-        if audible_is_whole && self.staged.is_some() && (next_reads_the_drive || self.source_reads_the_file()) {
+        if audible_is_whole
+            && self.staged.is_some()
+            && (next_reads_the_drive || self.source_reads_the_file())
+        {
             self.seek(self.audible_secs());
         }
         if audible_is_whole && !self.source_reads_the_file() {
@@ -284,7 +301,11 @@ impl Controller {
 
     /// Answer from a thread of its own,
     /// once the writes are done and no file is open.
-    fn answer_once_nothing_is_open(&mut self, asked: Instant, answer: Box<dyn FnOnce() + Send>) {
+    fn answer_once_nothing_is_open(
+        &mut self,
+        asked: Instant,
+        answer: Box<dyn FnOnce() + Send>,
+    ) {
         // What: `channel` makes the two ends of a queue.
         let (reached, written) = mpsc::channel::<()>();
         if let Some(library) = self.music_folder_start.library.as_ref()
@@ -346,7 +367,11 @@ impl Controller {
     /// A track that does not open any more keeps its row and is reported like a chosen one:
     /// its place belongs to it,
     /// so no other track is loaded.
-    pub(crate) fn load_the_left_track(&mut self, left: Option<LeftTrack>, may_play: bool) {
+    pub(crate) fn load_the_left_track(
+        &mut self,
+        left: Option<LeftTrack>,
+        may_play: bool,
+    ) {
         let Some(track) = left else {
             return;
         };

@@ -54,7 +54,9 @@ where
         let taken = crate::mutex_poison_recovery::lock_recovering_from_poison(&once).take();
         return match taken {
             Some(first) => first(worker),
-            None => Err(PlayerError::Audio("the test's output was already asked for".to_string())),
+            None => Err(PlayerError::Audio(
+                "the test's output was already asked for".to_string(),
+            )),
         };
     });
     return (leave_the_thread_as_it_is, open);

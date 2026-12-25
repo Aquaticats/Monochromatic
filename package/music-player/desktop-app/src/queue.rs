@@ -85,7 +85,11 @@ use std::sync::Arc;
 /// ```ts
 /// import { ListIndex, PreparedList, Scope } from './prepared_track_list';
 /// ```
-use crate::prepared_track_list::{ListIndex, PreparedList, Scope};
+use crate::prepared_track_list::{
+    ListIndex,
+    PreparedList,
+    Scope,
+};
 
 /// What:
 ///      `use crate::command::PlaybackMode;` imports our own enum from the sibling module.
@@ -471,8 +475,13 @@ impl Queue {
         // return this.index.shown ?? new QueueNames(this.tracks, this.displayRoot);
         // ```
         return match &self.index.shown {
-            Some(shown) => crate::queue_names::QueueNames::prepared(Arc::clone(&shown.names), Arc::clone(&shown.pages)),
-            None => crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone()),
+            Some(shown) => crate::queue_names::QueueNames::prepared(
+                Arc::clone(&shown.names),
+                Arc::clone(&shown.pages),
+            ),
+            None => {
+                crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone())
+            }
         };
     }
 
@@ -654,7 +663,10 @@ impl Queue {
     /// or `None` outside the list;
     /// one name is built,
     /// not the names of the whole list.
-    pub(crate) fn display_name_at(&self, position: usize) -> Option<String> {
+    pub(crate) fn display_name_at(
+        &self,
+        position: usize,
+    ) -> Option<String> {
         // What:     `.get(position)?` borrows that path or leaves with `None`; `Some(..)` wraps the built name.
         // Why:      a track change needs one name.
         //
@@ -663,7 +675,10 @@ impl Queue {
         // const path = tracks[position]; return path === undefined ? null : displayNameBelow(path, index.prefixLen);
         // ```
         let path: &PathBuf = self.tracks.get(position)?;
-        return Some(crate::relpath::display_name_below(path, self.index.prefix_len));
+        return Some(crate::relpath::display_name_below(
+            path,
+            self.index.prefix_len,
+        ));
     }
 
     /// What:
@@ -733,7 +748,10 @@ impl Queue {
     /// ```ts
     /// install(list: PreparedList): void
     /// ```
-    pub(crate) fn install(&mut self, list: PreparedList) {
+    pub(crate) fn install(
+        &mut self,
+        list: PreparedList,
+    ) {
         // What:     `let list = if .. { .. } else { list };` chooses between preparing again and taking it as it came.
         //           `as_deref()` lends both folders for the comparison, and `to_vec()` copies the tracks.
         // Why:      pages made for another folder would name other pages than the window shows.
@@ -743,7 +761,10 @@ impl Queue {
         // if (list.index.root !== this.displayRoot) list = PreparedList.prepare([...list.tracks], this.displayRoot);
         // ```
         let fitting: PreparedList = if list.index.root.as_deref() != self.display_root.as_deref() {
-            tracing::debug!(tracks = list.tracks.len(), "the list was prepared for another folder; preparing it again");
+            tracing::debug!(
+                tracks = list.tracks.len(),
+                "the list was prepared for another folder; preparing it again"
+            );
             let tracks: Vec<PathBuf> = list.tracks.to_vec();
             crate::prepared_track_list::free_elsewhere(list);
             PreparedList::prepare_unnamed(tracks, self.display_root.as_deref())
@@ -933,7 +954,10 @@ impl Queue {
 
     /// Takes the page of this identity as the displayed one;
     /// an identity this list has no page for changes nothing.
-    pub(crate) fn set_page(&mut self, identity: &str) {
+    pub(crate) fn set_page(
+        &mut self,
+        identity: &str,
+    ) {
         let Some(page) = self.index.page_with_identity(identity) else {
             tracing::debug!(identity, "the list has no such page; the page scope stays");
             return;
@@ -943,7 +967,10 @@ impl Queue {
 
     /// Replaces the displayed page's scope,
     /// rebuilding the play order where it follows the page.
-    fn take_page_scope(&mut self, valid: Scope) {
+    fn take_page_scope(
+        &mut self,
+        valid: Scope,
+    ) {
         if valid.same_as(&self.page_scope) {
             return;
         }
@@ -1093,7 +1120,10 @@ impl Queue {
 
 /// Free a list and its index on a thread of their own,
 /// when there is anything to free.
-fn drop_elsewhere(tracks: Arc<Vec<PathBuf>>, index: Arc<ListIndex>) {
+fn drop_elsewhere(
+    tracks: Arc<Vec<PathBuf>>,
+    index: Arc<ListIndex>,
+) {
     if tracks.is_empty() {
         return;
     }

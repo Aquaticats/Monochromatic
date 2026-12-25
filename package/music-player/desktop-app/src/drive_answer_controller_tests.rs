@@ -2,20 +2,20 @@
 //! seen from the controller:
 //! what is listed stays and what plays goes on.
 
-/// Imports the controller and what it is asked and told.
-use monochromatic_debounced_folder_watch::{
-    Change,
-    DirtyPaths,
-};
+use super::tests::Locked;
 use crate::command::{
     Command,
     Update,
 };
 use crate::controller::Controller;
+use crate::folder_rights_and_links_for_tests::link_to;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
-use super::tests::Locked;
-use crate::folder_rights_and_links_for_tests::link_to;
+/// Imports the controller and what it is asked and told.
+use monochromatic_debounced_folder_watch::{
+    Change,
+    DirtyPaths,
+};
 use std::path::PathBuf;
 use std::sync::{
     Arc,
@@ -70,7 +70,10 @@ impl Rig {
 
     /// Writes the files into `folder`,
     /// opens `library` and plays.
-    fn in_folder(tag: &str, folder: &str) -> Rig {
+    fn in_folder(
+        tag: &str,
+        folder: &str,
+    ) -> Rig {
         let tree = TempTree::new(tag);
         for name in ["sub/a.flac", "sub/b.flac", "z.flac"] {
             let path = tree.path(folder).join(name);
@@ -88,15 +91,29 @@ impl Rig {
             CacheHandle::open_degraded(),
         );
         let playing: PathBuf = tree.path("library/sub/a.flac");
-        controller.handle_command(Command::OpenRoot { root: tree.path("library"), select: Some(playing), play: true });
+        controller.handle_command(Command::OpenRoot {
+            root: tree.path("library"),
+            select: Some(playing),
+            play: true,
+        });
         controller.await_folder_answers_in_a_test();
-        assert!(controller.playing && controller.queue.tracks().len() == 3, "opened and playing");
-        return Rig { tree, controller, updates };
+        assert!(
+            controller.playing && controller.queue.tracks().len() == 3,
+            "opened and playing"
+        );
+        return Rig {
+            tree,
+            controller,
+            updates,
+        };
     }
 
     /// A watcher's report of these paths below the opened folder;
     /// `""` is the folder itself.
-    fn named(&mut self, names: &[&str]) {
+    fn named(
+        &mut self,
+        names: &[&str],
+    ) {
         let mut dirty = DirtyPaths::default();
         for name in names {
             dirty.insert(self.tree.path("library").join(name), true);
@@ -114,22 +131,35 @@ impl Rig {
     /// How often the window was told that a track's file left.
     fn file_gone(&self) -> usize {
         let updates = self.updates.lock().expect("sink");
-        return updates.iter().filter(|update| return matches!(update, Update::FileGone { .. })).count();
+        return updates
+            .iter()
+            .filter(|update| return matches!(update, Update::FileGone { .. }))
+            .count();
     }
 
     /// All three are still listed,
     /// the playing one is still selected and playing,
     /// and nothing was told to have left.
-    fn assert_untouched(&self, what: &str) {
+    fn assert_untouched(
+        &self,
+        what: &str,
+    ) {
         assert_eq!(self.controller.queue.tracks().len(), 3, "{what}");
-        assert_eq!(self.controller.queue.current_path().cloned(), Some(self.tree.path("library/sub/a.flac")), "{what}");
+        assert_eq!(
+            self.controller.queue.current_path().cloned(),
+            Some(self.tree.path("library/sub/a.flac")),
+            "{what}"
+        );
         assert!(self.controller.playing, "{what}");
         assert_eq!(self.file_gone(), 0, "{what}");
     }
 
     /// Rescans and reports events on the folder,
     /// on a folder below and on a file.
-    fn ask_every_way(&mut self, drive: &str) {
+    fn ask_every_way(
+        &mut self,
+        drive: &str,
+    ) {
         for named in [vec![""], vec!["sub"], vec!["sub/a.flac", "z.flac"]] {
             self.named(&named);
             self.assert_untouched(&format!("{drive}: event {named:?}"));
@@ -158,16 +188,24 @@ fn an_opened_folder_that_is_gone_takes_nothing_off_and_is_taken_up_when_back() {
     // A folder that was found gone is taken up by the wait for it, not by a rescan.
     // A new wait looks at once, so the test does not sit out the rest between two looks.
     if rig.controller.folder_wait.take().is_some() {
-        rig.controller.wait_for_the_folder_again(rig.tree.path("library"));
+        rig.controller
+            .wait_for_the_folder_again(rig.tree.path("library"));
     }
     let deadline = std::time::Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     while rig.controller.folder_wait.is_some() {
-        assert!(std::time::Instant::now() < deadline, "the folder was not taken up again");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the folder was not taken up again"
+        );
         rig.controller.poll_folder_wait();
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     rig.controller.await_folder_answers_in_a_test();
-    assert_eq!(rig.controller.queue.tracks().len(), 2, "only the deleted one left");
+    assert_eq!(
+        rig.controller.queue.tracks().len(),
+        2,
+        "only the deleted one left"
+    );
 }
 
 #[test]
@@ -190,14 +228,30 @@ fn tracks_really_deleted_leave_the_list_and_those_of_a_denied_folder_stay() {
     let listed: Vec<PathBuf> = rig.controller.queue.tracks().to_vec();
     let locked = Locked::new(&rig.tree.path("library/sub"));
     rig.rescan();
-    assert_eq!(rig.controller.queue.tracks(), &listed[..], "denied: the known tracks stay");
+    assert_eq!(
+        rig.controller.queue.tracks(),
+        &listed[..],
+        "denied: the known tracks stay"
+    );
     rig.named(&["sub"]);
     rig.named(&["sub/a.flac"]);
-    assert_eq!(rig.controller.queue.tracks(), &listed[..], "denied: events on it take nothing off");
-    assert_eq!(rig.file_gone(), 0, "the playing track's folder denied: it did not leave");
+    assert_eq!(
+        rig.controller.queue.tracks(),
+        &listed[..],
+        "denied: events on it take nothing off"
+    );
+    assert_eq!(
+        rig.file_gone(),
+        0,
+        "the playing track's folder denied: it did not leave"
+    );
     drop(locked);
     rig.rescan();
-    assert_eq!(rig.controller.queue.tracks(), &listed[..], "taken back: the same list");
+    assert_eq!(
+        rig.controller.queue.tracks(),
+        &listed[..],
+        "taken back: the same list"
+    );
 }
 
 // A chosen file that may not be read is answered in the app; one walked past is told to nobody.
@@ -209,11 +263,18 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
     let mut rig = Rig::new("drive-denied-file");
     let denied = rig.tree.path("library/z.flac");
     let _locked = Locked::new(&denied);
-    let at: usize = rig.controller.queue.position_of_path(&denied).expect("listed");
+    let at: usize = rig
+        .controller
+        .queue
+        .position_of_path(&denied)
+        .expect("listed");
     rig.controller.handle_command(Command::SelectIndex(at));
     // Playback that moves on to it by itself walks past it.
     rig.controller.queue.play_index(at);
-    assert!(!rig.controller.load_current(), "it is the only track of its folder, so none is loaded");
+    assert!(
+        !rig.controller.load_current(),
+        "it is the only track of its folder, so none is loaded"
+    );
     let updates = rig.updates.lock().expect("sink");
     let chosen: usize = updates
         .iter()
@@ -221,7 +282,10 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
         .count();
     assert_eq!(chosen, 1, "choosing it is answered");
     assert!(
-        !updates.iter().any(|update| return matches!(update, Update::Unplayable(_) | Update::TapUnplayable(_))),
+        !updates.iter().any(|update| return matches!(
+            update,
+            Update::Unplayable(_) | Update::TapUnplayable(_)
+        )),
         "and nothing else is told about it"
     );
 }
@@ -235,11 +299,15 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
 fn a_report_of_a_file_whose_opening_never_returns_does_not_hold_the_controller() {
     let tree = TempTree::new("drive-report-hung");
     let pipe: PathBuf = tree.path("hung.flac");
-    let made = std::process::Command::new("mkfifo").arg(&pipe).status().expect("mkfifo runs");
+    let made = std::process::Command::new("mkfifo")
+        .arg(&pipe)
+        .status()
+        .expect("mkfifo runs");
     assert!(made.success(), "the pipe is made");
     let (done, finished) = std::sync::mpsc::channel::<()>();
     std::thread::spawn(move || {
-        let controller = Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+        let controller =
+            Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
         controller.report_unplayable_versions(vec![(pipe, Some(1))]);
         done.send(()).ok();
     });
@@ -253,9 +321,14 @@ fn a_walk_without_an_answer_from_one_folder_keeps_its_playing_track() {
     // What a walk hands over when `sub` answered with an input or output error and `z.flac` was deleted.
     let sub = rig.tree.path("library/sub");
     let listed = rig.controller.queue.shared_tracks();
-    let root = rig.controller.source_root.clone().expect("a folder is open");
+    let root = rig
+        .controller
+        .source_root
+        .clone()
+        .expect("a folder is open");
     let relisted = crate::folder_question::relist(listed, &root, Vec::new(), &[sub]);
-    rig.controller.apply_walk(relisted, Vec::new(), Vec::new(), Default::default());
+    rig.controller
+        .apply_walk(relisted, Vec::new(), Vec::new(), Default::default());
     assert_eq!(rig.controller.queue.tracks().len(), 2);
     assert!(rig.controller.playing);
     assert_eq!(rig.file_gone(), 0);
@@ -267,7 +340,11 @@ fn a_plain_open_of_a_folder_that_cannot_be_read_makes_no_track_of_its_name() {
     std::fs::create_dir(rig.tree.path("other")).expect("other");
     let _locked = Locked::new(&rig.tree.path("other"));
     // A path below a locked folder cannot even be asked what it is.
-    rig.controller.handle_command(Command::OpenRoot { root: rig.tree.path("other/inner"), select: None, play: true });
+    rig.controller.handle_command(Command::OpenRoot {
+        root: rig.tree.path("other/inner"),
+        select: None,
+        play: true,
+    });
     rig.controller.await_folder_answers_in_a_test();
     assert_eq!(rig.controller.queue.tracks(), &Vec::<PathBuf>::new()[..]);
 }
@@ -277,11 +354,21 @@ fn a_plain_open_of_a_folder_that_cannot_be_read_makes_no_track_of_its_name() {
 fn a_silent_drive_forgets_no_recorded_failure() {
     let mut rig = Rig::pullable("drive-failures");
     let broken = rig.tree.path("library/z.flac");
-    rig.controller.reported_unplayable.lock().expect("reported").insert(broken.clone(), None);
+    rig.controller
+        .reported_unplayable
+        .lock()
+        .expect("reported")
+        .insert(broken.clone(), None);
     rig.pull();
     std::fs::create_dir(rig.tree.path("library")).expect("the empty mount point");
     rig.named(&["z.flac"]);
-    assert!(rig.controller.reported_unplayable.lock().expect("reported").contains_key(&broken));
+    assert!(
+        rig.controller
+            .reported_unplayable
+            .lock()
+            .expect("reported")
+            .contains_key(&broken)
+    );
 }
 
 // The opened folder named alone by the watcher, with nothing in it: its listing is no answer.
@@ -323,7 +410,9 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
     };
     let asked = crate::folder_question::Asked {
         root: tree.root.clone(),
-        question: crate::folder_question::Question::PlainOpen { settled: std::sync::mpsc::channel().0 },
+        question: crate::folder_question::Question::PlainOpen {
+            settled: std::sync::mpsc::channel().0,
+        },
         tracks: Arc::new(Vec::new()),
         loaded: None,
         reported: Default::default(),
@@ -332,7 +421,10 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
     crate::folder_question::ask(asked, &CacheHandle::open_degraded(), &reply);
     let whole = received.try_iter().find_map(|answer| {
         return match answer {
-            crate::folder_question::Answer::Opened { gaps, .. } => Some(gaps.ended_without_error),
+            crate::folder_question::Answer::Opened {
+                gaps,
+                ..
+            } => Some(gaps.ended_without_error),
             _ => None,
         };
     });
@@ -364,19 +456,35 @@ fn a_restore_lists_the_silent_saved_track_without_the_controller_preparing_the_l
     link_to(&saved, &saved);
     // Enough tracks that a pass over the list stands out from the passes over a page or two.
     for index in 0..60 {
-        rig.tree.write(&format!("library/n{index:02}.flac"), "only a name");
+        rig.tree
+            .write(&format!("library/n{index:02}.flac"), "only a name");
     }
     let root: PathBuf = rig.tree.path("library");
     let _ = crate::walked::taken();
-    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    rig.controller.begin_restore_now(
+        root,
+        Some(saved.clone()),
+        0.0,
+        1.0,
+        crate::command::PlaybackMode::InOrder,
+    );
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
     while rig.controller.restore_run.is_some() {
-        assert!(std::time::Instant::now() < deadline, "the restore did not end");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the restore did not end"
+        );
         rig.controller.poll_restore_events();
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
     assert_eq!(rig.controller.queue.tracks().len(), 63);
-    assert!(rig.controller.queue.tracks().contains(&saved), "the saved track is listed");
+    assert!(
+        rig.controller.queue.tracks().contains(&saved),
+        "the saved track is listed"
+    );
     let walked: u64 = crate::walked::taken();
-    assert!(walked < 60, "the controller went through the list: {walked}");
+    assert!(
+        walked < 60,
+        "the controller went through the list: {walked}"
+    );
 }

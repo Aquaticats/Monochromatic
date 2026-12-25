@@ -104,6 +104,10 @@ use crate::sweep_report::{
     SweepSink,
 };
 
+/// How many files are read at once (`src/measure/how_many_readers.rs`).
+pub(crate) mod how_many_readers;
+/// Whose turn it is to read (`src/measure/reading_turns.rs`).
+mod reading_turns;
 /// What:
 /// `mod thread_idle_priority;` the per-platform request that a sweep thread run at the
 /// machine's idle tier (`src/measure/thread_idle_priority.rs`).
@@ -114,19 +118,15 @@ use crate::sweep_report::{
 mod thread_idle_priority;
 /// Which files the sweeps have taken (`src/measure/tracks_taken_by_sweeps.rs`).
 pub(crate) mod tracks_taken_by_sweeps;
-/// How many files are read at once (`src/measure/how_many_readers.rs`).
-pub(crate) mod how_many_readers;
-/// Whose turn it is to read (`src/measure/reading_turns.rs`).
-mod reading_turns;
 /// How long a silent question still counts,
 /// shared with the walk's questions.
 pub(crate) use reading_turns::STALLED_AFTER;
 /// Reads that wait their turn (`src/measure/paced_reads.rs`).
 pub(crate) mod paced_reads;
-/// What the sweeps of one controller share (`src/measure/shared_by_sweeps.rs`).
-pub(crate) mod shared_by_sweeps;
 /// Page-first peek reporting helpers (`src/measure/page_peek.rs`).
 mod page_peek;
+/// What the sweeps of one controller share (`src/measure/shared_by_sweeps.rs`).
+pub(crate) mod shared_by_sweeps;
 
 /// Imports the idle-tier request that the coordinator and every worker make before decoding.
 use self::thread_idle_priority::lower_current_thread_to_idle;
@@ -144,13 +144,12 @@ use self::thread_idle_priority::lower_current_thread_to_idle;
 mod one_track;
 /// Import the step a worker does for one track.
 use self::one_track::measure_one;
+/// Import what the sweeps share.
+use self::shared_by_sweeps::SharedBySweeps;
 /// Import the answers of the table of taken files,
 /// which the tests use.
 #[cfg(test)]
 use self::tracks_taken_by_sweeps::Claim;
-/// Import what the sweeps share.
-use self::shared_by_sweeps::SharedBySweeps;
-
 
 /// What:
 ///      `const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);`.
@@ -172,7 +171,10 @@ mod spawn_sweep;
 /// ```ts
 /// import { spawnQueueMeasurement, spawnQueueMeasurementOf } from './measure/spawn_sweep';
 /// ```
-pub(crate) use spawn_sweep::{spawn_queue_measurement, spawn_queue_measurement_of};
+pub(crate) use spawn_sweep::{
+    spawn_queue_measurement,
+    spawn_queue_measurement_of,
+};
 
 /// What:
 ///      `struct SweepShared { tracks, cursor, visited, cache, known, sink, generation }`.
@@ -555,7 +557,9 @@ fn run_worker(shared: Arc<SweepShared>) {
             while !measure_one(path, &shared, &turn) {
                 paced_reads::leave();
                 drop(turn);
-                if shared.gate.admit() == Admission::Stop || shared.sweeps.taken.taken_over(shared.generation) {
+                if shared.gate.admit() == Admission::Stop
+                    || shared.sweeps.taken.taken_over(shared.generation)
+                {
                     return;
                 }
                 turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
@@ -573,7 +577,10 @@ fn run_worker(shared: Arc<SweepShared>) {
         let done = shared.visited.fetch_add(1, Ordering::Relaxed) + 1;
         // A worker let go by a silent drive after the sweep ended goes on through the list without the bar:
         // the end was said, and a lower count would bring the bar back.
-        if !shared.quiet && !shared.ended.load(Ordering::Acquire) && last_report.elapsed() >= PROGRESS_INTERVAL {
+        if !shared.quiet
+            && !shared.ended.load(Ordering::Acquire)
+            && last_report.elapsed() >= PROGRESS_INTERVAL
+        {
             report_progress(&shared, done);
             last_report = Instant::now();
         }
@@ -676,8 +683,7 @@ fn already_exact(
 /// function reportUnreadable(shared: SweepShared): void { if (shared.failed.length) shared.sink({ kind: "unreadable", files: shared.failed }); }
 /// ```
 fn report_unreadable(shared: &SweepShared) {
-    let mut failed =
-        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
+    let mut failed = crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
     if failed.is_empty() {
         return;
     }
