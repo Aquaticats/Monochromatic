@@ -35,9 +35,10 @@ const MISTYPED_INTERFACE_NAME = 'bad name';
 /**
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
- Placeholder until measured on a rented machine: replaced with one and a half times the highest of five measured ratios.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-25 on a rented Google Cloud n2-standard-4 (4 vCPUs, 16 GiB, Node 26.15.1), five runs of five turns each: 2.12 to 2.36. Before the subcommand modules were loaded only where used, the same five runs measured 2.48 to 2.69.
  */
-const MOST_TIMES_EMPTY_NODE = 1000;
+const MOST_TIMES_EMPTY_NODE = 4;
 
 await describe({
   name: 'how fast the wg-quicker command starts',

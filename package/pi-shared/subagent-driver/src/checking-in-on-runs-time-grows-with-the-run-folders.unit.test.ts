@@ -45,10 +45,14 @@ import {
 /**
  Time ratio per doubling that separates the two growths.
 
- Placeholder until measured on a rented machine: replaced with one and a half
- times the highest of five measured ratios.
+ Five runs of this file on 2026-12-25 on a rented Google Cloud
+ n2-standard-4 (4 vCPUs, 16 GiB, Node 26.15.1) measured the newest run folder
+ at 1.87 to 2.15 and the processes under one run at 2.28 to 2.71 after the
+ process table's children were grouped once; before that mend the process
+ walk measured 3.81 to 4.14, and the same five runs measured the newest
+ folder at 1.94 to 2.05.
  */
-const MAX_GROWTH_PER_DOUBLING = 100;
+const MAX_GROWTH_PER_DOUBLING = 3;
 
 //endregion Bound
 

@@ -32,10 +32,13 @@ import {
 /**
  Time ratio per doubling that separates the two growths.
 
- Placeholder until measured on a rented machine: replaced with one and a half
- times the highest of five measured ratios.
+ Five runs of this file on 2026-12-25 on a rented Google Cloud
+ n2-standard-4 (4 vCPUs, 16 GiB, Node 26.15.1) measured 2.35 to 2.51 after
+ the previous members were kept in a map keyed by process number and start
+ time; the same shape measured 3.52 to 4.19 while each member searched the
+ whole previous set.
  */
-const MAX_GROWTH_PER_DOUBLING = 100;
+const MAX_GROWTH_PER_DOUBLING = 3;
 
 //endregion Bound
 

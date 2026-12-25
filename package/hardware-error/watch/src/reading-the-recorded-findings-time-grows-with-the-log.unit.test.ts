@@ -41,10 +41,10 @@ import {
 /**
  Time ratio per doubling that separates the two growths.
 
- Placeholder until measured on a rented machine: replaced with one and a half
- times the highest of five measured ratios.
+ Five runs of this file on 2026-12-25 on a rented Google Cloud
+ n2-standard-4 (4 vCPUs, 16 GiB, Node 26.15.1) measured 1.79 to 2.36.
  */
-const MAX_GROWTH_PER_DOUBLING = 100;
+const MAX_GROWTH_PER_DOUBLING = 3;
 
 //endregion Bound
 
