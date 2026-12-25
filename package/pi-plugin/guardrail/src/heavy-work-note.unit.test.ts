@@ -241,10 +241,17 @@ async function piWithGuardrail(sources: NoteSources,): Promise<PiStandIn> {
         event,
         context,
       );
-      return {
+      /**
+       The result with the handler's replacements.
+       */
+      const left: Record<string, unknown> = {
         ...event,
         ...(changed as Record<string, unknown>),
       };
+      // Pi drops the machine-readable result when content is replaced without it.
+      if ((changed !== undefined) && ((changed as Record<string, unknown>).structuredContent === undefined))
+        delete left.structuredContent;
+      return left;
     },
   };
 }

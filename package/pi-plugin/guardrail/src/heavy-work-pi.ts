@@ -182,9 +182,10 @@ function registerHeavyWorkNote({
       ...started,
       ...((sources === undefined) ? {} : { sources, }),
     },);
+    // Kept under the call's own id: a nested call's result hands it on to the outer call.
     if (note !== NO_NOTE) {
       keep({
-        callId: event.parentToolCallId ?? event.toolCallId,
+        callId: event.toolCallId,
         notes: [note,],
       },);
     }
