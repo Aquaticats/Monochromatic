@@ -137,7 +137,8 @@ await describe({
         const measurement = expectLinearTimeGrowth({
           grow: keysOfSize,
           run: fillCache,
-          size: 40_000,
+          size: 100_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
@@ -209,7 +210,8 @@ await describe({
             for (const key of keys)
               cache.get(key,);
           },
-          size: 40_000,
+          size: 80_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
