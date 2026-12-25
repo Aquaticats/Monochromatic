@@ -66,41 +66,6 @@ fn short_ref_name(reference: &str) -> &str {
 }
 
 /// What:
-///  The line for a merge that was saved beside an open merge and is now made again on the head that merge
-///  concluded at,
-///  with the commit saved first left unreferenced.
-/// Why:
-///  The command moved the person's branch to a merge of a branch they typed earlier,
-///  and it removed a ref,
-///  so it says both:
-///  what the branch names now,
-///  what it merged,
-///  and that the commit saved first is named by nothing any more.
-///  It names no record file of the wrapper's,
-///  as every line of this file does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theSavedMergeMadeAgain(sideRef, typed, target, saved, merged) { return `... the merge saved on ${sideRef} was made again ...`; }
-/// ```
-pub(crate) fn the_saved_merge_made_again(
-    side_ref: &str,
-    typed: &str,
-    target: &str,
-    saved: &str,
-    merged: &str,
-) -> String {
-    return format!(
-        "monochromatic-git-policy-cli: the merge saved on {side_ref} was made again: the merge that was open here has \
-         concluded, and {typed} merges cleanly into what {target} now holds, so {target} now names {merged}, the merge \
-         commit. The side reference {side_ref} is gone, and the merge commit saved earlier ({saved}) is named by nothing \
-         any more, so a collection may drop it.\n",
-        typed = short_ref_name(typed),
-        target = short_ref_name(target)
-    );
-}
-
-/// What:
 ///  The line for a parked merge that landed once the typed branch merged cleanly.
 /// Why:
 ///  The command moved the person's branch to a merge they typed earlier and removed a ref,
@@ -191,7 +156,8 @@ pub fn saved_merge_waits_for_the_index_lock(
     return format!(
         "monochromatic-git-policy-cli: the merge saved for {target} on {side_ref} waits for the index lock ({lock}), and nothing of it \
          is in the checkout yet, so this command goes on without waiting for it. A command run once that lock is free finishes the \
-         merge; the edits you make meanwhile to files the merge does not change are kept.\n",
+         merge; if {target} has moved by then, it makes the merge again on what {target} holds, or says why it cannot. The edits you \
+         make meanwhile to files the merge does not change are kept.\n",
         lock = lock.display()
     );
 }

@@ -20,21 +20,31 @@ use crate::container_image_base_image_constants::repository_root;
 /// What:
 /// imports IMAGE_ROOT_DIRECTORY,
 /// TestContainerfileInput,
-/// test_containerfile,
-/// wrapper_crates.
+/// test_containerfile.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::container_image_containerfile::{
     IMAGE_ROOT_DIRECTORY,
     TestContainerfileInput,
     test_containerfile,
-    wrapper_crates,
 };
 /// What:
 /// imports crate::container_image_settings_file::repository_settings_file_name_of.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::container_image_settings_file::repository_settings_file_name_of;
+/// Import the reading of the manifests.
+/// What:
+///  `wrapper_crates_of` lists the wrapper and every crate its manifests reach,
+///  the wrapper first.
+/// Why:
+///  The dependency stand-ins and the Containerfile name exactly the crates the snapshot copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperCratesOf } from './crates-read-from-the-manifests';
+/// ```
+use crate::crates_read_from_the_manifests::wrapper_crates_of;
 /// What:
 /// imports crate::fuzz_options_copy_entry::copy_tree.
 /// Why:
@@ -165,7 +175,8 @@ pub fn write_the_build_context_from(
     settings_file: &str,
 ) -> Result<(), NativeVerificationError> {
     copy_source_snapshot_from(repository_root_path, context)?;
-    let crates: Vec<String> = wrapper_crates();
+    let package_root: PathBuf = repository_root_path.join("package");
+    let crates: Vec<String> = wrapper_crates_of(package_root.as_path());
     write_dependency_stubs_with(runner, context, crates.as_slice())?;
     let vendor_name: String = format!("{IMAGE_ROOT_DIRECTORY}/vendor");
     let config_name: String = format!("{IMAGE_ROOT_DIRECTORY}/.cargo");
@@ -180,6 +191,14 @@ pub fn write_the_build_context_from(
         base,
         jobs,
         settings_file,
+        // What: `&crates[1..]` borrows every member after the first.
+        // Why:  The first is the wrapper, whose layer is written apart.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pathCrates: crates.slice(1),
+        // ```
+        path_crates: &crates[1..],
     });
     let containerfile_path: PathBuf = context.join("Containerfile");
     if let Err(error) = std::fs::write(containerfile_path.as_path(), containerfile.as_bytes()) {

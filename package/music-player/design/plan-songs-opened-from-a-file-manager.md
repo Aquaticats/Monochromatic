@@ -5,7 +5,8 @@ Not approved and not final.
 **Written by Claude** wherever it chooses;
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
-No product code exists for it yet.
+Steps 1 and 2 are built (see "What happens today"),
+the others are not.
 
 ## What it rests on
 
@@ -19,40 +20,38 @@ No product code exists for it yet.
   Nautilus,
   Dolphin and a KDE launcher were not run.
 - macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
-  Nothing was run there.
+  Nothing was run on macOS;
+  what was run on Windows is under "Ways for Windows to know the player".
 - Android rests on its documents and on the source of Android's own Files app.
   No phone or emulator was run.
-- What the player does today was read from the code and not run.
+- What the desktop player does today is covered by its tests.
 
 ## What happens today
 
 ### Desktop
 
-- [`cli.rs`](../desktop-app/src/cli.rs) takes one optional path.
-  A second song ends the program with "unexpected argument".
-- [`main.rs`](../desktop-app/src/main.rs) sends `Command::OpenPath` with `play: cli.start_playing`.
-  "Auto-play on select" is not asked,
-  which D171 says to change.
-- `Controller::open_path` in
-  [`controller_waiting_for_the_folder.rs`](../desktop-app/src/controller_waiting_for_the_folder.rs)
-  asks the drive on a thread of its own.
-  `open_target` turns a file into its parent folder and the selected file.
-- A drive that does not answer:
-  the window says after two seconds that the folder is away,
-  under the name of the named file,
-  and the look repeats every three seconds.
-  A path that does not exist is waited for the same way.
-- A folder that answers goes to `start_open_root_with_cache`,
-  which leaves the open folder,
-  starts a new library worker and walks again.
-  Nothing compares the new root with the open one,
-  so **a song of the folder that is open already stops playback and reads everything again**.
-- `OpenPath` does not call `keep_a_chosen_folder`,
-  as `Command::OpenRoot` does.
-  The folder reaches the session file only at a later write.
-- The selected file is played from its start;
-  `--start-playing` alone decides whether it plays.
-  A file that is not in the walked list leaves nothing selected.
+Steps 1 and 2 of this plan are built,
+for every desktop system alike.
+
+- [`cli.rs`](../desktop-app/src/cli.rs) takes any number of paths.
+- [`named_paths.rs`](../desktop-app/src/named_paths.rs) asks about them on a thread for each drive
+  and gives one folder and one song,
+  by the rule of [`common-folder`](../../common-folder/core-rust/README.md).
+- [`controller_visit.rs`](../desktop-app/src/controller_visit.rs) opens that folder as a visit,
+  or selects the song where the folder is open already.
+- Songs on different drives open the first one's folder,
+  and the others are left out,
+  until step 3.
+- Once one named path has answered,
+  the other drives are waited for until a second and a half have passed since the start of the look.
+  A spun-down disk can take longer and is then left out.
+  Step 3 has to keep such songs.
+- While the list of the open folder is still on its way,
+  a second opening of that folder takes over its song.
+  A song that the walk has not found yet,
+  named while another song is current,
+  is passed over;
+  step 4 meets this case.
 - No second copy is looked for:
   each launch is a player of its own.
 - The desktop entries
@@ -62,6 +61,27 @@ No product code exists for it yet.
   the native one is copied by the person.
   [`Info.plist`](../desktop-app/macos/Info.plist) declares no document types,
   and nothing registers the player on Windows as an opener.
+
+How a visit is kept (**Written by Claude**,
+open to a veto):
+
+- The session takes no folder,
+  track or position from a visit,
+  whether it is saved by the player,
+  by a change of track,
+  or by a quit that the engine does not answer.
+- The drive remembered for the chosen folder stays the one remembered.
+- The chosen folder itself,
+  or a song whose folder it is,
+  is no visit:
+  nothing tells the two apart for the person,
+  and the folder's own record would bring back the newer place anyway.
+- A visit to a folder below the chosen one,
+  or above it,
+  can write its newer place into the record that the chosen folder reads.
+  The session notes such a visit,
+  and the next opening of the chosen folder takes the session's place over that record.
+  A newer place that another computer wrote into the record meanwhile is passed over that one time.
 
 ### Android
 
@@ -488,13 +508,7 @@ Everything that works on the queue needs no change.
   it is opened,
   as D171 says,
   and the remembered folder stays the one the person chose.
-  What that does,
-  read from the code and not measured:
-  the walk lists hidden folders too,
-  so the whole home folder is walked,
-  its songs are measured,
-  a watcher stands on it,
-  and the hidden `.monochromatic-music-player` folder is written into it.
+  What that costs is under "What opening a home folder costs".
   The same hidden folder appears in any folder a song is opened from.
 - On Android the opened folder is the deepest folder below the granted tree that holds them,
   found from the document ids.
@@ -504,6 +518,422 @@ Everything that works on the queue needs no change.
 - A mix of folders and songs on the command line:
   a folder counts as itself in the common folder;
   one folder alone is opened as today.
+
+## What opening a home folder costs
+
+Measured on 2026-12-25 on a rented guest with 7 processors and 16 GB,
+release build without link-time optimization,
+one run of each.
+The home folder is invented:
+303,520 files in some 30,500 folders,
+most of them small files in hidden folders and projects,
+with 2,020 songs of 12 KB each.
+Two songs are named,
+one in `Downloads` and one in `Music`,
+so the home folder is opened.
+The storages are those of [`imitated-storage`](../../imitated-storage/core/README.md):
+the guest's own disk,
+and a hard disk that is the computer's only one.
+The songs are tiny,
+so measuring a real library takes far longer than here.
+
+- Guest's own disk,
+  first visit:
+  the song is selected after 4.5 s,
+  which is when the walk ends;
+  every level is known after 7.6 s.
+  Second visit:
+  0.06 s and 1.0 s.
+- Hard disk,
+  first visit:
+  the window names the folder after 0.1 s,
+  the song is selected after **280 s**,
+  every level is known after 316 s.
+  Second visit:
+  0.25 s and 1.0 s.
+- The watcher takes **30,508 watches**,
+  one for each folder,
+  out of the person's limit for all programs
+  (129,235 on the guest where this was counted).
+  It was counted on the guest's own disk;
+  the time to set them on a hard disk was not measured.
+- The hidden `.monochromatic-music-player` folder written into the home folder holds 380 KB after the quit.
+- The quit takes under 0.1 s.
+
+Suggested,
+and not built (**Written by Claude**),
+best first:
+
+1. Load the named song as soon as its folder is opened,
+   without waiting for the walk.
+   The path has answered already.
+   This takes the 280 s away from what the person waits for,
+   here and in every large folder visited for the first time.
+2. For the home folder or a drive's root opened from outside,
+   leave hidden folders out of the walk and the watcher,
+   unless a named song lies in one.
+   How much of the 280 s and of the watches that saves depends on the home folder and was not measured.
+3. Leave the record folder as it is:
+   it is small,
+   and it is why the second visit is fast.
+
+## Ways for Windows to know the player
+
+Tried on 2026-12-25 in a guest with Windows 11 Enterprise Evaluation 10.0.26100,
+with the `windows-x64` program of the release run 51723983874 (commit `dfe33c8b188`),
+which is not signed.
+**Written by Claude**;
+the owner has seen none of it.
+Every file and certificate in the guest was made for the trial.
+
+### What holds for every way
+
+- Without anything,
+  the media panel says "Unknown app",
+  and "Open with" does not list the player.
+- A Start menu shortcut to the program names it in the panel,
+  by the shortcut's file name and with the program's icon.
+  It needs no `System.AppUserModel.ID` property and no code in the player.
+  A shortcut that scoop made,
+  through its `current` folder link,
+  did not name it.
+- The registry alone did not name it:
+  `DisplayName` under `AppUserModelId\music-player.exe` and `FriendlyAppName` under
+  `Applications\music-player.exe` both left "Unknown app".
+- "Open with" is missing from Windows 11's menu when several songs are selected,
+  and from the older menu under "Show more options" too.
+  Several songs reach the player only through "Open" or Enter once it is their default,
+  or through a command of its own.
+- With the player as the default for `.wav`,
+  three songs opened at once started three players,
+  all playing.
+  The hand-over of step 7 is needed with every way.
+- No way tried makes the registry key of the notifications unneeded.
+  The registry ways and the installer leave it as it is,
+  and it stayed after the trial's uninstaller,
+  which was not told to remove it.
+  Under both packages no notification appeared.
+- Windows makes nobody's default by itself.
+  The person picks it under "Open with" or in Settings.
+- After a removal,
+  Windows keeps its own records:
+  the chosen default under `Explorer\FileExts`,
+  an entry under `ApplicationAssociationToasts`,
+  `Compatibility Assistant` and `MuiCache` entries,
+  and the notification settings.
+  The next double click asks which app to use and lists nothing of the player.
+- A release's program is called `music-player-<version>-windows-x64.exe`,
+  so an update that is downloaded and started is a new path.
+- The program's version resource names it `music-player`.
+  Where Windows takes the name from the program,
+  that is what a person reads.
+
+![The media panel without a registration](https://monochromatic-lfs.aquaticat.workers.dev/f6ddce28030a7c2003a747d8d6cb64da2fb87f5af8de412d8a528e91d1e5c551/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/panel-unknown-app.png)
+
+![Three songs opened at once: three players](https://monochromatic-lfs.aquaticat.workers.dev/2100684126945d95313ba0a46fbf077c7059dea6a263efef7eb5e35af632022b/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/three-songs-three-players.png)
+
+### Way 1: the player registers itself
+
+Tried with a script that wrote what the player would write (23 lines of PowerShell).
+
+- Written,
+  all for the current person:
+  a ProgID `Monochromatic.MusicPlayer.Song` under `Software\Classes` with its command,
+  icon and `Application\ApplicationName`;
+  one value under `OpenWithProgids` of each file type;
+  `Software\Monochromatic\MusicPlayer\Capabilities`;
+  one value under `Software\RegisteredApplications`;
+  the Start menu shortcut.
+- Seen:
+  "Music Player" with its icon under "Open with",
+  a page of its own under Default apps,
+  and its name in the media panel.
+- The program moved:
+  a double click on a song asks which app to use.
+  The Start menu entry still started it,
+  and Windows had rewritten the shortcut's target.
+  Writing the registration again with the new path mended the double click.
+- The program deleted without turning the registration off:
+  the entries stay (the moved program showed what a dead path looks like).
+- Removed by the script:
+  nothing of its own is left.
+- Rights and signature:
+  none needed.
+- Code:
+  writing and removing those keys and the shortcut,
+  and a row in Settings.
+  It can live in the `opened-files` crate and serve other programs.
+- Copies side by side and a stick:
+  one registration for each person,
+  so the last copy that wrote it wins.
+  A stick that is pulled out leaves the dead entries.
+  No stick was tried.
+
+![Open with after the registration](https://monochromatic-lfs.aquaticat.workers.dev/3f67b94ec78176dd192ed4e77061e43932872255e4b63dd7e3c4619d607c540d/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/open-with-after-registration.png)
+
+![The player on the Default apps page](https://monochromatic-lfs.aquaticat.workers.dev/a1be02be21c6ef7fa2acb92fb3914d888b2fb48af14e3c161f511fb3d1e2222c/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/default-apps-page.png)
+
+![A double click after the program moved](https://monochromatic-lfs.aquaticat.workers.dev/b88f2695f3baf7d6409e173b5debace1ece8ebd7c6b71cd7cc0491896e3568d9/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/double-click-after-the-program-moved.png)
+
+### Way 2: an installer
+
+Tried with Inno Setup 6.7.1,
+whose script had 42 lines,
+and with a smaller MSI from WiX 3.14.1,
+which had one file type and a shortcut.
+Both were compiled by a command without a person.
+GitHub's [Windows Server 2025 image](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md)
+lists both tools.
+An installer for ARM64 was not tried.
+
+- Written,
+  all for the current person,
+  without a question for rights:
+  the program under `%LOCALAPPDATA%\Programs\Music Player`,
+  the uninstaller beside it,
+  the Start menu shortcut,
+  the keys of way 1,
+  and one entry under `Uninstall`.
+- Seen:
+  the setup pages,
+  then "Music Player" in the media panel.
+- Removed:
+  program,
+  shortcut and keys are gone.
+- Removed while the player ran:
+  the keys and the shortcut went,
+  the program and its folder stayed.
+  Inno Setup's `AppMutex` would ask the person to close it first;
+  not tried.
+- The MSI installed without pages and was removed without a key of its own left.
+- Rights and signature:
+  none needed to build or install.
+- Code:
+  none in the player for registration,
+  the script in the repository and one step in the release.
+  A generator of that script could serve other programs.
+- Copies side by side and a stick:
+  the plain program stays as it is and registers nothing.
+  A portable copy beside an installed one was not tried.
+- Update by running a newer setup:
+  not tried.
+
+![The first page of the setup](https://monochromatic-lfs.aquaticat.workers.dev/102815425d9ec47953a878aa87b673041122b8a00f38ba1ed4b976ada20c67db/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/installer-first-page.png)
+
+### Way 3: an MSIX package
+
+Tried with a manifest of 11 lines,
+`makeappx` and `signtool` from the `Microsoft.Windows.SDK.BuildTools` package,
+and a self-signed certificate.
+
+- Untrusted certificate:
+  the install window says the publisher could not be verified and "Install" cannot be pressed.
+  After an administrator trusted the certificate,
+  it installed with one press and started without a warning.
+- [Unsigned](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package):
+  refused for a normal user;
+  an elevated `Add-AppxPackage -AllowUnsigned` installed it.
+- Written:
+  the program under `C:\Program Files\WindowsApps`,
+  and what the player writes into `%APPDATA%` and into the registry goes to a private place of the package.
+- Seen:
+  name and icon in the media panel and under "Open with".
+- Removed:
+  the program and the private place,
+  with the session and settings in it.
+  The measured levels beside the songs stay.
+- **The player's notifications did not appear.**
+  The same unplayable file gave "Cannot play a file" from the plain program and nothing from the package.
+  The player posts under an id of its own;
+  posting under the package's identity was not tried.
+- **Three songs opened at once reached one player with one of them.**
+  The manifest said `MultiSelectModel="Player"` and `%1`;
+  one process started,
+  with the last song.
+  Taking all of them needs code in the player that was not tried.
+- A copy for a stick is not this package:
+  it installs for a person,
+  one version at a time.
+
+![A package whose certificate is not trusted](https://monochromatic-lfs.aquaticat.workers.dev/3c739b169e4c65814a7023c58a357c299281cf3784d352964779527aa196dd52/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/package-with-an-untrusted-certificate.png)
+
+![The notification of the plain program](https://monochromatic-lfs.aquaticat.workers.dev/0c1d993b80c8b0e2fc3fc7391c984f3514cb063619b047923dc7373f856c717f/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/notification-from-the-plain-program.png)
+
+![The same case from the package: no notification](https://monochromatic-lfs.aquaticat.workers.dev/57ab392d6f351da73cba67a7200eef24cbcd3cee3d7314fc28af311d0e40beb6/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/no-notification-from-the-package.png)
+
+### Way 4: a package beside the plain program
+
+[Packaging with external location](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps)
+(a manifest of 11 lines).
+The release's program has no manifest resource,
+so one that names the package was added with `mt.exe`.
+
+- It registered for a normal user after the certificate was trusted.
+  Microsoft asks for a trusted signature.
+- Seen:
+  name and icon in the media panel and under "Open with".
+  The notification did not appear here either.
+  The player's files stay in the real `%APPDATA%`.
+- The folder moved:
+  "Open with" still lists the player,
+  and choosing it says "Windows cannot find" and names the song.
+- Removing the package leaves the program and what the player wrote.
+- It needs both a signature and somebody who registers it,
+  an installer or the player.
+
+![The media panel named by a package](https://monochromatic-lfs.aquaticat.workers.dev/93f0d8b8eaa8db419e7a2aea3077c62759e7f21a12f064f9d7598f9ae106e834/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/panel-named-by-a-package.png)
+
+![After the folder beside the package moved](https://monochromatic-lfs.aquaticat.workers.dev/f4312f49a2063442460525282885a816d0ddc65aeb6a5657dbae757da6c9d0ab/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/package-moved-beside-the-program.png)
+
+### winget, scoop and the Store
+
+- winget with a
+  [portable](https://github.com/microsoft/winget-cli/blob/master/doc/specs/%23182%20-%20Support%20for%20installation%20of%20portable%20standalone%20apps.md)
+  manifest:
+  the program under `%LOCALAPPDATA%\Microsoft\WinGet\Packages`,
+  a command on `PATH`,
+  an `Uninstall` entry.
+  No shortcut and no file type.
+  `winget uninstall` took it away.
+- scoop:
+  the program under `scoop\apps`,
+  a command,
+  a Start menu shortcut.
+  No file type,
+  and the panel said "Unknown app".
+  `scoop uninstall` took it away.
+- Neither registers the player.
+  winget could hand out an installer;
+  not tried.
+- The Store was not tried:
+  no account.
+  From Microsoft's pages:
+  an [individual or company account costs nothing](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account),
+  an MSIX is [signed again by the Store](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
+  and shows no download warning,
+  and an [MSI or EXE installer](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements)
+  in the Store needs a signature of our own and a silent install.
+
+### Way 0: nothing
+
+Tried:
+"Open with",
+"Choose another app",
+"Choose an app on your PC",
+the program's path,
+"Always".
+
+- Windows then lists it as `music-player`,
+  writes `Software\Classes\Applications\music-player.exe` and its own default record,
+  and a double click starts it with the song chosen.
+- The media panel stays "Unknown app".
+- It breaks when the program moves,
+  and for every downloaded update.
+
+### Signing and what Windows warns of
+
+- Unsigned and downloaded (the mark of a download set by hand):
+  the program,
+  the setup and the MSI each showed "Windows protected your PC",
+  with "Run anyway" behind "More info" and "Unknown publisher".
+- Signed with the trial's certificate,
+  trusted in the guest only as a person's certificate:
+  the same window,
+  naming the publisher.
+- Microsoft says a
+  [bought certificate still warns until the file or publisher has a reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation),
+  and that EV certificates no longer skip this.
+- Prices on [Microsoft's page](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
+  read that day:
+  Artifact Signing about 9.99 USD a month,
+  for organizations in the USA,
+  Canada,
+  the EU and the UK and for individuals in the USA and Canada;
+  an OV certificate 150 to 300 USD a year;
+  an EV certificate from 400 USD a year.
+- [SignPath Foundation](https://signpath.org/terms.html) signs open source projects for nothing,
+  under its own name as publisher.
+- [The signing decision](../../../doc/decision/desktop-app-code-signing.md) already asks for a signature
+  of an organization.
+  The releases are not signed yet.
+  Ways 1,
+  2 and 0 work without it;
+  ways 3 and 4 do not reach a person without it or the Store.
+
+![Windows on the downloaded program](https://monochromatic-lfs.aquaticat.workers.dev/40868ef1c090e6364ab5151111458177305acd869e6e130e420ed4d3ef311443/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/smartscreen-on-the-download.png)
+
+### Not tried
+
+A stick,
+a drive letter that changes,
+an update in place by setup or package,
+ARM64,
+the Store,
+a bought certificate,
+the 15 and 100 item limits of a command,
+a `DropTarget` under any way,
+and a person's own computer.
+
+### Pros, cons and ranking
+
+- Installer.
+  For:
+  no registration code in the player;
+  the person removes it under Windows' Installed apps;
+  the path stays;
+  nothing to buy;
+  the portable program stays as it is.
+  Against:
+  a second thing to download and release;
+  its own download warning;
+  only who installs gets the name and "Open with".
+- The player registers itself when asked.
+  For:
+  one download;
+  works from wherever it lies.
+  Against:
+  registry code of our own;
+  dead entries when the program is deleted first;
+  every downloaded update needs the registration written again;
+  copies take it from each other.
+- MSIX.
+  For:
+  Windows writes and removes everything;
+  the Store would take the download warning away.
+  Against:
+  a certificate or the Store;
+  notifications and several songs need new code;
+  settings leave with the package;
+  no stick.
+- Package beside the program.
+  For:
+  the player's files stay where they are.
+  Against:
+  every cost of a signature,
+  plus somebody who registers it;
+  no notifications as built.
+- Nothing.
+  For:
+  no code and nothing of ours stored.
+  Against:
+  "Unknown app",
+  and a person has to browse to the program.
+
+Ranking:
+
+1.  Installer > the player registers itself,
+    because Windows removes what the installer wrote even after the person forgot the player,
+    and the player needs no registry code.
+2.  The player registers itself > MSIX,
+    because it needs nothing bought and keeps notifications,
+    settings and the portable program.
+3.  MSIX > the package beside the program,
+    because both need a signature and only MSIX does without a second registrar.
+4.  The package beside the program > nothing,
+    because it gives the name and "Open with".
+
+winget and scoop are not ranked:
+they register nothing.
 
 ## What stands on its own
 
@@ -532,14 +962,16 @@ D154 asks for it.
 
 Each is one run.
 
-1. The `common-folder` crate with its table of cases:
+1. **Built.**
+   The `common-folder` crate with its table of cases:
    one song,
    nested folders,
    a shared first part of a name that is not a folder,
    two mount points,
    the home folder,
    the root.
-2. Desktop:
+2. **Built.**
+   Desktop:
    several paths,
    the common folder,
    "Auto-play on select" for `OpenPath`,
@@ -653,38 +1085,49 @@ so the trial in step 4 comes before this is asked.
 
 ### Who registers the player on Windows
 
-macOS reads the bundle and the Flatpak its export.
-On Windows somebody writes the registry,
-and there is no installer to undo it.
+Draft of the question,
+not asked yet.
+The findings are under [Ways for Windows to know the player](#ways-for-windows-to-know-the-player).
 
-1. **The player,
-   at each start,
-   for the current person,
-   with a switch in Settings that removes it.**
-   Works without doing anything,
-   and follows the program when it is moved.
-   It writes what nobody asked for,
-   and a deleted folder leaves dead entries.
-2. **The player,
-   only after that switch is turned on.**
-   Nothing unasked;
-   "Open with" lacks the player until the person finds the switch.
-3. **A script or installer in the release.**
-   The program writes nothing;
-   one more step,
-   and a moved folder breaks it.
+"Windows knows nothing of the player:
+the media panel says 'Unknown app',
+and songs do not offer it under 'Open with'.
+Something has to write that into Windows.
+Who should?"
+
+1.  **A setup file beside the plain program** (recommended).
+    You download and run it;
+    Windows warns once that it does not know the publisher.
+    Afterwards the player is in the Start menu,
+    under "Open with" and in Default apps,
+    and the panel names it.
+    Stored for you only:
+    the program,
+    a shortcut and registry entries,
+    all removed under Installed apps.
+    The plain program stays in the release and stores none of this.
+2.  **A button in the player's Settings.**
+    Nothing is written until you press it,
+    and the same button takes it away.
+    Stored:
+    the shortcut and the registry entries.
+    Delete the program without pressing it first and they stay.
+3.  **A Windows package.**
+    One install window,
+    and removing it takes everything,
+    your settings included.
+    It needs a certificate that costs money each month or year,
+    or the Store,
+    and work before notifications and several songs behave again.
+4.  **Nothing.**
+    To open songs with it you find the program yourself under "Open with".
+    The panel keeps saying "Unknown app".
+    The player writes nothing for this.
 
 Ranking:
-1 > 2 > 3,
-because D171 wants opening from a file manager to work,
-which 2 gives only to who finds the switch and 3 only to who runs a second thing and never moves the program.
-
-Before this is asked,
-a fourth way is to be looked at together with the name the media panel lacks
-([the plan of the media controls](plan-the-media-controls-of-the-desktop.md#open-for-the-owner)):
-a Windows package (MSIX) declares the name,
-the icon and the file types in one manifest,
-and Windows takes all of it away when it is removed.
-What it costs (signing,
-what a package may not do,
-how a person gets it) is not known here yet.
+1 > 2,
+because Windows can remove the setup's entries without the player and it adds no registry code;
+2 > 3,
+because 3 costs money and loses notifications until more is built;
+3 > 4,
+because 4 never names the player.

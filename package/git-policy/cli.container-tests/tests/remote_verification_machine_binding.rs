@@ -23,6 +23,10 @@ use git_policy_cli_container_tests::guest_options_backend::{
 };
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 use git_policy_cli_container_tests::remote_machine_program_runner::CliRemoteMachineProgramRunner;
+use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
+    RENTED_GATE_CHECK_TASKS,
+    check_source_name_of,
+};
 use git_policy_cli_container_tests::remote_verdict_console::RemoteGateConsole;
 use git_policy_cli_container_tests::remote_verdict_gate::{
     RemoteGateCall,
@@ -118,10 +122,10 @@ fn read_calls(paths: &CasePaths) -> Vec<Value> {
 }
 
 fn checks_log_text() -> String {
-    let tasks = ["test.unit", "lint.types"];
     let mut text: String = String::new();
-    for task in tasks {
-        text.push_str(format!("1796091005 CHECKS-END: {task} 0\n").as_str());
+    for &task in RENTED_GATE_CHECK_TASKS {
+        let name: String = check_source_name_of(task);
+        text.push_str(format!("1796091005 CHECKS-END: {name} 0\n").as_str());
     }
     return text;
 }
