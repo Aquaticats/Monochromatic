@@ -830,7 +830,8 @@ in each run.
 
 - **Writing the kept list** (thread `music-folder-held`,
   mended on 2026-12-25;
-  see "The kept list written in pieces" below):
+  see "The kept list written in pieces,
+  2026-12-25"):
   `MusicFolderHeldListFiles.write` builds the whole list in a `ByteArrayOutputStream`,
   copies it
   and seals the copy.
