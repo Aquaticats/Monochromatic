@@ -554,11 +554,24 @@ await describe({
           },
         },),
         it({
-          name: 'name crates the check tests, and tasks that exist',
+          name: 'name crates the check tests, or another check tests for it, and tasks that exist',
           fn: async () => {
+            /**
+             The crates another check tests, which the publish workflow's test job tests through that check's task.
+             */
+            const coveredFolders = new Set(CRATE_TEST_EXEMPTIONS.filter(function isCovered(entry,) {
+              return entry.coveredBy !== undefined;
+            },)
+              .map(function folderOfEntry(entry,) {
+                return entry.task
+                  .slice(
+                  '//'.length,
+                  -':test'.length,
+                  );
+              },),);
             for (const need of CRATE_TEST_RUNNER_NEEDS) {
               expect(TESTABLE.tested
-                .has(need.folder,),).toBe(true,);
+                .has(need.folder,) || coveredFolders.has(need.folder,),).toBe(true,);
               for (const step of stepsNeededBy({
                 folder: need.folder,
                 needs: [need,],
@@ -656,6 +669,39 @@ await describe({
               all: false,
               packages: [],
             },);
+          },
+        },),
+        it({
+          name: 'selects the ide of this checkout when the Containerfile of the terminal image it builds from changes, not for the terminal\'s sources',
+          fn: async () => {
+            /**
+             The crates of this checkout one changed path selects.
+
+             @param path - the changed path
+
+             @returns their folders
+
+             @example
+             ```ts
+             await selectedBy('package/terminal/app/Containerfile');
+             ```
+             */
+            async function selectedBy(path: string,): Promise<readonly string[]> {
+              return (await selectTestedCrates({
+                changed: {
+                  start: BASE,
+                  paths: new Set([path,],),
+                },
+                redPackages: [],
+                testable: TESTABLE,
+                headCommit: HEAD,
+                textAt: async function textAt() {
+                  return '';
+                },
+              },)).packages;
+            }
+            expect(await selectedBy('package/terminal/app/Containerfile',),).toContain('package/ide/app',);
+            expect(await selectedBy('package/terminal/app/src/main.rs',),).not.toContain('package/ide/app',);
           },
         },),
         it({

@@ -17,7 +17,7 @@
 //!  and whether this session has a manager of its own to ask is decided here,
 //!  once,
 //!  when a start is handed its server
-//!  (`service_server_start_through_the_manager.rs`).
+//!  (`server_start_through_the_service_manager.rs` of the program library).
 //!  A session that names no runtime directory uses the account's standard folder
 //!  (`/run/user/<uid>`) when it is a folder of this account and closed to others,
 //!  and otherwise gets a folder of its own under its home
@@ -98,7 +98,7 @@ pub struct ServiceHost {
     /// Why:
     ///  The enhancement asks a service manager only for the session whose bus this is,
     ///  so a folder this program fell back to is no session and is never asked
-    ///  (`service_server_start_through_the_manager.rs`,
+    ///  (`server_start_through_the_service_manager.rs` of the program library,
     ///  and issue 6293).
     pub(crate) named_runtime_dir: Option<PathBuf>,
     /// What:
@@ -150,7 +150,7 @@ impl ServiceHost {
             git: self.git.clone(),
             program: self.service_binary.clone(),
             manager:
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::manager_of_this_session(
+                monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session(
                     self.named_runtime_dir.as_deref(),
                     self.runtime_dir.as_path(),
                     self.bus_address.as_deref(),

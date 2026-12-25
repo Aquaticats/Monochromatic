@@ -207,16 +207,32 @@ Still open:
   - a Git object that is not there yet is looked for again
     ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280)).
 
-  The gate `rg-r25` runs since 21:37 (unit `gate-rg-r25-6360`,
-  answer in `keep/gate-27.txt` of the session's scratch),
-  the whole ZFS suite beside it (`zfs-add-suite-143-6360`,
-  `keep/zc.txt`),
-  and two reviews on DeepSeek since 21:24:
-  what the release may delete,
-  and what it copies and reads (units `pi-review-of-143-*`).
-  Until it is released `main` gets no other wrapper code.
+  The whole ZFS suite passed on a machine of its own (83 of 83),
+  and two reviews on DeepSeek found nothing that stops the release:
+  what they found is one task for the release after it.
+  The gate `rg-r25` ended early on a crate its fixed list did not name;
+  `rg-r26` ran from 22:07 to 22:47 on `2577242de7a`:
+  the wrapper's suite (15,272 tests),
+  Btrfs,
+  Clippy and the controls are green;
+  two tests of the container package were red,
+  because three files of the evening's merges were missing in its lists,
+  and that failure cut off the tests of the mutation package.
+  The lists are mended,
+  and those two packages are tested again alone on a rented machine
+  (unit `two-checks-again-c-6360`,
+  answer in `keep/two-checks-again.txt` of the session's scratch).
+  The unit `release-143-d-6360` then releases by itself (`keep/rel-143.txt`)
+  when each test the gate had red has passed again,
+  no suite ran fewer tests than in `rg-r24`,
+  and every Rust file of `main` is the tested one or what `rustfmt` makes of it.
+  Until it is released this session merges no wrapper code into `main`;
+  others land what they have
+  ([no hold](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)),
+  and when that changes the wrapper's crates the gate runs again.
   After it is installed:
-  - add the old boot's ID,
+  - list the locks with a PID file below `.git` and `.git/worktrees`,
+    then add the old boot's ID,
     which the commit service then names in its log,
     to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
     and see the 563,968 records go;
@@ -255,14 +271,75 @@ Still open:
     a dead lock held up `main` from 21:26 to 21:30 on 2026-12-24,
     and at least one merge saved meanwhile did not land;
   - `doctor` says first what needs a person
-    ([issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281)).
+    ([issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281));
+  - a cut-off worktree add is not tried again by every command
+    ([issue 7291](https://github.com/Aquaticats/Monochromatic/issues/7291)):
+    one stood from 19:10 to 22:04 on 2026-12-24 and held single commands for more than 90 s.
+    Its branch starts at the one of issue 7264;
+  - every option of a `git worktree add` is read
+    ([issue 7292](https://github.com/Aquaticats/Monochromatic/issues/7292)):
+    `--no-track` made an add copy 55.8 GB byte by byte;
+  - the gate finds its crates in the manifests
+    (`fix/git-policy-cli-container-tests-the-gate-finds-its-crates-in-the-manifests`);
+  - what the two reviews found:
+    a pack that arrives in the clock tick of a recorded change,
+    an unreadable pack index that ends the whole listing,
+    and one bound for the locks of all worktrees together
+    (two writers since 23:03);
+  - one leftover worktree registration holds up no other removal
+    ([issue 7294](https://github.com/Aquaticats/Monochromatic/issues/7294)).
+    The owner,
+    2026-12-24:
+    "even if there is a leftover worktree record,
+    it should still not block everything."
+    One registration without its `gitdir` file kept fifteen landed worktrees from 22:29 to 22:33.
+    Its folder `.claude/worktrees/feat-git-policy-cli-run-the-rust-concurrent-commit-suite` still stands,
+    with nothing in it that Git or the copy of 2026-12-22 does not hold:
+    the repaired service has to finish it.
+- **Three worktree adds took 303,
+  394 and 224 s** with `alpha.142` between 22:51 and 23:06 on 2026-12-24,
+  under a load average of 92 to 114:
+  what `alpha.143` is compared with,
+  beside the 57 and 60 s of a quieter quarter of an hour.
+- **A release that publishes the commit the gate tested**,
+  whatever `main` holds meanwhile,
+  is written by the session "CI setup coverage and rule enforcement"
+  (`feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`).
+  This session keeps its own comparison until that command is on `main`.
 - **Being written beside it**,
   needed by no release:
-  - the tests of `mvm` hold on a busy computer (`test/mvm-cli-tests-hold-on-a-busy-computer`):
-    four landings of 2026-12-24 met a test that only the speed of the computer decided;
-  - the tests of the Pi driver pass on a GitHub machine
-    (`test/pi-shared-subagent-driver-the-tests-pass-on-a-github-runner`);
-  - a read-only run judges which of eleven older issues real use has settled.
+  - a `run-commit` on `local-beam-gcloud` goes on to Beam when Google is full
+    ([issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297));
+  - **AWS joins `mvm`**:
+    the owner's bar of 2026-12-19 was met on 2026-12-24
+    ([decision](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
+    "AWS joins the lineup when local,
+    Beam and Google Cloud are all full").
+    The facts are being gathered (unit `pi-aws-as-a-provider-of-mvm-6360`);
+    the design with its choices then goes to the owner before anything is built.
+    The limits of the owner's AWS account are unread,
+    because its sign-in has expired;
+  - a red check of the gate stops no other check
+    (`fix/git-policy-cli-container-tests-one-red-check-of-the-gate-stops-no-other`):
+    one cut off the tests of the mutation package after 20 minutes on 2026-12-24;
+  - the tests of the Pi driver are on `main` and wait for the job on GitHub to link Node and name the missing wrapper;
+  - a machine that `mvm` makes for one command gets an end the provider enforces
+    ([issue 7296](https://github.com/Aquaticats/Monochromatic/issues/7296)):
+    a killed `run-commit` left one running;
+  - the tests of `package/git-policy/cli.bench` pass on a file system without reflinks
+    (`test/git-policy-cli-bench-the-tests-run-on-a-file-system-without-reflinks`);
+  - the `advisor` tool reviews the wrong conversation for a subagent that asks from a script
+    ([issue 7293](https://github.com/Aquaticats/Monochromatic/issues/7293)),
+    nobody on it;
+  - issues 7004,
+    7010,
+    7134 and 7159 are closed on evidence of real use;
+    6996 was met again by the service's sweep of landed worktrees on 2026-12-24;
+    7019,
+    7155,
+    7191,
+    7243,
+    6556 and 7213 have not been met since their repair.
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).

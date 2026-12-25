@@ -8,6 +8,7 @@
  @module
  */
 
+import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
 import {
   CLOSURE_RUST_CHECK_ID,
   mergeClosureRecordStates,
@@ -41,6 +42,10 @@ export const STATE_MERGE_OF_CHECK: ReadonlyMap<string, StateMerge> = new Map<str
   ],
   [
     PACKAGE_TESTS_CHECK_ID,
+    mergePackageRecordStates,
+  ],
+  [
+    BROWSER_TESTS_CHECK_ID,
     mergePackageRecordStates,
   ],
   [

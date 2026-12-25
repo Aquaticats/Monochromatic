@@ -135,6 +135,16 @@ const STATED_SIZE_CASES: readonly NumberedRefusalCase[] = [
     limitTokens: WINDOW,
   },
   {
+    name: 'Mistral takes the first prompt size and the last maximum of one line',
+    text: `Prompt contains ${String(OVERSIZE,)} tokens, prompt contains 1 token, too large for model with 1 maximum context length, too large for model with ${String(WINDOW,)} maximum context length`,
+    sentTokens: OVERSIZE,
+    limitTokens: WINDOW,
+  },
+  {
+    name: 'Mistral halves on two lines are not one statement',
+    text: `Prompt contains ${String(OVERSIZE,)} tokens\ntoo large for model with ${String(WINDOW,)} maximum context length`,
+  },
+  {
     name: 'Google states the input token count and the maximum allowed',
     text: 'The input token count (1196265) exceeds the maximum number of tokens allowed (1048575)',
     sentTokens: 1_196_265,

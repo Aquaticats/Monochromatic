@@ -1,0 +1,13 @@
+{
+  "secrets": {
+    "GH_TOKEN": {
+      "goesTo": ["api[.]github[.]com", "postman-echo[.]com", "live[.]example", "grpc[.]example"],
+      "sentIn": ["authorization"]
+    },
+    "ECHO_KEY": {
+      "goesTo": ["postman-echo[.]com"],
+      "sentIn": ["authorization"],
+      "realValueFor": ["/usr/local/bin/rust-tool"]
+    }
+  }
+}

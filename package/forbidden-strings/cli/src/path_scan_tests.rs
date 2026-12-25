@@ -135,17 +135,9 @@ fn absolute_path_under_root_uses_relative_name() {
     for root in [canonical.as_path(), dir.as_path()] {
         let file: std::path::PathBuf = root.join("nested").join("test.txt");
         let logical: std::path::PathBuf = logical_path(file.as_path(), Some(root));
+        assert_eq!(logical.as_os_str(), expected.as_os_str(), "root {root:?}");
         assert_eq!(
-            logical.as_os_str(),
-            expected.as_os_str(),
-            "root {root:?}"
-        );
-        assert_eq!(
-            scan_path(
-                logical.to_str().expect("utf8 logical path"),
-                &loaded
-            )
-            .display,
+            scan_path(logical.to_str().expect("utf8 logical path"), &loaded).display,
             "nested/test.txt",
             "root {root:?}"
         );

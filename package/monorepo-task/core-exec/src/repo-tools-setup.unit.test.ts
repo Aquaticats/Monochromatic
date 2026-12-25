@@ -15,8 +15,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { createHash, } from 'node:crypto';
 import {
+  mkdir,
   readdir,
   readFile,
+  readlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -528,6 +530,82 @@ function expectNoSecret(run: StepRun,): void {
 
 //endregion Fixtures: a lock, release archives and the answers that serve them
 
+/**
+ Version the fake `electron` package's program prints once its download script ran.
+ */
+const ELECTRON_VERSION = '45.8.2';
+
+/**
+ Where the workspace member that depends on `electron` sees the package, inside the checkout.
+ */
+const ELECTRON_PACKAGE_FOLDER = 'package/electron-infra/core/node_modules/electron';
+
+/**
+ Writes a stand-in for the `electron` package the workspace's install holds: `install.js` leaves a marker beside itself,
+ as the real one leaves `dist`, and `cli.js` prints its version only when that marker is there.
+
+ @param fixture - Runner whose checkout gets the package
+
+ @param downloadStatus - Status the download script ends with
+
+ @returns The package's command-line file
+
+ @example
+ ```ts
+ const program = await writeElectronPackage({ fixture, downloadStatus: 0, },);
+ ```
+ */
+async function writeElectronPackage(
+  {
+    fixture,
+    downloadStatus,
+  }: {
+    readonly fixture: StepFixture;
+    readonly downloadStatus: number;
+  },
+): Promise<string> {
+  /**
+   The package's folder in the checkout.
+   */
+  const folder = join(
+    fixture.checkout,
+    ELECTRON_PACKAGE_FOLDER,
+  );
+  /**
+   The file a command line runs.
+   */
+  const program = join(
+    folder,
+    'cli.js',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  await Promise.all([
+    writeFile(
+      join(
+        folder,
+        'package.json',
+      ),
+      JSON.stringify({ type: 'commonjs', },),
+    ),
+    writeFile(
+      join(
+        folder,
+        'install.js',
+      ),
+      `require('node:fs').writeFileSync(require('node:path').join(__dirname, 'downloaded'), '');\nprocess.exit(${String(downloadStatus,)});\n`,
+    ),
+    writeFile(
+      program,
+      `#!${process.execPath}\nconst there = require('node:fs').existsSync(require('node:path').join(__dirname, 'downloaded'));\nconsole.log(there ? 'v${ELECTRON_VERSION}' : 'no program');\nprocess.exit(there ? 0 : 1);\n`,
+      { mode: 0o755, },
+    ),
+  ],);
+  return program;
+}
+
 await describe({
   name: 'repo-tools-setup step',
   children: [
@@ -672,7 +750,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, nextest, caddy, pagefind, agent-browser, uv, zig, zizmor, age, sops, bun, dprint.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint, nested-wayland-session, ripgrep.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -907,6 +985,43 @@ await describe({
       },
     },),
     it({
+      name: 'installs the nested compositor from the archive row of the lock',
+      fn: async function installsNestedCompositor() {
+        await using fixture = await createStepFixture();
+        /**
+         The release archive the lock row names, with the program inside one top folder as a release has it.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'compositor-x64.tar.gz',
+          top: 'monochromatic-nested-wayland-session-0.7.1-x86_64-unknown-linux-gnu',
+          members: { 'monochromatic-nested-wayland-session': releaseProgramSource(), },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              'cargo:monochromatic-nested-wayland-session': {
+                version: '0.7.1',
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/compositor-x64.tar.gz', sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/compositor-x64.tar.gz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'nested-wayland-session', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('monochromatic-nested-wayland-session 1.2.3-fake\n',);
+        expect(
+          await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
+        ).toEqual(['monochromatic-nested-wayland-session',],);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+      },
+    },),
+    it({
       name: 'installs the repository linter from the archive row of the lock',
       fn: async function installsLinter() {
         await using fixture = await createStepFixture();
@@ -1059,6 +1174,50 @@ await describe({
           await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
         ).toEqual(['uv',],);
         expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'installs ripgrep from the archive row of the lock, whose program is rg one folder down',
+      fn: async function installsRipgrep() {
+        await using fixture = await createStepFixture();
+        /**
+         The release archive the lock row names, laid out as ripgrep publishes it: `rg` inside one top folder.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'ripgrep-x64.tar.gz',
+          top: 'ripgrep-16.0.0-x86_64-unknown-linux-gnu',
+          members: { rg: releaseProgramSource(), },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              ripgrep: {
+                version: '16.0.0',
+                bins: ['rg',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/ripgrep-x64.tar.gz', sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/ripgrep-x64.tar.gz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'ripgrep', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('rg 1.2.3-fake\n',);
+        /**
+         Where the archive tools land.
+         */
+        const bin = join(
+          fixture.runnerTemp,
+          'repo-tools-bin',
+        );
+        expect(await readdir(bin,),).toEqual(['rg',],);
+        expect(run.githubPath,).toBe(`${bin}\n`,);
         expectNoSecret(run,);
       },
     },),
@@ -1452,6 +1611,55 @@ await describe({
     },),
 
     //endregion The npm route
+
+    //region A program the workspace's install holds
+
+    it({
+      name: 'downloads the program of the workspace electron package, links its command-line file and puts it on PATH',
+      fn: async function installsElectron() {
+        await using fixture = await createStepFixture();
+        const program = await writeElectronPackage({ fixture, downloadStatus: 0, },);
+        const run = await runSetup({ fixture, tools: 'electron', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        // The line comes from the linked program, which prints it only after the download script ran.
+        expect(run.stdout,).toBe(`v${ELECTRON_VERSION}\n`,);
+        /**
+         The entry on `PATH`.
+         */
+        const linked = join(
+          fixture.runnerTemp,
+          'repo-tools-bin',
+          'electron',
+        );
+        expect(await readlink(linked,),).toBe(program,);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'names the step that installs the workspace when its electron package is not there',
+      fn: async function electronNotInstalled() {
+        await using fixture = await createStepFixture();
+        const run = await runSetup({ fixture, tools: 'electron', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain(ELECTRON_PACKAGE_FOLDER,);
+        expect(run.stderr,).toContain('./.github/actions/pants-setup',);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+    it({
+      name: 'ends with the status of a failing electron download and writes no PATH entry',
+      fn: async function electronDownloadFails() {
+        await using fixture = await createStepFixture();
+        await writeElectronPackage({ fixture, downloadStatus: 3, },);
+        const run = await runSetup({ fixture, tools: 'electron', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(3,);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+
+    //endregion A program the workspace's install holds
+
 
     it({
       name: 'installs nextest with the locked cargo-binstall, at the version the lock records, and puts its cabinet on PATH',

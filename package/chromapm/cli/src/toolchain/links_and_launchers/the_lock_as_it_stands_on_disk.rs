@@ -161,7 +161,11 @@ pub(in super::super) fn the_lock_keeps_link(
         && let Some(bin) = path.file_name().and_then(std::ffi::OsStr::to_str)
         && lock.tools.iter().any(|tool| {
             return !ctx.scope.system_tools.contains_key(&tool.declaration.id)
-                && tool.declaration.bins.iter().any(|declared| return declared == bin);
+                && tool
+                    .declaration
+                    .bins
+                    .iter()
+                    .any(|declared| return declared == bin);
         })
     {
         return Ok(true);

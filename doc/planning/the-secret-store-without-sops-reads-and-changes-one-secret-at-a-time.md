@@ -2,14 +2,15 @@
 
 ## Status
 
-Under discussion since 2026-12-24,
-and not settled:
-"We're not confident enough to settle on the design now."
-The answers on this page are what the owner has said so far,
-not a decision to build.
-No code,
-dependency or store has changed.
-The accepted design is still
+Discussed on 2026-12-24.
+The owner then said:
+"Build it.
+Make your own choices."
+What is being built is in
+[the decision about the first version](../decision/secret-store-first-version.md).
+This page keeps what was said and tried before that.
+The present store and sops are unchanged;
+their design is
 [`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
 The research and the leanings on this page are **Written by Claude**.
 
@@ -552,9 +553,188 @@ Trying that version has not been answered yet.
 
 The prototype's rules file names each secret,
 the sites it may go to,
+the header it is sent in,
 and other names programs know it by,
 such as `TF_VAR_hcloud_token` for the token `hcloud` calls `HCLOUD_TOKEN`.
-Stand-ins exist only in a shell opened with `secret shell`.
+Stand-ins exist only in a shell opened with `secret shell`,
+and stop counting when that shell ends.
+
+#### Every kind of secret
+
+The owner asked on 2026-12-24 how it is controlled which key goes to which site,
+and why the recording made one believe it.
+The recording had only shown `secret list` printing the rules.
+Now one shows what each site received.
+The owner also said:
+"And the demo only shows keys that are api keys covering a fixed range of web addresses.
+This is unrealistic and breaks one of the purposes of the demo:
+Show how it behaves under every situation."
+
+Claude then put each kind through the prototype,
+with real `gh`,
+`npm`,
+`git`,
+`curl`,
+`psql`,
+`restic` and `ssh`.
+
+Stand-ins fit secrets that are sent to a website:
+
+- in a header,
+  in a named field of the text,
+  or as a login name and password,
+  also for `npm`,
+  `git` over https and websockets;
+- to one address or to many that follow a pattern.
+  An address nobody listed,
+  a site one is sent on to,
+  and a false site with the wrong certificate did not get the real key.
+  A pattern that is too wide did give it to a thief's site.
+
+They do not work for:
+
+- a program that still runs after its shell has closed;
+- scheduled jobs and services that have no shell,
+  which is not solved.
+
+Other secrets need the real value in the program:
+
+- Database passwords,
+  passphrases and keys that sign.
+  The program has to be listed.
+  Any program that can start it can then get the value:
+  `psql` printed its password when asked to.
+- **A stand-in must never lock anything.**
+  `restic` made a backup with a stand-in as its passphrase without complaint.
+  From the next shell it could not be opened any more.
+  So the kind of each secret has to be stated,
+  and only those with a site may get a stand-in.
+- SSH worked in a better way:
+  an agent held by the service signs in,
+  and no program can read the key.
+  The same is possible for other kinds,
+  but has to be built for each.
+
+Tried after that:
+
+- A certificate with a private key worked when the service showed it.
+- A key in a file worked in the shell that wrote the file,
+  not in the next one.
+- A container worked when it shared the computer's network
+  and was given the stand-in and the certificate.
+- One real website,
+  `postman-echo.com`,
+  received a made-up key only when its rule allowed it.
+
+#### HTTP/2, HTTP/3, websocket and programs that do not cooperate
+
+The owner asked on 2026-12-24:
+"Can we support http 2,
+3,
+and ws properly?"
+and:
+"On 'properly' - 'properly' sometimes means loosening
+(within limits,
+declarations,
+defaults,
+by us or user).
+Can we also support programs that ignore the service,
+or bring their own list of certificates properly?"
+
+Claude wrote a service in Rust and tried it with `curl`,
+`grpcurl`,
+Node.js and a small Rust program.
+How exceptions are written is a proposal,
+not decided.
+
+- HTTP/2,
+  gRPC in all its forms and websocket work the usual way.
+  Answers and uploads in parts are passed on as they come.
+- HTTP/3 does not pass through a go-between that programs are pointed at.
+  Programs that also speak HTTP/2 use that.
+  For the others there is `secret run`.
+- `secret run` starts a program in a network of its own
+  where every name leads to the service.
+  A program that ignored the service got its key swapped that way,
+  and HTTP/3 worked.
+  It can then only reach websites,
+  so it is not for a whole shell.
+- A program with its own list of certificates can be declared with `realValueFor`,
+  for one secret.
+  It gets the real value,
+  and its connections go unopened to the sites of that secret and nowhere else.
+  Another site and an address by number were blocked,
+  and a program that asked the service for the value itself was refused.
+  If the program can be made to print its key,
+  a thief can still get it.
+
+From strict to loose:
+a stand-in;
+a stand-in with all connections led to the service;
+the real value with only its sites;
+the real value without limits.
+The first is the default,
+and the last two have to be written in the rules.
+
+`secret run` uses network and user namespaces of Linux.
+It worked on Alpine too,
+with a real website.
+macOS and Windows have nothing as simple:
+there such programs stay without a key,
+or get the real one without limits.
+
+#### What Gemini Neon found
+
+The owner asked on 2026-12-24 for Gemini Neon,
+through the `agy` command,
+to look at the page.
+It read the page,
+its pictures and every recording.
+Its verdict was no:
+it would not replace sops with this as shown.
+Claude repeated its attacks on the prototype the same evening.
+
+Right,
+and changed in the prototype:
+
+- The service replaced the stand-in in every header and in the address.
+  A site that repeats one of them back gave out the real key.
+  Now it replaces only in the header,
+  or the part of the address,
+  that the rules name for that secret.
+- Stand-ins could be guessed,
+  so programs outside the shell could use them.
+  Now each carries the shell it was made for and a proof from the key,
+  and counts only while that shell runs.
+  This does not stop a program of the same person from opening such a shell itself.
+- `sudo secret show` did not ask again after one confirmation.
+  A `sudo` rule for `secret` now makes it ask each time.
+- The page said that app passwords exist only in two recordings,
+  which a third contradicted,
+  and several sentences claimed more than was shown.
+
+Right,
+and still true:
+
+- A thief can do anything the key allows while it runs on the computer,
+  such as deleting a server or adding a key of its own to the account.
+  Only a key with fewer rights limits that.
+- Programs with a built-in list of certificates refuse the service.
+  A small Rust program did,
+  and 7 `Cargo.lock` files in this repository contain such a list (`webpki-roots`).
+- The key has to lie on the computer where the service can read it.
+  Encryption then protects copies and backups,
+  not against the administrator.
+- Nothing has been tried against real sites.
+
+Not so:
+
+- The rules do match the whole name of a site.
+  A look-alike site and a request that only claimed to be for GitHub got the stand-in,
+  also before the changes.
+- Starting when needed is not tied to systemd;
+  it was tried on Alpine and on a Mac.
+- Python's `requests` worked with a setting.
 
 #### AppArmor and SELinux
 

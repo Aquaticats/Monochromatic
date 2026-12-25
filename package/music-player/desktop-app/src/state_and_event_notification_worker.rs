@@ -302,6 +302,7 @@ impl Worker {
             title: words.title.clone(),
             body: words.body.clone(),
             urgency: Urgency::Normal,
+            channel: None,
             sound: Sound::Allowed,
             // `if` is an expression here, as `?:` is in TypeScript.
             lifetime: if lasting {

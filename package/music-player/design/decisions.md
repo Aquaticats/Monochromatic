@@ -5880,6 +5880,32 @@ The owner on the built button and its recording (2026-12-24T21:38:43-05:00):
   sound bars for playing and two bars for paused,
   a shadow with a thin edge in place of darkening.
 
+The owner on the button built for Android (2026-12-24T23:04:22-05:00),
+which had opened a floating card in the middle of the window:
+
+"This ain't it.
+The FAB and deck should always be at their usual positions
+(so phone held sideways would have the fab on right bottom corner of left half
+and expands into a deck taking up the bottom of left half)."
+
+How that is read (**Written by Claude**):
+
+- The opened deck is the deck of a tall window,
+  at the same place and of the same width,
+  height and shape:
+  in one column across the whole bottom,
+  with two panes across the bottom of the left one.
+  It lies over the list there and takes no room from it.
+  There is no card of its own,
+  so no margin,
+  rounded corner or width limit.
+- The button stands in the lower corner,
+  at the end of the line,
+  of the area that deck takes.
+- Only the list under the button keeps room at its end;
+  with two panes the track list keeps its whole height.
+- Everything outside that deck is "beside it".
+
 Turned down with it:
 a smallest window height,
 title lines that give way first,
@@ -6065,7 +6091,17 @@ How the rest is read (**Written by Claude**):
 - The most common parent is the deepest folder that holds all the opened songs;
   for one song it is the song's own folder.
   It is opened like a folder a person chose,
-  so the next start shows it again.
+  except for the next start.
+- The owner on the next ordinary start (2026-12-24T22:42:09-05:00),
+  between "My own folder again" and "The folder of that song":
+  "My own folder again".
+  So what comes in from outside is a visit:
+  the next start shows the folder the person chose with "Open folder",
+  at the place where they stopped there.
+  It holds for a real folder,
+  a virtual one and songs from several drives alike.
+  A folder or song named on the command line comes in the same way and is a visit too
+  (**Written by Claude**).
 - The first of the opened songs is selected,
   and "Auto-play on select" in Settings decides whether it plays
   (D129,
@@ -6077,8 +6113,9 @@ How the rest is read (**Written by Claude**):
 - A virtual folder lists the opened songs and nothing else.
   Nothing is written beside them;
   their levels go to the private cache.
-  Where the system takes the permission back,
-  the next start shows the last real folder.
+- A song can be moved to the trash from there only where Undo can put it back:
+  yes for ordinary files on several drives,
+  no for songs the Flatpak or Android was only lent.
 - A player that already runs takes the songs,
   and no second one starts.
 - Songs from different drives have no folder in common that anybody means,

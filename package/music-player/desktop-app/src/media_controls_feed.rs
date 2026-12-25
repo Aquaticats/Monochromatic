@@ -172,10 +172,12 @@ use crate::ui_screen::read_state;
 pub(crate) trait Publisher {
     /// Take what the deck shows now;
     /// `None` (TS `undefined`) takes the player out of the system's controls.
+    /// The answer is `false` when the publication could not be taken and has to be offered again,
+    /// as on Windows before the window has a handle (`src/media_controls_start.rs`).
     fn publish(
         &self,
         now_playing: Option<NowPlaying>,
-    );
+    ) -> bool;
 }
 
 /// The real controls are a publisher.
@@ -185,7 +187,7 @@ impl Publisher for MediaControlsThread {
     fn publish(
         &self,
         now_playing: Option<NowPlaying>,
-    ) {
+    ) -> bool {
         // What:     `MediaControlsThread::publish(self, ...)` names the type's own method, not this trait's.
         // Why:      Both are called `publish`; the plain form would read as calling itself.
         //
@@ -194,6 +196,8 @@ impl Publisher for MediaControlsThread {
         // MediaControlsThread.prototype.publish.call(this, nowPlaying);
         // ```
         MediaControlsThread::publish(self, now_playing);
+        // The crate's thread takes every publication.
+        return true;
     }
 }
 
@@ -248,8 +252,13 @@ thread_local! {
 ///     Call once,
 ///     on the window's thread,
 ///     after the buttons are wired.
+///     `#[cfg(windows)]` above a statement compiles it only into the Windows program,
+///     `#[cfg(not(windows))]` only into the others.
 /// Why:
 ///     From here on the system's panel and media keys reach the player.
+///     Windows gives its controls only to a window's handle,
+///     which the window gets once the event loop runs,
+///     so there the controls are made at the first publication that finds one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,12 +268,55 @@ pub(crate) fn start(
     app: &AppWindow,
     host: Rc<dyn Host>,
 ) {
-    // Windows starts its controls only with the window's handle, which step 5 of
-    // design/plan-the-media-controls-of-the-desktop.md passes; until then they stay off there.
-    // `cfg!` is true or false while the program is built, so the code below is still checked on Windows.
-    if cfg!(target_os = "windows") {
-        return;
-    }
+    // `as_weak` is a handle that does not keep the window alive; the arrow function below takes it along.
+    #[cfg(windows)]
+    let window = app.as_weak();
+    // What:     `Box::new` puts a value behind a single owning pointer. `move || { ... }` is an arrow function that
+    //           takes what it names with it. `?` leaves the function with `None` when `upgrade` finds no window.
+    // Why:      The handle is asked for at each publication until there is one; nothing waits for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const controls = new ControlsFromTheFirstWindowHandle(
+    //   () => { const app = window.deref(); return app && windowHandle(app); },
+    //   (handle) => MediaControlsThread.spawn(whoWeAre(handle), hear));
+    // ```
+    #[cfg(windows)]
+    let controls = crate::media_controls_start::ControlsFromTheFirstWindowHandle::new(
+        Box::new(move || {
+            return crate::ui_progress::window_handle(&window.upgrade()?);
+        }),
+        Box::new(|handle: u64| {
+            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), hear));
+        }),
+    );
+    // What:     `hear`, named without parentheses, hands the function itself over; the crate calls it on its thread.
+    //           `None` is "no window handle".
+    // Why:      Each press is handed to the window's thread; Linux and macOS need no handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const controls = MediaControlsThread.spawn(whoWeAre(undefined), hear);
+    // ```
+    #[cfg(not(windows))]
+    let controls = MediaControlsThread::spawn(who_we_are(None), hear);
+    // `Box::new` here too, as `dyn Publisher` needs.
+    install(app, host, Box::new(controls));
+}
+
+/// What:
+///     The description of the player the system is given.
+///     `Option<u64>` is "a window handle or none";
+///     `u64` (not `usize`) is the crate's type.
+/// Why:
+///     Windows needs the handle;
+///     the ids are how each system knows the player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whoWeAre(windowHandle?: number): Identity
+/// ```
+fn who_we_are(window_handle: Option<u64>) -> Identity {
     // What:     `.to_string()` copies a borrowed text into an owned `String`.
     // Why:      The crate keeps the texts on its own thread.
     //
@@ -273,24 +325,14 @@ pub(crate) fn start(
     // const appId = identity.appId();
     // ```
     let app_id: String = identity::app_id().to_string();
-    let who = Identity {
+    // The tail expression is the returned value; `.clone()` makes a second copy of the id.
+    return Identity {
         app_name: identity::APP_NAME.to_string(),
         desktop_entry: app_id.clone(),
         app_id,
         windows_app_user_model_id: identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
-        // `None`: no window handle yet (step 5).
-        windows_window_handle: None,
+        windows_window_handle: window_handle,
     };
-    // What:     `hear`, named without parentheses, hands the function itself over; the crate calls it on its thread.
-    // Why:      Each press is handed to the window's thread.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const controls = MediaControlsThread.spawn(who, hear);
-    // ```
-    let controls = MediaControlsThread::spawn(who, hear);
-    // `Box::new` puts the controls behind a single owning pointer, as `dyn Publisher` needs.
-    install(app, host, Box::new(controls));
 }
 
 /// What:
@@ -402,9 +444,17 @@ pub(crate) fn show(app: &AppWindow) {
     // `&mut feed` lends it, changeable.
     let now_playing: Option<NowPlaying> = what_the_deck_shows(app, &mut feed);
     if now_playing != feed.told {
-        // `.clone()` copies the publication: one copy is kept, one is handed over.
-        feed.told = now_playing.clone();
-        feed.publisher.publish(now_playing);
+        // `.clone()` copies the publication: one copy is handed over, one may be kept.
+        // What:     `publish` answers `true` when the publication was taken.
+        // Why:      One that was not is not remembered as told, so the next look offers it again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (publisher.publish(nowPlaying)) told = nowPlaying;
+        // ```
+        if feed.publisher.publish(now_playing.clone()) {
+            feed.told = now_playing;
+        }
     }
     // `set` puts the feed back.
     FEED.set(Some(feed));

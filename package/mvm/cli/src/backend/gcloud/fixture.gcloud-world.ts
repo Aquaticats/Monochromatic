@@ -17,6 +17,7 @@ import {
 import { join, } from 'node:path';
 
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
 /**
  Absolute path of the stand-in command.
@@ -138,8 +139,7 @@ export type GcloudWorld = {
   readonly haltSshExitCode?: number;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
-  readonly sshCommandDelayContains?: string;
-  readonly sshCommandDelayMs?: number;
+  readonly sshCommandHeldContains?: string;
   readonly machineTypes?: readonly WorldMachineType[];
   readonly zones?: readonly WorldZone[];
   readonly routers?: readonly WorldRouter[];
@@ -167,7 +167,6 @@ export type GcloudWorld = {
   readonly holdAfter?: string;
   readonly holdBefore?: string;
   readonly signalledOnce?: string;
-  readonly holdAfterMs?: number;
   readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
@@ -194,8 +193,8 @@ export type GcloudWorld = {
   readonly tunnelRefusals?: number;
   readonly tunnelDelayMs?: number;
   readonly tunnelOutlivesMachine?: boolean;
-  readonly controlDelayMs?: number;
-  readonly sshDelayMs?: number;
+  readonly controlHeld?: boolean;
+  readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
@@ -275,6 +274,7 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
     // No runtime folder, so no connection is kept and none is made in the
     // account's own.
     XDG_RUNTIME_DIR: '',
+    ...standInPauseEnvironment(),
   };
 }
 

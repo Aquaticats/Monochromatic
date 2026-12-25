@@ -40,7 +40,15 @@ pub fn explain(error: zbus::Error) -> NotificationError {
     let words = error.to_string();
     // `match` looks at which kind of error this is; `&` only lends it.
     let name: Option<String> = match &error {
-        zbus::Error::InputOutput(io) => {
+        // What:     `A(x) | B(x, _)` matches either case and gives the value the same name in both.
+        // Why:      zbus names a socket that cannot be connected to apart from a failure of an open one,
+        //           and both say the same to the caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.kind === 'inputOutput' || error.kind === 'connection') { ... }
+        // ```
+        zbus::Error::InputOutput(io) | zbus::Error::Connection(io, _) => {
             // A step that ran out of time; any other failure of the socket means there is no bus to talk to.
             if io.kind() == ErrorKind::TimedOut {
                 return NotificationError::NoAnswer(words);

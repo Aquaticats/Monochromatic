@@ -18,6 +18,8 @@ use std::io::{
 /// Imports the borrowed path type of one candidate file.
 use std::path::Path;
 
+/// Imports the probe length shared with the binary-tail contract.
+use crate::BIN_PROBE_SIZE;
 /// Imports the compiled rule sets every chunk is scanned with.
 use crate::frx_load::LoadedRules;
 /// Imports the whole-buffer renderer for the small/binary probe case and the streaming-capable chunk renderer.
@@ -25,8 +27,6 @@ use crate::frx_scan::{
     scan_file,
     scan_file_from_line,
 };
-/// Imports the probe length shared with the binary-tail contract.
-use crate::BIN_PROBE_SIZE;
 
 /// How many bytes one read call asks the file for.
 ///
@@ -72,7 +72,7 @@ fn feed_stream_bytes(
     let start: usize = chunk.len();
     // What: append the fresh bytes to the pending chunk.
     // Why: complete lines may span several read calls.
-    chunk.extend_from_slice(bytes,);
+    chunk.extend_from_slice(bytes);
     // What: find the last newline in the fresh bytes and mark the complete-line prefix through it.
     // Why: only bytes up to a newline form whole lines the matcher may see.
     if let Some(last_newline) = memchr::memrchr(b'\n', bytes) {
@@ -88,13 +88,13 @@ fn feed_stream_bytes(
             &chunk[..*complete_end],
             loaded,
             *next_line,
-        ),);
+        ));
         // What: count the physical lines in the complete prefix, one newline per line including empty lines.
         // Why: the next chunk's first line number advances by exactly those lines.
-        *next_line += memchr::memchr_iter(b'\n', &chunk[..*complete_end],).count();
+        *next_line += memchr::memchr_iter(b'\n', &chunk[..*complete_end]).count();
         // What: drop the scanned prefix, keeping the unfinished line as the new chunk start.
         // Why: its match cannot be decided until the rest of that line arrives.
-        chunk.drain(..*complete_end,);
+        chunk.drain(..*complete_end);
         // What: the remaining bytes end at the last newline, so they hold no complete line yet.
         // Why: a later feed must find the new prefix's next newline itself.
         *complete_end = 0;
@@ -126,21 +126,21 @@ pub(crate) fn scan_path_with_binary_check(
 ) -> Result<Vec<String>, IoError> {
     // What: open the candidate file read-only.
     // Why: a missing or unreadable path propagates as the caller's read-error finding.
-    let mut file: File = File::open(path,)?;
+    let mut file: File = File::open(path)?;
     // What: allocate exactly the probe window and read up to its length.
     // Why: the first 8 KiB decides whether the file is binary and is always scanned.
-    let mut probe: Vec<u8> = Vec::with_capacity(BIN_PROBE_SIZE,);
+    let mut probe: Vec<u8> = Vec::with_capacity(BIN_PROBE_SIZE);
     (&mut file)
-        .take(BIN_PROBE_SIZE as u64,)
-        .read_to_end(&mut probe,)?;
+        .take(BIN_PROBE_SIZE as u64)
+        .read_to_end(&mut probe)?;
     // What: scan the probe alone when the file ended inside it or the probe holds a NUL byte.
     // Why: preserves the binary-tail cap and the smaller-than-probe whole-file scan.
-    if (probe.len() < BIN_PROBE_SIZE) || memchr::memchr(0, &probe,).is_some() {
-        return Ok(scan_file(display, &probe, loaded,),);
+    if (probe.len() < BIN_PROBE_SIZE) || memchr::memchr(0, &probe).is_some() {
+        return Ok(scan_file(display, &probe, loaded));
     }
     // What: pending complete-line buffer, absolute complete-prefix end, and next chunk's first line number.
     // Why: these carry the streaming state across read calls.
-    let mut chunk: Vec<u8> = Vec::with_capacity(SCAN_CHUNK_BYTES,);
+    let mut chunk: Vec<u8> = Vec::with_capacity(SCAN_CHUNK_BYTES);
     let mut complete_end: usize = 0;
     let mut next_line: usize = 1;
     let mut findings: Vec<String> = Vec::new();
@@ -161,7 +161,7 @@ pub(crate) fn scan_path_with_binary_check(
     // What: read the rest of the file, feeding each slice into the chunk state machine until EOF.
     // Why: the file is never materialized whole after this point.
     loop {
-        let read: usize = file.read(&mut read_buffer,)?;
+        let read: usize = file.read(&mut read_buffer)?;
         if read == 0 {
             break;
         }
@@ -178,14 +178,9 @@ pub(crate) fn scan_path_with_binary_check(
     // What: scan whatever remains after EOF, which is either complete lines under a batch or the final unterminated line.
     // Why: the tail holds the last line's matches and must still be scanned in full.
     if !chunk.is_empty() {
-        findings.extend(scan_file_from_line(
-            display,
-            &chunk,
-            loaded,
-            next_line,
-        ),);
+        findings.extend(scan_file_from_line(display, &chunk, loaded, next_line));
     }
     // What: return every rendered finding in this file's chunk order.
     // Why: the caller merges them with pathname findings and labels them.
-    return Ok(findings,);
+    return Ok(findings);
 }

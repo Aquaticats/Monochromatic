@@ -14,9 +14,9 @@ use arbitrary::{
 // Why:      The decoder should report missing arguments or unreadable artifacts
 //           without panicking.
 use anyhow::{
-    anyhow,
     Context,
     Result,
+    anyhow,
 };
 use forbidden_regex_fuzz::generators::{
     PatternAndContent,
@@ -41,9 +41,11 @@ fn kind_from_argument(word: &str) -> Result<ArtifactKind> {
     match word {
         "pattern-and-content" => return Ok(ArtifactKind::PatternAndContent),
         "ruleset-and-buffer" => return Ok(ArtifactKind::RulesetAndBuffer),
-        other => return Err(anyhow!(
-            "unknown generator {other:?}; expected pattern-and-content or ruleset-and-buffer"
-        )),
+        other => {
+            return Err(anyhow!(
+                "unknown generator {other:?}; expected pattern-and-content or ruleset-and-buffer"
+            ));
+        }
     }
 }
 
@@ -107,9 +109,9 @@ fn main() -> Result<()> {
     let mut arguments = std::env::args().skip(1);
     // What:     `context(...)` converts a missing CLI argument into an `anyhow` error.
     // Why:      The user needs a usage message instead of an `expect` panic.
-    let path = arguments
-        .next()
-        .context("usage: decode_artifact <artifact-path> <pattern-and-content|ruleset-and-buffer>")?;
+    let path = arguments.next().context(
+        "usage: decode_artifact <artifact-path> <pattern-and-content|ruleset-and-buffer>",
+    )?;
     // What:     the required generator argument, naming which structured type consumed the bytes.
     // Why:      without it the same bytes could silently print another generator's pattern pair.
     let kind_word = arguments.next().context(
@@ -156,7 +158,9 @@ mod tests {
         let kind = kind_from_argument("ruleset-and-buffer").expect("ruleset kind is accepted");
         let lines = decode_lines(kind, &artifact_bytes()).expect("bytes decode as a ruleset");
         assert!(
-            lines.iter().any(|line| return line.starts_with("patterns_count: ")),
+            lines
+                .iter()
+                .any(|line| return line.starts_with("patterns_count: ")),
             "ruleset decode lines name no patterns count: {lines:?}"
         );
         assert!(
@@ -180,15 +184,21 @@ mod tests {
         let ruleset_lines = decode_lines(ArtifactKind::RulesetAndBuffer, &bytes)
             .expect("bytes decode as a ruleset and buffer");
         assert!(
-            pattern_lines.iter().any(|line| return line.starts_with("pattern: ")),
+            pattern_lines
+                .iter()
+                .any(|line| return line.starts_with("pattern: ")),
             "pattern decode lines name no pattern: {pattern_lines:?}"
         );
         assert!(
-            !pattern_lines.iter().any(|line| return line.starts_with("patterns_count: ")),
+            !pattern_lines
+                .iter()
+                .any(|line| return line.starts_with("patterns_count: ")),
             "pattern decode used the ruleset lines: {pattern_lines:?}"
         );
         assert!(
-            !ruleset_lines.iter().any(|line| return line.starts_with("pattern: ")),
+            !ruleset_lines
+                .iter()
+                .any(|line| return line.starts_with("pattern: ")),
             "ruleset decode used the pattern lines: {ruleset_lines:?}"
         );
     }
