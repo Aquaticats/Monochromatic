@@ -4,6 +4,11 @@ After a measured run,
 `mvm` writes one JSON file per job under mvm's data folder,
 `~/.local/share/mvm/run-records/<job key>.json`.
 The environment variable `MVM_RUN_RECORDS_DIR` points the store at another folder for tests and throwaway homes.
+A leftover machine ended by a later command's sweep gets no report,
+because its caller is gone:
+its numbers would go into this same run-records folder,
+written by the sweep under the job stored in the run-owned provider record and only if that record also kept the job key.
+
 No backend reads these records today:
 the package prints the report and saves the record,
 and deliberately makes no size choice.

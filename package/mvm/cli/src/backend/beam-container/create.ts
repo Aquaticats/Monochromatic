@@ -423,9 +423,7 @@ export async function beamContainerCreate({
         currency: 'USD',
       }, }),
       memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
-      vcpus: floors.request
-        .vcpus
-        ?? 1,
+      vcpus: allocatedVcpus,
     },
     sizeLine: `size ${String(allocatedVcpus,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox on the ${tier} tier at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
   };
