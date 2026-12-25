@@ -542,7 +542,10 @@ fn next_waits_for_the_list_and_goes_to_the_next_song() {
     rig.name(&["music/a.flac"], false, true);
     rig.wait_for_the_named_song("music/a.flac");
     let wanted: PathBuf = rig.tree.path("music/a.flac");
+    assert_eq!(rig.controller.held_moves_of_a_press(), 0, "nothing waits yet");
     rig.controller.handle_command(Command::Next);
+    assert!(rig.controller.a_press_waits_for_its_list(), "the song still waits for the list");
+    assert_eq!(rig.controller.held_moves_of_a_press(), 1, "Next waits for the list");
     assert_eq!(rig.controller.queue.current_path(), Some(&wanted), "Next waits for the list");
     assert!(rig.controller.playing, "the song goes on while it waits");
     drop(gate);

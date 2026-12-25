@@ -142,6 +142,12 @@ impl ListOfThePress {
     pub(crate) fn take_held(self) -> Held {
         return self.held;
     }
+
+    /// How many moves wait for the list.
+    #[cfg(test)]
+    pub(crate) fn held_moves(&self) -> usize {
+        return self.held.moves.len();
+    }
 }
 
 /// The controller's methods for a press during a walk.
@@ -336,6 +342,17 @@ impl Controller {
     /// Whether the list of a press is still being made.
     pub(crate) fn a_press_waits_for_its_list(&self) -> bool {
         return self.waiting_press().is_some();
+    }
+
+    /// How many moves wait for the list of a press,
+    /// for a test.
+    #[cfg(test)]
+    pub(crate) fn held_moves_of_a_press(&self) -> usize {
+        return self
+            .folder_questions
+            .press_list
+            .as_ref()
+            .map_or(0, ListOfThePress::held_moves);
     }
 
     /// The row the window shows for the queue's current track.
