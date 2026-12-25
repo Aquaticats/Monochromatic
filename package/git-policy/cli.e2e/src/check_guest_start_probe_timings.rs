@@ -95,14 +95,6 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// import { askMachineTwice, machineGoneSentence } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-machine-gone';
 /// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::answer_of_host_command;
-use git_policy_cli_container_tests::guest_script_machine_gone::{
-    MachineAnswer,
-    ask_machine_twice,
-    guest_host_no_machine_words,
-    machine_gone_sentence,
-};
-/// Import the wall clock the missing-machine sentence stamps the first missing look with.
-use git_policy_cli_container_tests::remote_branch_options::system_now_milliseconds;
 /// What:
 ///  `GuestChosen` is the host-side identity of one guest run:
 ///  the guest name it drives and the folder its host logs land in.
@@ -116,6 +108,12 @@ use git_policy_cli_container_tests::remote_branch_options::system_now_millisecon
 /// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
 /// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+use git_policy_cli_container_tests::guest_script_machine_gone::{
+    MachineAnswer,
+    ask_machine_twice,
+    guest_host_no_machine_words,
+    machine_gone_sentence,
+};
 /// What:
 ///  `GuestScriptRefusal` is the one failure type of a guest script step:
 ///  the sentence it carries and which error class it stands for,
@@ -144,6 +142,8 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// import type { GuestHostCommandRequest } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-step-ending';
 /// ```
 use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRequest;
+/// Import the wall clock the missing-machine sentence stamps the first missing look with.
+use git_policy_cli_container_tests::remote_branch_options::system_now_milliseconds;
 /// What:
 ///  `Duration` is a span of time a thread can sleep for,
 ///  built from a count of whole seconds and nanoseconds.

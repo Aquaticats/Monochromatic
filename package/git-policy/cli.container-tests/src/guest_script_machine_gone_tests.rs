@@ -27,10 +27,7 @@ fn a_nonzero_answer_with_the_words_is_a_missing_machine() {
     let words: String = String::from(
         "mvm: no Google Cloud machine is named mvm-rk-add-suite-147 in the selected zones (us-central1-a)",
     );
-    assert_eq!(
-        mvm_no_machine_words(1, words.as_str()),
-        Some(words.clone())
-    );
+    assert_eq!(mvm_no_machine_words(1, words.as_str()), Some(words.clone()));
     assert_eq!(mvm_no_machine_words(0, words.as_str()), None);
     assert_eq!(mvm_no_machine_words(1, "ssh: connection timed out"), None);
 }

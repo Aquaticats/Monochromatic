@@ -28,14 +28,14 @@ use crate::guest_script_detached_log_files::{
 };
 /// Import the guest driver refusal type the completion step answers on failure.
 use crate::guest_script_refusal::GuestScriptRefusal;
-/// Import the wall clock the last-line reader stamps a missing-machine answer with.
-use crate::remote_branch_options::system_now_milliseconds;
 /// Import the three request records the runner handle's methods pass through to the runner.
 use crate::guest_script_step_ending::{
     GuestHostCommandRequest,
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
+/// Import the wall clock the last-line reader stamps a missing-machine answer with.
+use crate::remote_branch_options::system_now_milliseconds;
 
 /// A shared mutable runner behind interior mutability for two reader closures.
 ///

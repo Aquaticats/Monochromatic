@@ -6,18 +6,18 @@ use crate::guest_options_backend::GuestBackend;
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest that a log follower watches.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the `DONE=` status reader and the ended-line predicate that decide whether a page ended the script.
-use crate::guest_script_script_text::{
-    DoneStatus,
-    done_status_of,
-    ended_line_holds,
-};
 /// Import the two-look missing-machine check and the sentence a wait ends with.
 use crate::guest_script_machine_gone::{
     MachineAnswer,
     ask_machine_twice,
     machine_command_no_machine_words,
     machine_gone_sentence,
+};
+/// Import the `DONE=` status reader and the ended-line predicate that decide whether a page ended the script.
+use crate::guest_script_script_text::{
+    DoneStatus,
+    done_status_of,
+    ended_line_holds,
 };
 /// Import the rented machine refusal type the follower answers when a log cannot be read.
 use crate::remote_machine_error::RentedMachineError;
@@ -280,8 +280,7 @@ pub fn follow_guest_log<R: RemoteMachineProgramRunner>(
         args.push(String::from("--"));
         args.push(tail_line_of(log_path.as_str(), from_line));
         let outcome = runner.run_command("mvm", args.as_slice(), HOST_COMMAND_TIMEOUT_MS);
-        let missing_machine_words: Option<String> =
-            machine_command_no_machine_words(&outcome);
+        let missing_machine_words: Option<String> = machine_command_no_machine_words(&outcome);
         let failure: Option<String> = if outcome.timed_out {
             Some(String::from("mvm did not answer in time"))
         } else if outcome.status == 0 {

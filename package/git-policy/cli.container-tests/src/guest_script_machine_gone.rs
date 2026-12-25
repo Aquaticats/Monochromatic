@@ -9,12 +9,12 @@
 //!  not a status of its own:
 //!  its entry point prints `mvm: <message>` and sets status 1 for every thrown refusal.
 
-/// Import the UTC calendar formatter so the sentence can say since when no answer came.
-use crate::installation_journal_since::journal_since;
 /// Import the guest host command outcome so its timeout and start problem are told from a missing machine.
 use crate::guest_execution_program_runner::GuestHostCommandOutcome;
 /// Import the refusal type the two-look helper answers on a failed ask.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the UTC calendar formatter so the sentence can say since when no answer came.
+use crate::installation_journal_since::journal_since;
 /// Import the one reading of the machine's command outcome the rented log follower uses.
 use crate::release_smoke_running_a_command::CommandOutcome;
 

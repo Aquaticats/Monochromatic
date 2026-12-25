@@ -1,11 +1,11 @@
 //! Compare detached guest log commands against the captured cases.
 
+use git_policy_cli_container_tests::guest_execution_program_runner::GuestHostCommandOutcome;
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_detached_log_files::discard_guest_log;
 use git_policy_cli_container_tests::guest_script_detached_log_files::last_line_from_the_guest;
 use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_log;
-use git_policy_cli_container_tests::guest_execution_program_runner::GuestHostCommandOutcome;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRequest;
 use git_policy_cli_container_tests::guest_script_step_ending::GuestQuietCommandRequest;

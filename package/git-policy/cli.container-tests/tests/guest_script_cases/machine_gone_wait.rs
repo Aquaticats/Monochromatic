@@ -129,16 +129,33 @@ fn two_running_answers_then_a_missing_machine_end_the_wait_at_the_second_look() 
     let sentence: &str = refusal.message();
     assert!(sentence.contains("mvm-rk-add-suite-147"), "{sentence}");
     assert!(sentence.contains("step10-wrapper-build.log"), "{sentence}");
-    assert!(sentence.contains("since 2023-11-14 22:13:50 UTC"), "{sentence}");
-    assert!(sentence.contains("provider probably took the machine back"), "{sentence}");
-    assert!(sentence.contains("starting the run again is the way on"), "{sentence}");
+    assert!(
+        sentence.contains("since 2023-11-14 22:13:50 UTC"),
+        "{sentence}"
+    );
+    assert!(
+        sentence.contains("provider probably took the machine back"),
+        "{sentence}"
+    );
+    assert!(
+        sentence.contains("starting the run again is the way on"),
+        "{sentence}"
+    );
 }
 
 #[test]
 fn two_dropped_connections_are_asked_again_and_the_step_then_ends_well() {
     let answers: Vec<GuestHostCommandOutcome> = vec![
-        outcome(1, "", "ssh: connect to host 10.0.0.1 port 22: Connection timed out"),
-        outcome(1, "", "ssh: connect to host 10.0.0.1 port 22: Connection timed out"),
+        outcome(
+            1,
+            "",
+            "ssh: connect to host 10.0.0.1 port 22: Connection timed out",
+        ),
+        outcome(
+            1,
+            "",
+            "ssh: connect to host 10.0.0.1 port 22: Connection timed out",
+        ),
         outcome(0, "DONE=0\n", ""),
     ];
     let (result, asks, waits) = detached_wait_against(answers, "DONE=0\n");
