@@ -788,6 +788,57 @@ fn open_window_and_count_faults(
 }
 
 /// What:
+///     Lists the mappings of `pid` that have locked pages,
+///     from `/proc/<pid>/smaps`.
+///     `pid` is the process number.
+/// Why:
+///     A test failure shows which files the keeper locked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockedMappings(pid: number): string;
+/// ```
+fn locked_mappings(pid: i32) -> String {
+    // `let text = std::fs::read_to_string(...).unwrap_or_default();` reads the map list or answers empty.
+    let text = std::fs::read_to_string(format!("/proc/{pid}/smaps")).unwrap_or_default();
+    // `let mut current = String::new(); let mut lines = Vec::new();` starts the summary's lines and the mapping header.
+    let mut current = String::new();
+    let mut lines = Vec::new();
+    // `for line in text.lines()` visits each line.
+    for line in text.lines() {
+        // What:     `line.contains("-") && ...` recognizes a mapping header line.
+        // Why:      A mapping's `Locked:` line follows its header.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (line.endsWith('p') && line.includes('-')) current = line;
+        // ```
+        if line.contains("-") && line.split_whitespace().nth(1).is_some_and(|perms| return perms.ends_with('p')) {
+            current = line.to_owned();
+        }
+        // What:     `if let Some(rest) = line.strip_prefix("Locked:")` takes the locked kilobytes line;
+        //           `rest.trim_start()... != "0"` keeps mappings with locked pages.
+        // Why:      Unlocked mappings are not of interest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (line.startsWith('Locked:') && Number(line.split(/\s+/)[1]) > 0) lines.push(`${current} -> ${line}`);
+        // ```
+        if let Some(rest) = line.strip_prefix("Locked:")
+            && rest
+                .trim_start()
+                .split_whitespace()
+                .next()
+                .is_some_and(|value| return value != "0")
+        {
+            lines.push(format!("{current} -> {line}"));
+        }
+    }
+    // `lines.join("\n")` returns the summary.
+    return lines.join("\n");
+}
+
+/// What:
 ///     A waiting server whose memory was taken holds its next window's pages,
 ///     and follows a link in another script for the window after that.
 ///     Needs root,
@@ -905,8 +956,9 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     let second_faults = open_window_and_count_faults(&mut desk, server_pid, second_link);
     assert!(
         second_faults <= MAXIMUM_MAJOR_FAULTS,
-        "the second window took {second_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}",
-        desk.server_log()
+        "the second window took {second_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}\nlocked mappings:\n{}",
+        desk.server_log(),
+        locked_mappings(server_pid)
     );
     wait_for_keep_passes(&desk, 2);
     // What:     A link in Cyrillic, a script the first link did not have, opens and closes without judging its
@@ -933,8 +985,9 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     let fourth_faults = open_window_and_count_faults(&mut desk, server_pid, cyrillic_second_link);
     assert!(
         fourth_faults <= MAXIMUM_MAJOR_FAULTS,
-        "the fourth window took {fourth_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}",
-        desk.server_log()
+        "the fourth window took {fourth_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}\nlocked mappings:\n{}",
+        desk.server_log(),
+        locked_mappings(server_pid)
     );
     wait_for_keep_passes(&desk, 4);
     // What:     Asks the server to leave, waits for it to end, and lets the cgroup go.
