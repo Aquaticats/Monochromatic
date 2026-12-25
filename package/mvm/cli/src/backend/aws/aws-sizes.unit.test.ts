@@ -29,6 +29,7 @@ import {
 } from '../../fixture.cli-harness.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 import {
+  boundLongEnough,
   it,
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
@@ -43,6 +44,8 @@ import {
 
 //region World
 
+/** Deadline of the first run of the case about a call that passes it; doubled until the other calls meet it. */
+const FIRST_CALL_DEADLINE_MS = 5_000;
 const SPOT_CODE = 'L-34B43A08';
 const ON_DEMAND_CODE = 'L-1216C47A';
 
@@ -293,14 +296,13 @@ await describe({
     //region Calls
 
     it({
-      name: 'asks a fixed set of calls, and reads the on-demand price list once a day',
+      name: 'asks a fixed set of calls, and reads the types and price lists once a day',
       fn: async () => {
         await using made = await awsCase(WORLD,);
         await made.mvm(['sizes',],);
         const first = (await made.calls()).map(namedCall,);
         expect(first[0],).toBe('ec2 describe-regions us-east-1',);
         expect(first.toSorted(),).toEqual([
-          'ec2 describe-instance-types eu-west-1',
           'ec2 describe-instance-types us-east-1',
           'ec2 describe-regions us-east-1',
           'ec2 describe-spot-price-history eu-west-1',
@@ -308,15 +310,133 @@ await describe({
           'pricing get-products us-east-1',
           'pricing get-products us-east-1',
           'service-quotas list-service-quotas eu-west-1',
+          'service-quotas list-service-quotas eu-west-1',
+          'service-quotas list-service-quotas us-east-1',
           'service-quotas list-service-quotas us-east-1',
         ],);
         await made.mvm(['sizes',],);
         const second = (await made.calls()).slice(first.length,)
           .map(namedCall,);
-        expect(second.length,).toBe(7,);
-        expect(second.filter(function priced(call,) {
-          return call.startsWith('pricing',);
-        },),).toEqual([],);
+        expect(second.toSorted(),).toEqual(first.filter(function askedEveryTime(call,) {
+          return !(call.startsWith('pricing',) || call.startsWith('ec2 describe-instance-types',));
+        },)
+          .toSorted(),);
+      },
+    },),
+    it({
+      name: 'asks each quota by its code, and spot prices only for the types the spot limit allows',
+      fn: async () => {
+        await using made = await awsCase({ regions: { 'us-east-1': { ...EAST, quotas: bothQuotas(5,), }, }, },);
+        await made.mvm(['sizes',],);
+        const calls = await made.calls();
+        expect(calls.filter(function quota(call,) {
+          return call[1] === 'list-service-quotas';
+        },)
+          .map(function code(call,) {
+            return call[call.indexOf('--quota-code',) + 1] ?? '';
+          },)
+          .toSorted(),).toEqual([ON_DEMAND_CODE, SPOT_CODE,].toSorted(),);
+        const spot = calls.find(function isSpot(call,) {
+          return call[1] === 'describe-spot-price-history';
+        },) ?? [];
+        expect(spot.slice(spot.indexOf('--instance-types',) + 1, spot.indexOf('--region',),),).toEqual([PLAIN.name,],);
+      },
+    },),
+    it({
+      name: 'lists a type that only another region than the one asked for types offers',
+      fn: async () => {
+        const own: WorldType = { memoryMiB: 8_192, name: 'c7i.xlarge', vcpus: 4, };
+        await using made = await awsCase({
+          regions: {
+            'eu-west-1': { ...WEST, spot: [{ type: own.name, usd: '0.0001', zone: 'eu-west-1a', },], types: [own,], },
+            'us-east-1': EAST,
+          },
+        },);
+        const result = await made.mvm(['sizes',],);
+        expect(rowsOf(result.stdout,)[0],).toBe('c7i.xlarge spot in eu-west-1',);
+      },
+    },),
+    it({
+      name: 'uses kept instance types a day old when they cannot be read anew',
+      fn: async () => {
+        await using made = await awsCase({ regions: { 'eu-west-1': WEST, }, typesRefuses: REFUSAL, },);
+        const lists = join(made.sandbox.home, 'lists',);
+        await mkdir(lists, { recursive: true, },);
+        await writeFile(
+          join(lists, 'aws-ec2-instance-types.json',),
+          JSON.stringify({
+            entries: [{
+              architectures: ['x86_64',],
+              burstable: false,
+              memoryGiB: 16,
+              name: PLAIN.name,
+              usageClasses: ['on-demand', 'spot',],
+              vcpus: PLAIN.vcpus,
+              virtualization: ['hvm',],
+            },],
+            readOn: '2026-12-01',
+            savedAt: '2026-12-01T00:00:00.000Z',
+            source: 'aws ec2 describe-instance-types --include-unsupported-in-region',
+            version: 1,
+          },),
+        );
+        const result = await made.mvm(['sizes',], { MVM_PRICE_LISTS_DIR: lists, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(rowsOf(result.stdout,)[0],).toBe('m7i.xlarge spot in eu-west-1',);
+      },
+    },),
+    it({
+      name: 'fails, masked, when the instance types cannot be read and none are kept',
+      fn: async () => {
+        await using made = await awsCase({ regions: { 'eu-west-1': WEST, }, typesRefuses: REFUSAL, },);
+        const result = await made.mvm(['sizes',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stdout,).toBe('',);
+        expect(result.stderr,).toContain('mvm: aws ec2 describe-instance-types in us-east-1 exited 254',);
+        expect(result.stderr,).not.toContain(ACCOUNT,);
+      },
+    },),
+    it({
+      name: 'says what to type when the sign-in ends at the question for instance types',
+      fn: async () => {
+        await using made = await awsCase({
+          regions: { 'eu-west-1': WEST, },
+          typesRefuses: 'An error occurred (RequestExpired) when calling the DescribeInstanceTypes operation (reached max retries: 0): Request has expired.',
+        },);
+        const result = await made.mvm(['sizes',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login`',],);
+      },
+    },),
+    it({
+      name: 'keeps no instance types when none are named',
+      fn: async () => {
+        await using made = await awsCase({ regions: { 'eu-west-1': { ...WEST, types: [], }, }, },);
+        const result = await made.mvm(['sizes',],);
+        expect(said(result.stderr,),).toEqual(['mvm: aws ec2 describe-instance-types named no instance type',],);
+        await made.mvm(['sizes',],);
+        expect((await made.calls()).filter(function typesAsked(call,) {
+          return call[1] === 'describe-instance-types';
+        },).length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'names a call that passed its deadline as such, and leaves out only its region',
+      fn: async () => {
+        await boundLongEnough({
+          firstBoundMs: FIRST_CALL_DEADLINE_MS,
+          reached: async function underBound(boundMs,) {
+            await using made = await awsCase({
+              regions: { 'eu-west-1': WEST, 'us-east-1': { ...EAST, held: true, }, },
+            },);
+            const result = await made.mvm(['sizes',], { MVM_AWS_CALL_DEADLINE_MS: String(boundMs,), },);
+            // A bound too short for this computer ends the calls that are answered as well.
+            if (!result.stdout.includes('m7i.xlarge spot in eu-west-1',))
+              return false;
+            expect(result.stdout,).toContain(`left out us-east-1: aws service-quotas list-service-quotas in us-east-1 did not finish before its ${String(boundMs,)}ms deadline; set MVM_AWS_CALL_DEADLINE_MS to give it longer`,);
+            return true;
+          },
+        },);
       },
     },),
     it({
@@ -473,13 +593,16 @@ await describe({
         expect(result.stdout,).toContain('0 vCPUs for spot and 0 for on-demand in ap-south-1',);
         expect((await made.calls()).map(namedCall,).filter(function there(call,) {
           return call.endsWith('ap-south-1',);
-        },),).toEqual(['service-quotas list-service-quotas ap-south-1',],);
+        },),).toEqual([
+          'service-quotas list-service-quotas ap-south-1',
+          'service-quotas list-service-quotas ap-south-1',
+        ],);
       },
     },),
     it({
       name: 'refuses when the account may use nothing in any region asked',
       fn: async () => {
-        await using made = await awsCase({ regions: { 'ap-south-1': { quotas: bothQuotas(0,), }, }, },);
+        await using made = await awsCase({ regions: { 'ap-south-1': { quotas: bothQuotas(0,), types: [PLAIN,], }, }, },);
         const result = await made.mvm(['sizes',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
@@ -573,7 +696,7 @@ await describe({
     it({
       name: 'fails, masked, when every region refuses',
       fn: async () => {
-        await using made = await awsCase({ regions: { 'us-east-1': { refuses: REFUSAL, }, }, },);
+        await using made = await awsCase({ regions: { 'us-east-1': { refuses: REFUSAL, types: [PLAIN,], }, }, },);
         const result = await made.mvm(['sizes',],);
         expect(result.exitCode,).toBe(1,);
         expect(result.stderr,).toContain('mvm: aws service-quotas list-service-quotas in us-east-1 exited 254',);
@@ -640,7 +763,7 @@ await describe({
       return it({
         name: `says so on ${name}`,
         fn: async () => {
-          await using made = await awsCase({ regions: { 'us-east-1': region, }, },);
+          await using made = await awsCase({ regions: { 'us-east-1': { ...region, types: [PLAIN,], }, }, },);
           const result = await made.mvm(['sizes',],);
           expect(result.exitCode,).toBe(1,);
           expect(said(result.stderr,),).toEqual([line,],);
@@ -690,6 +813,19 @@ await describe({
         );
         const result = await made.mvm(['sizes',], { MVM_PRICE_LISTS_DIR: lists, },);
         expect(result.stdout,).toContain('0.18 USD per hour, from the stale AWS price list dated 2026-12-01 (refresh failed:',);
+      },
+    },),
+    it({
+      name: 'says that on demand is listed only for spot types where the price list cannot be read',
+      fn: async () => {
+        await using made = await awsCase({
+          pricingRefuses: REFUSAL,
+          regions: { 'eu-west-1': { ...WEST, quotas: { [ON_DEMAND_CODE]: 16, [SPOT_CODE]: 0, }, }, },
+        },);
+        const result = await made.mvm(['sizes',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stderr,).toContain('on demand in eu-west-1, only types with a spot price can be listed: AWS price list could not be read (',);
+        expect(result.stderr,).not.toContain(ACCOUNT,);
       },
     },),
     it({

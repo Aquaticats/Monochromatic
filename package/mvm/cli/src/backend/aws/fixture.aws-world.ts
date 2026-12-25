@@ -77,6 +77,10 @@ export type AwsWorld = {
     readonly status: number;
   };
   readonly pricingRefuses?: string;
+  /**
+   Error words the question for every region's instance types ends with.
+   */
+  readonly typesRefuses?: string;
 };
 
 /**

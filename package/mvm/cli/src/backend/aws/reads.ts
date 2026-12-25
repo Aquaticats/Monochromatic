@@ -1,10 +1,10 @@
 /**
  What one `sizes` asks Amazon: the enabled regions, what the account may use in
- each, which instance types each offers, and what they cost.
+ each, which instance types there are, and what they cost where.
 
- Limits, types and spot prices are asked every time. The on-demand price list is
- large and is kept as a dated copy refreshed daily, as the other providers' price
- lists are.
+ Regions, limits and spot prices are asked every time. The instance types, the
+ same wherever they are offered, and the on-demand price lists are large and are
+ kept as dated copies refreshed daily, as the other providers' price lists are.
 
  @module
  */
@@ -12,9 +12,11 @@
 import { readDatedPriceList, } from '../price-lists/dated-price-copy.ts';
 import type { PriceListRead, } from '../price-lists/price-list-types.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
+import { AwsCallError, } from './failure.ts';
 import {
   defaultQuotaValueOf,
   instanceTypesOf,
+  isAwsInstanceTypes,
   quotaValuesOf,
   regionNamesOf,
   spotPricesOf,
@@ -83,9 +85,9 @@ export type AwsLimits = {
 };
 
 /**
- One limit by its quota code: the applied value, or Amazon's default.
-
- @param applied - applied values the account's list carries
+ One limit by its quota code: the applied value, or Amazon's default where the
+ account's list does not carry it. Only this quota is asked for: the whole list
+ of `ec2` is over a thousand quotas, a page of a hundred at a time.
 
  @param code - quota code
 
@@ -94,14 +96,26 @@ export type AwsLimits = {
  @returns vCPUs
  */
 async function limitOf({
-  applied,
   code,
   region,
 }: {
-  readonly applied: ReadonlyMap<string, number>;
   readonly code: string;
   readonly region: string;
 },): Promise<number> {
+  /**
+   The applied value the account's list carries, when it does.
+   */
+  const applied = quotaValuesOf(await runAws({
+    args: [
+      'service-quotas',
+      'list-service-quotas',
+      '--service-code',
+      'ec2',
+      '--quota-code',
+      code,
+    ],
+    region,
+  },),);
   return applied.get(code,) ?? defaultQuotaValueOf(await runAws({
     args: [
       'service-quotas',
@@ -119,6 +133,8 @@ async function limitOf({
  Reads one region's limits. A quota the account's list does not carry has its
  applied value unavailable, so Amazon's default for it is asked.
 
+ The two are never kept: a raise Amazon grants counts from the next listing.
+
  @param region - region asked
 
  @returns the two limits
@@ -130,18 +146,6 @@ async function limitOf({
  */
 export async function readLimits(region: string,): Promise<AwsLimits> {
   /**
-   Applied values the account's list carries.
-   */
-  const applied = quotaValuesOf(await runAws({
-    args: [
-      'service-quotas',
-      'list-service-quotas',
-      '--service-code',
-      'ec2',
-    ],
-    region,
-  },),);
-  /**
    The two limits.
    */
   const [
@@ -149,12 +153,10 @@ export async function readLimits(region: string,): Promise<AwsLimits> {
     onDemand,
   ] = await Promise.all([
     limitOf({
-      applied,
       code: SPOT_STANDARD_QUOTA_CODE,
       region,
     },),
     limitOf({
-      applied,
       code: ON_DEMAND_STANDARD_QUOTA_CODE,
       region,
     },),
@@ -166,45 +168,88 @@ export async function readLimits(region: string,): Promise<AwsLimits> {
 }
 
 /**
- Every instance type one region offers.
+ Every instance type of every region, asked of one region that is near, and kept
+ for a day: what a type holds does not change from region to region, and which
+ region offers it shows in that region's prices. A copy a day old stays in use
+ when it cannot be read anew.
 
- @param region - region asked
+ @param now - moment of the read
 
  @returns the types
 
+ @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
+
+ @throws {@link AwsCallError} when the types cannot be read and no copy is kept
+
  @example
  ```ts
- const types = await readInstanceTypes('us-east-1');
+ const types = await readInstanceTypes(new Date());
  ```
  */
-export async function readInstanceTypes(region: string,): Promise<readonly AwsInstanceType[]> {
-  return instanceTypesOf(await runAws({
-    args: [
-      'ec2',
-      'describe-instance-types',
-    ],
-    region,
-  },),);
+export async function readInstanceTypes(now: Date,): Promise<readonly AwsInstanceType[]> {
+  /**
+   What stopped a fresh read, thrown when no copy can stand in for it.
+   */
+  const failures: Error[] = [];
+  /**
+   The kept copy, or what was read now.
+   */
+  const read = await readDatedPriceList({
+    fetchEntries: async function fetchTypes() {
+      try {
+        return instanceTypesOf(await runAws({
+          args: [
+            'ec2',
+            'describe-instance-types',
+            '--include-unsupported-in-region',
+          ],
+          region: AWS_ACCOUNT_REGION,
+        },),);
+      }
+      catch (error: unknown) {
+        if (Error.isError(error,))
+          failures.push(error,);
+        throw error;
+      }
+    },
+    isEntries: isAwsInstanceTypes,
+    name: 'aws-ec2-instance-types',
+    now,
+    source: 'aws ec2 describe-instance-types --include-unsupported-in-region',
+  },);
+  if (read.entries !== undefined)
+    return read.entries;
+  /**
+   The failure of the fresh read, when that is what left nothing.
+   */
+  const [failure,] = failures;
+  throw failure ?? new AwsCallError(`no AWS instance types: ${read.reason ?? 'no reason given'}`,);
 }
 
 /**
- The spot prices in effect in one region.
+ The spot prices in effect in one region for some instance types. Naming the
+ types keeps a far region's answer small: only those the limit there allows are
+ asked about.
+
+ @param instanceTypes - types asked about, at least one
 
  @param now - moment of the read, whose prices are asked
 
  @param region - region asked
 
- @returns each type's price in its cheapest zone
+ @returns each type's price in its cheapest zone, for the types offered there
 
  @example
  ```ts
- const prices = await readSpotPrices({ now: new Date(), region: 'us-east-1' });
+ const prices = await readSpotPrices({ instanceTypes: ['m7i.xlarge'], now: new Date(), region: 'us-east-1' });
  ```
  */
 export async function readSpotPrices({
+  instanceTypes,
   now,
   region,
 }: {
+  readonly instanceTypes: readonly string[];
   readonly now: Date;
   readonly region: string;
 },): Promise<ReadonlyMap<string, AwsSpotPrice>> {
@@ -217,6 +262,8 @@ export async function readSpotPrices({
       now.toISOString(),
       '--product-descriptions',
       LINUX_PRODUCT,
+      '--instance-types',
+      ...instanceTypes,
     ],
     region,
   },),);

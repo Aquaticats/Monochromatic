@@ -26,6 +26,7 @@ import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import type {
   AwsWorld,
   WorldRegion,
+  WorldType,
 } from './fixture.aws-world.ts';
 
 /**
@@ -62,6 +63,36 @@ function wordAfter(option: string,): string {
 }
 
 /**
+ The words after an option, up to the next option.
+
+ @param option - option such as `--instance-types`
+
+ @returns the words, none when the option is not there
+ */
+function wordsAfter(option: string,): readonly string[] {
+  /**
+   Where the option stands.
+   */
+  const index = argv.indexOf(option,);
+  if (index === (-1))
+    return [];
+  /**
+   Everything after it.
+   */
+  const rest = argv.slice(index + 1,);
+  /**
+   Where the next option stands in that.
+   */
+  const end = rest.findIndex(function isOption(word,) {
+    return word.startsWith('--',);
+  },);
+  return rest.slice(
+    0,
+    (end === (-1)) ? rest.length : end,
+  );
+}
+
+/**
  Prints an error the way the command does and sets its exit status.
 
  @param message - words after the command's own prefix
@@ -92,6 +123,60 @@ function answer(value: unknown,): void {
       null,
       4,
     )}\n`,);
+}
+
+/**
+ Prints instance types as `ec2 describe-instance-types` does.
+
+ @param types - types of the case
+ */
+function answerTypes(types: readonly WorldType[],): void {
+  answer({
+    InstanceTypes: types.map(function record(type,) {
+      return {
+        BurstablePerformanceSupported: type.burstable ?? false,
+        InstanceType: type.name,
+        MemoryInfo: { SizeInMiB: type.memoryMiB, },
+        ProcessorInfo: { SupportedArchitectures: type.architectures ?? ['x86_64',], },
+        SupportedUsageClasses: type.usageClasses ?? [
+          'on-demand',
+          'spot',
+        ],
+        SupportedVirtualizationTypes: type.virtualization ?? ['hvm',],
+        VCpuInfo: { DefaultVCpus: type.vcpus, },
+      };
+    },),
+  },);
+}
+
+/**
+ Answers the question for every region's instance types at once with each type
+ any region of the world has, once.
+
+ @param world - the case's world
+ */
+function everyRegionsTypes(world: AwsWorld,): void {
+  if (world.typesRefuses !== undefined) {
+    fail({
+      message: world.typesRefuses,
+      status: REFUSED_STATUS,
+    },);
+    return;
+  }
+  /**
+   Each type by its name.
+   */
+  const byName = new Map(Object.values(world.regions,)
+    .flatMap(function typesOf(region,) {
+      return region.types ?? [];
+    },)
+    .map(function entry(type,) {
+      return [
+        type.name,
+        type,
+      ] as const;
+    },),);
+  answerTypes(Array.from(byName.values(),),);
 }
 
 /**
@@ -131,8 +216,15 @@ async function answerRegion({
     return;
   }
   if (operation === 'service-quotas list-service-quotas') {
+    /**
+     The one quota asked for, or empty text for all.
+     */
+    const asked = wordAfter('--quota-code',);
     answer({
       Quotas: Object.entries(said.quotas ?? {},)
+        .filter(function isAsked([code,],) {
+          return (asked === '') || (code === asked);
+        },)
         .map(function quota([
           code,
           value,
@@ -162,27 +254,19 @@ async function answerRegion({
     return;
   }
   if (operation === 'ec2 describe-instance-types') {
-    answer({
-      InstanceTypes: (said.types ?? []).map(function record(type,) {
-        return {
-          BurstablePerformanceSupported: type.burstable ?? false,
-          InstanceType: type.name,
-          MemoryInfo: { SizeInMiB: type.memoryMiB, },
-          ProcessorInfo: { SupportedArchitectures: type.architectures ?? ['x86_64',], },
-          SupportedUsageClasses: type.usageClasses ?? [
-            'on-demand',
-            'spot',
-          ],
-          SupportedVirtualizationTypes: type.virtualization ?? ['hvm',],
-          VCpuInfo: { DefaultVCpus: type.vcpus, },
-        };
-      },),
-    },);
+    answerTypes(said.types ?? [],);
     return;
   }
   if (operation === 'ec2 describe-spot-price-history') {
+    /**
+     Types asked about, none for every type.
+     */
+    const asked = wordsAfter('--instance-types',);
     answer({
-      SpotPriceHistory: (said.spot ?? []).map(function record(price,) {
+      SpotPriceHistory: (said.spot ?? []).filter(function isAsked(price,) {
+        return (asked.length === 0) || asked.includes(price.type,);
+      },)
+        .map(function record(price,) {
         return {
           AvailabilityZone: price.zone,
           InstanceType: price.type,
@@ -322,6 +406,8 @@ else if (operation === 'ec2 describe-regions') {
 }
 else if (operation === 'pricing get-products')
   getProducts(world,);
+else if ((operation === 'ec2 describe-instance-types') && argv.includes('--include-unsupported-in-region',))
+  everyRegionsTypes(world,);
 else {
   await answerRegion({
     operation,

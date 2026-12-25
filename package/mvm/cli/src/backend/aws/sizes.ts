@@ -15,6 +15,7 @@ import {
   byHourlyPrice,
   meetsFloors,
 } from '../offer-order.ts';
+import { priceListClause, } from '../price-lists/price-list-clause.ts';
 import {
   localDateString,
   NO_PRICE_RATE,
@@ -36,6 +37,7 @@ import type {
 } from '../types.ts';
 import { AWS_INSTANCE_TYPE_ENV, } from './config.ts';
 import { AwsCallError, } from './failure.ts';
+import type { AwsInstanceType, } from './records.ts';
 import {
   readInstanceTypes,
   readLimits,
@@ -49,7 +51,7 @@ import {
   NO_OFFER,
   offerNames,
   offersWithinLimits,
-  someTypeMeets,
+  requestableTypes,
   type AwsOffer,
   type AwsRegionRead,
 } from './sizes-candidates.ts';
@@ -117,20 +119,25 @@ function allowsNothing({
 
 /**
  Reads one region: its limits first, so that a region where the account may use
- nothing is asked nothing more.
+ nothing is asked nothing more, and so that spot prices are asked only for the
+ types the spot limit allows.
 
  @param now - moment of this listing
 
  @param region - region asked
+
+ @param requestable - types a request may get, read once for every region
 
  @returns what the region answered
  */
 async function readRegion({
   now,
   region,
+  requestable,
 }: {
   readonly now: Date;
   readonly region: string;
+  readonly requestable: Promise<readonly AwsInstanceType[]>;
 },): Promise<AwsRegionRead> {
   /**
    What the account may run here.
@@ -145,16 +152,30 @@ async function readRegion({
     };
   }
   /**
-   What the region offers and what it costs.
+   Types a request may get.
+   */
+  const types = await requestable;
+  /**
+   Those of them that may run as spot here.
+   */
+  const spotAskable = types.filter(function withinSpotLimit(type,) {
+    return type.usageClasses
+      .includes('spot',)
+      && (type.vcpus <= limits.spot);
+  },)
+    .map(function nameOf(type,) {
+      return type.name;
+    },);
+  /**
+   What they cost here.
    */
   const [
-    types,
     spotPrices,
     onDemandPrices,
   ] = await Promise.all([
-    readInstanceTypes(region,),
-    (limits.spot > 0)
+    (spotAskable.length > 0)
       ? readSpotPrices({
+        instanceTypes: spotAskable,
         now,
         region,
       },)
@@ -166,12 +187,23 @@ async function readRegion({
       },)
       : undefined,
   ],);
+  /**
+   Names of the types this region is known to offer: those it names a price for.
+   */
+  const offered = new Set([
+    ...spotPrices.keys(),
+    ...(onDemandPrices?.entries ?? []).map(function nameOf(price,) {
+      return price.instanceType;
+    },),
+  ],);
   return {
     limits,
     ...((onDemandPrices === undefined) ? {} : { onDemandPrices, }),
     region,
     spotPrices,
-    types,
+    types: types.filter(function isOffered(type,) {
+      return offered.has(type.name,);
+    },),
   };
 }
 
@@ -183,6 +215,8 @@ async function readRegion({
 
  @param regions - regions asked
 
+ @param requestable - types a request may get
+
  @returns what answered, and a line for each region left out
 
  @throws the first refusal when no region answered, and any failure that is not
@@ -191,9 +225,11 @@ async function readRegion({
 async function readEveryRegion({
   now,
   regions,
+  requestable,
 }: {
   readonly now: Date;
   readonly regions: readonly string[];
+  readonly requestable: Promise<readonly AwsInstanceType[]>;
 },): Promise<{
   readonly reads: readonly AwsRegionRead[];
   readonly leftOut: readonly string[];
@@ -205,6 +241,7 @@ async function readEveryRegion({
     return readRegion({
       now,
       region,
+      requestable,
     },);
   },),);
   /**
@@ -246,6 +283,33 @@ async function readEveryRegion({
     leftOut,
     reads,
   };
+}
+
+/**
+ The types a request may get, from the instance types there are.
+
+ @param architecture - the image's processor
+
+ @param named - instance type named outright, or empty text
+
+ @param now - moment of this listing
+
+ @returns the types
+ */
+async function readRequestableTypes({
+  architecture,
+  named,
+  now,
+}: {
+  readonly architecture: 'ARM64' | 'X86_64';
+  readonly named: string;
+  readonly now: Date;
+},): Promise<readonly AwsInstanceType[]> {
+  return requestableTypes({
+    architecture,
+    named,
+    types: await readInstanceTypes(now,),
+  },);
 }
 
 //endregion Reading
@@ -343,15 +407,31 @@ export async function awsSizes({
    */
   const regions = await regionsToSearch(location,);
   /**
-   What the regions answered, and a line for each Amazon refused.
+   Types a request may get, read while the regions are.
    */
-  const {
-    reads,
-    leftOut,
-  } = await readEveryRegion({
+  const requestable = readRequestableTypes({
+    architecture,
+    named,
     now,
-    regions,
   },);
+  /**
+   Those types, what the regions answered, and a line for each Amazon refused.
+   Awaited together, so that a failure to read the types is the one told.
+   */
+  const [
+    types,
+    {
+      reads,
+      leftOut,
+    },
+  ] = await Promise.all([
+    requestable,
+    readEveryRegion({
+      now,
+      regions,
+      requestable,
+    },),
+  ],);
   /**
    Where the answering regions are, as messages name them.
    */
@@ -360,9 +440,29 @@ export async function awsSizes({
   },)
     .join(', ',);
   /**
-   Lines after the rows or the refusal: the regions left out.
+   What this listing could not show: regions Amazon refused, and regions whose
+   on-demand price list, which also says what they offer on demand, was not read.
    */
-  const leftOutClause = leftOut.map(function clause(line,) {
+  const missing = [
+    ...leftOut,
+    ...reads.flatMap(function unlisted({
+      onDemandPrices,
+      region,
+    }: AwsRegionRead,) {
+      return (onDemandPrices?.status === 'unavailable')
+        ? [`on demand in ${region}, only types with a spot price can be listed: ${
+          priceListClause({
+            info: onDemandPrices,
+            provider: 'AWS',
+          },)
+        }`,]
+        : [];
+    },),
+  ];
+  /**
+   The same, after a refusal.
+   */
+  const missingClause = missing.map(function clause(line,) {
     return `; ${line}`;
   },)
     .join('',);
@@ -370,18 +470,14 @@ export async function awsSizes({
     return allowsNothing(read.limits,);
   },)) {
     throw new Error(
-      `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${leftOutClause}`,
+      `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${missingClause}`,
     );
   }
   /**
    Every offer Amazon's limits allow.
    */
   const allowed: readonly AwsOffer[] = reads.flatMap(function offersOf(read,) {
-    return offersWithinLimits({
-      architecture,
-      named,
-      read,
-    },);
+    return offersWithinLimits(read,);
   },);
   /**
    Those of them that meet the floors.
@@ -397,16 +493,17 @@ export async function awsSizes({
    */
   const asked = (named === '') ? describeFloors(floors,) : `the instance type "${named}"`;
   if (fitting.length === 0) {
-    if (!someTypeMeets({
-      architecture,
-      named,
-      reads,
-      request: floors.request,
+    // Whether some type meets the floors, whatever the limits and the regions.
+    if (!types.some(function meetsAsked(type,) {
+      return meetsFloors({
+        request: floors.request,
+        type,
+      },);
     },)) {
       throw new Error(
         `nothing a request may get at AWS in ${place} meets ${asked} on ${architecture}${
           (named === '') ? `; name a type outright with ${overrideOptions}` : ''
-        }${leftOutClause}`,
+        }${missingClause}`,
       );
     }
     /**
@@ -418,7 +515,7 @@ export async function awsSizes({
         (largest === NO_OFFER)
           ? 'no size fits within those limits'
           : `the largest size that fits is ${largest.name} ${largest.market} in ${largest.region} (${String(largest.vcpus,)} vCPUs, ${String(largest.memoryGiB,)} GiB)`
-      }${leftOutClause}`,
+      }${missingClause}`,
     );
   }
   /**
@@ -465,7 +562,7 @@ export async function awsSizes({
           },),];
       },),
       `${limitsClause(reads,)}; what already runs there is not subtracted`,
-      ...leftOut,
+      ...missing,
     ],
   };
 }

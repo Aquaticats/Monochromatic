@@ -42,14 +42,46 @@ export const AWS_REMEDY =
 export const AWS_ACCOUNT_REGION = 'us-east-1';
 
 /**
- Longest one `aws` call may take before mvm treats it as unanswered.
-
- On 2026-12-25, with a load average near 120, sixteen calls of AWS CLI 2.37.9
- against a server on the same computer took 164 s, about ten seconds each. A
- price list or instance type call pages through many requests, so the bound is
- thirty times one such call. No call against Amazon has been timed.
+ Environment variable giving each `aws` call another deadline, in milliseconds.
  */
-export const AWS_CALL_TIMEOUT_MS = 300_000;
+export const AWS_CALL_DEADLINE_ENV = 'MVM_AWS_CALL_DEADLINE_MS';
+
+/**
+ Longest one `aws` call may take before mvm treats it as never ending. It is a
+ last resort: the AWS CLI bounds each of its own requests, and a slow computer
+ is to cost time and not a region.
+
+ A bound of 300 s was passed on 2026-12-25, against Amazon, at a load average
+ near 63: `describe-instance-types` for two far regions took longer and the
+ listing left them out. One page of that call from `ap-northeast-2` took 38 s
+ to arrive where `eu-west-1` took 0.9 s, and the AWS CLI took up to 64 s to
+ send its first request at a load average near 115, on under 1 s of processor
+ time. The same listing, whole, took 8 minutes, so 30 minutes is past what any
+ one call of it can have needed.
+ */
+export const AWS_CALL_DEADLINE_MS = 1_800_000;
+
+/**
+ The deadline of each `aws` call.
+
+ @returns the whole number above zero {@link AWS_CALL_DEADLINE_ENV} holds, or
+ {@link AWS_CALL_DEADLINE_MS}
+
+ @example
+ ```ts
+ awsCallDeadlineMs(); // 1_800_000 without the variable
+ ```
+ */
+export function awsCallDeadlineMs(): number {
+  /**
+   The number the variable holds, not a number when it holds none.
+   */
+  const configured = Number(process.env[AWS_CALL_DEADLINE_ENV]
+    ?? '',);
+  return (Number.isInteger(configured,) && (configured > 0))
+    ? configured
+    : AWS_CALL_DEADLINE_MS;
+}
 
 /**
  The command mvm runs for every AWS operation, read at call time so a test can

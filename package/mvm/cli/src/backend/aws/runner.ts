@@ -15,8 +15,9 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { runProviderCommand, } from '../run-provider-command.ts';
 import { createCallLine, } from './calls-in-line.ts';
 import {
-  AWS_CALL_TIMEOUT_MS,
+  AWS_CALL_DEADLINE_ENV,
   AWS_REMEDY,
+  awsCallDeadlineMs,
   awsCommand,
   awsProfile,
 } from './config.ts';
@@ -77,11 +78,25 @@ export async function runAws({
   )
     .join(' ',)} in ${region}`;
   /**
-   What the command answered.
+   Milliseconds the command may run.
    */
-  const answer = await inLine(async function call() {
+  const deadlineMs = awsCallDeadlineMs();
+  /**
+   What the command answered, and how long it ran once its turn came.
+   */
+  const {
+    answer,
+    elapsedMs,
+  } = await inLine(async function call() {
     l.debug(`aws ${what}`,);
-    return await runProviderCommand({
+    /**
+     When the command was started.
+     */
+    const startedAt = Date.now();
+    /**
+     What it answered.
+     */
+    const said = await runProviderCommand({
       args: [
         ...args,
         ...((profile === '') ? [] : [
@@ -95,13 +110,19 @@ export async function runAws({
         '--no-cli-pager',
       ],
       command: awsCommand(),
-      deadlineMs: AWS_CALL_TIMEOUT_MS,
+      deadlineMs,
       remedy: AWS_REMEDY,
     },);
+    return {
+      answer: said,
+      elapsedMs: Date.now() - startedAt,
+    };
   },);
-  if (answer.timedOut) {
+  // nano-spawn marks a command cancelled only for its abort signal, so one its deadline killed reads as one that a
+  // signal ended. The time it ran tells them apart.
+  if ((answer.status === undefined) && (elapsedMs >= deadlineMs)) {
     throw new AwsCallError(
-      `aws ${what} did not finish before its ${String(AWS_CALL_TIMEOUT_MS,)}ms deadline`,
+      `aws ${what} did not finish before its ${String(deadlineMs,)}ms deadline; set ${AWS_CALL_DEADLINE_ENV} to give it longer`,
     );
   }
   if (answer.status !== 0) {

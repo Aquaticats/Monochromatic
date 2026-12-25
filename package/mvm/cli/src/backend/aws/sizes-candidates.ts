@@ -5,12 +5,8 @@
  @module
  */
 
-import {
-  compareBySize,
-  meetsFloors,
-} from '../offer-order.ts';
+import { compareBySize, } from '../offer-order.ts';
 import type { PriceListRead, } from '../price-lists/price-list-types.ts';
-import type { SizeRequest, } from '../size-request.ts';
 import {
   bootsImage,
   countsAgainstStandardQuota,
@@ -35,7 +31,8 @@ export type AwsRegionRead = {
   readonly region: string;
   readonly limits: AwsLimits;
   /**
-   Instance types the region offers, none where the account may use nothing.
+   Instance types a request may get that the region names a price for, none where
+   the account may use nothing.
    */
   readonly types: readonly AwsInstanceType[];
   readonly spotPrices: ReadonlyMap<string, AwsSpotPrice>;
@@ -139,13 +136,47 @@ function priceOf({
 }
 
 /**
- Every offer one region has for the image, within its limits, before the floors
- are applied: what a refusal names the largest of.
+ The instance types a request may get at all, whatever the limits and wherever
+ they are offered: those an image of the processor boots on, counted against the
+ quota mvm reads, and not slowing under steady work.
 
  @param architecture - the image's processor
 
  @param named - instance type named outright, or empty text; a named type is
  taken whether or not its speed falls under steady work
+
+ @param types - instance types there are
+
+ @returns the types a request may get
+
+ @example
+ ```ts
+ const requestable = requestableTypes({ architecture: 'X86_64', named: '', types });
+ ```
+ */
+export function requestableTypes({
+  architecture,
+  named,
+  types,
+}: {
+  readonly architecture: 'ARM64' | 'X86_64';
+  readonly named: string;
+  readonly types: readonly AwsInstanceType[];
+},): readonly AwsInstanceType[] {
+  return types.filter(function mayBeAsked(type,) {
+    return bootsImage({
+      architecture,
+      type,
+    },)
+      && countsAgainstStandardQuota(type.name,)
+      && ((named === '') ? (!slowsUnderSteadyWork(type,)) : (type.name === named));
+  },);
+}
+
+/**
+ Every offer one region has, within its limits, before the floors are applied:
+ what a refusal names the largest of. A type is offered as spot only where the
+ spot price history names a price for it.
 
  @param read - what the region answered
 
@@ -153,18 +184,10 @@ function priceOf({
 
  @example
  ```ts
- const offers = offersWithinLimits({ architecture: 'X86_64', named: '', read });
+ const offers = offersWithinLimits(read);
  ```
  */
-export function offersWithinLimits({
-  architecture,
-  named,
-  read,
-}: {
-  readonly architecture: 'ARM64' | 'X86_64';
-  readonly named: string;
-  readonly read: AwsRegionRead;
-},): readonly AwsOffer[] {
+export function offersWithinLimits(read: AwsRegionRead,): readonly AwsOffer[] {
   /**
    How much each market may run here.
    */
@@ -184,14 +207,6 @@ export function offersWithinLimits({
     ],
   ];
   return read.types
-    .filter(function mayBeAsked(type,) {
-      return bootsImage({
-        architecture,
-        type,
-      },)
-        && countsAgainstStandardQuota(type.name,)
-        && ((named === '') ? (!slowsUnderSteadyWork(type,)) : (type.name === named));
-    },)
     .flatMap(function offersOfType(type,) {
       return markets
         .filter(function allowed([
@@ -200,7 +215,9 @@ export function offersWithinLimits({
         ],) {
           return type.usageClasses
             .includes(market,)
-            && (type.vcpus <= limit);
+            && (type.vcpus <= limit)
+            && ((market !== 'spot') || read.spotPrices
+              .has(type.name,));
         },)
         .map(function offer([market,],): AwsOffer {
           return {
@@ -217,57 +234,6 @@ export function offersWithinLimits({
           };
         },);
     },);
-}
-
-/**
- Whether any type a request may get meets the floors, whatever the limits say,
- which tells a request above a limit from one no type meets.
-
- @param architecture - the image's processor
-
- @param named - instance type named outright, or empty text
-
- @param reads - what the regions answered
-
- @param request - floors in effect
-
- @returns whether some type meets them
-
- @example
- ```ts
- someTypeMeets({ architecture: 'X86_64', named: '', reads, request: { vcpus: 8 } });
- ```
- */
-export function someTypeMeets({
-  architecture,
-  named,
-  reads,
-  request,
-}: {
-  readonly architecture: 'ARM64' | 'X86_64';
-  readonly named: string;
-  readonly reads: readonly AwsRegionRead[];
-  readonly request: SizeRequest;
-},): boolean {
-  return reads.some(function anyType(read,) {
-    return offersWithinLimits({
-      architecture,
-      named,
-      read: {
-        ...read,
-        limits: {
-          onDemand: Number.POSITIVE_INFINITY,
-          spot: Number.POSITIVE_INFINITY,
-        },
-      },
-    },)
-      .some(function meets(offer,) {
-        return meetsFloors({
-          request,
-          type: offer,
-        },);
-      },);
-  },);
 }
 
 /**

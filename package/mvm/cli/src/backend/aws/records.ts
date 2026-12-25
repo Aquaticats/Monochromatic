@@ -200,13 +200,39 @@ export type AwsInstanceType = {
 };
 
 /**
+ Whether a value read back from a dated copy is a list of instance types.
+
+ @param value - parsed JSON value
+
+ @returns whether every entry has each field of a type
+
+ @example
+ ```ts
+ isAwsInstanceTypes([]); // true
+ ```
+ */
+export function isAwsInstanceTypes(value: unknown,): value is readonly AwsInstanceType[] {
+  return Array.isArray(value,) && value.every(function isType(entry: unknown,) {
+    return isRecord(entry,)
+      && ((typeof entry.name) === 'string')
+      && ((typeof entry.vcpus) === 'number')
+      && ((typeof entry.memoryGiB) === 'number')
+      && ((typeof entry.burstable) === 'boolean')
+      && Array.isArray(entry.architectures,)
+      && Array.isArray(entry.usageClasses,)
+      && Array.isArray(entry.virtualization,);
+  },);
+}
+
+/**
  The instance types `ec2 describe-instance-types` answered.
 
  @param answer - parsed answer
 
  @returns the types that carry a name, processors and memory
 
- @throws {@link AwsCallError} when the answer holds no list of types
+ @throws {@link AwsCallError} when the answer holds no list of types, or names no
+ type, so that nothing empty is kept
 
  @example
  ```ts
@@ -214,7 +240,10 @@ export type AwsInstanceType = {
  ```
  */
 export function instanceTypesOf(answer: unknown,): readonly AwsInstanceType[] {
-  return listAt({
+  /**
+   The types that carry what mvm reads.
+   */
+  const types = listAt({
     key: 'InstanceTypes',
     value: answer,
     what: 'ec2 describe-instance-types',
@@ -275,6 +304,9 @@ export function instanceTypesOf(answer: unknown,): readonly AwsInstanceType[] {
         },),),
       },];
     },);
+  if (types.length === 0)
+    throw new AwsCallError('aws ec2 describe-instance-types named no instance type',);
+  return types;
 }
 
 //endregion Instance types
