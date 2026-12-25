@@ -89,7 +89,8 @@ fn a_service_that_aborts_leaves_its_last_line_in_the_log() {
         )
         .expect("the child ends within the deadline");
     assert!(!ended.status.success(), "the child ended by the abort");
-    let logged: String = std::fs::read_to_string(target.as_path()).expect("the log the child wrote");
+    let logged: String =
+        std::fs::read_to_string(target.as_path()).expect("the log the child wrote");
     assert!(
         logged.contains("the last line before the abort"),
         "the line written before the abort is in the log: {logged:?}"
@@ -112,11 +113,17 @@ fn a_full_service_log_moves_aside_and_the_next_line_lands_in_the_new_file() {
         let target: std::path::PathBuf = std::path::PathBuf::from(target);
         keep_standard_streams_in_the_capped_log(target.as_path()).expect("the log opens");
         let fill: Vec<u8> = vec![b'x'; ROTATE_AT_BYTES as usize];
-        std::io::stdout().write_all(fill.as_slice()).expect("the full log is written");
-        std::io::stdout().flush().expect("the full log reaches the file");
+        std::io::stdout()
+            .write_all(fill.as_slice())
+            .expect("the full log is written");
+        std::io::stdout()
+            .flush()
+            .expect("the full log reaches the file");
         rotate_the_log_when_full();
         writeln!(std::io::stdout(), "the next line").expect("the next line is written");
-        std::io::stdout().flush().expect("the next line reaches the file");
+        std::io::stdout()
+            .flush()
+            .expect("the next line reaches the file");
         std::process::exit(0);
     }
     let root: std::path::PathBuf = folder("cap");
@@ -131,8 +138,12 @@ fn a_full_service_log_moves_aside_and_the_next_line_lands_in_the_new_file() {
             },
         )
         .expect("the child ends within the deadline");
-    assert!(ended.status.success(), "the child wrote its lines and exited");
-    let generation: std::path::PathBuf = std::path::PathBuf::from(format!("{}.1", target.display()));
+    assert!(
+        ended.status.success(),
+        "the child wrote its lines and exited"
+    );
+    let generation: std::path::PathBuf =
+        std::path::PathBuf::from(format!("{}.1", target.display()));
     assert_eq!(
         std::fs::metadata(generation.as_path())
             .expect("a generation")

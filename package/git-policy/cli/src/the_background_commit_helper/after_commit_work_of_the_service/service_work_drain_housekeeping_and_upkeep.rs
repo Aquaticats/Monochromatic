@@ -238,12 +238,16 @@ fn say_the_left_line_once(
     work_dir: &Path,
     line: &str,
 ) {
-    let last: &Mutex<BTreeMap<PathBuf, String>> = LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(|| return Mutex::new(BTreeMap::new()));
+    let last: &Mutex<BTreeMap<PathBuf, String>> =
+        LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(|| return Mutex::new(BTreeMap::new()));
     let mut said: std::sync::MutexGuard<'_, BTreeMap<PathBuf, String>> = match last.lock() {
         Ok(held) => held,
         Err(poisoned) => poisoned.into_inner(),
     };
-    if said.get(work_dir).is_some_and(|previous| return previous == line) {
+    if said
+        .get(work_dir)
+        .is_some_and(|previous| return previous == line)
+    {
         return;
     }
     said.insert(work_dir.to_path_buf(), line.to_owned());

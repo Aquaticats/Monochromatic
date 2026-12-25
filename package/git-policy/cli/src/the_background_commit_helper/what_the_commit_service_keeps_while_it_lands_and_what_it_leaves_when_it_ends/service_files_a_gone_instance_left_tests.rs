@@ -123,7 +123,10 @@ fn a_gone_instances_log_and_its_generations_go_with_its_other_files() {
     forget_stopped_instance(machine.runtime.as_path(), INSTANCE);
     assert!(!log.exists(), "the log of the gone instance goes");
     assert!(!generation.exists(), "and its generation");
-    assert!(!private.exists(), "and a private name a killed rotation left");
+    assert!(
+        !private.exists(),
+        "and a private name a killed rotation left"
+    );
     assert!(
         other_log.exists(),
         "another instance's log in the same folder stays"

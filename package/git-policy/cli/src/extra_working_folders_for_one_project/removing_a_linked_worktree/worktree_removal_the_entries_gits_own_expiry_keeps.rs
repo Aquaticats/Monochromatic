@@ -77,13 +77,13 @@ pub(super) const REFERENCES_PER_EXPIRY_CALL: usize =
 /// ```ts
 /// function portionsOfReferences(asked: string[]): Range[]; // [{ start: 0, end: 2048 }, ...]
 /// ```
-pub(super) fn portions_of_references(
-    asked: &[&str],
-) -> Vec<std::ops::Range<usize>> {
+pub(super) fn portions_of_references(asked: &[&str]) -> Vec<std::ops::Range<usize>> {
     let mut portions: Vec<std::ops::Range<usize>> = Vec::new();
     let mut start: usize = 0;
     while start < asked.len() {
-        let end: usize = start.saturating_add(REFERENCES_PER_EXPIRY_CALL).min(asked.len());
+        let end: usize = start
+            .saturating_add(REFERENCES_PER_EXPIRY_CALL)
+            .min(asked.len());
         portions.push(start..end);
         start = end;
     }

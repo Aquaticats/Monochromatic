@@ -124,7 +124,7 @@ pub fn forget_stopped_instance(
         // case 'held': for (const path of [notePath(...), processNote, socket]) await rm(path); drop(taken);
         // ```
         Ok(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_takeover_claim::Claim::Held(taken)) => {
-            for path in [note_path(runtime_dir, instance), process_note, socket] {
+            for path in [note_path(runtime_dir, instance), process_note, socket.clone()] {
                 if let Err(error) = std::fs::remove_file(path.as_path())
                     && error.kind() != std::io::ErrorKind::NotFound
                 {

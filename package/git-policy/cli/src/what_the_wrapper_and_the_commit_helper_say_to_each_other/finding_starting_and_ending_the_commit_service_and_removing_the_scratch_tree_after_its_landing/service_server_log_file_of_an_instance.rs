@@ -164,9 +164,7 @@ fn bring_the_standard_streams_to(target: &Path) -> std::io::Result<()> {
 ///
 /// # Errors
 /// The system's error when the file cannot be opened or the descriptors cannot be replaced.
-pub(crate) fn keep_standard_streams_in_the_capped_log(
-    target: &Path,
-) -> std::io::Result<()> {
+pub(crate) fn keep_standard_streams_in_the_capped_log(target: &Path) -> std::io::Result<()> {
     bring_the_standard_streams_to(target)?;
     let _stored: bool = LOG_FILE_OF_THIS_SERVICE.set(target.to_path_buf()).is_ok();
     return Ok(());
