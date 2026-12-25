@@ -397,7 +397,7 @@ await describe({
                 },);
               },);
             expect(holding,).toHaveLength(1,);
-            expect(holding[0],).toEqual(expect.arrayContaining([...family,],),);
+            for (const folder of family) expect(holding[0],).toContain(folder,);
           },
         },),
         it({

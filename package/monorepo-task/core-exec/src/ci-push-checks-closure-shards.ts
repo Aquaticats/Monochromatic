@@ -97,12 +97,14 @@ function familiesOf({ packages, }: { readonly packages: string; },): ReadonlyMap
   return Map.groupBy(
     selectedFoldersOf({ packages, },),
     function familyOf(folder: string,): string {
-      return folder
-        .split(
-          '/',
-          2,
-        )
-        .join('/',);
+      /**
+       The folder's first two segments, such as `package` and `git-policy`.
+       */
+      const segments = folder.split(
+        '/',
+        2,
+      );
+      return segments.join('/',);
     },
   );
 }
@@ -204,12 +206,16 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
    What the selected packages are estimated to take.
    */
   const estimated = estimatedMillisecondsOf({ packages, },);
+  /**
+   The selection's families: a shard takes whole families, so more shards than families would leave one with nothing to
+   check, which fails.
+   */
+  const families = familiesOf({ packages, },);
   return shardCountOfWork({
     estimatedMilliseconds: estimated,
     targetMilliseconds: CLOSURE_SHARD_TARGET_MILLISECONDS,
     setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
-    // A shard takes whole families, so more shards than families would leave one with nothing to check, which fails.
-    packageCount: familiesOf({ packages, },).size,
+    packageCount: families.size,
   },);
 }
 
