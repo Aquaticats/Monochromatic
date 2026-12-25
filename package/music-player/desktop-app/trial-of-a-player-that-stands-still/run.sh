@@ -22,9 +22,12 @@ work="$(mktemp -d)"
 mkdir -p "$work/out"
 cp "$binary" "$work/player"
 cp "$here/trial.py" "$here/server.sh" "$work/"
-mkdir -p "$work/context"
-cp "$here/Containerfile" "$here/null-sink.conf" "$work/context/"
-as_root podman build -q --build-arg "BASE=docker.io/library/$ID:$VERSION_ID" -t stall-trial -f "$work/context/Containerfile" "$work/context" >"$work/image.log" 2>&1 || { tail -30 "$work/image.log"; exit 1; }
+# The image is made by running its base and committing it: this machine refuses the overlay that podman build mounts over its context.
+as_root podman rm -f stall-base >/dev/null 2>&1
+as_root podman run --name stall-base -v "$here/null-sink.conf:/null-sink.conf:ro" "docker.io/library/$ID:$VERSION_ID" sh -c \
+  'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends dbus pipewire pipewire-bin wireplumber weston gdb libglib2.0-bin ffmpeg python3 xdg-user-dirs util-linux libpipewire-0.3-0 libfontconfig1 libfreetype6 libwayland-client0 libwayland-egl1 libwayland-cursor0 libxkbcommon0 libegl1 libgl1 libegl-mesa0 libgl1-mesa-dri fonts-dejavu-core && mkdir -p /etc/pipewire/pipewire.conf.d && cp /null-sink.conf /etc/pipewire/pipewire.conf.d/50-null-sink.conf' \
+  >"$work/image.log" 2>&1 || { tail -30 "$work/image.log"; exit 1; }
+as_root podman commit -q stall-base stall-trial >/dev/null || exit 1
 as_root podman run --rm stall-trial sh -c 'pipewire --version; wireplumber --version; weston --version' 2>&1 | head -8
 deadline=$((SECONDS + minutes * 60))
 # One lane per line: processors of the player, processors of the server and bus.

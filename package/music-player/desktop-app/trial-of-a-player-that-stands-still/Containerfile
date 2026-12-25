@@ -1,7 +1,0 @@
-ARG BASE
-FROM ${BASE}
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-  dbus pipewire pipewire-bin wireplumber weston gdb libglib2.0-bin ffmpeg python3 xdg-user-dirs util-linux \
-  libpipewire-0.3-0 libfontconfig1 libfreetype6 libwayland-client0 libwayland-egl1 libwayland-cursor0 \
-  libxkbcommon0 libegl1 libgl1 libegl-mesa0 libgl1-mesa-dri fonts-dejavu-core >/dev/null
-COPY null-sink.conf /etc/pipewire/pipewire.conf.d/50-null-sink.conf
