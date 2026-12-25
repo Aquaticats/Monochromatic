@@ -206,7 +206,9 @@ pub fn set(typed: &str) -> Result<i32, String> {
     let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
     match secrets.set(&name, &value, &key.for_writing()) {
         Ok(SetResult::Added) => say(&format!("{name} was added.")),
-        Ok(SetResult::Changed) => say(&format!("{name} was changed. The old value was not opened.")),
+        Ok(SetResult::Changed) => say(&format!(
+            "{name} was changed. The old value was not opened."
+        )),
         Err(problem) => return Err(problem.to_string()),
     }
     return Ok(0);

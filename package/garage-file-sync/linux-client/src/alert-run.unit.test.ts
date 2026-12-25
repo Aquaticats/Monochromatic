@@ -83,7 +83,7 @@ type Recorded = {
  Builds the alert's effects as fakes, recording every call.
 
  @param options - streak to start with, the reason its file could not be used, journal
-   lines to hand back, and whether notify-send succeeds
+   lines to hand back, and whether the desktop takes the notice
 
  @returns the deps to run the alert with, and the record of what it did
  */
@@ -136,7 +136,7 @@ function fakeDeps(options: Readonly<{
     notify: async function notify(notification,): Promise<NotifyOutcome> {
       recorded.notifications.push(notification,);
       return options.notifySucceeds === false
-        ? { sent: false, problem: 'notify-send exited 1: no server', }
+        ? { sent: false, problem: 'no-service: the desktop notification was not shown: no notification service', }
         : { sent: true, };
     },
     nowMs: function nowMs(): number {
@@ -245,7 +245,7 @@ await describe({
         const status = await runAlert({ request: request(), deps, },);
         expect(status,).toBe(1,);
         expect(recorded.streak,).toBeUndefined();
-        expect(recorded.stderr.join('\n',),).toContain('notify-send exited 1',);
+        expect(recorded.stderr.join('\n',),).toContain('no notification service',);
       },
     },),
     //endregion Failure alerts

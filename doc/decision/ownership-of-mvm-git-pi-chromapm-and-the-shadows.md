@@ -20,6 +20,8 @@ the owner chose
 "A.
 Include mvm Windows guests and keep native Windows and Mac work on hold (recommended)."
 This includes guest transfers in issue 7137 and guest agent verification in issue 1109.
+(The hold on native Windows and Mac work ended on 2026-12-25:
+see "Windows and Mac computers as hosts".)
 
 Codex coordinates integration and runs direct checks.
 Pi can work on independent investigations and implementations.
@@ -338,3 +340,23 @@ There is no separate owner acceptance of this implementation.
 [isolation]: ../../AGENTS.md#architecture-decisions
 [listing]: https://github.com/Aquaticats/Monochromatic/issues/7179
 [registry190]: https://github.com/Aquaticats/Monochromatic/actions/runs/51005356340
+
+## Windows and Mac computers as hosts, 2026-12-25
+
+At about 02:32 the owner wrote:
+"And make mvm support sshing to my win and sshing to my mac and using them as hosts.
+I'm lifting win/mac host hold.
+win:
+prefer windows sandbox and winapps.
+You may install winapps yourself.",
+and a moment later:
+"mac:
+prefer apple virtualization."
+
+So the hold on native Windows and Mac work is over,
+and `mvm` gets a backend for each of the two computers,
+reached over SSH:
+Windows Sandbox first on Windows,
+Apple's virtualization on the Mac.
+What "winapps" names is being looked up,
+because more than one tool has that name.

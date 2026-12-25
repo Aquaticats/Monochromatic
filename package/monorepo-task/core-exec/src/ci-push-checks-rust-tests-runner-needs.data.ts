@@ -53,10 +53,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/before-enter/cli',
     needs: [
+      'apt:dbus',
       'apt:fish',
       'apt:zsh',
     ],
-    reason: 'its tests start fish and zsh',
+    reason: 'its tests start fish, zsh and a private dbus-daemon',
   },
   // The Rust tests check leaves this crate to the cargo-shadow-suite check, whose job has these as steps of its own; the
   // publish workflow's test job reads them here.

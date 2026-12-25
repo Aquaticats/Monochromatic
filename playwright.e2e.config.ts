@@ -7,6 +7,14 @@ import {
 import { activePackageTestSelection, } from './playwright/active-package-discovery.ts';
 
 /**
+ How long one case may take. The first case of each worker pays its browser's cold start: with four Chromium workers
+ starting at once in the four-CPU container on a developer machine at load average 127 (2026-12-25), each first context
+ took longer than Playwright's default of 30 s, and the cases after it took a few seconds. The browser suites with a
+ slow first case allow the same.
+ */
+const CASE_TIMEOUT_MILLISECONDS = 90_000;
+
+/**
  End-to-end Playwright configuration with an explicit public export type for isolated declarations.
  */
 const { testDir, testIgnore, testMatch, } = activePackageTestSelection({ suffix: '.e2e.test.ts', },);
@@ -18,6 +26,7 @@ const config: PlaywrightTestConfig = defineConfig({
   testMatch,
   testIgnore,
   fullyParallel: true,
+  timeout: CASE_TIMEOUT_MILLISECONDS,
   retries: process.env
     .CI ? 2 : 0,
   reporter: [

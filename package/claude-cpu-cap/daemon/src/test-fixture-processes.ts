@@ -11,6 +11,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import type { NotificationChannel, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   NO_CONTROLLING_TERMINAL,
   statPartsOf,
@@ -54,7 +55,7 @@ export function notificationRecorder(): Readonly<{
   sent: Readonly<{
     title: string;
     body: string;
-    channel?: string;
+    channel: NotificationChannel;
   }>[];
 }> {
   /**
@@ -63,13 +64,13 @@ export function notificationRecorder(): Readonly<{
   const sent: {
     title: string;
     body: string;
-    channel?: string;
+    channel: NotificationChannel;
   }[] = [];
   return {
     notify: function record(notification: Readonly<{
       title: string;
       body: string;
-      channel?: string;
+      channel: NotificationChannel;
     }>,): void {
       sent.push({ ...notification, },);
     },

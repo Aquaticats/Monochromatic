@@ -1,10 +1,11 @@
 /**
- Installing a built watcher copy into a release directory of its own and switching the service's `current` link to it in
- one rename, only after the copied bundle has passed its start check.
+ Installing a built watcher copy and its notification library into a release directory of their own and switching the
+ service's `current` link to it in one rename, only after the copied bundle has passed its start check.
 
  A failed start check removes the new release and leaves `current` and the previous release untouched, so an update that
- does not start leaves the old copy in place and the caller reports why. Older release directories are removed after a
- successful switch, since every release is self-contained and a running process keeps its loaded code.
+ does not start, or cannot open its library, leaves the old copy in place and the caller reports why. Older release
+ directories are removed after a successful switch: every release is self-contained, and a running watcher keeps its
+ loaded code and its library, which it opened when it started.
 
  @module
  */
@@ -37,21 +38,29 @@ import {
 } from './installed-daemon-start-check.ts';
 
 /**
- Reads the bundle file to install, throwing one install error when it cannot be read.
+ Reads a built file to install, throwing one install error when it cannot be read.
 
- @param bundlePath - built bundle file to copy
+ @param path - built file to copy
 
- @returns complete bundle contents
+ @param what - words the error names the file by
+
+ @returns complete file contents
 
  @throws InstalledCopyError when the file cannot be read
  */
-async function readBundleOrThrow(bundlePath: string,): Promise<Buffer> {
+async function readBuiltFileOrThrow({
+  path,
+  what,
+}: Readonly<{
+  path: string;
+  what: string;
+}>,): Promise<Buffer> {
   try {
-    return await readFile(bundlePath,);
+    return await readFile(path,);
   }
   catch (error) {
     throw new InstalledCopyError(
-      `cannot read the built watcher bundle ${bundlePath}: ${caughtValueText(error,)}`,
+      `cannot read ${what} ${path}: ${caughtValueText(error,)}`,
       { cause: error, },
     );
   }
@@ -76,11 +85,14 @@ export type InstalledCopyResult = Readonly<{
 }>;
 
 /**
- Installs one built watcher bundle and points `current` at it after its start check passes.
+ Installs one built watcher bundle beside its notification library and points `current` at them after the bundle's start
+ check passes.
 
  @param home - home folder the installation belongs to
 
  @param bundlePath - built bundle file to copy
+
+ @param libraryPath - built notification library to place beside it
 
  @param nodePath - node executable the service runs the bundle with
 
@@ -88,33 +100,48 @@ export type InstalledCopyResult = Readonly<{
 
  @returns what was placed and switched
 
- @throws InstalledCopyError when the bundle cannot be read, the release folder conflicts with the bytes, or the new copy
-   does not start; in every case the previous `current` link is left as it was
+ @throws InstalledCopyError when the bundle or the library cannot be read, the release folder conflicts with the bytes, or
+   the new copy does not start; in every case the previous `current` link is left as it was
 
  @example
  ```ts
- await installBuiltDaemonCopy({ home: '/home/example', bundlePath: '/repo/dist/cpu-watch.mjs', nodePath: '/usr/bin/node', },);
+ await installBuiltDaemonCopy({ home: '/home/example', bundlePath, libraryPath, nodePath: '/usr/bin/node', },);
  ```
  */
 export async function installBuiltDaemonCopy({
   home,
   bundlePath,
+  libraryPath,
   nodePath,
   probeTimeoutMilliseconds = START_CHECK_TIMEOUT_MILLISECONDS,
 }: Readonly<{
   home: string;
   bundlePath: string;
+  libraryPath: string;
   nodePath: string;
   probeTimeoutMilliseconds?: number;
 }>): Promise<InstalledCopyResult> {
   /**
    Complete bytes of the built bundle to install.
    */
-  const bytes = await readBundleOrThrow(bundlePath,);
+  const bundle = await readBuiltFileOrThrow({
+    path: bundlePath,
+    what: 'the built watcher bundle',
+  },);
   /**
-   Release directory name derived from the bundle bytes.
+   Complete bytes of the notification library to place beside it.
    */
-  const releaseName = releaseNameOf(bytes,);
+  const library = await readBuiltFileOrThrow({
+    path: libraryPath,
+    what: 'the built notification library',
+  },);
+  /**
+   Release directory name derived from both files' bytes.
+   */
+  const releaseName = releaseNameOf({
+    bundle,
+    library,
+  },);
   /**
    Installed daemon directory holding releases and the current link.
    */
@@ -133,7 +160,8 @@ export async function installBuiltDaemonCopy({
   const createdRelease = await placeRelease({
     releasesDirectory,
     releaseName,
-    bytes,
+    bundle,
+    library,
   },);
   /**
    Absolute path of the installed bundle inside its release directory.

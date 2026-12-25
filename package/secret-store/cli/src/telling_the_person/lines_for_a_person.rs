@@ -60,7 +60,9 @@ fn write_a_line(
 /// ```
 pub fn say(line: &str) {
     if let Err(problem) = write_a_line(&mut io::stdout().lock(), line) {
-        remark(&format!("secret: the answer could not be written: {problem}"));
+        remark(&format!(
+            "secret: the answer could not be written: {problem}"
+        ));
     }
 }
 

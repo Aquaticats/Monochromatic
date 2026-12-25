@@ -308,7 +308,10 @@ impl Drop for SettingsFiles {
     /// Deletes what `write` made.
     fn drop(&mut self) {
         if let Err(problem) = fs::remove_dir_all(&self.folder) {
-            remark(&format!("secret: {} is left over: {problem}", self.folder.display()));
+            remark(&format!(
+                "secret: {} is left over: {problem}",
+                self.folder.display()
+            ));
         }
     }
 }

@@ -1,6 +1,7 @@
 /**
  The browser tests check of `.github/workflows/push-checks.yml`: for each package of a shard, what its suite's pages load
- is built, and its browser test files run in the three browsers, one package after another.
+ is built, and its test files run, the browser ones in three browsers and the end-to-end ones in two, one package after
+ another.
 
  A package that is red at the end of a run is named with the tests that failed and carried in the state token, so the
  next push runs it again. A package the run had no time left to start is carried the same way.
