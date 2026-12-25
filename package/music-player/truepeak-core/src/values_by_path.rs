@@ -337,11 +337,11 @@ impl Folders {
 /// given the fields that hold it.
 /// What:
 ///     `chunks` holds the slots,
-/// `folders` and `names` the path's two parts,
+///     `folders` and `names` the path's two parts,
 ///     `at` the place,
-/// and `seeds` the hashing seed;
+///     and `seeds` the hashing seed;
 ///     `<V>` is the caller's value type,
-/// like `<V>` in TS.
+///     like `<V>` in TS.
 /// Why:
 ///     A caller that moves places in the table hands each place's hash as a value.
 ///
