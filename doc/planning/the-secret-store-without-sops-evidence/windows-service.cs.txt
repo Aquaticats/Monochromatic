@@ -1,0 +1,22 @@
+// Throwaway Windows service: started by the first program that opens its pipe, stops when nobody asks for three seconds.
+using System; using System.IO; using System.IO.Pipes; using System.Runtime.InteropServices; using System.Security.AccessControl; using System.Security.Principal; using System.ServiceProcess; using System.Text; using System.Threading;
+class Svc : ServiceBase {
+  const string D = @"C:\secret-trial-2026-12-24\";
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeClientProcessId(IntPtr p, out uint id);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint a, bool i, uint id);
+  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, uint f, StringBuilder b, ref uint n);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  static void Note(string t) { File.AppendAllText(D + @"notes\notes.txt", t + "\r\n"); }
+  static string Who(uint id) { IntPtr h = OpenProcess(0x1000, false, id); if (h == IntPtr.Zero) return "hidden, error " + Marshal.GetLastWin32Error(); var b = new StringBuilder(1024); uint n = 1024; bool ok = QueryFullProcessImageName(h, 0, b, ref n); CloseHandle(h); return ok ? b.ToString() : "hidden"; }
+  protected override void OnStart(string[] a) { Note("started as " + WindowsIdentity.GetCurrent().Name); new Thread(Run).Start(); }
+  void Run() { try {
+    var sec = new PipeSecurity(); sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow)); sec.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
+    while (true) using (var p = new NamedPipeServerStream("secret-trial", PipeDirection.InOut, 4, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, sec)) {
+      var r = p.BeginWaitForConnection(null, null); if (!r.AsyncWaitHandle.WaitOne(3000)) { Note("stopped: nobody asked for a while"); Stop(); return; } p.EndWaitForConnection(r);
+      uint id; GetNamedPipeClientProcessId(p.SafePipeHandle.DangerousGetHandle(), out id); var b = new byte[64]; int n = p.Read(b, 0, 64); string name = Encoding.ASCII.GetString(b, 0, n);
+      string asItself = Who(id), asPerson = "?"; try { p.RunAsClient(delegate { asPerson = Who(id); }); } catch (Exception e) { asPerson = e.Message; }
+      Note("asked by: looking as the service: " + asItself + "; looking as the person: " + asPerson);
+      string answer = name == "TRIAL_KEY" && string.Equals(asPerson, D + "web-search.exe", StringComparison.OrdinalIgnoreCase) ? "works, key ends in " + File.ReadAllText(D + @"store\TRIAL_KEY").Trim().Substring(11) : "blocked for " + asPerson;
+      var o = Encoding.ASCII.GetBytes(answer); p.Write(o, 0, o.Length); p.WaitForPipeDrain(); } } catch (Exception e) { Note("failed: " + e); Stop(); } }
+  static void Main() { ServiceBase.Run(new Svc()); }
+}

@@ -1,0 +1,49 @@
+installed: 0
+# before anyone asks
+   service: not running
+# first use
+works   [172 ms]
+   service: running
+# used again
+works   [16 ms]
+works   [15 ms]
+# left alone for five seconds
+   service: not running
+# used again
+works   [170 ms]
+# a new version is installed
+   service: not running
+works   [178 ms]
+# it is killed
+   service: not running
+works   [168 ms]
+# five at once, from a stop
+   service: not running
+works   [161 ms]
+works   [163 ms]
+works   [161 ms]
+works   [158 ms]
+works   [156 ms]
+# reading the store as you
+cat: /private/var/db/secret-trial-2026-12-24/store/TRIAL_KEY: Permission denied
+# curl that comes with macOS
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+
+# the same, told about the certificate
+{"login":"you","works":true}
+# gh
+{"login":"you","works":true}# trusting the certificate for this Mac, without anyone at the screen
+SecTrustSettingsSetTrustSettings: The authorization was denied since no user interaction was possible.
+exit 1
+Get "https://github.secret-trial.test/api/v3/user": tls: failed to verify certificate: x509: certificate signed by unknown authority
+
+# what the service wrote
+started, version 1
+stopped: nobody asked for a while
+started, version 1
+stopped: a new version is there
+started, version 2
+started, version 2
+stopped: nobody asked for a while
+started, version 2
+trial exit 0

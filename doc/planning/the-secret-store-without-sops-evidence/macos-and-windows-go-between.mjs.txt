@@ -1,0 +1,12 @@
+// Throwaway go-between. Listens on standard input when the system hands it a connection, else on PORT.
+import http from 'node:http'; import https from 'node:https'; import net from 'node:net'; import tls from 'node:tls'; import { appendFileSync, readFileSync, statSync } from 'node:fs'; import { dirname, join } from 'node:path';
+const file = process.argv[1], D = dirname(file), S = process.env.STORE, note = t => appendFileSync(process.env.NOTES, t + '\n'), born = statSync(file).mtimeMs, IDLE = Number(process.env.IDLE_MS ?? 1e9); let open = 0, last = Date.now();
+const real = n => readFileSync(join(S, n), 'utf8').trim(), owner = { 'api.secret-trial.test': 'TRIAL_KEY', 'github.secret-trial.test': 'GH_TOKEN' }, c = f => readFileSync(join(D, 'c', f));
+note('started, ' + readFileSync(file, 'utf8').match(/version (\d+)$/m)[0]);
+setInterval(() => { if (open > 0) return; if (statSync(file).mtimeMs !== born) { note('stopped: a new version is there'); process.exit(0); } if (Date.now() - last > IDLE) { note('stopped: nobody asked for a while'); process.exit(0); } }, 200);
+const inner = http.createServer((q, s) => { const host = q.socket.wantedHost, n = owner[host], swap = t => String(t).replaceAll('stand-in-for-' + n, () => real(n)), headers = Object.fromEntries(Object.entries(q.headers).map(([k, v]) => [k, swap(v)]));
+  const up = https.request({ host: '127.0.0.1', servername: host, port: 9443, method: q.method, path: swap(q.url), headers, ca: c('real-ca.crt') }, r => { s.writeHead(r.statusCode, r.headers); r.pipe(s); }); up.on('error', e => { s.writeHead(502); s.end(e.message); }); q.pipe(up); });
+const server = http.createServer().on('connect', (q, sock, head) => { open++; sock.on('close', () => { open--; last = Date.now(); }); sock.on('error', () => {}); const [host] = q.url.split(':'); if (!owner[host]) { sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; } sock.write('HTTP/1.1 200 OK\r\n\r\n');
+  sock.unshift(head); const t = new tls.TLSSocket(sock, { isServer: true, key: c('local-' + host + '.key'), cert: c('local-' + host + '.crt'), ALPNProtocols: ['http/1.1'] }); t.wantedHost = host; t.on('error', () => {}); inner.emit('connection', t); });
+if (process.env.PORT) server.listen(Number(process.env.PORT), '127.0.0.1'); else server.listen({ fd: 0 });
+// version 1

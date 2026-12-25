@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>Label</key><string>test.secret-trial</string>
+<key>ProgramArguments</key><array><string>/Volumes/MacData/secret-trial-2026-12-24/node/bin/node</string><string>/private/var/db/secret-trial-2026-12-24/program/between.mjs</string></array>
+<key>EnvironmentVariables</key><dict><key>IDLE_MS</key><string>3000</string><key>STORE</key><string>/private/var/db/secret-trial-2026-12-24/store</string><key>NOTES</key><string>/private/var/db/secret-trial-2026-12-24/notes</string></dict>
+<key>Sockets</key><dict><key>Listener</key><dict><key>SockNodeName</key><string>127.0.0.1</string><key>SockServiceName</key><string>8899</string><key>SockFamily</key><string>IPv4</string></dict></dict>
+<key>inetdCompatibility</key><dict><key>Wait</key><true/></dict><key>ThrottleInterval</key><integer>1</integer></dict></plist>
