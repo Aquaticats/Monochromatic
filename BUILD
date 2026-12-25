@@ -3961,6 +3961,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3972,6 +3973,30 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_agent-settled-notification_without_built_desktop-notification_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 

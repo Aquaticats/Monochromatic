@@ -18,6 +18,7 @@ import type {
   AgentSettledEvent,
   ExtensionContext,
   ExtensionHandler,
+  SessionShutdownEvent,
 } from '@earendil-works/pi-coding-agent';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 
@@ -27,6 +28,11 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts';
  Lifecycle callback Pi registers for final agent settlement.
  */
 export type AgentSettledHandler = ExtensionHandler<AgentSettledEvent>;
+
+/**
+ Lifecycle callback Pi registers for the end of a session, which it awaits before it quits.
+ */
+export type SessionShutdownHandler = ExtensionHandler<SessionShutdownEvent>;
 
 /**
  Messages a recording logger captured, in call order.
@@ -93,10 +99,35 @@ function createAgentSettledEvent(
 }
 
 /**
+ Creates the event Pi delivers when a session ends.
+
+ @param reason - why the session ends; only `quit` ends the process
+
+ @returns shutdown event carrying every field Pi's contract requires
+
+ @example
+ ```ts
+ createSessionShutdownEvent({ reason: 'quit' });
+ ```
+ */
+function createSessionShutdownEvent(
+  {
+    reason,
+  }: {
+    readonly reason: SessionShutdownEvent['reason'];
+  },
+): SessionShutdownEvent {
+  return {
+    type: 'session_shutdown',
+    reason,
+  };
+}
+
+/**
  Creates the handler context Pi passes alongside every lifecycle event.
 
  Pi's `ExtensionContext` has no complete stand-in short of a live Pi runtime, so
- this returns an object carrying only the fields the settled handler reads,
+ this returns an object carrying only the fields the extension's handlers read,
  asserted to the contract. That stays safe only while the handler reads nothing
  else from the context, which the extension does not.
 
@@ -210,6 +241,7 @@ export {
   createAgentSettledEvent,
   createExtensionContext,
   createRecordingLogger,
+  createSessionShutdownEvent,
 };
 
 export type {

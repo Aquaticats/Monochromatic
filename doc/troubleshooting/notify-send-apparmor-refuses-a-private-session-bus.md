@@ -125,6 +125,8 @@ the denial is shown by the `strace` `EACCES` and the profile text above.
   `package/pi-plugin/agent-settled-notification`),
   and the test stand-in is a test fixture,
   not a production replacement.
+  Since 2026-12-25 `package/pi-plugin/agent-settled-notification` no longer starts `notify-send`;
+  it posts through `package/desktop-notification/core`.
 
 ## Upstream filing decision
 
