@@ -74,8 +74,7 @@ unicode-width = { workspace = true }
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
 
 # Takes turns of a check and `true` and judges the ratio (tests/how_fast_a_check_is.rs).
-# No version: publishing leaves a dev-dependency without one out of the released manifest.
-monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust" }
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 # Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
