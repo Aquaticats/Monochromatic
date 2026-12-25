@@ -27,7 +27,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
  The line Pants prints when a goal found nothing to run, and it then ends with status 0: a run that printed it ran no
  test.
  */
-const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
+export const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
 
 /**
  What starts the line the TypeScript compiler prints for each file it writes, which every type check does for its build

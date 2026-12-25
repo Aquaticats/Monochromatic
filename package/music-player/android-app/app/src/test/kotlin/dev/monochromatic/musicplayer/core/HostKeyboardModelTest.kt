@@ -222,6 +222,11 @@ private class HostKeyRecordingActions : HostKeyActions {
     override fun closePicker() {
         calls.add("close-picker")
     }
+
+    /** Records the Undo chord. */
+    override fun undoTrash() {
+        calls.add("undo-trash")
+    }
 }
 
 // What:     `private fun hostKeyPlayerContext(): HostKeyContext` is the player with its root focused and a playing row

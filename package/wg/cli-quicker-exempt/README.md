@@ -1195,6 +1195,14 @@ and lint checks:
 pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:buildAndTest
 ```
 
+`tests/command_line_program.rs` starts the built program and reads its status and output.
+It needs `/usr/bin/bwrap` (bubblewrap) and permission to make a user namespace,
+and fails naming `bwrap` where either is missing:
+every start runs with the file system read-only,
+an empty `/run` nobody may write to,
+sample cgroup and process trees,
+no network and no capability.
+
 Privileged ignored tests use disposable cgroups.
 They cover all four protocols,
 process-exit persistence,

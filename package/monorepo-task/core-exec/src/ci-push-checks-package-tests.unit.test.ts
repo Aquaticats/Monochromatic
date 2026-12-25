@@ -264,6 +264,55 @@ const UNTESTED = [...GRAPH.folderOfName
         .has(folder,));
   },) ?? '';
 
+/**
+ The plan of one manual run that names checks and packages, over this checkout.
+
+ @param namedChecks - the checks it names
+
+ @param namedPackages - the package folders it names
+
+ @returns every check's decision
+
+ @example
+ ```ts
+ await namedRun({ namedChecks: ['package-tests'], namedPackages: ['package/or-throw/core'] });
+ ```
+ */
+async function namedRun({
+  namedChecks,
+  namedPackages,
+}: {
+  readonly namedChecks: readonly string[];
+  readonly namedPackages: readonly string[];
+},): Promise<readonly CheckDecision[]> {
+  return await planOf({
+    kind: 'dispatch',
+    headCommit: HEAD,
+    baseCommit: '',
+    dayStart: '',
+    checks: CHECK_CATALOGUE,
+    graph: GRAPH,
+    cargoFolders: new Set(PACKAGE_FOLDERS.filter(function holdsCrate(folder: string,): boolean {
+      return textOf(`${folder}/Cargo.toml`,) !== '';
+    },),),
+    recordOf: function none() {
+      return { kind: 'absent', } as const;
+    },
+    changedPathsFrom: async function none(): Promise<ChangedPaths> {
+      return {
+        start: BASE,
+        paths: new Set(),
+      };
+    },
+    testablePackages: TESTABLE,
+    lintedFolders: new Set(PACKAGE_FOLDERS.filter(function declaresLint(folder: string,): boolean {
+      return textOf(`${folder}/BUILD`,).includes('name="lint.oxlint",',);
+    },),),
+    namedChecks,
+    namedPackages,
+  },);
+}
+
 await describe({
   name: '',
   children: [
@@ -798,6 +847,112 @@ await describe({
               refusal = String(error,);
             }
             expect(refusal,).toContain('package-test',);
+          },
+        },),
+        it({
+          name: 'looks only at the packages it names, records nothing, and leaves a named check with none of its own packages alone',
+          fn: async () => {
+            /**
+             The plan of a run that names two checks and two TypeScript packages, one of them twice.
+             */
+            const decisions = await namedRun({
+              namedChecks: [
+                PACKAGE_TESTS_CHECK_ID,
+                'closure-rust',
+              ],
+              namedPackages: [
+                'package/typeface/aquaticat',
+                'package/pi-shared/subagent-driver',
+                'package/typeface/aquaticat',
+              ],
+            },);
+            /**
+             The package tests check's answer.
+             */
+            const tests = decisions.find(function isTests(decision: CheckDecision,): boolean {
+              return decision.id === PACKAGE_TESTS_CHECK_ID;
+            },);
+            expect(tests,).toMatchObject({
+              run: true,
+              packages: 'package/pi-shared/subagent-driver package/typeface/aquaticat',
+              record: 'never',
+              matrix: '[{"shard":1,"shards":1}]',
+            },);
+            expect(tests?.carry,).toBe(undefined,);
+            expect(decisions.filter(function runs(decision: CheckDecision,): boolean {
+              return decision.run;
+            },)
+              .map(function idOf(decision: CheckDecision,): string {
+                return decision.id;
+              },),).toStrictEqual([PACKAGE_TESTS_CHECK_ID,],);
+            expect(decisions.find(function isClosure(decision: CheckDecision,): boolean {
+              return decision.id === 'closure-rust';
+            },)
+              ?.matrix,).toBe('[{"shard":1,"shards":1}]',);
+          },
+        },),
+        it({
+          name: 'gives the Oxlint and closure checks the named packages that are theirs',
+          fn: async () => {
+            /**
+             The plan of a run that names both checks and one package of each.
+             */
+            const decisions = await namedRun({
+              namedChecks: [
+                'oxlint-packages',
+                'closure-rust',
+              ],
+              namedPackages: [
+                'package/or-throw/core',
+                'package/fy/cli-rust',
+              ],
+            },);
+            expect(decisions.find(function isLint(decision: CheckDecision,): boolean {
+              return decision.id === 'oxlint-packages';
+            },)
+              ?.packages,).toBe('package/or-throw/core',);
+            expect(decisions.find(function isClosure(decision: CheckDecision,): boolean {
+              return decision.id === 'closure-rust';
+            },)
+              ?.packages,).toBe('package/fy/cli-rust',);
+          },
+        },),
+        it({
+          name: 'fails the plan for a folder no named check can check, for names without a check, and for a check that decides as one',
+          fn: async () => {
+            for (const [namedChecks, namedPackages, word,] of [
+              [
+                [PACKAGE_TESTS_CHECK_ID,],
+                ['package/or-throw/cores',],
+                'package/or-throw/cores',
+              ],
+              [
+                [],
+                ['package/or-throw/core',],
+                'checks input',
+              ],
+              [
+                ['lint',],
+                ['package/or-throw/core',],
+                'the check lint',
+              ],
+            ] as const) {
+              /**
+               Why the run was refused.
+               */
+              let refusal = '';
+              try {
+                // oxlint-disable-next-line eslint/no-await-in-loop -- each refused run is its own case
+                await namedRun({
+                  namedChecks,
+                  namedPackages,
+                },);
+              }
+              catch (error) {
+                refusal = String(error,);
+              }
+              expect(refusal,).toContain(word,);
+            }
           },
         },),
       ],
