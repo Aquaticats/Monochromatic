@@ -7,7 +7,13 @@
 
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
-import { gcloudFailureText, } from './failure.ts';
+import {
+  gcloudFailureText,
+  isQuotaExceededRefusal,
+  isZoneCapacityRefusal,
+  NO_OPTION_QUOTA_REFUSAL,
+  optionQuotaRefusalOf,
+} from './failure.ts';
 import { runCommitDiskCreateArgs, } from './run-commit-machine-args.ts';
 import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
 import { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
@@ -17,6 +23,14 @@ import {
 } from './runner.ts';
 
 //region Candidate disk
+
+/**
+ What asking one zone for the boot disk came to, when nothing failed.
+ */
+export type GcloudCandidateDiskAnswer =
+  | 'made'
+  | 'no-room-in-region'
+  | 'no-room-in-zone';
 
 /**
  Creates the candidate Ubuntu boot disk in one zone when no disk exists there.
@@ -31,11 +45,14 @@ import {
 
  @param templateDiskName - disk name the template keeps
 
- @throws {@link GcloudRunCommitFailureError} when the disk create fails
+ @returns `no-room-in-zone` when the zone has none free and `no-room-in-region`
+ when the region's disk quota is full, so another place can be asked
+
+ @throws {@link GcloudRunCommitFailureError} when the disk create fails for another reason
 
  @example
  ```ts
- await createCandidateDisk({ attempt, labels, project, templateDiskName });
+ const disk = await createCandidateDisk({ attempt, labels, project, templateDiskName });
  ```
  */
 export async function createCandidateDisk({
@@ -48,7 +65,7 @@ export async function createCandidateDisk({
   readonly labels: string;
   readonly project: GcloudRunCommitSetup['project'];
   readonly templateDiskName: string;
-},): Promise<void> {
+},): Promise<GcloudCandidateDiskAnswer> {
   /**
    What `gcloud compute disks create` answered.
    */
@@ -63,17 +80,23 @@ export async function createCandidateDisk({
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
     },);
   },);
-  if (answer.timedOut || (answer.status !== 0)) {
-    throw new GcloudRunCommitFailureError({
-      kind: 'outage',
-      message: `creating the candidate boot disk ${templateDiskName} in ${attempt.zone} failed: ${
-        gcloudFailureText({
-          answer,
-          project: project.id,
-        },)
-      }`,
-    },);
-  }
+  if ((!answer.timedOut) && (answer.status === 0))
+    return 'made';
+  if ((!answer.timedOut) && isZoneCapacityRefusal(answer,))
+    return 'no-room-in-zone';
+  if ((!answer.timedOut)
+    && isQuotaExceededRefusal(answer,)
+    && (optionQuotaRefusalOf(answer,) !== NO_OPTION_QUOTA_REFUSAL))
+    return 'no-room-in-region';
+  throw new GcloudRunCommitFailureError({
+    kind: 'outage',
+    message: `creating the candidate boot disk ${templateDiskName} in ${attempt.zone} failed: ${
+      gcloudFailureText({
+        answer,
+        project: project.id,
+      },)
+    }`,
+  },);
 }
 
 //endregion Candidate disk

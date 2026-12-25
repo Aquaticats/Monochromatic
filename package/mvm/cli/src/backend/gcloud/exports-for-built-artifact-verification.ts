@@ -334,6 +334,7 @@ export {
   gcloudPush,
 } from './scp.ts';
 export { gcloudRun, } from './run.ts';
+export { GCLOUD_ONE_COMMAND_DELETE_AFTER, } from './one-command-end.ts';
 export { gcloudRunCommit, } from './run-commit.ts';
 export {
   GCLOUD_SSH_READY_POLL_ENV,

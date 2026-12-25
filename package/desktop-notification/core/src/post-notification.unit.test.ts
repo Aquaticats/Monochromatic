@@ -3,7 +3,11 @@
  environment names that bus.
  */
 
-import { copyFile, } from 'node:fs/promises';
+import {
+  copyFile,
+  readdir,
+  readFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -13,7 +17,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { postNotification, } from '../dist/final/node/index.mjs';
+import {
+  type NotificationChannel,
+  postNotification,
+} from '../dist/final/node/index.mjs';
 import type { JobNotification, } from './posting-program-fixture.ts';
 import {
   NO_BUS,
@@ -75,20 +82,35 @@ const SMALLEST: JobNotification = {
 };
 
 /**
+ A channel whose notifications pop up.
+ */
+const LOUD_CHANNEL: NotificationChannel = {
+  name: 'org.example.disk-errors',
+  title: 'Disk errors: Zażółć é 漢字 עברית 😀',
+  description: 'A disk could not be read [or written]',
+  icon: 'drive-harddisk',
+  startsWithoutPopUp: false,
+};
+
+/**
  Posts notifications in one process against a recording service.
 
  @param notifications - what to post, in turn
 
  @param serviceArgs - how the service is to misbehave
 
+ @param personFolder - folder of the program's home, data and config folders, when the test reads them after
+
  @returns how the process ended, what became of each post and what the service recorded
  */
 async function posted({
   notifications,
   serviceArgs = [],
+  personFolder,
 }: {
   readonly notifications: readonly JobNotification[];
   readonly serviceArgs?: readonly string[];
+  readonly personFolder?: string;
 },) {
   await using service = await startRecordingService({
     program: programs.recordingService,
@@ -103,6 +125,7 @@ async function posted({
       notifications,
     },
     address: service.address,
+    ...(personFolder === undefined ? {} : { personFolder, }),
   },);
   expect(ran.ending,).toBe('exit 0',);
   return {
@@ -132,7 +155,7 @@ await describe({
               title: 'The disk reports errors',
               body: 'Back it up now.',
               urgency: 'critical',
-              channel: 'org.example.disk-errors',
+              channel: LOUD_CHANNEL,
               stays: true,
               sound: 'silent',
             },
@@ -214,12 +237,11 @@ await describe({
               appName: words,
               title: words,
               body: `${words}\n${words}`,
-              channel: words,
             },
           ],
         },);
-        expect(calls.map((call,) => [call.appName, call.summary, call.body, call.channel,]),).toEqual([
-          [words, words, `${words}\n${words}`, words,],
+        expect(calls.map((call,) => [call.appName, call.summary, call.body,]),).toEqual([
+          [words, words, `${words}\n${words}`,],
         ],);
       },
     },),
@@ -241,14 +263,18 @@ await describe({
                 0,
                 -1,
               ),
-              channel: 'f\0',
+              // The library makes U+FFFD of the zero byte, and no channel name may hold that.
+              channel: {
+                ...LOUD_CHANNEL,
+                name: 'f\0',
+              },
             },
           ],
         },);
         expect(outcomes.map((outcome,) => outcome.shown),).toEqual([true,],);
         expect(calls.map((call,) => [call.appName, call.appIcon, call.summary, call.body, call.channel,]),)
           .toEqual([
-            ['a\uFFFDb', 'c\uFFFD', 'd\uFFFDe', 'cut \uFFFD', 'f\uFFFD',],
+            ['a\uFFFDb', 'c\uFFFD', 'd\uFFFDe', 'cut \uFFFD', undefined,],
           ],);
       },
     },),
@@ -269,6 +295,74 @@ await describe({
     },),
 
     //endregion What arrives
+
+    //region Channels
+
+    it({
+      name: 'creates the file of a channel on Plasma before the notification, with its texts as given',
+      skip: LINUX_ONLY,
+      fn: async () => {
+        await using person = await usingTempDirectory({ prefix: 'desktop-notification-person-', },);
+        const {
+          outcomes,
+          calls,
+        } = await posted({
+          notifications: [
+            {
+              ...SMALLEST,
+              channel: LOUD_CHANNEL,
+            },
+          ],
+          serviceArgs: ['--plasma',],
+          personFolder: person.path,
+        },);
+        expect(outcomes.map((outcome,) => outcome.shown),).toEqual([true,],);
+        expect(calls.map((call,) => call.channel),).toEqual([LOUD_CHANNEL.name,],);
+        /**
+         The channel's file.
+         */
+        const written = await readFile(
+          join(
+            person.path,
+            'data',
+            'knotifications6',
+            `${LOUD_CHANNEL.name}.notifyrc`,
+          ),
+          'utf8',
+        );
+        expect(written,).toBe(
+          `[Global]\nName=${LOUD_CHANNEL.title}\nComment=${LOUD_CHANNEL.description}\nIconName=${LOUD_CHANNEL.icon}\n\n`
+            + `[Event/notification]\nName=${LOUD_CHANNEL.title}\nComment=${LOUD_CHANNEL.description}\nAction=Popup\n`,
+        );
+      },
+    },),
+    it({
+      name: 'writes nothing for a channel on a desktop that is not Plasma',
+      skip: LINUX_ONLY,
+      fn: async () => {
+        await using person = await usingTempDirectory({ prefix: 'desktop-notification-person-', },);
+        const {
+          outcomes,
+          calls,
+        } = await posted({
+          notifications: [
+            {
+              ...SMALLEST,
+              channel: {
+                ...LOUD_CHANNEL,
+                startsWithoutPopUp: true,
+              },
+            },
+          ],
+          personFolder: person.path,
+        },);
+        expect(outcomes.map((outcome,) => outcome.shown),).toEqual([true,],);
+        expect(calls.map((call,) => call.channel),).toEqual([LOUD_CHANNEL.name,],);
+        expect(await readdir(person.path,),).toEqual([],);
+      },
+    },),
+
+    //endregion Channels
 
     //region Failures
 

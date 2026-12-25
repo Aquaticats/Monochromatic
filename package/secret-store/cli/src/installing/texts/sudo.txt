@@ -1,0 +1,4 @@
+# Made by "secret install".
+# sudo remembers a password for a while. For this command it asks every time,
+# so a program cannot use a confirmation that was meant for something else.
+Defaults!{COMMAND} timestamp_timeout=0

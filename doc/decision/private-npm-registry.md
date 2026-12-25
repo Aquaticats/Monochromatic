@@ -291,6 +291,9 @@ A person can recover by bumping that package by hand or by making a wrapped comm
     the generated pnpr config,
     and the workflow file,
    with `workflow_dispatch` for retries.
+   Changed on 2026-12-25:
+   the push filter is gone and the push checks start the workflow,
+   as [a package goes to our registry once the push checks passed its tests][after-the-push-checks] decides.
 - Authentication is pnpr's OIDC workload credential;
    no token is stored.
    pnpr accepts only exact package names for OIDC trust
@@ -433,6 +436,7 @@ and the browser sessions were closed.
 The Cargo registry remains the separate proposal in `doc/planning/self-hosted-cargo-registry.md`.
 This npm upgrade does not authorize Cargo deployment or change Cargo retention policy.
 
+[after-the-push-checks]: a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md
 [initial-alpha17-publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/41971694888
 [final-alpha17-publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/41972276692
 

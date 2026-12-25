@@ -47,7 +47,8 @@ This page answers the state the record below holds:
 points the link at this release's own program,
 and the start of a worktree's service calls it before its first connection
 (`package/git-policy/cli/src/native/service/service_server_start_by_the_wrapper.rs`,
-`start_seamed`),
+`start_seamed`,
+which is `start_within` since 2026-12-25),
 so the manager's start of a unit an earlier release left runs the release that is running now.
 Only a link that leads nowhere is written:
 a link naming a program is a release that is there,

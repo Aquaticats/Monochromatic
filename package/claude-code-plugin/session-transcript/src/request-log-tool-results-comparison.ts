@@ -18,7 +18,7 @@ import type {
   ToolResultsComparison,
 } from './request-log-comparison-types.ts';
 import {
-  areResultTextLinesHeld,
+  resultTextsWhoseLinesAreHeld,
   returnedTextIndex,
 } from './request-log-text-matching.ts';
 
@@ -195,6 +195,42 @@ function compareRequestToolResults({
    */
   const returnedIndex = returnedTextIndex({ returnedStrings: returnedStringsOf({ messages, },), },);
   /**
+   Results whose text only its lines can explain: a harness-added call's, which
+   no returned call answers, and a Poll's that differs from the recorded one.
+   Asked about together, so returned text is read once for all of them.
+   */
+  const askingLines = requestResults.filter(function needsLines(requestResult,) {
+    /**
+     Returned call answering this result, when present.
+     */
+    const call = (requestResult.toolUseId === undefined)
+      ? undefined
+      : callsById.get(requestResult.toolUseId,);
+    if (call === undefined)
+      return (requestResult.toolUseId !== undefined) && harnessAddedIds.has(requestResult.toolUseId,);
+    return (call.name === 'Poll')
+      && (resultTextOf(call.result === undefined ? {} : { result: call.result, },) !== requestResult.text);
+  },);
+  /**
+   Whether every line of each such text is held.
+   */
+  const linesHeld = resultTextsWhoseLinesAreHeld({
+    texts: askingLines.map(function textOf(requestResult,) {
+      return requestResult.text;
+    },),
+    returnedLines: returnedIndex.returnedLines,
+    returnedText: returnedIndex.returnedText,
+  },);
+  /**
+   The results their lines explain.
+   */
+  const explainedByLines = new Set(askingLines.filter(function isHeld(
+    _requestResult,
+    index,
+  ) {
+    return linesHeld[index] === true;
+  },),);
+  /**
    Mutable counts collected into the report.
    */
   const counts = {
@@ -234,11 +270,7 @@ function compareRequestToolResults({
         counts.unexpectedCallMissing += 1;
         continue;
       }
-      if (areResultTextLinesHeld({
-        text: requestResult.text,
-        returnedLines: returnedIndex.returnedLines,
-        returnedText: returnedIndex.returnedText,
-      },)) {
+      if (explainedByLines.has(requestResult,)) {
         counts.harnessTextHeld += 1;
       }
       continue;
@@ -259,11 +291,7 @@ function compareRequestToolResults({
      Whether the call is a Poll call whose request text may be held beside the record text.
      */
     const isPoll = call.name === 'Poll';
-    if (isPoll && areResultTextLinesHeld({
-      text: wanted,
-      returnedLines: returnedIndex.returnedLines,
-      returnedText: returnedIndex.returnedText,
-    },)) {
+    if (isPoll && explainedByLines.has(requestResult,)) {
       counts.eventsAndNotices += 1;
       continue;
     }

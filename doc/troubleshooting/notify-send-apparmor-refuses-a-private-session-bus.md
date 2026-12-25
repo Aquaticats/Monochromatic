@@ -94,7 +94,8 @@ the denial is shown by the `strace` `EACCES` and the profile text above.
   Tradeoff:
   the test exercises the watcher's invocation and the recipient service,
   not the `libnotify` binary itself.
-  `package/file-enforcer/cli/tests/binary/watch.rs` uses this shape.
+  `package/file-enforcer/cli/tests/binary/watch.rs` used this shape until 2026-12-25,
+  when its watcher stopped starting `notify-send` and began posting on the bus itself.
 - For the production program,
   no host workaround was applied in this run because the run may not use `sudo`.
   A local profile addition that allows the shared private-bus socket paths would be:

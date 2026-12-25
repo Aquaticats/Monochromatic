@@ -4,6 +4,8 @@
 
 /// Everything in the file under test.
 use super::*;
+/// Where the crate would create a channel.
+use monochromatic_desktop_notification::linux::ChannelFolders;
 /// The bound the crate puts on a step of its own.
 use monochromatic_desktop_notification::linux::dbus_step_bound::DBUS_STEP_BOUND;
 /// What:
@@ -16,6 +18,16 @@ use monochromatic_desktop_notification::linux::dbus_step_bound::DBUS_STEP_BOUND;
 /// import { PrivateBus } from 'monochromatic-desktop-notification';
 /// ```
 use monochromatic_desktop_notification::linux::recording_server::PrivateBus;
+/// What:
+///     `PathBuf` is an owned path.
+/// Why:
+///     The test's own folders are paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string.
+/// ```
+use std::path::PathBuf;
 /// What:
 ///     `Arc` is a shared pointer:
 ///     every holder keeps the value alive.
@@ -34,7 +46,35 @@ use std::time::Duration;
 /// A request with a channel,
 /// as the TypeScript package writes one.
 const REQUEST: &str = r#"{"appName":"App","appIcon":"","title":"T","body":"B",
-    "urgency":"critical","channel":"org.example.kind","stays":true,"sound":"allowed"}"#;
+    "urgency":"critical","channel":{"name":"org.example.kind","title":"Kind","description":"What it is",
+    "icon":"","startsWithoutPopUp":true},"stays":true,"sound":"allowed"}"#;
+
+/// A folder of this test process that nothing is meant to make,
+/// so that no test of this file looks among the person's files.
+fn folder_of_the_test() -> PathBuf {
+    // What:     `var_os` reads a variable of the process, and `.expect(..)` takes its value.
+    //           `.join(..)` appends to a path, and `format!` fills the process's number into the name.
+    // Why:      The private bus keeps its socket under the same folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(process.env.XDG_RUNTIME_DIR!, `posting-test-${process.pid}`);
+    // ```
+    return PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR"))
+        .join(format!("posting-test-{}", std::process::id()));
+}
+
+/// Folders of the test's own for the channels of a poster.
+fn folders_of_the_test() -> ChannelFolders {
+    let folder: PathBuf = folder_of_the_test();
+    // `vec![..]` is a list written out.
+    return ChannelFolders {
+        data: folder.join("data"),
+        config: folder.join("config"),
+        system_configs: vec![folder.join("system")],
+        longest_wait: DBUS_STEP_BOUND,
+    };
+}
 
 /// A poster maker for a bus of the test's own.
 // `impl FnOnce(..)` is "some function of this shape"; `move` lets it keep the shared bus.
@@ -44,7 +84,8 @@ fn poster_on(bus: Arc<PrivateBus>) -> impl FnOnce(AppIdentity) -> Poster {
         return Poster::on_bus(
             identity,
             Box::new(move || return bus.connect(DBUS_STEP_BOUND)),
-        );
+        )
+        .with_channel_folders(folders_of_the_test());
     };
 }
 
@@ -67,6 +108,8 @@ fn a_request_is_posted_with_its_channel() {
     assert_eq!(recorded[0].channel.as_deref(), Some("org.example.kind"));
     assert_eq!(recorded[0].urgency, Some(2));
     assert_eq!(recorded[0].expire_timeout, 0);
+    // This service is not Plasma, so nothing was made for the channel.
+    assert!(!folder_of_the_test().exists());
 }
 
 /// A bus without a notification service is a failure in words.

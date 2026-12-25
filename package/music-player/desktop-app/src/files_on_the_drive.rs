@@ -199,7 +199,7 @@ pub(crate) fn hold_still_below(root: Option<&Path>) {
 /// ```ts
 /// function holdTheCount(): Lock
 /// ```
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn hold_the_count() -> impl Sized {
     return OPEN.lock().unwrap_or_else(PoisonError::into_inner);
 }
