@@ -112,50 +112,6 @@ fn parse_quoted(value: &str) -> Option<String> {
     return Some(out);
 }
 
-/// Whether a package's name starts with one of the decoder crate prefixes.
-/// What:
-///     `is_decoder_package(&DecoderPackage) -> bool` tests each prefix in `DECODER_PACKAGE_PREFIXES` with `starts_with`.
-/// Why:
-///     `decoder_packages` keeps exactly the decoder crates.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isDecoderPackage(package: DecoderPackage): boolean {
-///   return DECODER_PACKAGE_PREFIXES.some((prefix) => package.name.startsWith(prefix));
-/// }
-/// ```
-fn is_decoder_package(package: &DecoderPackage) -> bool {
-    for prefix in DECODER_PACKAGE_PREFIXES {
-        if package.name.starts_with(prefix) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// Orders two packages by name,
-/// then version,
-/// then source.
-/// What:
-///     `decoder_package_order(&DecoderPackage, &DecoderPackage) -> std::cmp::Ordering`
-///     compares the three borrowed strings as one tuple.
-/// Why:
-///     Two lock files with the same packages hash the same whatever order they list them in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function decoderPackageOrder(left: DecoderPackage, right: DecoderPackage): number {
-///   return compare([left.name, left.version, left.source], [right.name, right.version, right.source]);
-/// }
-/// ```
-fn decoder_package_order(
-    left: &DecoderPackage,
-    right: &DecoderPackage,
-) -> std::cmp::Ordering {
-    return (left.name.as_str(), left.version.as_str(), left.source.as_str())
-        .cmp(&(right.name.as_str(), right.version.as_str(), right.source.as_str()));
-}
-
 /// Read every `[[package]]` block in a Cargo.lock and keep decoder packages.
 /// What:
 ///     Parses the line-oriented lock format for `name`,
@@ -237,9 +193,16 @@ pub fn decoder_packages(lock_text: &str) -> Vec<DecoderPackage> {
     }
     let mut relevant: Vec<DecoderPackage> = packages
         .into_iter()
-        .filter(is_decoder_package)
+        .filter(|package| {
+            return DECODER_PACKAGE_PREFIXES
+                .iter()
+                .any(|prefix| return package.name.starts_with(prefix));
+        })
         .collect();
-    relevant.sort_by(decoder_package_order);
+    relevant.sort_by(|left, right| {
+        return (left.name.as_str(), left.version.as_str(), left.source.as_str())
+            .cmp(&(right.name.as_str(), right.version.as_str(), right.source.as_str()));
+    });
     return relevant;
 }
 
