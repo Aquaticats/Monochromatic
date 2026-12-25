@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A million songs in the running Android app, 2026-12-25
+
+- **Asked:**
+  to find in the running app where the memory goes at 100,000 and at a million songs.
+- **Time:**
+  three hours and five minutes,
+  ended by itself.
+- **Done:**
+  wrote a test tool that serves a million invented songs without storing them,
+  measured every step at three sizes,
+  showed that 100,000 songs hold and a million do not,
+  and named what fills the memory at each of six steps from heap dumps.
+- **Report against diff:**
+  held.
+  It said which figures come from one run,
+  which from a raised limit,
+  and what it did not trace.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### What notifications are for, said while the system asks, 2026-12-25
 
 - **Asked:**
