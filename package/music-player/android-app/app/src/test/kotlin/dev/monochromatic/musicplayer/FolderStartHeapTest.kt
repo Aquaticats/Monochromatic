@@ -12,6 +12,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import android.provider.DocumentsContract
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.MediaStoreMark
@@ -52,48 +53,6 @@ private const val CLASSES_PRINTED: Int = 8
 
 /** A provider whose addresses are not made from paths. */
 private const val OPAQUE_AUTHORITY: String = "invented.documents"
-
-/** The shortest chain of fields from a root to [target]. */
-private fun pathTo(target: Any?, roots: List<Pair<String, Any>>): String {
-    val seen = java.util.IdentityHashMap<Any, Boolean>()
-    val queue = ArrayDeque<Pair<Any, String>>()
-    roots.forEach { (name, root) -> queue.add(root to name) }
-    fun push(next: Any?, path: String) {
-        if (next != null && next !is String && !next.javaClass.isPrimitive && seen.put(next, true) == null) {
-            queue.add(next to path)
-        }
-    }
-    while (queue.isNotEmpty()) {
-        val (at, path) = queue.removeFirst()
-        if (at === target) {
-            return path
-        }
-        if (at is Array<*>) {
-            at.forEach { push(it, "$path[]") }
-        } else if (at.javaClass.name.startsWith("java.")) {
-            if (at is Map<*, *>) {
-                at.entries.toList().forEach { push(it.key, "$path{k}"); push(it.value, "$path{v}") }
-            } else if (at is Collection<*>) {
-                at.toList().forEach { push(it, "$path()") }
-            } else if (at is java.util.concurrent.atomic.AtomicReference<*>) {
-                push(at.get(), "$path.ref")
-            } else if (at is java.lang.ref.SoftReference<*>) {
-                push(at.get(), "$path.soft")
-            }
-        } else {
-            var type: Class<*>? = at.javaClass
-            while (type != null && !type.name.startsWith("java.")) {
-                for (field in type.declaredFields) {
-                    if (!field.type.isPrimitive && runCatching { field.isAccessible = true }.isSuccess) {
-                        push(field.get(at), "$path.${field.name}")
-                    }
-                }
-                type = type.superclass
-            }
-        }
-    }
-    return "none"
-}
 
 /** The library's live bytes at each state of a start, over what was live before it. */
 private class States(private val way: String) {
@@ -394,8 +353,6 @@ class FolderStartHeapTest {
         owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
         // The walk has sizes and times the held list lacked, so the player installs its list in place of the first.
         var walked: List<Track>? = walk!!.tracks
-        val oldRef = java.lang.ref.WeakReference(scanned.controller.listedRows()!!.packedRows()!!)
-        val walkRef = java.lang.ref.WeakReference(walked!!.packedRows()!!)
         walk = null
         scanned = scanListing(into = scanned) { onBatch -> walked!!.also { onBatch(it) } }
         walked = null
@@ -403,20 +360,13 @@ class FolderStartHeapTest {
         scanned.library = null
         shadowOf(Looper.getMainLooper()).idle()
         known.adopt(scanned.controller.listedRows()!!.packedRows()!!)
+        // Compose keeps the screen's state before the last write, and with it the first list, until later writes.
+        // The running app writes it all the time; here a few writes stand for that.
+        for (volume in listOf(0.5f, 0.25f, 0.5f)) {
+            scanned.controller.setVolume(volume)
+            Snapshot.sendApplyNotifications()
+        }
         states.settled("walked")
-        val now = scanned.controller.listedRows()!!.packedRows()!!
-        println("highest 0 DEBUG old=${oldRef.get() != null} walk=${walkRef.get() != null} oldIsInstalled=${oldRef.get() === now} knownNow=${known.listHeld() === now} same=${oldRef.get()?.holdsTheSameFiles(now)}")
-        println(
-            "highest 0 DEBUG path=" + pathTo(
-                oldRef.get(),
-                listOf(
-                    "owner" to owner, "known" to known, "controller" to scanned.controller, "search" to scanned.search,
-                    "facts" to HeldTrackFacts, "signatures" to TrackSignatures, "metadata" to TrackCacheMetadata,
-                    "invalidation" to MeasureInvalidation,
-                ),
-            ),
-        )
-
         native.answer(::lookedAnswer)
         val levelled: Long = states.settled("levels known")
         assertEquals(0.5f, known.trackOf(scanned.controller.listedRows()!![0].uri)?.gain)
