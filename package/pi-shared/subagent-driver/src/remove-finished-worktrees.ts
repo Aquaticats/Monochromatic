@@ -52,6 +52,7 @@ import {
   runCommandShowingItsOutput,
   runCommandWithChildProcess,
 } from './run-command.ts';
+import { WORKTREE_CLEAR_TIMEOUT_MILLISECONDS, } from './worktree-of-a-run.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { unitStateOf, } from './wait-for-a-unit-to-end.ts';
 import { processesAtTheirFolders, } from './processes-in-a-runs-folders.ts';
@@ -359,6 +360,7 @@ for (const worktree of runWorktreesIn({
       worktree.path,
     ],
     folder: options.checkoutFolder,
+    timeoutMilliseconds: WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
   },);
   if (removal.status === 0) {
     removedNames.push(name,);

@@ -378,6 +378,95 @@ read from the pinned sources and confirmed by the prototype:
   On Plasma the tested menu-entry Activate arrives with an empty `activation-token`,
   so the player cannot raise itself there either.
 
+What the player does now (**Written by Claude**,
+2026-12-25,
+not approved):
+
+- `src/wayland_activation.rs` opens a second `wayland-client` connection on winit's own display,
+  names winit's `wl_surface` by its raw handle,
+  binds `xdg_activation_v1` and sends `activate(token, surface)` and a flush.
+  It stays in `desktop-app/src` beside `src/ui_window_focus.rs`:
+  it takes winit's window and serves one standing-window request in this one program,
+  while a package of its own would need its own crate,
+  lock,
+  README and tests and no other caller exists.
+- `ui_window_focus::way_for_token` sends a non-empty token after trimming to that path;
+  an absent,
+  empty or whitespace-only token chooses attention instead.
+  On X11 the window is unminimized and `focus_window()` is called with no startup id,
+  because winit 0.30 accepts a startup id only in `WindowAttributes` at window creation.
+- After either raise attempt the window waits one second (`FRONT_WAIT`) for a `Focused(true)` event
+  (`front_came` stops the timer);
+  if none comes it calls `request_user_attention(Informational)`.
+  An already focused window skips both and shows no attention notice.
+- A window closed while music plays is not a separate state in the player:
+  closing ends `app.run()`,
+  the window is hidden and destroyed through `main_window_leaving::let_the_window_go`,
+  then `engine.quit()` stops the sound and saves the session as the first step of quitting (see the quit paragraph under "Songs and folders opened from outside").
+  There is no hidden-window state while music keeps playing.
+- Trial with the real player on a rented Beam VM (Ubuntu 24.04.5,
+  GNOME Shell 46.0 headless,
+  PipeWire,
+  Nautilus,
+  branch built in release,
+  its own desktop entry with Exec and no D-Bus activation,
+  invented songs from `fixture/`),
+  **Written by Claude**,
+  2026-12-25,
+  not approved:
+  - (a) player runs under Files,
+    `song one.flac` opened in Files:
+    the player window came to front and selected `one`,
+    playing (pause control shown);
+    no notice appeared after two seconds.
+    Picture after:
+    `trial-gnome-a.png`.
+  - Corrected after a second trial on a rented Google Cloud VM (same Ubuntu 24.04.5 and GNOME Shell 46.0 headless) that read the focused window and its minimized state from a GNOME Shell extension each step (the first trial's Files automation had failed for b and c:
+    in the first trial's log b received `has_activation_token=true files=1` and c produced no `took songs` line at all):
+  - (a) as above:
+    state before `focus=songs`;
+    after `focus=one` with Nautilus not focused;
+    no empty banner field after two seconds;
+    notification monitor count unchanged (2 before and after,
+    the window's own analysing and no-sound notices).
+  - (b) minimized through the shell (`minimized one`,
+    state `minimized=true hidden=true focus=false`,
+    Files focused),
+    then `song two.mp3` opened in Files:
+    state after `focus=two`,
+    player `minimized=false hidden=false focus=true`,
+    Nautilus focused false;
+    log `has_activation_token=true files=1`.
+    Picture:
+    `trial-gnome-b.png`.
+  - (c) three songs selected in Files (status `3 items selected`) and Return:
+    state after `focus=one`,
+    player focused true,
+    Nautilus false;
+    log `has_activation_token=true files=3`.
+    Picture:
+    `trial-gnome-c.png`.
+  - (d) with Files focused,
+    second start from a shell without `XDG_ACTIVATION_TOKEN`/`DESKTOP_STARTUP_ID`:
+    state after keeps `focus=songs`,
+    player not focused and the shell's banner field reads `Music Player / “one” is ready`;
+    the shell extension then called the notification's own `activate()` (`clicked-notice Music Player / “one” is ready`),
+    and state after `focus=one`,
+    player focused true,
+    banner null.
+    Picture of the notice:
+    `trial-gnome-d.png`.
+  - (e) player in front,
+    second start without a token:
+    state before and after `focus=one` (title same,
+    player focused true);
+    the shell's banner field stayed null and the notification monitor count stayed 2.
+  - X11 was not tried in the second round (out of scope of that brief) and the first round's plain Xvfb with openbox did not focus Files,
+    so X11 a and b are still not shown.
+  - Not shown in this run:
+    a nested-compositor test (Smithay has `wayland::xdg_activation` with `XdgActivationState` and `XdgActivationHandler`,
+  but the nested compositor does not wire it yet).
+
 ### Flatpak
 
 Tried,

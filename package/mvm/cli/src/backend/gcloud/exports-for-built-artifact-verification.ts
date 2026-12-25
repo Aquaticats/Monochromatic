@@ -128,13 +128,15 @@ export {
  @internal
  */
 export {
-  destroyNotConfirmedMessage as gcloudDestroyNotConfirmedMessage,
   listGcloudDisks,
   listGcloudMachines,
   listGcloudMachineTypes,
-  waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
+export {
+  destroyNotConfirmedMessage as gcloudDestroyNotConfirmedMessage,
+  waitUntilGcloudGone,
+} from './wait-until-a-gcloud-machine-is-gone.ts';
 /**
  Google Cloud sizes and listing, exposed for built-artifact verification.
 

@@ -1082,6 +1082,8 @@ await describe({
               '/repo/pi-a',
             ],);
             expect(git.asked[0]?.words,).not.toContain('--force',);
+            // The limit of a removal, never the one of an ordinary question.
+            expect(git.asked[0]?.timeoutMilliseconds,).toBe(WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,);
           },
         },),
       ],
