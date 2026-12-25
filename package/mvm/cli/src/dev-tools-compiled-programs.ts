@@ -448,7 +448,7 @@ async function pruneOlderKeysOf({
         .debug(`could not list ${root}: ${caughtValueText(error,)}`,);
       return [];
     }
-  },)();
+  })();
   for (const entry of entries) {
     if (!entry.isDirectory())
       continue;
