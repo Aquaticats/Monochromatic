@@ -6685,3 +6685,30 @@ which did the same for the container tests.
   It found the cause in the code before it wrote anything,
   with the lines,
   as asked.
+
+### A fetch that would make the shared repository shallow is refused, 2026-12-24
+
+- **Asked:**
+  Refuse `git fetch --depth` and its kin in a repository whose history worktrees share,
+  and name `.git/shallow` where the wrapper stands down because of it.
+- **Time:**
+  79 minutes,
+  463 tool calls.
+- **Done:**
+  Seven commits.
+  A check that reads the options with Git's own table,
+  with its own override,
+  and a sentence that names the cause in place of "a layout the reader does not know".
+  Shown with the built program in the main checkout and a linked worktree.
+- **Report against diff:**
+  They agree.
+  It names what is not covered:
+  `git fetch-pack`,
+  a push into such a repository,
+  submodules.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It added three options Git hides from its help,
+  because an unknown one before `--depth` would have hidden that too.
