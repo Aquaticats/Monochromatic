@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-24T21:45-05:00.
+as of 2026-12-25T03:38-05:00.
 
 With a writer:
 
@@ -51,6 +51,19 @@ With a writer:
   Clippy over code that only Windows or macOS compiles.
 - `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
   the releases of the IDE and the music player.
+  When no run on `main` proves the commit,
+  the release starts the push checks for it itself,
+  because of 120 player commits a run on `main` would have proven 13.
+- `perf/monorepo-task-core-exec-the-heavy-linux-job-ends-with-the-others`:
+  that job took 61 minutes in run 51739747663,
+  42 of them one step,
+  while every other job was done after 30.
+- `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
+  101 and 111 job minutes in the last two finished runs on `main`,
+  a quarter of each.
+- `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
+  those two entries,
+  and the last shell steps over the limit.
 - the third bundle,
   on `fix/ci-every-workflow-follows-the-repository-rules`:
   a checksum of every library the Gradle builds load,
@@ -165,7 +178,7 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   the same holds for `service-app` and `windows-access-rust`.
   Reported by the session that develops them.
   The Windows job of the push checks runs their tests and no Clippy.
-  Open.
+  In work.
 - **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`,
   which is why coverage did not grow with the repository.
   In work.
@@ -186,9 +199,10 @@ so each gap is confirmed before a test is written.
   The terminal,
   the file managers and the browser selector are started in the nested compositor.
   `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
-  The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap":
-  eleven commands and three web packages are briefed,
-  and nobody has the two commands of `package/pi-shared/subagent-driver` yet.
+  The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap".
+  Two are left,
+  both commands of `package/pi-shared/subagent-driver`.
+  In work.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
   [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
   28 have nothing to time,
@@ -245,8 +259,9 @@ so each gap is confirmed before a test is written.
   It is the only workflow left with any,
   and no workflow holds an inline Node script any more
   (counted over every `run:` on 2026-12-25).
-  In work,
-  with the registry branch.
+  Four steps are left,
+  the longest 63 lines.
+  In work.
 
 ## Releases that no test ran against
 
@@ -287,7 +302,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   which of them could run is open.
 - **`npm-publish.yml` offers two packages**,
   so any other public package can only be published around it.
-  Open.
+  In work.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
@@ -316,7 +331,7 @@ and names each one it left out.
 
 - **The push lint reads only changed files**,
   so a rule that starts to apply to an unchanged file shows up in the daily run alone.
-  Open.
+  In work.
 
 ## Left over
 

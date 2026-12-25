@@ -21,7 +21,7 @@ import {
   type Found,
 } from './found.ts';
 import type { JournalReader, } from './journal-reader.ts';
-import type { Notification, } from './notify.ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   counterPass,
   type PassContext,
@@ -82,7 +82,7 @@ const HOST: Readonly<Record<string, string>> = {
  */
 type Recorded = {
   readonly findings: Finding[];
-  readonly notifications: Notification[];
+  readonly notifications: DesktopNotification[];
   readonly warnings: string[];
   readonly said: Finding[];
 };
@@ -677,7 +677,7 @@ await describe({
               stateDir,
               poolFile,
             },);
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             const controller = new AbortController();
             const ending = setTimeout(function stop() {
               controller.abort();
@@ -706,7 +706,7 @@ await describe({
               },).tree,
               signal: controller.signal,
               journal: quietJournal,
-              notify: async function keep(notification: Notification,) {
+              post: async function keep(notification: DesktopNotification,) {
                 notifications.push(notification,);
               },
               counterIntervalMs: 60_000,

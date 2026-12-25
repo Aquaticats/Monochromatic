@@ -183,9 +183,8 @@ export type {
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-outcome-words.ts';
 export {
-  NOTIFIER_VARIABLE,
-  notifierEnvironment,
-  notifierProgram,
+  NOTIFICATION_BODY_CHARACTERS,
+  notifyOwner,
   realEffects,
 } from './daily-update-effects.ts';
 export {

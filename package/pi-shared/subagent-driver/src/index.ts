@@ -234,8 +234,9 @@ export {
  */
 export * from './naming-a-call-open-past-what-finished-calls-take.ts';
 /**
- The desktop notification of a call named as open past what finished calls take: the one `notify-send` the naming starts, the
- payload it carries, and the one line a delivery that did not go out leaves on the run's standard error.
+ The desktop notification of a call named as open past what finished calls take: the one notification the naming starts through
+ `@monochromatic-dev/desktop-notification-core`, the channel it is posted on, and the one line a delivery that did not go out
+ leaves on the run's standard error.
  */
 export * from './notification-of-a-named-call.ts';
 export * from './overdue-calls-of-running-runs.ts';

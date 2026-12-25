@@ -5,19 +5,26 @@
 
  This workstation is left out with a toolchain answer, the price lists are the
  fixture ones and the Google Cloud offers are the case's own. A case starts it as
- `node <this file> <json>` in its fixture checkout, the json holding the offers
- and the words `run-commit` was given.
+ `node <this file> <json>` in its fixture checkout, the json holding the offers,
+ the words `run-commit` was given and, to have the owner's notifications written
+ down instead of posted, a file for them.
 
  This file is a fixture, not a test.
 
  @module
  */
 
+import { appendFile, } from 'node:fs/promises';
+
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
 import {
   createLocalBeamGcloudBackend,
+  notifyOwnerAllFull,
   type GcloudPricedOffer,
+  type OwnerNotice,
+  type OwnerNotificationOutcome,
 } from '../../../dist/final/node/index.mjs';
 import {
   fixtureBeamPriceListRead,
@@ -37,6 +44,12 @@ export type FullProviderCase = {
    Longest quota wait the command was given, absent when it was given none.
    */
   readonly quotaWaitSeconds?: number;
+  /**
+   File that gets one JSON line for each notification the owner would be shown.
+   Absent leaves the real notification library, and the session bus the case
+   named for it.
+   */
+  readonly notificationsFile?: string;
 };
 
 /**
@@ -65,9 +78,46 @@ if (!isFullProviderCase(given,))
   throw new Error('the child was started without a case',);
 
 /**
+ File the case collects notifications in, or empty text for the real library.
+ */
+const notificationsFile = given.notificationsFile ?? '';
+
+/**
+ Writes one notification down where the case reads it.
+
+ @param notification - what would have been posted
+ */
+async function writeDown(notification: DesktopNotification,): Promise<void> {
+  await appendFile(
+    notificationsFile,
+    `${JSON.stringify(notification,)}\n`,
+  );
+}
+
+/**
+ Tells the owner into the case's file.
+
+ @param notice - machine name and refusals
+
+ @returns what the notifier under test answers
+
+ @example
+ ```ts
+ await tellIntoTheFile({ name: 'dev-01', refusals: [] });
+ ```
+ */
+function tellIntoTheFile(notice: OwnerNotice,): Promise<OwnerNotificationOutcome> {
+  return notifyOwnerAllFull({
+    ...notice,
+    post: writeDown,
+  },);
+}
+
+/**
  The virtual provider under test.
  */
 const backend = createLocalBeamGcloudBackend({
+  ...(notificationsFile === '' ? {} : { notifyOwner: tellIntoTheFile, }),
   listGcloudOffers: function offersOfTheCase() {
     if ((typeof given.gcloudOffers) === 'string')
       return Promise.reject(new Error(given.gcloudOffers,),);

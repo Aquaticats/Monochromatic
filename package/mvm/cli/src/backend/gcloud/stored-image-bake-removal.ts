@@ -77,7 +77,7 @@ export async function deleteBakeDisk({
     project: project.id,
     text: `${answer.stderr}${answer.stdout}`.trim(),
   },);
-  if (said.toLowerCase()
+  if (`${answer.stderr}${answer.stdout}`.toLowerCase()
     .includes('not found',)) {
     rl.debug(`the bake disk ${diskName} was already gone`,);
     return;
@@ -189,7 +189,7 @@ export async function removeBakeResources({
             project: project.id,
             text: `${answer.stderr}${answer.stdout}`.trim(),
           },);
-          if (said.toLowerCase()
+          if (`${answer.stderr}${answer.stdout}`.toLowerCase()
             .includes('not found',)) {
             rl.debug(`the bake machine ${fullName} was already gone`,);
           }

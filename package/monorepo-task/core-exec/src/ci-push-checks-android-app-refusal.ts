@@ -107,6 +107,32 @@ export function switchedOffLineOf(lines: readonly string[],): string {
 }
 
 /**
+ What Gradle says when a library does not match what its build recorded.
+ */
+const UNVERIFIED_WORDS = 'Dependency verification failed';
+
+/**
+ What to do when Gradle refused a library because it does not match the build's checksum file. Gradle's own message
+ suggests a way of writing the file that keeps every old entry and compares nothing.
+
+ @param lines - what a task printed
+
+ @returns the sentence, or an empty string when Gradle refused no library
+
+ @example
+ ```ts
+ unverifiedLineOf(["> Dependency verification failed for configuration ':app:debugRuntimeClasspath':"]);
+ ```
+ */
+export function unverifiedLineOf(lines: readonly string[],): string {
+  return lines.some(function saysSo(line: string,): boolean {
+    return line.includes(UNVERIFIED_WORDS,);
+  },)
+    ? `${UNVERIFIED_WORDS}: a library does not match the build's gradle/verification-metadata.xml. After a version changed, write the file anew with "pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write" and commit it. With no version changed, find out why the content differs before recording it.`
+    : '';
+}
+
+/**
  The annotation for the downloads one library site did not serve: a notice, because a download another site served is no
  failure.
 

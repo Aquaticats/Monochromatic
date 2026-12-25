@@ -427,12 +427,13 @@ a failed group never stops the next one.
   the Git wrapper serialises it and auto-push does the rest.
   A commit that fails is reported and the files stay in the working tree.
 - Reporting:
-  a desktop notification (`notify-send`,
-  as `/etc/systemd/system/mount-860.service` does) and the same text in
+  a desktop notification,
+  posted through `@monochromatic-dev/desktop-notification-core` on the channel `monochromatic-daily-update`,
+  and the same text in
   the journal (`journalctl --user --unit toolchain-daily-update`).
   A run sends at most one notification,
   which holds the groups' problems and what GitHub's checks found together;
-  the notifier is bounded to 30 seconds and is never given a session bus address the process did not have.
+  the posting library bounds each step on the session bus.
   A failed group makes the service exit nonzero;
   nothing in the reading of GitHub's checks or in `gh` changes the exit status.
 - One run at a time:
@@ -898,8 +899,12 @@ joined in one text,
 which then also says where the checks ran and what each one's newest result is.
 The journal keeps the whole text and says that on every run.
 The desktop shows the first thousand characters.
-`notify-send` is bounded to 30 seconds (GLib waits at most 25 seconds for a bus reply),
-and the notifier is never given a session bus address the caller did not have.
+It is posted on the channel `monochromatic-daily-update`,
+listed in System Settings as "Daily update needs a look",
+through the notification package,
+which ends its own wait for a server that does not answer.
+Without `DBUS_SESSION_BUS_ADDRESS` that package finds the person's session bus by itself,
+so a test gives every process that could post the address of a private bus.
 
 On 2026-11-07 about eleven real desktop notifications named `toolchain-daily-update` appeared on the owner's desktop.
 The cause was this change's own whole-path test:
@@ -907,7 +912,7 @@ it ran the real entry point,
 whose notifier fell back to the owner's session bus at `/run/user/<uid>/bus`
 when the test environment carried no address.
 The fallback is removed,
-and the whole-path test runs a stand-in notifier.
+and the whole-path test gives the update the address of a private bus whose notification service records each call.
 
 From lines 38896 to 38906 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -938,11 +943,15 @@ In `package/monorepo-task/core-exec`:
   the issue's text,
   publishing and deduplication,
   and an issue kept for the next run.
+- `src/daily-update-notification.unit.test.ts`:
+  the notification's call as it arrives on a private bus,
+  its channel,
+  and a run that goes on when it cannot be shown.
 - `src/daily-update-whole-path.expensive.unit.test.ts`:
   the real entry point over a disposable repository with real `git`
-  and recording stand-ins for `gh`,
-  `pants`,
-  the compilers and the notifier;
+  recording stand-ins for `gh`,
+  `pants` and the compilers,
+  and a notification service on a private bus;
   it fails when the run calls a Pants target that is not one of the update's own,
   or starts a compiler or a linter.
 

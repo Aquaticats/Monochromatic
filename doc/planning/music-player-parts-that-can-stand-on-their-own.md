@@ -14,7 +14,8 @@ Not done:
 no product code was written,
 no split crate was built,
 no compile time or click-to-sound time was measured,
-and no step was carried out.
+and no step was carried out in that run.
+What has been done since stands under its step.
 Open:
 the owner's choice of which steps to take,
 the compile times of the split crates at their steps,
@@ -608,63 +609,25 @@ so its lock is unchanged.
 
 ### Step 7: Even headline break into paired-text
 
-Files and lines in `package/music-player/desktop-app/src`:
+Done on 2026-12-25 by a Claude subagent run,
+on branch `refactor/music-player-paired-text-breaks-a-headline-evenly`.
 
-- `even_line_break.rs`:
-  179 lines.
-- `even_line_break_tests.rs`:
-  52 lines.
-- Its one caller is `ui_first_run_headline.rs:16` to `:18` and `:108`,
-  which already supplies the widths through Slint's font context.
+`package/music-player/paired-text/src/even_line_break.rs` and its tests hold the rule.
+The crate's public names are `break_evenly_or_leave_unchanged` and the caller's `LineMeasure` trait;
+[its README](../../package/music-player/paired-text/README.md) says what comes back unchanged.
+The one caller is `package/music-player/desktop-app/src/ui_first_run_headline.rs`,
+which supplies the widths through Slint's font context.
 
-What the part uses of the player:
-nothing.
-The only interface is the caller's `TextWidth` trait,
-and the function returns a string.
-The cut moves the module and tests into `package/music-player/paired-text`,
-beside `layout.rs`,
-`breaks.rs` and `fitting.rs`,
-and changes `desktop-app` to call `paired_text::even_break` and `paired_text::TextWidth`.
+The same job elsewhere:
+no other Rust code breaks a paragraph evenly.
+`paired-text/src/breaks.rs` cuts one name of a pair,
+which is a different job.
+Android asks its own line breaker (`LineBreak.Heading` in `TrackListPlaceholder.kt`)
+and keeps short words off line ends with `core/ShortWords.kt`,
+so it does not call the Rust function.
 
-The interface in a few lines:
-
-```rust monochromatic-lint-skip-rustdoc
-// proposed: package/music-player/paired-text/src/even_break.rs
-pub trait TextWidth { fn width(&mut self, text: &str) -> f32; }
-pub fn even_break(paragraph: &str, room: f32, measure: &mut impl TextWidth) -> String;
-```
-
-The same job elsewhere in the repository:
-none.
-`paired-text` is the existing owner of fitting two names around a separator with caller metrics;
-it does not break a paragraph into evenly sized lines yet.
-No other package has a line-balancing rule.
-
-Where it belongs:
-the existing `package/music-player/paired-text`,
-not a new package.
-It already has no window or playback dependency,
-both players depend on it by path,
-and a headline break that takes widths from the caller belongs beside its other width fitting.
-
-A kept library outside:
-none needed.
-The module depends on no crate,
-and `paired-text` already carries what it needs.
-
-Check:
-`pants --no-pantsd export-codegen //package/music-player/paired-text:test`,
-`pants --no-pantsd run //package/music-player/desktop-app:test`,
-the first-run window tests under that suite,
-and `//package/music-player/android-app:test.native`.
-This part is not on the way from a click to sound.
-
-Build:
-no new crate and no new dependency.
-`paired-text` compiles one more module for `desktop-app` and for Android's native build,
-where the module is unused and the linker drops it,
-but the compiler still reads its 179 source lines.
-`desktop-app` loses the same module and its 52 test lines.
+Android's native build compiles the module without using it,
+because it depends on `paired-text` for the deck heading.
 
 ### Step 8: Imitated storage trace and shell helpers
 

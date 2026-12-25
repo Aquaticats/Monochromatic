@@ -1,10 +1,10 @@
 /**
- The whole daily update path once, over a disposable repository with recording stand-ins for `gh`, `pants`, the
- compilers and the notification program: the update's commits, GitHub's results for the night before, the one issue for
- the crate that update broke, and no package check started here.
+ The whole daily update path once, over a disposable repository with recording stand-ins for `gh`, `pants` and the
+ compilers, and a notification service on a private bus: the update's commits, GitHub's results for the night before, the
+ one issue for the crate that update broke, and no package check started here.
 
- No real issue can be opened: the repository has no remote and the stand-in `gh` is first on `PATH`. No desktop
- notification is sent: the update's notification step runs a stand-in that records what it would have shown.
+ No real issue can be opened: the repository has no remote and the stand-in `gh` is first on `PATH`. Nothing reaches
+ the person's desktop: the update's session bus is a private one, whose notification service records each call.
 
  @module
  */
@@ -62,7 +62,7 @@ const EARLIER_SUBJECTS = [
 ];
 
 await describe({
-  name: 'the whole daily update path with stand-in gh and notifier',
+  name: 'the whole daily update path with stand-in gh and its notification read on a private bus',
   children: [
     it({
       name: 'opens one issue for the crate the update broke, none for the crate that was already red, and keeps both commits',
@@ -100,9 +100,10 @@ await describe({
         expect(create?.stdin,).toContain('toolchain-daily-update package=package/a/broken-crate task=rust-lint',);
         expect(result.journal,).toContain('Package checks run on GitHub, in the workflow push-checks.yml',);
         expect(result.pendingText,).toBe('',);
-        // The notification step ran the stand-in notifier and recorded what it would have shown.
+        // The one notification of the run, as it arrived on the private bus.
         expect(result.notifications.map((notification,) => notification.summary,),).toEqual(['Daily update needs a look',],);
-        expect(result.notifications[0]?.app,).toBe('toolchain-daily-update',);
+        expect(result.notifications[0]?.appName,).toBe('toolchain-daily-update',);
+        expect(result.notifications[0]?.channel,).toBe('monochromatic-daily-update',);
         expect(result.notifications[0]?.body,).toContain('issue opened (https://github.com/example/fixture/issues/1)',);
         // The raised catalog floor, the manifests rendered from it and every lock that has to satisfy them land in one
         // commit: the group is the unit issue 6398 asks for.
