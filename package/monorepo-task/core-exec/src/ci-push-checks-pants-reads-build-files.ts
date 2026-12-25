@@ -16,8 +16,19 @@ import {
   runProgram,
   say,
   sayOnStandardError,
+  type ProgramRequest,
+  type ProgramResult,
 } from './github-actions-step-support.ts';
 import { PANTS_PROGRAM, } from './pants-task-invocation.ts';
+
+//region Shapes
+
+/**
+ Runs one program and waits for it, as the step programs do.
+ */
+export type ProgramStarter = (request: ProgramRequest,) => Promise<ProgramResult>;
+
+//endregion Shapes
 
 //region Constants
 
@@ -72,6 +83,8 @@ export function isReadByPantsList(path: string,): boolean {
 
  @param cwd - the checkout
 
+ @param run - runs Git
+
  @returns whether to look
 
  @example
@@ -82,15 +95,17 @@ export function isReadByPantsList(path: string,): boolean {
 export async function isWorthLooking({
   since,
   cwd,
+  run = runProgram,
 }: {
   readonly since: string;
   readonly cwd: string;
+  readonly run?: ProgramStarter;
 },): Promise<boolean> {
   if ((since === '') || (since === WHOLE_TREE_START)) return true;
   /**
    The paths the range changed.
    */
-  const changed = await runProgram({
+  const changed = await run({
     file: 'git',
     args: [
       'diff',
@@ -121,6 +136,8 @@ export async function isWorthLooking({
 
  @param cwd - the checkout
 
+ @param run - runs Git and Pants
+
  @returns whether Pants could not read the `BUILD` files
 
  @example
@@ -131,13 +148,16 @@ export async function isWorthLooking({
 export async function reportPantsReadsBuildFiles({
   since,
   cwd,
+  run = runProgram,
 }: {
   readonly since: string;
   readonly cwd: string;
+  readonly run?: ProgramStarter;
 },): Promise<boolean> {
   if (!(await isWorthLooking({
     since,
     cwd,
+    run,
   },))) {
     say('BUILD files: the range changed no BUILD file and not pants.toml, so Pants was not asked to read them',);
     return false;
@@ -145,7 +165,7 @@ export async function reportPantsReadsBuildFiles({
   /**
    What Pants answered; its own error, which names the file and the line, goes to the step's output as it is.
    */
-  const listed = await runProgram({
+  const listed = await run({
     file: PANTS_PROGRAM,
     args: LIST_EVERY_TARGET,
     captureStdout: true,

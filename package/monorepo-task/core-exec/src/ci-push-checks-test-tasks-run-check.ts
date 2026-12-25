@@ -15,6 +15,7 @@ import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.d
 import { testTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
 import { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
 import {
+  isListedTestTask,
   isNamedBy,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
@@ -273,6 +274,13 @@ export async function checkTestTasks({
         return nameOf(path,) === CARGO_MANIFEST_NAME;
       },)
       .map(folderOf,),),
+    isListed: function isOnTheList(address: string,): boolean {
+      return isListedTestTask({
+        address,
+        groups,
+        programs,
+      },);
+    },
   },);
   /**
    The tasks some entry names.

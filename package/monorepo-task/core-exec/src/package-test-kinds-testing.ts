@@ -5,6 +5,36 @@
  */
 
 export {
+  isReadByPantsList,
+  isWorthLooking,
+  reportPantsReadsBuildFiles,
+  type ProgramStarter,
+} from './ci-push-checks-pants-reads-build-files.ts';
+export {
+  bodiesOf,
+  isPackageJobTaskName,
+  isTestTaskName,
+  runsRust,
+  testTaskNamesOf,
+} from './ci-push-checks-test-tasks.ts';
+export {
+  addressesNamedIn,
+  tasksJobsRun,
+} from './ci-push-checks-test-tasks-jobs-run.ts';
+export {
+  isListedTestTask,
+  isNamedBy,
+  type TestTaskRunAsAProgram,
+  type TestTasksNoJobRuns,
+} from './ci-push-checks-test-tasks-no-job-runs.ts';
+export {
+  checkTestTasks,
+  reportTestTasks,
+  TEST_TASK_LIST_PATH,
+  testTaskMessageOf,
+  type TestTaskFinding,
+} from './ci-push-checks-test-tasks-run-check.ts';
+export {
   checkPackageTestKinds,
   type Finding,
 } from './package-test-kinds-check.ts';

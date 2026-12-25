@@ -8,6 +8,7 @@
  @module
  */
 
+import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import {
   addressOf,
   targetsIn,
@@ -82,8 +83,9 @@ export function addressesNamedIn(text: string,): readonly string[] {
 }
 
 /**
- The tasks the jobs' programs name: the catalogue's, the ones other jobs' steps run, the Android app's host checks and
- what the drift checks run through Pants.
+ The tasks the jobs' programs name: the catalogue's, the Android app's host checks and what the drift checks run through
+ Pants. The tasks the package tests job leaves to other jobs' steps are not taken from its list of them: they count only
+ while a workflow names them, so a step that drops one turns the check red.
 
  @returns each as a Pants address
 
@@ -94,7 +96,9 @@ export function addressesNamedIn(text: string,): readonly string[] {
  */
 function addressesNamedByPrograms(): readonly string[] {
   return [
-    ...OTHER_CHECKS_TASKS,
+    ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
+      return hostCheck.task;
+    },),
     ...DRIFT_CHECKS.flatMap(function tasksOfDriftCheck(check,): readonly string[] {
       return check.commands
         .filter(function isPants(command,): boolean {
@@ -129,21 +133,25 @@ function addressesNamedByPrograms(): readonly string[] {
 
  @param cargoFolders - every folder that holds a `Cargo.toml`
 
+ @param isListed - whether the list names an address, which the package tests job then does not run by name
+
  @returns each address
 
  @example
  ```ts
- tasksJobsRun({ buildTexts, workflowTexts, cargoFolders });
+ tasksJobsRun({ buildTexts, workflowTexts, cargoFolders, isListed: () => false });
  ```
  */
 export function tasksJobsRun({
   buildTexts,
   workflowTexts,
   cargoFolders,
+  isListed,
 }: {
   readonly buildTexts: ReadonlyMap<string, string>;
   readonly workflowTexts: readonly string[];
   readonly cargoFolders: ReadonlySet<string>;
+  readonly isListed: (address: string,) => boolean;
 },): ReadonlySet<string> {
   /**
    Each `BUILD` file's targets, read once.
@@ -201,6 +209,7 @@ export function tasksJobsRun({
       folder,
       targets: targetsOf(folder,),
       leftOutAddresses,
+      isListed,
     },)
       .targetNames
       .map(function addressOfName(name: string,): string {
