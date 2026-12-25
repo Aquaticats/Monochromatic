@@ -356,6 +356,7 @@ export function processesUnder({
      The process whose children are looked for next.
      */
     const parent = parents.pop();
+    if (parent === undefined) break;
     for (const candidate of childrenOf.get(parent,) ?? []) {
       if (taken.has(candidate.pid,)) {
         continue;
