@@ -47,11 +47,6 @@ as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
-- `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`,
-  whose first parts are on `main`,
-  a manual run that names packages among them:
-  Node where `subagent-driver` looks for it,
-  and fewer pushes that test everything.
 - `fix/multi-crates-whose-tests-lack-something-pass-on-a-github-machine` and
   `fix/multi-four-crates-pass-their-tests-on-a-github-machine`:
   the crates that are red there.
@@ -137,34 +132,28 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **One TypeScript package is red on GitHub**:
-  `package/pi-shared/subagent-driver`.
-  Its tests are ready;
-  the job still has to link Node into `/usr/bin` and say that the Git wrapper is absent
-  (`feat/monorepo-task-core-exec-push-checks-test-every-changed-package`).
-  15 packages were red in the first run of 2026-12-24;
-  `mvm/cli` passed in `main`'s run 51712529308 and the other thirteen in runs of their branches
-  (51707350633 and 51714066850).
-  No finished run on `main` holds all the mends yet.
-- **A change to `package/monorepo-task/` tests all 211 packages**,
-  an hour of machine time;
-  18% of the merges of the last two weeks touched it.
-  In work.
-- **Eight Rust crates are red on GitHub**
-  (`main`'s run 51712529308,
-  the first that tested all of them):
+- **No finished run on `main` has shown every TypeScript package green yet.**
+  15 were red in the first run of 2026-12-24.
+  Each is mended on `main` since 23:23
+  and passed on GitHub,
+  `mvm/cli` in `main`'s run 51712529308 and the others in runs of their branches
+  (51707350633,
+  51714066850 and 51718245011).
+- **Five Rust crates are red on GitHub**
+  and without a mend on `main`:
   `async-prompt/cli`,
   `git-policy/cli.bench`,
-  `ide/app`,
   `music-player/desktop-app`,
-  `nested-wayland-session/cli`,
-  `search-shadow/cli`,
-  `trash-and-put-back/core-rust`
-  and `wg/cli-quicker-exempt`.
+  `nested-wayland-session/cli`
+  and `search-shadow/cli`.
   `cli.bench` is with the wrapper's session,
   `desktop-app` with the music player's,
   the others in work.
-  `codex-plugin/bash-limit` was red once and passed there;
+  Three more were red in `main`'s run 51712529308,
+  the first that tested all of them,
+  and passed in runs 51715573653 and 51719161868;
+  their branch is landing.
+  `codex-plugin/bash-limit` was red once and passed since;
   why is not known.
 - **Two crates are unformatted and show red**:
   `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
