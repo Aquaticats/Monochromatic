@@ -222,7 +222,9 @@ with no shipping change accepted.
 The owner reopened design for the playback heading alone.
 "Do design rounds first,
 showing me html with images."
-The [current player handover](../../../doc/handover/music-player-readme-and-gallery.md) tracks the work.
+The player's handover page of that time tracked the work;
+it was deleted on 2026-12-25,
+when what it listed had landed.
 Codex [measured both symptoms](../../../doc/troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md).
 The owner said "Eliminate that magic number."
 about the fixed share reserved for the folder.

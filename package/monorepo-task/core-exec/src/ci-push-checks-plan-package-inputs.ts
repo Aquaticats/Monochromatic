@@ -18,6 +18,11 @@ import {
   testableContainerTasksOf,
   type TestableContainerTasks,
 } from './ci-push-checks-container-tests-targets.ts';
+import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
+import {
+  testableFuzzTasksOf,
+  type TestableFuzzTasks,
+} from './ci-push-checks-fuzz-targets.ts';
 import {
   fileTextOf,
   fileTextsOf,
@@ -152,7 +157,10 @@ export const CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS: ReadonlyMap<string, string> 
  */
 const TEST_TASKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
   '//package/logger/core:test:burst-capacity',
+  '//package/logger/core.fuzz:fuzz',
+  '//package/logger/core.fuzz:fuzz:coverage',
   '//package/toml-edit/core.conformance:test:conformance',
+  '//package/toml-edit/core.fuzz:fuzz:coverage',
   '//package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host',
   '//package/test-harness/core-matrix:test',
   '//package/search-fetch/pi-plugin:verify:extension',
@@ -214,6 +222,7 @@ export async function packageInputsOf({
   readonly browserSuites: TestablePackages;
   readonly testableCrates: TestableCrates;
   readonly testableContainerTasks: TestableContainerTasks;
+  readonly testableFuzzTasks: TestableFuzzTasks;
   readonly textAt: CommitTextReader;
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
@@ -304,6 +313,15 @@ export async function packageInputsOf({
     exemptions: CONTAINER_TEST_EXEMPTIONS,
   },);
   /**
+   What the fuzz check can run, which the package tests check leaves to it.
+   */
+  const fuzzTasks = testableFuzzTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: FUZZ_TASK_EXEMPTIONS,
+  },);
+  /**
    What the package tests check can test.
    */
   const testable = testedPackagesOf({
@@ -313,6 +331,7 @@ export async function packageInputsOf({
     otherChecksTasks: OTHER_CHECKS_TASKS,
     exemptions: PACKAGE_TEST_EXEMPTIONS,
     containerTasks,
+    fuzzTasks,
   },);
   /**
    Reads files of the commit under test.
@@ -398,6 +417,7 @@ export async function packageInputsOf({
   };
   return {
     testableContainerTasks: containerTasks,
+    testableFuzzTasks: fuzzTasks,
     testableCrates: testedCratesOf({
       buildFiles,
       rootBuildText,

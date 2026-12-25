@@ -6229,3 +6229,7 @@ what keeps it whole is that what is heard is read and decoded first.
 How many threads,
 and by what Android tells that the phone is in use,
 is found by the run that builds it (**Written by Claude**).
+**Written by Claude** (2026-12-25T11:19:00-05:00):
+the owner's words name the measuring,
+not one of its two jobs,
+so the foreground service and the charging job both measure with several threads while D173 allows them and one otherwise.

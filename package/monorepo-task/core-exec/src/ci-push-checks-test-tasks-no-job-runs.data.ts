@@ -65,14 +65,16 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'a fuzz or smoke run with a time budget; no schedule runs it yet',
-    tasks: [
-      '//package/{css/core-edit.fuzz,jsonc-edit/core-ts.fuzz}:fuzz*',
-      '//package/upstream-fork/*.fuzz:fuzz*',
-      '//package/*/*.fuzz:smoke*',
-      '//package/git-policy/cli.fuzz:test.planted',
-      '//package/linter/monochromatic-lint.fuzz:test.planted',
-    ],
+    reason: 'a fuzz run that needs an argument no job gives it',
+    tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz.declared-types',],
+  },
+  {
+    reason: 'runs its campaign until someone stops it',
+    tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz',],
+  },
+  {
+    reason: 'its instrumented build needs more memory than a hosted runner has',
+    tasks: ['//package/git-policy/cli.fuzz:smoke',],
   },
   {
     reason: 'spends money or needs a credential that no job holds',
