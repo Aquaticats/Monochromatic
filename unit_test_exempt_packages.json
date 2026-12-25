@@ -41,11 +41,6 @@
       "closingBranch": "test/multi-two-text-readers-are-tested-with-large-and-broken-input"
     }
   },
-  "package/monorepo-task/pants-build": {
-    "starts-the-command": {
-      "pants-build": "open gap found on 2026-12-24, no branch closes it: its test calls the generator in its own process"
-    }
-  },
   "package/mutation-test/cli-cargo-mutants": {
     "starts-the-command": {
       "cargo-mutants-gate-slot": "open gap found on 2026-12-24, no branch closes it: its tests call the modules in their own process"
