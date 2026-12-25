@@ -1749,6 +1749,34 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### How Windows gets to know the player, 2026-12-25
+
+- **Asked:**
+  to try every way by which Windows learns the player's name and file types,
+  to compare them,
+  and to draft the question to the owner;
+  later also to look at less motion with the real setting.
+- **Time:**
+  two hours and 36 minutes,
+  ended by itself.
+- **Done:**
+  installed Windows 11 on a rented host,
+  tried an installer,
+  the registry,
+  two kinds of packages,
+  winget and scoop,
+  each put in and taken out again,
+  and found that a plain shortcut is enough for the name in the media panel.
+  Less motion passed all five points in Windows' own Settings.
+- **Report against diff:**
+  held.
+  It lists what it did not try.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  with the look at less motion added on the way.
+
 ### The round button at the deck's usual place on Android, 2026-12-25
 
 - **Asked:**
