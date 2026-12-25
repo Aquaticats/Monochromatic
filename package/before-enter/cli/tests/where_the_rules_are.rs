@@ -21,6 +21,17 @@ mod common;
 /// import { mkdirSync } from 'node:fs';
 /// ```
 use std::fs;
+/// Import the maker of links.
+/// What:
+/// `symlink` makes a file that points to another one.
+/// Why:
+/// One test links rule files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { symlinkSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::symlink;
 
 /// Import the path that can be kept.
 /// What:
@@ -119,6 +130,36 @@ fn a_file_that_is_not_read_is_not_listed() {
     let text: String = common::stdout_text(&output);
     assert!(text.contains("read.jsonc"), "{text}");
     for name in [".hidden.jsonc", "notes.json\n", "folder.jsonc"] {
+        assert!(!text.contains(name), "{name} is in {text}");
+    }
+}
+
+/// A rule file is often a link into a folder under version control,
+/// and a link is read as what it names.
+#[test]
+fn a_link_is_read_only_when_it_names_a_file() {
+    let (home, rules) = common::home_with_rules(&[]);
+    let kept: PathBuf = home.path().join("kept");
+    fs::create_dir(&kept).expect("make the folder the links name");
+    fs::write(kept.join("rules.jsonc"), TWO_RULES).expect("write the linked rule file");
+    // What:
+    // `symlink` makes a file that points to another one,
+    // here to a file,
+    // to a folder and to nothing.
+    // Why:
+    // Only the first of them holds rules.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(join(kept, 'rules.jsonc'), join(rules, 'linked.jsonc'));
+    // ```
+    symlink(kept.join("rules.jsonc"), rules.join("linked.jsonc")).expect("link a rule file");
+    symlink(&kept, rules.join("folder-link.jsonc")).expect("link a folder");
+    symlink(home.path().join("nowhere"), rules.join("dangling.jsonc")).expect("link nothing");
+    let output: Output = common::run_cli_in_home(&["info"], "", home.path(), &[]);
+    let text: String = common::stdout_text(&output);
+    assert!(text.contains("linked.jsonc"), "{text}");
+    for name in ["folder-link.jsonc", "dangling.jsonc"] {
         assert!(!text.contains(name), "{name} is in {text}");
     }
 }

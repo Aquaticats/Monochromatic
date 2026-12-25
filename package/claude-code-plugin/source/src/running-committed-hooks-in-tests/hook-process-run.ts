@@ -355,6 +355,46 @@ export async function runHookCommandOnTerminal(
 }
 
 /**
+ The variables a test gives a plugin's hook beside the fixture's own, as Claude Code gives a plugin hook its folders.
+
+ @param fixture - folders and environment of the test
+
+ @param pluginRoot - folder of the plugin
+
+ @param extraEnvironment - variables a test adds
+
+ @returns the variables
+
+ @example
+ ```ts
+ const env = { ...fixture.environment, ...pluginHookEnvironment({ fixture, pluginRoot, }), };
+ ```
+ */
+export function pluginHookEnvironment(
+  {
+    fixture,
+    pluginRoot,
+    extraEnvironment = {},
+  }: {
+    readonly fixture: ReadonlyDeep<HookFixture>;
+    readonly pluginRoot: string;
+    readonly extraEnvironment?: Readonly<Record<string, string>>;
+  },
+): Readonly<Record<string, string>> {
+  return {
+    CLAUDE_PLUGIN_ROOT: pluginRoot,
+    CLAUDE_PLUGIN_DATA: join(
+      fixture.home,
+      '.claude',
+      'plugins',
+      'data',
+    ),
+    CLAUDE_PROJECT_DIR: fixture.workFolder,
+    ...extraEnvironment,
+  };
+}
+
+/**
  Runs the command a plugin's manifest names for an event, with the variables Claude Code gives a plugin hook.
 
  @param fixture - folders and environment of the test
@@ -402,16 +442,10 @@ export async function runAsTheManifestDoes(
       event,
     },),
     event,
-    extraEnvironment: {
-      CLAUDE_PLUGIN_ROOT: pluginRoot,
-      CLAUDE_PLUGIN_DATA: join(
-        fixture.home,
-        '.claude',
-        'plugins',
-        'data',
-      ),
-      CLAUDE_PROJECT_DIR: fixture.workFolder,
-      ...extraEnvironment,
-    },
+    extraEnvironment: pluginHookEnvironment({
+      fixture,
+      pluginRoot,
+      extraEnvironment,
+    },),
   },);
 }

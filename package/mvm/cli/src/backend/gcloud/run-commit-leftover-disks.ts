@@ -15,6 +15,7 @@ import {
   listGcloudDisks,
   type GcloudLog,
 } from './machine-presence.ts';
+import { removeGoneRunMachines, } from './run-commit-gone-run-machines.ts';
 import {
   isRunCommitDiskOfThisHost,
   RUN_COMMIT_RUN_LABEL,
@@ -166,7 +167,8 @@ function removalSentenceOf(disk: GcloudDisk,): string {
 }
 
 /**
- Looks at every disk before a run makes its own: removes a disk of the run's
+ Looks at every disk before a run makes its own: removes first the machine a
+ gone run of this name and data folder left on such a disk, then a disk of the run's
  name that a gone run of this data folder left, names every other disk that no
  machine uses and that is no kept template, and answers the zones where the
  run's disk name stays taken.
@@ -211,10 +213,39 @@ export async function takeOverLeftoverDisks({
    Zones in which the run cannot create a disk of its name.
    */
   const taken = new Set<string>();
-  for (const disk of await listGcloudDisks({
+  /**
+   Disks the zones hold as the run starts.
+   */
+  const listed = await listGcloudDisks({
     project,
     zones,
-  },)) {
+  },);
+  /**
+   Whether a machine uses a disk of this run name, which after an earlier run
+   was killed outright is that run's machine.
+   */
+  const inUse = listed.some(function usedDiskOfThisName(disk,) {
+    return (disk.usedBy
+      .length
+      > 0)
+      && ((disk.labels[RUN_COMMIT_RUN_LABEL] === runName) || (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === runName));
+  },);
+  /**
+   The disks after any such machine is removed.
+   */
+  const disks = (inUse && await removeGoneRunMachines({
+    hostMark,
+    project,
+    rl,
+    runName,
+    zones,
+  },))
+    ? await listGcloudDisks({
+      project,
+      zones,
+    },)
+    : listed;
+  for (const disk of disks) {
     if ((disk.labels
       .mvm
       !== 'true') || isKeptTemplate(disk,))

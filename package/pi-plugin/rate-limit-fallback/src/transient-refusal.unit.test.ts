@@ -151,6 +151,7 @@ const TRANSIENT_REFUSALS = {
   'the 503 status a provider uses for fleet capacity': UNAVAILABLE_503,
   'Cloudflare 523': UNREACHABLE_523,
   'Cloudflare 522': TIMED_OUT_522,
+  'Openference 529': '529: {"error":{"message":"The service is busy right now. Please try again in a moment."}}',
 } as const;
 
 /**

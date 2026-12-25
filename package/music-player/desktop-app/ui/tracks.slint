@@ -152,8 +152,8 @@ export component TrackListPane inherits Rectangle {
     function keep-row-visible(top: length, height: length) {
         if (top < -flick.content-y) {
             flick.content-y = min(0px, -top);
-        } else if (top + height > -flick.content-y + flick.height) {
-            flick.content-y = max(flick.height - flick.content-height, flick.height - (top + height));
+        } else if (top + height > -flick.content-y + flick.height - root.bottom-inset) {
+            flick.content-y = min(0px, max(flick.height - flick.content-height, flick.height - root.bottom-inset - (top + height)));
         }
     }
 

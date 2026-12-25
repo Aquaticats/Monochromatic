@@ -106,9 +106,10 @@ use crate::keeping_secrets_in_files::the_key::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rememberTheFolder, writeInOneStep } from './writing_a_file_in_one_step.ts';
+/// import { Access, rememberTheFolder, writeInOneStep } from './writing_a_file_in_one_step.ts';
 /// ```
 use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
+    Access,
     remember_the_folder,
     write_in_one_step,
 };
@@ -145,9 +146,12 @@ const UNFINISHED: &str = ".new";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const READABLE_BY_THE_GROUP = 0o640;
+/// const READABLE_BY_THE_GROUP = { mode: 0o640 };
 /// ```
-const READABLE_BY_THE_GROUP: u32 = 0o640;
+const READABLE_BY_THE_GROUP: Access = Access {
+    mode: 0o640,
+    group: None,
+};
 
 /// What:
 /// The folder with all secrets.

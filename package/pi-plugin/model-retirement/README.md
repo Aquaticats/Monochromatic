@@ -114,6 +114,18 @@ Three extra rules handle the shapes that plain numeric comparison gets wrong:
    and retires `claude-opus-5` in favor of `claude-opus-5-5`.
 3. A mix of date and version extras is left unordered.
 
+The snapshot half of rule 2 is wrong for Openference,
+and the owner accepts that (2026-12-25):
+most providers point the rolling alias at the newest checkpoint,
+but Openference does not.
+Its `DeepSeek-V4.1-Flash-1214` is newer than its `DeepSeek-V4.1-Flash`,
+which it withdraws on 2026-12-28 in favor of the snapshot,
+yet the snapshot is the one retired here until then.
+`pi --model openference/DeepSeek-V4.1-Flash-1214` still works,
+because Pi resolves that name before this plugin runs.
+A virtual model cannot route to it,
+because Pi looks a route up in the filtered catalog.
+
 An entry with no version token at all is never retired,
 which protects rolling aliases
 and routing targets such as `openai/gpt-4o`,

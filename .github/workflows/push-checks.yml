@@ -41,7 +41,8 @@ on:
 
 permissions:
 # actions: read lets the plan read this workflow's own past runs for each check's last passing commit and the scan read
-# the baseline its own record names. Read-only: nothing here writes a status or a tag.
+# the baseline its own record names. Read-only: nothing here writes a status or a tag. The two jobs that start
+# pnpr-publish.yml declare actions: write for themselves alone.
   actions: read
   attestations: read
   contents: read
@@ -1712,6 +1713,55 @@ jobs:
           CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+
+# The private registry takes a package once these checks passed its type check and tests
+# (doc/decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md). For a push to main, one of
+# start-publish-after-package-tests and start-publish-after-the-other-package-checks starts pnpr-publish.yml, at the
+# first moment the records it reads are written: after the package tests and browser tests, or, when the push also ran a
+# check of a package the package tests leave to others, after the jobs of those checks. Each only starts the workflow, with a
+# token that may do that, and runs none of the repository's code.
+  start-publish-after-package-tests:
+    name: start the registry publish
+    needs:
+      - quick
+      - package-tests
+      - browser-tests
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.quick.outputs.check-unit-logger-core-runs != 'true' && needs.quick.outputs.check-unit-p-map-runs != 'true' && needs.quick.outputs.check-unit-toml-edit-core-runs != 'true' && needs.quick.outputs.check-toml-edit-fuzz-runs != 'true' && needs.quick.outputs.check-env-local-json-host-runs != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start pnpr-publish for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+          CHECKS_RUN_ID: ${{ github.run_id }}
+        run: gh workflow run pnpr-publish.yml --repo "$REPOSITORY" --ref main --raw-field commit="$COMMIT" --raw-field run="$CHECKS_RUN_ID"
+
+  start-publish-after-the-other-package-checks:
+    name: start the registry publish
+    needs:
+      - quick
+      - package-tests
+      - browser-tests
+      - heavy-linux
+      - host-evidence-linux
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-env-local-json-host-runs == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start pnpr-publish for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+          CHECKS_RUN_ID: ${{ github.run_id }}
+        run: gh workflow run pnpr-publish.yml --repo "$REPOSITORY" --ref main --raw-field commit="$COMMIT" --raw-field run="$CHECKS_RUN_ID"
+
   status:
     name: one status for this commit
     needs:
@@ -1730,6 +1780,8 @@ jobs:
       - semantic-bridge-macos
       - semantic-bridge-windows
       - windows-firewall-tests
+      - start-publish-after-package-tests
+      - start-publish-after-the-other-package-checks
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
 # job its own failed check turned red.
     if: always()
@@ -1778,4 +1830,6 @@ jobs:
           SEMANTIC_BRIDGE_WINDOWS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-windows.outputs) }}
           WINDOWS_FIREWALL_TESTS_RESULT: ${{ needs.windows-firewall-tests.result }}
           WINDOWS_FIREWALL_TESTS_OUTPUTS: ${{ toJSON(needs.windows-firewall-tests.outputs) }}
+          START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: ${{ needs.start-publish-after-package-tests.result }}
+          START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: ${{ needs.start-publish-after-the-other-package-checks.result }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts

@@ -38,3 +38,17 @@ export type {
   TimeAgainstControlRequest,
   TurnOfASide,
 } from './time-against-control.ts';
+
+export {
+  diskWorkLines,
+  DiskWorkError,
+  DiskWorkInputError,
+  expectDiskWorkWithin,
+} from './disk-work.ts';
+export type {
+  DiskWork,
+  DiskWorkRequest,
+  KindOfWork,
+  WorkAllowed,
+  WorkOnAPath,
+} from './disk-work.ts';
