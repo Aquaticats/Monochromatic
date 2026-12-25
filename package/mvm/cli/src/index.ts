@@ -202,7 +202,7 @@ export { sizes, } from './sizes.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
 export * from './backend/exports-for-built-artifact-verification.ts';
 export * from './backend/price-lists/index.ts';
-export * from './backend/local-beam-gcloud/index.ts';
+export * from './backend/asks-each-place-in-turn/index.ts';
 export * from './backend/machine-kind.ts';
 export * from './backend/libvirt/run-commit-command-stream.ts';
 export * from './backend/libvirt/run-commit-port.ts';

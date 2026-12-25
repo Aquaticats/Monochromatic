@@ -314,7 +314,7 @@ fn library_uses_the_cloud_hostname_when_the_provider_record_is_absent_or_unusabl
         let mut env_overrides: Map<String, Value> = Map::new();
         env_overrides.insert(
             String::from("MVM_BACKEND"),
-            Value::String(String::from("local-beam-gcloud")),
+            Value::String(String::from("auto")),
         );
         let override_value: Value = Value::Object(env_overrides);
         let environment = check_guest_git_lock_reference_support::driver_environment(

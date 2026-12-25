@@ -84,7 +84,7 @@ export function refuseANeedTheProviderLacks({
     .get(provider,);
   if (reason !== undefined) {
     throw new Error(
-      `nothing was rented: ${reason}; --backend gcloud, --backend libvirt and --backend local-beam-gcloud have machines that meet it`,
+      `nothing was rented: ${reason}; --backend gcloud, --backend libvirt and --backend auto have machines that meet it`,
     );
   }
 }

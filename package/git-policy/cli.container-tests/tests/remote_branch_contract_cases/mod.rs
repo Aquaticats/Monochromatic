@@ -43,7 +43,7 @@ use std::process::Command;
 fn task_request_of(worktree: &Path) -> RentedTaskRequest {
     return RentedTaskRequest {
         worktree: worktree.to_string_lossy().into_owned(),
-        backend: guest_backend_of(GuestBackendKind::LocalBeamGcloud),
+        backend: guest_backend_of(GuestBackendKind::AsksEachPlaceInTurn),
         action: String::from("test:binary"),
         slot: MachineSlot::R1,
         machine: String::from("qa-r1"),
@@ -89,7 +89,7 @@ fn task_words_follow_the_rented_machine_script_line() {
         [
             "test-binary",
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "qa-r1",
             "a_filter"
         ]
@@ -112,8 +112,8 @@ fn task_words_follow_the_rented_machine_script_line() {
 /// ```ts
 /// const answer = await runRentedTaskInWorktree({ action: 'check', ... });
 /// expect(answer.status).toBe(0);
-/// expect(recorded.argv).toEqual(['check', '--backend', 'local-beam-gcloud', 'qa-r1', 'a_filter']);
-/// expect(recorded.MVM_BACKEND).toBe('local-beam-gcloud');
+/// expect(recorded.argv).toEqual(['check', '--backend', 'auto', 'qa-r1', 'a_filter']);
+/// expect(recorded.MVM_BACKEND).toBe('auto');
 /// ```
 #[test]
 fn rented_task_runs_the_branch_worktree_script_with_the_backend_word_and_variable() {
@@ -169,7 +169,7 @@ fn rented_task_runs_the_branch_worktree_script_with_the_backend_word_and_variabl
     );
     let request = RentedTaskRequest {
         worktree: worktree.to_string_lossy().into_owned(),
-        backend: guest_backend_of(GuestBackendKind::LocalBeamGcloud),
+        backend: guest_backend_of(GuestBackendKind::AsksEachPlaceInTurn),
         action: String::from("check"),
         slot: MachineSlot::R1,
         machine: String::from("qa-r1"),
@@ -226,14 +226,14 @@ fn rented_task_runs_the_branch_worktree_script_with_the_backend_word_and_variabl
         [
             "check",
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "qa-r1",
             "a_filter"
         ]
     );
     assert_eq!(
         recorded["MVM_BACKEND"],
-        Value::String(String::from("local-beam-gcloud"))
+        Value::String(String::from("auto"))
     );
     assert_eq!(
         recorded["cwd"],

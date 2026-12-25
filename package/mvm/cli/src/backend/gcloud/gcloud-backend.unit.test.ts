@@ -2694,7 +2694,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('<aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman>',);
+        expect(result.stdout,).toContain('<aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|auto|ovh|podman>',);
       },
     },),
     it({

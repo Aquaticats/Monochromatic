@@ -269,7 +269,7 @@ export function runOverChain({
   /**
    Kind the virtual provider registers as, named in the may-still-stand sentence.
    */
-  const kind: BackendKind = 'local-beam-gcloud';
+  const kind: BackendKind = AUTO_BACKEND_KIND;
   return ephemeralRun({
     ...args,
     ops: {

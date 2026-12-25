@@ -125,7 +125,7 @@ fn every_other_backend_keeps_its_create_words() {
         ("beam", owned(&["--vcpus", "4", "--memory", "16"])),
         ("libvirt", owned(&["--vcpus", "8", "--memory", "16"])),
         (
-            "local-beam-gcloud",
+            "auto",
             owned(&["--vcpus", "8", "--memory", "32"]),
         ),
         ("ovh", Vec::new()),

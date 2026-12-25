@@ -117,7 +117,7 @@ export async function cloneOverChain({
           return providerLabel(match.provider,);
         },)
           .join(', ',)
-      }; nothing was cloned. Run \`mvm --backend local-beam-gcloud destroy ${args.destination}\` to end it if it is yours`,
+      }; nothing was cloned. Run \`mvm --backend auto destroy ${args.destination}\` to end it if it is yours`,
     );
   }
   if (existing !== NO_PROVIDER_RECORD) {

@@ -84,7 +84,7 @@ export async function destroyOverChain({
 },): Promise<void> {
   if (target.by === 'id') {
     throw new Error(
-      'the local-beam-gcloud backend looks no machine up by an identifier: name the machine instead, as mvm --backend local-beam-gcloud destroy <name>, and list the names with mvm --backend local-beam-gcloud list',
+      'the auto backend looks no machine up by an identifier: name the machine instead, as mvm --backend auto destroy <name>, and list the names with mvm --backend auto list',
     );
   }
   /**
@@ -150,7 +150,7 @@ export async function destroyOverChain({
       failures.push(
         `destroying ${VM_PREFIX}${name} on ${providerLabel(match.provider,)} failed: ${
           caughtValueText(error,)
-        }. Run \`mvm --backend ${match.provider} destroy ${name}\` for that provider alone, or \`mvm --backend local-beam-gcloud destroy ${name}\` to sweep all three`,
+        }. Run \`mvm --backend ${match.provider} destroy ${name}\` for that provider alone, or \`mvm --backend auto destroy ${name}\` to sweep all three`,
       );
     }
   }
@@ -210,7 +210,7 @@ export async function destroyOverChain({
   }
   if (failures.length > 0) {
     throw new Error(
-      `${failures.join('; ')}. The provider record was left in place; run \`mvm --backend local-beam-gcloud destroy ${name}\` to sweep every provider`,
+      `${failures.join('; ')}. The provider record was left in place; run \`mvm --backend auto destroy ${name}\` to sweep every provider`,
     );
   }
   if (record !== NO_PROVIDER_RECORD) {

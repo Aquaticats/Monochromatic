@@ -79,7 +79,7 @@ use git_policy_cli_container_tests::guest_execution_step_commands::read_log;
 ///     `provider_records_folder(home, override)` resolves the folder holding virtual-provider records;
 ///     `recorded_provider_of(name, folder)` reads one guest's recorded provider.
 /// Why:
-///     `backend_words_of` reads the provider record only for a `local-beam-gcloud` backend,
+///     `backend_words_of` reads the provider record only for a `auto` backend,
 ///     and hands every other backend the plain words.
 ///
 /// In TS you'd write (pseudocode):
@@ -256,7 +256,7 @@ pub fn backend_words_of(
     name: &str,
 ) -> GuestScriptBackendWords {
     // Only the virtual provider reads a record to decide its concrete hostname.
-    if backend.kind == GuestBackendKind::LocalBeamGcloud {
+    if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
         let home: PathBuf = match std::env::var_os("HOME") {
             Some(value) => PathBuf::from(value),
             None => PathBuf::from("/"),

@@ -196,7 +196,7 @@ export async function ensureNameIsFree({
       return providerLabel(match.provider,);
     },),),].join(', ',);
     throw new Error(
-      `${VM_PREFIX}${name} is already held on ${holders}; nothing was created. Run \`mvm --backend local-beam-gcloud destroy ${name}\` to end it if it is yours`,
+      `${VM_PREFIX}${name} is already held on ${holders}; nothing was created. Run \`mvm --backend auto destroy ${name}\` to end it if it is yours`,
     );
   }
   /**

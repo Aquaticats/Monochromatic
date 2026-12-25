@@ -176,7 +176,7 @@ const SEARCHING_CREATE_MS = 1_800_000;
  ```
  */
 export function createBoundsOf({ backend, }: { readonly backend: GuestBackend; },): CreateBounds {
-  if (backend.kind !== 'local-beam-gcloud')
+  if (backend.kind !== 'auto')
     return CREATE_BOUNDS;
   return {
     ...CREATE_BOUNDS,

@@ -109,7 +109,7 @@ export async function routeFollowUp({
     }
     else {
       throw new Error(
-        `the create of ${VM_PREFIX}${name} on ${providerLabel(creating.provider,)} was interrupted and left no machine; run \`mvm --backend local-beam-gcloud destroy ${name}\` to remove its stale record, or create it again`,
+        `the create of ${VM_PREFIX}${name} on ${providerLabel(creating.provider,)} was interrupted and left no machine; run \`mvm --backend auto destroy ${name}\` to remove its stale record, or create it again`,
       );
     }
   }
@@ -166,7 +166,7 @@ export async function routeFollowUp({
       return providerLabel(match.provider,);
     },),),].join(', ',);
     throw new Error(
-      `${VM_PREFIX}${name} is listed on more than one provider (${providers}); run \`mvm --backend local-beam-gcloud destroy ${name}\` to end every one of them`,
+      `${VM_PREFIX}${name} is listed on more than one provider (${providers}); run \`mvm --backend auto destroy ${name}\` to end every one of them`,
     );
   }
   /**
