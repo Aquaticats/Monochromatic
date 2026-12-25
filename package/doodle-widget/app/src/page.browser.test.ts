@@ -26,7 +26,7 @@ import {
 } from '@playwright/test';
 import {
   textContrastAgainstItsBackground,
-} from '@monochromatic-dev/test-harness-core/ts/text-contrast-against-its-background.ts';
+} from '@monochromatic-dev/test-harness-core/ts/text-contrast-fixture-for-browser-tests.ts';
 
 //region Constants
 
@@ -263,18 +263,18 @@ for (const colorScheme of ['light', 'dark',] as const) {
     test('shows the first page with a readable toolbar', async ({ page, }, testInfo,) => {
       await expect(page,).toHaveTitle('Doodle Widget',);
       await expect(page.locator('#svg-overlay > svg',),).toBeVisible();
-      for (const text of [
+      await Promise.all([
         page.getByText('Doodle', { exact: true, },),
         page.locator('#tool-toggle span', { hasText: 'Draw', },),
         page.locator('#tool-toggle span', { hasText: 'Zoom', },),
         page.getByRole('button', { name: 'Export', },),
         page.getByRole('button', { name: 'Clear', },),
         page.getByRole('link',),
-      ]) {
+      ].map(async (text,) => {
         await expect(text,).toBeVisible();
         const contrast = await text.evaluate(textContrastAgainstItsBackground,);
         expect(contrast.ratio,).toBeGreaterThanOrEqual(READABLE_RATIO,);
-      }
+      },),);
       await picture(page, testInfo, `first-page-${colorScheme}`,);
     },);
   },);
@@ -309,14 +309,10 @@ test('a drawn line shows on the page, and the buttons and keys take it back and 
 
 test('the undo key still works after a tool, a page or the width was chosen', async ({ page, },) => {
   const ink = channels(await page.getByLabel('Stroke color',).inputValue(),);
-  for (const choose of [
-    () => pickTool(page, 'Draw',),
-    async () => {
-      await pickPage(page, 2,);
-      await pickPage(page, 1,);
-    },
-    () => page.getByLabel('Stroke width',).click(),
-  ]) {
+  /**
+   Uses one toolbar control, draws a line and takes it back with the key.
+   */
+  async function drawAndUndoAfter(choose: () => Promise<void>,): Promise<void> {
     await page.getByRole('button', { name: 'Clear', },).click();
     await choose();
     await drag(page, LINE_START, LINE_END,);
@@ -324,6 +320,12 @@ test('the undo key still works after a tool, a page or the width was chosen', as
     await page.keyboard.press('Control+z',);
     expectColour(await seen(page, LINE_MIDDLE,), WHITE,);
   }
+  await drawAndUndoAfter(() => pickTool(page, 'Draw',),);
+  await drawAndUndoAfter(async () => {
+    await pickPage(page, 2,);
+    await pickPage(page, 1,);
+  },);
+  await drawAndUndoAfter(() => page.getByLabel('Stroke width',).click(),);
 },);
 
 test('the undo key takes back a note once it is set, and leaves the drawing alone while a note is typed', async ({ page, },) => {
@@ -346,13 +348,18 @@ test('the undo key takes back a note once it is set, and leaves the drawing alon
 test('Escape drops the note being typed without a trace, typed or empty', async ({ page, },) => {
   await pickTool(page, 'Text',);
   const point = await onSheet(page, { x: 0.3, y: 0.7, },);
-  for (const typed of ['Never mind', '',]) {
+  /**
+   Starts a note, types into it and presses Escape.
+   */
+  async function typeAndEscape(typed: string,): Promise<void> {
     await page.mouse.click(point.x, point.y,);
     await page.keyboard.type(typed,);
     await page.keyboard.press('Escape',);
     await expect(page.locator('#text-layer input',),).toHaveCount(0,);
     await expect(page.getByRole('button', { name: 'Undo', },),).toBeDisabled();
   }
+  await typeAndEscape('Never mind',);
+  await typeAndEscape('',);
 },);
 
 test('draws in the chosen colour and width, and the eraser cuts the line in two', async ({ page, },) => {
@@ -413,9 +420,10 @@ test('each export format hands over a file holding the drawing and the note', as
     const root = new DOMParser().parseFromString(markup, 'image/svg+xml',).documentElement;
     return {
       size: [Number(root.getAttribute('width',),), Number(root.getAttribute('height',),),],
-      strokes: [...root.querySelectorAll(':scope > path',),].map((path,) => path.getAttribute('stroke',),),
-      notes: [...root.querySelectorAll(':scope > text',),].map((text,) => text.textContent,),
-      art: root.querySelectorAll(':scope > svg path',).length,
+      strokes: [...root.querySelectorAll<SVGPathElement>(':scope > path',),]
+        .map((path,) => path.getAttribute('stroke',),),
+      notes: [...root.querySelectorAll<SVGTextElement>(':scope > text',),].map((text,) => text.textContent,),
+      art: root.querySelectorAll<SVGPathElement>(':scope > svg path',).length,
     };
   }, svg.bytes.toString('utf8',),);
   expect(drawing.strokes,).toEqual([colour,],);
