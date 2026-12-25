@@ -72,14 +72,14 @@ await describe({
           },
         },),
         it({
-          name: 'captures the main device first, in both colour schemes',
+          name: 'captures the other setups before the main device, in both colour schemes',
           fn: async () => {
             expect(ANDROID_SESSIONS.slice(0, 2,)
               .map(function setupOf(entry,) {
                 return `${entry.setup}-${entry.scheme}`;
               },),).toEqual([
-                `${MAIN_DEVICE_SETUP}-light`,
-                `${MAIN_DEVICE_SETUP}-dark`,
+                'fold-inner-light',
+                'fold-inner-dark',
               ],);
           },
         },),
@@ -137,7 +137,7 @@ await describe({
                 return image.view;
               },);
             for (const view of ANDROID_VIEWS) {
-              if (view === 'player')
+              if ((view === 'player') || (view === 'deck-button'))
                 continue;
               expect(
                 views.filter(function isView(candidate,): boolean {
@@ -145,6 +145,24 @@ await describe({
                 },).length,
               ).toBe(SCHEMES.length,);
             }
+          },
+        },),
+        it({
+          name: 'shows the round button only on the short phone in landscape and Permissions on the main device',
+          fn: async () => {
+            const images = expectedAndroidImages();
+            expect(
+              images.filter(function isDeckButton(image,) {
+                return image.view === 'deck-button';
+              },).map(function setupOf(image,) {
+                return image.setup;
+              },),).toEqual([
+                'phone-landscape',
+                'phone-landscape',
+              ],);
+            expect(images.some(function isPermissions(image,) {
+              return (image.view === 'permissions') && (image.setup === MAIN_DEVICE_SETUP);
+            },),).toBe(true,);
           },
         },),
         it({
@@ -362,6 +380,7 @@ await describe({
               'search',
               'settings',
               'licenses',
+              'permissions',
               'details',
               'paused',
               'search-none',

@@ -18,6 +18,64 @@ import {
 } from './steps.ts';
 
 /**
+ The steps of the Permissions page: open Settings, open Permissions, wait for the first entry's title, shoot it, and go
+ back to the player.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ permissionsSteps();
+ ```
+ */
+export function permissionsSteps(): readonly AndroidStep[] {
+  return [
+    {
+      does: 'tap',
+      label: description('Settings',),
+    },
+    {
+      does: 'waitFor',
+      label: text('Auto-play on select',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'tap',
+      label: text('Permissions',),
+    },
+    {
+      does: 'waitFor',
+      label: text('Music on this device',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'permissions',
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+  ];
+}
+
+/**
  The steps of the Settings page: open it from the header, wait for its first row, shoot it, and close it.
 
  @returns the steps, in order

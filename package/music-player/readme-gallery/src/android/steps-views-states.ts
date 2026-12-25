@@ -56,6 +56,10 @@ const CLOSE_DETAILS = 'Close';
 export function detailsSteps(): readonly AndroidStep[] {
   return [
     {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
+    {
       does: 'longPress',
       label: text(PLAY_TRACK,),
     },

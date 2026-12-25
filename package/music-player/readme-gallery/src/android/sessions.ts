@@ -39,6 +39,7 @@ import {
   mainDeviceSteps,
   mediaCardSteps,
   playerAndSearchSteps,
+  playerSearchAndDeckButtonSteps,
   templateNoneSteps,
   trashSteps,
 } from './steps-views.ts';
@@ -139,18 +140,21 @@ const SCHEMES_OF_THE_GALLERY = [
  session before them needs the pushed gallery library.
  */
 export const ANDROID_SESSIONS: readonly AndroidSession[] = [
-  ...SCHEMES_OF_THE_GALLERY.map(function mainDeviceOf(scheme,) {
-    return session({
-      label: `${MAIN_DEVICE_SETUP}-${scheme}`,
-      setup: MAIN_DEVICE_SETUP,
-      scheme,
-      library: 'gallery',
-      steps: mainDeviceSteps(),
-    },);
-  },),
   ...ANDROID_SETUPS.filter(function isAnOtherSetup(setup,): boolean {
     return setup !== MAIN_DEVICE_SETUP;
   },)
+    .toSorted(function bySetupOrder(first, second,): number {
+      /**
+       The order the brief names: the setups whose screens changed most first.
+       */
+      const order = [
+        'fold-inner',
+        'fold-tabletop',
+        'phone-360',
+        'phone-landscape',
+      ] as const;
+      return order.indexOf(first as typeof order[number],) - order.indexOf(second as typeof order[number],);
+    },)
     .flatMap(function ofSetup(setup,) {
       return SCHEMES_OF_THE_GALLERY.map(function ofScheme(scheme,) {
         return session({
@@ -163,10 +167,21 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
               ...playerAndSearchSteps(),
               ...licensesSteps(true,),
             ]
+            : setup === 'phone-landscape'
+            ? playerSearchAndDeckButtonSteps()
             : playerAndSearchSteps(),
         },);
       },);
     },),
+  ...SCHEMES_OF_THE_GALLERY.map(function mainDeviceOf(scheme,) {
+    return session({
+      label: `${MAIN_DEVICE_SETUP}-${scheme}`,
+      setup: MAIN_DEVICE_SETUP,
+      scheme,
+      library: 'gallery',
+      steps: mainDeviceSteps(),
+    },);
+  },),
   ...SCHEMES_OF_THE_GALLERY.map(function modeOf(scheme,) {
     return session({
       label: `${MAIN_DEVICE_SETUP}-mode-${scheme}`,

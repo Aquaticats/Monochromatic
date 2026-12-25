@@ -62,6 +62,7 @@ import {
 import {
   type AndroidDevice,
   SETUPS,
+  usesCoverLayout,
 } from './setups.ts';
 import {
   type AndroidStep,
@@ -372,6 +373,45 @@ async function runAndroidStep(
       await tapNode({
         adb,
         node: present,
+      },);
+    }
+    return [];
+  }
+  if (step.does === 'scrollListToTop') {
+    /**
+     The setup's own display size, which places the swipes across the track list.
+     */
+    const { heightPx, widthPx, } = SETUPS[entry.setup];
+    /**
+     Whether the setup shows the cover layout, whose track list spans the whole width; the two-pane layouts keep it
+     in the right pane.
+     */
+    const cover = usesCoverLayout(entry.setup,);
+    /**
+     The x coordinate of the track list.
+     */
+    const x = Math.round(widthPx * (cover ? 0.5 : 0.75),);
+    /**
+     Top of the drag within the list.
+     */
+    const fromY = Math.round(heightPx * 0.32,);
+    /**
+     Bottom of the drag, above the deck on the cover layout.
+     */
+    const toY = Math.round(heightPx * (cover ? 0.62 : 0.78),);
+    for (let swipe = 0; swipe < step.swipes; swipe += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- swipes reach the list one after another
+      await adbShell({
+        target: adb,
+        args: [
+          'input',
+          'swipe',
+          String(x,),
+          String(fromY,),
+          String(x,),
+          String(toY,),
+          '200',
+        ],
       },);
     }
     return [];

@@ -39,9 +39,11 @@ export const ANDROID_VIEWS = [
   'search',
   'search-none',
   'settings',
+  'permissions',
   'licenses',
   'template-none',
   'player',
+  'deck-button',
   'paused',
   'details',
   'trash',
@@ -251,6 +253,14 @@ export type AndroidStep =
       readonly does: 'swipeUp';
       readonly fromYFraction: number;
       readonly toYFraction: number;
+    }
+    | {
+      /**
+       Drags the track list to its top with downward swipes, so light and dark pictures of one view show the same
+       rows and no row is cut under the top bar.
+       */
+      readonly does: 'scrollListToTop';
+      readonly swipes: number;
     }
     | {
       /**

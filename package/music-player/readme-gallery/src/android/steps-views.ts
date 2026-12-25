@@ -36,6 +36,7 @@ import {
 } from './steps.ts';
 import {
   licensesSteps,
+  permissionsSteps,
   settingsSteps,
 } from './steps-views-pages.ts';
 import {
@@ -47,6 +48,7 @@ import {
 export {
   licensesSteps,
   mediaCardSteps,
+  permissionsSteps,
   settingsSteps,
   templateNoneSteps,
 } from './steps-views-pages.ts';
@@ -86,6 +88,10 @@ export function trashSteps(
     ...seekSteps(),
     {
       does: 'ensurePlaying',
+    },
+    {
+      does: 'scrollListToTop',
+      swipes: 4,
     },
     {
       does: 'longPress',
@@ -150,6 +156,10 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
       does: 'ensurePlaying',
     },
     {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
+    {
       does: 'shot',
       view: 'library',
     },
@@ -206,6 +216,7 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     ...searchSteps(),
     ...settingsSteps(),
     ...licensesSteps(),
+    ...permissionsSteps(),
     ...detailsSteps(),
     ...pausedSteps(),
     ...searchNoneSteps(),
@@ -215,6 +226,10 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     },),
     ...seekSteps(),
     { does: 'ensurePlaying', },
+    {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
     {
       does: 'shot',
       view: 'wrapped',
@@ -241,8 +256,57 @@ export function playerAndSearchSteps(): readonly AndroidStep[] {
       does: 'ensurePlaying',
     },
     {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
+    {
       does: 'shot',
       view: 'player',
+    },
+    ...searchSteps(),
+  ];
+}
+
+/**
+ The steps of the phone in landscape, the gallery's short window: its player and Search, and the round button that
+ stands for the deck there (D162).
+
+ The deck is opened by `playSteps` so the player view shows it; Back closes it again to the round button, which the
+ `deck-button` view shoots before Search.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ playerSearchAndDeckButtonSteps();
+ ```
+ */
+export function playerSearchAndDeckButtonSteps(): readonly AndroidStep[] {
+  return [
+    ...playSteps(),
+    ...seekSteps(),
+    {
+      does: 'ensurePlaying',
+    },
+    {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
+    {
+      does: 'shot',
+      view: 'player',
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'deck-button',
     },
     ...searchSteps(),
   ];
