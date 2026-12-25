@@ -26,6 +26,17 @@ import type { BackendKind, } from './backend/types.ts';
  */
 export const INTERNAL_GCLOUD_GONE_RUN_SWEEP_FLAG = '--internal-gcloud-gone-run-sweep';
 
+/**
+ Commands that start the Google Cloud gone-run machine sweep: listing machines
+ or kept leftovers, and creating; a run-commit starts it beside its own setup.
+ Exec, push, pull and shell are left out so they start no sweep worker.
+ */
+const GCLOUD_SWEEP_COMMANDS: ReadonlySet<string> = new Set([
+  'create',
+  'leftovers',
+  'list',
+],);
+
 //endregion Constants
 
 //region Internal commands
@@ -74,8 +85,8 @@ export async function runInternalSweepCommand({
 /**
  Starts the background sweeps a command runs for its backend: the provider
  record sweep unless the command itself is a destroy, and the Google Cloud
- gone-run machine sweep for any gcloud command other than a run-commit, which
- starts it beside its setup after holding its own run lock, or a destroy.
+ gone-run machine sweep for a gcloud list, leftovers or create command, which
+ a run-commit starts beside its own setup after holding its run lock instead.
 
  @param kind - backend kind the command named
 
@@ -106,14 +117,13 @@ export async function sweepMachinesOfEndedRuns({
    Whether this command starts the Google Cloud gone-run machine sweep itself.
    */
   const sweepsGcloudMachines = (kind === 'gcloud')
-    && (cmd !== 'runCommit')
-    && (cmd !== 'destroy');
+    && GCLOUD_SWEEP_COMMANDS.has(cmd,);
   if (sweepsGcloudMachines) {
     /**
      Module starting the detached Google Cloud gone-run machine sweep.
      */
     const { startGcloudGoneRunMachineSweep, } = await import('./backend/gcloud/gone-run-machine-sweep-worker.ts');
-    startGcloudGoneRunMachineSweep();
+    await startGcloudGoneRunMachineSweep();
   }
 }
 

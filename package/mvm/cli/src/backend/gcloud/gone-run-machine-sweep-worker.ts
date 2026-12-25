@@ -35,6 +35,7 @@ import {
 } from '../run-commit/run-commit-lock.ts';
 import { removeAbandonedRunMachines, } from './run-commit-gone-run-machines.ts';
 import { runCommitHostMark, } from './run-commit-disk-owner.ts';
+import { gcloudGoneRunSweepIsDue, } from './gone-run-machine-sweep-when.ts';
 import { isRecord, } from './record-fields.ts';
 import { resolveGcloudProject, } from './runner.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -84,7 +85,9 @@ function sweepMessagesDir(): string {
 
 /**
  Starts one detached sweep of abandoned run-commit machines beside the
- caller's work, returning without waiting and swallowing a refusal to start.
+ caller's work when the ten-minute stamp allows it, returning without waiting
+ for the worker and swallowing a refusal to start. A command inside the
+ ten-minute window starts no process.
 
  @param hostMark - mark of this data folder, or omitted to read it in the worker
 
@@ -92,21 +95,23 @@ function sweepMessagesDir(): string {
 
  @example
  ```ts
- startGcloudGoneRunMachineSweep({ hostMark, zones });
+ await startGcloudGoneRunMachineSweep({ hostMark, zones });
  ```
  */
-export function startGcloudGoneRunMachineSweep({
+export async function startGcloudGoneRunMachineSweep({
   hostMark,
   zones,
 }: {
   readonly hostMark?: string;
   readonly zones?: readonly string[];
-} = {},): void {
+} = {},): Promise<void> {
   /**
    Entry script of this running command, which the detached worker runs again.
    */
   const [, entry,] = process.argv;
   if (entry === undefined)
+    return;
+  if (!(await gcloudGoneRunSweepIsDue()))
     return;
   startDetachedProcess({
     args: [

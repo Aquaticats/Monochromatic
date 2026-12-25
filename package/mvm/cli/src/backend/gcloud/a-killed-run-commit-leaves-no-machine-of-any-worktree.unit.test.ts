@@ -15,13 +15,24 @@ import {
   mkdir,
   readdir,
   symlink,
+  utimes,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  acquireRunCommitLock,
+  GCLOUD_GONE_RUN_SWEEP_INTERVAL_MS,
+  GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+  isRunCommitLockHeld,
+  RunCommitMachineBusyError,
+} from '../../../dist/final/node/index.mjs';
 
 import {
   createSandbox,
@@ -89,6 +100,31 @@ const OTHER_HOST_MACHINE = 'other-host-machine';
  Machine a person made with `mvm create`.
  */
 const CREATED_MACHINE = 'person-machine';
+
+/**
+ Run name of a lock whose owner stands in another process namespace.
+ */
+const FOREIGN_NAMESPACE_RUN = 'wt-foreign-namespace';
+
+/**
+ Machine whose lock owner stands in another process namespace.
+ */
+const FOREIGN_NAMESPACE_MACHINE = 'foreign-namespace-machine';
+
+/**
+ Process id no live process holds.
+ */
+const DEAD_PID = 2_147_483_647;
+
+/**
+ A namespace identity that differs from this test process's own.
+ */
+const FOREIGN_NAMESPACE = 'pid:[another-namespace]';
+
+/**
+ Long enough for a wrongly started detached worker to reach the stand-in.
+ */
+const WORKER_SETTLE_MS = 200;
 
 /**
  Name of the pending lines folder under the provider records folder.
@@ -248,6 +284,87 @@ async function plantLiveLock({
       directory,
       `${runName}.lock`,
     ),
+  );
+}
+
+/**
+ Writes a run lock whose owner stands in another process namespace and whose
+ process id names no live process here.
+
+ @param input - sandbox and run name
+
+ @example
+ ```ts
+ await plantForeignNamespaceLock({ runName: FOREIGN_NAMESPACE_RUN, sandbox });
+ ```
+ */
+async function plantForeignNamespaceLock({
+  runName,
+  sandbox,
+}: {
+  readonly runName: string;
+  readonly sandbox: Sandbox;
+},): Promise<void> {
+  await mkdir(
+    join(
+      sandbox.home,
+      '.local',
+      'share',
+      'mvm',
+      'run-commit-locks',
+    ),
+    { recursive: true, },
+  );
+  await symlink(
+    `mvm-run-commit-lock pid=${String(DEAD_PID)} start= token=test@ns=${FOREIGN_NAMESPACE}`,
+    join(
+      sandbox.home,
+      '.local',
+      'share',
+      'mvm',
+      'run-commit-locks',
+      `${runName}.lock`,
+    ),
+  );
+}
+
+/**
+ Path of the sweep stamp file in one sandbox.
+
+ @param sandbox - sandbox whose provider records folder holds it
+
+ @returns path of the stamp file
+ */
+function sweepStampPath(sandbox: Sandbox,): string {
+  return join(
+    sandbox.home,
+    'provider-records',
+    GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+  );
+}
+
+/**
+ Rewrites the stand-in world in place.
+
+ @param input - prepared case and function returning the new world
+ */
+async function rewriteWorld({
+  change,
+  prepared,
+}: {
+  readonly change: (world: GcloudWorld,) => GcloudWorld;
+  readonly prepared: EndedRunCase;
+},): Promise<void> {
+  /**
+   World as it stands now.
+   */
+  const standing = await readGcloudWorld({ state: prepared.state, },);
+  await writeFile(
+    join(
+      prepared.state,
+      'world.json',
+    ),
+    JSON.stringify(change(standing,),),
   );
 }
 
@@ -575,13 +692,13 @@ await describe({
           },
         },);
         const first = await runCli({
-          args: ['sizes',],
+          args: ['list',],
           backendWords: ['--backend', 'gcloud',],
           cwd: prepared.work,
           env: prepared.env,
           sandbox,
         },);
-        expect(first.exitCode,).toBe(0,);
+        expect(first.exitCode,).not.toBe(0,);
         await until({
           holds: async function lineLeft(): Promise<boolean> {
             return (await sweepMessages(sandbox,)).length > 0;
@@ -602,6 +719,227 @@ await describe({
             return line.includes('could not read the Google Cloud machine listing to end machines gone run-commits left',);
           },);
         expect(lines,).toHaveLength(1,);
+        expect(await machineNames(prepared,),).toContain(`mvm-${DEAD_MACHINE}`,);
+      },
+    },),
+    it({
+      name: 'ends no machine whose lock owner stands in another process namespace',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await plantHostMark(sandbox,);
+        const prepared = await prepareEndedRun({
+          sandbox,
+          world: {
+            ...endedRunOffers(),
+            instances: [runMachine({
+              name: `mvm-${FOREIGN_NAMESPACE_MACHINE}`,
+              runName: FOREIGN_NAMESPACE_RUN,
+            },),],
+          },
+        },);
+        await plantForeignNamespaceLock({
+          runName: FOREIGN_NAMESPACE_RUN,
+          sandbox,
+        },);
+        const before = (await gcloudCalls({ state: prepared.state, },))
+          .filter(isInstancesList,)
+          .length;
+        const result = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        await waitSweepDone({
+          before,
+          prepared,
+          sandbox,
+        },);
+        expect(await machineNames(prepared,),).toContain(`mvm-${FOREIGN_NAMESPACE_MACHINE}`,);
+        expect(await sweepMessages(sandbox,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'counts a lock whose owner stands in another process namespace as alive',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Folder holding the two lock links.
+         */
+        const lockDirectory = join(
+          sandbox.home,
+          'locks',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        await symlink(
+          `mvm-run-commit-lock pid=${String(DEAD_PID)} start= token=test@ns=${FOREIGN_NAMESPACE}`,
+          join(
+            lockDirectory,
+            'other-namespace.lock',
+          ),
+        );
+        await symlink(
+          `mvm-run-commit-lock pid=${String(DEAD_PID)} start= token=test`,
+          join(
+            lockDirectory,
+            'dead-same-namespace.lock',
+          ),
+        );
+        await symlink(
+          `mvm-run-commit-lock pid=${String(DEAD_PID)} start= token=test@ns=${FOREIGN_NAMESPACE}`,
+          join(
+            lockDirectory,
+            'foreign-busy.lock',
+          ),
+        );
+        expect(await isRunCommitLockHeld({
+          lockDirectory,
+          name: 'other-namespace',
+        },),).toBe(true,);
+        expect(await isRunCommitLockHeld({
+          lockDirectory,
+          name: 'dead-same-namespace',
+        },),).toBe(false,);
+        /**
+         Refusal the lock raises for an owner in another namespace.
+         */
+        let busy: unknown;
+        try {
+          await acquireRunCommitLock({
+            lockDirectory,
+            name: 'foreign-busy',
+          },);
+        }
+        catch (error: unknown) {
+          busy = error;
+        }
+        expect(busy,).toBeInstanceOf(RunCommitMachineBusyError,);
+      },
+    },),
+    it({
+      name: 'starts no sweep worker within ten minutes and starts one after them',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await plantHostMark(sandbox,);
+        const prepared = await prepareEndedRun({
+          sandbox,
+          world: {
+            ...endedRunOffers(),
+            instances: [runMachine({
+              name: `mvm-${DEAD_MACHINE}`,
+              runName: DEAD_RUN,
+            },),],
+          },
+        },);
+        const firstBefore = (await gcloudCalls({ state: prepared.state, },))
+          .filter(isInstancesList,)
+          .length;
+        const first = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(first.exitCode,).toBe(0,);
+        await until({
+          holds: async function machineGone(): Promise<boolean> {
+            return !(await machineNames(prepared,)).includes(`mvm-${DEAD_MACHINE}`,);
+          },
+          what: 'the first sweep to end the first machine',
+        },);
+        await waitSweepDone({
+          before: firstBefore,
+          prepared,
+          sandbox,
+        },);
+        await rewriteWorld({
+          change: function putAnotherDeadMachine(world,) {
+            return {
+              ...world,
+              instances: [runMachine({
+                name: `mvm-${DEAD_MACHINE}`,
+                runName: DEAD_RUN,
+              },),],
+            };
+          },
+          prepared,
+        },);
+        /**
+         Whether the stamp stands after the first command.
+         */
+        const stampStands = await exists(sweepStampPath(sandbox,),);
+        expect(stampStands,).toBe(true,);
+        // The first command leaves the stamp fresh for the whole interval.
+        const second = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(second.exitCode,).toBe(0,);
+        await delay(WORKER_SETTLE_MS,);
+        expect(await machineNames(prepared,),).toContain(`mvm-${DEAD_MACHINE}`,);
+        /**
+         Time older than the ten-minute interval.
+         */
+        const past = new Date(Date.now() - (2 * GCLOUD_GONE_RUN_SWEEP_INTERVAL_MS),);
+        await utimes(
+          sweepStampPath(sandbox,),
+          past,
+          past,
+        );
+        const thirdBefore = (await gcloudCalls({ state: prepared.state, },))
+          .filter(isInstancesList,)
+          .length;
+        const third = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(third.exitCode,).toBe(0,);
+        await until({
+          holds: async function secondMachineGone(): Promise<boolean> {
+            return !(await machineNames(prepared,)).includes(`mvm-${DEAD_MACHINE}`,);
+          },
+          what: 'the sweep after ten minutes to end the machine',
+        },);
+        await waitSweepDone({
+          before: thirdBefore,
+          prepared,
+          sandbox,
+        },);
+      },
+    },),
+    it({
+      name: 'starts no sweep worker for exec',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await plantHostMark(sandbox,);
+        const prepared = await prepareEndedRun({
+          sandbox,
+          world: {
+            ...endedRunOffers(),
+            instances: [runMachine({
+              name: `mvm-${DEAD_MACHINE}`,
+              runName: DEAD_RUN,
+            },),],
+          },
+        },);
+        const result = await runCli({
+          args: [
+            'exec',
+            'dev',
+            '--',
+            'true',
+          ],
+          backendWords: ['--backend', 'gcloud',],
+          cwd: prepared.work,
+          env: prepared.env,
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        /**
+         Whether the sweep stamp stands after exec.
+         */
+        const stampStands = await exists(sweepStampPath(sandbox,),);
+        expect(stampStands,).toBe(false,);
         expect(await machineNames(prepared,),).toContain(`mvm-${DEAD_MACHINE}`,);
       },
     },),

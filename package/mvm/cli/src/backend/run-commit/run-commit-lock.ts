@@ -3,10 +3,12 @@
  standing machine's checkout at the same time.
 
  A lock is an atomic symbolic link whose target holds the owner's process id,
- process start id and a fresh token, so a complete owner record exists from the
- moment the link appears. A link whose owner is gone is removed by the next
- caller, which is how a caller killed in the middle does not block the next call
- for good. The guest script also locks its checkout with `flock`, so callers on
+ process start id, a fresh token and the process namespace the owner lives in,
+ so a complete owner record exists from the moment the link appears. A link
+ whose owner is gone is removed by the next caller, which is how a caller killed
+ in the middle does not block the next call for good. An owner in another
+ process namespace counts as alive: its process id means another process here,
+ or none. The guest script also locks its checkout with `flock`, so callers on
  different hosts are kept apart there and the kernel releases that lock when the
  guest process dies.
 
@@ -52,6 +54,17 @@ const PROC_STAT_STARTTIME_INDEX = 19;
  Number of space-separated fields in a lock link target.
  */
 const OWNER_FIELD_COUNT = 4;
+
+/**
+ Separator inside the token field before the owner's process namespace, kept
+ there so older readers of exactly four fields still read the token.
+ */
+const OWNER_NAMESPACE_SEPARATOR = '@ns=';
+
+/**
+ Path of this process's process-namespace identity.
+ */
+const PROCESS_NAMESPACE_PATH = '/proc/self/ns/pid';
 
 //endregion Constants
 
@@ -131,7 +144,29 @@ async function processStartIdOf(pid: number,): Promise<string> {
 }
 
 /**
- Whether a process id and its recorded start id still name a live process.
+ This process's process-namespace identity, empty when this platform exposes no
+ such identity.
+
+ @returns the namespace identity, as `readlink` prints it
+ */
+async function processNamespaceId(): Promise<string> {
+  try {
+    return await readlink(PROCESS_NAMESPACE_PATH,);
+  }
+  catch (error: unknown) {
+    // A platform without procfs or a namespace link has no identity to compare.
+    if (!(Error.isError(error,)))
+      throw error;
+    return '';
+  }
+}
+
+/**
+ Whether a process id, start id and namespace still name a live owner. An owner
+ whose recorded namespace differs from this process's counts as alive, since its
+ process id means another process here, or none.
+
+ @param namespaceId - owner process namespace, absent or empty for an older lock
 
  @param pid - owner process id
 
@@ -139,13 +174,23 @@ async function processStartIdOf(pid: number,): Promise<string> {
 
  @returns whether the owner is still alive
  */
-async function isOwnerAlive({
+async function ownerIsAlive({
+  namespaceId,
   pid,
   startId,
 }: {
+  readonly namespaceId?: string;
   readonly pid: number;
   readonly startId: string;
 },): Promise<boolean> {
+  if (namespaceId !== undefined) {
+    /**
+     This process's own namespace identity.
+     */
+    const currentNamespace = await processNamespaceId();
+    if ((currentNamespace === '') || (currentNamespace !== namespaceId))
+      return true;
+  }
   try {
     process.kill(
       pid,
@@ -179,6 +224,7 @@ async function isOwnerAlive({
  */
 function parseOwnerText(target: string,): {
   readonly kind: 'owner';
+  readonly namespaceId?: string;
   readonly pid: number;
   readonly startId: string;
   readonly token: string;
@@ -207,11 +253,33 @@ function parseOwnerText(target: string,): {
   const pid = Number(pidField.slice('pid='.length,),);
   if ((!Number.isSafeInteger(pid,)) || (pid <= 0))
     return { kind: 'unknown', };
+  /**
+   Token text with the optional namespace suffix.
+   */
+  const tokenText = tokenField.slice('token='.length,);
+  /**
+   Where the namespace suffix begins, or minus one when this lock has none.
+   */
+  const namespaceAt = tokenText.indexOf(OWNER_NAMESPACE_SEPARATOR,);
+  /**
+   Where the token identifier ends before an optional namespace suffix.
+   */
+  const tokenEnd = namespaceAt === (-1) ? tokenText.length : namespaceAt;
+  /**
+   Token identifier without the namespace suffix.
+   */
+  const token = tokenText.slice(
+    0,
+    tokenEnd,
+  );
   return {
     kind: 'owner',
+    ...((namespaceAt === (-1))
+      ? {}
+      : { namespaceId: tokenText.slice(namespaceAt + OWNER_NAMESPACE_SEPARATOR.length,), }),
     pid,
     startId: startField.slice('start='.length,),
-    token: tokenField.slice('token='.length,),
+    token,
   };
 }
 
@@ -269,9 +337,13 @@ export async function acquireRunCommitLock({
    */
   const startId = await processStartIdOf(process.pid,);
   /**
+   This process's namespace identity, empty when unavailable.
+   */
+  const namespaceId = await processNamespaceId();
+  /**
    Owner text the symbolic link points at.
    */
-  const ownerText = `mvm-run-commit-lock pid=${String(process.pid,)} start=${startId} token=${token}`;
+  const ownerText = `mvm-run-commit-lock pid=${String(process.pid,)} start=${startId} token=${token}${namespaceId === '' ? '' : `${OWNER_NAMESPACE_SEPARATOR}${namespaceId}`}`;
   for (let attempt = 0; attempt < LOCK_ACQUIRE_ATTEMPTS; attempt += 1) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one bounded retry after removing a dead owner's link
@@ -324,7 +396,8 @@ export async function acquireRunCommitLock({
       if (owner.kind === 'unknown')
         throw new RunCommitMachineBusyError(name,);
       // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded attempt
-      if (await isOwnerAlive({
+      if (await ownerIsAlive({
+        ...(owner.namespaceId === undefined ? {} : { namespaceId: owner.namespaceId, }),
         pid: owner.pid,
         startId: owner.startId,
       },))
@@ -353,49 +426,6 @@ export async function acquireRunCommitLock({
     }
   }
   throw new RunCommitMachineBusyError(name,);
-}
-
-/**
- Reads the process start id from `/proc/<pid>/stat` synchronously, for a
- caller that checks a lock without waiting.
-
- @param pid - process id to read
-
- @returns the start time field, or empty text when it cannot be read
- */
-async function processStartIdOfSync(pid: number,): Promise<string> {
-  if (process.platform !== 'linux')
-    return '';
-  try {
-    /**
-     The process's stat line.
-     */
-    const stat = await readFile(
-      `/proc/${String(pid,)}/stat`,
-      'utf8',
-    );
-    /**
-     Where the command name's closing parenthesis stands; the command can hold parentheses.
-     */
-    const closeAt = stat.lastIndexOf(')',);
-    if (closeAt === (-1))
-      return '';
-    /**
-     Fields after the command name, starting with state as field 3.
-     */
-    const fields = stat.slice(closeAt + 2,)
-      .trim()
-      .split(' ',);
-    // Field 22 is starttime; field 3 is fields[0], so starttime is fields[19].
-    return fields[PROC_STAT_STARTTIME_INDEX] ?? '';
-  }
-  catch (error: unknown) {
-    // A process that vanished, or a platform without procfs, has no start id here.
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return '';
-    return '';
-  }
 }
 
 /**
@@ -438,27 +468,11 @@ export async function isRunCommitLockHeld({
     const owner = parseOwnerText(target,);
     if (owner.kind === 'unknown')
       return true;
-    try {
-      process.kill(
-        owner.pid,
-        0,
-      );
-    }
-    catch (error: unknown) {
-      if (Error.isError(error,) && ('code' in error)
-        && (error.code === 'ESRCH'))
-        return false;
-      return true;
-    }
-    if ((process.platform === 'linux') && (owner.startId !== '')) {
-      /**
-       Start id of the live process in the owner's place.
-       */
-      const liveStartId = await processStartIdOfSync(owner.pid,);
-      if ((liveStartId !== '') && (liveStartId !== owner.startId))
-        return false;
-    }
-    return true;
+    return await ownerIsAlive({
+      ...(owner.namespaceId === undefined ? {} : { namespaceId: owner.namespaceId, }),
+      pid: owner.pid,
+      startId: owner.startId,
+    },);
   }
   catch (error: unknown) {
     if (Error.isError(error,) && ('code' in error)

@@ -295,7 +295,7 @@ export async function resolveGcloudRunCommitSetup({
    Mark of this data folder, planted for the sweep and the labels below.
    */
   const hostMark = await runCommitHostMark();
-  startGcloudGoneRunMachineSweep({
+  await startGcloudGoneRunMachineSweep({
     hostMark,
     zones,
   },);

@@ -4409,11 +4409,26 @@ a machine a person made with `create` and a machine of another computer are neve
 The provider listings remain the authority for whether the machine still stands.
 On Google Cloud,
 a `run-commit` machine carries `mvm-run-commit=<run name>` and `mvm-run-host=<random mark of the data folder>`.
-Every gcloud command starts a sweep of this data folder's machines in the background,
-beside its own work or setup.
+A gcloud `list`,
+`leftovers` or `create` command starts a sweep of this data folder's machines
+in the background beside its own work or setup;
+a `run-commit` starts it beside its own setup.
+`exec`,
+`push`,
+`pull` and `shell` start none.
+The sweep looks at most once in ten minutes for this data folder,
+decided by the time of a small stamp file before any worker process starts:
+a machine standing ten more minutes costs a sixth of its hourly price,
+which is cents.
+An atomic claim lets two commands at the same moment start one sweep.
+The sweep looks for machines carrying `mvm=true`,
+this data folder's `mvm-run-host` mark,
+and a non-empty `mvm-run-commit` run name.
 Every machine whose run-name lock no living process on this computer holds is ended,
 and its disk removed,
 whether the worktree is this one or another.
+A lock whose owner lives in another process namespace counts as alive,
+because its process number names another process here or none.
 A machine of a run whose lock a live process still holds,
 a machine of another computer or data folder,
 and a machine from `create` are never touched.
