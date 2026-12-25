@@ -4,8 +4,8 @@
 //! the client started the way a desktop starts it,
 //! and the server the client starts in the background.
 //!
-//! No test has a service manager or a session bus:
-//! the client's environment names none.
+//! No test has a service manager or any bus of this machine:
+//! the only buses the client's environment names are the compositor's private ones.
 
 /// The compositor a test's programs draw on.
 /// What:
@@ -159,7 +159,12 @@ pub struct Client {
 impl Drop for Client {
     /// Ends the client when it still runs;
     /// both calls fail only when it has ended already.
+    /// A failing test also shows what the client wrote.
     fn drop(&mut self) {
+        // `std::thread::panicking()` is true while a failed assertion unwinds this test.
+        if std::thread::panicking() {
+            eprintln!("--- {} holds:\n{}", self.errors.display(), self.said());
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
@@ -209,6 +214,8 @@ pub struct Desk {
     /// The compositor's private accessibility bus,
     /// which a server needs so its window's text can be read.
     accessibility_bus: OsString,
+    /// The compositor's private session bus.
+    session_bus: OsString,
     /// How many clients were started,
     /// to name each one's error file.
     started: usize,
@@ -221,10 +228,12 @@ impl Desk {
         let mut hosting = running_server::start_without_a_server(name);
         let display = hosting.display();
         let accessibility_bus = hosting.accessibility_bus();
+        let session_bus = hosting.session_bus();
         return Self {
             hosting,
             display,
             accessibility_bus,
+            session_bus,
             started: 0,
         };
     }
@@ -260,6 +269,7 @@ impl Desk {
             .env("XDG_DATA_DIRS", self.hosting.folder.path.join("no-system-data"))
             .env("XDG_RUNTIME_DIR", &self.hosting.runtime)
             .env("WAYLAND_DISPLAY", &self.display)
+            .env("DBUS_SESSION_BUS_ADDRESS", &self.session_bus)
             .env("AT_SPI_BUS_ADDRESS", &self.accessibility_bus)
             .env("GNOME_ACCESSIBILITY", "1")
             .env("ACCESSIBILITY_ENABLED", "1")
@@ -275,7 +285,10 @@ impl Desk {
         self.started += 1;
         let errors = self.hosting.folder.path.join(format!("client-{}.errors", self.started));
         let file = std::fs::File::create(&errors).expect("make the client's error file");
+        let output = std::fs::File::create(errors.with_extension("output"))
+            .expect("make the client's output file");
         let child = command
+            .stdout(std::process::Stdio::from(output))
             .stderr(std::process::Stdio::from(file))
             .spawn()
             .expect("start the client");
@@ -426,7 +439,12 @@ impl Desk {
 impl Drop for Desk {
     /// Asks the server to leave;
     /// a test that ended well has ended it already.
+    /// A failing test also shows the server's log,
+    /// which goes with the test's folders.
     fn drop(&mut self) {
+        if std::thread::panicking() {
+            eprintln!("--- the server's log:\n{}", self.server_log());
+        }
         self.ask_the_server_to_leave();
     }
 }

@@ -198,6 +198,22 @@ The release job checked the attachment list and bytes before creating the immuta
 No separate rehearsal ran.
 This records publication and verification only.
 
+#### The grouping stays (2026-12-25T02:10:02-05:00)
+
+The owner was asked whether the second build of a machine should get a machine of its own,
+GNU beside MSVC on Windows and Alpine beside glibc on both Linux processors,
+and answered "Leave it as it is".
+
+What the question rested on,
+from [dry run 51723983874](https://github.com/Aquaticats/Monochromatic/actions/runs/51723983874):
+the Windows x64 job took 61 minutes,
+the Linux jobs 42 (arm64) and 34 (x64),
+and the second build takes nothing from the first.
+Split,
+the longest job would have taken about 34 minutes,
+for an estimated 3 to 6 machine minutes more in each release.
+So a release goes on waiting for the longest grouped job.
+
 ### Files
 
 One release holds,

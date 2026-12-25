@@ -58,8 +58,9 @@ fn number_bytes(length: usize) -> io::Result<[u8; NUMBER_SIZE]> {
     // ```ts
     // if (length > 0xffff_ffff) throw new Error('the message is too long');
     // ```
-    let number = u32::try_from(length)
-        .map_err(|_| return io::Error::new(io::ErrorKind::InvalidInput, "the message is too long"))?;
+    let number = u32::try_from(length).map_err(|_| {
+        return io::Error::new(io::ErrorKind::InvalidInput, "the message is too long");
+    })?;
     // What: `to_le_bytes` gives the bytes with the smallest first, and `Ok` marks the result as a success.
     // Why:  Both sides must agree on one order.
     //

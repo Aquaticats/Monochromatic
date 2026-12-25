@@ -183,18 +183,6 @@ use std::sync::atomic::AtomicBool;
 /// ```
 use std::sync::atomic::Ordering;
 
-/// A fingerprint of bytes.
-/// What:
-///     `Sha256` turns any number of bytes into 32 bytes that are different for different input.
-/// Why:
-///     An abstract name has a limit of 107 bytes and a folder's path has a far higher one,
-///     so the name carries the path's fingerprint.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createHash } from 'node:crypto';
-/// ```
-use sha2::Sha256;
 /// The one-call form of the fingerprint.
 /// What:
 ///     `Digest` is the trait that gives `Sha256` its `digest` function.
@@ -208,6 +196,18 @@ use sha2::Sha256;
 /// createHash('sha256').update(bytes).digest('hex');
 /// ```
 use sha2::Digest;
+/// A fingerprint of bytes.
+/// What:
+///     `Sha256` turns any number of bytes into 32 bytes that are different for different input.
+/// Why:
+///     An abstract name has a limit of 107 bytes and a folder's path has a far higher one,
+///     so the name carries the path's fingerprint.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createHash } from 'node:crypto';
+/// ```
+use sha2::Sha256;
 
 /// The writer of a server's own lines,
 /// from this crate.

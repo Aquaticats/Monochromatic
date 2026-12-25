@@ -27,6 +27,8 @@ a small client that loads nothing beyond the C library.
    When the user chooses,
    it tells the client what to start.
 4. The client starts it with its own environment and folder,
+   without `XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID`,
+   which the picker's window used up,
    so the browser belongs to the call that opened the link and never to the server:
    a profile row's browser is left running,
    and a plain row is opened by the server program's `--open-with-registered-application`,

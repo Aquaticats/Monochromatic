@@ -3,6 +3,19 @@
 //! the program gets the client's environment and current folder,
 //! and it does not belong to the server.
 
+/// The variables that hold the permission to take the focus,
+/// from the client's file for it.
+/// What:
+///     `crate::` starts a path at this program's own top;
+/// `focus_permission` is the module that reads the permission.
+/// Why:
+///     The started program must not get them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { VARIABLES } from './picker_client_focus_permission_on_linux.ts';
+/// ```
+use crate::focus_permission::VARIABLES;
 /// Whether to wait for a program or to leave it running,
 /// from the shared crate.
 /// What:
@@ -125,15 +138,15 @@ use std::process::Command;
 ///     which is what a reading limit is counted in.
 /// Why:
 ///     The window shows the words.
-///     The longest this program's own mode says is a launch failure naming a program's path,
-///     and the longest path Linux takes is 4096 bytes,
-///     so the words are never cut where they name one.
+///     The open mode of the server program names at most one path in one sentence,
+///     and Linux takes paths of up to 4096 bytes (`PATH_MAX` of `linux/limits.h`),
+///     so twice that never cuts its words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LONGEST_REASON = 4096;
+/// const LONGEST_REASON = 8192;
 /// ```
-const LONGEST_REASON: u64 = 4096;
+const LONGEST_REASON: u64 = 8192;
 
 /// What:
 ///     Starts `program` with `arguments` the way the server's answer says.
@@ -165,6 +178,44 @@ pub(crate) fn start(
         HowToStart::WaitUntilItEnds => return run_until_it_ends(program, arguments),
         HowToStart::LeaveItRunning => return leave_running(program, arguments),
     }
+}
+
+/// What:
+///     `program` described with its arguments,
+///     without the permission to take the focus that this process was started
+///     with.
+///     `Command` is the description of a program before it starts.
+/// Why:
+///     The permission went into the request and the picker's window used it.
+///     The activation protocol has the launched program unset the variable after reading it,
+///     so that its own children do not get it
+///     (`xdg-activation-v1.xml`:
+///     "in order to avoid propagating it to other child processes"),
+///     and the picker on its own does so through winit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programToStart(program: string, argumentsGiven: string[]): Command;
+/// ```
+fn program_to_start(
+    program: &OsStr,
+    arguments: &[OsString],
+) -> Command {
+    // What:     `Command::new(program)` describes the program and `.args(arguments)` adds its arguments; `let mut`
+    //           declares a local that may change. `for name in VARIABLES` walks the two names, and `.env_remove(name)`
+    //           leaves that variable out of the program's environment; all others are this process's own.
+    // Why:      See above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = { ...process.env }; for (const name of VARIABLES) delete env[name];
+    // ```
+    let mut command = Command::new(program);
+    command.args(arguments);
+    for name in VARIABLES {
+        command.env_remove(name);
+    }
+    return command;
 }
 
 /// What:
@@ -222,8 +273,7 @@ fn run_until_it_ends(
     // ```ts
     // const child = spawn(program, argumentsGiven, { stdio: ['inherit', 'inherit', forTheProgram] });
     // ```
-    let mut child = Command::new(program)
-        .args(arguments)
+    let mut child = program_to_start(program, arguments)
         .stderr(for_the_program)
         .spawn_retrying()
         .map_err(|error| return could_not_be_started(program, &error))?;
@@ -298,7 +348,7 @@ fn leave_running(
     // ```ts
     // spawn(program, argumentsGiven, { stdio: 'inherit' }).unref();
     // ```
-    match Command::new(program).args(arguments).spawn_retrying() {
+    match program_to_start(program, arguments).spawn_retrying() {
         Ok(started) => {
             drop(started);
             return Ok(());

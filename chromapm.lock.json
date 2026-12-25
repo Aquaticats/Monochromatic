@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-24",
+      "version": "nightly-2026-12-25",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-24",
+      "packageId": "nightly-2026-12-25",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-24"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-25"
       },
       "options": {
         "rustComponents": [
@@ -1132,7 +1132,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.4",
+      "version": "1.12.6",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1143,24 +1143,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "97cb219250e6d98ccc39f370c1a1df09efbb7599e8d76eb47a051bccf394033d"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "ed7922c2b435a6c45b31d8b10342134f8fcc02a0047f5cafd160d986f42c14ec"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "97cb219250e6d98ccc39f370c1a1df09efbb7599e8d76eb47a051bccf394033d"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "ed7922c2b435a6c45b31d8b10342134f8fcc02a0047f5cafd160d986f42c14ec"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "29fd93753c61cef4cbf001b3fceab524087985ed320631dc486797063f142b53"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5448404fc0e09107037bd8ad5e2e25a5ffdccd0a4f1c1480b48d6b4d16bc3c9c"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "29fd93753c61cef4cbf001b3fceab524087985ed320631dc486797063f142b53"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5448404fc0e09107037bd8ad5e2e25a5ffdccd0a4f1c1480b48d6b4d16bc3c9c"
         },
         "macos-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-apple-darwin.tar.gz",
-          "sha256": "c8cabc5ee14bb8ad8d69f7ae6d0b02fd06da12f13a5255dacd473a53d79d52f8"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.6/tombi-cli-1.12.6-aarch64-apple-darwin.tar.gz",
+          "sha256": "9d4075fefe2357db5920e6b753f2a836ac6820c2eda135b246f0e956b66c9939"
         }
       }
     },
@@ -1785,5 +1785,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:7f0f7355df6c1d04eee46432263f7e28789d04e88c935c14ed665df7ea3b86e9"
+  "digest": "sha256:f2d5489fab148c1ebd1ecf6e03f8c075d0e8ea518586b02b445ece8df0631695"
 }

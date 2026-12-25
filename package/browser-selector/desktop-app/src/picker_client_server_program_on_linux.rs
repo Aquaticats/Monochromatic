@@ -218,11 +218,14 @@ use std::time::Duration;
 /// Why:
 ///     The server listens before it loads anything,
 ///     so it answers as soon as its program runs:
-///     in SERVER_WAIT_MEASUREMENT.
+///     on a rented 4-processor machine that ran nothing else,
+///     inside the nested compositor,
+///     30 starts answered a connection after 2.9 ms at the median and 5.2 ms at the slowest (2026-12-25).
 ///     A wait that runs out costs a picker on its own,
 ///     which opens all the same,
 ///     so the bound is far above the measurement:
-///     a machine under memory pressure reads the program from disk again.
+///     a machine under memory pressure reads the program from disk again,
+///     which was not measured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -487,23 +490,27 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
             ));
         }
         (None, _) => {
-            // What:     `if let Err(error) = ... && ...` runs the block for a failed connection whose kind is the named
-            //           one.
-            // Why:      A server of another user may have taken the address meanwhile, which is the reason to say.
+            // What:     One more `connection::connect`: `Ok(connected)` is a connection, the `Err` with a guard a server of
+            //           another user, and the last branch every other failure.
+            // Why:      The server this call started may have ended because another one holds the address, which by now
+            //           listens. A server of another user that took the address meanwhile is the reason to say.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { connect(address); } catch (error) { if (error.code === 'EACCES') throw error; }
+            // try { return connect(address); } catch (error) { if (error.code === 'EACCES') throw error; }
             // ```
-            if let Err(error) = connection::connect(address)
-                && error.kind() == io::ErrorKind::PermissionDenied
-            {
-                return Err(error.to_string());
+            match connection::connect(address) {
+                Ok(connected) => return Ok(connected),
+                Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+                    return Err(error.to_string());
+                }
+                Err(_nobody_listens) => {
+                    return Err(format!(
+                        "the picker server ended before it answered (its output is in {})",
+                        log.display()
+                    ));
+                }
             }
-            return Err(format!(
-                "the picker server ended before it answered (its output is in {})",
-                log.display()
-            ));
         }
     }
 }

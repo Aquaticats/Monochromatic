@@ -105,8 +105,8 @@ const HOSTILE_PAGE: &str = "a \"b\" 'c' #d 雪.html";
 ///     A browser that records its arguments,
 ///     its current folder,
 ///     one variable of its environment,
-///     its parent's
-///     number and its own,
+///     its parent's number and its own,
+///     and the two variables that can hold the permission to take the focus,
 ///     then stays until a file named `<program>.stop` appears,
 ///     at most a minute.
 ///     `"$0"` is the script's own path.
@@ -120,7 +120,7 @@ const HOSTILE_PAGE: &str = "a \"b\" 'c' #d 雪.html";
 /// ```
 const STAYING_BROWSER: &str = "#!/bin/sh\n\
 printf '%s\\0' \"$@\" > \"$0.writing\" && mv \"$0.writing\" \"$0.arguments\"\n\
-printf '%s\\n%s\\n%s\\n%s\\n' \"$(pwd -P)\" \"$MARKER\" \"$PPID\" \"$$\" > \"$0.surroundings.writing\" && mv \"$0.surroundings.writing\" \"$0.surroundings\"\n\
+printf '%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n' \"$(pwd -P)\" \"$MARKER\" \"$PPID\" \"$$\" \"${XDG_ACTIVATION_TOKEN-unset}\" \"${DESKTOP_STARTUP_ID-unset}\" > \"$0.surroundings.writing\" && mv \"$0.surroundings.writing\" \"$0.surroundings\"\n\
 tries=0\n\
 while [ ! -e \"$0.stop\" ] && [ \"$tries\" -lt 600 ]; do sleep 0.1; tries=$((tries + 1)); done\n\
 printf ended > \"$0.ended\"\n";
@@ -250,6 +250,9 @@ fn two_links_at_once_with_no_server_get_one_server_and_two_windows() {
 ///     a number sign and a non-Latin
 ///     character,
 ///     and for a relative path read against the client's folder.
+///     For a file,
+///     GIO hands a `%u` application the local path in place of the `file:` address it was given,
+///     so the path is what that browser records.
 /// Why:
 ///     The client starts the program that opens it,
 ///     with the server's arguments unchanged.
@@ -280,8 +283,9 @@ fn the_plain_row_gets_the_exact_link_and_a_relative_path_of_the_client_s_folder(
     desk.hosting.wait_for_text("Alpha Browser");
     desk.hosting.key("enter");
     relative.succeeded();
-    let address = gio::File::for_path(pages.join(HOSTILE_PAGE)).uri().to_string();
-    assert_eq!(desk.hosting.opened_by_the_plain_browser(), address);
+    // What GIO makes of the address of a file for this application: the file's full path.
+    let path = pages.join(HOSTILE_PAGE);
+    assert_eq!(Path::new(&desk.hosting.opened_by_the_plain_browser()), path);
     desk.end_the_servers();
 }
 
@@ -307,9 +311,9 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     let browser = desk.hosting.fixtures.helium_wrapper.clone();
     fixtures::write_program(&browser, STAYING_BROWSER);
     // The first client starts the server, with its own folder and variable.
-    let mut command = desk.command(Path::new(CLIENT_PROGRAM));
-    command.arg("https://example.test/starts-the-server").env("MARKER", "of the first client");
-    let mut first = desk.start(command);
+    let mut starting = desk.command(Path::new(CLIENT_PROGRAM));
+    starting.arg("https://example.test/starts-the-server").env("MARKER", "of the first client");
+    let mut first = desk.start(starting);
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text("Helium · Work");
     desk.hosting.key("esc");
@@ -323,7 +327,9 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     command
         .arg(HOSTILE_PAGE)
         .current_dir(&pages)
-        .env("MARKER", "of the second \"client\" #2 雪");
+        .env("MARKER", "of the second \"client\" #2 雪")
+        .env("XDG_ACTIVATION_TOKEN", "a-permission-of-this-test")
+        .env("DESKTOP_STARTUP_ID", "a-startup-of-this-test");
     let mut second = desk.start(command);
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text("Helium · Work");
@@ -348,7 +354,9 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     wait_without_a_session("the browser's surroundings", || return surroundings.is_file());
     let written = std::fs::read_to_string(&surroundings).expect("read the surroundings");
     let lines: Vec<&str> = written.lines().collect();
-    assert_eq!(lines.len(), 4, "{written}");
+    assert_eq!(lines.len(), 6, "{written}");
+    // The permission to take the focus went to the picker's window and not to the browser.
+    assert_eq!(&lines[4..], ["unset", "unset"]);
     let pages_as_the_system_names_them =
         std::fs::canonicalize(&pages).expect("the client's folder");
     assert_eq!(Path::new(lines[0]), pages_as_the_system_names_them);

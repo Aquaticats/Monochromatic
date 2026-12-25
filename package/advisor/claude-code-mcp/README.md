@@ -226,6 +226,8 @@ as recorded in `doc/handover/claude-code-mcp-advisor-grilling-evidence/`:
 - a run that outlived the shared deadline,
   or a cancelled call:
   the runner sends `SIGKILL` to the detached reviewer process group and waits for the process to close.
+  A reviewer that had already exited by itself when the deadline was reached has answered:
+  its output is read like any other.
 
 An answer returns `status: 'answered'` with the answer,
 the reported model name from `modelUsage`,

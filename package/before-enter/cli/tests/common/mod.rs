@@ -266,6 +266,13 @@ pub fn run_cli_in_home(
         .env("HOME", home)
         .env("XDG_CONFIG_HOME", home.join("config"))
         .env("XDG_STATE_HOME", home.join("state"))
+        .env("XDG_DATA_HOME", home.join("data"))
+        // A rule with `notify` posts to this bus. Nothing listens there unless a test names another one,
+        // so no test reaches the desktop of whoever runs it.
+        .env(
+            "DBUS_SESSION_BUS_ADDRESS",
+            format!("unix:path={}", home.join("no-session-bus").display()),
+        )
         .env_remove("BEFORE_ENTER")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

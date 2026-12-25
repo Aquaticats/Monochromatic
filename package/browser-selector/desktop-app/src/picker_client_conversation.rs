@@ -150,11 +150,17 @@ pub(crate) const ASKS_PER_LINK: usize = 3;
 /// ```
 enum Heard {
     /// An answer of the format.
-    Answer(Answer),
+    Answer(
+        /// The answer itself.
+        Answer,
+    ),
     /// The connection ended.
     ServerLeft,
     /// Fields that are no answer of the format.
-    NotUnderstood(io::Error),
+    NotUnderstood(
+        /// Why they are none.
+        io::Error,
+    ),
 }
 
 /// What:
@@ -265,7 +271,7 @@ pub(crate) fn have_the_picker_shown(
         }
     }
     return Err(format!(
-        "the picker server left {ASKS_PER_LINK} times before it answered"
+        "no picker server took the link in {ASKS_PER_LINK} tries: each one left or is of another build"
     ));
 }
 

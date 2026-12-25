@@ -518,7 +518,9 @@ impl Report {
     pub fn to_fields(&self) -> Vec<&[u8]> {
         match self {
             Self::Started => return vec![REPORT_STARTED],
-            Self::Failed { text } => return vec![REPORT_FAILED, text.as_bytes()],
+            Self::Failed {
+                text,
+            } => return vec![REPORT_FAILED, text.as_bytes()],
         }
     }
 

@@ -1,7 +1,10 @@
 # Pants
 
 Pants runs the tasks defined in the committed `BUILD` files.
-Edit the target in its package or the root `BUILD` file.
+Edit the target in its package or the root `BUILD` file,
+then format it with `pants --no-pantsd fmt <path to the BUILD file>`,
+which puts each item of a long list on its own line.
+A test that reads a `BUILD` file as text has to expect that.
 [The manifest writer](../../package/monorepo-task/pants-build/README.md) maintains `sandbox-deps.json` only.
 
 ## Where Pants is installed and described

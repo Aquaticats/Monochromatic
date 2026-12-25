@@ -5,6 +5,8 @@
  its standard input receives the whole text with backpressure,
  and cancellation or the shared deadline sends `SIGKILL` to the group and waits
  for the process to close.
+ A reviewer that had exited by itself when its deadline was reached has answered,
+ and its output is read like any other.
 
  @module
  */
@@ -314,11 +316,22 @@ export async function runReviewerProcess(
    */
   const stderrText = Buffer.concat(stderrChunks,)
     .toString('utf8',);
-  if (stopState.reason !== undefined) {
-    l.warn(`reviewer process stopped: ${stopState.reason}`,);
+  /**
+   Which stop was asked for, absent when none was.
+   */
+  const { reason, } = stopState;
+  /**
+   Whether the reviewer had exited by itself when its deadline was reached: a busy process can reach the timer
+   before it has read that end, and the answer is there. A cancelled call wants no answer.
+   */
+  const exitedBeforeDeadlineStop = (reason === 'deadline')
+    && (ended.status === 'closed')
+    && (ended.exitCode !== undefined);
+  if ((reason !== undefined) && (!exitedBeforeDeadlineStop)) {
+    l.warn(`reviewer process stopped: ${reason}`,);
     return {
       kind: 'stopped',
-      reason: stopState.reason,
+      reason,
       durationMs,
       ...closedExitFields(ended,),
     };

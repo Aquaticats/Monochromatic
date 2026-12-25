@@ -47,36 +47,30 @@ as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
-- `feat/electron-infra-core-window-tests-run-without-a-parent-session`:
-  the window tests of the two Electron programs.
-  The Rust programs' run in the Rust tests job on `main` since 2026-12-25T00:40-05:00.
 - `feat/monorepo-task-core-exec-code-for-other-systems-is-linted`:
   Clippy over code that only Windows or macOS compiles.
 - `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
   the releases of the IDE and the music player.
-- `test/multi-the-programs-before-every-command-count-their-disk-work`:
-  the next piece of the speed tests.
-- `fix/async-prompt-cli-the-fish-speed-test-tells-a-slower-build-from-chance`
-  and `fix/advisor-claude-code-mcp-its-deadline-test-holds-on-a-busy-machine`:
-  two tests that fail now and then with nothing changed
-  (runs 51733104844 and 51727000959).
-- `test/gradle-switch-library-sites-its-test-runs-on-github`,
-  then the checksums of
-  [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
-  then a Gradle cache entry of its own for the Android checks.
-- `feat/monorepo-task-core-exec-the-browser-job-runs-the-end-to-end-files`:
-  the five end-to-end files of `dom/core` in the browser job,
-  and a deploy of `player-page.yml` that waits for its page's test.
-- `feat/monorepo-task-core-exec-the-root-build-file-is-read-by-its-content`:
-  an edit of the root `BUILD` selects what the changed targets reach,
-  and not every package.
-- `perf/multi-two-slow-orders-take-linear-time`:
-  the lint plugin on helpers written before their callers,
-  and one comparison in `session-transcript`.
-- `feat/config-pnpr-a-package-is-tested-before-it-is-published`:
-  a package goes to the private registry once the push checks passed its tests
-  ([the owner's decision](../decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md)).
-
+- the third bundle,
+  on `fix/ci-every-workflow-follows-the-repository-rules`:
+  a checksum of every library the Gradle builds load,
+  the test of the library site switch in CI,
+  and counts of the disk work of the programs in front of every command.
+- `fix/multi-tests-that-fail-now-and-then-on-github`:
+  every test that was red and green at the same content in the last 14 days.
+- `perf/multi-programs-ask-git-for-the-files-of-the-repository`:
+  programs that walk every folder to find our files.
+- `fix/multi-no-build-empties-its-folder-before-it-writes`:
+  the last three builds that do,
+  and a chunk that gets one of two names from the same sources.
+- `feat/monorepo-task-core-exec-a-changed-lint-rule-is-checked-on-every-file`.
+- `test/multi-how-fast-a-window-shows-its-first-picture`.
+- `refactor/async-prompt-cli-comparing-two-programs-in-turns-is-a-crate-of-its-own`,
+  if a second user of it exists.
+- `perf/monorepo-task-pants-build-a-build-step-finds-its-packages-without-reading-the-whole-store`:
+  each step that uses `sandbox_setup` reads every entry a package has in pnpm's store,
+  6,039 for one package,
+  because entries of removed working folders stay.
 - `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
   a crate release takes the tested commit and not whatever `main` holds,
   so nothing on `main` waits for a release and no release is refused because `main` moved
@@ -86,12 +80,6 @@ With a writer:
   and the first group of them.
 - `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
   the container tests of the list of tasks that no workflow runs.
-- `fix/forbidden-strings-cli-words-joined-under-one-heading-are-refused`:
-  three more forms of a rule file that match nothing and say nothing.
-- `fix/config-rolldown-browser-builds-put-their-files-in-place-by-renaming`:
-  a build that never leaves a listed file missing.
-- `fix/ci-every-workflow-follows-the-repository-rules`:
-  the prompt's speed test checks who built the release it starts.
 
 
 Both this computer and GitHub are full
@@ -136,27 +124,22 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **No finished run on `main` has shown every TypeScript package green yet.**
-  15 were red in the first run of 2026-12-24.
-  Each is mended on `main` since 23:23
-  and passed on GitHub,
-  `mvm/cli` in `main`'s run 51712529308 and the others in runs of their branches
-  (51707350633,
-  51714066850 and 51718245011).
-- **The test of `hardware-error/watch` that failed now and then is mended**
-  on `main` since 2026-12-25T00:34-05:00,
-  with two faults of the program it had shown.
-  No finished run on `main` has shown it yet.
-- **No finished run on `main` has shown every Rust crate green yet.**
-  Ten were red when the push checks first tested them on 2026-12-24.
-  Each has passed on GitHub since,
-  in runs of their branches
-  (51715573653,
-  51719161868,
-  51722348891,
-  51723623954 and 51725832442).
-  The mend of `git-policy/cli.bench` is landing by the wrapper's session,
-  the others are on `main`.
+- **Three TypeScript packages were red in run 51733266028**:
+  `config/pnpr`,
+  mended on `main` since 01:28,
+  `crate-release/cli`,
+  whose table of crates lacked the secret store,
+  mended on `main` since 2026-12-25T03:13-05:00,
+  and `mvm/cli`,
+  which hangs until its time limit and has a writer in its own session.
+- **Every Rust crate passed its tests,
+  Clippy and rustfmt on `main`** in run 51733266028 (2026-12-25T00:37-05:00),
+  for the first time,
+  with every package's Oxlint,
+  the closure rule and the browser tests.
+  The Git wrapper's own check `unit-git-policy-cli` was red there
+  (`accepted_cases_match_evidence_and_cleanup`),
+  with the wrapper's session.
 - **Some crates have no format check yet.**
   `unit_test_exempt_packages.json` names each with its reason (`rust-format-check`),
   and `package-test-kinds.ts` fails for one that has neither the check nor a reason.
@@ -287,9 +270,14 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `folders_read_ahead_tests.rs`),
   and every other platform passed in that dry run.
   With the session that owns the app.
-- **The pnpr registry gets every package version after a build alone**
-  (`package/config/pnpr/src/publish-planned-package.ts`).
-  In work.
+- **The private registry takes a package once the push checks passed its tests**,
+  on `main` since 2026-12-25T01:28-05:00.
+  The first one (run 51748270337) sent out 105 versions
+  and held 4 for red tests of theirs or of what they need.
+  It ended 89 minutes after the push:
+  65 of them were the push checks,
+  which tested nearly every package,
+  and 12 a wait for a machine.
 - **The music player's Linux and Android files ship without their suites**;
   Windows,
   macOS and Alpine run theirs.
@@ -304,8 +292,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
   Open.
-- **`async-prompt-speed.yml` starts a downloaded release** without checking its attestation.
-  In work.
 
 ## Tests that pass without testing
 

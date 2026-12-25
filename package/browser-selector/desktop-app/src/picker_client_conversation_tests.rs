@@ -364,10 +364,17 @@ fn a_server_that_always_leaves_is_given_up_after_the_bound() {
     let (outcome, asks, reports) = converse(server);
     assert_eq!(
         outcome,
-        Err("the picker server left 3 times before it answered".to_owned())
+        Err("no picker server took the link in 3 tries: each one left or is of another build".to_owned())
     );
     assert_eq!(asks, ASKS_PER_LINK);
     assert!(reports.is_empty());
+    // A server that says every time that it is of another build is given up after the same number of asks.
+    let other_builds = (0..ASKS_PER_LINK + 1)
+        .map(|_| return vec![Step::Say(Answer::OtherVersion)])
+        .collect();
+    let (given_up, other_build_asks, _) = converse(scripted_server("always-another-build", other_builds));
+    assert!(given_up.unwrap_err().starts_with("no picker server took the link"));
+    assert_eq!(other_build_asks, ASKS_PER_LINK);
 }
 
 /// What:

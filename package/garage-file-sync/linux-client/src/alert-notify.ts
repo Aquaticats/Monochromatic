@@ -1,31 +1,71 @@
 /**
- Sends one desktop notification with notify-send.
+ Shows one desktop notification through the repository's notification package.
 
- notify-send talks to the graphical session's notification server, so a failure while
- logged out is not shown. The alert entry does not treat that as success: the state
- file is written only after notify-send exits 0, so the next failed run tries again.
+ Each of the two kinds of notice has a channel of its own, so System Settings lists "File sync failed" and
+ "File sync recovered" and the person can set them apart. A notice sent while logged out, or to a desktop that
+ refuses it or does not answer, is not shown. The alert entry does not treat that as success: the state file is
+ written only after the desktop took the notice, so the next failed run tries again.
+
+ The package ends each of its waits on the session bus by itself, so no timeout is set here.
 
  @module
  */
 
-import type { Notification, } from './alert-message.ts';
 import {
-  type CommandRunner,
-  runCommand,
-} from './run-command.ts';
+  DesktopNotificationError,
+  postNotification,
+  type PostNotificationOptions,
+} from '@monochromatic-dev/desktop-notification-core/ts';
+import type { Notification, } from './alert-message.ts';
 
 /**
- How long notify-send may wait for the notification server, in milliseconds.
-
- GLib waits up to 25 s for the server's reply, so a shorter timeout would report a
- failure for an alert that is on screen.
+ Name of the program, shown in the notification's header.
  */
-export const NOTIFY_TIMEOUT_MS = 30_000;
+const APP_NAME = 'Garage sync';
 
 /**
- What one notify-send call produced.
+ What sets one kind of notice apart from the other.
+ */
+type NoticeSettings = Pick<PostNotificationOptions, 'appIcon' | 'channel' | 'stays' | 'urgency'>;
 
- `sent` is true only when notify-send exited 0.
+/**
+ How each kind of notice asks for attention, and the channel it belongs to.
+
+ A failure is critical, with the error icon, so it stays on screen until dismissed; a recovery is normal, with
+ the information icon, so it does not read as the failure it reports the end of. Both channels pop up until the
+ person switches one off.
+ */
+const NOTICE_SETTINGS = {
+  failure: {
+    urgency: 'critical',
+    appIcon: 'dialog-error',
+    stays: true,
+    channel: {
+      name: 'monochromatic-file-sync-failed',
+      title: 'File sync failed',
+      description: 'The sync of ~/Plain with Garage, or the watcher that starts it, failed',
+      icon: 'dialog-error',
+      startsWithoutPopUp: false,
+    },
+  },
+  recovery: {
+    urgency: 'normal',
+    appIcon: 'dialog-information',
+    stays: false,
+    channel: {
+      name: 'monochromatic-file-sync-recovered',
+      title: 'File sync recovered',
+      description: 'The sync of ~/Plain, or the watcher that starts it, works again after a failure',
+      icon: 'dialog-information',
+      startsWithoutPopUp: false,
+    },
+  },
+} as const satisfies Readonly<Record<Notification['kind'], NoticeSettings>>;
+
+/**
+ What one attempt to show a notice produced.
+
+ `sent` is true only when the desktop took the notice.
  */
 export type NotifyOutcome = {
   readonly sent: boolean;
@@ -33,77 +73,48 @@ export type NotifyOutcome = {
 };
 
 /**
- Shows one notification and reports what notify-send said.
+ Shows one notification and reports whether the desktop took it.
  */
 export type NotificationSender = (notification: Readonly<Notification>,) => Promise<NotifyOutcome>;
 
 /**
- Builds notify-send's arguments for one notification.
-
- A failure is critical, with the error icon, so it stays on screen until dismissed;
- a recovery is normal, with the information icon, so it does not read as the failure it
- reports the end of.
-
- @param notification - kind, summary and body to show
-
- @returns the arguments, summary and body last
-
- @example
- ```ts
- notifySendArguments({ kind: 'recovery', summary: 'Garage sync recovered', body: '', },);
- // ['--urgency=normal', '--app-name=Garage sync', '--icon=dialog-information', 'Garage sync recovered', '']
- ```
+ Posts one notification and fails when it was not shown: the shape of the notification package's
+ `postNotification`.
  */
-export function notifySendArguments(notification: Readonly<Notification>,): readonly string[] {
-  /**
-   Whether the notice reports a recovery.
-   */
-  const recovery = notification.kind === 'recovery';
-  return [
-    recovery ? '--urgency=normal' : '--urgency=critical',
-    '--app-name=Garage sync',
-    recovery ? '--icon=dialog-information' : '--icon=dialog-error',
-    notification.summary,
-    notification.body,
-  ];
-}
+export type NotificationPoster = (options: PostNotificationOptions,) => Promise<void>;
 
 /**
- Builds the notification sender over one command runner.
+ Builds the notification sender over one way of posting.
 
- The runner is a parameter so a test can drive every answer notify-send gives, a sent
- notification included, without a notification server on the machine that runs the
- tests.
+ The poster is a parameter so a test can read what each notice asks for, and drive every failure, without a
+ notification server on the machine that runs the tests.
 
- @param run - runs one command to its end
+ @param post - posts one notification, and throws when it was not shown
 
- @returns a sender that shows one notification and reports what notify-send said
+ @returns a sender that shows one notice on its kind's channel and reports why when it was not shown
 
  @example
  ```ts
- const sendThroughRunner = notificationSender(runCommand,);
- const { sent } = await sendThroughRunner({ kind: 'failure', summary: 'Garage sync failed', body: 'disk full', },);
+ const sendThroughPackage = notificationSender(postNotification,);
+ const { sent } = await sendThroughPackage({ kind: 'failure', summary: 'Garage sync failed', body: 'disk full', },);
  ```
  */
-export function notificationSender(run: CommandRunner,): NotificationSender {
+export function notificationSender(post: NotificationPoster,): NotificationSender {
   return async function sendNotification(notification,) {
-    /**
-     Finished notify-send run.
-     */
-    const result = await run({
-      command: 'notify-send',
-      args: notifySendArguments(notification,),
-      timeoutMs: NOTIFY_TIMEOUT_MS,
-    },);
-    if (result.problem !== undefined) return {
-      sent: false,
-      problem: result.problem,
-    };
-    if (result.exitCode !== 0) {
+    try {
+      await post({
+        appName: APP_NAME,
+        title: notification.summary,
+        body: notification.body,
+        ...NOTICE_SETTINGS[notification.kind],
+      },);
+    } catch (error) {
+      // Nothing is thrown on: the caller logs the reason and leaves the streak as it was.
       return {
         sent: false,
-        problem: `notify-send exited ${String(result.exitCode,)}: ${result.stderr
-          .trim()}`,
+        problem: Error.isError(error,) && (error instanceof DesktopNotificationError)
+          ? `${error.reason}: ${error.message}`
+          : String(error,),
       };
     }
     return { sent: true, };
@@ -111,15 +122,15 @@ export function notificationSender(run: CommandRunner,): NotificationSender {
 }
 
 /**
- Shows one desktop notification with the real notify-send.
+ Shows one desktop notification on the person's session bus.
 
- @param notification - summary and body to show
+ @param notification - kind, summary and body to show
 
- @returns whether the notification server accepted it, or the reason it did not
+ @returns whether the desktop took it, or the reason it did not
 
  @example
  ```ts
  const { sent } = await sendNotification({ kind: 'failure', summary: 'Garage sync failed', body: 'disk full', },);
  ```
  */
-export const sendNotification: NotificationSender = notificationSender(runCommand,);
+export const sendNotification: NotificationSender = notificationSender(postNotification,);

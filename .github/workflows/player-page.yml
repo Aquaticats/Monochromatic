@@ -1,13 +1,19 @@
 name: player-page
 
-# Builds the terminal recording player page from main and deploys it as this
-# repository's GitHub Pages site. The page owns only the site root: its built
+# Builds the terminal recording player page from main, tests it and deploys it as
+# this repository's GitHub Pages site. The page owns only the site root: its built
 # directory is dist/site under the package, and the deployment action uploads
 # that directory as the one github-pages artifact.
 #
+# The page's unit tests and its browser tests in Chromium, Firefox and WebKit run
+# in the build job, before the upload, so a page whose test failed is not
+# deployed. The deploy job alone holds the Pages token, and no test runs in it.
+#
 # Trigger: a push to main that touches this package or this workflow, plus a
-# manual run from main. Repository Pages must be configured to deploy from
-# GitHub Actions before the first run; this workflow does not enable Pages.
+# manual run from main, or from any branch with dry-run, which builds and tests
+# the page and stops before the deploy. Repository Pages must be configured to
+# deploy from GitHub Actions before the first run; this workflow does not enable
+# Pages.
 
 on:
   push:
@@ -16,21 +22,31 @@ on:
       - 'package/terminal-recording/player-page/**'
       - '.github/workflows/player-page.yml'
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Build and test the page, and stop before the deploy'
+        type: boolean
+        default: false
 
 permissions: {}
 
 concurrency:
-  group: pages
+# A dry run has its own group, so it never takes the place of a deploy that waits in the other one.
+  group: pages${{ inputs.dry-run && '-dry-run' || '' }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build the player page
-    if: github.ref == 'refs/heads/main'
+    name: Build and test the player page
+    if: github.ref == 'refs/heads/main' || inputs.dry-run
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+# Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused there
+# (run 42447009237 of music-player-release.yml); this tells package/container-limit/core to leave it out.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -47,6 +63,12 @@ jobs:
       - name: Build the player page
         run: pants --no-pantsd export-codegen //package/terminal-recording/player-page:build
 
+      - name: Run the page's unit tests
+        run: pants --no-pantsd export-codegen //package/terminal-recording/player-page:test.unit
+
+      - name: Run the page's browser tests in Chromium, Firefox and WebKit
+        run: pants --no-pantsd run //:test.browser -- --reporter=list --retries=0 package/terminal-recording/player-page/
+
       - name: Upload the page artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
@@ -55,7 +77,7 @@ jobs:
   deploy:
     name: Deploy the player page
     needs: [build]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.dry-run
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
