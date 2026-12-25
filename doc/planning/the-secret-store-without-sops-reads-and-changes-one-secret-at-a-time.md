@@ -38,6 +38,23 @@ and the base for everything explored next.
   Programs reading each other's memory or env vars."
 - It has to work on Alpine,
   Windows and macOS as well.
+- The key is held by "a small service following the Bazel model"
+  (answered 2026-12-24).
+- The rules file is "protected,
+  you confirm,
+  and only the user-level rule file is protected"
+  (answered 2026-12-24).
+  Claude reads this as:
+  a project may have a rules file too,
+  which stays an ordinary file.
+  By the owner's earlier answer such a file may only speak about the secrets beside it,
+  so it can never open a secret of the user level.
+- Asked how apps get their secrets,
+  the owner called the question invalid:
+  "Please prototype and use stuff as a user before throwing questions to me."
+  The example in it,
+  `secret run tofu plan`,
+  also went against the earlier answer that programs are typed as usual.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
