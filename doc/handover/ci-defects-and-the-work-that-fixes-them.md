@@ -391,8 +391,10 @@ and names each one it left out.
   Most need arguments,
   a rented machine,
   a person's hardware or hours:
-  fuzzing,
-  benchmarks and mutation runs have no schedule yet.
+  the long fuzz runs,
+  the benchmarks and the mutation campaigns have no schedule yet.
+  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`);
+  `git-policy-cli-fuzz` only type-checks its package.
 - **Every start of a built command reads its own sources again**,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,
