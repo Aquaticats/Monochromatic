@@ -145,21 +145,26 @@ export async function runOneShotInAMachine({
        */
       const job = await jobOfRun({
         cwd: process.cwd(),
-        ...((outcome.created.providerName === undefined)
+        ...((outcome.created
+          .providerName
+          === undefined)
           ? {}
-          : { temporaryNames: [outcome.created.providerName,], }),
+          : { temporaryNames: [outcome.created
+            .providerName,], }),
         words: args.words,
       },);
-      await emitRunReport(
-        buildRunReportFromUsage({
+      await emitRunReport({
+        ...buildRunReportFromUsage({
           created: outcome.created,
           job,
-          provider: outcome.created.provider ?? 'unknown',
+          provider: outcome.created
+            .provider
+            ?? 'unknown',
           status: result.exitCode,
           usage: outcome.usage,
         },),
-        { quiet: args.quietReport === true, },
-      );
+        quiet: args.quietReport === true,
+      },);
     }
     catch (error: unknown) {
       tagged({

@@ -68,6 +68,7 @@ import {
 } from './server-types.ts';
 import { HETZNER_CLONE_OVERRIDE_OPTIONS, } from './server-type-fit.ts';
 import { describeChosenMachine, } from './size-line.ts';
+import { hetznerCreatedAnswer, } from './created-answer.ts';
 import {
   hourlyPriceOfType,
   NOT_OFFERED,
@@ -214,16 +215,16 @@ export async function hetznerCreate(
    */
   const { fromDefault, } = chosen.floors;
   /**
+   Currency the account prices are stated in, read only when the line needs it.
+   */
+  const currency = (fromDefault) ? await priceCurrency({ rl, },) : '';
+  /**
    The line naming the size this create makes, which the answer an MCP caller gets
    also carries. A type a person named is made exactly as typed and has no record
    this walk read, so its line says only which type it is; a walk the default floors
    set says so and names the hour, so a caller who wrote no number sees what was
    chosen for them and what it costs.
    */
-  /**
-   Currency the account prices are stated in, read only when the line needs it.
-   */
-  const currency = (fromDefault) ? await priceCurrency({ rl, },) : '';
   const sizeLine = describeChosenMachine({
     chosen,
     currency,
@@ -262,20 +263,13 @@ export async function hetznerCreate(
       locations,
       type: chosen.record,
     },);
-  return {
-    machineKind: 'virtual-machine',
-    osFamily: 'linux',
-    size: {
-      ...((hour === NOT_OFFERED)
-        ? {}
-        : { hourlyPrice: { amount: hour, currency: (currency === '') ? 'EUR' : currency, }, }),
-      ...((chosen.record === NOT_SIZED)
-        ? {}
-        : { memoryGiB: chosen.record.memory, vcpus: chosen.record.cores, }),
-      name: chosen.serverTypeName,
-    },
+  return hetznerCreatedAnswer({
+    currency,
+    hour,
+    record: chosen.record,
+    serverTypeName: chosen.serverTypeName,
     sizeLine,
-  };
+  },);
 }
 
 //endregion Create

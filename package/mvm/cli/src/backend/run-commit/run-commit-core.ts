@@ -30,19 +30,13 @@ import type {
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
-  RUN_COMMIT_METRICS_PATH,
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
-import { jobOfRun, type RunJob, } from '../run-report/job.ts';
 import {
-  buildRunReportFromUsage,
-  emitRunReport,
-} from '../run-report/run-report.ts';
-import {
-  parseGuestMetrics,
-  runUsageFromGuestMetrics,
-  type RunUsage,
-} from '../run-report/run-usage.ts';
+  reportRunCommit,
+  runCommitJobOf,
+} from './run-commit-report.ts';
+import type { RunJob, } from '../run-report/job.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -191,26 +185,18 @@ export async function runCommitWithPorts({
    */
   const machineCreateMilliseconds = performance.now() - createStartedAt;
   /**
-   Job identity the run's record belongs to, or undefined when it cannot be
-   derived without failing the run.
+   Job identity the run's record belongs to, absent when it cannot be derived
+   without failing the run.
    */
-  let job: RunJob | undefined;
-  try {
-    job = await jobOfRun({
-      commit: plan.source.commit,
-      cwd: root,
-      knownRemoteUrl: plan.source.remoteUrl,
-      temporaryNames: [plan.machineName,],
-      words: args.words,
-    },);
-  }
-  catch (error: unknown) {
-    tagged({
-      tag: 'runCommitJob',
-      l,
-    },)
-      .debug(`could not name the job of this run: ${caughtValueText(error,)}`,);
-  }
+  const { job, } = await runCommitJobOf({
+    commit: plan.source
+      .commit,
+    cwd: root,
+    knownRemoteUrl: plan.source
+      .remoteUrl,
+    temporaryNames: [plan.machineName,],
+    words: args.words,
+  },);
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),
@@ -221,7 +207,7 @@ export async function runCommitWithPorts({
     rl,
     script: (args.quietReport === true)
       ? plan.script
-      : runCommitGuestScript(plan.script,),
+      : runCommitGuestScript({ script: plan.script, },),
     templateName: plan.templateName,
   },);
 }
@@ -384,40 +370,6 @@ async function runOnChosenPort({
     ],
   },);
   /**
-   Metrics text the guest wrapper left, when it could be pulled out.
-   */
-  let metricsText: string | undefined;
-  if (!quietReport) {
-    try {
-      metricsText = (await port.pullFile({
-        guestPath: RUN_COMMIT_METRICS_PATH,
-        name: machineName,
-      },)).toString('utf8',);
-    }
-    catch (error: unknown) {
-      tagged({
-        tag: 'runCommitMetricsPull',
-        l,
-      },)
-        .debug(`could not pull the guest metrics of ${machineName}: ${caughtValueText(error,)}`,);
-    }
-  }
-  /**
-   Guest metrics the pulled text stated.
-   */
-  const reading = (metricsText === undefined)
-    ? undefined
-    : parseGuestMetrics(metricsText,);
-  /**
-   Measured usage of this run, absent when no readable metrics came back.
-   */
-  const usage: RunUsage | undefined = reading === undefined
-    ? undefined
-    : runUsageFromGuestMetrics({
-      machineCreateSeconds: machineCreateMilliseconds / 1_000,
-      reading,
-    },);
-  /**
    Result files that could not be copied out of the machine.
    */
   const failures = await bringBackRunCommitResults({
@@ -463,18 +415,18 @@ async function runOnChosenPort({
     ? 1
     : commandExitCode;
   await teardownOnce();
-  if ((!quietReport) && (job !== undefined) && (usage !== undefined)) {
-    await emitRunReport(
-      buildRunReportFromUsage({
-        created: chosen.created,
-        job,
-        provider: chosen.attempt
-          .provider,
-        status: exitCode,
-        usage,
-      },),
-      { quiet: quietReport, },
-    );
+  if (job !== undefined) {
+    await reportRunCommit({
+      created: chosen.created,
+      job,
+      machineCreateMilliseconds,
+      machineName,
+      port,
+      provider: chosen.attempt
+        .provider,
+      quietReport,
+      status: exitCode,
+    },);
   }
   return {
     exitCode,

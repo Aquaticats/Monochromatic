@@ -387,7 +387,10 @@ export async function beamContainerCreate({
     provider: 'beam-container',
     providerName: containerId,
     size: {
-      ...((hour === NO_PRICE_RATE) ? {} : { hourlyPrice: { amount: hour, currency: 'USD', }, }),
+      ...((hour === NO_PRICE_RATE) ? {} : { hourlyPrice: {
+        amount: hour,
+        currency: 'USD',
+      }, }),
       memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
       vcpus: floors.request
         .vcpus

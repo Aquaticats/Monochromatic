@@ -132,7 +132,12 @@ export async function provisionInstance({
   readonly image: OvhImage;
   readonly instance: OvhInstance;
   readonly currency: string;
-  readonly flavor: { readonly name: string; readonly ram: number; readonly vcpus: number; readonly price?: number; };
+  readonly flavor: {
+    readonly name: string;
+    readonly ram: number;
+    readonly vcpus: number;
+    readonly price?: number
+  };
   readonly region: string;
   readonly sizeLine: string;
 }> {

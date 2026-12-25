@@ -19,13 +19,11 @@ import {
   map,
   multiple,
   optional,
-  withDefault,
 } from '@optique/core/modifiers';
 // TODO: deprecate Optique
 import {
   argument,
   command,
-  flag,
   option,
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
@@ -41,6 +39,10 @@ import {
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
 import { deleteAfterOption, } from './index-parsers-delete-after.ts';
+import {
+  noRunReportOption,
+  standardInputOption,
+} from './index-parsers-run-options.ts';
 import type {
   MvmArgs,
   SubcommandParser,
@@ -245,38 +247,6 @@ const screenOption = optional(
  Value parser for individual command tokens after `--`, displayed as COMMAND in help
  */
 const commandToken = string({ metavar: 'COMMAND', },);
-
-/**
- TODO: deprecate Optique
- Option parser for `--no-run-report`, which leaves the run report lines off
- standard error for callers that parse that stream.
- */
-const noRunReportOption = withDefault(
-  flag(
-    '--no-run-report',
-    {
-      description:
-        message`Leave the run report lines off standard error, for a caller that parses standard error; the record is still kept`,
-    },
-  ),
-  false,
-);
-
-/**
- TODO: deprecate Optique
- Option parser for `--stdin`, which hands the guest's command this process's input.
- Absent unless given, and `false` when absent, so a caller reads one boolean.
- */
-const standardInputOption = withDefault(
-  flag(
-    '--stdin',
-    {
-      description:
-        message`Hand the guest's command this process's standard input, so a command that reads its input can be given one; without it the command reads an input that is already at its end, and a command that reads its input ends at once instead of waiting for input that never comes. Over ssh only: the libvirt backend reaches its guest through the QEMU guest agent, which passes a command no input this host could write to, so that backend refuses this flag`,
-    },
-  ),
-  false,
-);
 
 //endregion Shared value parsers
 

@@ -40,6 +40,7 @@ import {
   formatCost,
   jobKeyOf,
   jobOfRun,
+  NO_GUEST_METRICS,
   normalisedCommand,
   parseGuestMetrics,
   parser,
@@ -96,7 +97,17 @@ const SYNTHETIC_READING: GuestMetricsReading = {
 /**
  Usage made up for summary and advice cases, not a real measurement.
  */
-function syntheticUsage(overrides: Partial<RunUsage> = {},): RunUsage {
+function syntheticUsage(overrides: {
+  readonly averageProcessors?: number;
+  readonly checkoutSeconds?: number;
+  readonly commandSeconds?: number;
+  readonly cpuSeconds?: number;
+  readonly highestProcessors?: number;
+  readonly machineCreateSeconds?: number;
+  readonly peakMemoryBytes?: number;
+  readonly setupSeconds?: number;
+  readonly toolsSeconds?: number;
+} = {},): RunUsage {
   return {
     averageProcessors: 2,
     commandSeconds: 30,
@@ -157,8 +168,9 @@ await describe({
              Parsed metrics reading.
              */
             const reading = parseGuestMetrics(metrics,);
-            expect(reading,).toBeDefined();
-            expect(reading?.endUptimeSeconds,).toBeGreaterThanOrEqual(reading?.startUptimeSeconds ?? 0,);
+            expect(reading,).not.toBe(NO_GUEST_METRICS,);
+            if (reading !== NO_GUEST_METRICS)
+              expect(reading.endUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
           },
         },),
         it({
@@ -203,14 +215,12 @@ await describe({
               blocker,
               '',
             );
-            const wrapper = runCommitGuestScript(
-              'printf out; printf err >&2; exit 4',
-              {
-                checkoutMarkPath: join(blocker, 'checkout'),
-                markPath: join(blocker, 'mark'),
-                metricsPath: join(blocker, 'metrics'),
-              },
-            );
+            const wrapper = runCommitGuestScript({
+              checkoutMarkPath: join(blocker, 'checkout'),
+              markPath: join(blocker, 'mark'),
+              metricsPath: join(blocker, 'metrics'),
+              script: 'printf out; printf err >&2; exit 4',
+            },);
             const ran = spawnSync(
               'sh',
               ['-c', wrapper,],
@@ -264,8 +274,8 @@ await describe({
               folder.path,
               'checkout',
             );
-            const wrapper = runCommitGuestScript(
-              [
+            const wrapper = runCommitGuestScript({
+              script: [
                 `if [ -n "\${${RUN_METRICS_CHECKOUT_ENV}:-}" ]; then`,
                 '  read -r up _ < /proc/uptime',
                 `  printf '%s\\n' "$up" > "\${${RUN_METRICS_CHECKOUT_ENV}}"`,
@@ -278,12 +288,10 @@ await describe({
                 'sleep 1',
                 'exit 0',
               ].join('\n',),
-              {
-                checkoutMarkPath: checkoutPath,
-                markPath,
-                metricsPath,
-              },
-            );
+              checkoutMarkPath: checkoutPath,
+              markPath,
+              metricsPath,
+            },);
             const ran = spawnSync(
               'sh',
               ['-c', wrapper,],
@@ -301,8 +309,8 @@ await describe({
               metricsPath,
               'utf8',
             ),);
-            expect(reading?.checkoutUptimeSeconds,).toBeDefined();
-            if (reading?.checkoutUptimeSeconds !== undefined && reading.markUptimeSeconds !== undefined) {
+            expect(reading,).not.toBe(NO_GUEST_METRICS,);
+            if ((reading !== NO_GUEST_METRICS) && (reading.checkoutUptimeSeconds !== undefined) && (reading.markUptimeSeconds !== undefined)) {
               expect(reading.checkoutUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
               expect(reading.checkoutUptimeSeconds,).toBeLessThan(reading.markUptimeSeconds,);
             }
@@ -340,13 +348,11 @@ await describe({
             /**
              Wrapped script the test runs in a POSIX shell.
              */
-            const wrapper = runCommitGuestScript(
-              base,
-              {
-                markPath,
-                metricsPath,
-              },
-            );
+            const wrapper = runCommitGuestScript({
+              markPath,
+              metricsPath,
+              script: base,
+            },);
             /**
              Result of running the wrapper.
              */
@@ -372,8 +378,9 @@ await describe({
               metricsPath,
               'utf8',
             ),);
-            expect(reading?.markUptimeSeconds,).toBeDefined();
-            expect(reading?.markUptimeSeconds ?? 0,).toBeGreaterThanOrEqual(reading?.startUptimeSeconds ?? 0,);
+            expect(reading,).not.toBe(NO_GUEST_METRICS,);
+            if ((reading !== NO_GUEST_METRICS) && (reading.markUptimeSeconds !== undefined))
+              expect(reading.markUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
           },
         },),
       ],
@@ -388,9 +395,9 @@ await describe({
              Parsed synthetic reading.
              */
             const reading = parseGuestMetrics(SYNTHETIC_METRICS,);
-            expect(reading,).toMatchObject(SYNTHETIC_READING,);
-            expect(parseGuestMetrics('version=2\nstart_uptime=1\nend_uptime=2\n',),).toBeUndefined();
-            expect(parseGuestMetrics('',),).toBeUndefined();
+            expect(reading,).toEqual(SYNTHETIC_READING,);
+            expect(parseGuestMetrics('version=2\nstart_uptime=1\nend_uptime=2\n',),).toBe(NO_GUEST_METRICS,);
+            expect(parseGuestMetrics('',),).toBe(NO_GUEST_METRICS,);
           },
         },),
         it({
@@ -412,9 +419,14 @@ await describe({
             /**
              Reading without cgroup usage whose processor seconds come from proc ticks.
              */
-            const procReading = parseGuestMetrics(SYNTHETIC_METRICS.replace(/^cpu_usage_usec_.*\n/gmu, '',),);
-            expect(procReading,).toBeDefined();
-            if (procReading !== undefined) {
+            const procReading = parseGuestMetrics(SYNTHETIC_METRICS
+              .split('\n',)
+              .filter(function withoutCgroupUsage(line,): boolean {
+                return !line.startsWith('cpu_usage_usec_',);
+              },)
+              .join('\n',),);
+            expect(procReading,).not.toBe(NO_GUEST_METRICS,);
+            if (procReading !== NO_GUEST_METRICS) {
               const procOnly = runUsageFromGuestMetrics({
                 machineCreateSeconds: 0,
                 reading: procReading,
@@ -475,7 +487,7 @@ await describe({
             /**
              Advice line for a command using nearly all four rented processors.
              */
-            const advice = buildRunSizeAdviceLine({
+            const { line: advice, } = buildRunSizeAdviceLine({
               size: { vcpus: 4, },
               usage: syntheticUsage({ averageProcessors: 4 * LARGER_SIZE_AVERAGE_SHARE, highestProcessors: 4, },),
             },);
@@ -492,7 +504,7 @@ await describe({
             /**
              Advice line for a command whose highest use was half the rented processors.
              */
-            const advice = buildRunSizeAdviceLine({
+            const { line: advice, } = buildRunSizeAdviceLine({
               size: { vcpus: 4, },
               usage: syntheticUsage({ averageProcessors: 0.5, highestProcessors: 4 * SMALLER_SIZE_HIGHEST_SHARE, },),
             },);
@@ -509,7 +521,7 @@ await describe({
             expect(buildRunSizeAdviceLine({
               size: { vcpus: 4, },
               usage: syntheticUsage({ averageProcessors: 2, highestProcessors: 3, },),
-            },),).toBeUndefined();
+            },),).toEqual({},);
             /**
              Built report of a synthetic run whose create knew no price.
              */
@@ -584,7 +596,8 @@ await describe({
               status: 0,
               usage: syntheticUsage(),
             },);
-            await emitRunReport(built, {
+            await emitRunReport({
+              ...built,
               quiet: true,
               recordsDir: folder.path,
               stderr: {
@@ -749,7 +762,7 @@ await describe({
                 dir: folder.path,
                 record: {
                   commandSeconds: 1,
-                  date: new Date(Date.UTC(2026, 0, 1, 0, 0, index,),).toISOString(),
+                  date: new Date(Date.UTC(2_026, 0, 1, 0, 0, index,),).toISOString(),
                   job,
                   kind: 'virtual-machine',
                   provider: 'gcloud',

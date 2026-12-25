@@ -38,6 +38,10 @@ const LONG_COMMIT_PREFIX_LENGTH = 12;
  Digits in a full Git object hash, both SHA-1 and SHA-256 forms.
  */
 const FULL_COMMIT_HASH_MIN_LENGTH = 40;
+
+/**
+ Longest Git object hash spelling treated as a full commit hash.
+ */
 const FULL_COMMIT_HASH_MAX_LENGTH = 64;
 
 /**
@@ -81,9 +85,10 @@ export type RunJob = {
  Escapes one literal for use inside a regular expression.
  */
 function regexEscaped(literal: string,): string {
-  return literal.replace(
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- escaping every regex metacharacter needs the character class; one scan over the short token
+  return literal.replaceAll(
     /[.*+?^${}()|[\]\\]/gu,
-    '\\$&',
+    String.raw`\$&`,
   );
 }
 
@@ -101,8 +106,12 @@ function replaceToken({
 },): string {
   if (token === '')
     return text;
-  return text.replace(
-    new RegExp(`(?<![A-Za-z0-9_-])${regexEscaped(token)}(?![A-Za-z0-9_-])`, 'gu',),
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- whole-token matching needs lookaround boundaries; the token length bounds one linear scan
+  return text.replaceAll(
+    new RegExp(
+      `(?<![A-Za-z0-9_-])${regexEscaped(token)}(?![A-Za-z0-9_-])`,
+      'gu',
+    ),
     placeholder,
   );
 }
@@ -147,16 +156,21 @@ export function normalisedCommand({
         {
           length: Math.max(
             0,
-            Math.min(
+            (Math.min(
               LONG_COMMIT_PREFIX_LENGTH,
               commit.length,
-            ) - SHORT_COMMIT_PREFIX_LENGTH + 1,
-            ),
+            ) - SHORT_COMMIT_PREFIX_LENGTH) + 1,
+          ),
         },
-        (_, index) => commit.slice(
-          0,
-          SHORT_COMMIT_PREFIX_LENGTH + index,
-        ),
+        function commitPrefixAt(
+          _unused,
+          index,
+        ): string {
+          return commit.slice(
+            0,
+            SHORT_COMMIT_PREFIX_LENGTH + index,
+          );
+        },
       ),
     ],);
     for (const prefix of prefixes) {
@@ -167,7 +181,8 @@ export function normalisedCommand({
       },);
     }
   }
-  text = text.replace(
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- a whole-token hash of 40 to 64 hex digits needs boundary lookarounds; one bounded scan per command
+  text = text.replaceAll(
     new RegExp(
       `(?<![A-Za-z0-9_-])[0-9a-f]{${String(FULL_COMMIT_HASH_MIN_LENGTH,)},${String(FULL_COMMIT_HASH_MAX_LENGTH,)}}(?![A-Za-z0-9_-])`,
       'gu',
@@ -186,7 +201,8 @@ export function normalisedCommand({
       token: `mvm-${name}`,
     },);
   }
-  text = text.replace(
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- generated machine names share a fixed eight-digit suffix pattern; one bounded scan per command
+  text = text.replaceAll(
     /\b(?:mvm-)?(?:ephemeral|wt)-[0-9a-f]{8}\b/gu,
     MACHINE_PLACEHOLDER,
   );
@@ -245,7 +261,11 @@ async function repositoryNameOf({
 
  @param words - command words
 
- @param options - known commit, anonymous remote URL and temporary names
+ @param commit - known full commit hash, when the run has one
+
+ @param knownRemoteUrl - known anonymous remote URL, when the run resolved one
+
+ @param temporaryNames - temporary machine names the run generated
 
  @returns the job identity
 
@@ -318,8 +338,8 @@ export function jobKeyOf(job: RunJob,): string {
     ],),)
     .digest('hex',)
     .slice(
-      0,
-      JOB_HASH_HEX_LENGTH,
+    0,
+    JOB_HASH_HEX_LENGTH,
     );
 }
 

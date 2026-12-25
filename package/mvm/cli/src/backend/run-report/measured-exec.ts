@@ -37,7 +37,7 @@ export const RUN_METRICS_READ_COMMAND = 'cat "${HOME:-/tmp}/.mvm-run-metrics" 2>
 
  @param name - machine name without mvm's prefix
 
- * @returns the metrics text, or undefined when it could not be read
+ @returns the metrics text, or undefined when it could not be read
  */
 async function readMetrics({
   execute,
@@ -48,7 +48,7 @@ async function readMetrics({
     readonly words: readonly string[];
   },) => Promise<ExecResult>;
   readonly name: string;
-},): Promise<string | undefined> {
+},): Promise<{ readonly text?: string }> {
   try {
     /**
      Answer of the command that reads the metrics file.
@@ -57,7 +57,7 @@ async function readMetrics({
       name,
       words: [RUN_METRICS_READ_COMMAND,],
     },);
-    return answer.stdout;
+    return { text: answer.stdout, };
   }
   catch (error: unknown) {
     tagged({
@@ -65,7 +65,7 @@ async function readMetrics({
       l,
     },)
       .debug(`could not read the guest metrics of ${name}: ${caughtValueText(error,)}`,);
-    return undefined;
+    return {};
   }
 }
 
@@ -117,7 +117,7 @@ export async function execWithGuestMetrics({
   /**
    Metrics text the guest left, when it left any.
    */
-  const metricsText = await readMetrics({
+  const { text: metricsText, } = await readMetrics({
     execute,
     name,
   },);

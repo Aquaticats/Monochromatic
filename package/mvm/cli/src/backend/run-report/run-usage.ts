@@ -37,6 +37,17 @@ const MILLISECONDS_PER_SECOND = 1_000;
  */
 export const PROCESSOR_PEAK_WINDOW_SECONDS = 60;
 
+/**
+ Smallest measured wall time used to divide processor seconds, so a zero
+ span never divides by zero.
+ */
+const MINIMUM_MEASURED_SECONDS = 1e-9;
+
+/**
+ Returned when the text is not a version-one guest metrics file.
+ */
+export const NO_GUEST_METRICS: unique symbol = Symbol('Missing version 1 guest metrics reading');
+
 //endregion Constants
 
 //region Shapes
@@ -166,40 +177,46 @@ function metricsMapOf(text: string,): ReadonlyMap<string, string> {
 /**
  Reads one decimal field, answering undefined for an absent or non-numeric one.
  */
-function decimalField({ map, name, }: {
+function decimalField({
+  map,
+  name,
+}: {
   readonly map: ReadonlyMap<string, string>;
   readonly name: string;
-},): number | undefined {
+},): { readonly value?: number } {
   /**
    Raw field text.
    */
   const raw = map.get(name,);
   if ((raw === undefined) || (raw === ''))
-    return undefined;
+    return {};
   /**
    Parsed amount.
    */
   const value = Number(raw,);
-  return Number.isFinite(value,) ? value : undefined;
+  return Number.isFinite(value,) ? { value, } : {};
 }
 
 /**
  Reads one whole-number field, answering undefined for an absent or invalid one.
  */
-function wholeField({ map, name, }: {
+function wholeField({
+  map,
+  name,
+}: {
   readonly map: ReadonlyMap<string, string>;
   readonly name: string;
-},): number | undefined {
+},): { readonly value?: number } {
   /**
    Parsed amount.
    */
-  const value = decimalField({
+  const { value, } = decimalField({
     map,
     name,
   },);
   return ((value !== undefined) && Number.isInteger(value,))
-    ? value
-    : undefined;
+    ? { value, }
+    : {};
 }
 
 /**
@@ -207,14 +224,14 @@ function wholeField({ map, name, }: {
 
  @param text - file contents
 
- @returns the reading, or undefined when the text is no version-one metrics file
+ @returns the reading, or {@link NO_GUEST_METRICS} when the text is no version-one metrics file
 
  @example
  ```ts
  const reading = parseGuestMetrics('version=1\nstart_uptime=100.00\nend_uptime=105.00\n');
  ```
  */
-export function parseGuestMetrics(text: string,): GuestMetricsReading | undefined {
+export function parseGuestMetrics(text: string,): GuestMetricsReading | typeof NO_GUEST_METRICS {
   /**
    Fields the file carries.
    */
@@ -222,53 +239,61 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | undefine
   if (wholeField({
     map,
     name: 'version',
-  },) !== GUEST_METRICS_VERSION)
-    return undefined;
+  },)
+    .value
+    !== GUEST_METRICS_VERSION)
+    return NO_GUEST_METRICS;
   /**
    Guest uptime at the start of the guest script.
    */
   const startUptimeSeconds = decimalField({
     map,
     name: 'start_uptime',
-  },);
+  },)
+    .value;
   /**
    Guest uptime when the caller's command ended.
    */
   const endUptimeSeconds = decimalField({
     map,
     name: 'end_uptime',
-  },);
+  },)
+    .value;
   if ((startUptimeSeconds === undefined) || (endUptimeSeconds === undefined)
     || (endUptimeSeconds < startUptimeSeconds))
-    return undefined;
+    return NO_GUEST_METRICS;
   /**
    Guest uptime when the caller's command started, when the guest recorded it.
    */
   const markUptimeSeconds = decimalField({
     map,
     name: 'mark_uptime',
-  },);
+  },)
+    .value;
   /**
    Guest uptime when checkout finished, when the guest recorded that mark.
    */
   const checkoutUptimeSeconds = decimalField({
     map,
     name: 'checkout_uptime',
-  },);
+  },)
+    .value;
   /**
    Usage reported from the control group's own processor count.
    */
   const usecStart = decimalField({
     map,
     name: 'cpu_usage_usec_start',
-  },);
+  },)
+    .value;
   /**
    Usage reported at the end of the command.
    */
   const usecEnd = decimalField({
     map,
     name: 'cpu_usage_usec_end',
-  },);
+  },)
+    .value;
   /**
    Processor seconds, from the control group when readable, else from the
    `/proc/stat` ticks the guest read, else absent.
@@ -283,49 +308,56 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | undefine
   const highestProcessorsCenti = wholeField({
     map,
     name: 'highest_processors_centi',
-  },);
+  },)
+    .value;
   /**
    Peak memory bytes the guest read.
    */
   const peakMemoryBytes = wholeField({
     map,
     name: 'peak_memory_bytes',
-  },);
+  },)
+    .value;
   /**
    Busy processor ticks at the guest read before the command.
    */
   const busyStart = decimalField({
     map,
     name: 'proc_busy_start',
-  },);
+  },)
+    .value;
   /**
    Busy processor ticks at the guest read after the command.
    */
   const busyEnd = decimalField({
     map,
     name: 'proc_busy_end',
-  },);
+  },)
+    .value;
   /**
    Processors the guest kernel counted.
    */
   const guestCpuCount = wholeField({
     map,
     name: 'proc_cpus',
-  },);
+  },)
+    .value;
   /**
    All processor ticks at the guest read before the command.
    */
   const totalStart = decimalField({
     map,
     name: 'proc_total_start',
-  },);
+  },)
+    .value;
   /**
    All processor ticks at the guest read after the command.
    */
   const totalEnd = decimalField({
     map,
     name: 'proc_total_end',
-  },);
+  },)
+    .value;
   return {
     ...(busyStart === undefined ? {} : { busyStart, }),
     ...(busyEnd === undefined ? {} : { busyEnd, }),
@@ -345,6 +377,61 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | undefine
 //endregion Parsing
 
 //region Combining with the host's setup
+
+/**
+ Processor seconds represented by the `/proc/stat` ticks the guest read,
+ derived from the total ticks the kernel reports for the wall time of the guest
+ script, so no clock-tick rate is written here.
+
+ @param busyEnd - busy ticks at the guest read after the command
+
+ @param busyStart - busy ticks at the guest read before the command
+
+ @param guestCpuCount - processors the guest kernel counted
+
+ @param guestSeconds - seconds the guest script ran
+
+ @param totalEnd - all ticks at the guest read after the command
+
+ @param totalStart - all ticks at the guest read before the command
+
+ @returns processor seconds the guest's work used
+
+ @example
+ ```ts
+ busyTickSecondsOf({ busyEnd: 61000, busyStart: 1000, guestCpuCount: 4, guestSeconds: 35, totalEnd: 122000, totalStart: 2000 });
+ ```
+ */
+function busyTickSecondsOf({
+  busyEnd,
+  busyStart,
+  guestCpuCount,
+  guestSeconds,
+  totalEnd,
+  totalStart,
+}: {
+  readonly busyEnd: number;
+  readonly busyStart: number;
+  readonly guestCpuCount: number;
+  readonly guestSeconds: number;
+  readonly totalEnd: number;
+  readonly totalStart: number;
+},): number {
+  /**
+   Processor seconds represented by one `/proc/stat` tick.
+   */
+  const tickSeconds = guestSeconds > 0
+    ? (guestSeconds * guestCpuCount)
+      / Math.max(
+        1,
+        totalEnd - totalStart,
+      )
+    : 0;
+  return Math.max(
+    0,
+    busyEnd - busyStart,
+  ) * tickSeconds;
+}
 
 /**
  Combines one guest metrics reading with the host's machine-create duration.
@@ -438,37 +525,29 @@ export function runUsageFromGuestMetrics({
    the guest had no cgroup usage.
    */
   const busyTickSeconds = (reading.busyStart !== undefined) && (reading.busyEnd !== undefined)
-    && (reading.totalStart !== undefined) && (reading.totalEnd !== undefined)
-    ? (() => {
-      /**
-       Processor seconds represented by one `/proc/stat` tick, derived from the
-       total ticks the kernel reports for the wall time of the guest script, so
-       no clock-tick rate is written here.
-       */
-      const tickSeconds = guestSeconds > 0
-        ? (guestSeconds * (reading.guestCpuCount ?? 1))
-          / Math.max(
-            1,
-            reading.totalEnd - reading.totalStart,
-          )
-        : 0;
-      return Math.max(
-        0,
-        reading.busyEnd - reading.busyStart,
-      ) * tickSeconds;
-    })()
+    && (reading.totalStart !== undefined)
+    && (reading.totalEnd !== undefined)
+    ? busyTickSecondsOf({
+      busyEnd: reading.busyEnd,
+      busyStart: reading.busyStart,
+      guestCpuCount: reading.guestCpuCount ?? 1,
+      guestSeconds,
+      totalEnd: reading.totalEnd,
+      totalStart: reading.totalStart,
+    },)
     : undefined;
   /**
    Processor seconds the guest's work used.
    */
-  const cpuSeconds = reading.cpuSeconds ?? busyTickSeconds ?? 0;
+  const cpuSeconds = reading.cpuSeconds ?? busyTickSeconds
+    ?? 0;
   /**
    Whole time the guest was alive, used to average the processors.
    */
   const measuredSeconds = guestSeconds > 0
     ? guestSeconds
     : Math.max(
-      1e-9,
+      MINIMUM_MEASURED_SECONDS,
       setupSeconds + commandSeconds,
     );
   /**
@@ -503,6 +582,15 @@ export function runUsageFromGuestMetrics({
 
 /**
  Converts a host millisecond duration to seconds, never below zero.
+
+ @param milliseconds - host duration in milliseconds
+
+ @returns duration in seconds
+
+ @example
+ ```ts
+ secondsFromMilliseconds(1500); // 1.5
+ ```
  */
 export function secondsFromMilliseconds(milliseconds: number,): number {
   return Math.max(

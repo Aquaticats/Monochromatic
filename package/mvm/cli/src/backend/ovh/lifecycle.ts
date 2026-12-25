@@ -198,7 +198,10 @@ export async function ovhCreate({
     size: {
       ...((flavor.price === undefined) || (currency === '')
         ? {}
-        : { hourlyPrice: { amount: flavor.price, currency, }, }),
+        : { hourlyPrice: {
+          amount: flavor.price,
+          currency,
+        }, }),
       memoryGiB: flavor.ram,
       name: flavor.name,
       vcpus: flavor.vcpus,

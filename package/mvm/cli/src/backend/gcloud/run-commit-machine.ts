@@ -365,7 +365,10 @@ export async function createGcloudRunCommitMachine({
     size: {
       ...((madeOption.priceUsdPerHour === undefined)
         ? {}
-        : { hourlyPrice: { amount: madeOption.priceUsdPerHour, currency: 'USD', }, }),
+        : { hourlyPrice: {
+          amount: madeOption.priceUsdPerHour,
+          currency: 'USD',
+        }, }),
       memoryGiB: madeOption.attempt
         .memoryGiB,
       name: madeOption.attempt

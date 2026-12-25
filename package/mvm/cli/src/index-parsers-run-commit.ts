@@ -40,6 +40,7 @@ import type {
   MvmArgs,
   SubcommandParser,
 } from './index-parsers.ts';
+import { noRunReportOption, } from './index-parsers-run-options.ts';
 
 /**
  TODO: deprecate Optique
@@ -113,22 +114,6 @@ const needsVmOption = multiple(
         message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
     },
   ),
-);
-
-/**
- TODO: deprecate Optique
- Option parser for `--no-run-report`, which leaves the run report lines off
- standard error for callers that parse that stream.
- */
-const noRunReportOption = withDefault(
-  flag(
-    '--no-run-report',
-    {
-      description:
-        message`Leave the run report lines off standard error, for a caller that parses standard error; the record is still kept`,
-    },
-  ),
-  false,
 );
 
 /**

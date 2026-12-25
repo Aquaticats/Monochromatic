@@ -249,7 +249,11 @@ export async function saveRunRecord({
     write: async function writeRecordFile(temporaryPath,) {
       await writeFile(
         temporaryPath,
-        `${JSON.stringify(file, null, 2,)}\n`,
+        `${JSON.stringify(
+          file,
+          null,
+          2,
+        )}\n`,
       );
     },
   },);

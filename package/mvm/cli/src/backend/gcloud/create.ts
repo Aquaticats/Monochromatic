@@ -51,6 +51,7 @@ import { gcloudLabelsOf, } from './create-arguments.ts';
 import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import { readyLine, } from '../../ready-line.ts';
+import { gcloudCreatedAnswer, } from './created-answer.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
@@ -414,42 +415,16 @@ export async function gcloudCreate({
       .attempt
       .zone,
   },),);
-  /**
-   Hourly price of the model that took the machine, when its row priced it.
-   */
-  const price = (made.made
-    .model
-    === 'SPOT')
-    ? made.made
-      .attempt
-      .priceRow?.spotUsdPerHour
-    : made.made
-      .attempt
-      .priceRow?.standardUsdPerHour;
-  return {
-    machineKind: 'virtual-machine',
-    osFamily: 'linux',
-    project: project.id,
-    provider: 'gcloud',
-    providerName: fullName,
-    size: {
-      ...((price === undefined) ? {} : { hourlyPrice: { amount: price, currency: 'USD', }, }),
-      memoryGiB: made.made
-        .attempt
-        .memoryGiB,
-      name: made.made
-        .attempt
-        .machineType,
-      vcpus: made.made
-        .attempt
-        .vcpus,
-    },
-    sizeLine: made.made
+  return gcloudCreatedAnswer({
+    attempt: made.made
+      .attempt,
+    fullName,
+    line: made.made
       .line,
-    zone: made.made
-      .attempt
-      .zone,
-  };
+    model: made.made
+      .model,
+    projectId: project.id,
+  },);
 }
 
 //endregion Create

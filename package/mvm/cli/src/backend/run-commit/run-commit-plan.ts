@@ -10,7 +10,10 @@
  */
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
-import { commitSourceOf, type CommitSource, } from './commit-source.ts';
+import {
+  commitSourceOf,
+  type CommitSource,
+} from './commit-source.ts';
 import {
   ephemeralRunCommitMachineNameOf,
   worktreeMachineNameOf,

@@ -41,7 +41,11 @@ import {
   type ScreenMode,
 } from '../screen-mode.ts';
 import { execWithGuestMetrics, } from './run-report/measured-exec.ts';
-import { parseGuestMetrics, runUsageFromGuestMetrics, } from './run-report/run-usage.ts';
+import {
+  NO_GUEST_METRICS,
+  parseGuestMetrics,
+  runUsageFromGuestMetrics,
+} from './run-report/run-usage.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -396,6 +400,9 @@ export async function ephemeralRun(
    Start of the host's machine-create measurement, when the run measures.
    */
   const createStartedAt = performance.now();
+  /**
+   Machine the run made or cloned from.
+   */
   const created: CreatedMachine = (from === undefined)
     ? await ops.create({
       forOneCommand: true,
@@ -440,17 +447,20 @@ export async function ephemeralRun(
         words,
       },),
     };
+  /**
+   Command result the caller receives.
+   */
   const { result, } = measured;
   /**
    Guest metrics the wrapper left, when the run measured and it was readable.
    */
   const reading = (measured.metricsText === undefined)
-    ? undefined
+    ? NO_GUEST_METRICS
     : parseGuestMetrics(measured.metricsText,);
   /**
    Measured usage, combining the guest reading and the host create time.
    */
-  const usage = (reading === undefined) || (machineCreateMilliseconds === undefined)
+  const usage = (reading === NO_GUEST_METRICS) || (machineCreateMilliseconds === undefined)
     ? undefined
     : runUsageFromGuestMetrics({
       machineCreateSeconds: machineCreateMilliseconds / 1_000,
