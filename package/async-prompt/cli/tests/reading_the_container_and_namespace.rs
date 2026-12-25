@@ -45,10 +45,7 @@ fn later_container_markers_keep_starships_order() {
     write_file(&oci_root.join("run/host/container-manager"), "podman\n");
     write_file(&oci_root.join("dev/incus/sock"), "");
     let oci_machine: MachineThePromptRunsOn = machine_in(&oci_root, &[]);
-    assert_eq!(
-        read_container_name(&oci_machine),
-        Some(String::from("OCI"))
-    );
+    assert_eq!(read_container_name(&oci_machine), Some(String::from("OCI")));
 
     let incus_root: PathBuf = scratch.dir("incus");
     write_file(&incus_root.join("dev/incus/sock"), "");
@@ -120,7 +117,10 @@ fn containerenv_reads_name_image_or_falls_back_to_podman() {
     );
 
     let empty_marker_root: PathBuf = scratch.dir("empty-marker");
-    write_file(&empty_marker_root.join("run/.containerenv"), "other=value\n");
+    write_file(
+        &empty_marker_root.join("run/.containerenv"),
+        "other=value\n",
+    );
     let empty_marker_machine: MachineThePromptRunsOn = machine_in(&empty_marker_root, &[]);
     assert_eq!(
         read_container_name(&empty_marker_machine),
@@ -128,8 +128,7 @@ fn containerenv_reads_name_image_or_falls_back_to_podman() {
     );
 
     let unreadable_root: PathBuf = scratch.dir("unreadable");
-    fs::create_dir_all(unreadable_root.join("run/.containerenv"))
-        .expect("make directory marker");
+    fs::create_dir_all(unreadable_root.join("run/.containerenv")).expect("make directory marker");
     let unreadable_machine: MachineThePromptRunsOn = machine_in(&unreadable_root, &[]);
     assert_eq!(
         read_container_name(&unreadable_machine),
@@ -142,10 +141,7 @@ fn systemd_container_marker_handles_docker_wsl_and_others() {
     let scratch = common::ScratchFolder::new();
 
     let docker_root: PathBuf = scratch.dir("systemd-docker");
-    write_file(
-        &docker_root.join("run/systemd/container"),
-        "docker\n",
-    );
+    write_file(&docker_root.join("run/systemd/container"), "docker\n");
     let docker_machine: MachineThePromptRunsOn = machine_in(&docker_root, &[]);
     assert_eq!(
         read_container_name(&docker_machine),
@@ -158,10 +154,7 @@ fn systemd_container_marker_handles_docker_wsl_and_others() {
     assert_eq!(read_container_name(&wsl_machine), None);
 
     let wsl_docker_root: PathBuf = scratch.dir("systemd-wsl-docker");
-    write_file(
-        &wsl_docker_root.join("run/systemd/container"),
-        "wsl\n",
-    );
+    write_file(&wsl_docker_root.join("run/systemd/container"), "wsl\n");
     write_file(&wsl_docker_root.join(".dockerenv"), "");
     let wsl_docker_machine: MachineThePromptRunsOn = machine_in(&wsl_docker_root, &[]);
     assert_eq!(
@@ -202,8 +195,7 @@ fn root_with_namespace(
 fn network_namespace_matches_the_inode_of_proc_self_ns_net() {
     let scratch = common::ScratchFolder::new();
     let (root, namespace_file): (PathBuf, PathBuf) = root_with_namespace(&scratch, "matching");
-    fs::hard_link(&namespace_file, root.join("var/run/netns/ vpn "))
-        .expect("link named namespace");
+    fs::hard_link(&namespace_file, root.join("var/run/netns/ vpn ")).expect("link named namespace");
     let machine: MachineThePromptRunsOn = machine_in(&root, &[]);
     assert_eq!(
         read_network_namespace_name(&machine),
@@ -222,11 +214,8 @@ fn network_namespace_skips_broken_entries_and_blank_names() {
     let scratch = common::ScratchFolder::new();
     let (broken_root, broken_namespace): (PathBuf, PathBuf) =
         root_with_namespace(&scratch, "broken");
-    symlink(
-        "missing-target",
-        broken_root.join("var/run/netns/broken"),
-    )
-    .expect("make broken symlink");
+    symlink("missing-target", broken_root.join("var/run/netns/broken"))
+        .expect("make broken symlink");
     fs::hard_link(&broken_namespace, broken_root.join("var/run/netns/good"))
         .expect("link good namespace");
     let broken_machine: MachineThePromptRunsOn = machine_in(&broken_root, &[]);
@@ -235,8 +224,7 @@ fn network_namespace_skips_broken_entries_and_blank_names() {
         Some(String::from("good"))
     );
 
-    let (blank_root, blank_namespace): (PathBuf, PathBuf) =
-        root_with_namespace(&scratch, "blank");
+    let (blank_root, blank_namespace): (PathBuf, PathBuf) = root_with_namespace(&scratch, "blank");
     fs::hard_link(&blank_namespace, blank_root.join("var/run/netns/   "))
         .expect("link blank namespace");
     let blank_machine: MachineThePromptRunsOn = machine_in(&blank_root, &[]);
@@ -248,8 +236,7 @@ fn network_namespace_is_absent_without_its_two_paths() {
     let scratch = common::ScratchFolder::new();
 
     let missing_proc_root: PathBuf = scratch.dir("missing-proc");
-    fs::create_dir_all(missing_proc_root.join("var/run/netns"))
-        .expect("make netns folder");
+    fs::create_dir_all(missing_proc_root.join("var/run/netns")).expect("make netns folder");
     let missing_proc_machine: MachineThePromptRunsOn = machine_in(&missing_proc_root, &[]);
     assert_eq!(read_network_namespace_name(&missing_proc_machine), None);
 
@@ -271,13 +258,14 @@ fn network_namespace_is_absent_without_its_two_paths() {
 fn the_combined_marker_prefers_a_container_over_a_namespace() {
     let scratch = common::ScratchFolder::new();
     let (both_root, both_namespace): (PathBuf, PathBuf) = root_with_namespace(&scratch, "both");
-    fs::hard_link(&both_namespace, both_root.join("var/run/netns/vpn"))
-        .expect("link namespace");
+    fs::hard_link(&both_namespace, both_root.join("var/run/netns/vpn")).expect("link namespace");
     write_file(&both_root.join(".dockerenv"), "");
     let both_machine: MachineThePromptRunsOn = machine_in(&both_root, &[]);
     assert_eq!(
         read_container_or_network_namespace_marker(&both_machine),
-        Some(ContainerOrNetworkNamespaceMarker::Container(String::from("Docker")))
+        Some(ContainerOrNetworkNamespaceMarker::Container(String::from(
+            "Docker"
+        )))
     );
 
     let (namespace_root, namespace_file): (PathBuf, PathBuf) =

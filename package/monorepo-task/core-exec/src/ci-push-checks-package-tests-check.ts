@@ -268,6 +268,8 @@ function isNotReadByContent(input: string,): boolean {
 
  @param textAt - reads one file at one commit
 
+ @param sharedInputPatterns - the paths that select every package, beside the files the root `BUILD` gives every test
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -282,6 +284,7 @@ export async function selectTestedPackages({
   testable,
   headCommit,
   textAt,
+  sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -289,6 +292,7 @@ export async function selectTestedPackages({
   readonly testable: TestablePackages;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly sharedInputPatterns?: readonly string[];
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -298,7 +302,7 @@ export async function selectTestedPackages({
    The inputs that select every package's tests.
    */
   const shared = [
-    ...PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
+    ...sharedInputPatterns,
     ...testable.sharedInputs
       .filter(isNotReadByContent,),
     ...testable.jobFiles,

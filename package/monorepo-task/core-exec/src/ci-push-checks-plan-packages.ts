@@ -5,6 +5,11 @@
  @module
  */
 
+import {
+  BROWSER_TESTS_CHECK_ID,
+  decideBrowserTestsCheck,
+} from './ci-push-checks-browser-tests-check.ts';
+import { browserTestsShardMatrixOf, } from './ci-push-checks-browser-tests-shards.ts';
 import { decideClosureRustCheck, } from './ci-push-checks-closure-check-decision.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { closureShardMatrixOf, } from './ci-push-checks-closure-shards.ts';
@@ -166,6 +171,8 @@ export type PackagePlanner = {
 
  @param testable - what the package tests check can test
 
+ @param browserSuites - the packages that hold browser tests
+
  @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, or nothing when they were not read
 
  @param crates - what the Rust tests check can test
@@ -178,7 +185,7 @@ export type PackagePlanner = {
 
  @example
  ```ts
- packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, crates, headCommit, textAt });
+ packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, browserSuites, crates, headCommit, textAt });
  ```
  */
 export function packagePlannerOf({
@@ -190,6 +197,7 @@ export function packagePlannerOf({
   graph,
   cargoFolders,
   testable,
+  browserSuites,
   lintedFolders,
   crates,
   headCommit,
@@ -203,6 +211,7 @@ export function packagePlannerOf({
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
   readonly testable: TestablePackages;
+  readonly browserSuites: TestablePackages;
   readonly lintedFolders?: ReadonlySet<string>;
   readonly crates: TestableCrates;
   readonly headCommit: string;
@@ -262,6 +271,19 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: packageTestsShardMatrixOf,
+    },);
+  }
+  if (id === BROWSER_TESTS_CHECK_ID) {
+    return present({
+      decision: async function decideBrowserTests(): Promise<PackageDecision> {
+        return await decideBrowserTestsCheck({
+          ...run,
+          suites: browserSuites,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: browserTestsShardMatrixOf,
     },);
   }
   if (id === RUST_LINT_CHECK_ID) {

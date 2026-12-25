@@ -1,0 +1,140 @@
+# The first version of the secret store
+
+## Status
+
+The owner said on 2026-12-24:
+"Build it.
+Make your own choices.
+I'll bring things up if I'm unsatisfied with your choices once I actually use it."
+And right after that:
+"systemd-only first."
+
+Everything under "Choices" was chosen by Claude on that authority,
+unless a line says the owner decided it.
+Any of it can be changed after use.
+The trials behind it are in
+[the planning page](../planning/the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md).
+
+## What it is for
+
+It replaces sops as the place for secrets on the owner's computer,
+so that one secret can be read,
+changed or removed without opening the others,
+and so that programs do not hold the real value where that can be avoided.
+
+## Choices
+
+### Shape
+
+- One Rust program,
+  `secret`,
+  in `package/secret-store/cli`.
+  The owner chose Rust and the name.
+- Linux with systemd only,
+  as the owner said.
+  Alpine,
+  macOS and Windows come later.
+- A service holds the key.
+  It starts at the first use,
+  stops after three hours without use as Bazel's server does,
+  and gives way to a newer version of itself.
+  The owner asked for the Bazel model.
+- Each person has a service of their own.
+  It runs under a system account that can do nothing else,
+  not as the administrator.
+  systemd hands it the key at the start,
+  so the key's file stays readable by the administrator alone.
+
+### Files
+
+They are in `~/.config/secret/`,
+as in the owner's drawing.
+The folder belongs to the administrator.
+
+- `key`:
+  readable by the administrator only.
+- `secrets/`:
+  one encrypted file for each secret,
+  in the format of [age](https://age-encryption.org/v1).
+  They are readable by the person's programs.
+  So an ordinary backup of the home folder holds them,
+  and the standard `age` program can open them with the key
+  if `secret` is ever gone.
+- `app-passwords/`:
+  only a hash of each.
+  The owner decided that.
+- `rules.jsonc`:
+  readable by everyone,
+  changed only after the person confirms.
+  The owner decided that.
+- The key is of the kind that `age` makes by default today.
+  That kind is also meant to hold against quantum computers.
+- The key does not get into such a backup.
+  Installing says so,
+  and prints how to keep a copy of it elsewhere.
+
+### Stand-ins
+
+- A secret whose rule names a site gets a stand-in.
+  A secret without a site never does,
+  because something locked with a stand-in cannot be opened again.
+- A stand-in counts only while the shell it was made for runs.
+- The real value is put in only where the rule says the site expects it:
+  a header,
+  a field of the address or a field of the text.
+- Sites are regexes that match the whole name.
+  The owner decided that everything is a regex.
+  A dot that would match any character is refused,
+  and so is a wildcard that a stranger could fill by registering a name.
+  That covers `[^.]+[.]com`,
+  and also `[^.]+[.]github[.]io`,
+  since anyone can have a site there.
+  The public list of such endings decides that.
+- A mistake anywhere in the rules means that nothing is given out,
+  and the message says where the mistake is.
+
+### Levels, from strict to loose
+
+1.  A stand-in.
+    The default.
+2.  A stand-in,
+    with every connection of the program led to the service:
+    `secret run`.
+3.  The real value,
+    and the program can only reach the sites of that secret.
+    Declared for one secret and one program.
+4.  The real value without limits.
+    Declared the same way,
+    under a name that says so.
+
+### Using it
+
+- `secret shell` starts the person's own shell.
+  Other shells do not change.
+- `secret list`,
+  `status` and `check` need no confirmation and show no values.
+- `secret set`,
+  `show`,
+  `remove` and `rules` ask for the password every time.
+  `sudo` normally remembers a confirmation for a while;
+  a rule for `secret` turns that off.
+- `secret install` and `secret uninstall` do everything that needs the administrator.
+- The service's certificate is given to programs through settings in that shell.
+  The computer's own list of certificates is not touched.
+
+### Left for later
+
+- Rules inside a project,
+  which the owner wants and which stay unprotected.
+- Moving the present secrets over and removing sops.
+  That happens once the owner is satisfied with using this.
+- Scheduled jobs and services that have no shell.
+- Containers with a network of their own.
+
+## What it does not protect against
+
+- Programs reading each other's memory or environment.
+  The owner ruled that out as a goal.
+- A program misusing a key while it runs on the computer.
+- A declared program that can be made to print its key.
+- Whoever is administrator on the computer.

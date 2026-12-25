@@ -14042,26 +14042,6 @@
         "talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left",
         "service_server_start_greeting"
       ],
-      "service_server_start_spawns_a_detached_process": [
-        "cli",
-        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
-        "service_server_start_spawns_a_detached_process"
-      ],
-      "service_server_start_spawns_a_detached_process_tests": [
-        "cli",
-        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
-        "service_server_start_spawns_a_detached_process_tests"
-      ],
-      "service_server_start_through_the_manager": [
-        "cli",
-        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
-        "service_server_start_through_the_manager"
-      ],
-      "service_server_start_through_the_manager_tests": [
-        "cli",
-        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
-        "service_server_start_through_the_manager_tests"
-      ],
       "service_server_start_what_a_start_needs": [
         "cli",
         "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
