@@ -69,4 +69,7 @@ ENV CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine
 # A throwaway Wine prefix in the image's writable layer; WINEDEBUG keeps Wine's own trace quiet.
 ENV WINEPREFIX=/tmp/wineprefix
 ENV WINEDEBUG=-all
+# Wine turns Windows' 16-bit file names into Unix bytes through the locale's codeset; without a UTF-8 locale
+# a folder or track name with Japanese or Cyrillic characters fails with "file not found" (refresh_scale_tests).
+ENV LANG=C.UTF-8
 WORKDIR /work
