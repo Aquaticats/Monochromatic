@@ -137,6 +137,7 @@ class LeavingVolumesTest {
         controller.playIndex(0)
         engine.positionValue = 41.5
         controller.volumeLeaving(CARD)
+        assertEquals("the engine lets the next track of the card go", listOf(CARD), engine.volumesLeft)
         assertFalse(engine.playWhenReadyValue)
         assertNull("nobody pressed anything", controller.loadFailure)
 
