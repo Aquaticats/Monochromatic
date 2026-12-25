@@ -155,7 +155,7 @@ fn what_the_kernel_says_about(pid: i32) -> String {
 ///  and the session is made after that,
 ///  by the server itself:
 ///  `setsid()` stands in `become_the_server`,
-///  so a read taken the instant `spawn` answers can still see the session the server inherited from this control.
+///  so a read taken the instant `start_as_a_process_of_its_own` answers can still see the session the server inherited from this control.
 ///  The wait is the run's own bounded one,
 ///  and the fields are read once more after it,
 ///  so a failed assertion prints what the wait ended on.
@@ -185,7 +185,7 @@ fn the_server_once_it_has_a_session_of_its_own(pid: i32) -> Option<TheProcessAsT
 fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
     let root: PathBuf = folder("detach");
     let log: PathBuf = root.join("out.log");
-    let started: Option<i32> = spawn(&BackgroundServer {
+    let started: Option<i32> = start_as_a_process_of_its_own(&BackgroundServer {
         program: PathBuf::from("/usr/bin/env"),
         arguments: vec![
             OsStr::new("sh").to_os_string(),
@@ -236,7 +236,7 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
 fn a_program_that_is_not_there_ends_the_start_and_leaves_its_file() {
     let root: PathBuf = folder("missing");
     let log: PathBuf = root.join("out.log");
-    let started: Option<i32> = spawn(&BackgroundServer {
+    let started: Option<i32> = start_as_a_process_of_its_own(&BackgroundServer {
         program: root.join("no-such-program"),
         arguments: Vec::new(),
         log: log.clone(),
@@ -283,7 +283,7 @@ fn a_log_that_is_not_a_plain_file_is_refused() {
         "a socket file where the log goes: {}",
         std::io::Error::last_os_error()
     );
-    let refused: std::io::Error = spawn(&BackgroundServer {
+    let refused: std::io::Error = start_as_a_process_of_its_own(&BackgroundServer {
         program: PathBuf::from("/bin/true"),
         arguments: Vec::new(),
         log: log.clone(),

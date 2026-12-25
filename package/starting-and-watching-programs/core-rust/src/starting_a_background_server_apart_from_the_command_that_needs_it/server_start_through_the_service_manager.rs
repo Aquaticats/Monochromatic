@@ -60,7 +60,7 @@
 //! ```ts
 //! const server = { program, arguments, log, manager: managerOfThisSession(named, runtimeDir, busAddress) };
 //! const manager = managerThatAnswers(server);
-//! if (manager) start(manager, server) else spawn(server);
+//! if (manager) startThroughTheManager(manager, server) else startAsAProcessOfItsOwn(server);
 //! ```
 
 /// What:
@@ -145,7 +145,7 @@ use crate::starting_a_background_server_apart_from_the_command_that_needs_it::se
 };
 /// Import the plain start.
 /// What:
-///     `spawn` starts one program as a process that outlives the command.
+///     `start_as_a_process_of_its_own` starts one program as a process that outlives the command.
 /// Why:
 ///     The manager's client is detached exactly as the server itself is
 ///     (its own session,
@@ -154,9 +154,9 @@ use crate::starting_a_background_server_apart_from_the_command_that_needs_it::se
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { spawn } from './server_start_as_a_process_of_its_own.js';
+/// import { startAsAProcessOfItsOwn } from './server_start_as_a_process_of_its_own.js';
 /// ```
-use crate::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::spawn;
+use crate::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::start_as_a_process_of_its_own;
 
 /// What:
 ///  The manager's own client program,
@@ -435,8 +435,8 @@ fn find_on_path(name: &str) -> Option<PathBuf> {
 ///  `Option<&Path>` is a borrowed path that may be absent,
 ///  which TypeScript writes `string | undefined`.
 /// Why:
-///  It is the one question a caller asks before `start`:
-///  a caller that gets nothing starts the server with `spawn`,
+///  It is the one question a caller asks before `start_through_the_manager`:
+///  a caller that gets nothing starts the server with `start_as_a_process_of_its_own`,
 ///  with no message,
 ///  which is the whole of "a manager is asked where there is one".
 ///
@@ -457,7 +457,7 @@ pub fn manager_that_answers(server: &BackgroundServer) -> Option<&Path> {
         return None;
     }
     // What: `Some(manager)` is the present answer of an `Option`, and is this function's tail.
-    // Why:  the caller hands this path to `start`.
+    // Why:  the caller hands this path to `start_through_the_manager`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -679,7 +679,7 @@ fn probe_with(
 ///
 /// # Errors
 ///
-/// What `spawn` refuses:
+/// What `start_as_a_process_of_its_own` refuses:
 /// the null device or the log cannot be opened,
 /// the log is not a regular file,
 /// a word holds a zero byte,
@@ -688,9 +688,9 @@ fn probe_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// start(program, server) // spawn({ program, arguments: ['--user', '--scope', '--quiet', '--', server.program, ...server.arguments], log: server.log })
+/// startThroughTheManager(program, server) // startAsAProcessOfItsOwn({ program, arguments: ['--user', '--scope', '--quiet', '--', server.program, ...server.arguments], log: server.log })
 /// ```
-pub fn start(
+pub fn start_through_the_manager(
     program: &Path,
     server: &BackgroundServer,
 ) -> std::io::Result<Option<i32>> {
@@ -718,12 +718,12 @@ pub fn start(
     arguments.extend(server.arguments.iter().cloned());
     // What: a second `BackgroundServer` names the manager's client as the program, with all the words, and the server's
     //       log. `to_path_buf()` copies the borrowed path into an owned one, and `.clone()` copies the log's path.
-    //       `spawn` starts it and takes the reported number, which is the tail.
+    //       `start_as_a_process_of_its_own` starts it and takes the reported number, which is the tail.
     // Why: the manager's client outlives the command the way the server does, and its output goes where the server's does.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return spawn({ program, arguments: words, log: server.log });
+    // return startAsAProcessOfItsOwn({ program, arguments: words, log: server.log });
     // ```
     let client: BackgroundServer = BackgroundServer {
         program: program.to_path_buf(),
@@ -731,7 +731,7 @@ pub fn start(
         log: server.log.clone(),
         manager: None,
     };
-    return spawn(&client);
+    return start_as_a_process_of_its_own(&client);
 }
 
 /// Controls of the enhancement stay out of the release executable.

@@ -68,9 +68,9 @@ One folder for each thing a caller asks this library:
   and,
   when it knows of one,
   the client program of a service manager.
-  `spawn` starts the server as a process of its own.
+  `start_as_a_process_of_its_own` starts the server as a process of its own.
   `manager_that_answers` hands back the named manager only when it answers within `PROBE_WAIT`,
-  and `start` then starts the server as something that manager looks after.
+  and `start_through_the_manager` then starts the server as something that manager looks after.
   Neither waits for the server to be ready.
 
 ## What it does not do

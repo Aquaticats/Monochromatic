@@ -376,7 +376,7 @@ fn the_start_through_the_manager_wraps_the_bases_own_words() {
     std::fs::create_dir_all(root.join("run").as_path()).expect("folder");
     let manager: PathBuf = stand_in(root.join("run").as_path(), 0);
     // What: what a start is handed, with no manager named in it, because the manager's program is handed in beside it.
-    // Why: the control asks the words of `start(program, server)` and nothing else.
+    // Why: the control asks the words of `startThroughTheManager(program, server)` and nothing else.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -392,7 +392,8 @@ fn the_start_through_the_manager_wraps_the_bases_own_words() {
         log: root.join("run/3f9a.log"),
         manager: None,
     };
-    let started: Option<i32> = start(manager.as_path(), &server).expect("the stand-in runs");
+    let started: Option<i32> =
+        start_through_the_manager(manager.as_path(), &server).expect("the stand-in runs");
     assert!(
         started.is_some_and(|process| {
             return process > 0;

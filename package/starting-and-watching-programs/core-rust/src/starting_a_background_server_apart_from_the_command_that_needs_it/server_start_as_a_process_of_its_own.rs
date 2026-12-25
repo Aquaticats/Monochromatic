@@ -39,7 +39,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! spawn({ program, arguments, log }); // fork, fork, setsid, dup2, execv
+//! startAsAProcessOfItsOwn({ program, arguments, log }); // fork, fork, setsid, dup2, execv
 //! ```
 
 /// Import the two calls that read and put back what a process does on a signal.
@@ -202,7 +202,7 @@ pub struct BackgroundServer {
     pub log: PathBuf,
     /// The client program of a service manager that may be asked to look after the server,
     /// and nothing when the caller knows of none.
-    /// The plain start (`spawn`) never reads it.
+    /// The plain start (`start_as_a_process_of_its_own`) never reads it.
     pub manager: Option<PathBuf>,
 }
 
@@ -231,9 +231,9 @@ pub struct BackgroundServer {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// spawn(server) // throws only when nothing could be started
+/// startAsAProcessOfItsOwn(server) // throws only when nothing could be started
 /// ```
-pub fn spawn(server: &BackgroundServer) -> std::io::Result<Option<i32>> {
+pub fn start_as_a_process_of_its_own(server: &BackgroundServer) -> std::io::Result<Option<i32>> {
     // What: the null device is opened for reading, `?` hands an error to the caller, and `.into()` turns the opened
     //       file into the bare descriptor that owns it (`OwnedFd`).
     // Why:  the server's standard input is this device, so a read of it ends at once.
