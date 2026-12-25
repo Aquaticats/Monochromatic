@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Measuring with every core while the phone charges, 2026-12-25
+
+- **Asked:**
+  to let the charging job on Android measure with several cores while nobody uses the phone or the player is the only app visible,
+  without the playing song ever waiting.
+- **Time:**
+  an hour and 44 minutes,
+  ended by itself.
+- **Done:**
+  asked Android for every sign it gives without a permission,
+  let the threads come and go during a run,
+  put the job's reads into turns behind what is heard,
+  kept job and service from measuring side by side,
+  and showed 16 rules failing without their line.
+- **Report against diff:**
+  held.
+  It worked the gain out from old measurements and said so.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The desktop opens songs named from outside, 2026-12-25
 
 - **Asked:**
