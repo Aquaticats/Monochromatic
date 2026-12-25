@@ -112,6 +112,29 @@ fn parse_quoted(value: &str) -> Option<String> {
     return Some(out);
 }
 
+/// Whether a package decodes audio,
+/// told by how its name begins.
+fn is_a_decoder(package: &DecoderPackage) -> bool {
+    for prefix in DECODER_PACKAGE_PREFIXES {
+        if package.name.starts_with(prefix) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// The order of two packages:
+/// by name,
+/// then version,
+/// then source.
+fn by_name_version_and_source(
+    left: &DecoderPackage,
+    right: &DecoderPackage,
+) -> std::cmp::Ordering {
+    // Tuples compare part by part, the first difference deciding.
+    return (&left.name, &left.version, &left.source).cmp(&(&right.name, &right.version, &right.source));
+}
+
 /// Read every `[[package]]` block in a Cargo.lock and keep decoder packages.
 /// What:
 ///     Parses the line-oriented lock format for `name`,
@@ -191,19 +214,10 @@ pub fn decoder_packages(lock_text: &str) -> Vec<DecoderPackage> {
     if let Some(package) = current.take() {
         packages.push(package);
     }
-    let mut relevant: Vec<DecoderPackage> = packages
-        .into_iter()
-        .filter(|package| {
-            return DECODER_PACKAGE_PREFIXES
-                .iter()
-                .any(|prefix| return package.name.starts_with(prefix));
-        })
-        .collect();
-    relevant.sort_by(|left, right| {
-        return (left.name.as_str(), left.version.as_str(), left.source.as_str())
-            .cmp(&(right.name.as_str(), right.version.as_str(), right.source.as_str()));
-    });
-    return relevant;
+    // `retain` keeps the entries the function answers `true` for, like TS's `filter` done in place.
+    packages.retain(is_a_decoder);
+    packages.sort_by(by_name_version_and_source);
+    return packages;
 }
 
 /// Hash the decoder packages of a lock file into the decoder part of the identity.

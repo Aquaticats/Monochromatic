@@ -31,7 +31,10 @@
 /// it runs a function after a value it read has changed.
 use i_slint_core::properties::ChangeTracker;
 /// Slint's own setting for less motion and the way to it.
-use i_slint_core::{MotionPreference, context::with_existing_context};
+use i_slint_core::{
+    MotionPreference,
+    context::{SlintContext, with_existing_context},
+};
 /// A handle to the window that does not keep it alive,
 /// and the trait that makes one.
 use slint::{ComponentHandle, Weak};
@@ -71,21 +74,23 @@ pub(crate) struct Following {
 /// Call it on the window's thread.
 #[must_use]
 pub(crate) fn follow(app: &AppWindow) -> Following {
+    let window: Weak<AppWindow> = app.as_weak();
     return Following {
         _small_animations: keep_small_animations(),
-        _system: of_this_system::follow(into_the_window(app.as_weak())),
+        _system: of_this_system::follow(move |less| tell_the_window(&window, less)),
     };
 }
 
-/// What a system's module calls with each answer,
-/// from whichever thread it hears it on.
-fn into_the_window(window: Weak<AppWindow>) -> impl Fn(bool) + Send + 'static {
-    return move |less| {
-        tracing::info!(less, "the system's reduced motion setting");
-        if let Err(error) = window.upgrade_in_event_loop(move |app| answered(&app, less)) {
-            tracing::debug!(%error, "the window is gone, so it is not told about motion");
-        }
-    };
+/// Hands the system's answer to the window,
+/// from whichever thread the system's module hears it on.
+fn tell_the_window(
+    window: &Weak<AppWindow>,
+    less: bool,
+) {
+    tracing::info!(less, "the system's reduced motion setting");
+    if let Err(error) = window.upgrade_in_event_loop(move |app| answered(&app, less)) {
+        tracing::debug!(%error, "the window is gone, so it is not told about motion");
+    }
 }
 
 /// Gives the window the system's answer:
@@ -102,30 +107,51 @@ pub(crate) fn answered(window: &AppWindow, less: bool) {
 /// `let_small_animations_run` covers the events that arrive before that.
 #[must_use]
 pub(crate) fn keep_small_animations() -> ChangeTracker {
-    // Put back before the tracker takes its first reading: the second closure runs only when a reading differs from
-    // the one before, so a first reading of "reduced" would hide the next time Slint says it.
+    // Put back before the tracker takes its first reading: `after_a_change` runs only when a reading differs from the
+    // one before, so a first reading of "reduced" would hide the next time Slint says it.
     let_small_animations_run();
     let tracker = ChangeTracker::default();
-    // The first closure reads the preference, which makes the tracker watch it; the second runs after a change.
-    tracker.init((), |()| return slint_asks_for_less(), |(), _| let_small_animations_run());
+    // The first function reads the preference, which makes the tracker watch it; the second runs after a change.
+    tracker.init((), watched_reading, after_a_change);
     return tracker;
+}
+
+/// The reading the tracker watches;
+/// it has no data of its own to pass on.
+fn watched_reading((): &()) -> bool {
+    return slint_asks_for_less();
+}
+
+/// What the tracker does once the reading has changed.
+fn after_a_change(
+    (): &(),
+    _less: &bool,
+) {
+    let_small_animations_run();
 }
 
 /// Whether Slint's own preference reads "reduced".
 fn slint_asks_for_less() -> bool {
     // `Err` means there is no Slint platform on this thread, and then nothing drops an animation.
-    return with_existing_context(|context| return context.motion_preference() == MotionPreference::Reduced)
-        .unwrap_or(false);
+    return with_existing_context(reads_reduced).unwrap_or(false);
+}
+
+/// Whether this Slint platform's preference reads "reduced".
+fn reads_reduced(context: &SlintContext) -> bool {
+    return context.motion_preference() == MotionPreference::Reduced;
 }
 
 /// Sets Slint's preference back to "no preference".
 /// Slint does nothing when it already reads so.
 pub(crate) fn let_small_animations_run() {
-    if let Err(error) =
-        with_existing_context(|context| context.set_motion_preference(MotionPreference::NoPreference))
-    {
+    if let Err(error) = with_existing_context(set_to_no_preference) {
         tracing::debug!(%error, "Slint has no platform here, so it drops no animation");
     }
+}
+
+/// Tells this Slint platform that nothing is preferred.
+fn set_to_no_preference(context: &SlintContext) {
+    context.set_motion_preference(MotionPreference::NoPreference);
 }
 
 /// Tests of keeping the small animations.
