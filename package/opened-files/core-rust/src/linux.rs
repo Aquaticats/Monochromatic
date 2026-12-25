@@ -116,6 +116,18 @@ use zbus::fdo::{
     RequestNameReply,
 };
 
+/// Imports the shared queue and callback of received opens.
+/// What:
+///     `DeliveryState` holds the opens that arrived before the program's callback is registered,
+///     then hands every open to that callback in arrival order.
+/// Why:
+///     The served object fills it and the holder keeps it for the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from './delivery';
+/// ```
+use crate::delivery::DeliveryState;
 /// Imports the crate's two shared values and the platform's `Started` vocabulary.
 /// What:
 ///     `Opened` is what one open call says;
@@ -331,7 +343,7 @@ pub struct Holder {
     /// The application id that is the well-known name.
     app_id: String,
     /// The queue and callback of the served object.
-    delivery: Arc<application_service::DeliveryState>,
+    delivery: Arc<DeliveryState>,
     /// The longest one bus step may take,
     /// used when the name is released.
     bound: Duration,
@@ -433,6 +445,27 @@ impl Holder {
 }
 
 /// What:
+///     `install_macos_open_handler` does nothing on Linux.
+/// Why:
+///     The player calls it on every system;
+///     Linux receives files over the session bus instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installMacosOpenHandler(): Holder | undefined { return undefined; }
+/// ```
+pub(crate) fn install_macos_open_handler() -> Option<Holder> {
+    // What:     `None` says this system has no macOS delegate method to add.
+    // Why:      The call is shared with macOS without a `cfg` at the player's call site.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
+}
+
+/// What:
 ///     `hand_over_or_serve` is the platform entry point:
 ///     it connects to the session bus,
 ///     serves the application object,
@@ -527,8 +560,7 @@ fn along_bus(
     // ```ts
     // const delivery = new DeliveryState();
     // ```
-    let delivery: Arc<application_service::DeliveryState> =
-        Arc::new(application_service::DeliveryState::new());
+    let delivery: Arc<DeliveryState> = Arc::new(DeliveryState::new());
     // What:     `object_path` is where the served object lives for this application id.
     // Why:      The caller's `Open` names the same path.
     //

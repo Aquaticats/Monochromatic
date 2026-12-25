@@ -89,6 +89,26 @@ impl Holder {
 }
 
 /// What:
+///     `install_macos_open_handler` does nothing on the systems without a bus or AppKit.
+/// Why:
+///     The player calls it on every system without a `cfg`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installMacosOpenHandler(): Holder | undefined { return undefined; }
+/// ```
+pub(crate) fn install_macos_open_handler() -> Option<Holder> {
+    // What:     `None` says there is no macOS delegate method on this system.
+    // Why:      The call is shared with macOS without a `cfg` at the player's call site.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
+}
+
+/// What:
 ///     `hand_over_or_serve` always answers `Started::Alone`.
 ///     `_app_id`,
 ///     `_paths` and `_bound` are the unused inputs of the shared signature.
