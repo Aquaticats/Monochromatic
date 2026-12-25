@@ -210,6 +210,7 @@ async function buildWithProviders({
   }
   /**
    Signal handler that removes the build environment and ends the process.
+
    @param signal - signal name (`SIGINT` or `SIGTERM`)
    */
   function onSignal(signal: NodeJS.Signals,): void {
