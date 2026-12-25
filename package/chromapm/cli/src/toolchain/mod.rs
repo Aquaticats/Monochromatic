@@ -78,6 +78,16 @@ pub mod install;
 /// The `archive` route.
 pub mod install_archive;
 
+/// The `deb` route.
+pub mod install_deb;
+
+/// The `ar` and `data.tar` reader of a Debian package.
+mod deb_archive;
+
+/// The unit tests of the `deb` route and its package reader.
+#[cfg(test)]
+mod install_deb_tests;
+
 /// The `bin-sourced` route.
 pub mod install_bin;
 
