@@ -1002,6 +1002,7 @@ dependencies = [
  "libc",
  "monochromatic-jsonc-edit",
  "notify",
+ "rustix",
  "schemars",
  "serde_json",
  "sha2",

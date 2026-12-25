@@ -5868,3 +5868,89 @@ which did the same for the container tests.
   where about 260 tests fail that have nothing to do with the change.
 - **Rounds:**
   None.
+
+### A landed worktree with an untouched copied file goes, 2026-12-24
+
+- **Asked:**
+  Let a landed worktree go when the only ignored file that differs from the main checkout was not changed since the add copied it.
+- **Time:**
+  85 minutes,
+  488 tool calls.
+- **Done:**
+  Five commits:
+  the proof from the pool's snapshot,
+  guest controls,
+  the documents,
+  one check taken out again because no test held it,
+  the lint findings.
+  Eleven guards,
+  each with the tests that fail without it.
+  Before writing the proof it measured on real ZFS which changes move which change time,
+  and so found that a renamed folder moves only its own.
+- **Report against diff:**
+  They agree.
+  It names two states the proof does not see,
+  and says that the ten worktrees kept on this computer were not looked at.
+- **Found by the session:**
+  Nothing to change.
+  The session read the change line by line,
+  because it decides what is deleted.
+- **Rounds:**
+  Its rented machine had no C compiler,
+  because the preparing step installs no packages when the image already has kernel headers.
+  It installed them by hand and reported it.
+
+### A missing Git object is looked for a second time, 2026-12-24
+
+- **Asked:**
+  Find out why a worktree add beside a landing commit calls the tree of HEAD unreadable,
+  and repair the cause.
+- **Time:**
+  148 minutes,
+  450 tool calls,
+  the last part on a comparison of the whole suite that the session then ended.
+- **Done:**
+  Three commits.
+  It showed first that the commit service writes in the right order,
+  with a landing held between its objects and the move of the branch,
+  and only then changed the reader.
+  Twelve guards,
+  each with the tests that fail without it.
+- **Report against diff:**
+  They agree.
+  It says which part of the original event it cannot prove.
+- **Found by the session:**
+  Nothing to change.
+  The session followed each borrow of the shared list through the nested reads and found none held across a second look.
+- **Rounds:**
+  None.
+
+### A restarted worktree add asks the pool what was written, 2026-12-24
+
+- **Asked:**
+  Make the reading of change times quick when a worktree add starts again,
+  which took 45 to 48 seconds in the two real cases.
+- **Time:**
+  260 minutes,
+  616 tool calls:
+  more than four times the hour.
+- **Done:**
+  Ten commits.
+  It found that the walk already ran on eight threads,
+  left it alone,
+  and has the pool name the objects written since the snapshot:
+  165 to 379 ms against 880 ms for the walk of 100,000 files in a quiet guest.
+  The walk stays as the way back when the pool refuses.
+  Its six guards each have the tests that fail without them.
+- **Report against diff:**
+  They agree.
+  The report begins with what the change does not do:
+  without a ZFS permission that only the owner can give,
+  nothing gets faster here.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Its one call of the `advisor` tool reviewed the coordinating session and not its own work.
+  It said so,
+  and passed on the one point that needed a look.

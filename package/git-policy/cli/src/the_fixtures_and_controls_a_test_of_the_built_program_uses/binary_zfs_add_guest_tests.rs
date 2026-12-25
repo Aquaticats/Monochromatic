@@ -222,7 +222,7 @@ fn the_child_has_ended_without_reaping(child: &Child) -> bool {
 /// const answer = waitUnderBound(child, child.id, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
 /// answer.refuseASecondEnding(); return answer.output;
 /// ```
-fn output_of_the_started_child(child: Child) -> Output {
+pub(super) fn output_of_the_started_child(child: Child) -> Output {
     // What: the group the add leads, which `spawn_owned` made the add's own process number.
     // Why:  an add that reaches the ceiling must end together with what the add started.
     let group: libc::pid_t =
@@ -291,7 +291,7 @@ const POLL: Duration = Duration::from_millis(100);
 
 /// Whether this run is inside the guest,
 /// or a skip line on every other machine.
-fn guest() -> bool {
+pub(super) fn guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
             "SKIP binary_zfs_add_guest: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
@@ -466,9 +466,9 @@ impl Drop for SharedFixtureRestore {
 
 /// The fixture the arm drives.
 #[derive(Clone)]
-struct Fixture {
+pub(super) struct Fixture {
     /// The checkout root.
-    root: PathBuf,
+    pub(super) root: PathBuf,
     /// The pool's name.
     pool: String,
     /// The OpenZFS userspace.
@@ -512,7 +512,7 @@ fn only_a_fresh_guest_checkout_accepts_reallocated_directory_numbers() {
 impl Fixture {
     /// The fixture the driver prepared,
     /// with its repository and its handler readiness written.
-    fn prepare() -> Fixture {
+    pub(super) fn prepare() -> Fixture {
         let fixture: Fixture = Fixture::bare();
         fixture.adopt_the_guest();
         return fixture;
@@ -603,7 +603,7 @@ impl Fixture {
     ///  so the handler must find the design's configuration,
     ///  a passed probe for this boot,
     ///  and the pinned cache dataset its unmount turn opens its staging folder under.
-    fn prepare_the_real_handler(&self) {
+    pub(super) fn prepare_the_real_handler(&self) {
         super::zfs_sweep_guest::write_configuration(
             self.root.as_path(),
             Some(self.container().as_str()),
@@ -696,7 +696,7 @@ impl Fixture {
     /// Without the dataset the handler cannot see that the event's clone waits for an answer,
     /// and once its budget of one second per minute is spent it holds the sweep,
     /// so the request waits until its bound.
-    fn run_the_real_handler(&self) {
+    pub(super) fn run_the_real_handler(&self) {
         self.run_the_real_handler_naming(self.clone_made_last());
     }
 
@@ -753,7 +753,7 @@ impl Fixture {
     }
 
     /// Serve the real handler until this test's add child ends.
-    fn serve_the_real_handler_until_end(
+    pub(super) fn serve_the_real_handler_until_end(
         &self,
         child: &Child,
     ) {
@@ -865,7 +865,7 @@ impl Fixture {
     }
 
     /// The common Git directory.
-    fn common(&self) -> PathBuf {
+    pub(super) fn common(&self) -> PathBuf {
         return self.root.join(".git");
     }
 
@@ -879,7 +879,7 @@ impl Fixture {
     }
 
     /// The slot at one name.
-    fn slot(
+    pub(super) fn slot(
         &self,
         name: &str,
     ) -> PathBuf {
@@ -887,7 +887,7 @@ impl Fixture {
     }
 
     /// The clone dataset at one name.
-    fn clone(
+    pub(super) fn clone(
         &self,
         name: &str,
     ) -> String {
@@ -956,20 +956,20 @@ impl Fixture {
 
     /// The folder the wrapper is linked into,
     /// outside the checkout so the source stays clean.
-    fn bin_folder(&self) -> PathBuf {
+    pub(super) fn bin_folder(&self) -> PathBuf {
         return PathBuf::from("/root/zfs-add-bin");
     }
 
     /// The home folder the wrappers and Git run with,
     /// outside the checkout.
-    fn home_folder(&self) -> PathBuf {
+    pub(super) fn home_folder(&self) -> PathBuf {
         return PathBuf::from("/root/zfs-add-home");
     }
 
     /// The session's runtime folder,
     /// which the account companion keeps its scratch in,
     /// made beside the home folder so the add's own environment is the one a session gives it.
-    fn runtime_folder(&self) -> PathBuf {
+    pub(super) fn runtime_folder(&self) -> PathBuf {
         let folder: PathBuf = PathBuf::from("/root/zfs-add-runtime");
         std::fs::create_dir_all(folder.as_path()).expect("the runtime folder");
         std::fs::set_permissions(folder.as_path(), std::fs::Permissions::from_mode(0o700))
@@ -1136,7 +1136,7 @@ impl Fixture {
     }
 
     /// Whether a dataset answers the pool.
-    fn dataset_stands(
+    pub(super) fn dataset_stands(
         &self,
         dataset: &str,
     ) -> bool {
@@ -1242,7 +1242,7 @@ impl Fixture {
     }
 
     /// One add's command that makes a named branch at the slot.
-    fn add_command_making_a_branch(
+    pub(super) fn add_command_making_a_branch(
         &self,
         name: &str,
         branch: &str,
@@ -1403,7 +1403,7 @@ impl Fixture {
     /// destroy the clone and the origin snapshot,
     /// remove the registration and the records,
     /// so the next arm starts from nothing.
-    fn clear_the_slot(
+    pub(super) fn clear_the_slot(
         &self,
         name: &str,
     ) {
