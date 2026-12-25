@@ -414,11 +414,12 @@ impl NamedByTheLocks {
 /// ```ts
 /// const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: Route[] = [Route.Archive, Route.CargoGit, Route.GoInstall, Route.AndroidSdk];
 /// ```
-const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: [Route; 4] = [
+const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: [Route; 5] = [
     Route::Archive,
     Route::CargoGit,
     Route::GoInstall,
     Route::AndroidSdk,
+    Route::Deb,
 ];
 
 /// What:

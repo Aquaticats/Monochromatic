@@ -468,6 +468,9 @@ fn resolve_origin(
             "zig" => return super::update_go_zig::resolve_zig(ctx, wanted),
             "java:temurin" => return super::update_java_aws::resolve_java(ctx, range),
             "aws" => return super::update_java_aws::resolve_aws(ctx, wanted),
+            "session-manager-plugin" => {
+                return super::update_java_aws::resolve_session_manager_plugin(ctx, wanted);
+            }
             "android-sdk" => return super::update_android_conda::resolve_android(ctx, wanted),
             other => {
                 return Err(ResolveError::Failed(format!(
