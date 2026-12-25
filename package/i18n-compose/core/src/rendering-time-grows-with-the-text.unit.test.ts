@@ -65,7 +65,7 @@ const ADVERBIALS_PER_LEVEL = 8;
  Repeating the same render is independent of size and keeps each string in the
  ordinary heap.
  */
-const RENDERS_PER_TIMED_RUN = 32;
+const RENDERS_PER_TIMED_RUN = 1024;
 
 //endregion Bound
 
@@ -246,7 +246,7 @@ await describe({
         const measurement = measureTwoSizeRatio({
           grow: sentenceWithNestedComplements,
           run: (sentence,) => i18n.sentence('en', sentence,),
-          size: 400,
+          size: 800,
           repeats: 3,
         },);
         printMeasurement({
