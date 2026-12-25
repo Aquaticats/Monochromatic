@@ -82,7 +82,9 @@ With a writer:
   (a writer gives it a run that ends:
   `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`);
   three tasks are red for themselves:
-  the scanner's run deletes files Pants lists (with a writer),
+  the scanner's run deletes files Pants lists
+  (mended on `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`,
+  whose proof waits for this check on `main`),
   the Git wrapper's instrumented build is killed for memory (told to its session),
   and a planted control of our linter looked for a line that had moved
   (mended on the branch;
