@@ -122,7 +122,12 @@ pub(crate) fn start_acceptor_or_exit(
     // ```ts
     // if (startWhatTheServiceCannotServeWithout('the tasks of this service', Promise.resolve()) === undefined) process.exit(EXIT_NO_WORKER);
     // ```
-    if start_what_the_service_cannot_serve_without("the tasks of this service", std::future::ready(())).is_none() {
+    if start_what_the_service_cannot_serve_without(
+        "the tasks of this service",
+        std::future::ready(()),
+    )
+    .is_none()
+    {
         service_error_line(format!("{}", no_worker_words("the tasks of this service")).as_str());
         std::process::exit(EXIT_NO_WORKER);
     }
@@ -150,10 +155,11 @@ fn serve_connections(
     // ```ts
     // // Built in: every worker thread has an event loop of its own.
     // ```
-    let built: std::io::Result<tokio::runtime::Runtime> = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .max_blocking_threads(CONNECTION_BLOCKING_THREADS)
-        .build();
+    let built: std::io::Result<tokio::runtime::Runtime> =
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .max_blocking_threads(CONNECTION_BLOCKING_THREADS)
+            .build();
     // What: `match` takes the runtime out of a successful build and drives the acceptor on it;
     //       `&error` lends the refusal to the function that says it.
     // Why:  `block_on` returns only when the acceptor does, which is never while the service lives.

@@ -186,21 +186,28 @@ impl ServiceIs {
         // switch (this.kind) { case 'working': return `...`; case 'unseen': return undefined; }
         // ```
         return match self {
-            Self::Working { pid, doing } => Some(format!(
+            Self::Working {
+                pid,
+                doing,
+            } => Some(format!(
                 "The commit service (process {pid}) has sent nothing for {seconds} seconds and is alive: {doing}. This commit \
                  waits for it; Ctrl-C withdraws the commit."
             )),
-            Self::Stopped { pid } => Some(format!(
+            Self::Stopped {
+                pid,
+            } => Some(format!(
                 "The commit service (process {pid}) has sent nothing for {seconds} seconds and is stopped: a signal or a debugger \
                  holds it, so it cannot answer."
             )),
-            Self::Stuck { pid } => Some(format!(
+            Self::Stuck {
+                pid,
+            } => Some(format!(
                 "The commit service (process {pid}) has sent nothing for {seconds} seconds and is stuck: none of its threads has \
                  run since the last look, and none waits for the disk or a processor."
             )),
-            Self::Ended { pid } => Some(format!(
-                "The commit service (process {pid}) has ended."
-            )),
+            Self::Ended {
+                pid,
+            } => Some(format!("The commit service (process {pid}) has ended.")),
             Self::Unseen => None,
         };
     }
@@ -307,16 +314,24 @@ impl WatchOfASilentService {
         // if (noteText(pid) !== `${pid} ${service.identity}\n`) return { kind: 'ended', pid };
         // ```
         if note_text(pid).as_deref() != Some(format!("{pid} {}\n", service.identity).as_str()) {
-            return ServiceIs::Ended { pid };
+            return ServiceIs::Ended {
+                pid,
+            };
         }
         let Some(threads) = threads_of(pid) else {
-            return ServiceIs::Ended { pid };
+            return ServiceIs::Ended {
+                pid,
+            };
         };
         if threads.state == 'T' || threads.state == 't' {
-            return ServiceIs::Stopped { pid };
+            return ServiceIs::Stopped {
+                pid,
+            };
         }
         if threads.state == 'Z' || threads.state == 'X' {
-            return ServiceIs::Ended { pid };
+            return ServiceIs::Ended {
+                pid,
+            };
         }
         // What: `.replace(..)` stores this look's count and hands back the one stored before it.
         // Why:  The comparison below is between this look and that one.
@@ -339,7 +354,9 @@ impl WatchOfASilentService {
             };
         }
         if before == Some((pid, threads.ran)) {
-            return ServiceIs::Stuck { pid };
+            return ServiceIs::Stuck {
+                pid,
+            };
         }
         return ServiceIs::Working {
             pid,
@@ -378,9 +395,8 @@ fn the_process_serving(address: &Bind) -> Option<ServerProcess> {
     // ```ts
     // const note = readNote(join(dirname(socket), `${parse(socket).name}.pid`));
     // ```
-    let note: ServerProcess = read_note(
-        pid_note(socket.parent()?, socket.file_stem()?.to_str()?).as_path(),
-    )?;
+    let note: ServerProcess =
+        read_note(pid_note(socket.parent()?, socket.file_stem()?.to_str()?).as_path())?;
     if !matches!(
         the_boot_a_note_names(note.identity.as_str()),
         TheBootANoteNames::Here
@@ -454,7 +470,10 @@ fn threads_of(pid: i32) -> Option<Threads> {
     // ```ts
     // for (const task of await readdir(`/proc/${pid}/task`)) { ... }
     // ```
-    for task in std::fs::read_dir(format!("/proc/{pid}/task")).ok()?.flatten() {
+    for task in std::fs::read_dir(format!("/proc/{pid}/task"))
+        .ok()?
+        .flatten()
+    {
         let Ok(line) = std::fs::read_to_string(task.path().join("stat")) else {
             continue;
         };

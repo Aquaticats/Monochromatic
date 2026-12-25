@@ -296,12 +296,7 @@ impl TheWaitForTheAnswer<'_> {
                     inside_words.as_deref(),
                     self.inside_told,
                 );
-                say_still_waiting(
-                    self.notices,
-                    self.config,
-                    self.parked,
-                    &mut still_said_at,
-                );
+                say_still_waiting(self.notices, self.config, self.parked, &mut still_said_at);
             }
             // What: The connection is declared for this one read, so a stop delivered to another thread of this process can
             //  wake it.

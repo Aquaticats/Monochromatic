@@ -1377,7 +1377,10 @@ fn a_commit_whose_service_is_slow_for_longer_than_any_wait_lands_and_says_that_i
     );
     assert!(took >= WORKERS_HELD, "the workers were held: {took:?}");
     assert!(
-        words.matches("Still waiting for the commit service").count() >= 2,
+        words
+            .matches("Still waiting for the commit service")
+            .count()
+            >= 2,
         "the wait is said again and again: {words}"
     );
     assert!(
@@ -1449,7 +1452,10 @@ fn a_commit_whose_service_is_killed_names_it_and_says_the_commit_was_not_made() 
     killer.join().expect("the service was killed");
     let words: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
     assert_eq!(ran.code, Some(1), "a commit with no service fails: {words}");
-    assert!(words.contains("has ended"), "the service is named as ended: {words}");
+    assert!(
+        words.contains("has ended"),
+        "the service is named as ended: {words}"
+    );
     assert!(
         words.contains("this commit was not made by this command") && !words.contains("git log"),
         "the command says by itself that the commit was not made: {words}"

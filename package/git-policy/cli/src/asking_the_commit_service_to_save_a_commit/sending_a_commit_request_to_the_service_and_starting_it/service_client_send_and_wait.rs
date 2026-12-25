@@ -252,10 +252,12 @@ fn submit_loop(
                 // ```
                 let found: ServiceIs = match failure {
                     ClientFailure::ServiceSilent
-                    | ClientFailure::NothingAnswered { .. }
-                    | ClientFailure::DidNotStart { .. } => {
-                        watch.look_and_say(&config.address, waiting_since.elapsed(), notices)
+                    | ClientFailure::NothingAnswered {
+                        ..
                     }
+                    | ClientFailure::DidNotStart {
+                        ..
+                    } => watch.look_and_say(&config.address, waiting_since.elapsed(), notices),
                     _ => ServiceIs::Unseen,
                 };
                 // What: Whether a manager may still be starting the service that takes the ended one's place:
@@ -270,9 +272,13 @@ fn submit_loop(
                 // ```
                 let a_successor_is_starting: bool = matches!(found, ServiceIs::Ended { .. })
                     && config.start_watch.is_some()
-                    && ended_since.get_or_insert_with(Instant::now).elapsed() < config.start_ceiling;
+                    && ended_since.get_or_insert_with(Instant::now).elapsed()
+                        < config.start_ceiling;
                 if a_successor_is_starting {
-                    let _written = writeln!(notices, "This commit waits for the service that takes its place.");
+                    let _written = writeln!(
+                        notices,
+                        "This commit waits for the service that takes its place."
+                    );
                 }
                 if (found.is_working() || a_successor_is_starting)
                     && waiting_since.elapsed() < config.answer_ceiling
@@ -297,7 +303,9 @@ fn submit_loop(
                 }
                 debug(TAG, format!("the service could not be reached again after the request was sent ({failure:?}), so the result is not known").as_str());
                 return Err(match found {
-                    ServiceIs::Ended { .. } => ClientFailure::MayNotHaveLanded,
+                    ServiceIs::Ended {
+                        ..
+                    } => ClientFailure::MayNotHaveLanded,
                     _ => ClientFailure::ServiceSilent,
                 });
             }

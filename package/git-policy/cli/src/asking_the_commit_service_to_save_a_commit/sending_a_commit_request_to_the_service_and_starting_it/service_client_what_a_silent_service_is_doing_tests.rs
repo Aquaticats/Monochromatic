@@ -89,7 +89,11 @@ impl StandInProcess {
         signal: libc::c_int,
     ) {
         // SAFETY: `kill` takes no pointers; the number is this control's own child, which is not reaped yet.
-        assert_eq!(unsafe { libc::kill(self.pid(), signal) }, 0, "signal the stand-in");
+        assert_eq!(
+            unsafe { libc::kill(self.pid(), signal) },
+            0,
+            "signal the stand-in"
+        );
     }
 
     fn end(&mut self) {
@@ -111,7 +115,10 @@ impl StandInProcess {
             if parse_activity(line.as_str()).map(|(found, _)| return found) == Some(state) {
                 return;
             }
-            assert!(began.elapsed() < PATIENCE, "the stand-in never reached {state}");
+            assert!(
+                began.elapsed() < PATIENCE,
+                "the stand-in never reached {state}"
+            );
             std::thread::sleep(Duration::from_millis(5));
         }
     }
@@ -153,7 +160,10 @@ fn address_of(
 fn an_address_with_no_note_shows_nothing() {
     let place: PathBuf = folder("nonote");
     let mut watch: WatchOfASilentService = WatchOfASilentService::default();
-    assert_eq!(watch.look(&Bind::Path(place.join("s.sock"))), ServiceIs::Unseen);
+    assert_eq!(
+        watch.look(&Bind::Path(place.join("s.sock"))),
+        ServiceIs::Unseen
+    );
     assert_eq!(
         watch.look(&Bind::Abstract(String::from("no-note"))),
         ServiceIs::Unseen
@@ -170,10 +180,23 @@ fn a_process_that_sleeps_through_two_looks_is_stuck() {
     assert!(watch.look(&address).is_working(), "one look cannot show it");
     std::thread::sleep(QUICK_SILENCE);
     let found: ServiceIs = watch.look(&address);
-    assert_eq!(found, ServiceIs::Stuck { pid: process.pid() });
-    assert!(found.words(QUICK_SILENCE).expect("words").contains("is stuck"));
+    assert_eq!(
+        found,
+        ServiceIs::Stuck {
+            pid: process.pid()
+        }
+    );
+    assert!(
+        found
+            .words(QUICK_SILENCE)
+            .expect("words")
+            .contains("is stuck")
+    );
     watch.forget();
-    assert!(watch.look(&address).is_working(), "a forgotten look starts over");
+    assert!(
+        watch.look(&address).is_working(),
+        "a forgotten look starts over"
+    );
 }
 
 #[test]
@@ -195,8 +218,18 @@ fn a_process_a_signal_holds_is_stopped_at_the_first_look() {
     process.signal(libc::SIGSTOP);
     process.until_state('T');
     let found: ServiceIs = WatchOfASilentService::default().look(&address);
-    assert_eq!(found, ServiceIs::Stopped { pid: process.pid() });
-    assert!(found.words(QUICK_SILENCE).expect("words").contains("is stopped"));
+    assert_eq!(
+        found,
+        ServiceIs::Stopped {
+            pid: process.pid()
+        }
+    );
+    assert!(
+        found
+            .words(QUICK_SILENCE)
+            .expect("words")
+            .contains("is stopped")
+    );
 }
 
 #[test]
@@ -206,8 +239,18 @@ fn a_process_that_ended_is_named_as_ended() {
     let address: Bind = address_of(folder("ended").as_path(), &process);
     process.end();
     let found: ServiceIs = WatchOfASilentService::default().look(&address);
-    assert_eq!(found, ServiceIs::Ended { pid });
-    assert!(found.words(QUICK_SILENCE).expect("words").contains("has ended"));
+    assert_eq!(
+        found,
+        ServiceIs::Ended {
+            pid
+        }
+    );
+    assert!(
+        found
+            .words(QUICK_SILENCE)
+            .expect("words")
+            .contains("has ended")
+    );
 }
 
 /// The settings of one commit's client against the stand-in listener.
@@ -488,7 +531,12 @@ fn a_stuck_service_ends_the_command_and_is_named() {
     let settings: ClientConfig = config(address_of(folder("stuck").as_path(), &process));
     process.until_state('S');
     let came: Came = commit_against(settings, never_answers);
-    assert_eq!(came.answered, Err(ClientFailure::ServiceSilent), "{}", came.said);
+    assert_eq!(
+        came.answered,
+        Err(ClientFailure::ServiceSilent),
+        "{}",
+        came.said
+    );
     assert!(came.said.contains("is stuck"), "{}", came.said);
     assert!(came.took >= QUICK_SILENCE * 2, "{:?}", came.took);
     assert!(came.took < PATIENCE / 2, "{:?}", came.took);
@@ -501,7 +549,12 @@ fn a_stopped_service_ends_the_command_and_is_named() {
     process.signal(libc::SIGSTOP);
     process.until_state('T');
     let came: Came = commit_against(settings, never_answers);
-    assert_eq!(came.answered, Err(ClientFailure::ServiceSilent), "{}", came.said);
+    assert_eq!(
+        came.answered,
+        Err(ClientFailure::ServiceSilent),
+        "{}",
+        came.said
+    );
     assert!(came.said.contains("is stopped"), "{}", came.said);
     assert!(came.took < PATIENCE / 2, "{:?}", came.took);
 }
@@ -512,7 +565,12 @@ fn a_service_that_ended_and_that_nothing_can_start_again_ends_the_command_and_is
     let settings: ClientConfig = config(address_of(folder("gone").as_path(), &process));
     process.end();
     let came: Came = commit_against(settings, never_answers);
-    assert_eq!(came.answered, Err(ClientFailure::MayNotHaveLanded), "{}", came.said);
+    assert_eq!(
+        came.answered,
+        Err(ClientFailure::MayNotHaveLanded),
+        "{}",
+        came.said
+    );
     assert!(came.said.contains("has ended"), "{}", came.said);
     assert!(came.took < PATIENCE / 2, "{:?}", came.took);
 }
@@ -542,6 +600,9 @@ fn a_long_wait_on_a_beating_service_says_again_and_again_that_it_is_waiting() {
     let came: Came = commit_against(settings, beats_then_lands);
     assert_landed(&came);
     // One line in each notice wait from the second one on, so fewer than one for each message.
-    let said: usize = came.said.matches("Still waiting for the commit service").count();
+    let said: usize = came
+        .said
+        .matches("Still waiting for the commit service")
+        .count();
     assert!((3..=7).contains(&said), "{said}: {}", came.said);
 }
