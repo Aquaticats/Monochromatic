@@ -194,9 +194,16 @@ fn follow_up_with(
         .is_ok();
     split.install += began.elapsed();
     began = Instant::now();
-    if installed {
-        // The index holds the commit now, so nothing is owed any more; the record goes by a rename, so a kill here leaves either
-        //  an owed record or none, never a settled obligation that still looks owed.
+    let worktree_updated: bool = installed
+        && crate::the_background_commit_helper::landing_commits::owed_index_settle_before_a_command::update_the_worktree_after_a_landing(
+            git,
+            repository,
+            intent,
+        )
+        .is_ok();
+    if installed && worktree_updated {
+        // The index and worktree hold the commit now, so nothing is owed any more; the record goes by a rename, so a kill here
+        //  leaves either an owed record or none, never a settled obligation that still looks owed.
         crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
             intent.git_dir.as_path(),
             intent.seq,

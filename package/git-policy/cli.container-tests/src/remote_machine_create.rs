@@ -119,8 +119,8 @@ fn create_words_for(backend: &GuestBackend) -> Vec<String> {
         GuestBackendKind::Libvirt => {
             crate::rented_options_guest_backend_kind::GuestBackendKind::Libvirt
         }
-        GuestBackendKind::LocalBeamGcloud => {
-            crate::rented_options_guest_backend_kind::GuestBackendKind::LocalBeamGcloud
+        GuestBackendKind::AsksEachPlaceInTurn => {
+            crate::rented_options_guest_backend_kind::GuestBackendKind::AsksEachPlaceInTurn
         }
         GuestBackendKind::Ovh => crate::rented_options_guest_backend_kind::GuestBackendKind::Ovh,
     };

@@ -34,6 +34,7 @@ use super::update_resolve::{
     Resolution,
     ResolveError,
     get_json,
+    get_text,
     hash_download,
     is_arm64,
     is_macos,
@@ -251,4 +252,91 @@ fn newest_aws_version(ctx: &Context) -> Result<String, ResolveError> {
             "{url}: no stable 2.x release is listed"
         ))),
     };
+}
+
+/// What:
+/// The address that names the newest Session Manager plugin version as plain text.
+/// Why:
+/// The plugin has no GitHub release with files;
+/// Amazon publishes a `latest/VERSION` file beside the `latest/ubuntu_64bit` and
+/// `latest/ubuntu_arm64` package addresses its documentation names,
+/// and the same packages under a versioned directory (`<version>/ubuntu_64bit/...`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SESSION_MANAGER_VERSION_URL = 'https://s3.amazonaws.com/session-manager-downloads/plugin/latest/VERSION';
+/// ```
+const SESSION_MANAGER_VERSION_URL: &str =
+    "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/VERSION";
+
+/// What:
+/// Resolves the Amazon Session Manager plugin:
+/// the newest version named by Amazon's `latest/VERSION` file (or the wanted exact version),
+/// the Debian package of each Linux architecture,
+/// and a SHA-256 computed from the update's own download.
+/// Why:
+/// Amazon publishes no checksum file for the packages,
+/// and the glibc and musl platforms share one package per architecture,
+/// so each distinct URL is downloaded once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function resolveSessionManagerPlugin(ctx: Context, wanted?: string): Resolution
+/// ```
+pub fn resolve_session_manager_plugin(
+    ctx: &Context,
+    wanted: Option<&str>,
+) -> Result<Resolution, ResolveError> {
+    let version: String = match wanted {
+        Some(exact) => exact.to_string(),
+        None => get_text(ctx, SESSION_MANAGER_VERSION_URL, &[])?
+            .trim()
+            .to_string(),
+    };
+    if version.is_empty()
+        || version.contains('/')
+        || version.contains('\\')
+        || version.contains(char::is_whitespace)
+    {
+        return Err(ResolveError::Failed(format!(
+            "{SESSION_MANAGER_VERSION_URL}: {version:?} is not one Session Manager plugin version"
+        )));
+    }
+    let mut hashed: Vec<(String, String)> = Vec::new();
+    let mut artifacts: Vec<(String, Artifact)> = Vec::new();
+    for platform in LINUX_PLATFORMS {
+        let directory: &str = if is_arm64(platform) {
+            "ubuntu_arm64"
+        } else {
+            "ubuntu_64bit"
+        };
+        let url: String = format!(
+            "https://s3.amazonaws.com/session-manager-downloads/plugin/{version}/{directory}/session-manager-plugin.deb"
+        );
+        let mut known: Option<String> = None;
+        for (hashed_url, hash) in &hashed {
+            if *hashed_url == url {
+                known = Some(hash.clone());
+            }
+        }
+        let sha256: String = match known {
+            Some(hash) => hash,
+            None => {
+                let computed: String = hash_download(ctx, &url)?;
+                hashed.push((url.clone(), computed.clone()));
+                computed
+            }
+        };
+        artifacts.push((
+            platform.to_string(),
+            Artifact {
+                url,
+                sha256,
+            },
+        ));
+    }
+    return Ok(Resolution {
+        version,
+        artifacts,
+    });
 }

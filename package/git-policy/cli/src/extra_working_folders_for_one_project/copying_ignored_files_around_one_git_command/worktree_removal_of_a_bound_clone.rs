@@ -75,7 +75,11 @@ use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 // A pending add first records the clone identity at the cloned phase.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    binding_name,
+    home_folder,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
     TheRemovalAnswer,
     complete_the_bound_clones_removal,
@@ -100,6 +104,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     read_binding_reading,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_bound_slots_removal_sentences::{
+    a_set_aside_clones_unforced_removal_sentence,
     an_unmounted_clones_sentence,
     unproved_slot_sentence,
     unreadable_record_sentence,
@@ -319,7 +324,7 @@ pub fn the_removal_with(
     // A record that cannot be read refuses before the mount table is read: it may name this very slot, and Git's own
     //  `-f -f` removal would delete the registration and the slot folder while nothing proved it safe
     //  (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`).
-    let binding = read_binding_reading(home.as_path(), slot.as_str());
+    let mut binding: BindingReading = read_binding_reading(home.as_path(), slot.as_str());
     if let BindingReading::Unreadable {
         reason,
     } = &binding
@@ -331,6 +336,45 @@ pub fn the_removal_with(
             ),
             code: REFUSED_EXIT_CODE,
         });
+    }
+    // What: whether the record's clone was already set aside for the commit service.
+    // Why:  that clone is no longer this slot's, so the slot holds this add's half-filled checkout;
+    //  without force the removal refuses and changes nothing,
+    //  while with force the binding is dropped and the ordinary removal takes the slot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (binding.kind === 'record' && isAGivenUpClone(commonDir, binding.record.cloneDataset)) {
+    //   if (!force) return refused(aSetAsideClonesUnforcedRemovalSentence(slot));
+    //   dropBinding(home, slot); binding = { kind: 'absent' };
+    // }
+    // ```
+    let records_a_set_aside_clone: bool = match &binding {
+        BindingReading::Record(record) => {
+            is_a_given_up_clone(request.common_dir, record.clone_dataset.as_str())
+        }
+        _other => false,
+    };
+    if records_a_set_aside_clone {
+        if !request.force.is_given() {
+            return Some(BoundSlotRemovalAnswer {
+                stderr: format!(
+                    "{}\n",
+                    a_set_aside_clones_unforced_removal_sentence(slot.as_str())
+                ),
+                code: REFUSED_EXIT_CODE,
+            });
+        }
+        if let BindingReading::Record(record) = &binding
+            && let Err(said) =
+                drop_a_set_aside_clones_binding(home.as_path(), slot.as_str(), record)
+        {
+            return Some(BoundSlotRemovalAnswer {
+                stderr: format!("{said}\n"),
+                code: REFUSED_EXIT_CODE,
+            });
+        }
+        binding = BindingReading::Absent;
     }
     let mut at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
         request.common_dir,
@@ -483,6 +527,43 @@ pub fn the_removal_with(
                 code: REFUSED_EXIT_CODE,
             })
         }
+    };
+}
+
+/// What:
+///  Drop the add's binding record whose clone already stands in the set-aside folder.
+/// Why:
+///  The slot's half checkout is Git's to remove once the add no longer owns a clone there,
+///  and the set-aside copy's records stay where the commit service reads them.
+///
+/// # Errors
+/// The record file stands and cannot be removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dropASetAsideClonesBinding(home: string, slot: string, record: BindingRecord): void
+/// ```
+fn drop_a_set_aside_clones_binding(
+    home: &Path,
+    slot: &str,
+    record: &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord,
+) -> Result<(), String> {
+    let path: PathBuf = home.join(binding_name(slot));
+    // What: `remove_file` deletes one file, and `NotFound` means the record is already gone.
+    // Why:  a record that no longer stands needs no second removal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { await rm(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    // ```
+    return match std::fs::remove_file(path.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!(
+            "the binding record {} names the clone `{}` that was set aside for the commit service, and the record could not be dropped ({error}), so the removal did not run. Ways forward: fix what the error names and run `git worktree remove` again",
+            path.display(),
+            record.clone_dataset
+        )),
     };
 }
 

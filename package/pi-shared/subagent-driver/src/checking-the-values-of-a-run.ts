@@ -531,6 +531,8 @@ export function checkRunSettings({
   readIdleSeconds('idleSeconds',);
   readRetryCap('retryCap',);
   for (const key of [
+    'lastStretchSeconds',
+    'reportReserveSeconds',
     'retryBaseSeconds',
     'startPauseSeconds',
     'deadlineSeconds',

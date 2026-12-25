@@ -285,6 +285,11 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the renewal of a scratch claim on its own thread while the landing proceeds",
     },
     Allowed {
+        file: "the_background_commit_helper/after_commit_work_of_the_service/service_work_looks_beside_the_drain.rs",
+        rule: "thread-start",
+        why: "the two looks each last many minutes and may start Git, so neither the runtime's workers nor the four places of the blocking pool may carry them; each runs on a thread of its own, registered with the service's shutdown count, and nothing awaits its answer",
+    },
+    Allowed {
         file: "the_background_commit_helper/after_commit_work_of_the_service/service_work_worktree_upkeep.rs",
         rule: "thread-start",
         why: "the removal of a whole worktree starts Git, which asks for the runtime this command's waits run on; the refusal is \

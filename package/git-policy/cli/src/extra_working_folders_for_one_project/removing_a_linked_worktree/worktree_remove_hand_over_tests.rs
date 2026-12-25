@@ -1444,6 +1444,52 @@ fn a_worktree_kept_for_an_edit_goes_when_the_branch_lands_again_after_the_edit_c
 }
 
 /// What:
+///  A worktree kept for a file goes at a later landing,
+///  also when the record of the kept try was swept in between.
+/// Why:
+///  Failed records go after half an hour while the worktree stands.
+///  What the kept try wrote down about itself must go with them,
+///  or the later try takes a clean worktree for one a kill left half deleted and keeps it for good.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// keep(linked); rm(failedRecord); rm(notes); handOver(linked); expect(deleteSubvolumeOf(claim())).toBe('done');
+/// ```
+#[test]
+fn a_kept_worktree_goes_later_also_when_its_failed_record_was_swept() {
+    let linked: Linked = a_repository_with_a_linked_worktree("kept-then-record-swept");
+    let notes: PathBuf = linked.worktree.join("notes.txt");
+    std::fs::write(notes.as_path(), b"my edit\n").expect("an untracked file Git keeps");
+    let work: PathBuf = work_of(linked.common.as_path());
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let claimed: Claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim is taken")
+        .expect("the removal is claimed");
+    let kept: Verdict =
+        delete_subvolume_of_with(Some(&git_context()), &claimed.item, table.as_path());
+    assert!(
+        matches!(kept, Verdict::Failed(_)),
+        "Git keeps the worktree with the file: {kept:?}"
+    );
+    settle(work.as_path(), &claimed, FAILED).expect("the kept removal settles failed");
+    std::fs::remove_file(state_directory(work.as_path(), FAILED).join(first.id()))
+        .expect("the sweep of failed records");
+    std::fs::remove_file(notes.as_path()).expect("the person deletes the file");
+    let _second: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let claimed_again: Claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim is taken")
+        .expect("the later removal is claimed");
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &claimed_again.item, table.as_path()),
+        Verdict::Done,
+        "the clean worktree goes"
+    );
+    assert!(!linked.worktree.exists(), "the worktree is gone");
+    remove(linked.root.as_path());
+}
+
+/// What:
 ///  Many hand-overs of one worktree while its removal waits leave one record.
 /// Why:
 ///  A retried sweep examines the same worktree over and over and must not queue it again.

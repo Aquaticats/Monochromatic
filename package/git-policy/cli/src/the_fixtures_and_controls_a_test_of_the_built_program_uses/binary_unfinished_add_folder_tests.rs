@@ -43,7 +43,10 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
     RequestForm,
     SettleReason,
 };
-use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
+    read_binding,
+    write_binding,
+};
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     home_folder,
     open_or_create_home,
@@ -329,24 +332,114 @@ fn a_command_in_the_folder_of_an_add_still_at_work_is_refused() {
 }
 
 /// An add that ended without filling its folder:
-/// the line names how to finish it and how to remove it.
+/// the line names how to finish it,
+/// and only a registered slot names the removal too.
+/// A settling add's clone still stands and its unforced removal refuses,
+/// so its line names only the add again.
 #[test]
 fn a_command_in_the_folder_a_failed_add_left_is_refused() {
     for phase in [Phase::Registered, Phase::Settling] {
         let fixture: Fixture = fixture("unfinished-add-folder-failed");
         let case: Registered = registered(&fixture, phase);
-        all_refused(
-            &fixture,
-            &case,
-            case.slot.as_path(),
-            &[],
-            &[
-                "did not run",
-                "same `git worktree add`",
-                "git worktree remove",
-            ],
-        );
+        let mut words: Vec<&str> = vec!["did not run", "same `git worktree add`"];
+        if phase == Phase::Registered {
+            words.push("git worktree remove");
+        }
+        all_refused(&fixture, &case, case.slot.as_path(), &[], words.as_slice());
+        if phase == Phase::Settling {
+            let said: String = stderr_of(&typed(
+                &fixture,
+                case.slot.as_path(),
+                &["status", "--porcelain"],
+            ));
+            assert!(
+                !said.contains("git worktree remove"),
+                "a settling add's folder names only the rerun: {said}"
+            );
+        }
     }
+}
+
+/// The `git worktree remove --force -- <slot>` command the fallback's failure line prints works
+/// over a slot whose clone was set aside before the checkout stopped:
+/// the slot and its registration go and the set-aside copy's records stay.
+#[test]
+fn the_printed_forced_removal_leaves_a_set_aside_clone_and_removes_its_half_filled_slot() {
+    let fixture: Fixture = fixture("unfinished-add-folder-set-aside-removal");
+    let case: Registered = registered(&fixture, Phase::Settling);
+    let common: PathBuf = case.repo.join(".git");
+    let home_path: PathBuf = home_folder(common.as_path());
+    let record: BindingRecord =
+        read_binding(home_path.as_path(), SLOT).expect("the add's binding reads");
+    let key: String = format!(
+        "given-up-{}",
+        record
+            .clone_guid
+            .expect("a settling record names its clone")
+            .file_name()
+    );
+    let given_up: PathBuf = home_path.join("given-up-clones").join(key.as_str());
+    std::fs::create_dir_all(given_up.as_path()).expect("the set-aside folder");
+    let given_up_home: std::fs::File =
+        std::fs::File::open(given_up.as_path()).expect("the set-aside folder opens");
+    write_binding(&given_up_home, key.as_str(), &record).expect("the set-aside binding writes");
+    let written: PathBuf = given_up.join("written-into-the-copy.txt");
+    std::fs::write(written.as_path(), b"somebody's work\n").expect("the copy's written file");
+    let lock: PathBuf = common.join("worktrees").join(SLOT).join("locked");
+    let _unlocked: std::io::Result<()> = std::fs::remove_file(lock.as_path());
+    std::fs::write(case.slot.join("half.txt"), b"the checkout did not finish\n")
+        .expect("the half-filled slot");
+    let slot: &str = case.slot.to_str().expect("a UTF-8 slot path");
+    let unforced: Observed = typed(
+        &fixture,
+        case.repo.as_path(),
+        &["worktree", "remove", "--", slot],
+    );
+    let unforced_said: String = stderr_of(&unforced);
+    assert_ne!(
+        unforced.code,
+        Some(0),
+        "without force the removal is refused: {unforced_said}"
+    );
+    assert!(
+        unforced_said.contains("run the same `git worktree add` again"),
+        "the refusal names the add again: {unforced_said}"
+    );
+    assert!(
+        unforced_said.contains("git worktree remove --force"),
+        "the refusal names the force: {unforced_said}"
+    );
+    assert!(
+        home_path.join(format!("{SLOT}.binding")).exists(),
+        "the binding stands after the unforced refusal: {unforced_said}"
+    );
+    let inside: Observed = typed(&fixture, case.slot.as_path(), &["status", "--porcelain"]);
+    let inside_said: String = stderr_of(&inside);
+    assert_ne!(
+        inside.code,
+        Some(0),
+        "a command inside the folder is still refused: {inside_said}"
+    );
+    assert!(
+        inside_said.contains("same `git worktree add`"),
+        "the command names the add again: {inside_said}"
+    );
+    let ran: Observed = typed(
+        &fixture,
+        case.repo.as_path(),
+        &["worktree", "remove", "--force", "--", slot],
+    );
+    let said: String = stderr_of(&ran);
+    assert_eq!(ran.code, Some(0), "the printed command works: {said}");
+    assert!(!case.slot.exists(), "the slot is removed: {said}");
+    assert!(
+        !home_path.join(format!("{SLOT}.binding")).exists(),
+        "the add's binding is dropped so the service may look through the set-aside copy: {said}"
+    );
+    assert!(
+        written.exists(),
+        "the set-aside copy's records and written file stay: {said}"
+    );
 }
 
 /// A cut-off add whose slot the commit service holds to settle:

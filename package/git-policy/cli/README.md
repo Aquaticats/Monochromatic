@@ -544,11 +544,23 @@ run the real Git unchanged.
   never by a list of spellings kept here,
   so `2`,
   `-1` and `0x10` are the mirror Git performs and an unreadable value stops the push Git would stop.
+  The commits to read are listed by Git (`git rev-list <tips> --not <confirmed tracking refs>`)
+  when the destination's refs are confirmed,
+  so Git's commit-graph finds the stops in one pass;
+  the in-process walk remains for the other cases.
+  Three seconds is not a fallback:
+  a scan that runs past it says once,
+  in plain words,
+  how many seconds it has taken and how many commits it still looks at,
+  and goes on to its end.
   A repository the readers decline,
-  or an object missing from `.git/lfs`,
+  an object missing from the history or unreadable,
+  or a walk past 100000 commits
   falls back to `git-lfs push <remote> <refs>`
    (with `--all` in the untrusted cases),
   which scans itself;
+  the awaiting push runs the scan as a blocking-pool job,
+  so it holds up no other task of the service's runtime;
   a clone whose `.git/lfs` lacks an old object then
    refuses the push with `git-lfs`'s words instead of publishing pointers nobody can fill.
   When `git-lfs push` fails,
@@ -1043,6 +1055,8 @@ run the real Git unchanged.
   the add sets the clone aside,
   takes a new snapshot and a new clone under another dataset name (`<slot>-<12 hexadecimal digits>`),
   and goes on.
+  The add's binding keeps naming that set-aside clone until the worktree stands or a removal drops it,
+  so a rerun or a removal recognises the clone as already set aside.
   The commit service looks through a set-aside clone once the worktree stands,
   one at a time at low priority:
   it destroys a clone that holds only what the add made it with,
@@ -1089,10 +1103,18 @@ run the real Git unchanged.
   including the marker at `next=fill` of a kept clone's fill.
   A next add that names the branch a stopped add made continues that add's record,
   where the record holds a new-branch request for that same branch name.
-  A refused settle leaves the slot for the next add or `git worktree remove`,
-  which serves a mounted settling binding and takes the clone,
+  A refused settle leaves the slot for the next add or `git worktree remove`.
+  A mounted settling binding is served by the removal,
+  which takes the clone,
   its snapshots and its records,
   and the refusal names both.
+  Once the clone was set aside,
+  the add's binding no longer names a clone of that slot:
+  the next add finishes the interrupted checkout without clone work,
+  and a `git worktree remove` without `--force` is refused,
+  changes nothing and names the add again and `--force`.
+  A `git worktree remove --force` drops the binding and lets Git remove the half-filled slot,
+  while the set-aside copy and its records stay for the commit service.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
@@ -1112,8 +1134,11 @@ run the real Git unchanged.
   or remove the slot from the main checkout,
   which makes the try let go.
   In the folder a failed add left with nobody holding it,
-  the line names `git worktree add` to finish it and `git worktree remove` to remove it,
+  the line names `git worktree add` to finish it,
+  and for a registered slot also `git worktree remove` to remove it,
   typed from the main checkout.
+  A settling add names only the add again,
+  which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
@@ -7179,6 +7204,17 @@ Now the merge runs and the person's work is carried across it:
   a mode the pass cannot take,
   a file the merge deletes and a file the person deleted each keep the person's own side whole and are named;
   the merge's version is in the merge commit.
+  A file whose bytes are what an earlier commit of the branch held at that path,
+  and into which the merge would write conflict markers,
+  is kept too:
+  its staged and its unsaved layer both stay whole,
+  no markers are written,
+  the line names the path and the earlier commit's short name,
+  says the merge's version is in the merge commit and was not written into the file,
+  and names `git restore` for the merged content and `git commit --message <message> -- <file>` to keep this one.
+  A merge that Git can fast-forward is Git's own:
+  over such a file it ends with Git's refusal and changes nothing,
+  and `--no-ff` makes it a merge that carries the file.
   A path written again while the merge ran is left alone and named,
   and the naming is true:
   nothing was written to it before the check that found it changed.
@@ -11116,7 +11152,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and `native.rented.test.binary` the executable's,
   each repeating its own local task's cargo line word for word.
   The check and Clippy only compile,
-  so with `--backend local-beam-gcloud` they rent a container and no machine:
+  so with `--backend auto` they rent a container and no machine:
   the container fetches this worktree's pushed commit,
   installs the Rust release `chromapm.lock.json` pins,
   runs the same cargo lines,
@@ -11928,7 +11964,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
-pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend local-beam-gcloud --prefix sample sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend auto --prefix sample sample-r1
 ```
 
 - A call makes the machine when the listing holds no machine of the round's prefix,
@@ -11936,7 +11972,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   refuses another machine of that prefix (its own checks machine is the one it allows),
   prints its first line with the provider and the machine it names,
   and,
-  through `local-beam-gcloud`,
+  through `auto`,
   reads the concrete provider the create landed on from `mvm`'s provider record
   and shows it on the line and in the destroy and listing sentences;
   the listing rows name the provider after the machine's state,
@@ -11976,7 +12012,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   it ends every machine of the round's prefix through the resolved backend,
   names the provider and each machine it left with the command that ends it,
   and ends zero only once a second listing through that backend named no machine of the prefix.
-  Through `local-beam-gcloud`,
+  Through `auto`,
   that listing and destroy sweep every provider of the chain,
   and the destroy command it prints is the virtual one,
   which ends a machine on whichever provider holds it.
@@ -12401,7 +12437,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   otherwise the lints and the tests run at once.
   Each step runs the branch worktree's own `manage_remote_machine` program with the words its `native.rented.*` task runs,
   with the backend the check resolved from its environment (`--backend <kind>` and `MVM_BACKEND`),
-  so a check under `local-beam-gcloud` makes,
+  so a check under `auto` makes,
   reaches and ends machines on every provider of the chain.
 - A step whose machine create met the account's full quota words waits a minute and tries again,
   printing one `waits for a machine: the account is full` line,
@@ -12428,7 +12464,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   lists each prefix with `mvm <backend words> list --prefix <letters>-`,
   prints the masked last part of each listing after `listing after on the <kind> backend:`,
   and lands nothing unless both listings answered and named no machine of the prefix.
-  A listing through `local-beam-gcloud` reads every provider and its rows name the provider after the state,
+  A listing through `auto` reads every provider and its rows name the provider after the state,
   so a leftover machine on any provider refuses the landing.
 - When every step is green and no machine stands,
   each `land` entry (one name or a list) hands its landing settings file to the landing command:

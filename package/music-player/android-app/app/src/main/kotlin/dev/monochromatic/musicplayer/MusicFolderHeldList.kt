@@ -55,14 +55,23 @@ import android.util.Log
 // ```
 import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 
-// What:     `ByteArrayOutputStream` collects written bytes in memory.
-// Why:      the whole list is sealed at once.
+// What:     `ByteArrayOutputStream` collects one piece's clear bytes in memory.
+// Why:      one piece is sealed whole before the next is built, so the list never stands in memory.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const chunks: Uint8Array[] = [];
+// const piece = new Uint8Array(0);
 // ```
 import java.io.ByteArrayOutputStream
+
+// What:     `EOFException` is the error of a file that ends inside a length prefix or a sealed piece.
+// Why:      a file cut short is noticed as a read failure rather than a shorter list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: Error.
+// ```
+import java.io.EOFException
 
 // What:     `DataInputStream` reads numbers and texts back from bytes, in the order they were written.
 // Why:      a track path may hold tabs and line breaks, so lines of text would not do.
@@ -91,6 +100,24 @@ import java.io.DataOutputStream
 // ```
 import java.io.File
 
+// What:     `FileInputStream` reads bytes from the file the app keeps the list in.
+// Why:      the list is read in pieces through one open stream, so its bytes are not copied whole.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createReadStream } from 'node:fs';
+// ```
+import java.io.FileInputStream
+
+// What:     `FileOutputStream` writes bytes into the temporary file beside the old list.
+// Why:      each sealed piece goes straight out, so the whole list is never held in memory.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createWriteStream } from 'node:fs';
+// ```
+import java.io.FileOutputStream
+
 // What:     `IOException` is the error of a failed read or write.
 // Why:      a failure is logged and the app goes on without the list.
 //
@@ -99,6 +126,33 @@ import java.io.File
 // // Built in: Error.
 // ```
 import java.io.IOException
+
+// What:     `InputStream` is a source of bytes, here either a held list file or a test's counting wrapper.
+// Why:      the reader takes any stream, so a test can count the file operations without a real disk.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface Readable {}
+// ```
+import java.io.InputStream
+
+// What:     `OutputStream` is a sink for bytes, here a held list temporary file or a test's counting wrapper.
+// Why:      the writer takes any stream, so a test can count and cut its writes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface Writable {}
+// ```
+import java.io.OutputStream
+
+// What:     `ByteBuffer` writes and reads numbers in an array of bytes one after another, highest byte first.
+// Why:      a piece's header is filled in once its rows are known, and each piece's length stands before it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const view = new DataView(bytes.buffer);
+// ```
+import java.nio.ByteBuffer
 
 // What:     `MessageDigest` computes hashes, here SHA-256.
 // Why:      a folder address holds characters a file name may not.
@@ -109,8 +163,98 @@ import java.io.IOException
 // ```
 import java.security.MessageDigest
 
+// What:     `ThreadLocalRandom` draws a random number without sharing a generator across threads.
+// Why:      each write gives every piece of its file one fresh id, so a piece from another write is noticed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // crypto.randomUUID()
+// ```
+import java.util.concurrent.ThreadLocalRandom
+
 /** Log source of the held lists. */
 private const val HELD_LOG_TAG: String = "MusicFolderHeldList"
+
+/**
+ * What:     clear bytes one sealed piece holds before the writer starts the next piece.
+ * Why:      one piece must stay small beside a list of any length; one MiB keeps both the memory a write needs and
+ *           the number of writes at a million songs low. The JVM test beside this file states the bar measured for
+ *           one piece.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_PIECE_TARGET_BYTES = 1024 * 1024;
+ * ```
+ */
+internal const val HELD_PIECE_TARGET_BYTES: Int = 1024 * 1024
+
+/**
+ * What:     bytes of the big-endian length prefix before each sealed piece in the file.
+ * Why:      the reader finds each piece's end without unsealing a whole file first.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_PIECE_LENGTH_BYTES = 4;
+ * ```
+ */
+private const val HELD_PIECE_LENGTH_BYTES: Int = 4
+
+/**
+ * What:     first four clear bytes of every piece, spelling `MHL2` as a big-endian number.
+ * Why:      an old whole-list file has no such header and is left to be made again.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_LIST_MAGIC = 0x4d484c32;
+ * ```
+ */
+private const val HELD_LIST_MAGIC: Int = 0x4D48_4C32
+
+/**
+ * What:     most bytes one `DataOutputStream.writeUTF` can encode, the format's own 65,535-byte limit.
+ * Why:      one row's two texts are bounded by it, which bounds one piece's clear bytes.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_MAX_UTF_BYTES = 65535;
+ * ```
+ */
+private const val HELD_MAX_UTF_BYTES: Int = 65_535
+
+/**
+ * What:     most bytes one row takes in clear bytes: its document id and path, each with a two-byte length.
+ * Why:      the write flushes after a row pushes the piece over its target, so a piece is at most the target plus
+ *           this row; the read refuses a longer sealed piece as damaged before allocating it.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_MAX_ROW_BYTES = 2 * (2 + HELD_MAX_UTF_BYTES);
+ * ```
+ */
+private const val HELD_MAX_ROW_BYTES: Int = 2 * (2 + HELD_MAX_UTF_BYTES)
+
+/**
+ * What:     clear bytes the piece header takes: magic, write tag, piece index, total rows, rows here and last flag.
+ * Why:      the reader checks all six before it trusts any row of the piece.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_PIECE_HEADER_BYTES = 4 + 8 + 4 + 4 + 4 + 1;
+ * ```
+ */
+private const val HELD_PIECE_HEADER_BYTES: Int = 4 + 8 + 4 + 4 + 4 + 1
+
+/**
+ * What:     bytes AES-256-GCM adds to one sealed piece: a 12-byte nonce before the clear bytes and a 16-byte tag
+ *           after them.
+ * Why:      the read's bound includes this overhead, so a valid piece's sealed length is allowed.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_SEAL_BYTES = 12 + 16;
+ * ```
+ */
+private const val HELD_SEAL_BYTES: Int = 12 + 16
 
 /**
  * Keeps, for a chosen folder of another provider, the tracks of its last whole walk as pairs of track URI and path
@@ -153,6 +297,15 @@ internal object NoHeldLists : MusicFolderHeldLists {
 /**
  * The lists as one sealed file for each folder under [directory].
  *
+ * The file is a sequence of frames, each a four-byte length and one piece sealed with the private cache's key. A
+ * piece's clear bytes start with magic `MHL2`, the write's random 64-bit tag, the piece's own index, the list's total
+ * rows, this piece's row count and a last flag. A piece moved or doubled breaks the index order, one left out leaves
+ * a gap, one taken from another file has another write tag, a file cut short ends inside a length or a piece, and any
+ * changed sealed byte fails the seal's own check; a last piece that comes early or late, rows that do not add up or
+ * bytes after the last piece are refused too. The writer puts the pieces into `<name>.next` and renames that over
+ * the old file only after the last piece, so a write cut off at any byte leaves the old list usable. An old whole-list
+ * file has no magic and reads as empty, so the next walk makes it again.
+ *
  * No `fsync`: a list lost to a power loss is made again by the next walk.
  */
 internal class MusicFolderHeldListFiles(
@@ -165,12 +318,21 @@ internal class MusicFolderHeldListFiles(
     private val seal: (ByteArray) -> ByteArray?,
     /** Opens sealed bytes, or null when the key store does not answer or they are not ours. */
     private val unseal: (ByteArray) -> ByteArray?,
+    /** Opens the file the old list is read from; a test passes a stream that counts its reads. */
+    private val openInput: (File) -> InputStream = { file -> FileInputStream(file) },
+    /** Opens the temporary file a new list is written to; a test passes a stream that counts and can cut writes. */
+    private val openOutput: (File) -> OutputStream = { file -> FileOutputStream(file) },
+    /** Clear bytes one piece holds before the writer seals it; a test passes a small target to make several pieces. */
+    private val pieceBytes: Int = HELD_PIECE_TARGET_BYTES,
 ) : MusicFolderHeldLists {
     /** Only for a provider whose addresses no path gives. */
     override fun keeps(folder: String): Boolean =
         Uri.parse(folder).authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 
-    /** The list held for [folder]. */
+    /**
+     * The list held for [folder], read piece by piece into packed rows. Empty when there is none, it is an old file,
+     * or any piece is damaged or missing.
+     */
     override fun read(folder: String): List<Pair<String, String>> {
         /** The folder's file. */
         val file: File = fileOf(folder)
@@ -180,25 +342,88 @@ internal class MusicFolderHeldListFiles(
         /** The folder's address, parsed to build the tracks' addresses. */
         val tree: Uri = Uri.parse(folder)
         return try {
-            /** The list in clear bytes; `?:` answers its right side when the left is null. */
-            val clear: ByteArray = unseal(file.readBytes()) ?: return emptyList()
             // `use` closes the stream however the block ends.
-            DataInputStream(clear.inputStream()).use { input ->
-                /** Number of tracks written; `List(n) { }` calls the block n times. */
-                val count: Int = input.readInt()
+            openInput(file).use { input ->
                 /** The pairs as packed rows, so that no string of one outlives its read. */
                 val rows = PackedTracksBuilder()
                 // The walk files its rows under the folder's address; knowing it, the rows take them in place.
                 rows.knowsUnit(folder)
-                repeat(count) {
-                    /** Document id, written first. */
-                    val id: String = input.readUTF()
-                    rows.add(
-                        uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(),
-                        displayPath = input.readUTF(),
-                        sizeBytes = 0L,
-                        modifiedMs = 0L,
-                    )
+                /** Number of the piece the next frame must be; a gap or a repeat is damage. */
+                var pieceIndex: Int = 0
+                /** The first piece's random write tag, which every later piece must repeat. */
+                var writeTag: Long = 0L
+                /** Rows the first piece said the list has. */
+                var totalRows: Int = 0
+                /** Rows taken from every piece so far. */
+                var rowsRead: Int = 0
+                /** Whether a piece said no piece follows. */
+                var finished: Boolean = false
+                while (!finished) {
+                    /** One sealed piece, or the loop ends at a clean end of the file. */
+                    val sealed: ByteArray = readFramedPiece(input, pieceBytes) ?: break
+                    /** The piece's clear bytes, or null when its seal does not open. */
+                    val clear: ByteArray = unseal(sealed) ?: return emptyList()
+                    /** Whether this piece held up whole. */
+                    var valid: Boolean = true
+                    /** Rows this piece said it carries. */
+                    var rowsHere: Int = 0
+                    /** Whether this piece is the last one. */
+                    var last: Int = 0
+                    DataInputStream(clear.inputStream()).use { data ->
+                        /** Magic that says this piece belongs to this format. */
+                        val magic: Int = data.readInt()
+                        /** The write tag all pieces of one write share. */
+                        val tag: Long = data.readLong()
+                        /** The piece's place in the file, from zero. */
+                        val index: Int = data.readInt()
+                        /** Rows the writer said the list has. */
+                        val writtenRows: Int = data.readInt()
+                        /** Rows this piece says it carries. */
+                        val here: Int = data.readInt()
+                        /** Whether this is the last piece: 1 yes, 0 no. */
+                        val lastFlag: Int = data.readByte().toInt()
+                        rowsHere = here
+                        last = lastFlag
+                        if (magic != HELD_LIST_MAGIC || lastFlag !in 0..1 || index != pieceIndex ||
+                            writtenRows < 0 || here < 0 || here > writtenRows - rowsRead
+                        ) {
+                            valid = false
+                        } else if (pieceIndex == 0) {
+                            writeTag = tag
+                            totalRows = writtenRows
+                        } else if (tag != writeTag || writtenRows != totalRows) {
+                            valid = false
+                        }
+                        if (valid) {
+                            repeat(here) {
+                                /** Document id, written first. */
+                                val id: String = data.readUTF()
+                                rows.add(
+                                    uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(),
+                                    displayPath = data.readUTF(),
+                                    sizeBytes = 0L,
+                                    modifiedMs = 0L,
+                                )
+                            }
+                            // The clear piece must end exactly at its row count.
+                            if (data.read() != -1) {
+                                valid = false
+                            }
+                        }
+                    }
+                    if (!valid) {
+                        return emptyList()
+                    }
+                    rowsRead += rowsHere
+                    if (last == 1 && rowsRead == totalRows) {
+                        finished = true
+                    } else if (last == 1 || rowsRead == totalRows) {
+                        return emptyList()
+                    }
+                    pieceIndex += 1
+                }
+                if (!finished || rowsRead != totalRows || input.read() != -1) {
+                    return emptyList()
                 }
                 PackedFileList(rows.snapshot(), factsInRows = false)
             }
@@ -208,27 +433,88 @@ internal class MusicFolderHeldListFiles(
         }
     }
 
-    /** Seals the list, writes it beside the old one and renames it over, so a killed process leaves one whole. */
+    /**
+     * Seals the list piece by piece, writes it beside the old one and renames it over, so a killed process leaves the
+     * old list whole and a process killed mid-write leaves it usable.
+     */
     override fun write(folder: String, tracks: List<Pair<String, String>>): Boolean {
         /** The folder's file. */
         val file: File = fileOf(folder)
         /** Where the new list is written first. */
         val next = File(directory, file.name + ".next")
         return try {
-            /** The list in clear bytes, which never reach the disk. */
+            /** Random id every piece of this write carries, so a piece from another write is noticed. */
+            val writeTag: Long = ThreadLocalRandom.current().nextLong()
+            /** Collects one piece's clear bytes. */
             val clear = ByteArrayOutputStream()
-            DataOutputStream(clear).use { output ->
-                output.writeInt(tracks.size)
-                // `(uri, path)` takes each pair apart.
-                for ((uri, path) in tracks) {
-                    output.writeUTF(DocumentsContract.getDocumentId(Uri.parse(uri)))
-                    output.writeUTF(path)
+            /** Stream that writes rows into [clear]. */
+            val data = DataOutputStream(clear)
+            /** Zero bytes taking the header's place until the piece is sealed. */
+            val headerRoom = ByteArray(HELD_PIECE_HEADER_BYTES)
+            /** Rows of the list written so far. */
+            var written: Int = 0
+            /** Rows put in the piece being built. */
+            var pieceRows: Int = 0
+            /** Number of the piece being built. */
+            var pieceIndex: Int = 0
+            /** Temporary file stream, opened only after the first piece is sealed. */
+            var output: OutputStream? = null
+            /** Seals [clear] as piece [pieceIndex] and writes its length and bytes to the open stream. */
+            fun finishPiece(last: Boolean): Boolean {
+                data.flush()
+                /** The piece's clear bytes, which begin with room for the header. */
+                val plain: ByteArray = clear.toByteArray()
+                /** Whether no piece follows, as the header says it. */
+                val lastFlag: Byte = if (last) 1 else 0
+                ByteBuffer.wrap(plain)
+                    .putInt(HELD_LIST_MAGIC)
+                    .putLong(writeTag)
+                    .putInt(pieceIndex)
+                    .putInt(tracks.size)
+                    .putInt(pieceRows)
+                    .put(lastFlag)
+                /** The sealed piece, or null when the key store does not answer. */
+                val sealed: ByteArray = seal(plain) ?: return false
+                clear.reset()
+                /** The stream receiving the piece; the first seal opens it, so a missing key creates no file. */
+                val stream: OutputStream = output ?: run {
+                    directory.mkdirs()
+                    /** Newly opened temporary file stream. */
+                    val opened: OutputStream = openOutput(next)
+                    output = opened
+                    opened
                 }
+                stream.write(ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(sealed.size).array())
+                stream.write(sealed)
+                return true
             }
-            /** The list as it goes to the disk. */
-            val sealed: ByteArray = seal(clear.toByteArray()) ?: return false
-            directory.mkdirs()
-            next.writeBytes(sealed)
+            // One header placeholder is written at the start of every piece; the first one starts the buffer.
+            clear.write(headerRoom)
+            try {
+                // `for ((a, b) in list)` takes each pair apart as it walks the list.
+                for ((uri, path) in tracks) {
+                    data.writeUTF(DocumentsContract.getDocumentId(Uri.parse(uri)))
+                    data.writeUTF(path)
+                    pieceRows += 1
+                    written += 1
+                    if (clear.size() >= pieceBytes || written == tracks.size) {
+                        if (!finishPiece(written == tracks.size)) {
+                            return false
+                        }
+                        pieceIndex += 1
+                        pieceRows = 0
+                        clear.write(headerRoom)
+                    }
+                }
+                // An empty list still has one piece, so its reader sees a complete sealed file.
+                if (tracks.isEmpty()) {
+                    if (!finishPiece(true)) {
+                        return false
+                    }
+                }
+            } finally {
+                output?.close()
+            }
             next.renameTo(file)
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be written", failure)
@@ -257,6 +543,45 @@ internal class MusicFolderHeldListFiles(
                 // Each byte as two hex digits, glued together.
                 .joinToString("") { byte -> "%02x".format(byte) },
         )
+}
+
+/**
+ * Reads one framed sealed piece from [input], refusing a length shorter than a header or longer than a valid piece.
+ *
+ * @return the sealed bytes, or null at a clean end of the file
+ */
+private fun readFramedPiece(input: InputStream, pieceBytes: Int): ByteArray? {
+    /** The four length bytes, or null at a clean end. */
+    val prefix: ByteArray = readOrEnd(input, HELD_PIECE_LENGTH_BYTES) ?: return null
+    /** Length of the sealed piece. */
+    val length: Int = ByteBuffer.wrap(prefix).getInt()
+    /** Most a valid piece can be: its target, one longest row, the header and the seal overhead. */
+    val longest: Int = pieceBytes + HELD_MAX_ROW_BYTES + HELD_PIECE_HEADER_BYTES + HELD_SEAL_BYTES
+    // A stand-in seal adds no overhead in tests, so the shortest valid piece is only its clear header.
+    if (length < HELD_PIECE_HEADER_BYTES || length > longest) {
+        throw IOException("a held list piece has an impossible length")
+    }
+    return readOrEnd(input, length) ?: throw EOFException("a held list ended inside a piece")
+}
+
+/** Reads exactly [size] bytes, answering null only when the first read is the file's end. */
+private fun readOrEnd(input: InputStream, size: Int): ByteArray? {
+    /** Receives the bytes. */
+    val buffer = ByteArray(size)
+    /** Bytes read so far. */
+    var read: Int = 0
+    while (read < size) {
+        /** Bytes this stream call returned. */
+        val got: Int = input.read(buffer, read, size - read)
+        if (got < 0) {
+            if (read == 0) {
+                return null
+            }
+            throw EOFException("a held list ended inside a length or a piece")
+        }
+        read += got
+    }
+    return buffer
 }
 
 /**

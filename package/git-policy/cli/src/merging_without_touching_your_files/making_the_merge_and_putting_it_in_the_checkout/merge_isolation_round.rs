@@ -51,6 +51,11 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The paths a merge that writes or deletes them would discard.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_dirty_paths::dirty_paths;
+/// The files set back to an earlier commit that the merge keeps whole.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_stale_branch_paths::paths_kept_whole;
+/// The runner of a question asked at the top of the work tree.
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply_at_the_worktree_top::rooted;
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::KeptStalePath;
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
     GitAnswerFailure,
@@ -194,6 +199,28 @@ pub(crate) fn attempt_round(
             step_record: CurrentStepRecord::nothing(),
         },
     };
+    // What: The same questions, asked at the top of the work tree.
+    // Why:  The options typed before `merge` lead there already, and a relative `-C` would be applied a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const atTheTop = { ...session.context, globalPrefix: [] };
+    // ```
+    let at_the_top: GitContext = rooted(&session.context);
+    if let Err(reason) =
+        crate::the_background_commit_helper::landing_commits::owed_index_settle_before_a_command::settle_owed_index_updates(
+            &at_the_top,
+            root,
+            git_dir,
+            git_dir.join("index").as_path(),
+        )
+    {
+        debug(
+            TAG,
+            format!("the landed commit's owed update was not settled first: {reason}").as_str(),
+        );
+    }
+
     let shape: MergeShape = match parse_merge_shape(input.command.region()) {
         ParsedMerge::Supported(found) => found,
         ParsedMerge::Unsupported(reason) => {
@@ -380,6 +407,8 @@ pub(crate) fn attempt_round(
     if opens_editor && !staged_work && !judging_here {
         return Err(Bail::Forward(None));
     }
+    let kept_stale_paths: Vec<KeptStalePath> =
+        paths_kept_whole(&at_the_top, root, head, target, in_the_way.as_slice());
     // The merge tree and the word pass over its conflicts run at the top of the work tree too, so the same pair is
     //  carried there.
     let computed: Result<(String, Vec<Merged>), Bail> = merge_tree(
@@ -435,6 +464,7 @@ pub(crate) fn attempt_round(
         edited,
         second_pass_files.as_slice(),
         open_merge.as_ref(),
+        kept_stale_paths.as_slice(),
     );
 }
 

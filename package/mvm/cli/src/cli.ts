@@ -12,6 +12,7 @@ import {
   resolveBackendKind,
   selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
+import { AUTO_BACKEND_KIND, } from './backend/types.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,
@@ -41,6 +42,10 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
+import {
+  INTERNAL_RUN_OWNED_SWEEP_FLAG,
+  sweepEndedRunMachines,
+} from './backend/run-owned-machines.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import {
   forwardBackendResult,
@@ -64,6 +69,24 @@ const CAUSE_CHAIN_DEPTH = 6;
  */
 const rawArgs = process.argv
   .slice(2,);
+
+if (rawArgs[0] === '--internal-gcloud-kept-disk-sweep') {
+  /**
+   Module running the detached kept-disk sweep worker.
+   */
+  const { runGcloudKeptDiskSweepWorker, } = await import('./backend/gcloud/run-commit-kept-disk-sweep-worker.ts');
+  await runGcloudKeptDiskSweepWorker({ taskJson: rawArgs[1] ?? '', },);
+  process.exit(0);
+}
+
+if (rawArgs[0] === INTERNAL_RUN_OWNED_SWEEP_FLAG) {
+  /**
+   Module running the detached sweep worker.
+   */
+  const { runOwnedMachineSweepWorker, } = await import('./backend/run-owned-machine-sweep-worker.ts');
+  await runOwnedMachineSweepWorker({ kindWord: rawArgs[1] ?? '', },);
+  process.exit(0);
+}
 
 /**
  Index of the `--` separator, or end-of-args when absent.
@@ -105,7 +128,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.`,
   },
 );
 
@@ -157,7 +180,7 @@ async function dispatch(): Promise<void> {
    The backend kind the command line names.
    */
   const kind = resolveBackendKind(backendValue,);
-  if ((kind !== 'libvirt') && (kind !== 'local-beam-gcloud')
+  if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
       backend: kind,
@@ -169,6 +192,14 @@ async function dispatch(): Promise<void> {
    credentials are read.
    */
   const backend = await selectBackendWithStoredCredentials(kind,);
+  try {
+    await sweepEndedRunMachines({ kind, },);
+  }
+  catch (error: unknown) {
+    process.stderr
+      .write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}
+`,);
+  }
 
   if (args.cmd
     === 'create') {

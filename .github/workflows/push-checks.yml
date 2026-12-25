@@ -12,8 +12,11 @@
 
 name: push-checks
 
-# A record is written only by a push to main, and by the daily run for the checks that run at night, so the other events
-# run the same checks and establish nothing.
+# A record is written by a push to main, and by the daily run for the checks that run at night, so the other events run
+# the same checks and establish nothing for the plan. A manual run records two checks, the Rust tests and the Android
+# app's, for the releases that take those suites' results at a commit
+# (package/monorepo-task/core-exec/src/product-release-proof.ts); the Rust tests record then names the crates the run
+# looked at.
 on:
   push:
     branches: ['main']
@@ -34,9 +37,10 @@ on:
         default: ''
       packages:
         description: >-
-          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. Those
-          checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests, rust-lint or
-          container-tests, which also takes a task's address, as //package/a/b:test.container.
+          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. At
+          least one of those checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
+          rust-lint or container-tests, which also takes a task's address, as //package/a/b:test.container; a named check
+          that cannot be narrowed to packages runs whole.
         required: false
         type: string
         default: ''
@@ -477,7 +481,7 @@ jobs:
       - name: record package-test-kinds ci-push-checks-package-test-kinds-v1 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-carry != '' }}
         run: echo package-test-kinds carried forward its last pass at this commit
-      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v2 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-carry != '' }}
         run: echo plugin-bundles carried forward its last pass at this commit
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
@@ -601,10 +605,12 @@ jobs:
       - name: record lint ci-push-checks-static-changed-v5
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
-      - name: Check that every package has the tests its kind needs
+      - name: Check the tests every package needs, that every test task is run or listed, and that Pants reads every BUILD file
         id: package-test-kinds
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-runs == 'true' }}
         continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-package-test-kinds-since }}
         run: node package/monorepo-task/core-exec/src/package-test-kinds.ts
       - name: record package-test-kinds ci-push-checks-package-test-kinds-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-record == 'on-success' && steps.package-test-kinds.outcome == 'success' }}
@@ -638,7 +644,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-plugin-bundles-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts
-      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v2
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-record == 'on-success' && steps.plugin-bundles.outcome == 'success' }}
         run: echo Every committed plugin bundle matches its source at this commit
       - name: Run the container-limit ledger test, which reads every tracked file
@@ -933,9 +939,9 @@ jobs:
     if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
-# Shards are sized by the plan from the measured per-package times of the job logs of run 51378725186 on 2026-12-23: 282
-# seconds for package/git-policy/cli.mutation, 231 for cli.container-tests and cli.e2e, 201 for cli, 187 for
-# file-manager/variant-qt, 133 for before-enter/cli, and 26 to 60 seconds for most; a selection of one shard stays one shard.
+# The packages of one leg build into one Cargo target folder (ci-push-checks-closure-build-folder.ts), so the plan keeps
+# the packages of one folder below package/ in one leg and sizes the legs from each package's measured time
+# (ci-push-checks-closure-package-times.ts); a selection of one shard stays one shard.
     strategy:
       fail-fast: false
       matrix:
@@ -1056,7 +1062,7 @@ jobs:
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
       - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}
-        if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-record != 'never' && needs.quick.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
+        if: ${{ !cancelled() && (needs.quick.outputs.check-rust-tests-record != 'never' || github.event_name == 'workflow_dispatch') && needs.quick.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
         run: echo The Rust tests check recorded its state at this commit
 # What a person needs to see why a window test failed: the task's output, the program's and the compositor's logs and a
 # picture of its window, in a folder for each red crate. Only a red run uploads them, and they are kept as long as the
@@ -1177,7 +1183,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The components the heavy Linux checks carried as one job, kept here so that the cargo suites below run on the same
@@ -1392,7 +1398,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The linter's semantic rule reads the standard library source and refuses to install the component itself, so the
@@ -1457,7 +1463,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The wrapper fuzz sidecar's type check is a Clippy run, which the replaced git-policy-cli-fuzz.yml installed with
@@ -1834,10 +1840,19 @@ jobs:
         id: music-player-android-app
         if: ${{ needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
         continue-on-error: true
+        # It took 21 minutes on 2026-12-25 (run 51766965007). Under the job's own limit, so that a check that hangs ends as a
+        # failed one: a job that is cut off runs no further step, and the step that states the failure would be missing.
+        timeout-minutes: 35
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
+        if: ${{ !cancelled() && (needs.quick.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
+      # Read by the product releases alone (product-release-proof.ts). The record step of this check is written only when
+      # it passed, which leaves a failed check looking like one that never ran, and a release would take an older pass. The
+      # plan, the night, the registry and the crate release read record steps, which this is not.
+      - name: failed music-player-android-app ci-push-checks-music-player-android-app-v1
+        if: ${{ !cancelled() && steps.music-player-android-app.outcome == 'failure' }}
+        run: echo The Android music player checks ran and did not pass at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:

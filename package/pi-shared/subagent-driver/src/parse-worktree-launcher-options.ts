@@ -33,7 +33,8 @@ import { oldCpuOptionIn, } from './old-cpu-option-words.ts';
 export const WORKTREE_LAUNCHER_USAGE: string =
   'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu-percent=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
     + '[--base=<commit or branch>] [--run=<number>] [--session=<file>] [--provider=<name>] [--model=<name>] [--turn-cap=<n>] '
-    + '[--no-enforce-task-time-limit] [--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
+    + '[--no-enforce-task-time-limit] [--idle-seconds=<n>] [--last-stretch-seconds=<n>] [--report-reserve-seconds=<n>] '
+    + '[--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
 
 /**
  The options the worktree launcher takes: the shared start options and no option of its own.
@@ -170,6 +171,16 @@ export type WorktreeLauncherOptions = {
   readonly idleSeconds: number;
 
   /**
+   Seconds before the wall clock ends that the driver's last-stretch steering message goes, or nothing for its default share.
+   */
+  readonly lastStretchSeconds?: number;
+
+  /**
+   Seconds before the wall clock ends that the driver keeps for the report, or nothing for its default share.
+   */
+  readonly reportReserveSeconds?: number;
+
+  /**
    Folder the runs live in.
    */
   readonly runsFolder: string;
@@ -239,6 +250,8 @@ export function parseWorktreeLauncherOptions({
       model: parsed.model ?? MODEL_OF_A_RUN_NAMING_NONE,
       ...((parsed['turn-cap'] === undefined) ? {} : { turnCap: parsed['turn-cap'], }),
       idleSeconds: parsed['idle-seconds'] ?? IDLE_SECONDS_OF_A_RUN,
+      ...((parsed['last-stretch-seconds'] === undefined) ? {} : { lastStretchSeconds: parsed['last-stretch-seconds'], }),
+      ...((parsed['report-reserve-seconds'] === undefined) ? {} : { reportReserveSeconds: parsed['report-reserve-seconds'], }),
       runsFolder: parsed['runs-folder'] ?? join(
         homedir(),
         ...DEFAULT_RUNS_FOLDER_IN_HOME,
@@ -283,6 +296,8 @@ export function parseWorktreeLauncherOptions({
     },
     ...((checked.turnCap === undefined) ? {} : { turnCap: checked.turnCap, }),
     idleSeconds: checked.idleSeconds,
+    ...((checked.lastStretchSeconds === undefined) ? {} : { lastStretchSeconds: checked.lastStretchSeconds, }),
+    ...((checked.reportReserveSeconds === undefined) ? {} : { reportReserveSeconds: checked.reportReserveSeconds, }),
     runsFolder: checked.runsFolder,
     checkoutFolder: checked.checkoutFolder ?? checkoutFolder,
     waitForTheGitWrapper: parsed['wait-for-the-git-wrapper'] === true,
@@ -337,6 +352,8 @@ type WrittenValues = {
   readonly model?: string;
   readonly 'turn-cap'?: string;
   readonly 'idle-seconds'?: string;
+  readonly 'last-stretch-seconds'?: string;
+  readonly 'report-reserve-seconds'?: string;
   readonly 'runs-folder'?: string;
   readonly 'checkout-folder'?: string;
   readonly 'wait-for-the-git-wrapper'?: boolean;

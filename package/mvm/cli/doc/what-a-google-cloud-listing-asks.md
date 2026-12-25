@@ -166,7 +166,7 @@ and a first `sizes` of a day,
 which asks and keeps,
 was not timed after the change.
 
-## A zone that does not answer under `local-beam-gcloud`
+## A zone that does not answer under `auto`
 
 A create or a clone checks the name against the zones that answered
 and against this computer's provider records,
@@ -188,6 +188,6 @@ the Cloud Routers,
 and the machines when a folder on this host may belong to a machine that is gone.
 No folder holding a local machine's records starts that last question.
 
-Under `local-beam-gcloud` the offers read each zone's types,
+Under `auto` the offers read each zone's types,
 and hand them to the create of the chosen offer,
 which does not ask again.

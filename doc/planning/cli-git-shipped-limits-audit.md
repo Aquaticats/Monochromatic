@@ -2256,7 +2256,8 @@ The owner decision "Offline is retried,
 - When hit:
   more runs;
   text dropped;
-  the scan "gives the question to `git-lfs`".
+  past `SCAN_BUDGET` the scan says once how many seconds and commits remain and goes on to its end;
+  past `MAX_COMMITS` or on an unreadable object it gives the question to `git-lfs`.
 - Fails or waits:
   slows,
   never fails.

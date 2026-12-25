@@ -303,8 +303,13 @@ export async function gcloudRunCreate({
     notes: [
       `mvm: ${fullName} is a Google Cloud Run job (gcloud-run) in ${region} at ${price}`,
     ],
+    osFamily: 'linux',
     provider: 'gcloud-run',
     providerName: fullName,
+    size: {
+      memoryGiB: size.memoryGiB,
+      vcpus: size.vcpus,
+    },
     sizeLine: `size ${String(size.vcpus,)} vCPUs and ${cloudRunMemoryWord(size.memoryGiB,)} of memory in a Google Cloud Run job in ${region} at ${price}`,
     zone: region,
   };

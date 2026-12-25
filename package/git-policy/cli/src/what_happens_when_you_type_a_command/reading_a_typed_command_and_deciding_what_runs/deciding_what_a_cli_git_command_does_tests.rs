@@ -1002,6 +1002,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        corrections: Vec::new(),
     };
     crate::the_background_commit_helper::landing_commits::service_journal::write_intent(
         journal.as_path(),

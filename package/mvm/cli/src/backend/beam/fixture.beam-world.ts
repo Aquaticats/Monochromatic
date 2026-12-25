@@ -182,6 +182,10 @@ export type BeamWorld = {
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
+  /**
+   Whether `beam vm rm` waits until the case releases the stand-ins before it removes anything.
+   */
+  readonly rmHeld?: boolean;
   readonly execReply?: {
     readonly exit_code: number;
     readonly stdout: string;
@@ -191,6 +195,12 @@ export type BeamWorld = {
    Guest command body the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
+  readonly execContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
   /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
@@ -201,6 +211,18 @@ export type BeamWorld = {
    stand-in.
    */
   readonly execHeld?: boolean;
+  /**
+   Piece of a pulled file that comes back empty with status 0, and how many
+   reads of it do.
+   */
+  readonly pieceThatComesEmpty?: {
+    readonly piece: number;
+    readonly times: number;
+  };
+  /**
+   Length `stat` answers for every file, as read before the file grew.
+   */
+  readonly sizeReadBeforeTheFileGrew?: number;
 };
 
 /**

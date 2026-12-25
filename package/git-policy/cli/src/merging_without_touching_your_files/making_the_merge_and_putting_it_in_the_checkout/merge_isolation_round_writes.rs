@@ -152,6 +152,7 @@ pub(crate) fn write_the_rounds_merge(
     edited: &mut Option<Vec<u8>>,
     second_pass_files: &[Merged],
     an_open_merge: Option<&AnOpenMerge>,
+    kept_stale_paths: &[crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::KeptStalePath],
 ) -> Result<IsolatedMerge, Bail> {
     let (head, target, reference): (&str, &str, &str) = ends;
     let (git_dir, root): (&Path, &Path) = places;
@@ -229,6 +230,7 @@ pub(crate) fn write_the_rounds_merge(
         new_oid: new_oid.as_str(),
         carried: carried.as_ref(),
         an_open_merge,
+        kept_stale_paths,
     };
     let done: IsolatedMerge = apply(input, session, &plan)?;
     return Ok(with_closing_keyword_warnings(

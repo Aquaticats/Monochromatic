@@ -2,8 +2,8 @@
  The Google Cloud port of the provider-neutral `run-commit` core: worktree
  template disks, a create that attaches the kept disk or prepares a fresh one,
  a root-started disk-weight scope for the guest command, a file pull that reads
- as root (`./run-commit-pull-file.ts`), and a destroy that keeps the template
- disk.
+ as root (`./gcloud-guest-file-transfer.ts`), and a destroy that keeps the
+ template disk.
 
  @module
  */
@@ -12,13 +12,17 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
+import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
-import { validateGcloudName, } from './config.ts';
-import { gcloudPullRunCommitFile, } from './run-commit-pull-file.ts';
+import {
+  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+  validateGcloudName,
+} from './config.ts';
+import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
@@ -41,8 +45,17 @@ import {
   listGcloudRunCommitTemplates,
   markGcloudRunCommitTemplateDisk,
   removeOtherGcloudRunCommitTemplateDisks,
-  RUN_COMMIT_TEMPLATE_LABEL,
 } from './run-commit-templates.ts';
+import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
+import { endExpiredKeptDisksInBackground, } from './run-commit-kept-disk-expiry.ts';
+import {
+  isGcloudRegionDiskQuotaNear,
+  readGcloudRegionDiskQuota,
+} from './run-commit-disk-quota.ts';
+import {
+  guestCommandOutcomeOf,
+  type GuestCommandOutcome,
+} from '../run-commit/connection-lost.ts';
 import {
   streamGcloudCommand,
 } from './run-commit-stream.ts';
@@ -111,11 +124,28 @@ export function createGcloudRunCommitPort({
       if (state === undefined) {
         throw new GcloudRunCommitFailureError({
           kind: 'outage',
-          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be saved as the template ${templateName}`,
+          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be kept as the template ${templateName}`,
         },);
       }
       state.saving = (async function saveTheDiskAsTemplate(): Promise<void> {
         if ((!templatePresent) || state.diskWasCreatedThisRun) {
+          /**
+           This region's disk quota numbers, when they could be read.
+           */
+          const { quota, } = await readGcloudRegionDiskQuota({
+            diskType: state.bootDiskType,
+            project: state.project,
+            region: state.region,
+            rl,
+          },);
+          if ((quota !== undefined)
+            && isGcloudRegionDiskQuotaNear({ quota, },)) {
+            state.templateDropped = true;
+            rl.info(
+              `not keeping the new run-commit disk ${state.diskName} in ${state.zone}: region ${state.region} has ${String(quota.limit - quota.usage,)} GB of its ${String(quota.limit,)} GB disk limit left, less than one ${String(GCLOUD_RUN_COMMIT_DISK_SIZE_GB,)} GB disk's room, so this run goes on without keeping one and its disk is removed with its machine`,
+            );
+            return;
+          }
           await markGcloudRunCommitTemplateDisk({
             disk: {
               name: state.diskName,
@@ -124,28 +154,36 @@ export function createGcloudRunCommitPort({
             project: state.project,
             templateName,
           },);
+          state.templateSaved = true;
         }
-        await removeOtherGcloudRunCommitTemplateDisks({
-          keepZone: state.zone,
-          project: state.project,
-          rl,
-          templateName,
-          zones: state.zones,
-        },);
       })();
       await state.saving;
-      state.templateSaved = true;
     },
     async destroyMachine({
       name,
       templateSaved,
     },): Promise<void> {
+      /**
+       Recorded state of the machine this run made, when its create succeeded.
+       */
+      const state = machines.get(name,);
       await destroyGcloudRunCommitMachine({
         machines,
         name,
         rl,
         templateSaved,
       },);
+      if (templateSaved
+        && (state !== undefined)
+        && (state.templateDropped !== true)) {
+        await removeOtherGcloudRunCommitTemplateDisks({
+          keepZone: state.zone,
+          project: state.project,
+          rl,
+          templateName: state.templateName,
+          zones: state.zones,
+        },);
+      }
     },
     fullNameOf(name: string,): string {
       return `${VM_PREFIX}${name}`;
@@ -158,6 +196,7 @@ export function createGcloudRunCommitPort({
       return (kind === 'capacity') || (kind === 'outage');
     },
     kind: 'gcloud',
+    removesLeftMachinesItself: true,
     async listTemplates(): Promise<readonly string[]> {
       /**
        Project the listing runs in.
@@ -182,7 +221,7 @@ export function createGcloudRunCommitPort({
       guestPath,
       name,
     },): Promise<Buffer> {
-      return await gcloudPullRunCommitFile({
+      return await pullFileFromGcloudMachine({
         guestPath,
         name,
         project: machines.get(name,)
@@ -201,16 +240,32 @@ export function createGcloudRunCommitPort({
        */
       const zones = await resolveGcloudZones({ project, },);
       /**
-       Template disks of this name.
+       Every disk the listing holds now.
        */
-      const disks = (await listGcloudDisks({
+      const listed = await listGcloudDisks({
         project,
         zones,
-      },)).filter(function sameTemplate(disk,) {
+      },);
+      /**
+       Template disks of this name.
+       */
+      const disks = listed.filter(function sameTemplate(disk,) {
         return (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName)
           && (disk.labels
             .mvm
             === 'true');
+      },);
+      await endExpiredKeptDisksInBackground({
+        disks: listed,
+        exceptTemplateNames: [templateName,],
+        project,
+        rl,
+      },);
+      await endExpiredKeptDisksInBackground({
+        disks,
+        exceptTemplateNames: [templateName,],
+        project,
+        rl,
       },);
       for (const disk of disks) {
         // oxlint-disable-next-line no-await-in-loop -- one template disk at a time
@@ -245,7 +300,41 @@ export function createGcloudRunCommitPort({
         words,
       },);
     },
-    templateIsTheMachineDisk: true,
+    async streamCommandOutcome({
+      name,
+      signal,
+      words,
+    },): Promise<GuestCommandOutcome> {
+      /**
+       Resolved machine and connection facts.
+       */
+      const target = await resolveGcloudTarget({ name, },);
+      /**
+       Exit status the streamed command reported.
+       */
+      const code = await streamGcloudCommand({
+        ioWeightAvailable,
+        name,
+        ...(signal === undefined ? {} : { signal, }),
+        target,
+        words,
+      },);
+      // The detached stream gave up or its machine went away: the command may still be writing there, so the run is
+      // a lost one and keeps no template, with the status that says which loss it was.
+      if (runCommitCommandWasLost(code,)) {
+        return {
+          code,
+          detail: `the command stream ended with status ${String(code,)}`,
+          kind: 'connection-lost',
+        };
+      }
+      return guestCommandOutcomeOf({
+        code,
+        detail: `gcloud compute ssh exited ${String(code,)}`,
+      },);
+    },
+    templateBeforeCommand: true,
+    templateIsStaged: true,
     validateName(name: string,): void {
       validateGcloudName(name,);
     },

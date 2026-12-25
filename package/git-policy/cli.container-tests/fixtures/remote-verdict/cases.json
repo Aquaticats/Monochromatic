@@ -1439,7 +1439,7 @@
       "expected": {
         "refused": true,
         "errorName": "Error",
-        "errorMessage": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "errorMessage": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     {
@@ -1460,7 +1460,7 @@
       "expected": {
         "refused": true,
         "errorName": "Error",
-        "errorMessage": "unknown backend 'kvm': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "errorMessage": "unknown backend 'kvm': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     {

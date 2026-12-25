@@ -138,6 +138,9 @@
 //!   beside the round that serves the person's pushes.
 //! - `service_sweeping_lock_holder_records_beside_it.rs`:
 //!   the task of a serving service that sweeps the whole folder of lock-holder records.
+//! - `service_work_looks_beside_the_drain.rs`:
+//!   the two looks that run beside the repository's other work:
+//!   the set-aside clones and the unfinished adds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -334,3 +337,7 @@ pub mod service_review;
 
 /// The task of a serving service that sweeps the whole folder of lock-holder records.
 pub(crate) mod service_sweeping_lock_holder_records_beside_it;
+
+/// The two looks that run beside the repository's other work:
+/// the look through the set-aside clones and the tries at unfinished adds.
+pub mod service_work_looks_beside_the_drain;

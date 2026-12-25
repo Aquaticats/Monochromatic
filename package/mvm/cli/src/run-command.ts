@@ -15,9 +15,25 @@
  */
 
 import type { Backend, } from './backend/types.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ExecResult, } from './exec.ts';
 import type { MvmArgs, } from './index-parsers.ts';
+import { jobOfRun, } from './backend/run-report/job.ts';
+import {
+  buildRunReportFromUsage,
+  emitRunReport,
+} from './backend/run-report/run-report.ts';
+import {
+  memoryKillLineIfAny,
+  NO_MEMORY_KILL_LINE,
+} from './backend/run-report/memory-kill-line.ts';
 import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region The command
 
@@ -113,6 +129,7 @@ export async function runOneShotInAMachine({
     ...(args.from !== undefined ? { from: args.from, } : {}),
     ...(args.image !== undefined ? { image: args.image, } : {}),
     ...(args.needs !== undefined ? { needs: args.needs, } : {}),
+    ...(args.quietReport === true ? {} : { measure: true, }),
     ...(args.network !== undefined ? { network: args.network, } : {}),
     ...(args.screen !== undefined ? { screen: args.screen, } : {}),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
@@ -125,6 +142,65 @@ export async function runOneShotInAMachine({
    */
   const { result, } = outcome;
   forwardBackendResult(result,);
+  /**
+   Measured usage the run reported, when it measured.
+   */
+  const { usage, } = outcome;
+  /**
+   Memory of the machine that ran, when its create knew it.
+   */
+  const memoryGiB = outcome.created
+    .size
+    ?.memoryGiB;
+  /**
+   Plain line saying the command ran out of memory, when the run was measured.
+   */
+  const killLine = (usage === undefined)
+    ? NO_MEMORY_KILL_LINE
+    : memoryKillLineIfAny({
+      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+      memoryKills: usage.memoryKills,
+    },);
+  if ((typeof killLine) === 'string') {
+    process.stderr
+      .write(`${killLine}\n`,);
+  }
+  if ((usage !== undefined) && (outcome.machineCreateMilliseconds !== undefined)) {
+    try {
+      /**
+       Job identity this run's record belongs to.
+       */
+      const job = await jobOfRun({
+        cwd: process.cwd(),
+        ...((outcome.created
+          .providerName
+          === undefined)
+          ? {}
+          : { temporaryNames: [outcome.created
+            .providerName,], }),
+        words: args.words,
+      },);
+      await emitRunReport({
+        ...buildRunReportFromUsage({
+          created: outcome.created,
+          job,
+          provider: outcome.created
+            .provider
+            ?? 'unknown',
+          status: result.exitCode,
+          usage,
+        },),
+        quiet: args.quietReport === true,
+      },);
+    }
+    catch (error: unknown) {
+      tagged({
+        tag: 'runOneShotInAMachine',
+        l,
+      },)
+        .debug(`could not report the run: ${caughtValueText(error,)}`,);
+    }
+  }
   if ((result.exitCode === 0) && (outcome.machineGone !== true))
     // The command succeeded, but the machine it ran in may still stand, so the run
     // must not read as a success: the sentence naming that machine is already on

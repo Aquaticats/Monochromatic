@@ -43,7 +43,7 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Milliseconds the whole ask may take before mvm stops the `beam` command.
  */
-const ASK_TIMEOUT_MS = 300_000;
+export const ASK_TIMEOUT_MS = 300_000;
 
 /**
  Seconds a sandbox gets to run its first command. Beam's own answers of

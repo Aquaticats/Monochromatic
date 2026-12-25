@@ -75,10 +75,13 @@ const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
 const CONNECTION_BLOCKING_THREADS: usize = 4;
 
 /// What:
-///  Starts the thread of the connections,
+///  Makes sure the shared runtime has a worker,
+///  then starts the thread of the connections,
 ///  builds it a runtime of its own and accepts on it,
-/// or ends the service with a plain line and status 4 when the system gives neither.
+/// or ends the service with a plain line and status 4 when the system refuses one of them.
 /// Why:
+///  The first greeting says that the service lives,
+///  so everything it cannot live without stands before it.
 ///  A sign of life has to come from a thread that does no disk work.
 ///  `new_current_thread` runs every task of the connections on this one thread,
 ///  unlike `new_multi_thread`,
@@ -92,6 +95,26 @@ pub(crate) fn start_acceptor_or_exit(
     listener: UnixListener,
     shared: ConnectionShared,
 ) {
+    // What: A task that does nothing (`std::future::ready(())`) is started on the shared runtime, waiting for that runtime
+    //       where its build is late; `is_none()` says no worker took it.
+    // Why:  The journal restore and the after-commit work that follow need that runtime, and a service with none ends here
+    //       with the words that name what it lacks.
+    //       It is asked before anything accepts: a service that greets a client and then ends for want of a worker looks
+    //       started to that client.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (startWhatTheServiceCannotServeWithout('the tasks of this service', Promise.resolve()) === undefined) process.exit(EXIT_NO_WORKER);
+    // ```
+    if start_what_the_service_cannot_serve_without(
+        "the tasks of this service",
+        std::future::ready(()),
+    )
+    .is_none()
+    {
+        service_error_line(format!("{}", no_worker_words("the tasks of this service")).as_str());
+        std::process::exit(EXIT_NO_WORKER);
+    }
     // What: `spawn_named` starts a thread under this name and answers `Err` when the system refuses one;
     //       `move ||` is a closure that takes the listener and the queues with it.
     // Why:  The name is what a person reads in a listing of the service's threads.
@@ -112,24 +135,6 @@ pub(crate) fn start_acceptor_or_exit(
     // ```
     if let Err(error) = started {
         end_without_an_acceptor(&error);
-    }
-    // What: A task that does nothing (`std::future::ready(())`) is started on the shared runtime, waiting for that runtime
-    //       where its build is late; `is_none()` says no worker took it.
-    // Why:  The journal restore and the after-commit work that follow need that runtime, and a service with none ends here
-    //       with the words that name what it lacks.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (startWhatTheServiceCannotServeWithout('the tasks of this service', Promise.resolve()) === undefined) process.exit(EXIT_NO_WORKER);
-    // ```
-    if start_what_the_service_cannot_serve_without(
-        "the tasks of this service",
-        std::future::ready(()),
-    )
-    .is_none()
-    {
-        service_error_line(format!("{}", no_worker_words("the tasks of this service")).as_str());
-        std::process::exit(EXIT_NO_WORKER);
     }
     say_how_the_runtime_was_built();
 }

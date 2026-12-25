@@ -80,6 +80,11 @@ export type GcloudMachine = {
    */
   readonly attachedDiskNames: readonly string[];
   /**
+   Accelerator types Compute Engine says the instance has attached, such as
+   `nvidia-tesla-t4`; empty when it has none.
+   */
+  readonly acceleratorTypes: readonly string[];
+  /**
    What only a connection to the instance needs, behind a function so that no
    printing of this record carries it.
    */
@@ -200,6 +205,17 @@ export type GcloudDisk = {
    Labels the disk carries, copying only text values.
    */
   readonly labels: Readonly<Record<string, string>>;
+  /**
+   Time Compute Engine says the disk was created, in milliseconds since the
+   Unix epoch, when the record carried a readable `creationTimestamp`.
+   */
+  readonly createdAtMs?: number;
+  /**
+   Time Compute Engine says the disk was last detached from a machine, in
+   milliseconds since the Unix epoch, when the record carried a readable
+   `lastDetachTimestamp`.
+   */
+  readonly lastDetachedAtMs?: number;
 };
 
 //endregion Shapes

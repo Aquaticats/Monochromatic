@@ -42,6 +42,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::make_saved_merges_again;
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::WhereTheSavedMergesAre;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_stage_corrections::stage_corrections_in_the_private_index;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::the_wait_of;
 use std::ffi::OsString;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
@@ -388,6 +389,144 @@ fn a_saved_merge_whose_typed_ref_is_gone_stays_on_its_side_ref() {
         vec![String::from(THE_SIDE_REF)],
         "the saved commit is still on its side ref"
     );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge that waited for a conflict lands as it was saved once the branch is set back to where it was.
+/// Why:
+///  Recovery passes over a record whose marker says that it waits,
+///  so a marker that outlived its reason would keep the merge from landing for good,
+///  and nothing would say so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recover(world); git(['reset', '--hard', savedOn]); expect(recover(world)[0].action).toBe('completed');
+/// ```
+#[test]
+fn a_waiting_merge_lands_when_the_branch_is_back_where_the_merge_was_saved() {
+    let world: World = world("merge-recovery-made-again-set-back");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
+    let _concluded: String = a_conclusion_on(&world, "f.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let waiting = recover_as_a_command_does(&world, &mut said);
+    assert!(
+        waiting.is_empty() && waiting_marker(record.as_path()).exists(),
+        "the merge waits for the conflict: {waiting:?}"
+    );
+    git(
+        world.repo.as_path(),
+        &["reset", "--quiet", "--hard", world.old_oid.as_str()],
+    );
+    let outcomes = recover_as_a_command_does(&world, &mut said);
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    assert_eq!(outcomes.len(), 1, "the saved merge is settled: {text}");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]).trim(),
+        world.new_oid,
+        "the branch holds the merge as it was saved"
+    );
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  Two commits that conflicted are not merged a second time while neither side moved.
+/// Why:
+///  Every command of the worktree would pay for that merge,
+///  and a merge typed meanwhile would be told that another one is installing.
+///  The marker is given words of its own here,
+///  so a line that carries them was read and not worked out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(marker, read(marker).replace(why, 'words of the marker')); expect(makeAgain(world)).toContain('words of the marker');
+/// ```
+#[test]
+fn a_conflict_is_not_worked_out_again_while_neither_side_moved() {
+    let world: World = world("merge-recovery-made-again-unmoved");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
+    let _concluded: String = a_conclusion_on(&world, "f.txt");
+    let mut first: Vec<u8> = Vec::new();
+    let _waiting = recover_as_a_command_does(&world, &mut first);
+    let mut wait = the_wait_of(record.as_path()).expect("the marker of the conflict");
+    assert!(
+        wait.commits.is_some(),
+        "the marker names the commits it was tried with: {wait:?}"
+    );
+    wait.why = String::from("words only this marker holds");
+    std::fs::write(waiting_marker(record.as_path()), wait.as_text()).expect("the marker");
+    let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    let at = place(&world);
+    let where_it_is: WhereTheSavedMergesAre<'_> = WhereTheSavedMergesAre {
+        git: &at.git,
+        root: world.repo.as_path(),
+        git_dir: world.git_dir.as_path(),
+        common_dir: world.git_dir.as_path(),
+        repository: &[],
+        environment: environment.as_slice(),
+        write_corrections: &stage_corrections_in_the_private_index,
+        say_wait_each_command: true,
+    };
+    let mut unmoved: Vec<u8> = Vec::new();
+    let _none: bool = make_saved_merges_again(&where_it_is, &mut unmoved);
+    let unmoved_text: String = String::from_utf8(unmoved).expect("the notices are UTF-8");
+    assert!(
+        unmoved_text.contains("words only this marker holds"),
+        "the marker answers while neither side moved: {unmoved_text}"
+    );
+    let _later: String = a_conclusion_on(&world, "y.txt");
+    let mut moved: Vec<u8> = Vec::new();
+    let _still_none: bool = make_saved_merges_again(&where_it_is, &mut moved);
+    let moved_text: String = String::from_utf8(moved).expect("the notices are UTF-8");
+    assert!(
+        moved_text.contains("conflicts") && !moved_text.contains("words only this marker holds"),
+        "a branch that moved is merged again: {moved_text}"
+    );
+    assert!(record.exists(), "the merge still waits");
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A typed branch that was set back leaves the saved merge on its side ref and says so.
+/// Why:
+///  The branch then names only commits the target holds,
+///  so nothing but the side ref names the commit that was to be merged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(['branch', '--force', 'feature', savedOn]); recover(world); expect(keptRefs(world)).toEqual([THE_SIDE_REF]);
+/// ```
+#[test]
+fn a_typed_branch_that_was_set_back_leaves_the_merge_on_its_side_ref() {
+    let world: World = world("merge-recovery-made-again-typed-set-back");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
+    git(
+        world.repo.as_path(),
+        &["branch", "--force", "feature", world.old_oid.as_str()],
+    );
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_as_a_command_does(&world, &mut said);
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    assert!(text.contains("was set back"), "it is said: {text}");
+    assert_eq!(outcomes.len(), 1, "the record is settled: {text}");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert_eq!(
+        kept_refs(&world),
+        vec![String::from(THE_SIDE_REF)],
+        "the saved commit is still on its side ref"
+    );
+    assert!(!record.exists(), "the record is gone");
     remove(world.parent.as_path());
 }
 

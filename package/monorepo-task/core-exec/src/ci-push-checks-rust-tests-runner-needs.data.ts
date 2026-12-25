@@ -73,8 +73,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/browser-selector/desktop-app',
-    needs: [...WINDOW_TEST_NEEDS,],
-    reason: WINDOW_TEST_REASON,
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:at-spi2-core',
+    ],
+    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry',
   },
   {
     folder: 'package/desktop-notification/core-rust',
@@ -89,9 +92,10 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:libdrm-dev',
       'apt:libwayland-dev',
       'apt:libxkbcommon-dev',
+      'apt:strace',
       'task://package/nested-wayland-session/cli:build.debug',
     ],
-    reason: 'its tests run under the notification recorder, a program of package/nested-wayland-session/cli that starts a dbus-daemon and that its test task does not build',
+    reason: 'its tests run under the notification recorder, a program of package/nested-wayland-session/cli that starts a dbus-daemon and that its test task does not build, and its disk work test counts one plain check start under strace',
   },
   {
     folder: 'package/file-enforcer/core-rust',
@@ -99,9 +103,17 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start fish',
   },
   {
+    folder: 'package/fs-id/cli',
+    needs: ['apt:strace',],
+    reason: 'its disk work test counts one plain question of the program under strace',
+  },
+  {
     folder: 'package/file-manager/app',
-    needs: [...WINDOW_TEST_NEEDS,],
-    reason: WINDOW_TEST_REASON,
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:strace',
+    ],
+    reason: 'its window tests start the built program in the nested compositor, count its disk work under strace until its first window, and time that window against a GTK window built with cc',
   },
   {
     folder: 'package/file-manager/variant-gtk-sticky',
@@ -193,9 +205,13 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/terminal/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
+      // slint-viewer, the smallest Slint window the terminal's speed test compares with, links these two.
+      'apt:libgbm1',
+      'apt:libinput10',
+      'tool:slint-viewer',
       'tool:zig',
     ],
-    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone',
+    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone, timing its first window against one of slint-viewer',
   },
   {
     folder: 'package/wg/cli-quicker-exempt',

@@ -402,6 +402,74 @@ export function folderOfTask(address: string,): string {
 //region Every task
 
 /**
+ The names of one package's tasks the container tests check runs, read from the package's targets.
+
+ @param folder - the package folder
+
+ @param targets - the targets of its `BUILD` file
+
+ @param otherChecksTasks - the tasks other checks run, as task references or addresses
+
+ @param exemptions - the tasks that need more than Podman
+
+ @returns each target name, ordered
+
+ @example
+ ```ts
+ containerTestTaskNamesOf({ folder: 'package/a/app', targets: targetsIn(buildText), otherChecksTasks: [], exemptions: [] });
+ ```
+ */
+export function containerTestTaskNamesOf({
+  folder,
+  targets,
+  otherChecksTasks,
+  exemptions,
+}: {
+  readonly folder: string;
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+  readonly otherChecksTasks: readonly string[];
+  readonly exemptions: readonly ContainerTestExemption[];
+},): readonly string[] {
+  /**
+   The addresses that are not this check's to run.
+   */
+  const notThisChecks = new Set([
+    ...otherChecksTasks.map(function addressOfTask(task: string,): string {
+      return pantsTargetAddressOf({ task, },);
+    },),
+    ...exemptions.map(function addressOfExemption(exemption: ContainerTestExemption,): string {
+      return exemption.address;
+    },),
+  ],);
+  return [...targets.keys(),]
+    .filter(function isThisChecksTask(name: string,): boolean {
+      /**
+       The task's address.
+       */
+      const address = `//${folder}:${name}`;
+      if ((!isContainerTestCandidateName(name,)) || notThisChecks.has(address,)) return false;
+      /**
+       The targets that do the task's own work, none for a wrapper of other tasks.
+       */
+      const bodies = ownBodiesOf({
+        targets,
+        name,
+      },);
+      if (bodies.length === 0) return false;
+      return needsPodman({
+        targets,
+        name,
+      },);
+    },)
+    .toSorted(function byName(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
+}
+
+/**
  Every task the container tests check runs.
 
  @param buildFiles - the text of each package's `BUILD` file, by its folder
@@ -432,17 +500,6 @@ export function testableContainerTasksOf({
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly ContainerTestExemption[];
 },): TestableContainerTasks {
-  /**
-   The addresses that are not this check's to run.
-   */
-  const notThisChecks = new Set([
-    ...otherChecksTasks.map(function addressOfTask(task: string,): string {
-      return pantsTargetAddressOf({ task, },);
-    },),
-    ...exemptions.map(function addressOfExemption(exemption: ContainerTestExemption,): string {
-      return exemption.address;
-    },),
-  ],);
   /**
    What the root `BUILD` declares tests read outside their packages.
    */
@@ -490,24 +547,16 @@ export function testableContainerTasksOf({
      The package's own targets.
      */
     const targets = targetsOf(folder,);
-    for (const name of targets.keys()) {
+    for (const name of containerTestTaskNamesOf({
+      folder,
+      targets,
+      otherChecksTasks,
+      exemptions,
+    },)) {
       /**
        The task's address.
        */
       const address = `//${folder}:${name}`;
-      if ((!isContainerTestCandidateName(name,)) || notThisChecks.has(address,)) continue;
-      /**
-       The targets that do the task's own work, none for a wrapper of other tasks.
-       */
-      const bodies = ownBodiesOf({
-        targets,
-        name,
-      },);
-      if (bodies.length === 0) continue;
-      if (!needsPodman({
-        targets,
-        name,
-      },)) continue;
       tested.set(
         address,
         {

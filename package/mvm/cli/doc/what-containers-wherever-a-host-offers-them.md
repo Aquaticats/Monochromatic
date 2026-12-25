@@ -25,10 +25,10 @@ A container request that names an image or location is told that leaving the
 flag out brings Beam back when the offer plan excludes it.
 What is checked:
 the unit tests in
-`src/backend/local-beam-gcloud/containers-where-a-host-offers-them.unit.test.ts`,
-`src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`
+`src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`,
+`src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts`
 and
-`src/backend/local-beam-gcloud/plan-cloud-offers-beam-container-notes.unit.test.ts`,
+`src/backend/asks-each-place-in-turn/plan-cloud-offers-beam-container-notes.unit.test.ts`,
 the existing price-list,
 virtual-provider and MCP suites,
 `lint.types` and `lint` for `package/mvm/cli` and `package/mcp/mvm`,
@@ -38,9 +38,9 @@ with each host's listing read after the destroy showed none of mvm's stood.
 The real Beam sandbox probe behind `run-commit` preparation is recorded in
 [what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md).
 What is open:
-no live run was made of a container through `local-beam-gcloud` itself
+no live run was made of a container through `auto` itself
 beyond the direct route runs above,
-no full live `run-commit` ran through `local-beam-gcloud`,
+no full live `run-commit` ran through `auto`,
 and AWS has no mvm backend yet,
 so no AWS container route exists.
 
@@ -71,6 +71,7 @@ and `needs` on a create request declare a need only a virtual machine meets:
 With none declared the job runs in a container.
 A local-only request
 (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template)
@@ -90,11 +91,17 @@ A container job's offers are:
   at zero USD per hour,
   and last when only its load passed it over;
 - Beam's container sandbox at the floors' vCPUs and memory,
+  the default floors 4 vCPUs and 8 GiB when the caller writes no number,
   priced by Beam's published CPU tier rates
   (`https://www.beam.cloud/pricing.md`,
   read 2026-12-20:
   sandboxes use the same tier rates as VMs),
   asked for on the spot tier first,
+  so its cost line uses the 0.0063 USD per vCPU-hour and 0.00135 USD per GiB-hour of spot,
+  0.0360 USD per hour at the default floors,
+  and 0.05 USD per vCPU-hour and 0.01 USD per GiB-hour of performance,
+  0.2800 USD per hour at those floors,
+  where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance),
   in region `global`;
 - Google Cloud Run jobs at the smallest allowed Cloud Run size meeting the
   floors (at least 1 vCPU and 512 MiB;
@@ -183,7 +190,7 @@ it has no container route.
 ## What rests on what
 
 The stand-in tests in
-`src/backend/local-beam-gcloud/containers-where-a-host-offers-them.unit.test.ts`
+`src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`
 show:
 a container job takes a Beam container on the spot tier before a machine,
 and the cheapest machine when that container has no room,

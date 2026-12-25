@@ -5,6 +5,7 @@
  so a denied Bash call is denied where a model would reach it,
  and the refusal names the command to run instead.
  The editor arm runs in the same shape and asks for an editor whose call would never end.
+ The last arm runs a heavy call on a loaded stand-in computer and reads the note in its result.
  
  @module
  */
@@ -29,6 +30,10 @@ import {
   type EditorSessionOutcome,
   verifyEditorRefusalAtPiBoundary,
 } from './pi-runtime-verifier-editor.ts';
+import {
+  type HeavyWorkSessionOutcome,
+  verifyHeavyWorkNoteAtPiBoundary,
+} from './pi-runtime-verifier-heavy-work.ts';
 import {
   createThrowawayRepository,
   type ThrowawayRepository,
@@ -211,10 +216,31 @@ async function verifyPiGuardrailRuntime({
     sessionDirectory,
     workspaceRoot: editorWorkspace,
   },);
+  /**
+   Checkout the heavy call of the note's session runs in.
+   */
+  const heavyWorkspace = join(
+    temporaryRoot,
+    'heavy-work-workspace',
+  );
+  await mkdir(
+    heavyWorkspace,
+    { recursive: true, },
+  );
+  /**
+   What the note's session showed. It runs last, as it replaces file reads with a loaded stand-in computer's.
+   */
+  const heavyOutcome: HeavyWorkSessionOutcome = await verifyHeavyWorkNoteAtPiBoundary({
+    packageDirectory,
+    agentDirectory,
+    sessionDirectory,
+    workspaceRoot: heavyWorkspace,
+  },);
   return [
     gitOutcome.summary,
     literalOutcome.summary,
     editorOutcome.summary,
+    heavyOutcome.summary,
     `tool calls Pi dispatched: ${literalOutcome.recordedCalls
       .map(function callSentenceOf(call) {
         return callSentence(call,);

@@ -54,7 +54,7 @@ jobs:
       # The replay builds each recorded tool; package/nested-wayland-session/cli links these, as in crate-release.yml.
       - name: Install the system libraries that a recorded tool links
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev libdrm-dev libegl-dev clang libclang-dev
 
       - name: Replay recordings and update the issue

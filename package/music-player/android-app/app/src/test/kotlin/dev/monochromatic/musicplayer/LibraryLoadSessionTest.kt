@@ -43,8 +43,8 @@ class LibraryLoadSessionTest {
     /** A second library track for a newer choice. */
     private val otherTrack: Track = Track(uri = "content://invented/beta/4", displayPath = "Beta/Four.mp3")
 
-    /** Saved session plain values: the saved second and a volume different from the default. */
-    private val plainSession: Session = Session(positionSecs = 7.25, volume = 0.8f)
+    /** Saved session plain values: the saved second. */
+    private val plainSession: Session = Session(positionSecs = 7.25)
 
     /** Plaintext bytes the sealed selection opens to. */
     private val openedBytes: ByteArray = "$savedUri\n$savedDisplay".toByteArray(Charsets.UTF_8)

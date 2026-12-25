@@ -20,6 +20,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { aptGetUpdateArgumentsForUbuntuPackageLists, } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
 import { writeScript, } from './github-actions-step-fixture-process.ts';
 import {
@@ -1054,7 +1055,7 @@ await describe({
             },)).map(function argsOf(one,) {
               return one.args;
             },),).toEqual([
-              ['apt-get', 'update',],
+              ['apt-get', ...aptGetUpdateArgumentsForUbuntuPackageLists(),],
               ['apt-get', 'install', '--yes', 'musl-tools',],
               ['apt-get', 'install', '--yes', '--no-install-recommends', 'pkg-config',],
             ],);

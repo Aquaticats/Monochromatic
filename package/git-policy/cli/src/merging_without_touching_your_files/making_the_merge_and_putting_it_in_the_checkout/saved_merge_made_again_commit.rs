@@ -297,7 +297,7 @@ pub(super) fn the_tree(
     .map_err(|error| return AgainStop::Not(error.to_string()))?;
     return match computed {
         Ok(found) => Ok(found),
-        Err(Bail::Conflict(_tree, paths, _report)) => Err(AgainStop::Wait(format!(
+        Err(Bail::Conflict(_tree, paths, _report)) => Err(AgainStop::Conflict(format!(
             "what was typed conflicts with what the target now holds, in {}",
             path_list(paths.as_slice())
         ))),
@@ -363,16 +363,19 @@ impl AgainStop {
 /// What:
 ///  What a tree step's stop means for a saved merge.
 /// Why:
-///  A step that could not start Git leaves the record waiting,
+///  A question Git did not answer leaves the record waiting,
+///  whether Git did not start or ended with an error,
 ///  while a tree check's refusal is permanent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const aTreeStop = (stop) => stop.kind === 'forward' ? wait('a Git process that can start') : not(wordsOf(stop));
+/// const aTreeStop = (stop) => stop.kind === 'forward' ? wait('an answer from Git ...') : not(wordsOf(stop));
 /// ```
 fn a_tree_stop(stop: Bail) -> AgainStop {
     if matches!(stop, Bail::Forward(_)) {
-        return AgainStop::Wait(String::from("a Git process that can start"));
+        return AgainStop::Wait(String::from(
+            "an answer from Git about this merge, which Git did not give this time",
+        ));
     }
     return AgainStop::Not(the_words_of(stop));
 }

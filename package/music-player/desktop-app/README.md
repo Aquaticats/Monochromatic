@@ -359,6 +359,10 @@ the folder at the saved path is left alone only when something says it is anothe
 - A refused folder gets nothing written into it,
   and is not read again until something is plugged in or out.
 
+On a distant SMB share,
+two folders asked at once can gain nothing because the kernel's SMB client holds a small request until the one before is answered ([why and the `tcpnodelay` mount option](../../../doc/troubleshooting/linux-smb-client-holds-back-small-requests-until-the-one-before-is-answered.md));
+the player cannot set a mount's options.
+
 When the saved path does not fit,
 the folder is searched for,
 and only there a match has to be shown:
@@ -402,6 +406,16 @@ and `music-player` takes any number of songs and folders there.
   with the song selected.
 - Several open the deepest folder that holds them all,
   with the first song selected.
+- The named song is loaded at once and plays or waits paused as chosen below,
+  while the folder's list is still being read.
+  When the list arrives the same song stays current,
+  the sound does not stop and the position does not jump,
+  and the row is marked on the page where the song is.
+  A song that vanished or cannot be decoded is answered as a pressed row is.
+- While the list is not there yet,
+  Next,
+  Previous and the end of the song wait for it,
+  as they do for a row pressed while the walk still runs.
 - Whether the selected song plays follows "Auto-play on select" in Settings,
   as when you pick a song in the list.
   `--start-playing` plays it in any case.
@@ -419,6 +433,17 @@ and `music-player` takes any number of songs and folders there.
 - A path that is not there and a file that is no song are passed over when something else opens.
   A drive that has not answered after a second and a half is passed over too,
   once another has answered.
+- On Linux a start with songs hands them to a player already running on the session bus
+  through `org.freedesktop.Application.Open`
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude),
+  and ends successfully before it opens a window,
+  a cache or a sound output.
+  The running player takes them as a visit with its own Auto-play on select setting
+  and playback mode,
+  and gives the bus name up as the first step of its quit.
+  A start without songs is still a player of its own.
+  The caller's activation token is passed to the running player and not used yet.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -1395,9 +1420,21 @@ and `:test:windows-gnu` cross-compiles the tests and runs them under Wine.
 Both run in a container capped at 6 GiB of memory and 4 CPUs.
 This proves the GNU toolchain and most of the code;
 it is not a Windows run.
-The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host),
-and six tests fail or hang under Wine that pass on the Windows runners;
-`doc/troubleshooting/music-player-windows-build-and-test.md` lists them with what was and was not found.
+The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host).
+The image sets `LANG=C.UTF-8`,
+because Wine converts Windows' 16-bit file names to Unix bytes through the locale,
+and without a UTF-8 locale a folder or track name with Japanese or Cyrillic characters fails with file not found.
+Six tests return early only under Wine,
+asked by whether ntdll exports `wine_get_version`:
+five because Wine keeps a deleted file's name visible while a handle to it is open (the named-path removal,
+the self-pointing junction,
+the late answer about a removed playing track,
+and the million-track add and delete),
+and the hidden window of the Windows motion setting because Wine creates no window without an X11 display.
+The image installs `noto-fonts`,
+`noto-fonts-cjk` and `inter-font` and runs `fc-cache --force`,
+because Slint's software renderer finds no fallback font without them under Wine.
+`doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
 To start the program under Wine,
 use a virtual desktop (`wine explorer /desktop=mp,1280x800 music-player.exe`):

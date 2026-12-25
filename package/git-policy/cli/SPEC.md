@@ -6727,8 +6727,7 @@ and every step reads the state a kill at the step before it leaves:
   A settle that cannot finish leaves its marker and binding at `settling` and names both ways forward:
   run the add again at the same slot,
   which continues the settle,
-  or remove the worktree with `git worktree remove -- <slot>`,
-  adding `--force` if Git refuses it.
+  or remove the worktree with `git worktree remove --force -- <slot>`.
   An unmounted binding at `cloned` or `settling` remains a pending add for a retry.
   For removal it is an unmounted managed clone.
   An unforced removal leaves its slot and registration intact.
@@ -6739,6 +6738,12 @@ and every step reads the state a kill at the step before it leaves:
   so the removal serves it and takes the clone,
   its snapshots and its records;
   a kept tree asks the person to save or move what they wrote there first.
+  A binding at `settling` whose clone already stands in the set-aside folder is no longer this slot's:
+  the next add finishes the interrupted Git checkout without clone work,
+  an unforced removal refuses,
+  changes nothing and leaves the binding standing,
+  and a forced removal drops the binding and leaves the half-filled slot to Git's own removal,
+  while the set-aside copy and its records stay for the commit service.
 - The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
@@ -6901,7 +6906,7 @@ a wrapped Git command other than a management command whose start directory,
   a slot whose `.git` file names a registration with an index runs the command,
   because the record outlived its add;
   any other slot ends the command with one line that says to run the same `git worktree add` again from the main checkout,
-  and from `registered` on also names `git worktree remove`;
+  and a slot at `registered` also names `git worktree remove`;
 - with no holder,
   at phases `snapshotted`,
   `cloned` and `mounted`,
@@ -6925,9 +6930,13 @@ the line of an add that stays,
 and once the line a finished try left.
 Every other command elsewhere asks the service in the same way and prints nothing;
 a command that stands in the slot or names it prints the finished try's line too.
-The service,
-after its upkeep,
-makes one try for each unfinished add on a thread of its own:
+The service
+starts its tries at unfinished adds on a thread of its own beside its other work,
+under one pass claim per repository,
+so the repository's relink,
+prewarm,
+sweep and trash go on while it runs.
+It makes one try for each unfinished add:
 `state=running` with its process number,
 then `state=done` with the line a command that hears of it prints once,
 or `state=stays` with the reason and a digest of the release,
@@ -7285,15 +7294,25 @@ so the next attempt takes an origin snapshot of a new name and a clone `<slot>-<
 as a later add at that slot does while the set-aside clone stands.
 A clone another mount namespace holds is not set aside:
 it stays mounted and finishes the worktree as before.
+Until the worktree stands,
+the add's binding still names the clone it set aside:
+a later add at that slot skips clone work and finishes Git's own checkout,
+an unforced `git worktree remove` of the slot refuses and leaves the binding standing,
+and a `git worktree remove --force` drops the binding and leaves the half-filled slot to Git's own removal,
+because that clone is not the slot's.
+The set-aside copy's records stand until the commit service looks through them.
 Once the worktree stands,
 the add queues one upkeep record of reference `refs/worktree/cli-git-service/given-up-clone`
 and wakes the commit service,
 which does not make the add wait.
 
-The service looks through the set-aside clones after its upkeep,
+The service looks through the set-aside clones on a thread of its own beside its other work,
 under one claim,
 one clone at a time,
 at lowered processor and disk priority.
+The service stays alive while either look runs,
+and a stop ends it cleanly at its next step,
+leaving its records for the next service to take it up.
 It asks what the settle of a clone whose worktree is gone asks:
 a clone that holds only what the add made it with is destroyed with its origin snapshot and records;
 a clone that holds anything else is kept,
@@ -17163,7 +17182,7 @@ on the commit path:
   and so does a branch that moves again between that step and recovery.
   A conflict with what the target now holds,
   uncommitted changes to a file the merge writes,
-  and a Git process that does not start
+  and a question about the merge that Git does not answer
   leave the record for the next command to try again,
   with one line saying that the saved merge still waits,
   what it waits for,
@@ -17171,6 +17190,12 @@ on the commit path:
   and the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
   Every command that moves or publishes a branch says that line at each run;
   other commands say it once beside the record for each cause.
+  A conflict is worked out again only after a commit on either side,
+  since the same two commits conflict again;
+  until then the marker beside the record,
+  which names both commits,
+  answers for it.
+  A target that is back at the commit the merge was saved on gets the saved merge as it is.
   Deleting the side ref with its expected value drops the record and its marker at the next command,
   and a merge made by hand that lands the saved commit drops them silently at the next command.
   If the hand merge conflicts,
@@ -17187,6 +17212,9 @@ on the commit path:
   and leaves the same words for the next command of the worktree that has the typed branch checked out,
   said once and only while the branch has not reached its target.
   A target that already holds the typed ref gets no second merge and no notice.
+  When the typed branch was set back since,
+  so that nothing but the side ref names the commit that was to be merged,
+  the command says so and the side ref stays.
   In every case that is not made again,
   a record with nothing installed goes,
   so no later command is stopped for it,
@@ -21376,7 +21404,9 @@ The step:
   a revision expression is a decline).
   The commits to read are those reachable from the tips and not from the remote's tracking refs
   (`refs/remotes/<remote>/*`),
-  found by a walk ordered by committer time as `git rev-list` orders it,
+  listed by Git (`git rev-list <tips> --not <confirmed tracking refs>`) when the destination's refs are confirmed,
+  so Git's commit-graph finds the stops in one pass,
+  else found by a walk ordered by committer time as `git rev-list` orders it,
   so the history behind a known tip is never read;
   each of those refs is evidence about the destination only while the destination itself reports that branch at
   that commit
@@ -21423,13 +21453,20 @@ The step:
   Pointers found,
   every one present in `.git/lfs/objects`:
   one `git-lfs push --object-id <destination> <oid>...` run per 500 objects.
+  A scan that runs past three seconds does not decline:
+  it says once,
+  in words a `git push` user knows,
+  how many seconds so far and how many commits still to look at,
+  and walks on to its end;
+  the push's clock records `found_objects_past_budget` for that line.
   A missing local object,
   a repository the readers decline (replace refs,
   shallow,
   grafts,
   unusual environment variables or global options,
   a tree or ref in a spelling they do not read,
-  a walk of more than 100000 commits or 3 seconds),
+  an unreadable object,
+  a walk of more than 100000 commits),
   leaves the next paragraph's `git-lfs` scan in charge,
   which also words a missing object and honours `lfs.allowincompletepush`;
   its own standard output already names the setting
@@ -21437,6 +21474,9 @@ The step:
   so the wrapper's explanation does not name it again.
   The `--object-id` form does not verify locks,
   as the scan form does.
+  The awaiting push runs the pointer scan as a job of the blocking pool
+  (`run_blocking_job_within_the_budget`),
+  so a scan without an end holds up no other work of the runtime.
   The scan form runs `git-lfs push [--all] <destination> [<ref>...]`,
   as one child the wrapper owns per destination,
   before it starts the `git push`;
@@ -24000,6 +24040,29 @@ and says whether the place the record came from still stands,
 so the person who asks what stands on disk learns it exists
 (`src/the_background_commit_helper/landing_commits/owed_index_record_report.rs`,
 `src/the_background_commit_helper/landing_commits/owed_index_update.rs`).
+
+An ordinary landing,
+including a commit that concludes a merge,
+a cherry-pick or a revert,
+writes and removes no file on disk except the paths a policy correction changed:
+each path is written there only while the file still holds exactly the bytes the wrapper read for the correction,
+and its permissions stay as they stood,
+with only the executable bits following the correction's mode.
+Its owed record holds the path,
+the mode and the object names of the bytes before and after;
+a missing corrections file means no corrections to write.
+A merge settles the owed records of its index first,
+each record on its own,
+so a record that cannot be settled keeps only its own debt and is named while later records settle.
+A file whose bytes are an earlier commit's content and which carrying through the merge would have written conflict markers keeps the person's bytes whole,
+on both layers,
+is named on standard error with that earlier commit's short name,
+its merge's version stays in the merge commit,
+and the merge still lands with exit status 0.
+When a question of that look at history goes unanswered,
+the merge goes on and treats the file as any edit of the person's.
+A merge that Git can fast-forward is Git's own,
+and over such a file it ends with Git's refusal.
 
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,

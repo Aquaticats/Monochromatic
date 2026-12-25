@@ -69,6 +69,18 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     TheLiveCloneAnswer,
     prove_the_recorded_clone_is_gone,
 };
+/// Import the question whether a clone is one an add set aside for the commit service.
+/// What:
+///  `is_a_given_up_clone` reads the set-aside clones' records and answers whether one names this dataset.
+/// Why:
+///  A resumed fallback whose clone was already set aside must not set it aside a second time,
+///  because the clone is no longer this slot's and the checkout may have written into the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAGivenUpClone } from './givenUpCloneRecords';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_installation::{
     InstallAnswer,
     write_the_lost_lock,
@@ -327,6 +339,26 @@ pub(crate) fn finish_with_gits_own_checkout(
         record: &mut BindingRecord,
         reason: &str,
     ) -> Result<FallbackEnd, StepRefusal> {
+        // What: whether this add's clone already stands in the set-aside folder for the commit service.
+        // Why:  the clone was unmounted and its records copied there before this command began,
+        //  so the slot is a half-filled checkout now and must not be asked to set the clone aside again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (isAGivenUpClone(commonDir, record.cloneDataset)) return finishBesideTheSetAsideClone(steps, record);
+        // ```
+        let already_set_aside: bool = is_a_given_up_clone(
+            steps.route.common_dir.as_path(),
+            record.clone_dataset.as_str(),
+        );
+        if already_set_aside {
+            // `?` stops the fallback when the checkout or a record removal refuses.
+            let lines: Vec<String> =
+                release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
+            remove_the_adds_records(steps)?;
+            // `FallbackEnd::FellBack` wraps the lines the person reads after the claim is released.
+            return Ok(FallbackEnd::FellBack(lines));
+        }
         let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
         let tree: Option<String> = settle_marker_tree(
             steps,
@@ -420,3 +452,8 @@ pub(crate) fn finish_with_gits_own_checkout(
         }
     };
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_proof_fallback_tests.rs"]
+mod tests;

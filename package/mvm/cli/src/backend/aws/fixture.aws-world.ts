@@ -65,9 +65,73 @@ export type WorldRegion = {
 };
 
 /**
+ What goes on with machines and what stands for them.
+ */
+export type MachineWorld = {
+  /**
+   Code Amazon refuses a fleet request with, by `<region> <market>`.
+   */
+  readonly fleet?: Readonly<Record<string, string>>;
+  /**
+   How many first fleet requests refuse the instance profile as unknown.
+   */
+  readonly profileUnknownTimes?: number;
+  /**
+   Failure of an operation, such as `scheduler create-schedule`, at every call
+   or at the first `times`.
+   */
+  readonly fails?: Readonly<Record<string, {
+    readonly message: string;
+    readonly status?: number;
+    readonly times?: number;
+  }>>;
+  /**
+   Operation whose answer is cut off after it acted.
+   */
+  readonly loses?: string;
+  /**
+   Operation whose answer is kept back, after it acted, until the case releases it.
+   */
+  readonly held?: string;
+  /**
+   Whether a region has no default network until one is made.
+   */
+  readonly noDefaultNetwork?: boolean;
+  /**
+   Whether the account lacks the boundary policy.
+   */
+  readonly noBoundary?: boolean;
+  /**
+   Whether Amazon never says a terminated machine is terminated.
+   */
+  readonly neverTerminates?: boolean;
+  /**
+   What goes wrong inside a machine: it never answers, or its end timer does
+   not run.
+   */
+  readonly guest?: 'held-by-a-firewall' | 'never-answers' | 'no-end-timer';
+  /**
+   Whether `ssh` leaves a process behind that holds its error stream, as the
+   Session Manager plugin can.
+   */
+  readonly leavesProcess?: boolean;
+  /**
+   Whether `ssh` leaves a stand-in plugin that never ends by itself, standing
+   for the Session Manager plugin a firewall holds.
+   */
+  readonly pluginNeverEnds?: boolean;
+};
+
+/**
  The scenario a case writes.
  */
 export type AwsWorld = {
+  /**
+   Folder standing for an AWS guest's files, for the cases that run commands
+   in a pretend guest (`../gcloud/fixture.gcloud-guest-files.ts`); absent runs
+   them on this computer as the stand-in always did.
+   */
+  readonly guestFolder?: string;
   readonly regions: Readonly<Record<string, WorldRegion>>;
   /**
    How every call fails when the sign-in is missing or has ended.
@@ -81,6 +145,7 @@ export type AwsWorld = {
    Error words the question for every region's instance types ends with.
    */
   readonly typesRefuses?: string;
+  readonly machines?: MachineWorld;
 };
 
 /**

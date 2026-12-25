@@ -29,8 +29,10 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 };
 /// The notice the worktree of the merged branch hears.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::{
+    TheWait,
     UnmadeMerge,
     leave_the_notice,
+    the_wait_of,
     waiting_saved_merge_line,
 };
 /// Keeping one commit on a name of the wrapper's own.
@@ -210,25 +212,23 @@ pub(super) fn return_to_recovery(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tellThatItWaits(place, record, intent, why, out): void;
+/// function tellThatItWaits(place, record, intent, wait, out): void;
 /// ```
 pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
     record: &std::path::Path,
     intent: &MergeIntent,
-    why: &str,
+    wait: &TheWait,
     say_each_command: bool,
     out: &mut W,
 ) {
     let marker: std::path::PathBuf = waiting_marker(record);
-    let already_said: bool = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(marker.as_path(), crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT)
-        .map(|bytes| return bytes == why.as_bytes())
-        .unwrap_or(false);
-    if already_said && !say_each_command {
-        return;
-    }
-    let line: String = waiting_saved_merge_line(intent, why);
-    let _noted = out.write_all(line.as_bytes());
-    if !already_said && let Err(error) = std::fs::write(marker.as_path(), why.as_bytes()) {
+    let earlier: Option<TheWait> = the_wait_of(record);
+    let already_said: bool = earlier
+        .as_ref()
+        .is_some_and(|told| return told.why == wait.why);
+    if earlier.as_ref() != Some(wait)
+        && let Err(error) = std::fs::write(marker.as_path(), wait.as_text())
+    {
         debug(
             "savedMergeMadeAgain",
             format!(
@@ -238,6 +238,11 @@ pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
             .as_str(),
         );
     }
+    if already_said && !say_each_command {
+        return;
+    }
+    let line: String = waiting_saved_merge_line(intent, wait.why.as_str());
+    let _noted = out.write_all(line.as_bytes());
 }
 
 /// What:

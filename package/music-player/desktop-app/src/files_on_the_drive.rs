@@ -3,6 +3,9 @@
 //!
 //! An eject succeeds only when nothing is open,
 //! so the answer to the system waits for the count here to reach zero.
+//! Folder listings count as open too,
+//! and the files alone are counted apart,
+//! so the walk can tell when a song is reading from the drive.
 
 /// What:
 ///     `Read` is the trait (an interface) of things bytes come out of;
@@ -79,11 +82,14 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OnTheDrive = { open: number; leaving?: string };
+/// type OnTheDrive = { open: number; files: number; leaving?: string };
 /// ```
 struct OnTheDrive {
     /// How many files and folder listings are open.
     open: usize,
+    /// How many of the open ones are files,
+    /// not folder listings.
+    files: usize,
     /// The opened folder whose drive is being ejected,
     /// while no folder below it is to be opened.
     leaving: Option<PathBuf>,
@@ -91,7 +97,7 @@ struct OnTheDrive {
 
 /// One lock for both,
 /// so no eject can begin between the look at the folder and the count.
-static OPEN: Mutex<OnTheDrive> = Mutex::new(OnTheDrive { open: 0, leaving: None });
+static OPEN: Mutex<OnTheDrive> = Mutex::new(OnTheDrive { open: 0, files: 0, leaving: None });
 /// Said when `OPEN` goes down.
 static CLOSED_ONE: Condvar = Condvar::new();
 /// How many opens and reads were refused since the program started.
@@ -102,24 +108,26 @@ static REFUSED: AtomicU64 = AtomicU64::new(0);
 #[cfg(test)]
 static COUNTED_SO_FAR: AtomicU64 = AtomicU64::new(0);
 
-/// One open file,
+/// One open file or folder listing,
 /// counted for as long as this value lives.
 /// What:
-///     `struct OpenOnTheDrive(())` is a record with one empty field,
-///     so only `new` can make one.
+///     `file` tells an open file from a folder listing.
 /// Why:
 ///     Rust runs `drop` when a value goes away,
-///     so the count cannot be forgotten.
+///     so the count cannot be forgotten,
+///     and the walk tells by the files alone when a song reads the drive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class OpenOnTheDrive implements Disposable {}
+/// class OpenOnTheDrive implements Disposable {
+///   constructor(private readonly isFile: boolean) {}
+/// }
 /// ```
-pub(crate) struct OpenOnTheDrive(
-    /// Nothing:
-    /// the field keeps others from making one.
-    (),
-);
+pub(crate) struct OpenOnTheDrive {
+    /// True for an open file,
+    /// false for a folder listing.
+    file: bool,
+}
 
 /// Counting in.
 impl OpenOnTheDrive {
@@ -134,9 +142,10 @@ impl OpenOnTheDrive {
         // What: `?` returns the refusal; the number is then unchanged.
         refuse_while_the_drive_leaves()?;
         open.open += 1;
+        open.files += 1;
         #[cfg(test)]
         COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
-        return Ok(OpenOnTheDrive(()));
+        return Ok(OpenOnTheDrive { file: true });
     }
 
     /// Count a folder listing of `folder`,
@@ -154,7 +163,7 @@ impl OpenOnTheDrive {
             return None;
         }
         open.open += 1;
-        return Some(OpenOnTheDrive(()));
+        return Some(OpenOnTheDrive { file: false });
     }
 
     /// Count one more open file,
@@ -162,11 +171,13 @@ impl OpenOnTheDrive {
     #[cfg(test)]
     pub(crate) fn new() -> OpenOnTheDrive {
         // What: `lock` waits for sole access; `unwrap_or_else(PoisonError::into_inner)` takes the number also
-        // when another thread panicked while holding it; `*` writes through the guard to the number.
-        OPEN.lock().unwrap_or_else(PoisonError::into_inner).open += 1;
+        // when another thread panicked while holding it.
+        let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+        open.open += 1;
+        open.files += 1;
         #[cfg(test)]
         COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
-        return OpenOnTheDrive(());
+        return OpenOnTheDrive { file: true };
     }
 }
 
@@ -174,7 +185,11 @@ impl OpenOnTheDrive {
 impl Drop for OpenOnTheDrive {
     /// Count one file less and tell whoever waits.
     fn drop(&mut self) {
-        OPEN.lock().unwrap_or_else(PoisonError::into_inner).open -= 1;
+        let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+        open.open -= 1;
+        if self.file {
+            open.files -= 1;
+        }
         CLOSED_ONE.notify_all();
     }
 }
@@ -207,6 +222,15 @@ pub(crate) fn hold_the_count() -> impl Sized {
 /// How many files are open on the drive now.
 pub(crate) fn open_now() -> usize {
     return OPEN.lock().unwrap_or_else(PoisonError::into_inner).open;
+}
+
+/// True while a file,
+/// not only a folder listing,
+/// is open on the drive.
+/// A song held whole in memory has closed its file,
+/// so it no longer reads the drive.
+pub(crate) fn a_file_is_open() -> bool {
+    return OPEN.lock().unwrap_or_else(PoisonError::into_inner).files > 0;
 }
 
 /// Sleep until no file is open,

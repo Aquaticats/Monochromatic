@@ -1713,6 +1713,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
             new: String::from("the commit the landing published"),
             paths: vec![b"one.txt".to_vec()],
             derived: false,
+        corrections: Vec::new(),
         };
     let written: PathBuf =
         crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
