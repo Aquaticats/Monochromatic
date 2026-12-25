@@ -15,7 +15,6 @@ import { string, } from '@optique/core/valueparser';
 // TODO: deprecate Optique
 import { run, } from '@optique/run';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { execFileSync, } from 'node:child_process';
 
 import { coerceArg, } from './coerce.ts';
 import { resolveSpecifier, } from './resolve.ts';
@@ -29,7 +28,6 @@ import { resolveSpecifier, } from './resolve.ts';
  ```
  */
 const l = tagged({ tag: 'cli-fy', },);
-execFileSync('grep', ['--version',], { stdio: 'ignore', },);
 
 
 
