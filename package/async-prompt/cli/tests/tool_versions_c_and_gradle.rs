@@ -77,10 +77,7 @@ fn folder_scan_classifies_files_folders_and_extensions() {
     assert!(contents.has_extension("kts"));
     assert!(contents.has_extension("gradle.kts"));
     assert!(!contents.has_extension("c"));
-    assert_eq!(
-        read_what_the_working_folder_holds(&folder.join("missing")),
-        None
-    );
+    assert_eq!(read_what_the_working_folder_holds(&folder.join("missing")), None);
 }
 
 /// Reading a direct file requires the scan to have seen its name and gives no text otherwise.
@@ -96,10 +93,7 @@ fn current_folder_file_read_requires_the_scanned_name() {
     );
     assert_eq!(read_a_current_folder_file(&folder, "a-folder"), None);
     assert_eq!(read_a_current_folder_file(&folder, "missing"), None);
-    assert_eq!(
-        read_a_current_folder_file(&folder.join("absent"), "x"),
-        None
-    );
+    assert_eq!(read_a_current_folder_file(&folder.join("absent"), "x"), None);
 }
 
 /// The bounded file reader returns text,
@@ -126,8 +120,8 @@ fn bounded_file_reader_handles_each_file_shape() {
         .expect_err("missing file must error");
     assert_eq!(missing_error.kind(), ErrorKind::NotFound);
 
-    let directory_error =
-        read_a_file_with_starships_bounds(&folder).expect_err("a directory is not a file");
+    let directory_error = read_a_file_with_starships_bounds(&folder)
+        .expect_err("a directory is not a file");
     assert_eq!(directory_error.kind(), ErrorKind::InvalidData);
 
     let huge: std::path::PathBuf = folder.join("huge.txt");
@@ -145,8 +139,8 @@ fn bounded_file_reader_handles_each_file_shape() {
         .status()
         .expect("run mkfifo");
     assert!(status.success(), "mkfifo failed");
-    let fifo_error =
-        read_a_file_with_starships_bounds(&fifo).expect_err("a named pipe is not a file");
+    let fifo_error = read_a_file_with_starships_bounds(&fifo)
+        .expect_err("a named pipe is not a file");
     assert_eq!(fifo_error.kind(), ErrorKind::InvalidData);
 }
 
@@ -161,17 +155,15 @@ fn program_lookup_walks_the_snapshot_search_path() {
     write_file(&second.join("tool"), "text");
     let expected: std::path::PathBuf = second.join("tool");
     fs::set_permissions(&expected, fs::Permissions::from_mode(0o755)).expect("make executable");
-    let path_text: String = format!("{}::{}", first.to_string_lossy(), second.to_string_lossy());
+    let path_text: String = format!(
+        "{}::{}",
+        first.to_string_lossy(),
+        second.to_string_lossy()
+    );
     let machine = machine_with_variables(&[("PATH", path_text.as_str())]);
-    assert_eq!(
-        find_program_on_the_search_path(&machine, "tool"),
-        Some(expected)
-    );
+    assert_eq!(find_program_on_the_search_path(&machine, "tool"), Some(expected));
     assert_eq!(find_program_on_the_search_path(&machine, "absent"), None);
-    assert_eq!(
-        find_program_on_the_search_path(&machine, "a-directory"),
-        None
-    );
+    assert_eq!(find_program_on_the_search_path(&machine, "a-directory"), None);
 
     let without_path = machine_with_variables(&[]);
     assert_eq!(find_program_on_the_search_path(&without_path, "tool"), None);
@@ -197,41 +189,23 @@ fn child_runner_keeps_only_successful_utf8_output() {
     let (cancellation, timeout): (ChildCancellation, Duration) = fresh_cancellation(2000);
     let folder: std::path::PathBuf = scratch.dir("work");
 
-    scratch.write_stand_in(
-        "ok",
-        "printf '%s\\n' 'out line'\nprintf '%s\\n' 'err line' >&2\n",
-    );
+    scratch.write_stand_in("ok", "printf '%s\\n' 'out line'\nprintf '%s\\n' 'err line' >&2\n");
     let ok_output = run_a_child_command("ok", &[], &folder, &machine, timeout, &cancellation)
         .expect("successful command output");
     assert_eq!(ok_output.stdout, "out line\n");
     assert_eq!(ok_output.stderr, "err line\n");
 
-    scratch.write_stand_in(
-        "closed-stdin",
-        "if read line; then echo got; else echo closed; fi\n",
-    );
-    let closed_stdin_output = run_a_child_command(
-        "closed-stdin",
-        &[],
-        &folder,
-        &machine,
-        timeout,
-        &cancellation,
-    )
-    .expect("command whose stdin is null");
+    scratch.write_stand_in("closed-stdin", "if read line; then echo got; else echo closed; fi\n");
+    let closed_stdin_output =
+        run_a_child_command("closed-stdin", &[], &folder, &machine, timeout, &cancellation)
+            .expect("command whose stdin is null");
     assert_eq!(closed_stdin_output.stdout, "closed\n");
 
     scratch.write_stand_in("fixture-var", "printf '%s\\n' \"$FIXTURE_VALUE\"\n");
     let with_var = scratch.machine_with_bin_and(&[("FIXTURE_VALUE", "from-snapshot")]);
-    let fixture_output = run_a_child_command(
-        "fixture-var",
-        &[],
-        &folder,
-        &with_var,
-        timeout,
-        &cancellation,
-    )
-    .expect("command with snapshot variable");
+    let fixture_output =
+        run_a_child_command("fixture-var", &[], &folder, &with_var, timeout, &cancellation)
+            .expect("command with snapshot variable");
     assert_eq!(fixture_output.stdout, "from-snapshot\n");
 
     scratch.write_stand_in("failing", "echo failing >&2\nexit 1\n");
@@ -263,14 +237,7 @@ fn child_runner_keeps_only_successful_utf8_output() {
     );
 
     assert_eq!(
-        run_a_child_command(
-            "no-such-program",
-            &[],
-            &folder,
-            &machine,
-            timeout,
-            &cancellation
-        ),
+        run_a_child_command("no-such-program", &[], &folder, &machine, timeout, &cancellation),
         None
     );
 }
@@ -306,14 +273,7 @@ fn child_runner_ends_on_timeout_and_cancellation() {
     });
     let cancel_started: Instant = Instant::now();
     assert_eq!(
-        run_a_child_command(
-            "slow",
-            &[],
-            &folder,
-            &machine,
-            CANCELLABLE_LIMIT,
-            &cancellation
-        ),
+        run_a_child_command("slow", &[], &folder, &machine, CANCELLABLE_LIMIT, &cancellation),
         None
     );
     assert!(cancel_started.elapsed() < CANCELLABLE_LIMIT);
@@ -352,10 +312,7 @@ fn ordered_commands_try_each_fallback_in_turn() {
     let third_marker: std::path::PathBuf = scratch.path().join("third-ran");
     scratch.write_stand_in(
         "first",
-        &format!(
-            "echo ran > '{}'\necho first-failed >&2\nexit 1\n",
-            first_marker.display()
-        ),
+        &format!("echo ran > '{}'\necho first-failed >&2\nexit 1\n", first_marker.display()),
     );
     scratch.write_stand_in(
         "second",
@@ -367,8 +324,14 @@ fn ordered_commands_try_each_fallback_in_turn() {
     );
 
     let commands: [&[&str]; 4] = [&[""], &["first"], &["second"], &["third"]];
-    let output = try_tool_commands_in_order(&commands, &folder, &machine, timeout, &cancellation)
-        .expect("second command answers");
+    let output = try_tool_commands_in_order(
+        &commands,
+        &folder,
+        &machine,
+        timeout,
+        &cancellation,
+    )
+    .expect("second command answers");
     assert_eq!(output.stdout, "second-ok\n");
     assert!(first_marker.exists());
     assert!(second_marker.exists());
@@ -397,7 +360,13 @@ fn ordered_commands_try_each_fallback_in_turn() {
         &format!("echo ran > '{}'\n", fresh_marker.display()),
     );
     assert_eq!(
-        try_tool_commands_in_order(&[&["ended-check"]], &folder, &machine, timeout, &ended,),
+        try_tool_commands_in_order(
+            &[&["ended-check"]],
+            &folder,
+            &machine,
+            timeout,
+            &ended,
+        ),
         None
     );
     assert!(!fresh_marker.exists());
@@ -467,8 +436,8 @@ fn c_compiler_reader_tries_each_command_in_turn() {
 
     // A cc that succeeds stops before gcc and clang.
     scratch.write_stand_in("cc", "echo 'cc (GCC) 1.0.0 Free Software Foundation'\n");
-    let cc =
-        read_the_c_compiler_version(&folder, &machine, timeout, &cancellation).expect("cc answers");
+    let cc = read_the_c_compiler_version(&folder, &machine, timeout, &cancellation)
+        .expect("cc answers");
     assert_eq!(cc.version, "1.0.0");
     assert_eq!(cc.compiler, Some(CCompilerName::Gcc));
     assert_eq!(cc.starship_text(), "v1.0.0-gcc");
@@ -516,8 +485,7 @@ fn gradle_properties_parser_handles_each_shape() {
 #[test]
 fn gradle_reader_honors_gradle_folder_and_recursion() {
     let scratch = ScratchFolder::new();
-    let wrapper_text =
-        "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.8.1-bin.zip\n";
+    let wrapper_text = "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.8.1-bin.zip\n";
 
     let with_gradle: std::path::PathBuf = scratch.dir("with-gradle");
     fs::create_dir(with_gradle.join("gradle")).expect("make gradle folder");

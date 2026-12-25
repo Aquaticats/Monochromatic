@@ -228,11 +228,14 @@ pub fn prepare_segment_inputs(
             // `JAVA_HOME/bin/java` is the launcher the Java reader chooses when `JAVA_HOME` is set.
             let java_home: PathBuf = scratch.dir("java-home");
             let java_binary: PathBuf = java_home.join("bin").join("java");
-            let java_body: String =
-                format!("printf 'openjdk version \"{JAVA_VERSION}\" 2026-08-18 LTS\\n' >&2\n");
+            let java_body: String = format!(
+                "printf 'openjdk version \"{JAVA_VERSION}\" 2026-08-18 LTS\\n' >&2\n"
+            );
             write_executable(scratch, &java_binary, &java_body);
             // `.to_str().expect(...)` lends the java home path to the snapshot variable.
-            let java_home_text: &str = java_home.to_str().expect("java home fixture path is UTF-8");
+            let java_home_text: &str = java_home
+                .to_str()
+                .expect("java home fixture path is UTF-8");
             scratch.set_variable("JAVA_HOME", java_home_text);
         }
         "gradle" => {
@@ -298,9 +301,7 @@ pub fn prepare_slow_child_stand_in(
     segment_name: &str,
 ) -> PathBuf {
     // The marker file records the tool process, its child and their process group.
-    let marker_path: PathBuf = scratch
-        .path()
-        .join(format!("{segment_name}-tool-child-marker"));
+    let marker_path: PathBuf = scratch.path().join(format!("{segment_name}-tool-child-marker"));
     set_marker_variable(scratch, CHILD_MARKER_VARIABLE, &marker_path);
     // `match` writes the slow stand-in at the program path each reader looks for.
     match segment_name {
@@ -317,7 +318,9 @@ pub fn prepare_slow_child_stand_in(
             let java_home: PathBuf = scratch.dir("java-home");
             let java_binary: PathBuf = java_home.join("bin").join("java");
             write_executable(scratch, &java_binary, SLOW_CHILD_STAND_IN);
-            let java_home_text: &str = java_home.to_str().expect("java home fixture path is UTF-8");
+            let java_home_text: &str = java_home
+                .to_str()
+                .expect("java home fixture path is UTF-8");
             scratch.set_variable("JAVA_HOME", java_home_text);
         }
         "package" => {

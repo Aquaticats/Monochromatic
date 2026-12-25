@@ -1039,7 +1039,8 @@ fn kill_child(active_child: &ActiveChild) {
     let raw_handle: HANDLE =
         HANDLE(active_child.process_handle.as_raw_handle() as *mut core::ffi::c_void);
     // `let _ = ...` discards whether the process had already ended.
-    let _terminated: windows::core::Result<()> = unsafe { TerminateProcess(raw_handle, 1) };
+    let _terminated: windows::core::Result<()> =
+        unsafe { TerminateProcess(raw_handle, 1) };
 }
 
 /// What:

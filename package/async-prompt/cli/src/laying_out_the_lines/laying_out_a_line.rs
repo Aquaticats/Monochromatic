@@ -278,7 +278,9 @@ pub(crate) fn resolve_lines(
             return last_name == Some(CHARACTER_SEGMENT_NAME);
         });
         // `if ends_with_character` adds the one trailing space to the last segment of that line.
-        if ends_with_character && let Some(resolved_line) = resolved.get_mut(index) {
+        if ends_with_character
+            && let Some(resolved_line) = resolved.get_mut(index)
+        {
             // What:
             // `if let Some(last_end) = resolved_line.end.last_mut()` borrows the last end segment mutably.
             // Why:

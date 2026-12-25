@@ -12,6 +12,7 @@
 //! function cleanAPackageVersion(version: string): string;
 //! ```
 
+
 /// What:
 /// Cleans one raw package version into the value Starship formats.
 /// `String` is the owned result that outlives the manifest text;

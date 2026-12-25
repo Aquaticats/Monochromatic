@@ -311,9 +311,7 @@ impl JobObjectTestScratch {
         // `create_dir_all` makes this test's own folder.
         fs::create_dir_all(&folder).expect("make job object test scratch folder");
         // `JobObjectTestScratch { folder }` wraps the new folder for its drop cleanup.
-        return JobObjectTestScratch {
-            folder,
-        };
+        return JobObjectTestScratch { folder };
     }
 
     /// What:
@@ -395,7 +393,8 @@ fn spawn_helper(
     extra_environment: &[(&str, &str)],
 ) -> Child {
     // `env::current_exe()` gives this test binary's path for the helper process.
-    let test_executable: PathBuf = env::current_exe().expect("find the test binary's own path");
+    let test_executable: PathBuf =
+        env::current_exe().expect("find the test binary's own path");
     // What:
     // `Command::new(&test_executable)` describes starting this same test binary.
     // Why:
@@ -547,9 +546,8 @@ pub fn check_worker_ending(ending: WorkerEnding) {
     // `to_str().expect(...)` lends each marker path as text for the child environment.
     let ready_text: &str = ready_file.to_str().expect("ready marker path is UTF-8");
     let go_text: &str = go_file.to_str().expect("go marker path is UTF-8");
-    let grandchild_text: &str = grandchild_pid_file
-        .to_str()
-        .expect("grandchild pid path is UTF-8");
+    let grandchild_text: &str =
+        grandchild_pid_file.to_str().expect("grandchild pid path is UTF-8");
     // `ending_text` tells the worker whether to wait for the kill or return after the go file.
     let ending_text: &str = match ending {
         // The normal ending value.
@@ -586,25 +584,22 @@ pub fn check_worker_ending(ending: WorkerEnding) {
     // ```
     let mut ready_content: String = String::new();
     // `wait_until` waits for the worker to write both numbers into the ready file.
-    wait_until(
-        "the worker's ready file names its child and grandchild",
-        || {
-            // `fs::read_to_string(&ready_file)` reads the file or gives the absent error.
-            let content: Result<String, std::io::Error> = fs::read_to_string(&ready_file);
-            // `match` keeps non-empty content and otherwise leaves the condition false.
-            match content {
-                // `Ok(text)` with two fields is the worker's ready line.
-                Ok(text) if text.split_whitespace().count() == 2 => {
-                    // `text.clone()` copies the ready line for the test to parse after the wait.
-                    ready_content = text.clone();
-                    // `return true` tells the wait to return.
-                    return true;
-                }
-                // Anything else means the worker has not finished writing yet.
-                _ => return false,
+    wait_until("the worker's ready file names its child and grandchild", || {
+        // `fs::read_to_string(&ready_file)` reads the file or gives the absent error.
+        let content: Result<String, std::io::Error> = fs::read_to_string(&ready_file);
+        // `match` keeps non-empty content and otherwise leaves the condition false.
+        match content {
+            // `Ok(text)` with two fields is the worker's ready line.
+            Ok(text) if text.split_whitespace().count() == 2 => {
+                // `text.clone()` copies the ready line for the test to parse after the wait.
+                ready_content = text.clone();
+                // `return true` tells the wait to return.
+                return true;
             }
-        },
-    );
+            // Anything else means the worker has not finished writing yet.
+            _ => return false,
+        }
+    });
     // What:
     // `fields` splits the ready line into its two process numbers.
     // Why:
@@ -616,12 +611,8 @@ pub fn check_worker_ending(ending: WorkerEnding) {
     // ```
     let fields: Vec<&str> = ready_content.split_whitespace().collect();
     // `parse().expect(...)` reads each field into a `u32` process number.
-    let child_pid: u32 = fields[0]
-        .parse()
-        .expect("child process number is an integer");
-    let grandchild_pid: u32 = fields[1]
-        .parse()
-        .expect("grandchild process number is an integer");
+    let child_pid: u32 = fields[0].parse().expect("child process number is an integer");
+    let grandchild_pid: u32 = fields[1].parse().expect("grandchild process number is an integer");
     // What:
     // `assert!` checks both descendants are alive before the worker ends.
     // Why:
@@ -697,7 +688,8 @@ pub fn check_worker_ending(ending: WorkerEnding) {
             // `expect` fails loudly if the worker could not be killed.
             killed.expect("kill the worker process");
             // `worker.wait()` reaps the killed worker before the descendant check.
-            let _status: std::process::ExitStatus = worker.wait().expect("reap the killed worker");
+            let _status: std::process::ExitStatus =
+                worker.wait().expect("reap the killed worker");
         }
     }
     // What:

@@ -150,7 +150,8 @@ pub fn read_the_package_json_version(
     // const fileContents = readACurrentFolderFile(working_folder, PACKAGE_JSON_FILE_NAME);
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String = read_a_current_folder_file(working_folder, PACKAGE_JSON_FILE_NAME)?;
+    let file_contents: String =
+        read_a_current_folder_file(working_folder, PACKAGE_JSON_FILE_NAME)?;
     // What:
     // `serde_json::from_str::<Value>(&file_contents)` parses strict JSON;
     // `.ok()` turns the result into `Option`, and `?` returns `None` for malformed JSON.

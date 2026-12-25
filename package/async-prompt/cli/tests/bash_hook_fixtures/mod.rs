@@ -647,7 +647,14 @@ impl BashHookScratch {
         let bin: PathBuf = root.join("bin");
         let work: PathBuf = root.join(WORK_FOLDER_NAME);
         // `for folder in [...]` creates each fixture folder and its parents.
-        for folder in [&home, &runtime, &config_home, &state_home, &bin, &work] {
+        for folder in [
+            &home,
+            &runtime,
+            &config_home,
+            &state_home,
+            &bin,
+            &work,
+        ] {
             fs::create_dir_all(folder).expect("make bash hook fixture folder");
         }
         // The runtime folder is private like `$XDG_RUNTIME_DIR`.
@@ -693,8 +700,14 @@ impl BashHookScratch {
         environment.insert(OsString::from("TERM"), OsString::from("xterm"));
         environment.insert(OsString::from("LANG"), OsString::from("C.UTF-8"));
         environment.insert(OsString::from("LC_ALL"), OsString::from("C.UTF-8"));
-        environment.insert(OsString::from("PS1"), OsString::from(INITIAL_PROMPT));
-        environment.insert(OsString::from("PS2"), OsString::from(CONTINUATION_PROMPT));
+        environment.insert(
+            OsString::from("PS1"),
+            OsString::from(INITIAL_PROMPT),
+        );
+        environment.insert(
+            OsString::from("PS2"),
+            OsString::from(CONTINUATION_PROMPT),
+        );
         let old_path: OsString = environment
             .get(&OsString::from("PATH"))
             .cloned()
@@ -707,12 +720,11 @@ impl BashHookScratch {
         // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, root);
         // environment.set('PATH', newPath);
         // ```
-        let new_path: OsString =
-            a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
-                &bin,
-                old_path.as_os_str(),
-                &root,
-            );
+        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+            &bin,
+            old_path.as_os_str(),
+            &root,
+        );
         environment.insert(OsString::from("PATH"), new_path);
         // The slow stand-in appends its process and group to the log named by this variable.
         let slow_log: PathBuf = root.join("slow.log");
@@ -746,7 +758,9 @@ impl BashHookScratch {
         fs::set_permissions(&slow_path, fs::Permissions::from_mode(EXECUTABLE_MODE))
             .expect("make slow stand-in executable");
         // The fixture writes the slow segment configuration under its config folder.
-        let config_folder: PathBuf = config_home.join("monochromatic-dev").join("async-prompt");
+        let config_folder: PathBuf = config_home
+            .join("monochromatic-dev")
+            .join("async-prompt");
         fs::create_dir_all(&config_folder).expect("make async-prompt config folder");
         fs::write(config_folder.join("prompt.jsonc"), SLOW_CONFIGURATION)
             .expect("write slow segment configuration");
@@ -923,8 +937,9 @@ impl BashHookScratch {
         // The real binary path is quoted for the shell script's exec line.
         let real: String = quote_path(&self.real_binary);
         // The body logs one line of arguments and replaces itself with the real program.
-        let body: String =
-            format!("printf '%s\\n' \"$*\" >> \"$ASYNC_PROMPT_TEST_CALL_LOG\"\nexec {real} \"$@\"");
+        let body: String = format!(
+            "printf '%s\\n' \"$*\" >> \"$ASYNC_PROMPT_TEST_CALL_LOG\"\nexec {real} \"$@\""
+        );
         self.replace_async_prompt_with_script(&body);
     }
 
@@ -965,8 +980,7 @@ impl BashHookScratch {
         let link: PathBuf = self.bin.join("before-enter");
         symlink(before_binary, &link).expect("link before-enter binary");
         // The rule file goes where before-enter reads its configuration.
-        let rule_folder: PathBuf = self
-            .config_home
+        let rule_folder: PathBuf = self.config_home
             .join("monochromatic-dev")
             .join("before-enter");
         self.write_file(&rule_folder.join("rules.jsonc"), rules);

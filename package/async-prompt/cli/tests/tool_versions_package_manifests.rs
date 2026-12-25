@@ -197,12 +197,7 @@ fn nimble_version_runs_only_with_nimble_extension() {
     );
 
     assert_eq!(
-        read_the_nimble_version(
-            &with_nimble.join("missing"),
-            &machine,
-            timeout,
-            &cancellation
-        ),
+        read_the_nimble_version(&with_nimble.join("missing"), &machine, timeout, &cancellation),
         None
     );
 }
@@ -222,10 +217,7 @@ fn package_json_version_rules() {
     );
 
     let leading_v: PathBuf = scratch.dir("node-leading-v");
-    write_file(
-        &leading_v.join("package.json"),
-        "{\"version\":\" v1.2.3 \"}",
-    );
+    write_file(&leading_v.join("package.json"), "{\"version\":\" v1.2.3 \"}");
     assert_eq!(
         read_the_package_json_version(&leading_v, false).as_deref(),
         Some("v1.2.3")
@@ -243,7 +235,10 @@ fn package_json_version_rules() {
     );
 
     let null_text: PathBuf = scratch.dir("node-null");
-    write_file(&null_text.join("package.json"), "{\"version\":\"null\"}");
+    write_file(
+        &null_text.join("package.json"),
+        "{\"version\":\"null\"}",
+    );
     assert_eq!(read_the_package_json_version(&null_text, false), None);
 
     let non_string: PathBuf = scratch.dir("node-non-string");
@@ -467,10 +462,7 @@ fn setup_cfg_version_shapes() {
     assert_eq!(read_the_setup_cfg_version(&missing_key), None);
 
     let missing_section: PathBuf = scratch.dir("setup-missing-section");
-    write_file(
-        &missing_section.join("setup.cfg"),
-        "[other]\nversion = 1.2.3\n",
-    );
+    write_file(&missing_section.join("setup.cfg"), "[other]\nversion = 1.2.3\n");
     assert_eq!(read_the_setup_cfg_version(&missing_section), None);
 
     let malformed: PathBuf = scratch.dir("setup-malformed");
@@ -500,10 +492,7 @@ fn composer_and_vpkg_versions() {
     assert_eq!(read_the_composer_version(&composer_bad), None);
 
     let composer_non_string: PathBuf = scratch.dir("composer-non-string");
-    write_file(
-        &composer_non_string.join("composer.json"),
-        "{\"version\":1}",
-    );
+    write_file(&composer_non_string.join("composer.json"), "{\"version\":1}");
     assert_eq!(read_the_composer_version(&composer_non_string), None);
 
     let vpkg: PathBuf = scratch.dir("vpkg");
@@ -548,14 +537,20 @@ fn gradle_manifest_versions_follow_starship_order() {
     );
 
     let groovy_call: PathBuf = scratch.dir("gradle-groovy-call");
-    write_file(&groovy_call.join("build.gradle"), "version \"3.0.0\"\n");
+    write_file(
+        &groovy_call.join("build.gradle"),
+        "version \"3.0.0\"\n",
+    );
     assert_eq!(
         read_the_gradle_manifest_version(&groovy_call).as_deref(),
         Some("v3.0.0")
     );
 
     let kotlin: PathBuf = scratch.dir("gradle-kotlin");
-    write_file(&kotlin.join("build.gradle.kts"), "version = \"4.0.0\"\n");
+    write_file(
+        &kotlin.join("build.gradle.kts"),
+        "version = \"4.0.0\"\n",
+    );
     assert_eq!(
         read_the_gradle_manifest_version(&kotlin).as_deref(),
         Some("v4.0.0")
@@ -570,10 +565,7 @@ fn gradle_manifest_versions_follow_starship_order() {
     assert_eq!(read_the_gradle_manifest_version(&unparsed_groovy), None);
 
     let malformed_properties: PathBuf = scratch.dir("gradle-malformed-properties");
-    write_file(
-        &malformed_properties.join("gradle.properties"),
-        "other = 1\n",
-    );
+    write_file(&malformed_properties.join("gradle.properties"), "other = 1\n");
     write_file(
         &malformed_properties.join("build.gradle"),
         "version = '6.0.0'\n",
@@ -615,7 +607,10 @@ fn julia_and_elixir_manifest_versions() {
         &mix.join("mix.exs"),
         "def project do\n  [version: \"2.0.0\", name: \"demo\"]\nend\n",
     );
-    assert_eq!(read_the_mix_version(&mix).as_deref(), Some("v2.0.0"));
+    assert_eq!(
+        read_the_mix_version(&mix).as_deref(),
+        Some("v2.0.0")
+    );
 
     let mix_none: PathBuf = scratch.dir("elixir-none");
     write_file(&mix_none.join("mix.exs"), "def project do\nend\n");
@@ -632,7 +627,10 @@ fn yaml_manifest_versions_share_the_first_document_rule() {
     let scratch = ScratchFolder::new();
     for (index, file_name) in YAML_MANIFEST_FILE_NAMES.iter().enumerate() {
         let folder: PathBuf = scratch.dir(&format!("yaml-{index}"));
-        write_file(&folder.join(file_name), "name: demo\nversion: \"1.2.3\"\n");
+        write_file(
+            &folder.join(file_name),
+            "name: demo\nversion: \"1.2.3\"\n",
+        );
         assert_eq!(
             read_yaml_manifest_version(&folder, file_name).as_deref(),
             Some("v1.2.3"),
@@ -642,7 +640,10 @@ fn yaml_manifest_versions_share_the_first_document_rule() {
 
     let malformed: PathBuf = scratch.dir("yaml-malformed");
     write_file(&malformed.join("Chart.yaml"), "version: [unclosed\n");
-    assert_eq!(read_yaml_manifest_version(&malformed, "Chart.yaml"), None);
+    assert_eq!(
+        read_yaml_manifest_version(&malformed, "Chart.yaml"),
+        None
+    );
 
     let empty: PathBuf = scratch.dir("yaml-empty");
     write_file(&empty.join("Chart.yaml"), "");
@@ -653,7 +654,10 @@ fn yaml_manifest_versions_share_the_first_document_rule() {
     assert_eq!(read_yaml_manifest_version(&numeric, "Chart.yaml"), None);
 
     let missing: PathBuf = scratch.dir("yaml-missing");
-    assert_eq!(read_yaml_manifest_version(&missing, "Chart.yaml"), None);
+    assert_eq!(
+        read_yaml_manifest_version(&missing, "Chart.yaml"),
+        None
+    );
 }
 
 /// The Maven reader takes only a root-level version text and refuses property references.
@@ -813,27 +817,15 @@ fn package_walk_covers_every_manifest_position_in_starship_order() {
         ("vpkg.json", "{\"version\":\"16.0.0\"}", "v16.0.0"),
         ("v.mod", "version: '15.0.0'\n", "v15.0.0"),
         ("shard.yml", "version: \"14.0.0\"\n", "v14.0.0"),
-        (
-            "meson.build",
-            "project('demo', version: '13.0.0')\n",
-            "v13.0.0",
-        ),
-        (
-            "pom.xml",
-            "<project><version>12.0.0</version></project>",
-            "v12.0.0",
-        ),
+        ("meson.build", "project('demo', version: '13.0.0')\n", "v13.0.0"),
+        ("pom.xml", "<project><version>12.0.0</version></project>", "v12.0.0"),
         ("Chart.yaml", "version: \"11.0.0\"\n", "v11.0.0"),
         ("mix.exs", "version: \"10.0.0\"\n", "v10.0.0"),
         ("Project.toml", "version = \"9.0.0\"\n", "v9.0.0"),
         ("gradle.properties", "version = 8.0.0\n", "v8.0.0"),
         ("composer.json", "{\"version\":\"7.0.0\"}", "v7.0.0"),
         ("setup.cfg", "[metadata]\nversion = 6.0.0\n", "v6.0.0"),
-        (
-            "pyproject.toml",
-            "[project]\nversion = \"5.0.0\"\n",
-            "v5.0.0",
-        ),
+        ("pyproject.toml", "[project]\nversion = \"5.0.0\"\n", "v5.0.0"),
         ("deno.json", "{\"version\":\"4.0.0\"}", "v4.0.0"),
         ("package.json", "{\"version\":\"3.0.0\"}", "v3.0.0"),
         ("demo.nimble", "version = \"2.0.0\"\n", "v2.0.0"),
@@ -864,7 +856,8 @@ fn package_version_tries_each_manifest_in_starship_order() {
     );
     write_file(&cargo_wins.join("package.json"), "{\"version\":\"9.0.0\"}");
     assert_eq!(
-        read_the_package_version(&cargo_wins, &machine, false, timeout, &cancellation).as_deref(),
+        read_the_package_version(&cargo_wins, &machine, false, timeout, &cancellation)
+            .as_deref(),
         Some("v1.0.0")
     );
 
@@ -872,7 +865,8 @@ fn package_version_tries_each_manifest_in_starship_order() {
     write_file(&nimble_wins.join("demo.nimble"), "version = \"1.0.0\"");
     write_file(&nimble_wins.join("package.json"), "{\"version\":\"9.0.0\"}");
     assert_eq!(
-        read_the_package_version(&nimble_wins, &machine, false, timeout, &cancellation).as_deref(),
+        read_the_package_version(&nimble_wins, &machine, false, timeout, &cancellation)
+            .as_deref(),
         Some("v2.0.0")
     );
 
@@ -883,7 +877,8 @@ fn package_version_tries_each_manifest_in_starship_order() {
         "[project]\nversion = \"9.0.0\"\n",
     );
     assert_eq!(
-        read_the_package_version(&deno_wins, &machine, false, timeout, &cancellation).as_deref(),
+        read_the_package_version(&deno_wins, &machine, false, timeout, &cancellation)
+            .as_deref(),
         Some("v3.0.0")
     );
 
@@ -894,7 +889,8 @@ fn package_version_tries_each_manifest_in_starship_order() {
         "<project><version>9.0.0</version></project>",
     );
     assert_eq!(
-        read_the_package_version(&chart_wins, &machine, false, timeout, &cancellation).as_deref(),
+        read_the_package_version(&chart_wins, &machine, false, timeout, &cancellation)
+            .as_deref(),
         Some("v4.0.0")
     );
 
@@ -902,7 +898,8 @@ fn package_version_tries_each_manifest_in_starship_order() {
     write_file(&pubspec_wins.join("pubspec.yaml"), "version: \"5.0.0\"\n");
     write_file(&pubspec_wins.join("galaxy.yml"), "version: \"9.0.0\"\n");
     assert_eq!(
-        read_the_package_version(&pubspec_wins, &machine, false, timeout, &cancellation).as_deref(),
+        read_the_package_version(&pubspec_wins, &machine, false, timeout, &cancellation)
+            .as_deref(),
         Some("v5.0.0")
     );
 
@@ -916,7 +913,8 @@ fn package_version_tries_each_manifest_in_starship_order() {
         None
     );
     assert_eq!(
-        read_the_package_version(&private_only, &machine, true, timeout, &cancellation).as_deref(),
+        read_the_package_version(&private_only, &machine, true, timeout, &cancellation)
+            .as_deref(),
         Some("v6.0.0")
     );
 

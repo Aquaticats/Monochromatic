@@ -134,10 +134,7 @@ fn segment_json(
     // `pattern_field` adds the per-segment output pattern when the segment prints a marked result.
     let pattern_field: String = match output_pattern {
         // `Some(pattern)` writes the output-pattern field as a JSON string.
-        Some(pattern) => format!(
-            ", \"output-pattern\": {}",
-            serde_json::to_string(pattern).expect("serialize output pattern")
-        ),
+        Some(pattern) => format!(", \"output-pattern\": {}", serde_json::to_string(pattern).expect("serialize output pattern")),
         // `None` writes no output-pattern field.
         None => String::new(),
     };
@@ -224,24 +221,20 @@ fn prompt_row(snapshot: &ScreenSnapshot) -> Option<usize> {
 /// Why:
 /// Every test begins after PowerShell has drawn the hooked prompt and placed the cursor there.
 fn wait_for_hooked_prompt(session: &mut ScreenSession) -> ScreenSnapshot {
-    return session.wait_for_screen(
-        "hooked PowerShell prompt in the work folder",
-        WAIT_LIMIT,
-        |screen| {
-            // `row` is the current prompt row, or `None` before the prompt is drawn.
-            let Some(row) = prompt_row(screen) else {
-                return false;
-            };
-            // `folder_above` asks whether the row directly above the prompt row shows the work folder.
-            let folder_above: bool = row
-                .checked_sub(1)
-                .and_then(|index| return screen.rows.get(index))
-                .is_some_and(|line| return line.contains(WORK_FOLDER_NAME));
-            // `cursor_on_prompt` asks whether the cursor waits on that prompt row.
-            let cursor_on_prompt: bool = screen.cursor_row == row;
-            return folder_above && cursor_on_prompt;
-        },
-    );
+    return session.wait_for_screen("hooked PowerShell prompt in the work folder", WAIT_LIMIT, |screen| {
+        // `row` is the current prompt row, or `None` before the prompt is drawn.
+        let Some(row) = prompt_row(screen) else {
+            return false;
+        };
+        // `folder_above` asks whether the row directly above the prompt row shows the work folder.
+        let folder_above: bool = row
+            .checked_sub(1)
+            .and_then(|index| return screen.rows.get(index))
+            .is_some_and(|line| return line.contains(WORK_FOLDER_NAME));
+        // `cursor_on_prompt` asks whether the cursor waits on that prompt row.
+        let cursor_on_prompt: bool = screen.cursor_row == row;
+        return folder_above && cursor_on_prompt;
+    });
 }
 
 /// What:
@@ -337,8 +330,8 @@ fn a_slow_result_appears_with_no_key_pressed_and_typed_text_stays() {
             // `line` is the prompt row's text.
             let line: &String = &screen.rows[row];
             let text_matches: bool = line.contains("echo kept");
-            let cursor_matches: bool =
-                screen.cursor_row == row && screen.cursor_column == line.chars().count();
+            let cursor_matches: bool = screen.cursor_row == row
+                && screen.cursor_column == line.chars().count();
             return text_matches && cursor_matches;
         });
     let row_index: usize = prompt_row(&typed_screen).expect("the typed prompt row exists");
@@ -354,16 +347,12 @@ fn a_slow_result_appears_with_no_key_pressed_and_typed_text_stays() {
             };
             // `prompt_unchanged` asks whether the prompt row and typed text stayed exactly the same.
             let prompt_unchanged: bool = row == row_index
-                && screen
-                    .rows
-                    .get(row)
-                    .is_some_and(|line| return line == &typed_prompt_text);
+                && screen.rows.get(row).is_some_and(|line| return line == &typed_prompt_text);
             // `cursor_unchanged` asks whether the cursor returned to the typed text's end.
             let cursor_unchanged: bool = (screen.cursor_row, screen.cursor_column) == typed_cursor;
             // `segment_row` is the row directly above the prompt row.
-            let segment_row: Option<&String> = row
-                .checked_sub(1)
-                .and_then(|index| return screen.rows.get(index));
+            let segment_row: Option<&String> =
+                row.checked_sub(1).and_then(|index| return screen.rows.get(index));
             // `result_on_segment_row` asks whether the segment row shows the fresh result.
             let result_on_segment_row: bool = segment_row.is_some_and(|line| {
                 return line.contains(WORK_FOLDER_NAME) && line.contains(result_text);
@@ -371,8 +360,7 @@ fn a_slow_result_appears_with_no_key_pressed_and_typed_text_stays() {
             return prompt_unchanged && cursor_unchanged && result_on_segment_row;
         });
     assert_eq!(
-        after_result.rows[row_index],
-        typed_prompt_text,
+        after_result.rows[row_index], typed_prompt_text,
         "the prompt row and typed text must stay intact; screen:\n{}",
         after_result.text()
     );
@@ -523,20 +511,17 @@ fn a_line_of_several_rows_keeps_the_worker_until_it_is_accepted() {
         "the first worker tree is alive before the incomplete line"
     );
     let before_typing: ScreenSnapshot = session.snapshot();
-    let first_prompt_row: usize = prompt_row(&before_typing).expect("the first prompt row exists");
+    let first_prompt_row: usize =
+        prompt_row(&before_typing).expect("the first prompt row exists");
     // Start a command that PowerShell parses as incomplete after the first Enter.
     session.send("if ($true) {\r");
-    session.wait_for_screen(
-        "continuation row after the first Enter",
-        WAIT_LIMIT,
-        |screen| {
-            // `continued` asks whether the cursor moved below the prompt row for the next line.
-            let continued: bool = screen.cursor_row > first_prompt_row;
-            // `shows_line` asks whether the typed line is still visible.
-            let shows_line: bool = screen.text().contains("if ($true) {");
-            return continued && shows_line;
-        },
-    );
+    session.wait_for_screen("continuation row after the first Enter", WAIT_LIMIT, |screen| {
+        // `continued` asks whether the cursor moved below the prompt row for the next line.
+        let continued: bool = screen.cursor_row > first_prompt_row;
+        // `shows_line` asks whether the typed line is still visible.
+        let shows_line: bool = screen.text().contains("if ($true) {");
+        return continued && shows_line;
+    });
     // The incomplete first Enter must leave the first worker tree running.
     assert_eq!(
         slow_processes(&pids_path).len(),
@@ -551,17 +536,13 @@ fn a_line_of_several_rows_keeps_the_worker_until_it_is_accepted() {
     );
     // Trigger a result while the continuation line waits; the worker must still paint it.
     scratch.write_file(&trigger, "go");
-    session.wait_for_screen(
-        "result painted during the continuation",
-        WAIT_LIMIT,
-        |screen| {
-            // `shown` asks whether the result text reached the screen.
-            let shown: bool = screen.text().contains(result_text);
-            // `still_one_worker` asks whether no new prompt started yet.
-            let still_one_worker: bool = slow_processes(&pids_path).len() == 1;
-            return shown && still_one_worker;
-        },
-    );
+    session.wait_for_screen("result painted during the continuation", WAIT_LIMIT, |screen| {
+        // `shown` asks whether the result text reached the screen.
+        let shown: bool = screen.text().contains(result_text);
+        // `still_one_worker` asks whether no new prompt started yet.
+        let still_one_worker: bool = slow_processes(&pids_path).len() == 1;
+        return shown && still_one_worker;
+    });
     assert!(
         process_is_alive(first.worker),
         "the worker stays alive after painting a result during the continuation"
@@ -593,10 +574,7 @@ fn a_line_of_several_rows_keeps_the_worker_until_it_is_accepted() {
         "the accepted multiline command ran and printed its output; screen:\n{}",
         after_command.text()
     );
-    wait_for_processes_ended(
-        "the first worker tree after the multiline command is accepted",
-        first,
-    );
+    wait_for_processes_ended("the first worker tree after the multiline command is accepted", first);
     assert!(
         process_is_alive(second.worker)
             && process_is_alive(second.helper)

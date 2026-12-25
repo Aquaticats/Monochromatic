@@ -397,10 +397,7 @@ pub fn read_operation_in_progress(git_folder: &Path) -> Option<OperationInProgre
         // The progress files are `next` and `last`.
         let progress: Option<OperationProgress> = read_progress(&rebase_apply, "next", "last");
         // The apply kind and its progress are the answer.
-        return Some(OperationInProgress {
-            kind,
-            progress,
-        });
+        return Some(OperationInProgress { kind, progress });
     }
     // What:
     // `join("MERGE_HEAD")` and `.is_file()` test for a merge marker file.

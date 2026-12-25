@@ -477,7 +477,9 @@ fn any_environment_variable_matches(
 /// ```ts
 /// const entryTurnsOn = (entry: SwitchEntry): boolean => !entry.turnsOff;
 /// ```
-fn entry_turns_on(entry: &SwitchEntry) -> bool {
+fn entry_turns_on(
+    entry: &SwitchEntry,
+) -> bool {
     // What:
     // `!entry.turns_off` inverts the flag that says the name turns the entry off.
     // Why:

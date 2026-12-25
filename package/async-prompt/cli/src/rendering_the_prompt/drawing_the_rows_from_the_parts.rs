@@ -374,7 +374,12 @@ pub fn render_the_prompt(input: &PromptRenderInput) -> PromptRenderAnswer {
     // ```ts
     // const laidOut = layOutLines(lines, segments, input.windowWidth, input.reservedRows);
     // ```
-    let laid_out = lay_out_lines(&lines, &segments, input.window_width, input.reserved_rows);
+    let laid_out = lay_out_lines(
+        &lines,
+        &segments,
+        input.window_width,
+        input.reserved_rows,
+    );
     // What:
     // `Vec::new()` starts the owned list of encoded rows.
     // Why:

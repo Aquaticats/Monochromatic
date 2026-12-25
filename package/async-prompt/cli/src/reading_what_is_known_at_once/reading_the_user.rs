@@ -166,8 +166,7 @@ fn name_for_user_id(
     id: u32,
 ) -> Option<String> {
     // Reads the whole password file; `.ok()?` gives up when it is missing.
-    let passwd_text: String =
-        fs::read_to_string(machine.path_from_root(USER_PASSWORD_FILE)).ok()?;
+    let passwd_text: String = fs::read_to_string(machine.path_from_root(USER_PASSWORD_FILE)).ok()?;
     // Each line has colon-separated fields: name, password, uid, gid, and more.
     for line in passwd_text.lines() {
         // What:

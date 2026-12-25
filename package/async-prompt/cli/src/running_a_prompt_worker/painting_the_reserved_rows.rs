@@ -1036,8 +1036,8 @@ impl ReservedRowsPainter {
                 _ => "",
             };
             // `let owner_is_shell = ...` asks `/proc/<pid>/comm` whether the parent is the expected shell.
-            let owner_is_shell: bool =
-                process_command_name(owner_pid).is_some_and(|name| return name == expected_name);
+            let owner_is_shell: bool = process_command_name(owner_pid)
+                .is_some_and(|name| return name == expected_name);
             // What:
             // `if self.settings.shell == PromptShell::PowerShell && owner_is_shell` waits for the marker the PowerShell hook writes.
             // Why:
@@ -1049,7 +1049,8 @@ impl ReservedRowsPainter {
             // ```
             if self.settings.shell == PromptShell::PowerShell && owner_is_shell {
                 // `marker_path` is the marker file the hook writes inside this prompt's results folder.
-                let marker_path: std::path::PathBuf = results_folder.join(PROMPT_DRAWN_MARKER_FILE);
+                let marker_path: std::path::PathBuf =
+                    results_folder.join(PROMPT_DRAWN_MARKER_FILE);
                 // What:
                 // `loop { ... }` polls until the marker exists or the worker's liveness pipe reports its end.
                 // Why:
@@ -1110,7 +1111,8 @@ impl ReservedRowsPainter {
                     let wait_channel: Option<String> = process_wait_channel(owner_pid);
                     // `wait_channel.as_deref()` lends the name as `Option<&str>`,
                     // and `.is_some_and(is_a_wait_for_a_key)` asks whether there is one and it is readline's key wait.
-                    if terminal_waiting && wait_channel.as_deref().is_some_and(is_a_wait_for_a_key)
+                    if terminal_waiting
+                        && wait_channel.as_deref().is_some_and(is_a_wait_for_a_key)
                     {
                         // This kernel names the wait, so a later one that is not named gets its full grace.
                         self.unconfirmed_wait_since = None;
@@ -1221,10 +1223,8 @@ impl ReservedRowsPainter {
             return false;
         };
         // `watched` asks for readable bytes on the liveness probe.
-        let mut watched: [rustix::event::PollFd<'_>; 1] = [rustix::event::PollFd::new(
-            probe_file,
-            rustix::event::PollFlags::IN,
-        )];
+        let mut watched: [rustix::event::PollFd<'_>; 1] =
+            [rustix::event::PollFd::new(probe_file, rustix::event::PollFlags::IN)];
         // `no_wait` is a zero timeout so this check returns at once.
         let no_wait: rustix::event::Timespec = rustix::event::Timespec {
             tv_sec: 0,

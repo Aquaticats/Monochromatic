@@ -531,8 +531,7 @@ pub fn start_the_worker(
         // `stdout` borrows standard output for the results folder path line.
         let mut stdout = std::io::stdout();
         // `writeln!` writes the folder path line the hook reads.
-        let path_write_result: std::io::Result<()> =
-            writeln!(stdout, "{}", results_folder_path.display());
+        let path_write_result: std::io::Result<()> = writeln!(stdout, "{}", results_folder_path.display());
         // `path_print_result` turns a write failure into this function's message.
         let path_print_result: Result<(), String> = path_write_result
             .and_then(|()| return stdout.flush())
@@ -701,7 +700,8 @@ fn spawn_the_worker(
     // ```ts
     // const resultWorkerFd: number | undefined = resultPipe?.fd;
     // ```
-    let result_worker_fd: Option<i32> = result_pipe.as_ref().map(|file| return file.as_raw_fd());
+    let result_worker_fd: Option<i32> =
+        result_pipe.as_ref().map(|file| return file.as_raw_fd());
     // What:
     // `env::current_dir()` reads this process's working folder and returns a `Result<PathBuf, io::Error>`.
     // `.map_err(|error| ...)` turns its failure into this function's message; `?` returns it.

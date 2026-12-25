@@ -157,7 +157,10 @@ fn gitfile_reader_handles_each_line_shape_and_target_kind() {
     let relative_pointer: PathBuf = consumer.join("relative-pointer");
     write_file(&relative_pointer, "gitdir: ../real/.git\r\n");
     let relative_target: Option<PathBuf> = git_folder_from_gitfile(&relative_pointer);
-    assert!(relative_target.is_some(), "relative gitdir should resolve");
+    assert!(
+        relative_target.is_some(),
+        "relative gitdir should resolve"
+    );
     assert_eq!(
         fs::canonicalize(relative_target.expect("relative target")).expect("canonicalize target"),
         fs::canonicalize(&real_git).expect("canonicalize real git")
@@ -237,10 +240,13 @@ fn branch_follows_head_branch_and_reftable_waits_for_status() {
         &["--ref-format=reftable", "--initial-branch=main"],
     );
     assert_eq!(read_branch_from_head(&reftable.join(".git")), None);
-    let symbolic: String =
-        String::from_utf8_lossy(&scratch.git(&reftable, &["symbolic-ref", "HEAD"]).stdout)
-            .trim()
-            .to_string();
+    let symbolic: String = String::from_utf8_lossy(
+        &scratch
+            .git(&reftable, &["symbolic-ref", "HEAD"])
+            .stdout,
+    )
+    .trim()
+    .to_string();
     assert_eq!(symbolic, "refs/heads/main");
 }
 
@@ -401,10 +407,8 @@ fn discovery_handles_ceiling_entries_like_git() {
         machine_in(scratch.path(), &[("GIT_CEILING_DIRECTORIES", repo_text)]);
     assert_eq!(find_gits_folder(&nested, &stop_at_repo), None);
 
-    let stop_at_a: MachineThePromptRunsOn = machine_in(
-        scratch.path(),
-        &[("GIT_CEILING_DIRECTORIES", nested_a_text)],
-    );
+    let stop_at_a: MachineThePromptRunsOn =
+        machine_in(scratch.path(), &[("GIT_CEILING_DIRECTORIES", nested_a_text)]);
     assert_eq!(find_gits_folder(&nested, &stop_at_a), None);
 
     let relative_entry: MachineThePromptRunsOn =
@@ -416,10 +420,8 @@ fn discovery_handles_ceiling_entries_like_git() {
 
     let missing_entry: PathBuf = scratch.path().join("missing-ceiling");
     let missing_entry_text: &str = missing_entry.to_str().expect("utf8 missing path");
-    let missing_machine: MachineThePromptRunsOn = machine_in(
-        scratch.path(),
-        &[("GIT_CEILING_DIRECTORIES", missing_entry_text)],
-    );
+    let missing_machine: MachineThePromptRunsOn =
+        machine_in(scratch.path(), &[("GIT_CEILING_DIRECTORIES", missing_entry_text)]);
     assert_eq!(
         find_gits_folder(&nested, &missing_machine),
         Some(repository.join(".git"))
@@ -442,10 +444,8 @@ fn discovery_handles_ceiling_entries_like_git() {
     assert_eq!(find_gits_folder(&nested, &link_machine), None);
 
     let empty_before_link: String = format!("::{link_text}");
-    let empty_before_machine: MachineThePromptRunsOn = machine_in(
-        scratch.path(),
-        &[("GIT_CEILING_DIRECTORIES", &empty_before_link)],
-    );
+    let empty_before_machine: MachineThePromptRunsOn =
+        machine_in(scratch.path(), &[("GIT_CEILING_DIRECTORIES", &empty_before_link)]);
     assert_eq!(
         find_gits_folder(&nested, &empty_before_machine),
         Some(repository.join(".git"))
@@ -483,10 +483,8 @@ fn discovery_stops_at_a_filesystem_boundary_unless_the_flag_is_true() {
     assert_eq!(find_gits_folder(&child_link, &no_flag_machine), None);
 
     for value in ["false", "no", "off", "0", "", "maybe", "0"] {
-        let false_machine: MachineThePromptRunsOn = machine_in(
-            scratch.path(),
-            &[("GIT_DISCOVERY_ACROSS_FILESYSTEM", value)],
-        );
+        let false_machine: MachineThePromptRunsOn =
+            machine_in(scratch.path(), &[("GIT_DISCOVERY_ACROSS_FILESYSTEM", value)]);
         assert_eq!(
             find_gits_folder(&child_link, &false_machine),
             None,
@@ -495,10 +493,8 @@ fn discovery_stops_at_a_filesystem_boundary_unless_the_flag_is_true() {
     }
 
     for value in ["true", "yes", "on", "1", "TRUE", "2"] {
-        let true_machine: MachineThePromptRunsOn = machine_in(
-            scratch.path(),
-            &[("GIT_DISCOVERY_ACROSS_FILESYSTEM", value)],
-        );
+        let true_machine: MachineThePromptRunsOn =
+            machine_in(scratch.path(), &[("GIT_DISCOVERY_ACROSS_FILESYSTEM", value)]);
         assert_eq!(
             find_gits_folder(&child_link, &true_machine),
             Some(parent_repo.join(".git")),
@@ -526,13 +522,9 @@ fn discovery_handles_invalid_git_files_other_files_and_missing_paths() {
         &empty_target_pointer_folder.join(".git"),
         &format!("gitdir: {}\n", empty_target.display()),
     );
-    assert_eq!(
-        find_gits_folder(&empty_target_pointer_folder, &machine),
-        None
-    );
+    assert_eq!(find_gits_folder(&empty_target_pointer_folder, &machine), None);
 
-    let parent_repo: PathBuf =
-        scratch.repository("invalid-dot-git-parent", &["--initial-branch=main"]);
+    let parent_repo: PathBuf = scratch.repository("invalid-dot-git-parent", &["--initial-branch=main"]);
     let child: PathBuf = scratch.dir("invalid-dot-git-parent/child");
     fs::create_dir_all(child.join(".git")).expect("make invalid .git folder");
     assert_eq!(
@@ -553,7 +545,8 @@ fn discovery_handles_invalid_git_files_other_files_and_missing_paths() {
         .expect("utf8 target name");
     let target_relative: String = format!("gitdir: ../{target_name}/.git\n");
     write_file(&relative_pointer_folder.join(".git"), &target_relative);
-    let relative_found: Option<PathBuf> = find_gits_folder(&relative_pointer_folder, &machine);
+    let relative_found: Option<PathBuf> =
+        find_gits_folder(&relative_pointer_folder, &machine);
     assert_eq!(
         fs::canonicalize(relative_found.expect("relative gitdir file"))
             .expect("canonicalize found"),
@@ -589,34 +582,19 @@ fn every_operation_marker_file_is_read_as_git_prompt_does() {
         &git_folder.join("rebase-merge/msgnum"),
         &format!("{REBASE_STEP}\n"),
     );
-    assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("rebase")
-            .progress,
-        None
-    );
+    assert_eq!(read_operation_in_progress(&git_folder).expect("rebase").progress, None);
     write_file(
         &git_folder.join("rebase-merge/end"),
         &format!("{REBASE_TOTAL}\n"),
     );
     write_file(&git_folder.join("rebase-merge/msgnum"), "\n");
-    assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("rebase")
-            .progress,
-        None
-    );
+    assert_eq!(read_operation_in_progress(&git_folder).expect("rebase").progress, None);
     write_file(
         &git_folder.join("rebase-merge/msgnum"),
         &format!("{REBASE_STEP}\n"),
     );
     write_file(&git_folder.join("rebase-merge/end"), "\n");
-    assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("rebase")
-            .progress,
-        None
-    );
+    assert_eq!(read_operation_in_progress(&git_folder).expect("rebase").progress, None);
     write_file(
         &git_folder.join("rebase-merge/end"),
         &format!("{REBASE_TOTAL}\n"),
@@ -633,9 +611,7 @@ fn every_operation_marker_file_is_read_as_git_prompt_does() {
     );
     write_file(&git_folder.join("MERGE_HEAD"), "x\n");
     assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("rebase wins")
-            .kind,
+        read_operation_in_progress(&git_folder).expect("rebase wins").kind,
         OperationKind::Rebase
     );
     clean_markers(&git_folder);
@@ -662,17 +638,13 @@ fn every_operation_marker_file_is_read_as_git_prompt_does() {
     );
     write_file(&git_folder.join("rebase-apply/rebasing"), "");
     assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("rebasing")
-            .kind,
+        read_operation_in_progress(&git_folder).expect("rebasing").kind,
         OperationKind::Rebase
     );
     fs::remove_file(git_folder.join("rebase-apply/rebasing")).expect("remove rebasing");
     write_file(&git_folder.join("rebase-apply/applying"), "");
     assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("applying")
-            .kind,
+        read_operation_in_progress(&git_folder).expect("applying").kind,
         OperationKind::ApplyMailbox
     );
     write_file(&git_folder.join("MERGE_HEAD"), "x\n");
@@ -695,9 +667,7 @@ fn every_operation_marker_file_is_read_as_git_prompt_does() {
     );
     write_file(&git_folder.join("BISECT_LOG"), "x\n");
     assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("merge wins")
-            .kind,
+        read_operation_in_progress(&git_folder).expect("merge wins").kind,
         OperationKind::Merge
     );
     clean_markers(&git_folder);
@@ -705,9 +675,7 @@ fn every_operation_marker_file_is_read_as_git_prompt_does() {
     // Sequencer head files and priority.
     write_file(&git_folder.join("CHERRY_PICK_HEAD"), "x\n");
     assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("cherry-pick")
-            .kind,
+        read_operation_in_progress(&git_folder).expect("cherry-pick").kind,
         OperationKind::CherryPick
     );
     write_file(&git_folder.join("REVERT_HEAD"), "x\n");
@@ -719,9 +687,7 @@ fn every_operation_marker_file_is_read_as_git_prompt_does() {
     );
     fs::remove_file(git_folder.join("CHERRY_PICK_HEAD")).expect("remove cherry pick head");
     assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("revert")
-            .kind,
+        read_operation_in_progress(&git_folder).expect("revert").kind,
         OperationKind::Revert
     );
     clean_markers(&git_folder);
@@ -729,9 +695,7 @@ fn every_operation_marker_file_is_read_as_git_prompt_does() {
     // BISECT_LOG.
     write_file(&git_folder.join("BISECT_LOG"), "x\n");
     assert_eq!(
-        read_operation_in_progress(&git_folder)
-            .expect("bisect")
-            .kind,
+        read_operation_in_progress(&git_folder).expect("bisect").kind,
         OperationKind::Bisect
     );
     clean_markers(&git_folder);
@@ -790,20 +754,14 @@ fn segments_known_at_once_gathers_every_value() {
         &fake_root.join("etc/passwd"),
         &format!("alice:x:{OTHER_ID}:{OTHER_ID}:Alice:/home/alice:/bin/sh\n"),
     );
-    write_file(
-        &fake_root.join("proc/sys/kernel/hostname"),
-        "work.example\n",
-    );
+    write_file(&fake_root.join("proc/sys/kernel/hostname"), "work.example\n");
     write_file(&fake_root.join(".dockerenv"), "");
     let machine: MachineThePromptRunsOn = machine_in(
         &fake_root,
         &[
             ("LOGNAME", "bob"),
             ("SSH_CONNECTION", "x"),
-            (
-                "GIT_CEILING_DIRECTORIES",
-                scratch.path().to_str().expect("utf8"),
-            ),
+            ("GIT_CEILING_DIRECTORIES", scratch.path().to_str().expect("utf8")),
         ],
     );
     let segments = read_segments_known_at_once(&repository, &machine);
@@ -832,10 +790,7 @@ fn segments_known_at_once_gathers_every_value() {
     let no_repo: PathBuf = scratch.dir("empty-work");
     let no_repo_machine: MachineThePromptRunsOn = machine_in(
         &empty_root,
-        &[(
-            "GIT_CEILING_DIRECTORIES",
-            scratch.path().to_str().expect("utf8"),
-        )],
+        &[("GIT_CEILING_DIRECTORIES", scratch.path().to_str().expect("utf8"))],
     );
     let no_segments = read_segments_known_at_once(&no_repo, &no_repo_machine);
     assert_eq!(no_segments.folder, no_repo);

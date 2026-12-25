@@ -794,8 +794,7 @@ pub(super) fn start_every_slow_segment(
         let kept: KeptForFolder = read_kept_state(working_folder, folder);
         for segment_name in switched_off {
             // `remaining += ...` awaits the empty result when a kept value has to go.
-            remaining +=
-                clear_the_kept_value_of_a_switched_off_segment(sender, &kept, segment_name);
+            remaining += clear_the_kept_value_of_a_switched_off_segment(sender, &kept, segment_name);
         }
     }
     return remaining;

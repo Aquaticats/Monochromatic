@@ -1142,7 +1142,11 @@ fn a_switched_off_segment_loses_its_kept_value() {
     );
     let kept_after: KeptForFolder = read_kept_state(&repository, &state_directory);
     // `remaining` lists the names that still have a value, in the map's sorted order.
-    let remaining: Vec<&str> = kept_after.last_values.keys().map(String::as_str).collect();
+    let remaining: Vec<&str> = kept_after
+        .last_values
+        .keys()
+        .map(String::as_str)
+        .collect();
     assert_eq!(
         remaining,
         ["broken", "fast"],

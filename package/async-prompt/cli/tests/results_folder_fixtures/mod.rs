@@ -323,10 +323,7 @@ impl DisposableFolder {
     ///   return folder;
     /// }
     /// ```
-    pub fn dir(
-        &self,
-        relative: &str,
-    ) -> PathBuf {
+    pub fn dir(&self, relative: &str) -> PathBuf {
         // `join(relative)` builds the folder path under the fixture root.
         let folder: PathBuf = self.path.join(relative);
         // `create_dir_all` makes every missing part of that path.

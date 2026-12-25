@@ -318,7 +318,9 @@ pub fn read_the_package_version(
     if let Some(version) = read_the_cargo_toml_version(working_folder) {
         return Some(version);
     }
-    if let Some(version) = read_the_nimble_version(working_folder, machine, timeout, cancellation) {
+    if let Some(version) =
+        read_the_nimble_version(working_folder, machine, timeout, cancellation)
+    {
         return Some(version);
     }
     if let Some(version) = read_the_package_json_version(working_folder, display_private) {

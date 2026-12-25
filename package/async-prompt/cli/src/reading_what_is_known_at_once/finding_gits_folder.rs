@@ -460,7 +460,8 @@ pub fn find_gits_folder(
     // ```ts
     // const oneFilesystem = !flagIsOn(machine, 'GIT_DISCOVERY_ACROSS_FILESYSTEM');
     // ```
-    let one_filesystem: bool = !flag_is_on(machine, GIT_DISCOVERY_ACROSS_FILESYSTEM_ENV_VAR);
+    let one_filesystem: bool =
+        !flag_is_on(machine, GIT_DISCOVERY_ACROSS_FILESYSTEM_ENV_VAR);
     // What:
     // `to_path_buf` copies the borrowed starting folder into an owned path that can change.
     // Why:

@@ -134,7 +134,8 @@ pub fn read_the_maven_pom_version(working_folder: &Path) -> Option<String> {
     // const fileContents = readACurrentFolderFile(working_folder, 'pom.xml');
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String = read_a_current_folder_file(working_folder, POM_XML_FILE_NAME)?;
+    let file_contents: String =
+        read_a_current_folder_file(working_folder, POM_XML_FILE_NAME)?;
     // What:
     // `XmlReader::from_str(&file_contents)` makes a reader over the text.
     // Why:

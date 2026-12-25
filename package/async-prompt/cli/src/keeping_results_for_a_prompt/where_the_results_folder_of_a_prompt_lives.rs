@@ -562,10 +562,7 @@ pub fn create_results_folder_in(runtime_directory: &Path) -> Result<PathBuf, Str
     // ```ts
     // if (!runtimeDirectory.startsWith('/')) throw new Error('not absolute');
     // ```
-    if !path_is_absolute_on(
-        operating_system_of_this_process(),
-        runtime_directory.as_os_str(),
-    ) {
+    if !path_is_absolute_on(operating_system_of_this_process(), runtime_directory.as_os_str()) {
         return Err(format!(
             "the runtime folder {} is not an absolute path, so no results folder was made",
             runtime_directory.display()
@@ -623,7 +620,8 @@ pub fn create_results_folder_in(runtime_directory: &Path) -> Result<PathBuf, Str
         // const number = nextFolderNumber;
         // nextFolderNumber += NEXT_FOLDER_NUMBER_STEP;
         // ```
-        let number: u64 = NEXT_FOLDER_NUMBER.fetch_add(NEXT_FOLDER_NUMBER_STEP, Ordering::Relaxed);
+        let number: u64 =
+            NEXT_FOLDER_NUMBER.fetch_add(NEXT_FOLDER_NUMBER_STEP, Ordering::Relaxed);
         // `std::process::id` gives this process's number from the operating system;
         // `u32` is the type it returns on Linux.
         let process_number: u32 = std::process::id();

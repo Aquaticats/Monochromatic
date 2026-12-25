@@ -325,7 +325,10 @@ fn get_pep621_dynamic_version(
     // const dynamic = pyproject.project?.dynamic;
     // if (!Array.isArray(dynamic)) return undefined;
     // ```
-    let dynamic_entries = pyproject.get("project")?.get("dynamic")?.as_array()?;
+    let dynamic_entries = pyproject
+        .get("project")?
+        .get("dynamic")?
+        .as_array()?;
     // What:
     // `.iter().any(|entry| entry.as_str() == Some("version"))` asks whether any entry is the string `version`.
     // Why:

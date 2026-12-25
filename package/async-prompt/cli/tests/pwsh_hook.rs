@@ -379,16 +379,10 @@ fn a_command_ends_its_worker_when_it_starts() {
     let groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
     let first_group: i32 = groups[0].1;
     let mut folders: Vec<PathBuf> = results_folders(scratch.runtime());
-    assert_eq!(
-        folders.len(),
-        1,
-        "initial prompt must have one results folder"
-    );
+    assert_eq!(folders.len(), 1, "initial prompt must have one results folder");
     let first_folder: PathBuf = folders.pop().expect("initial results folder");
     let mark: usize = pwsh.collected().len();
-    pwsh.send_line(
-        "Write-Output 'CMD-STARTED'; Start-Sleep -Milliseconds 800; Write-Output 'CMD-DONE'",
-    );
+    pwsh.send_line("Write-Output 'CMD-STARTED'; Start-Sleep -Milliseconds 800; Write-Output 'CMD-DONE'");
     pwsh.wait_for_bytes_after(
         "command first marker",
         mark,
@@ -494,7 +488,12 @@ fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
     let first_folder: PathBuf = folders.pop().expect("initial results folder");
     let mark: usize = pwsh.collected().len();
     pwsh.send_line("Write-Output \"one");
-    pwsh.wait_for_bytes_after("continuation prompt", mark, b">>", Duration::from_secs(10));
+    pwsh.wait_for_bytes_after(
+        "continuation prompt",
+        mark,
+        b">>",
+        Duration::from_secs(10),
+    );
     wait_for_group_ended(first_group, "worker ended at continuation");
     wait_for_folder_ended(&first_folder, "results folder removed at continuation");
     assert_eq!(
@@ -578,9 +577,11 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
         "Write-Output ('PREVIOUS-' + 'COMMAND-OUTPUT'); [System.IO.File]::WriteAllText('slow-marker', '')",
     );
     // Wait until the wrapper has slept with the next prompt not yet drawn.
-    wait_until("planted start delay slept", Duration::from_secs(10), || {
-        return slept_file.exists();
-    });
+    wait_until(
+        "planted start delay slept",
+        Duration::from_secs(10),
+        || return slept_file.exists(),
+    );
     // Collect the terminal bytes written during the planted sleep, including any early paint.
     pwsh.collect_for(Duration::from_millis(100));
     // `before_prompt_end` is where the bytes written before the next prompt stop.
@@ -683,9 +684,11 @@ fn exit_status_reaches_render_and_start_and_survives() {
     scratch.wrap_with_argument_log();
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let _groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
-    wait_until("first start call logged", Duration::from_secs(10), || {
-        return count_calls(&call_log, "start") >= 1;
-    });
+    wait_until(
+        "first start call logged",
+        Duration::from_secs(10),
+        || return count_calls(&call_log, "start") >= 1,
+    );
     let first_calls: String = fs::read_to_string(&call_log).expect("read call log");
     let first_start: &str = first_calls
         .lines()
@@ -702,9 +705,11 @@ fn exit_status_reaches_render_and_start_and_survives() {
     let mark: usize = pwsh.collected().len();
     pwsh.send_line("/bin/sh -c 'exit 7'");
     wait_for_rendered_prompt(&mut pwsh, mark, "prompt after failing command");
-    wait_until("second start call logged", Duration::from_secs(10), || {
-        return count_calls(&call_log, "start") >= 2;
-    });
+    wait_until(
+        "second start call logged",
+        Duration::from_secs(10),
+        || return count_calls(&call_log, "start") >= 2,
+    );
     let calls: String = fs::read_to_string(&call_log).expect("read call log");
     let last_render: &str = calls
         .lines()
@@ -784,10 +789,10 @@ fn prompt_appearance_time_reaches_render_and_start() {
         .find(|line| return line.starts_with("start "))
         .expect("first start call logged");
     // `rendered_appeared_at` and `started_appeared_at` are the moments each call received.
-    let rendered_appeared_at: &str =
-        appeared_at_in(first_render).expect("first render must carry --prompt-appeared-at");
-    let started_appeared_at: &str =
-        appeared_at_in(first_start).expect("first start must carry --prompt-appeared-at");
+    let rendered_appeared_at: &str = appeared_at_in(first_render)
+        .expect("first render must carry --prompt-appeared-at");
+    let started_appeared_at: &str = appeared_at_in(first_start)
+        .expect("first start must carry --prompt-appeared-at");
     assert_eq!(
         rendered_appeared_at, started_appeared_at,
         "render and start must use the same prompt appearance time"
@@ -819,9 +824,11 @@ fn background_jobs_and_exit_status_survive() {
     scratch.wrap_with_argument_log();
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let _groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
-    wait_until("first start call logged", Duration::from_secs(10), || {
-        return count_calls(&call_log, "start") >= 1;
-    });
+    wait_until(
+        "first start call logged",
+        Duration::from_secs(10),
+        || return count_calls(&call_log, "start") >= 1,
+    );
     let initial_calls: String = fs::read_to_string(&call_log).expect("read call log");
     let initial_start: &str = initial_calls
         .lines()
@@ -834,9 +841,11 @@ fn background_jobs_and_exit_status_survive() {
     let job_mark: usize = pwsh.collected().len();
     pwsh.send_line("Start-Job -ScriptBlock { Start-Sleep -Seconds 30 } | Out-Null");
     wait_for_rendered_prompt(&mut pwsh, job_mark, "prompt after starting a job");
-    wait_until("second start call logged", Duration::from_secs(10), || {
-        return count_calls(&call_log, "start") >= 2;
-    });
+    wait_until(
+        "second start call logged",
+        Duration::from_secs(10),
+        || return count_calls(&call_log, "start") >= 2,
+    );
     let calls_after_job: String = fs::read_to_string(&call_log).expect("read call log");
     let start_after_job: &str = calls_after_job
         .lines()
@@ -880,15 +889,12 @@ fn a_plain_prompt_is_left_when_async_prompt_is_missing() {
         Duration::from_secs(10),
     );
     assert!(
-        pwsh.collected()
-            .windows(2)
-            .any(|window| return window == b"> "),
+        pwsh.collected().windows(2).any(|window| return window == b"> "),
         "the plain prompt must show PowerShell's prompt character: {}",
         String::from_utf8_lossy(pwsh.collected())
     );
     assert!(
-        results_folders(scratch.runtime()).is_empty()
-            && liveness_paths(scratch.runtime()).is_empty(),
+        results_folders(scratch.runtime()).is_empty() && liveness_paths(scratch.runtime()).is_empty(),
         "no worker state may appear when the program is missing"
     );
     let typing_mark: usize = pwsh.collected().len();
@@ -909,7 +915,9 @@ fn a_plain_prompt_is_left_when_start_fails() {
     // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
     let scratch: PwshHookScratch = PwshHookScratch::new("start-fails");
     let real_binary: String = format!("'{}'", async_prompt_binary_path());
-    let body: String = format!("if [ \"$1\" = start ]; then exit 1; fi\nexec {real_binary} \"$@\"");
+    let body: String = format!(
+        "if [ \"$1\" = start ]; then exit 1; fi\nexec {real_binary} \"$@\""
+    );
     scratch.replace_async_prompt_with_script(&body);
     let mut pwsh: InteractivePwsh = scratch.start_pwsh(120);
     pwsh.wait_for_bytes(
@@ -954,15 +962,15 @@ fn both_hooks_work_in_either_loading_order() {
     let orders: [[&str; 2]; 2] = [["before", "async"], ["async", "before"]];
     for order in orders {
         // `scratch` owns this order's disposable folders and fails with install steps when pwsh is missing.
-        let scratch: PwshHookScratch =
-            PwshHookScratch::new(&format!("both-hooks-{}-{}", order[0], order[1]));
+        let scratch: PwshHookScratch = PwshHookScratch::new(&format!(
+            "both-hooks-{}-{}",
+            order[0], order[1]
+        ));
         // `Some(before_hook)` is the real before-enter hook file, or the test skips when it has no PowerShell hook.
         let Some(before_hook): Option<PathBuf> =
             scratch.enable_before_enter(&before_binary, BEFORE_ENTER_RULES)
         else {
-            println!(
-                "skipping both_hooks_work_in_either_loading_order: before-enter has no PowerShell hook"
-            );
+            println!("skipping both_hooks_work_in_either_loading_order: before-enter has no PowerShell hook");
             return;
         };
         let async_hook: PathBuf = scratch.hook_file().to_path_buf();
@@ -981,9 +989,11 @@ fn both_hooks_work_in_either_loading_order() {
         let rewrite_mark: usize = pwsh.collected().len();
         pwsh.send_line("typed");
         let rewritten_path: PathBuf = scratch.work().join("rewritten");
-        wait_until("before-enter rewrite ran", Duration::from_secs(10), || {
-            return rewritten_path.exists();
-        });
+        wait_until(
+            "before-enter rewrite ran",
+            Duration::from_secs(10),
+            || return rewritten_path.exists(),
+        );
         wait_for_rendered_prompt(&mut pwsh, rewrite_mark, "prompt after rewrite");
         groups = scratch.wait_for_worker_log(2, Duration::from_secs(10));
         let second_group: i32 = groups[1].1;

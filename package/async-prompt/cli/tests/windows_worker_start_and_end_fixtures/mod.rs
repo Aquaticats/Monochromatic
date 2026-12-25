@@ -467,7 +467,9 @@ impl WindowsWorkerScratch {
         // ```ts
         // const scratchRoot = join(packageFolder, 'target', 'windows-worker-start-and-end-test-scratch');
         // ```
-        let scratch_root: PathBuf = manifest_folder.join("target").join(TEST_SCRATCH_FOLDER);
+        let scratch_root: PathBuf = manifest_folder
+            .join("target")
+            .join(TEST_SCRATCH_FOLDER);
         // `fs::create_dir_all(&scratch_root)` makes the scratch root and any missing parents.
         fs::create_dir_all(&scratch_root).expect("make Windows worker test scratch root");
         // What:
@@ -559,10 +561,16 @@ impl WindowsWorkerScratch {
         // environment.set('HOME', home);
         // ```
         environment.insert(OsString::from("HOME"), home.clone().into_os_string());
-        environment.insert(OsString::from("USERPROFILE"), home.clone().into_os_string());
+        environment.insert(
+            OsString::from("USERPROFILE"),
+            home.clone().into_os_string(),
+        );
         environment.insert(OsString::from("TEMP"), temp.clone().into_os_string());
         environment.insert(OsString::from("TMP"), temp.clone().into_os_string());
-        environment.insert(OsString::from("APPDATA"), appdata.clone().into_os_string());
+        environment.insert(
+            OsString::from("APPDATA"),
+            appdata.clone().into_os_string(),
+        );
         environment.insert(
             OsString::from("LOCALAPPDATA"),
             local_appdata.clone().into_os_string(),
@@ -725,7 +733,10 @@ impl WindowsWorkerScratch {
         content: &str,
     ) {
         // `self.appdata.join("monochromatic-dev").join("async-prompt")` names the Windows configuration folder.
-        let folder: PathBuf = self.appdata.join("monochromatic-dev").join("async-prompt");
+        let folder: PathBuf = self
+            .appdata
+            .join("monochromatic-dev")
+            .join("async-prompt");
         // `self.write_file(...)` makes the folder and writes `prompt.jsonc`.
         self.write_file(&folder.join("prompt.jsonc"), content);
     }
@@ -981,11 +992,7 @@ pub fn wait_for_marker_lines(
             return false;
         };
         // `text.lines().filter(...)` counts non-empty lines.
-        return text
-            .lines()
-            .filter(|line| return !line.trim().is_empty())
-            .count()
-            >= line_count;
+        return text.lines().filter(|line| return !line.trim().is_empty()).count() >= line_count;
     });
     // `fs::read_to_string(path)` returns the finished marker text.
     return fs::read_to_string(path).expect("read Windows worker marker file");

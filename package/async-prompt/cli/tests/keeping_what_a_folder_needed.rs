@@ -362,8 +362,7 @@ impl DisposableFolder {
         // const number = nextFixtureNumber;
         // nextFixtureNumber += NEXT_FIXTURE_NUMBER_STEP;
         // ```
-        let number: u64 =
-            NEXT_FIXTURE_NUMBER.fetch_add(NEXT_FIXTURE_NUMBER_STEP, Ordering::Relaxed);
+        let number: u64 = NEXT_FIXTURE_NUMBER.fetch_add(NEXT_FIXTURE_NUMBER_STEP, Ordering::Relaxed);
         // `std::process::id()` gives this test process's number.
         let process_number: u32 = std::process::id();
         // `format!` puts the test name and both numbers into one folder name.

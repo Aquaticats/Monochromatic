@@ -105,8 +105,5 @@ pub fn read_user_and_host(machine: &MachineThePromptRunsOn) -> UserAndHost {
     // ```ts
     // return { user, host };
     // ```
-    return UserAndHost {
-        user,
-        host,
-    };
+    return UserAndHost { user, host };
 }

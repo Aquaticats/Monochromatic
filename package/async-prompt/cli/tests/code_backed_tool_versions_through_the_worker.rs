@@ -118,7 +118,6 @@ use crate::worker_fixtures::{
 /// import { ... } from './code_backed_tool_version_worker_fixtures/mod.ts';
 /// ```
 use crate::code_backed_tool_version_worker_fixtures::{
-    expected_segment_value,
     parse_child_and_group,
     parse_process_and_group,
     prepare_hold,
@@ -127,8 +126,9 @@ use crate::code_backed_tool_version_worker_fixtures::{
     set_marker_variable,
     write_package_default_configuration,
     write_run_blocker_stand_in,
-    write_switch_marker,
     write_switched_configuration,
+    expected_segment_value,
+    write_switch_marker,
 };
 
 /// The seven code-backed segment names the design names.
@@ -309,8 +309,7 @@ fn code_backed_children_end_with_the_workers_group() {
         // `write_switch_marker` switches this segment on.
         write_switch_marker(&scratch, &folder, segment_name);
         // `prepare_slow_child_stand_in` writes a slow stand-in that records its process, child and group.
-        let child_marker: PathBuf =
-            prepare_slow_child_stand_in(&mut scratch, &folder, segment_name);
+        let child_marker: PathBuf = prepare_slow_child_stand_in(&mut scratch, &folder, segment_name);
         // `write_switched_configuration` switches only this segment on, with no hold segment.
         write_switched_configuration(&scratch, segment_name, false);
         // `start_in_bash` starts real bash holding the liveness pipe.
@@ -365,8 +364,7 @@ fn terraform_entry_uses_the_workspace_and_runs_no_command() {
     let terraform_marker: PathBuf = scratch.path().join("terraform-command-marker");
     set_marker_variable(&mut scratch, TERRAFORM_MARKER_VARIABLE, &terraform_marker);
     // Both stand-ins write the same marker path from the environment.
-    let command_body: &str =
-        "printf 'ran\\n' > \"$ASYNC_PROMPT_TEST_TERRAFORM_MARKER\"\nprintf 'Terraform v1.0.0\\n'\n";
+    let command_body: &str = "printf 'ran\\n' > \"$ASYNC_PROMPT_TEST_TERRAFORM_MARKER\"\nprintf 'Terraform v1.0.0\\n'\n";
     scratch.write_stand_in("terraform", command_body);
     scratch.write_stand_in("tofu", command_body);
     // `prepare_hold` keeps the worker alive while the workspace result is read.
@@ -383,14 +381,10 @@ fn terraform_entry_uses_the_workspace_and_runs_no_command() {
     // `expected_segment_value` returns the workspace name the fixture set.
     let expected: String = expected_segment_value("terraform");
     // `wait_for` waits for the Terraform workspace result.
-    wait_for(
-        "terraform workspace result in the results folder",
-        WAIT_LIMIT,
-        || {
-            let results: BTreeMap<String, String> = read_results(&results_folder);
-            return results.get("terraform").map(String::as_str) == Some(expected.as_str());
-        },
-    );
+    wait_for("terraform workspace result in the results folder", WAIT_LIMIT, || {
+        let results: BTreeMap<String, String> = read_results(&results_folder);
+        return results.get("terraform").map(String::as_str) == Some(expected.as_str());
+    });
     // The workspace result is present.
     let results: BTreeMap<String, String> = read_results(&results_folder);
     assert_eq!(
@@ -405,13 +399,9 @@ fn terraform_entry_uses_the_workspace_and_runs_no_command() {
     // `close_input` closes the test's end of bash's input pipe.
     shell.close_input();
     // `wait_for` waits for the worker group to disappear.
-    wait_for(
-        "terraform worker group ended after pipe close",
-        WAIT_LIMIT,
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("terraform worker group ended after pipe close", WAIT_LIMIT, || {
+        return processes_in_group(group).is_empty();
+    });
     // `wait` reaps bash and returns its status.
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
@@ -453,13 +443,9 @@ fn package_entry_without_switches_reads_a_manifest_version() {
     // `close_input` closes the test's end of bash's input pipe.
     shell.close_input();
     // `wait_for` waits for the worker group to disappear.
-    wait_for(
-        "package worker group ended after pipe close",
-        WAIT_LIMIT,
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("package worker group ended after pipe close", WAIT_LIMIT, || {
+        return processes_in_group(group).is_empty();
+    });
     // `wait` reaps bash and returns its status.
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");

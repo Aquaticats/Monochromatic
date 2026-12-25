@@ -166,12 +166,16 @@ pub fn wait_for_prompt_ready(
     wait_limit: std::time::Duration,
 ) -> ScreenSnapshot {
     // `session.wait_for_screen(...)` waits for the prompt row and cursor to line up.
-    return session.wait_for_screen("prompt ready", wait_limit, |screen| {
-        // `find_prompt_row(screen, shell_marker)` gives the current prompt row, if painted.
-        let prompt_row: Option<usize> = find_prompt_row(screen, shell_marker);
-        // `prompt_row.is_some_and(...)` checks the cursor sits on that same row.
-        return prompt_row.is_some_and(|index| return screen.cursor_row == index);
-    });
+    return session.wait_for_screen(
+        "prompt ready",
+        wait_limit,
+        |screen| {
+            // `find_prompt_row(screen, shell_marker)` gives the current prompt row, if painted.
+            let prompt_row: Option<usize> = find_prompt_row(screen, shell_marker);
+            // `prompt_row.is_some_and(...)` checks the cursor sits on that same row.
+            return prompt_row.is_some_and(|index| return screen.cursor_row == index);
+        },
+    );
 }
 
 /// What:
@@ -265,8 +269,10 @@ pub fn prompt_on_bottom_row(
         // `session.send_line(&command)` runs the filler command in the live shell.
         session.send_line(&command);
         // `session.wait_for_screen(...)` waits until the marker printed and the prompt returned with the cursor on it.
-        let snapshot: ScreenSnapshot =
-            session.wait_for_screen("filler command output and prompt", wait_limit, |screen| {
+        let snapshot: ScreenSnapshot = session.wait_for_screen(
+            "filler command output and prompt",
+            wait_limit,
+            |screen| {
                 // `token_seen` asks whether this attempt's marker is on the screen.
                 let token_seen: bool = screen.rows.iter().any(|row| return row.contains(&token));
                 // `prompt_row` is the current prompt row, if painted.
@@ -275,7 +281,8 @@ pub fn prompt_on_bottom_row(
                 let cursor_on_prompt: bool =
                     prompt_row.is_some_and(|index| return screen.cursor_row == index);
                 return token_seen && cursor_on_prompt;
-            });
+            },
+        );
         // `let Some(prompt_row)` binds the current prompt row.
         let Some(prompt_row) = find_prompt_row(&snapshot, shell_marker) else {
             continue;

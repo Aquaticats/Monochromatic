@@ -485,7 +485,10 @@ fn a_fixture_path_finds_no_async_prompt_after_removing_its_link() {
     // ```ts
     // const expected = join(scratch.root(), 'bin', ASYNC_PROMPT_PROGRAM_NAME);
     // ```
-    let expected: PathBuf = scratch.root().join("bin").join(ASYNC_PROMPT_PROGRAM_NAME);
+    let expected: PathBuf = scratch
+        .root()
+        .join("bin")
+        .join(ASYNC_PROMPT_PROGRAM_NAME);
     // What: `shell_finds_program(&scratch, ...)` asks the fixture's bash where `async-prompt` is.
     // Why: the link must be the program the fixture finds.
     //
@@ -571,8 +574,11 @@ fn the_builder_hides_an_installed_async_prompt_and_keeps_its_sibling_tool() {
     // ```ts
     // writeExecutableStandIn(machineBin, ASYNC_PROMPT_PROGRAM_NAME, 'exit 0');
     // ```
-    let installed: PathBuf =
-        write_executable_stand_in(&machine_bin, ASYNC_PROMPT_PROGRAM_NAME, "exit 0");
+    let installed: PathBuf = write_executable_stand_in(
+        &machine_bin,
+        ASYNC_PROMPT_PROGRAM_NAME,
+        "exit 0",
+    );
     // `write_executable_stand_in` writes the sibling tool into the same folder.
     let sibling: PathBuf = write_executable_stand_in(&machine_bin, "sibling-tool", "exit 0");
     // What: `format!("{}:/usr/bin:/bin", machine_bin.display())` builds a fake machine `PATH` naming the seeded folder first.
@@ -582,7 +588,10 @@ fn the_builder_hides_an_installed_async_prompt_and_keeps_its_sibling_tool() {
     // ```ts
     // const machinePath = `${machineBin}:/usr/bin:/bin`;
     // ```
-    let machine_path: OsString = OsString::from(format!("{}:/usr/bin:/bin", machine_bin.display()));
+    let machine_path: OsString = OsString::from(format!(
+        "{}:/usr/bin:/bin",
+        machine_bin.display()
+    ));
     // `scratch.root().join("fixture-bin")` names the fixture's own bin folder inside the scratch root.
     let fixture_bin: PathBuf = scratch.root().join("fixture-bin");
     // What: `fs::create_dir_all(&fixture_bin)` makes the fixture bin folder.
@@ -602,8 +611,11 @@ fn the_builder_hides_an_installed_async_prompt_and_keeps_its_sibling_tool() {
     // ```ts
     // const searchPath = withOnlyTheFixturesAsyncPrompt(fixtureBin, machinePath, shadowRoot);
     // ```
-    let search_path: OsString =
-        with_only_the_fixtures_async_prompt(&fixture_bin, machine_path.as_os_str(), &shadow_root);
+    let search_path: OsString = with_only_the_fixtures_async_prompt(
+        &fixture_bin,
+        machine_path.as_os_str(),
+        &shadow_root,
+    );
     // What: `program_on_search_path(&search_path, ASYNC_PROMPT_PROGRAM_NAME)` scans the built path for the program.
     // Why: no folder may supply the installed copy.
     //

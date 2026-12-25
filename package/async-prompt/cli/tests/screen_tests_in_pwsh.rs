@@ -17,8 +17,8 @@
 //! // tests/screen-tests-in-pwsh.test.ts
 //! ```
 
-mod first_prompt_keeps_known_rows_fixtures;
 mod screen_reading_fixtures;
+mod first_prompt_keeps_known_rows_fixtures;
 mod wrapping_and_inserting_rows_fixtures;
 
 /// Import the shared wrapping and row-insertion test helpers.
@@ -388,9 +388,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
             let folder_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
                 return row.contains(WORK_FOLDER_NAME)
                     && row.find("SEG-FIRST").is_some_and(|first| {
-                        return row
-                            .find("SEG-SECOND")
-                            .is_some_and(|second| return first < second);
+                        return row.find("SEG-SECOND").is_some_and(|second| return first < second);
                     });
             });
             return prompt_row_is_current && prompt_text_matches && folder_matches;
@@ -457,11 +455,12 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
         session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
             return screen.rows.iter().enumerate().any(|(index, row)| {
                 // `row_matches` asks whether this row is the prompt row holding the typed text.
-                let row_matches: bool =
-                    row.contains("pw") && row.contains('❯') && row.contains("echo kept");
+                let row_matches: bool = row.contains("pw")
+                    && row.contains('❯')
+                    && row.contains("echo kept");
                 // `cursor_matches` asks whether PowerShell placed the cursor at the typed text's end.
-                let cursor_matches: bool =
-                    screen.cursor_row == index && screen.cursor_column == row.chars().count();
+                let cursor_matches: bool = screen.cursor_row == index
+                    && screen.cursor_column == row.chars().count();
                 return row_matches && cursor_matches;
             });
         });
@@ -592,8 +591,8 @@ fn no_row_changes_after_a_command_starts() {
                 .get(prompt_row_before)
                 .is_some_and(|row| return row.contains(WAITING_COMMAND_PROGRAM));
             // `cursor_after_enter` asks whether PowerShell moved the cursor to the next row's first column.
-            let cursor_after_enter: bool =
-                screen.cursor_row == prompt_row_before + 1 && screen.cursor_column == 0;
+            let cursor_after_enter: bool = screen.cursor_row == prompt_row_before + 1
+                && screen.cursor_column == 0;
             return command_row_matches && cursor_after_enter;
         });
     // Trigger the dead worker's slow result while the command runs.
@@ -711,10 +710,11 @@ fn a_command_typed_while_a_delayed_readline_starts_still_runs() {
     // An empty Enter draws the next prompt, whose ReadLine call is held before reading.
     session.send_line("");
     // Wait with pumped terminal bytes until the delayed wrapper has started.
-    let _entered: ScreenSnapshot =
-        session.wait_for_screen("planted readline delay entered", WAIT_LIMIT, |_screen| {
-            return readline_entered.exists();
-        });
+    let _entered: ScreenSnapshot = session.wait_for_screen(
+        "planted readline delay entered",
+        WAIT_LIMIT,
+        |_screen| return readline_entered.exists(),
+    );
     // Type the command while PSReadLine has not started reading yet.
     session.send_line(WAITING_COMMAND_PROGRAM);
     // Let the wrapper call PSReadLine, which sends its cursor-position query before reading.
@@ -843,7 +843,8 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
         after_result.text()
     );
     assert!(
-        after_result.rows[prompt_row].contains("pw") && after_result.rows[prompt_row].contains('❯'),
+        after_result.rows[prompt_row].contains("pw")
+            && after_result.rows[prompt_row].contains('❯'),
         "the prompt must survive the hostile value: {:?}",
         after_result.rows[prompt_row]
     );
@@ -958,7 +959,9 @@ fn clear_screen_redraw_shows_results_so_far() {
                     return row.contains("pw") && row.contains('❯');
                 });
             });
-            return !screen.text().contains("BEFORE-CLEAR") && segment_row_matches && prompt_intact;
+            return !screen.text().contains("BEFORE-CLEAR")
+                && segment_row_matches
+                && prompt_intact;
         });
     let prompt_row: usize = pwsh_prompt_row(&after_clear);
     let segment_row: usize = prompt_row - 1;
@@ -1034,8 +1037,8 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
                     return row.contains(&expected_stars) && row.contains(region);
                 });
             // `shown_notice` asks whether the configuration notice is on the screen.
-            let shown_notice: bool =
-                screen.text().contains("prompt.jsonc") && screen.text().contains("gcloud");
+            let shown_notice: bool = screen.text().contains("prompt.jsonc")
+                && screen.text().contains("gcloud");
             return old_and_current_prompt_rows
                 && prompt_intact
                 && segment_row_matches
@@ -1095,20 +1098,24 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // Running a command after the notice shows whether PowerShell added it to `$Error`.
     session.send_line("Write-Output ('ERROR_COUNT_' + [string]$Error.Count)");
     // `error_count_screen` waits for the command's output row, not its typed command row.
-    let error_count_screen: ScreenSnapshot =
-        session.wait_for_screen("error count after the notice", WAIT_LIMIT, |screen| {
+    let error_count_screen: ScreenSnapshot = session.wait_for_screen(
+        "error count after the notice",
+        WAIT_LIMIT,
+        |screen| {
             return screen
                 .rows
                 .iter()
                 .any(|row| return row.trim() == "ERROR_COUNT_0");
-        });
+        },
+    );
     assert!(
         error_count_screen.text().contains("ERROR_COUNT_0"),
         "the notice must not add entries to $Error; screen:\n{}",
         error_count_screen.text()
     );
     assert!(
-        after_result.rows[prompt_row].contains("pw") && after_result.rows[prompt_row].contains('❯'),
+        after_result.rows[prompt_row].contains("pw")
+            && after_result.rows[prompt_row].contains('❯'),
         "the prompt row must stay intact: {:?}",
         after_result.rows[prompt_row]
     );
@@ -1134,8 +1141,7 @@ fn first_prompt_of_a_new_shell_keeps_every_known_row() {
 #[test]
 fn first_prompt_after_cd_keeps_every_known_row() {
     // `scratch` owns this test's disposable home, folders and state.
-    let scratch: ScreenReadingScratch =
-        ScreenReadingScratch::new("pwsh-after-cd-first-prompt-rows");
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("pwsh-after-cd-first-prompt-rows");
     // `session` is a new interactive PowerShell whose first prompt is in the fixture working folder.
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 200);
     // `second_folder_name` is a folder this shell has not shown yet, so nothing is remembered for it.
@@ -1145,10 +1151,7 @@ fn first_prompt_after_cd_keeps_every_known_row() {
     // `scratch.write_file(...)` makes the folder and one child file so changing folder can enter it.
     scratch.write_file(&second_folder.join("keep"), "");
     // `cd_command` changes into the new folder with the path quoted as one PowerShell string.
-    let cd_command: String = format!(
-        "Set-Location -LiteralPath {}",
-        quote_pwsh_path(&second_folder)
-    );
+    let cd_command: String = format!("Set-Location -LiteralPath {}", quote_pwsh_path(&second_folder));
     session.send_line(&cd_command);
     // Wait for the new folder's prompt row, which carries the clock, rather than the typed cd line.
     session.wait_for_screen("first prompt in the second folder", WAIT_LIMIT, |screen| {
@@ -1199,12 +1202,12 @@ fn a_late_result_that_overflows_reserved_rows_inserts_rows_with_prompt_and_typed
                 return false;
             };
             // `cursor_matches` checks the cursor sits after the typed text.
-            let cursor_matches: bool =
-                screen.cursor_row == prompt_row && screen.cursor_column == row.chars().count();
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == row.chars().count();
             return row.contains("echo kept") && cursor_matches;
         });
-    let prompt_row_before: usize =
-        find_prompt_row(&typed_screen, "pw").expect("typed prompt row is visible");
+    let prompt_row_before: usize = find_prompt_row(&typed_screen, "pw")
+        .expect("typed prompt row is visible");
     let typed_text: String = typed_screen.rows[prompt_row_before].clone();
     let typed_column: usize = typed_screen.cursor_column;
     // Trigger the long slow result while the typed text waits.
@@ -1221,8 +1224,8 @@ fn a_late_result_that_overflows_reserved_rows_inserts_rows_with_prompt_and_typed
                 .get(prompt_row)
                 .is_some_and(|row| return row == &typed_text);
             // `cursor_matches` asks whether the cursor stayed after the typed text.
-            let cursor_matches: bool =
-                screen.cursor_row == prompt_row && screen.cursor_column == typed_column;
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == typed_column;
             // `joined` collects the trimmed screen rows without separators to find the wrapped result.
             let mut joined: String = String::new();
             for row in &screen.rows {
@@ -1235,8 +1238,8 @@ fn a_late_result_that_overflows_reserved_rows_inserts_rows_with_prompt_and_typed
                 && result_shown
                 && !screen.text().contains('…');
         });
-    let prompt_row_after: usize =
-        find_prompt_row(&after_result, "pw").expect("the moved prompt row is visible");
+    let prompt_row_after: usize = find_prompt_row(&after_result, "pw")
+        .expect("the moved prompt row is visible");
     assert!(
         prompt_row_after > prompt_row_before,
         "the prompt row must move down when rows are inserted; screen:\n{}",
@@ -1272,7 +1275,8 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, WRAPPING_SCREEN_WIDTH);
     let _ready: ScreenSnapshot = wait_for_prompt_ready(&mut session, "pw", WAIT_LIMIT);
     // Move the prompt to the screen's bottom row with filler echo commands.
-    let bottom_screen: ScreenSnapshot = prompt_on_bottom_row(&mut session, "pw", WAIT_LIMIT);
+    let bottom_screen: ScreenSnapshot =
+        prompt_on_bottom_row(&mut session, "pw", WAIT_LIMIT);
     let bottom_row: usize = bottom_screen.rows.len() - 1;
     assert_eq!(
         find_prompt_row(&bottom_screen, "pw"),
@@ -1284,8 +1288,10 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
     // An empty Enter draws the next prompt at the bottom row and starts the slow segment's worker.
     session.send_line("");
     // Wait for the screen to change to the next prompt at the bottom row, reading what PowerShell draws.
-    let _new_prompt: ScreenSnapshot =
-        session.wait_for_screen("next prompt at the bottom row", WAIT_LIMIT, |screen| {
+    let _new_prompt: ScreenSnapshot = session.wait_for_screen(
+        "next prompt at the bottom row",
+        WAIT_LIMIT,
+        |screen| {
             // `screen_changed` asks whether the shell has processed the empty Enter and redrawn.
             let screen_changed: bool = screen.rows != bottom_screen.rows;
             // `prompt_row` is the current prompt row, if painted.
@@ -1300,14 +1306,13 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
             // `cursor_on_prompt` asks whether PowerShell placed the cursor on that prompt row.
             let cursor_on_prompt: bool = prompt_row == screen.cursor_row;
             return screen_changed && prompt_row == bottom_row && folder_above && cursor_on_prompt;
-        });
+        },
+    );
     session.wait_for_file("bottom slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so the typed text waits on the bottom prompt row.
     session.send("echo kept");
-    let typed_screen: ScreenSnapshot = session.wait_for_screen(
-        "typed text on the bottom prompt row",
-        WAIT_LIMIT,
-        |screen| {
+    let typed_screen: ScreenSnapshot =
+        session.wait_for_screen("typed text on the bottom prompt row", WAIT_LIMIT, |screen| {
             // `prompt_row` is the current prompt row, if painted.
             let Some(prompt_row) = find_prompt_row(screen, "pw") else {
                 return false;
@@ -1317,11 +1322,10 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
                 return false;
             };
             // `cursor_matches` checks the cursor sits after the typed text on the bottom row.
-            let cursor_matches: bool =
-                screen.cursor_row == prompt_row && screen.cursor_column == row.chars().count();
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == row.chars().count();
             return prompt_row == bottom_row && row.contains("echo kept") && cursor_matches;
-        },
-    );
+        });
     let typed_text: String = typed_screen.rows[bottom_row].clone();
     let typed_column: usize = typed_screen.cursor_column;
     // Trigger the long slow result while the typed text waits on the bottom row.
@@ -1338,8 +1342,8 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
                 .get(prompt_row)
                 .is_some_and(|row| return row == &typed_text);
             // `cursor_matches` asks whether the cursor stayed after the typed text.
-            let cursor_matches: bool =
-                screen.cursor_row == prompt_row && screen.cursor_column == typed_column;
+            let cursor_matches: bool = screen.cursor_row == prompt_row
+                && screen.cursor_column == typed_column;
             // `joined` collects the trimmed screen rows without separators to find the wrapped result.
             let mut joined: String = String::new();
             for row in &screen.rows {
@@ -1387,21 +1391,24 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
     // `session` is the live shell with the hook loaded.
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, WRAPPING_SCREEN_WIDTH);
     let before: ScreenSnapshot = wait_for_prompt_ready(&mut session, "pw", WAIT_LIMIT);
-    let before_prompt_row: usize =
-        find_prompt_row(&before, "pw").expect("the first prompt row is visible");
+    let before_prompt_row: usize = find_prompt_row(&before, "pw")
+        .expect("the first prompt row is visible");
     // The marker switches the slow segment on in the working folder.
     scratch.write_file(&scratch.work().join("slow-marker"), "");
     // An empty Enter draws the next prompt, whose worker starts the slow segment.
     session.send_line("");
     // Wait for the next prompt row below the first one, reading the screen PowerShell draws.
-    let _new_prompt: ScreenSnapshot =
-        session.wait_for_screen("next prompt after empty Enter", WAIT_LIMIT, |screen| {
+    let _new_prompt: ScreenSnapshot = session.wait_for_screen(
+        "next prompt after empty Enter",
+        WAIT_LIMIT,
+        |screen| {
             // `prompt_row` is the current prompt row, if painted.
             let Some(prompt_row) = find_prompt_row(screen, "pw") else {
                 return false;
             };
             return prompt_row > before_prompt_row && screen.cursor_row == prompt_row;
-        });
+        },
+    );
     session.wait_for_file("wide slow segment started", &started, WAIT_LIMIT);
     let _ready: ScreenSnapshot = wait_for_prompt_ready(&mut session, "pw", WAIT_LIMIT);
     // Trigger the wide slow result.
@@ -1413,9 +1420,14 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
                 return false;
             };
             // `prompt_row_matches` asks whether the folder and prompt character stay on the prompt row.
-            let prompt_row_matches: bool = screen.rows.get(prompt_row).is_some_and(|row| {
-                return row.contains(WORK_FOLDER_NAME) && row.contains("pw") && row.contains('❯');
-            });
+            let prompt_row_matches: bool = screen
+                .rows
+                .get(prompt_row)
+                .is_some_and(|row| {
+                    return row.contains(WORK_FOLDER_NAME)
+                        && row.contains("pw")
+                        && row.contains('❯');
+                });
             // `joined` collects the trimmed screen rows without separators to find the wrapped result.
             let mut joined: String = String::new();
             for row in &screen.rows {
@@ -1427,15 +1439,12 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
         });
     assert_result_shown_without_cut(&after_result, OVERFLOW_RESULT);
     assert!(
-        !after_result
-            .rows
-            .iter()
-            .any(|row| return row.contains(OVERFLOW_RESULT)),
+        !after_result.rows.iter().any(|row| return row.contains(OVERFLOW_RESULT)),
         "a segment wider than the window must span more than one row; screen:\n{}",
         after_result.text()
     );
-    let prompt_row: usize =
-        find_prompt_row(&after_result, "pw").expect("the prompt row is visible");
+    let prompt_row: usize = find_prompt_row(&after_result, "pw")
+        .expect("the prompt row is visible");
     assert!(
         after_result.rows[prompt_row].contains(WORK_FOLDER_NAME)
             && after_result.rows[prompt_row].contains("pw")
@@ -1499,11 +1508,7 @@ fn a_prompt_left_while_its_rows_are_drawn_is_never_painted() {
                 return index > left_prompt_row && index == screen.cursor_row;
             });
     });
-    session.wait_for_file(
-        "slow segment of the next prompt started",
-        &started,
-        WAIT_LIMIT,
-    );
+    session.wait_for_file("slow segment of the next prompt started", &started, WAIT_LIMIT);
     let before_release: ScreenSnapshot = session.snapshot();
     let bytes_before_release: usize = session.collected().len();
     held_reader.let_it_go_on();
@@ -1519,7 +1524,8 @@ fn a_prompt_left_while_its_rows_are_drawn_is_never_painted() {
         settled.text()
     );
     assert_eq!(
-        settled.rows, before_release.rows,
+        settled.rows,
+        before_release.rows,
         "no row may change after Enter left the prompt"
     );
     let _output: Vec<u8> = session.finish();
@@ -1556,10 +1562,7 @@ fn a_line_reader_from_the_profile_is_still_called() {
     // Each pair is a line to type and the status its successor's reader must see.
     // Why:
     // One failing command alone could pass with a reader that always sees failure.
-    let lines: [(&str, &str); 2] = [
-        ("Get-Item no-such-item-here", "False"),
-        ("$null = 1", "True"),
-    ];
+    let lines: [(&str, &str); 2] = [("Get-Item no-such-item-here", "False"), ("$null = 1", "True")];
     // `expected` starts with the first prompt's reader, which follows the profile's own success.
     let mut expected: Vec<&str> = vec!["True"];
     for (line, status_after) in lines {

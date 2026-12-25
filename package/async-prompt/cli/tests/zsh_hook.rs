@@ -327,11 +327,7 @@ fn a_command_ends_its_worker_when_it_starts() {
     let first_group: i32 = groups[0].1;
     // `folders` lists the initial prompt's results folder.
     let mut folders: Vec<PathBuf> = results_folders(scratch.runtime());
-    assert_eq!(
-        folders.len(),
-        1,
-        "initial prompt must have one results folder"
-    );
+    assert_eq!(folders.len(), 1, "initial prompt must have one results folder");
     // `first_folder` is the initial prompt's results folder.
     let first_folder: PathBuf = folders.pop().expect("initial results folder");
     // `mark` is the output offset before typing the command.
@@ -454,7 +450,10 @@ fn a_result_arriving_after_the_prompt_shows_without_a_key_pressed() {
     // The configuration adds a late segment while the slow segment keeps the worker alive.
     scratch.write_configuration(LATE_CONFIGURATION);
     // The late stand-in sleeps briefly, then prints its result text and exits.
-    scratch.write_stand_in("late-tool", "sleep 0.4\nprintf 'late-result\\n'");
+    scratch.write_stand_in(
+        "late-tool",
+        "sleep 0.4\nprintf 'late-result\\n'",
+    );
     // `zsh` is the live interactive shell with the hook sourced.
     let mut zsh: InteractiveZsh = start_zsh_with_hook(&scratch);
     // Wait for the prompt's slow stand-in so the worker has started both segments.
@@ -507,11 +506,7 @@ fn exit_status_reaches_render_and_start_and_survives() {
         Duration::from_secs(5),
         || {
             let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-            return text
-                .lines()
-                .filter(|line| return line.starts_with("start "))
-                .count()
-                >= 1;
+            return text.lines().filter(|line| return line.starts_with("start ")).count() >= 1;
         },
     );
     // `first_calls` is the logged argument text of the initial prompt.
@@ -539,11 +534,7 @@ fn exit_status_reaches_render_and_start_and_survives() {
         Duration::from_secs(5),
         || {
             let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-            return text
-                .lines()
-                .filter(|line| return line.starts_with("start "))
-                .count()
-                >= 2;
+            return text.lines().filter(|line| return line.starts_with("start ")).count() >= 2;
         },
     );
     // `calls` is the whole call log after the failing command.
@@ -629,14 +620,8 @@ fn prompt_appearance_time_reaches_every_render_and_start() {
         Duration::from_secs(5),
         || {
             let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-            let renders: usize = text
-                .lines()
-                .filter(|line| return line.starts_with("render "))
-                .count();
-            let starts: usize = text
-                .lines()
-                .filter(|line| return line.starts_with("start "))
-                .count();
+            let renders: usize = text.lines().filter(|line| return line.starts_with("render ")).count();
+            let starts: usize = text.lines().filter(|line| return line.starts_with("start ")).count();
             return renders >= 2 && starts >= 1;
         },
     );
@@ -648,8 +633,8 @@ fn prompt_appearance_time_reaches_every_render_and_start() {
         .filter(|line| return line.starts_with("render "))
         .collect();
     // `expected` is the prompt appearance time the first draw used.
-    let expected: &str =
-        appeared_at_in(renders[0]).expect("first render must carry --prompt-appeared-at");
+    let expected: &str = appeared_at_in(renders[0])
+        .expect("first render must carry --prompt-appeared-at");
     // Every draw of this prompt must use that same moment.
     for (index, line) in renders.iter().enumerate() {
         assert_eq!(
@@ -706,14 +691,14 @@ fn background_jobs_status_and_job_control_survive() {
     // The first prompt's slow stand-in logs its group.
     let _groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
     // Wait for the initial start call to be logged.
-    wait_until("first start call logged", Duration::from_secs(5), || {
-        let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-        return text
-            .lines()
-            .filter(|line| return line.starts_with("start "))
-            .count()
-            >= 1;
-    });
+    wait_until(
+        "first start call logged",
+        Duration::from_secs(5),
+        || {
+            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+            return text.lines().filter(|line| return line.starts_with("start ")).count() >= 1;
+        },
+    );
     // The initial prompt has no background jobs.
     let initial_calls: String = fs::read_to_string(&call_log).expect("read call log");
     let initial_start: &str = initial_calls
@@ -731,13 +716,7 @@ fn background_jobs_status_and_job_control_survive() {
     wait_until(
         "background pid file written",
         Duration::from_secs(5),
-        || {
-            return pid_file.exists()
-                && !fs::read_to_string(&pid_file)
-                    .unwrap_or_default()
-                    .trim()
-                    .is_empty();
-        },
+        || return pid_file.exists() && !fs::read_to_string(&pid_file).unwrap_or_default().trim().is_empty(),
     );
     // `background_pid` is the recorded sleep process number.
     let background_pid: i32 = fs::read_to_string(&pid_file)
@@ -746,14 +725,14 @@ fn background_jobs_status_and_job_control_survive() {
         .parse()
         .expect("background pid is an integer");
     // Wait for the start call of the prompt after the background job.
-    wait_until("second start call logged", Duration::from_secs(5), || {
-        let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-        return text
-            .lines()
-            .filter(|line| return line.starts_with("start "))
-            .count()
-            >= 2;
-    });
+    wait_until(
+        "second start call logged",
+        Duration::from_secs(5),
+        || {
+            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+            return text.lines().filter(|line| return line.starts_with("start ")).count() >= 2;
+        },
+    );
     // The prompt after the background job sees one background job.
     let calls_after_background: String = fs::read_to_string(&call_log).expect("read call log");
     let start_after_background: &str = calls_after_background
@@ -768,14 +747,12 @@ fn background_jobs_status_and_job_control_survive() {
     // An empty Enter passes another prompt that must not change `$!`, job count or monitor mode.
     let empty_mark: usize = zsh.collected().len();
     zsh.send_line("");
-    wait_for_rendered_prompt(
-        &mut zsh,
-        empty_mark,
-        "prompt after empty enter with background job",
-    );
+    wait_for_rendered_prompt(&mut zsh, empty_mark, "prompt after empty enter with background job");
     // `state_mark` is the output offset before asking the shell for its job state.
     let state_mark: usize = zsh.collected().len();
-    zsh.send_line("print -r -- \"BANG=$! MONITOR=${options[monitor]} JOBS=${#jobstates}\"");
+    zsh.send_line(
+        "print -r -- \"BANG=$! MONITOR=${options[monitor]} JOBS=${#jobstates}\"",
+    );
     // Wait for the printed `$!` line and inspect the whole job state text.
     zsh.wait_for_bytes_after(
         "job state output",
@@ -796,17 +773,15 @@ fn background_jobs_status_and_job_control_survive() {
     // `zsh.finish()` exits the shell; the background sleep is killed first so it does not outlive the test.
     let kill_mark: usize = zsh.collected().len();
     zsh.send_line(&format!("kill {background_pid}"));
-    wait_for_rendered_prompt(
-        &mut zsh,
-        kill_mark,
-        "prompt after killing the background job",
-    );
+    wait_for_rendered_prompt(&mut zsh, kill_mark, "prompt after killing the background job");
     let _output: Vec<u8> = zsh.finish();
     // The background sleep must be gone after the kill.
     let process_path: PathBuf = PathBuf::from(format!("/proc/{background_pid}"));
-    wait_until("background sleep ended", Duration::from_secs(5), || {
-        return !process_path.exists();
-    });
+    wait_until(
+        "background sleep ended",
+        Duration::from_secs(5),
+        || return !process_path.exists(),
+    );
 }
 
 /// A missing `async-prompt` leaves a plain zsh prompt where typing still works.
@@ -859,7 +834,9 @@ fn a_plain_prompt_is_left_when_start_fails() {
     let scratch: ZshHookScratch = ZshHookScratch::new("start-fails");
     // The stand-in fails `start` and runs the real program for every other command.
     let real_binary: String = quote_path(Path::new(async_prompt_binary_path()));
-    let body: String = format!("if [ \"$1\" = start ]; then exit 1; fi\nexec {real_binary} \"$@\"");
+    let body: String = format!(
+        "if [ \"$1\" = start ]; then exit 1; fi\nexec {real_binary} \"$@\""
+    );
     scratch.replace_async_prompt_with_script(&body);
     // `zsh` starts before the hook is sourced.
     let mut zsh: InteractiveZsh = scratch.start_zsh(240);
@@ -1004,9 +981,11 @@ fn both_hooks_work_in_either_loading_order() {
         zsh.send_line("typed");
         // Wait until the rewritten command creates its file.
         let rewritten_path: PathBuf = scratch.work().join("rewritten");
-        wait_until("before-enter rewrite ran", Duration::from_secs(5), || {
-            return rewritten_path.exists();
-        });
+        wait_until(
+            "before-enter rewrite ran",
+            Duration::from_secs(5),
+            || return rewritten_path.exists(),
+        );
         wait_for_rendered_prompt(&mut zsh, rewrite_mark, "prompt after rewrite");
         groups = scratch.wait_for_worker_log(2, Duration::from_secs(5));
         // `second_group` is the worker group of the prompt after the rewritten command.
@@ -1162,9 +1141,9 @@ fn a_window_size_change_repaints_the_prompt_and_calls_an_earlier_handler() {
         Duration::from_secs(5),
         || {
             let text: String = fs::read_to_string(&winch_log).unwrap_or_default();
-            return text.lines().any(|line| {
-                return line.contains(&format!("person-winch {RESIZED_WINDOW_COLUMNS}"));
-            });
+            return text
+                .lines()
+                .any(|line| return line.contains(&format!("person-winch {RESIZED_WINDOW_COLUMNS}")));
         },
     );
     // The resized prompt was redrawn on the terminal.

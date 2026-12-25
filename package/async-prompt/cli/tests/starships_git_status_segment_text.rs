@@ -221,7 +221,10 @@ fn point_main_upstream_at(
     commit: &str,
 ) {
     // `git update-ref` writes `refs/heads/upstream` at the chosen commit without checking anything out.
-    scratch.git(repository, &["update-ref", "refs/heads/upstream", commit]);
+    scratch.git(
+        repository,
+        &["update-ref", "refs/heads/upstream", commit],
+    );
     // `branch.main.remote=.` makes the local branch its own upstream source.
     scratch.git(repository, &["config", "branch.main.remote", "."]);
     // `branch.main.merge` names the local branch `main` tracks.
@@ -253,9 +256,7 @@ fn owner_state_draws_stashed_and_untracked_marks() {
     // One untracked file is what the owner's repository held beside the stashes.
     scratch.write_file(&repository.join("untracked.txt"), "untracked\n");
     // `status` is the parsed Git status the worker feeds to the segment.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     // The expected text is Starship's stashed symbol followed by its untracked symbol, with no counts or branch.
     let expected: String = format!("{STARSHIP_STASHED_SYMBOL}{STARSHIP_UNTRACKED_SYMBOL}");
     assert_eq!(git_status_text(&status), expected);
@@ -274,9 +275,7 @@ fn clean_tree_level_with_upstream_draws_nothing() {
     // The upstream sits at the same commit, so ahead and behind are both zero.
     point_main_upstream_at(&scratch, &repository, &base);
     // `status` is the parsed clean status with level upstream counts.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), "");
 }
 
@@ -308,9 +307,7 @@ fn conflicted_file_draws_conflict_symbol() {
         String::from_utf8_lossy(&merge.stderr)
     );
     // `status` is the parsed conflicted status from the `left` worktree.
-    let status = scratch
-        .git_status(&left)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&left).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_CONFLICTED_SYMBOL);
 }
 
@@ -324,9 +321,7 @@ fn stashed_entry_draws_stash_symbol() {
     scratch.write_file(&repository.join("file.txt"), "stashed change\n");
     scratch.stash_file(&repository, "stash");
     // `status` is the clean tree with one stash entry.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_STASHED_SYMBOL);
 }
 
@@ -339,9 +334,7 @@ fn worktree_deletion_draws_deleted_symbol() {
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     fs::remove_file(repository.join("file.txt")).expect("remove working-tree file");
     // `status` is the parsed status with one deleted working-tree entry.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_DELETED_SYMBOL);
 }
 
@@ -355,9 +348,7 @@ fn staged_deletion_draws_only_deleted_symbol() {
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.git(&repository, &["rm", "--quiet", "file.txt"]);
     // `status` is the parsed status with one index-side deletion.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_DELETED_SYMBOL);
 }
 
@@ -371,9 +362,7 @@ fn staged_rename_draws_only_renamed_symbol() {
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.git(&repository, &["mv", "file.txt", "moved.txt"]);
     // `status` is the parsed status with one renamed entry.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_RENAMED_SYMBOL);
 }
 
@@ -386,9 +375,7 @@ fn worktree_modification_draws_modified_symbol() {
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.write_file(&repository.join("file.txt"), "changed\n");
     // `status` is the parsed status with one modified working-tree entry.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_MODIFIED_SYMBOL);
 }
 
@@ -404,9 +391,7 @@ fn worktree_type_change_draws_nothing() {
     // Replace the regular file with a symbolic link, which Git reports as a type change.
     symlink("/dev/null", repository.join("file.txt")).expect("make symbolic link");
     // `status` is the parsed status with one working-tree type change.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), "");
 }
 
@@ -422,9 +407,7 @@ fn staged_type_change_draws_staged_symbol() {
     symlink("/dev/null", repository.join("file.txt")).expect("make symbolic link");
     scratch.git(&repository, &["add", "file.txt"]);
     // `status` is the parsed status with one index-side type change.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_STAGED_SYMBOL);
 }
 
@@ -438,9 +421,7 @@ fn staged_addition_draws_staged_symbol() {
     scratch.write_file(&repository.join("new.txt"), "new\n");
     scratch.git(&repository, &["add", "new.txt"]);
     // `status` is the parsed status with one staged addition.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_STAGED_SYMBOL);
 }
 
@@ -455,9 +436,7 @@ fn staged_and_modified_file_draws_modified_before_staged() {
     scratch.git(&repository, &["add", "file.txt"]);
     scratch.write_file(&repository.join("file.txt"), "changed again\n");
     // `status` is the parsed status with one index and one working-tree modification.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     // Starship's `ALL_STATUS_FORMAT` puts modified before staged.
     let expected: String = format!("{STARSHIP_MODIFIED_SYMBOL}{STARSHIP_STAGED_SYMBOL}");
     assert_eq!(git_status_text(&status), expected);
@@ -472,9 +451,7 @@ fn untracked_file_draws_untracked_symbol() {
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.write_file(&repository.join("untracked.txt"), "new\n");
     // `status` is the parsed status with one untracked entry.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_UNTRACKED_SYMBOL);
 }
 
@@ -495,9 +472,7 @@ fn branch_ahead_of_upstream_draws_ahead_symbol() {
         &["commit", "--quiet", "--message", "ahead", "--", "ahead.txt"],
     );
     // `status` is the parsed status one commit ahead of its upstream.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_AHEAD_SYMBOL);
 }
 
@@ -515,13 +490,18 @@ fn branch_behind_upstream_draws_behind_symbol() {
     // `upstream_commit` is one commit past `base` in the local upstream branch.
     let upstream_commit: String = scratch.git_stdout(
         &repository,
-        &["commit-tree", &tree, "-p", &base, "-m", "upstream commit"],
+        &[
+            "commit-tree",
+            &tree,
+            "-p",
+            &base,
+            "-m",
+            "upstream commit",
+        ],
     );
     point_main_upstream_at(&scratch, &repository, &upstream_commit);
     // `status` is the parsed status one commit behind its upstream.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_BEHIND_SYMBOL);
 }
 
@@ -539,7 +519,14 @@ fn branch_diverged_from_upstream_draws_diverged_symbol() {
     // `upstream_commit` is one commit on the upstream's side of the fork.
     let upstream_commit: String = scratch.git_stdout(
         &repository,
-        &["commit-tree", &tree, "-p", &base, "-m", "upstream commit"],
+        &[
+            "commit-tree",
+            &tree,
+            "-p",
+            &base,
+            "-m",
+            "upstream commit",
+        ],
     );
     scratch.write_file(&repository.join("local.txt"), "local\n");
     scratch.git(&repository, &["add", "local.txt"]);
@@ -549,8 +536,6 @@ fn branch_diverged_from_upstream_draws_diverged_symbol() {
     );
     point_main_upstream_at(&scratch, &repository, &upstream_commit);
     // `status` is the parsed status one commit ahead and one commit behind.
-    let status = scratch
-        .git_status(&repository)
-        .expect("git status gives a result");
+    let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_DIVERGED_SYMBOL);
 }

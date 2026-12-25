@@ -341,9 +341,7 @@ fn start_worker(
         .env_clear()
         .envs(scratch.environment());
     // `worker` is the started worker child.
-    let mut worker: Child = command
-        .spawn()
-        .expect("start async-prompt worker on Windows");
+    let mut worker: Child = command.spawn().expect("start async-prompt worker on Windows");
     // `standard_input` takes the worker's standard-input pipe so the test can keep it open or close it.
     let standard_input: ChildStdin = worker
         .stdin
@@ -595,10 +593,7 @@ fn results_reach_standard_output_and_render_from_a_real_git_status() {
             // ```ts
             // expect(line).toBe('result');
             // ```
-            assert_eq!(
-                line, "result",
-                "each fresh result is a result line on standard output"
-            );
+            assert_eq!(line, "result", "each fresh result is a result line on standard output");
             // `notified_results += 1` counts this arriving result notification.
             notified_results += 1;
         }
@@ -697,7 +692,8 @@ fn results_reach_standard_output_and_render_from_a_real_git_status() {
 #[test]
 fn worker_and_descendants_end_when_the_pipe_holder_is_killed() {
     // `WindowsWorkerScratch::new` makes the disposable Windows folders and environment.
-    let mut scratch: WindowsWorkerScratch = WindowsWorkerScratch::new("windows-pipe-holder-killed");
+    let mut scratch: WindowsWorkerScratch =
+        WindowsWorkerScratch::new("windows-pipe-holder-killed");
     // `scratch.repository` makes a throwaway repository with one commit.
     let repository: PathBuf = scratch.repository("repo");
     // `slow_marker` is where the slow helper records its process and grandchild numbers.
@@ -729,7 +725,11 @@ fn worker_and_descendants_end_when_the_pipe_holder_is_killed() {
     // ```
     let mut holder_command: Command = Command::new(&test_binary);
     // `.args(["--exact", PIPE_HOLDER_HELPER_TEST_NAME, "--nocapture"])` runs only the helper test.
-    holder_command.args(["--exact", PIPE_HOLDER_HELPER_TEST_NAME, "--nocapture"]);
+    holder_command.args([
+        "--exact",
+        PIPE_HOLDER_HELPER_TEST_NAME,
+        "--nocapture",
+    ]);
     // `.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())` keeps the helper off the console.
     holder_command
         .stdin(Stdio::null())
@@ -749,7 +749,10 @@ fn worker_and_descendants_end_when_the_pipe_holder_is_killed() {
         .env_clear()
         .envs(scratch.environment())
         .env(PIPE_HOLDER_VARIABLE, "1")
-        .env(HOLDER_BINARY_VARIABLE, env!("CARGO_BIN_EXE_async-prompt"))
+        .env(
+            HOLDER_BINARY_VARIABLE,
+            env!("CARGO_BIN_EXE_async-prompt"),
+        )
         .env(HOLDER_FOLDER_VARIABLE, &repository)
         .env(HOLDER_READY_VARIABLE, &holder_ready);
     // `holder` is the started pipe-holder process.
