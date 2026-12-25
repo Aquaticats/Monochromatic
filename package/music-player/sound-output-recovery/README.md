@@ -16,7 +16,7 @@ so the tests need no waiting.
   devices,
   links,
   routes,
-  the session manager)
+  the session manager),
   and keeps in doubt for `SETTLE_BEFORE_VERDICT` whether the sink that played is gone:
   - pulled out:
     the sink went with its device (or had none),
