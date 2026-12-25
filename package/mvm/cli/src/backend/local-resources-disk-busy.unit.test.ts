@@ -291,9 +291,10 @@ await describe({
         const { busy, } = await busyOf({
           computer: {
             devices: DEVICES,
+            // The deeper mount stands before the shallower one, so that the order of the table does not decide.
             mounts: [
-              mountLine({ fileSystem: 'zfs', mountPoint: '/', source: 'other/root', },),
               mountLine({ fileSystem: 'zfs', mountPoint: '/home/a', source: 'tank/home', },),
+              mountLine({ fileSystem: 'zfs', mountPoint: '/', source: 'other/root', },),
               mountLine({ device: '8:32', fileSystem: 'ext4', mountPoint: '/home/ab', source: '/dev/sdc', },),
               mountLine({ device: '8:0', fileSystem: 'ext4', mountPoint: String.raw`/mnt/a\040disk`, source: '/dev/sda', },),
             ],

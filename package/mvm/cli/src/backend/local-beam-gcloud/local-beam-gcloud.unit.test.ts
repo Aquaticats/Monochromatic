@@ -31,6 +31,7 @@ import {
   allProvidersFullBody,
   BeamCreateFailureError,
   classifyBeamAnswer,
+  ContainerRouteFailureError,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   GcloudCreateFailureError,
@@ -1200,6 +1201,21 @@ await describe({
         for (const call of [...world.beam.calls.create, ...world.gcloud.calls.create,])
           expect(call.quotaWaitSeconds,).toBe(0,);
         expect(world.notifications.length,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'makes a container here past the line when every container offer is full',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beamContainer.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
+        world.gcloudRun.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('podman',);
+        expect(world.beamContainer.calls.create.length,).toBeGreaterThan(0,);
+        expect(world.podman.calls.create.length,).toBe(1,);
       },
     },),
     it({
