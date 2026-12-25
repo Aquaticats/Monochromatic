@@ -43,6 +43,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+#[cfg(test)]
 use std::time::Duration;
 
 /// The ceiling its place and its job are given,
