@@ -21376,7 +21376,9 @@ The step:
   a revision expression is a decline).
   The commits to read are those reachable from the tips and not from the remote's tracking refs
   (`refs/remotes/<remote>/*`),
-  found by a walk ordered by committer time as `git rev-list` orders it,
+  listed by Git (`git rev-list <tips> --not <confirmed tracking refs>`) when the destination's refs are confirmed,
+  so Git's commit-graph finds the stops in one pass,
+  else found by a walk ordered by committer time as `git rev-list` orders it,
   so the history behind a known tip is never read;
   each of those refs is evidence about the destination only while the destination itself reports that branch at
   that commit
@@ -21423,13 +21425,20 @@ The step:
   Pointers found,
   every one present in `.git/lfs/objects`:
   one `git-lfs push --object-id <destination> <oid>...` run per 500 objects.
+  A scan that runs past three seconds does not decline:
+  it says once,
+  in words a `git push` user knows,
+  how many seconds so far and how many commits still to look at,
+  and walks on to its end;
+  the push's clock records `found_objects_past_budget` for that line.
   A missing local object,
   a repository the readers decline (replace refs,
   shallow,
   grafts,
   unusual environment variables or global options,
   a tree or ref in a spelling they do not read,
-  a walk of more than 100000 commits or 3 seconds),
+  an unreadable object,
+  a walk of more than 100000 commits),
   leaves the next paragraph's `git-lfs` scan in charge,
   which also words a missing object and honours `lfs.allowincompletepush`;
   its own standard output already names the setting
@@ -21437,6 +21446,9 @@ The step:
   so the wrapper's explanation does not name it again.
   The `--object-id` form does not verify locks,
   as the scan form does.
+  The awaiting push runs the pointer scan as a job of the blocking pool
+  (`run_blocking_job_within_the_budget`),
+  so a scan without an end holds up no other work of the runtime.
   The scan form runs `git-lfs push [--all] <destination> [<ref>...]`,
   as one child the wrapper owns per destination,
   before it starts the `git push`;

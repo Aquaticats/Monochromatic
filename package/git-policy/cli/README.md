@@ -544,11 +544,23 @@ run the real Git unchanged.
   never by a list of spellings kept here,
   so `2`,
   `-1` and `0x10` are the mirror Git performs and an unreadable value stops the push Git would stop.
+  The commits to read are listed by Git (`git rev-list <tips> --not <confirmed tracking refs>`)
+  when the destination's refs are confirmed,
+  so Git's commit-graph finds the stops in one pass;
+  the in-process walk remains for the other cases.
+  Three seconds is not a fallback:
+  a scan that runs past it says once,
+  in plain words,
+  how many seconds it has taken and how many commits it still looks at,
+  and goes on to its end.
   A repository the readers decline,
-  or an object missing from `.git/lfs`,
+  an object missing from the history or unreadable,
+  or a walk past 100000 commits
   falls back to `git-lfs push <remote> <refs>`
    (with `--all` in the untrusted cases),
   which scans itself;
+  the awaiting push runs the scan as a blocking-pool job,
+  so it holds up no other task of the service's runtime;
   a clone whose `.git/lfs` lacks an old object then
    refuses the push with `git-lfs`'s words instead of publishing pointers nobody can fill.
   When `git-lfs push` fails,
