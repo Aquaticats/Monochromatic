@@ -159,11 +159,6 @@ const PASSING_HISTORY: &str =
 /// so it ends with a check that could not be made.
 const REFUSING_HISTORY: &str = r#"[{"num":"0.9.0","createdAt":"2020-01-01T00:00:00Z","trustpubRepository":"owner/repo"},{"num":"1.0.1","createdAt":"2020-02-01T00:00:00Z","publisherId":"1"}]"#;
 
-/// A release published after the current day,
-/// so it is too young under any positive minimum release age.
-const TOO_YOUNG_HISTORY: &str =
-    r#"[{"num":"1.0.1","createdAt":"2027-01-01T00:00:00Z","publisherId":"1"}]"#;
-
 /// What:
 /// `struct World` is one case's folders and its registry.
 /// Why:
