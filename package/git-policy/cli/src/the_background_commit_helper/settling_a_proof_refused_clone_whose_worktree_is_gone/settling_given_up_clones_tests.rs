@@ -189,7 +189,9 @@ impl SettlingClonePool for Scripted {
     ) -> Result<(), String> {
         self.note("destroy-origin");
         if self.refuse_origin_snapshot_destroy {
-            return Err(String::from("a second clone still holds the origin snapshot"));
+            return Err(String::from(
+                "a second clone still holds the origin snapshot",
+            ));
         }
         return Ok(());
     }
@@ -369,7 +371,11 @@ fn a_look_whose_clone_is_gone_and_snapshot_is_owed_does_not_stay_running() {
     let mut pool: Scripted = Scripted::new(standing(&planted.record), Proof::Holds);
     pool.refuse_origin_snapshot_destroy = true;
     let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
-    assert_eq!(pool.taken(), ["prove", "destroy-clone", "destroy-origin"], "{lines:?}");
+    assert_eq!(
+        pool.taken(),
+        ["prove", "destroy-clone", "destroy-origin"],
+        "{lines:?}"
+    );
     assert!(planted.folder.exists());
     let note: Attempt = note_of(&planted).expect("the ended look is noted");
     assert_eq!(note.state, AttemptState::Done, "{note:?}");
@@ -401,7 +407,11 @@ fn a_look_whose_destroy_refuses_does_not_stay_running() {
     pool.refuse_clone_destroy = false;
     let after: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
     assert!(!planted.folder.exists(), "{after:?}");
-    assert_eq!(pool.taken(), ["prove", "destroy-clone", "destroy-origin"], "{after:?}");
+    assert_eq!(
+        pool.taken(),
+        ["prove", "destroy-clone", "destroy-origin"],
+        "{after:?}"
+    );
 }
 
 /// A pass that meets an old `running` note whose process is gone settles the note,

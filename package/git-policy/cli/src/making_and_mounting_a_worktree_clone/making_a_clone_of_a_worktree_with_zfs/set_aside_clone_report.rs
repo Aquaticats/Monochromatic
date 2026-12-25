@@ -237,9 +237,7 @@ pub(crate) fn doctor_set_aside_clones_report(common_dir: &Path) -> String {
                     found.said
                 )
             }
-            Some(found)
-                if found.state == AttemptState::Done && !found.said.is_empty() =>
-            {
+            Some(found) if found.state == AttemptState::Done && !found.said.is_empty() => {
                 format!(
                     "zfs: set-aside copy `{}` of the add of `{}` waits for the commit service to finish it; the last look ended with: {}\n",
                     clone.record.clone_dataset,
