@@ -44,8 +44,9 @@ import {
 /**
  Time ratio per doubling that separates linear growth from quadratic growth.
 
- Six runs of this file on 2026-12-25, on a rented 4-vCPU machine, measured the fixed
- walk at 1.6 to 2.2 and the same shape on the unfixed rule at 3.6 to 4.4.
+ Two runs of this file on 2026-12-25 on rented machines measured the fixed walk at
+ 1.67 and 1.88 per doubling from a 400-helper base, and the same shape with the
+ three one-pass changes reverted at 3.21 and 3.22 from a 1400-helper base.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
