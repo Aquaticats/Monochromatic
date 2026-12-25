@@ -41,6 +41,12 @@ private const val PROVIDER_RESTING_CEILING: Long = 165L
 /** Bytes a song while the kept list is read: the answer's arrays from Rust, and objects for one run of rows. */
 private const val INDEX_PEAK_CEILING: Long = 300L
 
+/** Bytes a song more that a begun measuring may hold: its plan; a second listing is over 90 on top. */
+private const val MEASURING_MORE_CEILING: Long = 40L
+
+/** Bytes a song while the walk's list takes the first one's place: two packed lists and one run's objects. */
+private const val PROVIDER_PEAK_CEILING: Long = 340L
+
 /** Classes printed for each state. */
 private const val CLASSES_PRINTED: Int = 8
 
@@ -283,8 +289,15 @@ class FolderStartHeapTest {
         val levelled: Long = states.settled("levels known")
         assertEquals(0.5f, known.trackOf(listed.uriAt(0))?.gain)
 
-        measureTheFirst(known) { states.settled("measuring") }
-        println("index: highest ${states.peak}, levelled $levelled")
+        val measuring: Long = run {
+            var held = 0L
+            measureTheFirst(known) { held = states.settled("measuring") }
+            held
+        }
+        println("index: highest ${states.peak}, levelled $levelled, measuring $measuring")
+        assertTrue("a listed folder rests in $levelled bytes a song", levelled <= INDEX_RESTING_CEILING)
+        assertTrue("a measuring holds $measuring bytes a song", measuring <= INDEX_RESTING_CEILING + MEASURING_MORE_CEILING)
+        assertTrue("a start held ${states.peak} bytes a song at once", states.peak <= INDEX_PEAK_CEILING)
         scanned.search.close()
         owner.follow { null }
     }
@@ -319,7 +332,7 @@ class FolderStartHeapTest {
         var pairs: List<Pair<String, String>>? = runBlocking { owner.listOf(tree.toString()).await() }
         states.between("the held list is read")
         var rows: List<Track>? = rowsOfFileList(pairs!!, owner.takeFileFacts(tree.toString()), tree.toString())
-        val scanned: ListedScan = scanListing { onBatch -> rows!!.also { onBatch(it) } }
+        var scanned: ListedScan = scanListing { onBatch -> rows!!.also { onBatch(it) } }
         pairs = null
         rows = null
         scanned.answer = null
@@ -335,13 +348,24 @@ class FolderStartHeapTest {
         var walk: FolderWalkResult? = walkOver(listed, tree)
         states.between("the walk's answer is held")
         owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
+        // The walk has sizes and times the held list lacked, so the player installs its list in place of the first.
+        var walked: List<Track>? = walk!!.tracks
         walk = null
+        scanned.search.close()
+        scanned = scanListing { onBatch -> walked!!.also { onBatch(it) } }
+        walked = null
+        scanned.answer = null
+        scanned.library = null
+        shadowOf(Looper.getMainLooper()).idle()
+        known.adopt(scanned.controller.listedRows()!!.packedRows()!!)
         states.settled("walked")
 
         native.answer(::lookedAnswer)
         val levelled: Long = states.settled("levels known")
-        assertEquals(0.5f, known.trackOf(listed.uriAt(0))?.gain)
+        assertEquals(0.5f, known.trackOf(scanned.controller.listedRows()!![0].uri)?.gain)
         println("provider: highest ${states.peak}, levelled $levelled")
+        assertTrue("a provider's folder rests in $levelled bytes a song", levelled <= PROVIDER_RESTING_CEILING)
+        assertTrue("a start held ${states.peak} bytes a song at once", states.peak <= PROVIDER_PEAK_CEILING)
         scanned.search.close()
         owner.follow { null }
     }
