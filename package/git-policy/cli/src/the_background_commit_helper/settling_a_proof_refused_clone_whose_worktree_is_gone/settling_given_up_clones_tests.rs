@@ -68,6 +68,12 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     doctor_set_aside_clones_report,
     the_lines_of_kept_set_aside_clones,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    Attempt,
+    AttemptState,
+    read_attempt,
+    write_attempt,
+};
 use std::cell::RefCell;
 use std::path::{
     Path,
@@ -90,10 +96,26 @@ enum Proof {
 struct Scripted {
     live: Option<CloneAtName>,
     proof: Proof,
+    refuse_clone_destroy: bool,
+    refuse_origin_snapshot_destroy: bool,
     calls: RefCell<Vec<String>>,
 }
 
 impl Scripted {
+    /// A pool that proves as stated and destroys everything.
+    fn new(
+        live: Option<CloneAtName>,
+        proof: Proof,
+    ) -> Scripted {
+        return Scripted {
+            live,
+            proof,
+            refuse_clone_destroy: false,
+            refuse_origin_snapshot_destroy: false,
+            calls: RefCell::new(Vec::new()),
+        };
+    }
+
     /// Note one call.
     fn note(
         &self,
@@ -155,6 +177,9 @@ impl SettlingClonePool for Scripted {
         _record: &BindingRecord,
     ) -> Result<(), String> {
         self.note("destroy-clone");
+        if self.refuse_clone_destroy {
+            return Err(String::from("the pool refused the clone destroy"));
+        }
         return Ok(());
     }
 
@@ -163,6 +188,9 @@ impl SettlingClonePool for Scripted {
         _record: &BindingRecord,
     ) -> Result<(), String> {
         self.note("destroy-origin");
+        if self.refuse_origin_snapshot_destroy {
+            return Err(String::from("a second clone still holds the origin snapshot"));
+        }
         return Ok(());
     }
 }
@@ -215,6 +243,27 @@ fn shown(common: &Path) -> String {
     return the_lines_of_kept_set_aside_clones(common, &|_slot| return true).concat();
 }
 
+/// The key a planted clone's records are filed under.
+fn key_of(planted: &Planted) -> String {
+    return String::from(
+        planted
+            .folder
+            .file_name()
+            .expect("the folder is named for the clone")
+            .to_str()
+            .expect("the key is text"),
+    );
+}
+
+/// The note of the look at a planted clone.
+fn note_of(planted: &Planted) -> Option<Attempt> {
+    return read_attempt(
+        planted.folder.as_path(),
+        key_of(planted).as_str(),
+        Some(planted.record.nonce.as_str()),
+    );
+}
+
 /// What:
 ///     A clone that holds only what its snapshot held is destroyed with its snapshot and records,
 ///     and one that is gone already loses its snapshot and records.
@@ -223,11 +272,7 @@ fn shown(common: &Path) -> String {
 #[test]
 fn a_clone_nobody_wrote_into_and_a_gone_clone_are_removed() {
     let planted: Planted = plant("given-up-removed");
-    let pool: Scripted = Scripted {
-        live: standing(&planted.record),
-        proof: Proof::Holds,
-        calls: RefCell::new(Vec::new()),
-    };
+    let pool: Scripted = Scripted::new(standing(&planted.record), Proof::Holds);
     let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
     assert_eq!(
         pool.taken(),
@@ -238,11 +283,7 @@ fn a_clone_nobody_wrote_into_and_a_gone_clone_are_removed() {
     assert_eq!(shown(&planted.common), "");
 
     let gone: Planted = plant("given-up-gone");
-    let empty: Scripted = Scripted {
-        live: None,
-        proof: Proof::Holds,
-        calls: RefCell::new(Vec::new()),
-    };
+    let empty: Scripted = Scripted::new(None, Proof::Holds);
     let said: Vec<String> = settle_the_given_up_clones(&gone.common, &empty);
     assert_eq!(empty.taken(), ["destroy-origin"], "{said:?}");
     assert!(!gone.folder.exists(), "{said:?}");
@@ -259,16 +300,14 @@ fn a_clone_nobody_wrote_into_and_a_gone_clone_are_removed() {
 #[test]
 fn a_clone_with_something_else_is_kept_named_and_not_read_again() {
     let planted: Planted = plant("given-up-kept");
-    let pool: Scripted = Scripted {
-        live: standing(&planted.record),
-        proof: Proof::Differs,
-        calls: RefCell::new(Vec::new()),
-    };
+    let pool: Scripted = Scripted::new(standing(&planted.record), Proof::Differs);
     let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
     assert_eq!(pool.taken(), ["prove"], "{lines:?}");
     assert!(planted.folder.exists());
     let said: String = shown(&planted.common);
     assert!(said.contains(&planted.record.clone_dataset), "{said}");
+    let kept_note: Attempt = note_of(&planted).expect("the kept note");
+    assert_eq!(kept_note.state, AttemptState::Stays, "{kept_note:?}");
     let told: String = doctor_set_aside_clones_report(&planted.common);
     assert!(told.contains("person-note.txt"), "{told}");
     assert!(told.contains("mount --types zfs"), "{told}");
@@ -280,11 +319,7 @@ fn a_clone_with_something_else_is_kept_named_and_not_read_again() {
     assert_eq!(shown(&planted.common), said, "named while it is kept");
 
     let blocked: Planted = plant("given-up-could-not-look");
-    let unable: Scripted = Scripted {
-        live: standing(&blocked.record),
-        proof: Proof::CouldNotLook,
-        calls: RefCell::new(Vec::new()),
-    };
+    let unable: Scripted = Scripted::new(standing(&blocked.record), Proof::CouldNotLook);
     let _first: Vec<String> = settle_the_given_up_clones(&blocked.common, &unable);
     let _second: Vec<String> = settle_the_given_up_clones(&blocked.common, &unable);
     assert_eq!(unable.taken(), ["prove", "prove"]);
@@ -315,15 +350,133 @@ fn a_clone_with_something_else_is_kept_named_and_not_read_again() {
 fn a_clone_its_slot_still_names_is_left_alone() {
     let planted: Planted = plant("given-up-still-named");
     publish_under(&planted.common, &planted.record, "one");
-    let pool: Scripted = Scripted {
-        live: standing(&planted.record),
-        proof: Proof::Holds,
-        calls: RefCell::new(Vec::new()),
-    };
+    let pool: Scripted = Scripted::new(standing(&planted.record), Proof::Holds);
     assert_eq!(
         settle_the_given_up_clones(&planted.common, &pool),
         Vec::<String>::new()
     );
     assert_eq!(pool.taken(), Vec::<String>::new());
     assert!(planted.folder.exists());
+}
+
+/// A clone that was destroyed but whose origin snapshot another record still owes
+/// ends its look as `done`,
+/// never `running`,
+/// and the next pass finishes it once the snapshot can go.
+#[test]
+fn a_look_whose_clone_is_gone_and_snapshot_is_owed_does_not_stay_running() {
+    let planted: Planted = plant("given-up-snapshot-owed");
+    let mut pool: Scripted = Scripted::new(standing(&planted.record), Proof::Holds);
+    pool.refuse_origin_snapshot_destroy = true;
+    let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    assert_eq!(pool.taken(), ["prove", "destroy-clone", "destroy-origin"], "{lines:?}");
+    assert!(planted.folder.exists());
+    let note: Attempt = note_of(&planted).expect("the ended look is noted");
+    assert_eq!(note.state, AttemptState::Done, "{note:?}");
+    assert!(note.said.contains("origin snapshot"), "{note:?}");
+    let told: String = doctor_set_aside_clones_report(&planted.common);
+    assert!(!told.contains("waits to be looked through"), "{told}");
+    assert!(told.contains("origin snapshot"), "{told}");
+    pool.live = None;
+    pool.refuse_origin_snapshot_destroy = false;
+    let after: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    assert!(!planted.folder.exists(), "{after:?}");
+    assert_eq!(pool.taken(), ["destroy-origin"], "{after:?}");
+}
+
+/// A look whose clone destroy refuses ends as `done` with the reason,
+/// and a later pass proves and removes the clone again.
+#[test]
+fn a_look_whose_destroy_refuses_does_not_stay_running() {
+    let planted: Planted = plant("given-up-destroy-refused");
+    let mut pool: Scripted = Scripted::new(standing(&planted.record), Proof::Holds);
+    pool.refuse_clone_destroy = true;
+    let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    assert_eq!(pool.taken(), ["prove", "destroy-clone"], "{lines:?}");
+    let note: Attempt = note_of(&planted).expect("the ended look is noted");
+    assert_eq!(note.state, AttemptState::Done, "{note:?}");
+    assert!(note.said.contains("could not be destroyed"), "{note:?}");
+    let told: String = doctor_set_aside_clones_report(&planted.common);
+    assert!(told.contains("could not be destroyed"), "{told}");
+    pool.refuse_clone_destroy = false;
+    let after: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    assert!(!planted.folder.exists(), "{after:?}");
+    assert_eq!(pool.taken(), ["prove", "destroy-clone", "destroy-origin"], "{after:?}");
+}
+
+/// A pass that meets an old `running` note whose process is gone settles the note,
+/// even when it cannot look through the clone yet;
+/// a note of a living process is left as it is.
+#[test]
+fn a_pass_settles_a_dead_running_note_and_leaves_a_live_one() {
+    let planted: Planted = plant("given-up-dead-running");
+    publish_under(&planted.common, &planted.record, "one");
+    let dead: Attempt = Attempt {
+        state: AttemptState::Running,
+        pid: 4_294_967_295,
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(
+        planted.folder.as_path(),
+        key_of(&planted).as_str(),
+        planted.record.nonce.as_str(),
+        &dead,
+    )
+    .expect("the dead running note writes");
+    let pool: Scripted = Scripted::new(standing(&planted.record), Proof::Holds);
+    assert_eq!(
+        settle_the_given_up_clones(&planted.common, &pool),
+        Vec::<String>::new()
+    );
+    let settled: Attempt = note_of(&planted).expect("the note stays");
+    assert_eq!(settled.state, AttemptState::Done, "{settled:?}");
+    assert!(settled.said.contains("stopped"), "{settled:?}");
+    let live: Attempt = Attempt {
+        state: AttemptState::Running,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(
+        planted.folder.as_path(),
+        key_of(&planted).as_str(),
+        planted.record.nonce.as_str(),
+        &live,
+    )
+    .expect("the live running note writes");
+    let _still: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    let kept: Attempt = note_of(&planted).expect("the running note stays");
+    assert_eq!(kept.state, AttemptState::Running, "{kept:?}");
+    assert_eq!(pool.taken(), Vec::<String>::new());
+}
+
+/// A dead `running` note of a clone that is gone with its snapshot owed
+/// ends as `done` when the next pass tries its cleanup.
+#[test]
+fn a_pass_settles_a_dead_running_note_of_a_gone_clone() {
+    let planted: Planted = plant("given-up-dead-running-gone");
+    let dead: Attempt = Attempt {
+        state: AttemptState::Running,
+        pid: 4_294_967_295,
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(
+        planted.folder.as_path(),
+        key_of(&planted).as_str(),
+        planted.record.nonce.as_str(),
+        &dead,
+    )
+    .expect("the dead running note writes");
+    let mut pool: Scripted = Scripted::new(None, Proof::Holds);
+    pool.refuse_origin_snapshot_destroy = true;
+    let lines: Vec<String> = settle_the_given_up_clones(&planted.common, &pool);
+    assert_eq!(pool.taken(), ["destroy-origin"], "{lines:?}");
+    let note: Attempt = note_of(&planted).expect("the ended look is noted");
+    assert_eq!(note.state, AttemptState::Done, "{note:?}");
+    assert!(note.said.contains("origin snapshot"), "{note:?}");
 }
