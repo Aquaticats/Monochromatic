@@ -209,10 +209,14 @@ async function logOf({
     args,
   },);
   /**
-   What the read with the flag answered, when the first one asked for it.
+   Whether the first read asked for the flag.
    */
-  const answer = (plain.code !== 0) && plain.stderr
-    .includes(ESCAPES_FLAG,)
+  const refused = plain.stderr
+    .includes(ESCAPES_FLAG,);
+  /**
+   What the read with the flag answered, when it did.
+   */
+  const answer = (plain.code !== 0) && refused
     ? await runner({
       program: 'gh',
       args: [
