@@ -15,7 +15,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 
-import { runCommandBounded, } from './daily-update-command.ts';
+import {
+  OUTPUT_TAIL_CHARACTERS,
+  runCommandBounded,
+} from './daily-update-command.ts';
 import {
   FILE_NOT_THERE,
   type FileText,
@@ -71,6 +74,25 @@ export async function git({
     ],
   );
   return result.stdout;
+}
+
+/**
+ The error of a Git command that failed, with the last of what Git and its hooks printed.
+
+ The spawning library's own message names the command and the exit status alone, so a refused commit would say nothing of
+ why it was refused.
+
+ @param error - what the spawning library threw
+
+ @returns an error whose message ends with the printed words, and whose cause is the first one
+
+ @example
+ ```ts
+ throw errorWithWhatGitPrinted(error,);
+ ```
+ */
+export function errorWithWhatGitPrinted(error: SubprocessError,): Error {
+  return new Error(`${error.message}\n${error.output.slice(-OUTPUT_TAIL_CHARACTERS,)}`, { cause: error, },);
 }
 
 /**
@@ -401,16 +423,21 @@ export function realEffects(repository: string,): DailyUpdateEffects {
       message,
       paths,
     },): Promise<void> {
-      await git({
-        repository,
-        args: [
-          'commit',
-          '--message',
-          message,
-          '--',
-          ...paths,
-        ],
-      },);
+      try {
+        await git({
+          repository,
+          args: [
+            'commit',
+            '--message',
+            message,
+            '--',
+            ...paths,
+          ],
+        },);
+      }
+      catch (error) {
+        throw (error instanceof SubprocessError) ? errorWithWhatGitPrinted(error,) : error;
+      }
     },
     headCommit: async function headCommit(): Promise<string> {
       return (await git({

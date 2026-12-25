@@ -22,6 +22,9 @@ the Plasma panel,
 the windows of IVPN and OpenSnitch,
 CoolerControl,
 pCloud and several agent runs.
+That whole terminals closed for one killed program was systemd's doing,
+and is mended
+([its page](a-memory-kill-inside-a-terminal-closes-every-window-of-it.md)).
 systemd logged for each service:
 
 ```text
@@ -91,6 +94,18 @@ their generations turn over quickly,
 so a guard that wants each to live a second trips early.
 That last step is reasoning from the code and the numbers and was not measured.
 
+This is shown for the kills whose reports were kept,
+three opened by `kswapd0` from 16:43:54 on.
+For the first ones,
+which took the terminals,
+Firefox and the panel from 16:43:21 on,
+it is the best explanation and not proven,
+because their reports are lost:
+an ordinary shortage may have begun it.
+At 16:40,
+the last reading before,
+4.5 GB of memory and 165 GB of swap were free.
+
 ### Where the value came from
 
 An agent session raised it from 100 to 1000 on 2026-11-22,
@@ -125,22 +140,36 @@ cat /sys/kernel/mm/lru_gen/min_ttl_ms
 
 ### What took the memory
 
-Another session,
-whose command it was,
-reported this the same evening:
-its `git worktree add`,
-started from another worktree and not from the main checkout,
-copied 204,614 ignored files one by one,
-and ZFS then wrote one round of 135 seconds that read 16 GB of its block table into memory.
-That fits the 17.8 GB of metadata read from the cache at 16:46:52.
-This page could not check it:
-ZFS keeps only its latest rounds,
-and the journal says `Missed 18765 kernel messages`,
-the first reports of the kills among them.
-That session is putting a bound on such a copy in the Git wrapper.
+One `git worktree add` ran from 16:39:51 to 16:45:13
+and copied 204,614 ignored files one by one,
+by its own closing line.
+It was started from another worktree and not from the main checkout.
+The session whose command it was had a recorder running,
+which kept ZFS's long write rounds from `/proc/spl/kstat/zfs/<pool>/txgs`:
+
+```text
+ROUND 998420 sync 57 s from 16:40:42 to 16:41:39, dirty 863 MB, read 6213 MB, written 1651 MB, reads 1022133, writes 108590
+ROUND 998421 sync 135 s from 16:41:39 to 16:43:54, dirty 2318 MB, read 16264 MB, written 1680 MB, reads 1727375, writes 52762
+```
+
+All the kills fall into the end of the second round or the second after it.
+The rounds added 289,326 and 362,947 entries to the pool's table of cloned blocks.
+They hold everything written to the pool in that time,
+not only this copy.
+The 16 GB read fit the 17.8 GB of metadata read from the cache at 16:46:52.
+
+Of the 197,342 files in the new worktree,
+188,260 are at most 128 KiB and hold 1.1 of its 26.2 GiB.
+A bound on such a copy in the Git wrapper is in work.
 
 What is not known:
-whether the distribution's patches change `lru_gen_age_node`.
+
+- How much memory was free at the first kill.
+  The journal says `Missed 18765 kernel messages`,
+  the first reports among them.
+  The first report that was kept is 33 seconds younger than the first kill,
+  when the terminals and Firefox had already gone.
+- Whether the distribution's patches change `lru_gen_age_node`.
 
 ## Workaround in force
 
@@ -168,7 +197,8 @@ because a prompt nobody answers becomes a block:
 ## What does not work
 
 - **More swap:**
-  about 180 GB were free.
+  165 GB were free three minutes before the first kill,
+  and about 180 GB at the first report that was kept.
 - **Looking for the program that used the memory:**
   the programs held about 4 GB,
   and the ones killed were not the cause.
