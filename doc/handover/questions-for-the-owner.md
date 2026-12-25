@@ -58,6 +58,50 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Off the priority path: may another company's cheaper machine take a job before a container (written 2026-12-25T09:15:15-05:00)
+
+Asked in the question tool at 07:14-05:00 on 2026-12-25;
+nobody answered within two hours,
+so it is unanswered.
+
+When a job can run in a container,
+`mvm`'s combined provider takes the container first
+if it costs no more than the same company's own machine.
+Another company's cheaper machine does not change that.
+For 4 processors and 8 GiB,
+read on 2026-12-25:
+a Beam container on the spot tier costs 0.036 USD an hour,
+and Google's cheapest spot machine 0.016 USD.
+
+You wrote that day:
+"Still prefer containers generally.
+The idea is avoid wasting anyone's compute or money."
+
+- **Container first**,
+  as it is on `main` now.
+  Pro:
+  it started in about 3 seconds where the Google machine took about 24,
+  commands run as root,
+  and nothing is left to clean up at Google.
+  Con:
+  about twice the hourly price at this size.
+- **Cheapest first**,
+  where a container wins only a tie.
+  Pro:
+  the lowest hourly price,
+  which counts for a job of hours.
+  Con:
+  most container jobs would run on Google machines,
+  which start more slowly and take about a minute to delete,
+  and where commands sent with `run` or `exec` are not root.
+
+Ranking:
+container first > cheapest first,
+because a job of ten minutes costs about 0.006 USD in the container and 0.003 USD on the machine.
+
+The rule stands in `package/mvm/cli/src/backend/offers-worth-their-price.ts`,
+its record in [a container never costs more than the machine it replaces](../decision/a-container-never-costs-more-than-the-machine-it-replaces.md).
+
 ## Waiting for release alpha.143: may the account ask ZFS what was written to a new worktree (written 2026-12-24T22:23:00-05:00)
 
 Asked in the session when the change is ready to merge.

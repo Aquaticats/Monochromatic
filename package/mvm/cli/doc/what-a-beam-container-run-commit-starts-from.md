@@ -18,14 +18,14 @@ which names every passed-over offer and suggests `--needs-vm` when the job needs
 When a container job leaves Beam out with `--image` or `--location`,
 the offer plan notes that leaving the flag out brings Beam back.
 What is checked:
-the controls in `package/mvm/cli/src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`,
-the controls in `package/mvm/cli/src/backend/local-beam-gcloud/plan-cloud-offers-beam-container-notes.unit.test.ts`,
+the controls in `package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts`,
+the controls in `package/mvm/cli/src/backend/asks-each-place-in-turn/plan-cloud-offers-beam-container-notes.unit.test.ts`,
 the red run before the port existed,
 the built package's `lint.types`,
 `lint` and `test.unit` targets,
 and one real Beam sandbox probe recorded below.
 What is open:
-no full live `run-commit` through `local-beam-gcloud` was run because this workstation was under the `LXO` threshold and the direct `beam-container` backend has no `runCommit` operation;
+no full live `run-commit` through `auto` was run because this workstation was under the `LXO` threshold and the direct `beam-container` backend has no `runCommit` operation;
 a full paid run is left to the coordinating session.
 
 ## What Beam's container CLI takes
@@ -37,7 +37,7 @@ a full paid run is left to the coordinating session.
 and takes no image reference and no location.
 `mvm --backend beam-container` refuses both flags for that reason,
 and the virtual provider's `beam-container` offer is built without an image.
-The port is in `package/mvm/cli/src/backend/local-beam-gcloud/run-commit-ports.ts`:
+The port is in `package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-ports.ts`:
 it uses `containerRunCommitPort` over `beamContainerBackend` with no `image`,
 so the sandbox starts from Beam's own default image.
 
@@ -102,9 +102,9 @@ The Beam container backend's `exec` call is unchanged;
 the streaming path is the optional `Backend.streamExec` this route supplies,
 and Podman keeps its buffered `exec` path.
 
-The offer plan is in `package/mvm/cli/src/backend/local-beam-gcloud/create-offers.ts`:
+The offer plan is in `package/mvm/cli/src/backend/asks-each-place-in-turn/create-offers.ts`:
 it leaves Beam out when a container request names a non-default image or a location,
-the notes come from `package/mvm/cli/src/backend/local-beam-gcloud/beam-container-exclusion-notes.ts`,
+the notes come from `package/mvm/cli/src/backend/asks-each-place-in-turn/beam-container-exclusion-notes.ts`,
 and say which flag to drop to bring Beam back.
 Cloud Run remains out of the port map.
 Its skip reason,
@@ -116,7 +116,7 @@ that does not give `run-commit` the standing filesystem and file transfer it nee
 
 ## What is not checked
 
-No full live `run-commit` ran through `local-beam-gcloud` on Beam's container sandbox,
+No full live `run-commit` ran through `auto` on Beam's container sandbox,
 and no arm64 Beam sandbox was probed.
 Beam's CLI takes no image reference,
 so the sandbox always starts from Beam's default image and cannot be asked for Ubuntu 24.04;

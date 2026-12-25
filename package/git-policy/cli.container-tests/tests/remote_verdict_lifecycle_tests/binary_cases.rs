@@ -102,7 +102,7 @@ fn binary_refuses_every_bad_line_before_a_machine_is_reached() {
             vec![
                 "gate",
                 "--backend",
-                "local-beam-gcloud",
+                "auto",
                 "--prefix",
                 "zb-",
                 "--flavor",

@@ -680,7 +680,7 @@
       "expected": {
         "exitStatus": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDirectory": {
           "path": "<case>/logs",
@@ -714,7 +714,7 @@
       "expected": {
         "exitStatus": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDirectory": {
           "path": "<case>/logs",
@@ -3237,11 +3237,11 @@
     },
     {
       "input": {
-        "name": "arm-local-beam-gcloud-home-record",
+        "name": "arm-auto-home-record",
         "argv": [
           "arm",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "g1",
           "--log-dir",
@@ -3286,7 +3286,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "g1",
               "<case>/logs/doctor-arm.log.step.sh",
@@ -3303,7 +3303,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "g1",
               "<case>/logs/doctor-arm.log.launch.sh",
@@ -3320,7 +3320,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3341,7 +3341,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3360,7 +3360,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "g1",
               "/mnt/shared/doctor-arm.log",
@@ -3441,11 +3441,11 @@
     },
     {
       "input": {
-        "name": "arm-local-beam-gcloud-override-record",
+        "name": "arm-auto-override-record",
         "argv": [
           "arm",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "g1",
           "--log-dir",
@@ -3495,7 +3495,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3524,7 +3524,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "g1",
               "<case>/logs/doctor-arm.log.step.sh",
@@ -3542,7 +3542,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "g1",
               "<case>/logs/doctor-arm.log.launch.sh",
@@ -3560,7 +3560,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3582,7 +3582,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3602,7 +3602,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "g1",
               "/mnt/shared/doctor-arm.log",
@@ -3669,11 +3669,11 @@
     },
     {
       "input": {
-        "name": "arm-local-beam-gcloud-missing-record",
+        "name": "arm-auto-missing-record",
         "argv": [
           "arm",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "g1",
           "--log-dir",
@@ -3717,7 +3717,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3745,7 +3745,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "g1",
               "<case>/logs/doctor-arm.log.step.sh",
@@ -3762,7 +3762,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "g1",
               "<case>/logs/doctor-arm.log.launch.sh",
@@ -3779,7 +3779,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3800,7 +3800,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "g1",
               "--",
@@ -3819,7 +3819,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "g1",
               "/mnt/shared/doctor-arm.log",

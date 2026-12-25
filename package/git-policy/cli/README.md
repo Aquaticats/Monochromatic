@@ -10875,7 +10875,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and `native.rented.test.binary` the executable's,
   each repeating its own local task's cargo line word for word.
   The check and Clippy only compile,
-  so with `--backend local-beam-gcloud` they rent a container and no machine:
+  so with `--backend auto` they rent a container and no machine:
   the container fetches this worktree's pushed commit,
   installs the Rust release `chromapm.lock.json` pins,
   runs the same cargo lines,
@@ -11687,7 +11687,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
-pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend local-beam-gcloud --prefix sample sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend auto --prefix sample sample-r1
 ```
 
 - A call makes the machine when the listing holds no machine of the round's prefix,
@@ -11695,7 +11695,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   refuses another machine of that prefix (its own checks machine is the one it allows),
   prints its first line with the provider and the machine it names,
   and,
-  through `local-beam-gcloud`,
+  through `auto`,
   reads the concrete provider the create landed on from `mvm`'s provider record
   and shows it on the line and in the destroy and listing sentences;
   the listing rows name the provider after the machine's state,
@@ -11735,7 +11735,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   it ends every machine of the round's prefix through the resolved backend,
   names the provider and each machine it left with the command that ends it,
   and ends zero only once a second listing through that backend named no machine of the prefix.
-  Through `local-beam-gcloud`,
+  Through `auto`,
   that listing and destroy sweep every provider of the chain,
   and the destroy command it prints is the virtual one,
   which ends a machine on whichever provider holds it.
@@ -12155,7 +12155,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   otherwise the lints and the tests run at once.
   Each step runs the branch worktree's own `manage_remote_machine` program with the words its `native.rented.*` task runs,
   with the backend the check resolved from its environment (`--backend <kind>` and `MVM_BACKEND`),
-  so a check under `local-beam-gcloud` makes,
+  so a check under `auto` makes,
   reaches and ends machines on every provider of the chain.
 - A step whose machine create met the account's full quota words waits a minute and tries again,
   printing one `waits for a machine: the account is full` line,
@@ -12182,7 +12182,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   lists each prefix with `mvm <backend words> list --prefix <letters>-`,
   prints the masked last part of each listing after `listing after on the <kind> backend:`,
   and lands nothing unless both listings answered and named no machine of the prefix.
-  A listing through `local-beam-gcloud` reads every provider and its rows name the provider after the state,
+  A listing through `auto` reads every provider and its rows name the provider after the state,
   so a leftover machine on any provider refuses the landing.
 - When every step is green and no machine stands,
   each `land` entry (one name or a list) hands its landing settings file to the landing command:

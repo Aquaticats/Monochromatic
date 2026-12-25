@@ -227,7 +227,7 @@ fn cli_resolves_options_and_backend_from_injected_environment() {
     let virtual_argv: Vec<String> = vec![
         String::from("create"),
         String::from("--backend"),
-        String::from("local-beam-gcloud"),
+        String::from("auto"),
         String::from("--name"),
         String::from("guest-v"),
     ];

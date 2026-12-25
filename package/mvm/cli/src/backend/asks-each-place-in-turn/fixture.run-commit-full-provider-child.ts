@@ -20,7 +20,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
 import {
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   notifyOwnerAllFull,
   type GcloudPricedOffer,
   type OwnerNotice,
@@ -116,7 +116,7 @@ function tellIntoTheFile(notice: OwnerNotice,): Promise<OwnerNotificationOutcome
 /**
  The virtual provider under test.
  */
-const backend = createLocalBeamGcloudBackend({
+const backend = createAsksEachPlaceInTurnBackend({
   ...(notificationsFile === '' ? {} : { notifyOwner: tellIntoTheFile, }),
   listGcloudOffers: function offersOfTheCase() {
     if ((typeof given.gcloudOffers) === 'string')

@@ -633,9 +633,9 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
     assert_eq!(
         virtual_lines,
         vec![
-            line_of_ending_a_machine("zh-r1", "zh-", "local-beam-gcloud"),
-            line_of_ending_a_machine("zh-r2", "zh-", "local-beam-gcloud"),
-            line_of_nothing_of_the_prefix_left("zh-", 2, "local-beam-gcloud"),
+            line_of_ending_a_machine("zh-r1", "zh-", "auto"),
+            line_of_ending_a_machine("zh-r2", "zh-", "auto"),
+            line_of_nothing_of_the_prefix_left("zh-", 2, "auto"),
         ]
     );
     assert_eq!(virtual_runner.recipe_calls.len(), 2);
@@ -653,7 +653,7 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
             raw_args
                 .get(backend_at.saturating_add(1))
                 .map(String::as_str),
-            Some("local-beam-gcloud")
+            Some("auto")
         );
         assert!(raw_args.iter().any(|word| return word == expected_name));
     }
