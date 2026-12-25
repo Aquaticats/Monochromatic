@@ -4,7 +4,8 @@
  Creates the node_modules link trees a Pants sandbox needs from
  `sandbox-deps.json`, then runs the wrapped command with the workspace
  `.bin` directories on `PATH`. A store dependency is linked to the folder
- the checkout's own pnpm install links.
+ the checkout's own pnpm install links. One the install does not have is left
+ out, named on one line of standard error, and the step goes on.
 
  This file runs inside the Pants sandbox (with Node's type stripping), not
  inside the generator build.
@@ -24,6 +25,7 @@ import {
   readFileSync,
   symlinkSync,
   utimesSync,
+  writeFileSync,
 } from 'node:fs';
 import {
   dirname,
@@ -39,6 +41,15 @@ import {
   type CheckoutInstall,
   openCheckoutInstall,
 } from './the-packages-a-checkouts-own-install-uses.ts';
+
+/**
+ One store dependency the checkout's install does not have, so nothing is linked for it.
+ */
+type LeftOut = {
+  readonly packagePath: string;
+  readonly name: string;
+  readonly version: string;
+};
 
 /**
  One dependency entry from the sandbox manifest.
@@ -139,6 +150,136 @@ function checkoutInstall(): CheckoutInstall {
     rootVersions: manifest.packages['.'] ?? {},
   },);
   return opened.install;
+}
+
+/**
+ Store dependencies nothing was linked for.
+ */
+const leftOut: LeftOut[] = [];
+
+/**
+ What names one left out package: its name and version, or for an alias the package the alias stands for.
+
+ @param dependency - left out dependency
+
+ @returns the name without the peers of the version
+ */
+function labelOf({
+  name,
+  version,
+}: LeftOut,): string {
+  /**
+   Version without its peer suffix.
+   */
+  const [plain = version,] = version.split('(',);
+  return plain.includes('@',) ? plain : `${name}@${plain}`;
+}
+
+/**
+ Keep Node from finding another version of a left out package in a folder above its importer, which would be used
+ without a word: where one is linked there, the importer gets a folder of that name that only throws.
+ */
+function blockOtherVersionsAbove(): void {
+  for (const dependency of leftOut) {
+    /**
+     Importer folder of the dependency.
+     */
+    const importerRoot = resolve(
+      monorepoRoot,
+      dependency.packagePath,
+    );
+    /**
+     Folder above the importer that Node would look in next.
+     */
+    let above = importerRoot;
+    while (above !== monorepoRoot) {
+      above = dirname(above,);
+      if (!existsSync(join(
+        above,
+        'node_modules',
+        dependency.name,
+      ),)) {
+        continue;
+      }
+      writeThrowingPackage({
+        folder: join(
+          importerRoot,
+          'node_modules',
+          dependency.name,
+        ),
+        dependency,
+      },);
+      break;
+    }
+  }
+}
+
+/**
+ Write a package that only throws, saying what is not installed.
+
+ @param folder - folder the package would be linked at
+
+ @param dependency - left out dependency
+ */
+function writeThrowingPackage({
+  folder,
+  dependency,
+}: {
+  readonly folder: string;
+  readonly dependency: LeftOut;
+},): void {
+  /**
+   Checkout whose install lacks the package.
+   */
+  const checkoutRoot = opened.install?.checkoutRoot ?? '';
+  /**
+   What loading the package says.
+   */
+  const message = `sandbox setup: ${labelOf(dependency,)} is not installed in ${checkoutRoot}; run pnpm install in ${checkoutRoot}`;
+  mkdirSync(
+    folder,
+    { recursive: true, },
+  );
+  writeFileSync(
+    join(
+      folder,
+      'package.json',
+    ),
+    JSON.stringify({
+      name: dependency.name,
+      exports: {
+        '.': './not-installed.cjs',
+        './*': './not-installed.cjs',
+      },
+    },),
+  );
+  writeFileSync(
+    join(
+      folder,
+      'not-installed.cjs',
+    ),
+    `throw new Error(${JSON.stringify(message,)});\n`,
+  );
+}
+
+/**
+ Say on one line of standard error which packages were not linked, and what links them. A step that loads one fails
+ at its import, with this line above it.
+ */
+function sayWhatWasLeftOut(): void {
+  if ((leftOut.length === 0) || (opened.install === undefined)) {
+    return;
+  }
+  /**
+   Checkout whose install lacks them.
+   */
+  const { checkoutRoot, } = opened.install;
+  /**
+   Each package once.
+   */
+  const packages = [...new Set(leftOut.map(labelOf,),),].toSorted()
+    .join(', ',);
+  process.stderr.write(`sandbox setup: not linked, because the install of ${checkoutRoot} does not have them as pnpm-lock.yaml names them: ${packages}; run pnpm install in ${checkoutRoot}\n`,);
 }
 
 /**
@@ -433,6 +574,14 @@ function linkPackageDeps({
         name,
         version: dep.version,
       },);
+    if ((typeof packageDir) === 'symbol') {
+      leftOut.push({
+        packagePath,
+        name,
+        version: dep.version,
+      },);
+      continue;
+    }
     ensureLink({
       linkPath,
       target: packageDir,
@@ -586,6 +735,8 @@ for (const [packagePath, deps] of Object.entries(manifest.packages,)) {
     deps,
   },);
 }
+sayWhatWasLeftOut();
+blockOtherVersionsAbove();
 keepOxlintConfigFresh();
 /**
  Value of marker.

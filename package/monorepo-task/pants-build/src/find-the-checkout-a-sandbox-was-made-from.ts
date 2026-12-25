@@ -63,6 +63,22 @@ function buildRootAtOrAbove(start: string,): string | typeof NO_BUILD_ROOT {
 }
 
 /**
+ How every message about a checkout that cannot be found begins.
+
+ @param sandboxRoot - sandbox the question is asked for
+
+ @returns the beginning, which the reason follows
+
+ @example
+ ```ts
+ cannotTell('/tmp/pants-sandbox-abc');
+ ```
+ */
+function cannotTell(sandboxRoot: string,): string {
+  return `sandbox setup: could not tell which checkout the files in ${sandboxRoot} were copied from, so no package can be linked:`;
+}
+
+/**
  Reads the status line of a process.
 
  @param folder - the process's folder under `/proc`
@@ -129,9 +145,7 @@ function askProc({
   }
   catch (error) {
     throw new Error(
-      `cannot tell which checkout the sandbox ${sandboxRoot} was made from: /proc does not tell about process ${
-        String(processNumber,)
-      } (this needs Linux)`,
+      `${cannotTell(sandboxRoot,)} /proc did not answer about process ${String(processNumber,)}. Way out: run the step on Linux; a system without /proc, such as macOS or Windows, cannot run a sandboxed step.`,
       { cause: error, },
     );
   }
@@ -217,5 +231,5 @@ export function checkoutOfSandbox({
     if ((root !== NO_BUILD_ROOT) && (root !== sandboxRoot))
       return root;
   }
-  throw new Error(`cannot tell which checkout the sandbox ${sandboxRoot} was made from: no process that led to this one works in a folder with pants.toml at or above it; run the step through pants from inside the checkout`,);
+  throw new Error(`${cannotTell(sandboxRoot,)} none of the programs that started it works in a checkout (a folder with pants.toml). Way out: start the step with pants from inside the checkout, on Linux.`,);
 }

@@ -245,11 +245,12 @@ function sameEntries({
 
  @param installed - tables of the lockfile the install was made from
 
- @param seen - keys already found the same, which grows
+ @param seen - keys already found the same together with everything they depend on, which grows
 
  @returns the first key that differs, or {@link NO_DIFFERENCE}
 
- @mutates seen - gains every key found the same
+ @mutates seen - gains every key visited, only when none of them differs: a key whose own entry is the same may
+ depend on one that is not, and must be walked again for the next package that reaches it
 
  @example
  ```ts
@@ -271,12 +272,16 @@ export function firstDifference({
    Keys still to compare.
    */
   const waiting = [start,];
+  /**
+   Keys whose own entries were found the same in this walk.
+   */
+  const visited = new Set<string>();
   while (waiting.length > 0) {
     /**
      Key compared now.
      */
     const key = waiting.pop();
-    if ((key === undefined) || seen.has(key,))
+    if ((key === undefined) || seen.has(key,) || visited.has(key,))
       continue;
     /**
      The entry the sandbox's lockfile holds.
@@ -303,11 +308,13 @@ export function firstDifference({
       installed,
     },)))
       return key;
-    seen.add(key,);
+    visited.add(key,);
     waiting.push(...dependenciesOf({
       entry,
       snapshots: wanted.snapshots,
     },),);
   }
+  for (const key of visited)
+    seen.add(key,);
   return NO_DIFFERENCE;
 }

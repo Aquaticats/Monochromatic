@@ -1,7 +1,9 @@
 /**
  Tells the sandbox setup which store folder holds each dependency, by reading the links of the checkout's own pnpm
  install. The shared store is never listed: it holds one folder for every graph a package was ever installed in, and
- for a package that depends on a `link:` override, one more for every checkout that installed it.
+ for a package that depends on a `link:` override, one more for every checkout that installed it. A package the install
+ does not hold as the sandbox's lockfile names it is answered with {@link NOT_INSTALLED_AS_NAMED}, never with another
+ folder: a step that loads it then fails, while another version found silently would be worse than none.
 
  This file runs inside the Pants sandbox (with Node's type stripping), so it imports only `node:` modules and
  sibling files the `sandbox_setup` target of the root `BUILD` file lists.
@@ -53,10 +55,16 @@ export type AskedDependency = {
 };
 
 /**
+ Stands for "the checkout's install does not hold this package as the sandbox's lockfile names it".
+ */
+export const NOT_INSTALLED_AS_NAMED: unique symbol = Symbol('pnpm-lock.yaml names a package the install does not hold',);
+
+/**
  The checkout's install, asked for one dependency at a time.
  */
 export type CheckoutInstall = {
-  readonly folderOf: (dependency: AskedDependency,) => string;
+  readonly checkoutRoot: string;
+  readonly folderOf: (dependency: AskedDependency,) => string | typeof NOT_INSTALLED_AS_NAMED;
 };
 
 /**
@@ -90,7 +98,7 @@ function readOfInstall({
   }
   catch (error) {
     throw new Error(
-      `${checkoutRoot} has no pnpm install to take packages from: ${path} cannot be read; run pnpm install there`,
+      `sandbox setup: ${checkoutRoot} has no pnpm install, so no package can be linked (${path} cannot be read); run pnpm install in ${checkoutRoot}`,
       { cause: error, },
     );
   }
@@ -99,10 +107,10 @@ function readOfInstall({
 /**
  Opens a checkout's own install for a sandbox.
 
- What the install holds has to be what the sandbox's lockfile says, or a step would be cached as made with packages it
- was not made with. pnpm records the lockfile of its install; when that is the sandbox's lockfile byte for byte, there
- is nothing more to compare. Otherwise each asked dependency has to stand in both with the same version and the same
- entries for everything it depends on, so a change elsewhere in the lockfile stops no step.
+ What is linked has to be what the sandbox's lockfile says, or a step would be cached as made with packages it was not
+ made with. pnpm records the lockfile of its install; when that is the sandbox's lockfile byte for byte, there is
+ nothing more to compare. Otherwise a dependency counts as installed only when it stands in both with the same version
+ and the same entries for everything it depends on, so a change elsewhere in the lockfile leaves nothing out.
 
  @param checkoutRoot - checkout the sandbox was made from
 
@@ -150,14 +158,6 @@ export function openCheckoutInstall({
     checkoutRoot,
   },);
   /**
-   How every refusal of a stale install begins.
-   */
-  const behind = `the install of ${checkoutRoot} is not the one its lockfile describes`;
-  /**
-   How every refusal of a stale install ends.
-   */
-  const repair = 'run pnpm install there, and if sandbox-deps.json is behind pnpm-lock.yaml write it again';
-  /**
    What is read out of the two lockfiles, only when they differ.
    */
   const compared = wantedText === installedText
@@ -170,7 +170,7 @@ export function openCheckoutInstall({
     };
 
   /**
-   Fails when the install holds other packages for a dependency than the sandbox's lockfile names.
+   Says whether the install holds a dependency as the sandbox's lockfile names it.
 
    @param importer - importer asking
 
@@ -178,20 +178,20 @@ export function openCheckoutInstall({
 
    @param version - version `sandbox-deps.json` gives it
 
-   @throws Error saying what differs
+   @returns whether it does
 
    @example
    ```ts
-   refuseAnotherInstall({ importer: '.', name: 'execa', version: '10.2.1', });
+   holdsAsNamed({ importer: '.', name: 'execa', version: '10.2.1', });
    ```
    */
-  function refuseAnotherInstall({
+  function holdsAsNamed({
     importer,
     name,
     version,
-  }: AskedDependency,): void {
+  }: AskedDependency,): boolean {
     if (compared === undefined)
-      return;
+      return true;
     /**
      Version the install gave this importer.
      */
@@ -199,19 +199,12 @@ export function openCheckoutInstall({
       .get(importer,)
       ?.get(name,)
       ?.version;
+    if (installedVersion !== version)
+      return false;
     /**
      Snapshot key of the dependency: its own name and version, or for an alias the version alone.
      */
     const ownName = `${name}@${version}`;
-    if (installedVersion !== version) {
-      /**
-       What the install has instead.
-       */
-      const has = installedVersion === undefined
-        ? `has no ${name} for it`
-        : `has ${name}@${installedVersion}`;
-      throw new Error(`${behind}: ${importer} takes ${name}@${version} and the install ${has}; ${repair}`,);
-    }
     /**
      First entry that is not the same in both lockfiles.
      */
@@ -225,14 +218,14 @@ export function openCheckoutInstall({
       installed: compared.installed,
       seen: compared.seen,
     },);
-    if (differs !== NO_DIFFERENCE) {
-      throw new Error(`${behind}: ${importer} takes ${name}@${version}, and ${differs} differs; ${repair}`,);
-    }
+    return differs === NO_DIFFERENCE;
   }
 
   return {
-    folderOf: function folderOf(dependency: AskedDependency,): string {
-      refuseAnotherInstall(dependency,);
+    checkoutRoot,
+    folderOf: function folderOf(dependency: AskedDependency,): string | typeof NOT_INSTALLED_AS_NAMED {
+      if (!holdsAsNamed(dependency,))
+        return NOT_INSTALLED_AS_NAMED;
       /**
        Importer, name and version asked for.
        */
@@ -268,15 +261,10 @@ export function openCheckoutInstall({
           name,
         )
         : ownLink;
-      try {
-        return realpathSync(link,);
-      }
-      catch (error) {
-        throw new Error(
-          `the install of ${checkoutRoot} links no folder for ${name}@${version} of ${importer} at ${link}; run pnpm install there`,
-          { cause: error, },
-        );
-      }
+      // A link that is absent, or leads to a folder that is gone, is a package the install does not hold.
+      return existsSync(link,)
+        ? realpathSync(link,)
+        : NOT_INSTALLED_AS_NAMED;
     },
   };
 }
