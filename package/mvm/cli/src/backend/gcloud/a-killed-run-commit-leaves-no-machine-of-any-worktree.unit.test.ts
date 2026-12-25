@@ -12,6 +12,7 @@
 
 import {
   access,
+  lutimes,
   mkdir,
   readdir,
   symlink,
@@ -21,6 +22,10 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import {
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
@@ -816,6 +821,52 @@ await describe({
           busy = error;
         }
         expect(busy,).toBeInstanceOf(RunCommitMachineBusyError,);
+      },
+    },),
+    it({
+      name: 'lets the next run take over a lock from another process namespace after one day, and no sweep before or after',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Folder holding the lock link.
+         */
+        const lockDirectory = join(
+          sandbox.home,
+          'locks',
+        );
+        await mkdir(
+          lockDirectory,
+          { recursive: true, },
+        );
+        /**
+         Link a killed sandbox left behind.
+         */
+        const path = join(
+          lockDirectory,
+          'foreign-left.lock',
+        );
+        await symlink(
+          `mvm-run-commit-lock pid=${String(DEAD_PID)} start= token=test@ns=${FOREIGN_NAMESPACE}`,
+          path,
+        );
+        /**
+         A time one minute past the day the lock lasts.
+         */
+        const overADayAgo = new Date(Date.now() - MS_PER_DAY - MS_PER_MINUTE,);
+        await lutimes(
+          path,
+          overADayAgo,
+          overADayAgo,
+        );
+        expect(await isRunCommitLockHeld({
+          lockDirectory,
+          name: 'foreign-left',
+        },),).toBe(true,);
+        await using lock = await acquireRunCommitLock({
+          lockDirectory,
+          name: 'foreign-left',
+        },);
+        expect(lock.path,).toBe(path,);
       },
     },),
     it({

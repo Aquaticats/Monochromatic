@@ -8,7 +8,8 @@
  whose owner is gone is removed by the next caller, which is how a caller killed
  in the middle does not block the next call for good. An owner in another
  process namespace counts as alive: its process id means another process here,
- or none. The guest script also locks its checkout with `flock`, so callers on
+ or none. The next run takes such a lock over after one day, when the machine of
+ its run has been ended by the provider. The guest script also locks its checkout with `flock`, so callers on
  different hosts are kept apart there and the kernel releases that lock when the
  guest process dies.
 
@@ -25,6 +26,8 @@ import {
   unlink,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import { DATA_DIR, } from '../../config.ts';
 
@@ -65,6 +68,16 @@ const OWNER_NAMESPACE_SEPARATOR = '@ns=';
  Path of this process's process-namespace identity.
  */
 const PROCESS_NAMESPACE_PATH = '/proc/self/ns/pid';
+
+/**
+ How long the lock of an owner in another process namespace keeps the next run
+ waiting. Nothing here can tell whether that owner still lives, and a sandbox
+ that was killed never comes back to remove its link. After one day its provider
+ has ended the machine of that run
+ (`GCLOUD_ONE_COMMAND_DELETE_AFTER` in `../gcloud/one-command-end.ts`), so
+ there is nothing left the lock could guard.
+ */
+const FOREIGN_OWNER_LOCK_LASTS_MS: number = MS_PER_DAY;
 
 //endregion Constants
 
@@ -213,6 +226,41 @@ async function ownerIsAlive({
     && (startId !== liveStartId))
     return false;
   return true;
+}
+
+/**
+ Whether a lock whose owner lives in another process namespace is older than any
+ machine of its run, so the next run may take it over.
+
+ @param namespaceId - owner process namespace, absent for an older lock
+
+ @param path - lock link
+
+ @returns whether the link may be taken over; an owner of this namespace is judged by its process alone
+ */
+async function foreignOwnerLockIsOver({
+  namespaceId,
+  path,
+}: {
+  readonly namespaceId?: string;
+  readonly path: string;
+},): Promise<boolean> {
+  if ((namespaceId === undefined) || (namespaceId === (await processNamespaceId())))
+    return false;
+  try {
+    /**
+     The link itself, whose time is the one its owner made it at.
+     */
+    const link = await lstat(path,);
+    return (Date.now() - link.mtimeMs) > FOREIGN_OWNER_LOCK_LASTS_MS;
+  }
+  catch (error: unknown) {
+    // The owner removed its link in the meantime, so the next try makes one.
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return true;
+    throw error;
+  }
 }
 
 /**
@@ -395,12 +443,21 @@ export async function acquireRunCommitLock({
       const owner = parseOwnerText(existing,);
       if (owner.kind === 'unknown')
         throw new RunCommitMachineBusyError(name,);
+      /**
+       Namespace the owner recorded, for the two questions about it.
+       */
+      const ownerNamespace = (owner.namespaceId === undefined) ? {} : { namespaceId: owner.namespaceId, };
       // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded attempt
-      if (await ownerIsAlive({
-        ...(owner.namespaceId === undefined ? {} : { namespaceId: owner.namespaceId, }),
+      if ((await ownerIsAlive({
+        ...ownerNamespace,
         pid: owner.pid,
         startId: owner.startId,
       },))
+        // oxlint-disable-next-line no-await-in-loop -- one read of the link's time per bounded attempt
+        && !(await foreignOwnerLockIsOver({
+          ...ownerNamespace,
+          path,
+        },)))
         throw new RunCommitMachineBusyError(name,);
       try {
         /**

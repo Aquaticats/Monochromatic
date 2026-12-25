@@ -4429,6 +4429,9 @@ and its disk removed,
 whether the worktree is this one or another.
 A lock whose owner lives in another process namespace counts as alive,
 because its process number names another process here or none.
+The sweep never touches the machine of such a lock,
+which its provider ends after one day,
+and after that day the next `run-commit` of the same name takes the lock over.
 A machine of a run whose lock a live process still holds,
 a machine of another computer or data folder,
 and a machine from `create` are never touched.
