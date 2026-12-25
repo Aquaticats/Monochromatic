@@ -1397,6 +1397,28 @@ files(
 )
 
 files(
+    name="workspace_sources_package_config_sudo-request-notice",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_config_tofu",
     sources=[
         "package/async-time/core/**",
@@ -7234,6 +7256,7 @@ adhoc_tool(
         "//package/config/oxlint:build",
         "//package/config/pnpr:build",
         "//package/config/rolldown:build",
+        "//package/config/sudo-request-notice:build",
         "//package/const/core:build",
         "//package/cpu-temperature/cli:build",
         "//package/css/cli:build",
@@ -7667,6 +7690,7 @@ adhoc_tool(
         "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
         "//package/config/oxlint:test.unit",
         "//package/config/pnpr:test.unit",
+        "//package/config/sudo-request-notice:test.unit",
         "//package/container-limit/core:test.unit",
         "//package/crate-release/cli:test.unit",
         "//package/css/cli:test.unit",
@@ -8052,6 +8076,7 @@ adhoc_tool(
         "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
         "//package/config/oxlint:test.unit",
         "//package/config/pnpr:test.unit",
+        "//package/config/sudo-request-notice:test.unit",
         "//package/container-limit/core:test.unit",
         "//package/crate-release/cli:test.unit",
         "//package/css/cli:test.unit",
@@ -8462,6 +8487,7 @@ adhoc_tool(
         "//package/config/oxlint:lint",
         "//package/config/pnpr:lint",
         "//package/config/rolldown:lint",
+        "//package/config/sudo-request-notice:lint",
         "//package/config/tofu:lint",
         "//package/config/typescript:lint",
         "//package/const/core:lint",
@@ -9204,6 +9230,7 @@ adhoc_tool(
         "//package/config/oxlint:format.oxlint",
         "//package/config/pnpr:format.oxlint",
         "//package/config/rolldown:format.oxlint",
+        "//package/config/sudo-request-notice:format.oxlint",
         "//package/config/tofu:format.oxlint",
         "//package/config/typescript:format.oxlint",
         "//package/const/core:format.oxlint",

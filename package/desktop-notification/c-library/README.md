@@ -1,7 +1,8 @@
 # monochromatic-desktop-notification-c-library
 
-Lets a program in another language post a desktop notification through
-[`monochromatic-desktop-notification`](../core-rust/README.md) by opening a shared library:
+Lets a program in another language post a desktop notification,
+and take it away again.
+It opens a shared library around [`monochromatic-desktop-notification`](../core-rust/README.md):
 `.so`,
 `.dylib` or `.dll`.
 
@@ -16,6 +17,7 @@ and were not compiled for macOS or run on macOS or Windows.
 ```c
 // as C would declare them
 void *desktop_notification_start(const char *request);
+void *desktop_notification_start_withdrawing(uint32_t number);
 char *desktop_notification_take(void *ticket);
 void desktop_notification_free_text(char *text);
 ```
@@ -24,6 +26,8 @@ void desktop_notification_free_text(char *text);
 Call `desktop_notification_take` with the ticket now and then.
 It returns null while the post runs,
 and then the answer.
+`desktop_notification_start_withdrawing` works the same way for a notification that can be withdrawn;
+its number is in the answer to the post ("Withdrawing").
 With the answer the ticket is used up.
 Give the answer back to `desktop_notification_free_text` when you have read it.
 
@@ -65,13 +69,15 @@ One JSON object:
 - `urgency` is `low`,
   `normal` or `critical`,
   and `sound` is `allowed` or `silent`.
+- `withdrawable` may be left out,
+  and is `false` then ("Withdrawing").
 - `channel` may be left out;
   when it is there,
   each of its fields is needed.
   What they say,
   and what the crate creates of them,
   is in [the crate's page](../core-rust/README.md#channel-linux-only).
-  Every other field is needed,
+  Every field not named here as one that may be left out is needed,
   and an empty `appIcon` or `body` is none.
 - A field with another name is refused.
 - A zero character in any text arrives as `U+FFFD`.
@@ -81,10 +87,37 @@ so that only field names have to match on both sides.
 A name that does not match is an answer with words,
 while arguments that do not match can end the process.
 
+## Withdrawing
+
+A request with `"withdrawable": true` is answered with the word `shown` and,
+on a line of its own,
+a number.
+`desktop_notification_start_withdrawing` takes that number.
+
+The library keeps such a notification,
+with its connection to the bus,
+until it is withdrawn,
+so withdraw each one.
+The number is used up by the first withdrawal,
+also when that fails,
+and no number is given twice in a process.
+Another process cannot use it.
+
+A notification the person closed already is withdrawn without a failure.
+
 ## The answer
 
 ```text
 shown
+```
+
+```text
+shown
+1
+```
+
+```text
+withdrawn
 ```
 
 ```text
@@ -108,7 +141,7 @@ so it does not end the program that loaded the library.
 ## Programs for tests
 
 - `examples/recording_notification_service.rs`:
-  a private bus with a notification service that records each call,
+  a private bus with a notification service that records each call and each withdrawal,
   and with `--plasma` says it is Plasma.
 - `examples/post_one_notification_and_exit.rs`:
   posts one notification and ends,

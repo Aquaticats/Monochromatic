@@ -64,6 +64,16 @@ fn the_other_choices_arrive_and_no_channel_stays_none() {
     }
 }
 
+/// A request says whether it can be withdrawn,
+/// and one without the field cannot.
+#[test]
+fn only_a_request_that_asks_for_it_can_be_withdrawn() {
+    // `.replace` makes a changed copy of the request.
+    let asking: String = EVERY_FIELD.replace("\"stays\"", "\"withdrawable\":true,\"stays\"");
+    assert!(read(&asking).withdrawable);
+    assert!(!read(EVERY_FIELD).withdrawable);
+}
+
 /// A field or a word the type does not have is refused in words.
 #[test]
 fn a_field_or_word_nobody_knows_is_refused() {
