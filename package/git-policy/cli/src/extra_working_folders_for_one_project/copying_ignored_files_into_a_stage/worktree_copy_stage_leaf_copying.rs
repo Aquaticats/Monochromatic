@@ -29,9 +29,11 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_d
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_zfs_clone_memory_bound::{
     cloned_blocks_in_file,
     file_is_cloned_on_zfs,
-    portion_ends_before_adding,
+    portion_ranges,
+    say_skipped_pause_once,
     wait_for_write_round_end,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
@@ -44,7 +46,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::filesystem_path;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_entry_copying::{
     CopiedLeaf,
-    copy_one_leaf,
     copy_one_leaf_with_decision,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::create_private_tree;
@@ -183,6 +184,7 @@ fn copy_leaves(
     positions: &[usize],
     failed: &AtomicBool,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
+    should_clone: fn(u64) -> bool,
     ceiling: &CopyCeiling,
 ) -> Result<SliceCopy, WorktreeCopyError> {
     let mut last_parent: Option<PathBuf> = None;
@@ -213,7 +215,13 @@ fn copy_leaves(
             create_private_tree(parent.as_path())?;
             last_parent = Some(parent);
         }
-        match copy_one_leaf(source_root, stage_path.as_path(), entry, clone)? {
+        match copy_one_leaf_with_decision(
+            source_root,
+            stage_path.as_path(),
+            entry,
+            clone,
+            should_clone,
+        )? {
             CopiedLeaf::Staged(stamp) => stamps.push(stamp),
             // The source no longer holds it, so there is nothing to copy and no reason to fail the add.
             CopiedLeaf::Gone => {
@@ -303,6 +311,7 @@ type ASliceToCopy = (
     Vec<usize>,
     Arc<AtomicBool>,
     fn(&std::fs::File, &std::fs::File) -> bool,
+    fn(u64) -> bool,
     Arc<CopyCeiling>,
 );
 
@@ -319,7 +328,7 @@ type ASliceToCopy = (
 /// function copySliceAndFlagFailure([entries, sourceRoot, stageRoot, positions, failed]) { const outcome = copyLeaves(...); if (outcome.isErr()) failed.set(true); return outcome; }
 /// ```
 fn copy_slice_and_flag_failure(
-    (entries, source_root, stage_root, positions, failed, clone, ceiling): ASliceToCopy
+    (entries, source_root, stage_root, positions, failed, clone, should_clone, ceiling): ASliceToCopy
 ) -> Result<SliceCopy, WorktreeCopyError> {
     let outcome: Result<SliceCopy, WorktreeCopyError> = copy_leaves(
         source_root.as_path(),
@@ -328,6 +337,7 @@ fn copy_slice_and_flag_failure(
         positions.as_slice(),
         failed.as_ref(),
         clone,
+        should_clone,
         ceiling.as_ref(),
     );
     if outcome.is_err() {
@@ -389,11 +399,56 @@ pub fn copy_manifest_entries_with(
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
     ceiling: &CopyCeiling,
 ) -> Result<CopiedManifest, WorktreeCopyError> {
+    return copy_manifest_entries_with_choice(
+        source_root,
+        stage_root,
+        entries,
+        clone,
+        always_clone,
+        ceiling,
+    );
+}
+
+/// What:
+///  Whether every file is offered to the clone request when the caller supplies no size decision.
+/// Why:
+///  Keeps the older callers' behavior while the ZFS copy supplies its measured threshold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const alwaysClone = (_size: bigint) => true;
+/// ```
+fn always_clone(_size_bytes: u64) -> bool {
+    return true;
+}
+
+/// What:
+///  `copy_manifest_entries_with` with a decision on whether a source file is cloned,
+///  which the ZFS copy uses to fill files at or below its measured threshold by their bytes.
+/// Why:
+///  One side-by-side copy serves every filesystem and every portion,
+///  so the parallel slices,
+///  parent creation,
+///  stamps and gone entries keep one implementation and one order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function copyManifestEntriesWithChoice({ sourceRoot, stageRoot, entries, clone, shouldClone, ceiling }): CopiedManifest;
+/// ```
+fn copy_manifest_entries_with_choice(
+    source_root: &Path,
+    stage_root: &Path,
+    entries: &[WorktreeCopyEntry],
+    clone: fn(&std::fs::File, &std::fs::File) -> bool,
+    should_clone: fn(u64) -> bool,
+    ceiling: &CopyCeiling,
+) -> Result<CopiedManifest, WorktreeCopyError> {
     return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(copy_manifest_entries_awaiting(
         source_root,
         stage_root,
         Arc::from(entries),
         clone,
+        should_clone,
         Arc::new(*ceiling),
     )) {
         Ok(copied) => copied,
@@ -406,14 +461,16 @@ pub fn copy_manifest_entries_with(
 
 /// What:
 ///  `copy_manifest_entries` with the ZFS clone decisions:
-///  on ZFS the copy fills small files by their bytes,
-///  clones larger ones one portion at a time,
-///  and fsyncs one file of a portion before the next portion crosses the measured block bound;
+///  on ZFS the copy cuts the manifest into portions at the measured block bound,
+///  fills small files by their bytes,
+///  and gives each portion to the side-by-side copy that exists,
+///  pausing between portions until the portion's ZFS write round commits;
 ///  on every other filesystem it is `copy_manifest_entries_with` unchanged.
 /// Why:
 ///  A ZFS clone adds a block reference table entry that waits in memory until its write round commits,
 ///  so one copy must not put an unbounded number of them into one round;
-///  copying small files by bytes also keeps a one-block file from adding an entry.
+///  copying small files by bytes also keeps a one-block file from adding an entry,
+///  and reused portions keep one parallel copy with one order of stamps and gone entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -430,101 +487,67 @@ pub(crate) fn copy_manifest_entries_with_zfs_bound(
     if !is_zfs {
         return copy_manifest_entries_with(source_root, stage_root, entries, clone, ceiling);
     }
-    for entry in entries.iter() {
-        if entry.kind != EntryKind::Directory {
-            continue;
-        }
-        if ceiling.reached() {
-            return Err(ceiling.stopped_error());
-        }
-        let stage_path: PathBuf = filesystem_path(stage_root, entry.relative_path.as_slice())?;
-        create_private_tree(stage_path.as_path())?;
-    }
-    return copy_leaves_in_zfs_portions(source_root, stage_root, entries, clone, ceiling);
-}
-
-/// What:
-///  Copy one manifest's files and links in order,
-///  flushing one staged file whenever the next cloned file would pass the block bound.
-/// Why:
-///  A sequential copy with one flush between portions makes each write round hold at most the bound's new table entries,
-///  and keeps the table changes of one portion from sharing a round with the next.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function copyLeavesInZfsPortions(sourceRoot, stageRoot, entries, clone, ceiling): CopiedManifest {
-///   let heldBlocks = 0; let lastCloned = undefined;
-///   for (const entry of entries) {
-///     const nextBlocks = entry.kind === 'file' ? clonedBlocksInFile(stat(entry).size) : 0;
-///     if (portionEndsBeforeAdding(heldBlocks, nextBlocks)) { fsync(lastCloned); heldBlocks = 0; lastCloned = undefined; }
-///     copy(entry);
-///     if (nextBlocks > 0) { heldBlocks += nextBlocks; lastCloned = stagePath; }
-///   }
-///   if (heldBlocks > 0) fsync(lastCloned);
-/// }
-/// ```
-fn copy_leaves_in_zfs_portions(
-    source_root: &Path,
-    stage_root: &Path,
-    entries: &[WorktreeCopyEntry],
-    clone: fn(&std::fs::File, &std::fs::File) -> bool,
-    ceiling: &CopyCeiling,
-) -> Result<CopiedManifest, WorktreeCopyError> {
-    let mut stamps: Vec<Option<FileStamp>> = vec![None; entries.len()];
+    let blocks_per_entry: Vec<u64> = cloned_blocks_of_entries(source_root, entries)?;
+    let portions: Vec<std::ops::Range<usize>> = portion_ranges(blocks_per_entry.as_slice());
+    let mut stamps: Vec<Option<FileStamp>> = Vec::with_capacity(entries.len());
     let mut gone: Vec<Vec<u8>> = Vec::new();
-    let mut held_blocks: u64 = 0;
-    let mut last_parent: Option<PathBuf> = None;
-    for (at, entry) in entries.iter().enumerate() {
-        if ceiling.reached() {
-            return Err(ceiling.stopped_error());
-        }
-        if entry.kind == EntryKind::Directory {
-            continue;
-        }
-        let stage_path: PathBuf = filesystem_path(stage_root, entry.relative_path.as_slice())?;
-        let parent: PathBuf = parent_of(stage_path.as_path());
-        if last_parent.as_ref() != Some(&parent) {
-            create_private_tree(parent.as_path())?;
-            last_parent = Some(parent);
-        }
-        let next_blocks: u64 = match entry.kind {
-            EntryKind::File => {
-                let source_path: PathBuf =
-                    filesystem_path(source_root, entry.relative_path.as_slice())?;
-                match std::fs::symlink_metadata(source_path.as_path()) {
-                    Ok(metadata) if metadata.is_file() => cloned_blocks_in_file(metadata.len()),
-                    _ => 0,
-                }
+    let mut skipped_pause_said: bool = false;
+    for (index, range) in portions.iter().enumerate() {
+        if index > 0 {
+            if ceiling.reached() {
+                return Err(ceiling.stopped_error());
             }
-            _ => 0,
-        };
-        if portion_ends_before_adding(held_blocks, next_blocks) {
-            wait_for_write_round_end(stage_root)?;
-            held_blocks = 0;
+            let outcome = wait_for_write_round_end(stage_root);
+            say_skipped_pause_once(&mut skipped_pause_said, &outcome, &mut |message: &str| {
+                debug("worktreeCopyStage", message);
+            });
         }
-        match copy_one_leaf_with_decision(
+        let copied: CopiedManifest = copy_manifest_entries_with_choice(
             source_root,
-            stage_path.as_path(),
-            entry,
+            stage_root,
+            &entries[range.clone()],
             clone,
             file_is_cloned_on_zfs,
-        )? {
-            CopiedLeaf::Staged(stamp) => {
-                stamps[at] = stamp;
-                if next_blocks > 0 {
-                    held_blocks = held_blocks.saturating_add(next_blocks);
-                }
-            }
-            CopiedLeaf::Gone => gone.push(entry.relative_path.clone()),
-        }
-    }
-    if held_blocks > 0 {
-        wait_for_write_round_end(stage_root)?;
+            ceiling,
+        )?;
+        stamps.extend(copied.stamps);
+        gone.extend(copied.gone);
     }
     return Ok(CopiedManifest {
         stamps,
         gone,
     });
+}
+
+/// What:
+///  How many block reference table entries each manifest entry would add when cloned on ZFS.
+/// Why:
+///  Cutting entries into portions before copying needs each entry's block count first;
+///  a directory or link adds none,
+///  and a source entry that vanished or stopped being a file counts none because its copy adds no clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const clonedBlocksOfEntries = (sourceRoot, entries) => entries.map(e => e.kind === 'file' && isFile(stat(source(e))) ? clonedBlocksInFile(stat(source(e)).size) : 0);
+/// ```
+fn cloned_blocks_of_entries(
+    source_root: &Path,
+    entries: &[WorktreeCopyEntry],
+) -> Result<Vec<u64>, WorktreeCopyError> {
+    let mut blocks: Vec<u64> = Vec::with_capacity(entries.len());
+    for entry in entries {
+        if entry.kind != EntryKind::File {
+            blocks.push(0);
+            continue;
+        }
+        let source_path: PathBuf = filesystem_path(source_root, entry.relative_path.as_slice())?;
+        let count: u64 = match std::fs::symlink_metadata(source_path.as_path()) {
+            Ok(metadata) if metadata.is_file() => cloned_blocks_in_file(metadata.len()),
+            _ => 0,
+        };
+        blocks.push(count);
+    }
+    return Ok(blocks);
 }
 
 /// What:
@@ -543,6 +566,7 @@ async fn copy_manifest_entries_awaiting(
     stage_root: &Path,
     entries: Arc<[WorktreeCopyEntry]>,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
+    should_clone: fn(u64) -> bool,
     ceiling: Arc<CopyCeiling>,
 ) -> Result<CopiedManifest, WorktreeCopyError> {
     for entry in entries.iter() {
@@ -571,6 +595,7 @@ async fn copy_manifest_entries_awaiting(
             range.clone().collect(),
             Arc::clone(&failed),
             clone,
+            should_clone,
             Arc::clone(&ceiling),
         ));
         slices.push(range);

@@ -1592,15 +1592,25 @@ a file at or below `ZFS_CLONE_MINIMUM_FILE_BYTES` (32 KiB,
 the checkout's measured `recordsize=32K`)
 is filled by its bytes rather than cloned,
 a larger one is cloned and counts as one entry per 32 KiB record its size spans (`ZFS_BLOCK_BYTES`),
-and before adding a file that would take a portion past `ZFS_CLONE_PORTION_BLOCK_BOUND` (65,536 entries)
-the copy waits until the transaction group holding the portion is replaced by a newer one in the pool's
-world-readable `/proc/spl/kstat/zfs/<pool>/txgs` record,
-so that write round commits and its new table entries leave memory before the next portion starts;
-a single file larger than the bound gets a portion of its own.
-A file fsync on ZFS commits only the intent log and returned while the cloned blocks' table entries stayed in the open
-round in the same guest measurement,
-and the wait reads the record without root with the crate's bounded reader,
-failing after `ZFS_WRITE_ROUND_WAIT_LIMIT` if no new round appears.
+and the copy cuts the manifest into contiguous portions at `ZFS_CLONE_PORTION_BLOCK_BOUND` (65,536 entries),
+giving each portion to the same side-by-side copy and keeping the order of stamps and gone entries;
+a single file larger than the bound gets a portion of its own,
+and there is no pause after the last portion,
+so a copy that never fills a portion never pauses.
+Before each later portion the copy pauses until the row of the transaction group holding the previous portion says it committed
+(state `C`) in the pool's world-readable `/proc/spl/kstat/zfs/<pool>/txgs` record,
+or leaves that record while newer transaction groups stand there,
+as the states of OpenZFS 2.4.4 `module/zfs/spa_stats.c:223-230` define them;
+a newer transaction group alone does not end the pause,
+because ZFS opens the next round while the portion's round is still quiescing or syncing.
+The wait reads the record without root with the crate's bounded reader,
+and when the mount cannot be placed in a pool or the record is missing,
+unreadable or empty,
+or the wait passes `ZFS_WRITE_ROUND_WAIT_LIMIT` (30 seconds,
+about six times the longest measured guest wait of 5.23 s),
+the copy skips that pause and says so once in its own log line,
+naming the reason,
+so a copy never fails the add for a thing that only protects memory.
 The constants and the rented-guest measurement of the old and new copies are in
 `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_zfs_clone_memory_bound.rs`.
 The copy settles itself against the source in bounded passes,

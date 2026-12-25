@@ -155,7 +155,7 @@
 //!   which files are cloned rather than filled by bytes,
 //!   how many blocks each adds,
 //!   where a portion ends,
-//!   and the fsync that ends its write round.
+//!   and the pause that waits for its write round to commit or skips with a reason.
 //!
 //! - `worktree_copy_stage_entry_copying.rs`:
 //!   copying one manifest entry into the stage:
@@ -327,9 +327,9 @@ pub(crate) mod worktree_copy_amount;
 pub mod worktree_copy_stage_file_copying;
 
 /// The ZFS clone decisions that keep a portion's new table entries at or below the bound,
-/// and the fsync that ends its write round.
+/// and the pause that waits for its write round to commit or skips with a reason.
 /// Untested on Windows as the ZFS copy lane is Unix-only;
-/// this module itself is pure arithmetic and a file sync.
+/// this module itself is pure arithmetic and a record read.
 pub mod worktree_copy_zfs_clone_memory_bound;
 
 /// Copying one manifest entry into the stage:

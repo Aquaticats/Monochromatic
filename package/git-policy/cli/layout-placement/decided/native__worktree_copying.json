@@ -45,6 +45,6 @@
     "crate": "cli",
     "folder": "copying_ignored_files_into_a_stage",
     "file": "worktree_copy_zfs_clone_memory_bound",
-    "why": "It holds the ZFS copy's two pure decisions and its portion fsync, which the stage copy reads."
+    "why": "It holds the ZFS copy's clone threshold, portion bound and write-round pause, which the stage copy reads."
   }
 }
