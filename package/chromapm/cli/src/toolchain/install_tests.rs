@@ -479,7 +479,10 @@ fn a_wheel_bootstrap_is_downloaded_verified_and_only_then_handed_to_uv() {
     assert_eq!(
         rig.runner.lines(),
         vec![
-            format!("uv tool install --force --no-build {}", downloaded.display()),
+            format!(
+                "uv tool install --force --no-build {}",
+                downloaded.display()
+            ),
             "uv tool list".to_string()
         ],
         "the wheel route reads the tool back too"

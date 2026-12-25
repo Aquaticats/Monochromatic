@@ -156,7 +156,7 @@ pub fn sync_tools(
         scope: &selected_scope,
         ..*supplied
     };
-    let mut entries: Vec<&LockedTool> = Vec::new();
+    let mut selected_rows: Vec<&LockedTool> = Vec::new();
     for tool in sync_order(ctx.tools) {
         if !applies_to_family(&tool.declaration.os, ctx.host.family) {
             continue;
@@ -182,11 +182,11 @@ pub fn sync_tools(
             if ctx.scope.system_tools.contains_key(&tool.declaration.id) {
                 report.system_packages.push(tool.declaration.id.clone());
             }
-            entries.push(tool);
+            selected_rows.push(tool);
         }
     }
     // What: copies of locked rows with the version set to the installed one, for tools this run did not build.
-    //  `Vec<LockedTool>` owns its rows, where `entries` only borrows them.
+    //  `Vec<LockedTool>` owns its rows, where `selected_rows` only borrows them.
     // Why: the link folder is filled from a row's version, so a tool that stays behind is linked at the version it has.
     //
     // In TS you'd write (pseudocode):
@@ -194,7 +194,7 @@ pub fn sync_tools(
     // const stayingRows: LockedTool[] = [];
     // ```
     let mut staying_rows: Vec<LockedTool> = Vec::new();
-    for tool in &entries {
+    for tool in &selected_rows {
         // What:
         // the step of a `rustup-components` row, which is the parts step and nothing else.
         // Why:
@@ -387,9 +387,9 @@ pub fn sync_tools(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // entries = entries.map((tool) => stayingRows.find((row) => row.id === tool.id) ?? tool);
+    // const entries = selectedRows.map((tool) => stayingRows.find((row) => row.id === tool.id) ?? tool);
     // ```
-    let entries: Vec<&LockedTool> = entries
+    let entries: Vec<&LockedTool> = selected_rows
         .into_iter()
         .map(|tool| {
             return staying_rows

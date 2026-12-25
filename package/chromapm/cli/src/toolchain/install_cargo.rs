@@ -297,7 +297,8 @@ pub fn install_cargo_git(
     // ```
     if !ctx.scope.compile_on_this_computer {
         return Err(would_compile(vec![
-            "the cargo-git route builds every tool from source, and no compiler was started".to_string(),
+            "the cargo-git route builds every tool from source, and no compiler was started"
+                .to_string(),
         ]));
     }
     let staging: PathBuf = staging_dir_of(&install_dir);

@@ -46,8 +46,7 @@ const OPTION: &str = "--compile-on-this-computer";
 /// What uv 0.14.0 printed on standard error for `uv tool install --force --no-build` of a version that had a source
 /// distribution and no wheel,
 /// captured on this repository's workstation with a local index;
-/// the package name is the
-/// capture's own.
+/// the package name is the capture's own.
 /// `uv tool list` still named the installed version afterwards.
 const UV_REFUSES_TO_BUILD: &str = "error: No solution found when resolving dependencies\n  cause: Because probetool==2.0.0 has no usable wheels and you require probetool==2.0.0, we can conclude that your requirements are unsatisfiable.\n\nhint: Wheels are required for `probetool` because building from source is disabled for all packages (i.e., with `--no-build`)\n";
 
@@ -123,7 +122,11 @@ fn assert_stayed_behind(
     old_program: &PathBuf,
 ) {
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(report.installed, vec![WITH_AN_ARCHIVE.to_string()], "{report:?}");
+    assert_eq!(
+        report.installed,
+        vec![WITH_AN_ARCHIVE.to_string()],
+        "{report:?}"
+    );
     assert!(old_program.is_file(), "the installed version stays");
     assert_eq!(
         fs::read_link(rig.scope.exposure_dir.join("fd")).expect("fd is linked"),
@@ -137,7 +140,10 @@ fn assert_stayed_behind(
         )),
         "{text}"
     );
-    assert!(text.contains(&format!("chromapm install {OPTION}")), "{text}");
+    assert!(
+        text.contains(&format!("chromapm install {OPTION}")),
+        "{text}"
+    );
     assert!(report.missing_bins.is_empty(), "{report:?}");
 }
 
@@ -179,8 +185,8 @@ fn a_go_tool_is_built_when_the_run_was_told_to_compile() {
 
 /// A finished `cargo-git` build of an older revision.
 fn old_git_copy(rig: &Rig) -> PathBuf {
-    let directory: PathBuf = tool_install_dir(&rig.scope.toolchain_root, BEHIND, OLD)
-        .expect("a plain directory name");
+    let directory: PathBuf =
+        tool_install_dir(&rig.scope.toolchain_root, BEHIND, OLD).expect("a plain directory name");
     finish_install(&directory, "fd-find", OLD, &["fd"]);
     fs::write(directory.join(COMPLETE_MARKER), format!("{BEHIND} {OLD}\n"))
         .expect("write the marker a finished build carries");
@@ -204,7 +210,10 @@ fn a_git_tool_is_built_when_the_run_was_told_to_compile() {
     rig.runner
         .on("cargo install --git", fake_git_build(&["fd"]));
     let report: SyncReport = sync_tools(&rig.context(), None);
-    assert!(report.installed.contains(&BEHIND.to_string()), "{report:?}");
+    assert!(
+        report.installed.iter().any(|id| return id == BEHIND),
+        "{report:?}"
+    );
     assert!(report.stayed_behind.is_empty(), "{report:?}");
 }
 
@@ -259,11 +268,15 @@ fn a_crate_with_no_archive_keeps_binstalls_compile_fallback_when_the_run_was_tol
     sync_tools(&rig.context(), None);
     let lines: Vec<String> = rig.runner.lines();
     assert!(
-        lines.iter().any(|line| return line.starts_with("cargo binstall")),
+        lines
+            .iter()
+            .any(|line| return line.starts_with("cargo binstall")),
         "{lines:?}"
     );
     assert!(
-        !lines.iter().any(|line| return line.contains("--disable-strategies")),
+        !lines
+            .iter()
+            .any(|line| return line.contains("--disable-strategies")),
         "{lines:?}"
     );
 }
@@ -274,7 +287,11 @@ fn a_tool_with_no_installed_version_that_would_compile_is_a_failed_install() {
     let report: SyncReport = sync_tools(&rig.context(), None);
     assert_eq!(builds_started(&rig), Vec::<String>::new());
     assert!(report.stayed_behind.is_empty(), "{report:?}");
-    assert_eq!(report.installed, vec![WITH_AN_ARCHIVE.to_string()], "{report:?}");
+    assert_eq!(
+        report.installed,
+        vec![WITH_AN_ARCHIVE.to_string()],
+        "{report:?}"
+    );
     assert_eq!(report.failed.len(), 1, "{report:?}");
     assert_eq!(report.failed[0].0, BEHIND);
     assert!(
@@ -307,7 +324,8 @@ fn a_python_tool_with_no_wheel_stays_at_its_installed_version_and_nothing_is_bui
     assert!(
         rig.runner
             .lines()
-            .contains(&"uv tool install --force --no-build slopo==1.2.3".to_string()),
+            .iter()
+            .any(|line| return line == "uv tool install --force --no-build slopo==1.2.3"),
         "{:?}",
         rig.runner.lines()
     );
@@ -335,7 +353,8 @@ fn a_python_tool_may_be_built_when_the_run_was_told_to_compile() {
     assert!(
         rig.runner
             .lines()
-            .contains(&"uv tool install --force slopo==1.2.3".to_string()),
+            .iter()
+            .any(|line| return line == "uv tool install --force slopo==1.2.3"),
         "{:?}",
         rig.runner.lines()
     );

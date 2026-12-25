@@ -171,9 +171,9 @@ pub fn install_pnpm(
 
 /// What:
 /// Whether uv's words say it stopped because `--no-build` forbade building from source.
-/// uv 0.14.0 prints `Wheels are required for \`<package>\` because building from source is disabled for all packages
-/// (i.e., with \`--no-build\`)`,
-/// and leaves the installed version in place.
+/// The hint of uv 0.14.0 says that wheels are required for the package,
+/// because `building from source is disabled`,
+/// and uv leaves the installed version in place.
 /// `&str` is a borrowed text;
 /// `split_whitespace` with `collect` and `join` makes every run of spaces and line ends one space.
 /// Why:
@@ -319,7 +319,8 @@ pub fn install_go_install(
     // ```
     if !ctx.scope.compile_on_this_computer {
         return Err(would_compile(vec![
-            "the go-install route builds every tool from source, and no compiler was started".to_string(),
+            "the go-install route builds every tool from source, and no compiler was started"
+                .to_string(),
         ]));
     }
     let go: PathBuf = prerequisite(ctx, "go")?;

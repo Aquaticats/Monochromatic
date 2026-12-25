@@ -98,8 +98,8 @@ fn only_the_compile_option_lets_an_install_start_a_build() {
     assert!(said.contains("--compile-on-this-computer"), "{said}");
     assert!(!calls.exists(), "cargo was started: {said}");
     let with = install(&["install", "--compile-on-this-computer"]);
-    let said = String::from_utf8_lossy(&with.stdout).to_string()
-        + &String::from_utf8_lossy(&with.stderr);
+    let said =
+        String::from_utf8_lossy(&with.stdout).to_string() + &String::from_utf8_lossy(&with.stderr);
     let started = fs::read_to_string(&calls).unwrap_or_default();
     assert!(started.starts_with("install --git "), "{started:?}: {said}");
 }

@@ -1251,7 +1251,7 @@ fn an_install_after_a_run_that_held_a_tool_asks_for_the_row_the_lock_keeps() {
         .collect();
     assert_eq!(for_fastmod.len(), 1, "{lines:?}");
     assert!(
-        for_fastmod[0].contains("--version 2.0.0 fastmod"),
+        for_fastmod[0].contains("--version 2.0.0 --disable-strategies compile fastmod"),
         "the held tool installs at the version its row kept: {}",
         for_fastmod[0]
     );
