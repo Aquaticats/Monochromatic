@@ -3280,8 +3280,12 @@ were selected most,
 1,513 and 1,360 times,
 because they depend on the wrapper's crate.
 
-A manual run of `rust-tests` may name the crates to test in its `packages` input,
-which records nothing.
+A manual run of `rust-tests` may name the crates to test in its `packages` input.
+It records nothing the plan reads.
+Its record step names the red crates and,
+as `looked=<count>:<folder>,...`,
+the crates it looked at,
+for the product releases ([below](#product-releases-take-the-push-checks-results)).
 
 #### What passes
 
@@ -5238,10 +5242,44 @@ because the ledger it tests reads every tracked file.
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.
   The plan fails for a folder none of the named checks can check,
-  for packages without `checks`
-  and for a named check that does not look at packages one by one.
+  for packages without `checks`,
+  and when none of the named checks looks at packages one by one.
+  A named check that cannot be narrowed to packages runs whole.
   Like every manual run,
-  it records nothing.
+  it records nothing the plan reads.
+
+### Product releases take the push checks' results
+
+`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `proof` job
+beside their builds,
+and the jobs that attest and publish need it.
+`src/product-release-proof-products.data.ts` names what each product needs passed:
+the Rust tests of the crates it is built from,
+and for the music player the Android host checks.
+
+- A suite counts as passed from a push run of `main`,
+  or from a manual run of the released commit,
+  that tested it as the commit holds it.
+  A manual run counts only for the crates its record says it looked at.
+- A suite no run passed,
+  and none under way will,
+  the job runs:
+  it makes a branch `release-proof/<product>/<run>-<attempt>` at the released commit,
+  starts `push-checks.yml` there with those checks and crates,
+  and removes the branch when it ends.
+- A red suite refuses the release,
+  naming the suite and the run.
+  A red newer than a pass wins,
+  and what cannot be read is never a pass
+  (the decision record says how each case is read).
+- Only a push run that is queued or in progress is waited for.
+  A `pending` one may still be replaced by a newer push.
+
+The job needs `contents: write` for the branch and `actions: write` to start,
+read and cancel runs.
+The job's own token may make a branch at a commit whose workflow files differ from the default branch's,
+and gets `403` without `contents: write`
+([run 51757797934](https://github.com/Aquaticats/Monochromatic/actions/runs/51757797934)).
 
 ### Limits
 
@@ -5260,3 +5298,6 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
+bash-output-filter:
+  output passed the filter's 120000-byte bound,
+  forwarding 94464 bytes after it unfiltered

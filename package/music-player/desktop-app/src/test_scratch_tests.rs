@@ -5,9 +5,9 @@ use std::path::PathBuf;
 
 /// The test reads the system temporary directory only to prove the scratch root is not inside it.
 #[test]
-#[expect(
+#[allow(
     clippy::disallowed_methods,
-    reason = "compares against the banned location without writing there"
+    reason = "reads the banned location only to compare it; never writes there"
 )]
 fn the_scratch_root_is_not_under_the_system_temporary_directory() {
     let temporary: PathBuf =

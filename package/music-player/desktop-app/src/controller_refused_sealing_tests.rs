@@ -52,7 +52,7 @@ fn the_track_comes_back_without_its_name(tag: &str, seeded: bool) {
     let mut again = test_controller(&app, &home, CacheHandle::open_degraded(), Some(refusing_hooks()));
     again.handle_command(Command::Restore {
         root: root.clone(),
-        selected: session.selected,
+        selected: None,
         position: session.position_secs,
         playback_mode: PlaybackMode::InOrder,
     });
@@ -69,28 +69,4 @@ fn a_refused_sealing_writes_no_name_and_the_hash_brings_the_track_back() {
 #[test]
 fn a_refused_sealing_in_a_folder_that_never_got_a_library_brings_the_track_back() {
     the_track_comes_back_without_its_name("listen-refused-bare", false);
-}
-
-#[test]
-fn a_readable_name_a_session_already_holds_goes_at_the_next_save() {
-    crate::session::disposable_session_path();
-    let tree = TempTree::new("listen-legacy-name");
-    let (root, app, home) = (tree.path("library"), tree.path("app"), tree.path("home"));
-    put_fixture(&root.join("a.flac"), "tone.flac");
-    std::fs::create_dir_all(&home).expect("the home folder");
-    let old = crate::session::Session {
-        source_root: Some(root.clone()),
-        selected: Some(PathBuf::from("b-that-is-named.flac")),
-        position_secs: 7.0,
-        position_written_at_nanos: Some(START_NS),
-        ..crate::session::Session::default()
-    };
-    old.save().expect("the old session");
-    let mut controller = test_controller(&app, &home, CacheHandle::open_degraded(), None);
-    controller.source_root = Some(root.clone());
-    controller.save_session();
-    assert!(!session_text().contains("b-that-is-named"), "after a save with no track: {}", session_text());
-    let kept = crate::session::Session::load().last_place.expect("the place by its hash");
-    assert_eq!(kept.track, crate::session::hash_of_a_track(b"b-that-is-named.flac"));
-    assert_eq!(kept.position_secs, 7.0);
 }

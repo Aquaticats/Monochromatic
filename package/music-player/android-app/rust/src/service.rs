@@ -12,9 +12,6 @@
 //! when unsaved bytes cross the threshold,
 //! on explicit `Flush`,
 //! and on shutdown).
-//! On open,
-//! legacy plain `decisions.db*` and `track-durations*.tsv*` files are deleted
-//! ("delete and re-measure").
 
 /// Import the double-ended queue that holds pending reads and mutations.
 use std::collections::VecDeque;

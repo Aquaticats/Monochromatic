@@ -42,6 +42,17 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     tasks: ['//package/vm-builder/cli:image.check',],
   },
   {
+    reason: 'needs a KWin that can draw, which takes a graphics render node or /dev/udmabuf; no job sets one up yet',
+    tasks: [
+      '//package/browser-selector/desktop-app:test.link-timing',
+      '//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin',
+    ],
+  },
+  {
+    reason: 'needs root, active swap and a writable memory controller of its own; no job sets them up yet',
+    tasks: ['//package/browser-selector/desktop-app:test.memory-taken',],
+  },
+  {
     reason: 'checks the evidence folders that the container test tasks of its package write, so without them it has nothing to check',
     tasks: ['//package/forbidden-strings/cli:verify.evidence',],
   },

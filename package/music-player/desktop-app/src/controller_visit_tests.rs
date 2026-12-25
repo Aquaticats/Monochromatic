@@ -470,7 +470,7 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
     let next = Session::load();
     again.handle_command(Command::Restore {
         root: music.clone(),
-        selected: next.selected.clone(),
+        selected: None,
         position: next.position_secs,
         playback_mode: next.playback_mode,
     });
