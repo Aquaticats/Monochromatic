@@ -371,7 +371,6 @@ fn hand_over_created_worktree_recording(
             .join(item.id())
             .is_file()
     {
-        forget_begun(git_dir, item.id().as_str());
         forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
     }
     let published: bool = match recorded_deletions {
