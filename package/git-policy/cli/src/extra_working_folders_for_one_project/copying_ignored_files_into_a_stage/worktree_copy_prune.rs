@@ -456,6 +456,8 @@ impl Prune {
         relative_path: &[u8],
         is_directory: bool,
     ) -> bool {
+        return false; // temporarily without the repair for the red run
+        #[allow(unreachable_code)]
         if !matches!(self, Prune::CopyIgnored | Prune::CopyMainCheckout { .. }) || !is_directory {
             return false;
         }
