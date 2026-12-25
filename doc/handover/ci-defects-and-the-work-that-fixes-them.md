@@ -45,20 +45,10 @@ Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
 as of 2026-12-25T07:36-05:00.
 as of 2026-12-25T08:33-05:00.
-as of 2026-12-25T10:30-05:00.
+as of 2026-12-25T10:45-05:00.
 
 With a writer:
 
-- `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
-  the releases of the IDE and the music player.
-  Built;
-  a second look found four cases in which an older pass beat a newer red
-  (2026-12-25).
-  They are mended;
-  its last run is on GitHub.
-  When no run on `main` proves the commit,
-  the release starts the push checks for it itself,
-  because of 120 player commits a run on `main` would have proven 13.
 - the seventh bundle,
   on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
   the last two commands no test started,
@@ -78,16 +68,16 @@ With a writer:
 - `ci/multi-apt-asks-only-ubuntus-own-lists`:
   (measured in turns on 2026-12-25);
   with the disk count of `terminal-exec/cli`.
-- the tenth bundle,
-  on `test/wg-cli-allowedips-counts-the-disk-work-of-a-start`:
-  the speed tests of the windows take their turns through `package/speed-comparison-in-turns/core-rust`,
-  and the disk counts of `wg/cli-allowedips` and `page-weight/cli`.
 - a growth test for `forbidden-strings/cli`,
-  which waits for the growth check to measure again before it fails;
-  speed tests for the Pi plugins and for four lint plugins;
-  and the fuzz runs no job starts,
+  which waits for the growth check to measure again before it fails.
+- speed tests for the Pi and DSH plugins,
+  four lint plugins,
+  the forked libraries and thirteen small ones.
+- the fuzz runs no job starts,
   every night
-  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`).
+  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
+  the check stands and was shown green and red;
+  the whole set is being measured.
 - `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
   eight tests of `cargo-shadow/cli` run nowhere in CI.
   One lacked the `io` controller,
@@ -312,6 +302,25 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
+- **The music player cannot be released today**:
+  one test of the app fails on macOS
+  (run 51723983874,
+  `folders_read_ahead_tests.rs`),
+  and every other platform passed in that dry run.
+  With the session that owns the app.
+- **The pnpr registry gets every package version after a build alone**
+  (`package/config/pnpr/src/publish-planned-package.ts`).
+  In work.
+- **The two product releases publish only after the push checks passed their suites**
+  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+  Still open:
+  nobody runs the IDE's tests that need a graphics card or the `gui` feature,
+  or its `bin/` tests,
+  the player's `test.e2e`,
+  `test.release` and Android device tests,
+  or any test on ARM64 Linux with glibc,
+  though both releases ship ARM64 Linux files.
+  No real release has passed the gate yet.
 - **No single dry run of the music player has passed on every platform at one commit.**
   The test that failed on macOS is mended:
   a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
@@ -327,26 +336,21 @@ Found by a review on 2026-12-24 and confirmed at the source.
   65 of them were the push checks,
   which tested nearly every package,
   and 12 a wait for a machine.
-- **The music player's Linux and Android files ship without their suites**;
-  Windows,
-  macOS and Alpine run theirs.
-  Open.
-- **The IDE is released without its suites.**
-  The owner,
-  on 2026-12-25 at about 04:12,
-  asked whether a release goes out only after its tests have passed on exactly that commit:
-  "Wait for the tests".
-  In work,
-  with the music player's.
-- **The files of a release can be fetched before its tests ended.**
-  The builds upload them as artifacts of the workflow run,
-  the APK signed with the release key among them,
-  and this repository is public.
-  They stay for seven days,
-  also when the release is refused.
-  Nothing is attested,
-  tagged or released from them.
-  Open.
+- **A release of the IDE or the music player publishes only when the push checks passed its commit**,
+  since 2026-12-25T10:37-05:00
+  ([how, and what nobody runs](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+  When no run has tested the commit,
+  the release has it tested.
+  Dry runs of both showed it,
+  one proven and one refused;
+  no real release has.
+- **The signed Android files of a release can be fetched before its tests ended**,
+  because the builds upload them as artifacts of a public repository's run.
+  On `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed` the Android build waits for the proof;
+  its tests run on GitHub.
+  The other files carry no signature of ours,
+  and anyone can build them from the public source,
+  so they stay beside the proof.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.

@@ -92,9 +92,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      # The shared license file is produced and attested on this runner.
-      id-token: write
-      attestations: write
     outputs:
       should_build: ${{ steps.detect.outputs.should_build }}
       dry_run: ${{ steps.detect.outputs.dry_run }}
@@ -168,6 +165,45 @@ jobs:
         save_cache: ${{ steps.detect.outputs.save_cache }}
         dry_run: ${{ steps.detect.outputs.dry_run }}
 
+  # The push checks have passed the released commit's suites, or this job has them run. Nothing is attested, tagged or
+  # released before it succeeded: the builds run beside it, their files are workflow artifacts meanwhile, and the jobs
+  # that attest and publish need it. A dry run does the same, so it shows what a real release would do. The log and the run's summary name the runs that proved the commit
+  # (doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
+  proof:
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    runs-on: ubuntu-latest
+    # The wait (WAIT_MINUTES) and room for the rest, under the six hours GitHub gives a job.
+    timeout-minutes: 330
+    permissions:
+      # Create and remove the short-lived branch a missing run is started on, which is all this job writes of the
+      # repository. Run 51757797934 showed the job's own token may do it at a commit with other workflow files too.
+      contents: write
+      # Start that run, end it when the release is cancelled, and read the runs' record steps.
+      actions: write
+    env:
+      RELEASED_PRODUCT: music-player
+      RELEASE_COMMIT: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+
+    - name: Make sure the push checks passed this commit
+      env:
+        # A run this job starts takes the time of its slowest check, and waits for a free runner. A push checks run of
+        # main already under way is waited for too: they took 52 and 66 minutes (51727000959 and 51718966390, 2026-12-24).
+        WAIT_MINUTES: '300'
+      run: node package/monorepo-task/core-exec/src/product-release-proof.ts
+
+    - name: Remove the branch this job made
+      if: ${{ always() }}
+      env:
+        JOB_STATUS: ${{ job.status }}
+      run: node package/monorepo-task/core-exec/src/product-release-proof-cleanup.ts
+
   # One workspace per native OS and CPU. A partial run omits the unselected action inputs.
   build-desktop:
     name: Desktop (${{ matrix.runner }})
@@ -183,8 +219,6 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     env:
       VERSION: ${{ needs.detect.outputs.version }}
       SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
@@ -267,9 +301,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      # Attest build provenance for the file this job uploads.
-      id-token: write
-      attestations: write
     env:
       VERSION: ${{ needs.detect.outputs.version }}
     steps:
@@ -323,12 +354,6 @@ jobs:
       id: pkg
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts package
 
-    - name: Attest provenance
-      if: ${{ needs.detect.outputs.dry_run == 'false' }}
-      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
-      with:
-        subject-path: ${{ steps.pkg.outputs.asset }}
-
     - name: Upload asset as workflow artifact
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
@@ -348,9 +373,6 @@ jobs:
       fresh_runner: ${{ steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner }}
     permissions: &android-permissions
       contents: read
-      # Attest build provenance for the files this job uploads.
-      id-token: write
-      attestations: write
     env: &android-environment
       VERSION: ${{ needs.detect.outputs.version }}
       VERSION_CODE: ${{ needs.detect.outputs.version_code }}
@@ -539,14 +561,6 @@ jobs:
       if: ${{ always() }}
       run: rm --force "$RUNNER_TEMP/music-player-release.p12" "$RUNNER_TEMP/throwaway.p12"
 
-    - name: Attest provenance
-      if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.dry_run == 'false' }}
-      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
-      with:
-        subject-path: |
-          ${{ steps.pkg.outputs.assets }}
-          ${{ steps.pkg.outputs.notices }}
-
     - name: Upload asset as workflow artifact
       if: ${{ steps.pkg.outcome == 'success' }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -571,8 +585,9 @@ jobs:
     env: *android-environment
     steps: *android-steps
 
-  # SHA256SUMS covers every asset and is attested like them. It is computed only after every
-  # build the run planned succeeded, so a partial release cannot get a checksum file.
+  # SHA256SUMS covers every asset. It is computed only after every build the run planned succeeded, so a partial release
+  # cannot get a checksum file. This job attests the assets and the file, and needs the proof job: an attestation is public
+  # and cannot be taken back.
   #
   # The job runs even when a job it needs was skipped, which is the ordinary case for a proof run of a
   # subset: an `if` without a status function would skip this job with its dependencies, and a run
@@ -581,8 +596,8 @@ jobs:
   # missing (its job failed or was skipped), a file the plan did not promise is there (a platform the
   # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
-    needs: [detect, build-desktop, build-flatpak, build-android, android-fresh-runner]
-    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
+    needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' && needs.proof.result == 'success' }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.3 minutes (2026-12-24).
     timeout-minutes: 10
@@ -617,11 +632,15 @@ jobs:
         PLATFORMS: ${{ needs.detect.outputs.platforms }}
       run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts
 
-    - name: Attest SHA256SUMS provenance
+    # Every released file is attested here and nowhere else: an attestation is public and cannot be taken back, so none is
+    # made before the proof job succeeded and every file the plan promised is there.
+    - name: Attest the provenance of every released file
       if: ${{ needs.detect.outputs.dry_run == 'false' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: checksums/SHA256SUMS
+        subject-path: |
+          assets/*
+          checksums/SHA256SUMS
 
     - name: Upload SHA256SUMS as workflow artifact
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -636,7 +655,7 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, checksums, build-desktop, build-flatpak]
+    needs: [detect, proof, checksums, build-desktop, build-flatpak]
     # The file list can be complete even when tests fail. Reject any failed dependency,
     # and allow a skipped desktop matrix or Flatpak job only for a rehearsal of selected platforms.
     if: >-
