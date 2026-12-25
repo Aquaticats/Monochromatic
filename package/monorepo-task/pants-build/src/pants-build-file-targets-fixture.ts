@@ -9,26 +9,16 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
-import { readFile, } from 'node:fs/promises';
+import {
+  glob,
+  readFile,
+} from 'node:fs/promises';
 import {
   join,
   posix,
 } from 'node:path';
-import { promisify, } from 'node:util';
 
 //region Reading targets
-
-/**
- `execFile` with a promise result, typed through Node's own adapter contract, because the generic `promisify(execFile)`
- trips `strict-void-return` (`doc/troubleshooting/oxlint-promisify-void-return.md`).
- */
-const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-
-/**
- Runs a program and waits for it.
- */
-const execFileAsync = promisifyExecFile(execFile,);
 
 /**
  One target of a `BUILD` file.
@@ -323,14 +313,14 @@ function targetsOfFile({
     /**
      Repository-relative form of a glob of this file.
 
-     @param glob - glob as written
+     @param pattern - glob as written
 
      @returns glob from the repository root
      */
-    function fromRoot(glob: string,): string {
+    function fromRoot(pattern: string,): string {
       return posix.join(
         folder,
-        glob,
+        pattern,
       );
     }
     return [
@@ -350,15 +340,15 @@ function targetsOfFile({
               written,
             },);
           },),
-        sources: globs.filter(function held(glob: string,) {
-          return !glob.startsWith('!',);
+        sources: globs.filter(function held(pattern: string,) {
+          return !pattern.startsWith('!',);
         },)
           .map(fromRoot,),
-        leftOut: globs.filter(function leftOutGlob(glob: string,) {
-          return glob.startsWith('!',);
+        leftOut: globs.filter(function leftOutGlob(pattern: string,) {
+          return pattern.startsWith('!',);
         },)
-          .map(function withoutMark(glob: string,) {
-            return fromRoot(glob.slice(1,),);
+          .map(function withoutMark(pattern: string,) {
+            return fromRoot(pattern.slice(1,),);
           },),
         invalidation: listAnywhereOf({
           block,
@@ -387,7 +377,7 @@ function targetsOfFile({
 }
 
 /**
- Every target of every tracked `BUILD` file of a checkout.
+ Every target of every `BUILD` file of a checkout, the ones Pants reads: the root's and each under `package/`.
 
  @param root - checkout's folder
 
@@ -400,25 +390,45 @@ function targetsOfFile({
  */
 export async function targetsOfCheckout(root: string,): Promise<ReadonlyMap<string, PantsTarget>> {
   /**
-   Tracked `BUILD` files, as Git names them; a failing Git rejects.
+   Entries named `BUILD`, built, installed and linked folders left out, and the fixtures `build_ignore` names.
    */
-  const listed = await execFileAsync(
-    'git',
+  const entries = await Array.fromAsync(glob(
     [
-      'ls-files',
       'BUILD',
-      '*/BUILD',
+      'package/**/BUILD',
     ],
-    { cwd: root, },
-  );
+    {
+      cwd: root,
+      exclude: [
+        '**/.cache/**',
+        '**/dist/**',
+        '**/node_modules/**',
+        '**/target/**',
+        '**/uses/**',
+        'package/git-policy/cli.container-tests/fixtures/**',
+      ],
+      withFileTypes: true,
+    },
+  ),);
+  /**
+   Paths of the `BUILD` files; a folder of that name is not one.
+   */
+  const paths = entries.filter(function isFile(entry,) {
+    return entry.isFile();
+  },)
+    .map(function fromRoot(entry,) {
+      return posix.join(
+        posix.relative(
+          root,
+          entry.parentPath,
+        ),
+        entry.name,
+      );
+    },);
   /**
    The targets of each file.
    */
-  const perFile = await Promise.all(listed.stdout
-    .split('\n',)
-    .filter(function isPath(path: string,) {
-      return path !== '';
-    },)
+  const perFile = await Promise.all(paths.toSorted()
     .map(async function targetsOfPath(path: string,) {
       return targetsOfFile({
         folder: path === 'BUILD' ? '' : path.slice(

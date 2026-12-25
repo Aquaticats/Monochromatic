@@ -41,6 +41,11 @@ export type ListedWhileWritten = {
 
  A step that runs the naming target first is left out: its process starts after the list was read.
 
+ One pairing beside is left out too: a `lint.types` task builds nothing (the owner's answer of 2026-11-29), and a step that
+ builds the shared Oxlint configuration writes it only when it is missing or older than its sources, renaming each file
+ into place. In `package/config/oxlint:lint` the type check can then still meet the removal of a file the build no longer
+ makes.
+
  @param checkout - the checkout
 
  @returns one finding for each naming target, step, list and written glob
@@ -148,7 +153,11 @@ export function listedWhileWritten(checkout: Checkout,): readonly ListedWhileWri
           || ((!own.has(step.address,)) && within.startsWith(':',))
           || (checkout.run
             .get(step.address,)
-            ?? []).includes(task,)) continue;
+            ?? []).includes(task,)
+          || ((!own.has(step.address,))
+            && (task.name === 'lint.types')
+            && step.block
+              .includes('ensureOxlintConfig()',))) continue;
         for (const written of checkout.written
           .get(step.address,)
           ?? []) {

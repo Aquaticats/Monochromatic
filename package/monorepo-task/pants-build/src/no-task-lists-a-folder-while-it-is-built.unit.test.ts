@@ -7,7 +7,6 @@
  (`doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md`).
  */
 
-import { execFile, } from 'node:child_process';
 import { existsSync, } from 'node:fs';
 import {
   mkdir,
@@ -18,7 +17,6 @@ import {
   dirname,
   join,
 } from 'node:path';
-import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -44,17 +42,6 @@ import {
  Longest one reading of every committed `BUILD` file may take.
  */
 const READING_TIMEOUT_MILLISECONDS = 120_000;
-
-/**
- `execFile` with a promise result, typed through Node's own adapter contract, because the generic `promisify(execFile)`
- trips `strict-void-return` (`doc/troubleshooting/oxlint-promisify-void-return.md`).
- */
-const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-
-/**
- Runs a program and waits for it.
- */
-const execFileAsync = promisifyExecFile(execFile,);
 
 /**
  Find the repository root from a starting directory.
@@ -240,8 +227,6 @@ async function readFixture(targets: readonly string[],): Promise<Checkout> {
     writeFile(join(folder, 'BUILD',), [PACKAGE_LISTS, ...targets,].join('\n',),),
     writeFile(join(folder, 'rolldown.node.config.ts',), 'export { default, } from \'@scope/config-rolldown/.node.ts\';\n',),
   ],);
-  await execFileAsync('git', ['init', '--quiet',], { cwd: root, },);
-  await execFileAsync('git', ['add', 'package',], { cwd: root, },);
   return await read(root,);
 }
 
