@@ -102,9 +102,16 @@ async function openTheSmallestWindow(electron: {
   readonly app: typeof app;
   readonly BrowserWindow: typeof BrowserWindow;
 },): Promise<void> {
-  electron.app.commandLine.appendSwitch('ozone-platform', 'wayland',);
-  electron.app.enableSandbox();
-  await electron.app.whenReady();
+  electron.app
+    .commandLine
+    .appendSwitch(
+      'ozone-platform',
+      'wayland',
+    );
+  electron.app
+    .enableSandbox();
+  await electron.app
+    .whenReady();
   /**
    The window, sandboxed as the apps' windows are.
    */
@@ -134,15 +141,40 @@ async function openTheSmallestWindow(electron: {
  sessionOf(['wayland-1', 'unix:path=/run/bus',]);
  ```
  */
-function sessionOf(said: unknown,): readonly [string, string] {
+function sessionOf(said: unknown,): readonly [
+  string,
+  string,
+] {
   if (Array.isArray(said,)) {
     /**
      The display and the bus, when the file holds both.
      */
     const [display, bus,]: readonly unknown[] = said;
-    if (((typeof display) === 'string') && ((typeof bus) === 'string')) return [display, bus,];
+    if (((typeof display) === 'string') && ((typeof bus) === 'string')) return [
+      display,
+      bus,
+    ];
   }
   throw new Error(`The compositor's session was not told: ${JSON.stringify(said,)}`,);
+}
+
+/**
+ Asks the compositor which windows it lists.
+
+ @param socketPath - compositor control socket
+
+ @returns its answer
+
+ @example
+ ```ts
+ await windowsReply('/tmp/nws.sock');
+ ```
+ */
+async function windowsReply(socketPath: string,): Promise<string> {
+  return await sendControlCommand({
+    command: 'windows',
+    socketPath,
+  },);
 }
 
 /**
@@ -162,13 +194,13 @@ async function waitForNoWindow(socketPath: string,): Promise<void> {
    When waiting must fail.
    */
   const deadline = performance.now() + windowReadyDeadlineMs;
-  // oxlint-disable-next-line eslint/no-await-in-loop -- each look waits for the compositor's answer before the next.
-  while (listsAWindow({ reply: await sendControlCommand({ command: 'windows', socketPath, },), },)) {
+  /* oxlint-disable eslint/no-await-in-loop -- each look waits for the compositor's answer and pauses before the next. */
+  while (listsAWindow({ reply: await windowsReply(socketPath,), },)) {
     if (performance.now() > deadline)
       throw new Error('A window of an earlier turn was still listed.',);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the pause between two looks.
     await wait(LOOK_EVERY_WHILE_TIMING_MS,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
 }
 
 /**
@@ -187,16 +219,101 @@ async function endProcessGroup(child: ChildProcess,): Promise<void> {
    The main process's end, awaited even when the group is already gone.
    */
   const ended = (child.exitCode === null) && (child.signalCode === null)
-    ? once(child, 'exit',)
+    ? once(
+      child,
+      'exit',
+    )
     : Promise.resolve([],);
   try {
-    process.kill(-child.pid, 'SIGKILL',);
+    process.kill(
+      -child.pid,
+      'SIGKILL',
+    );
   }
   catch (error) {
-    // ESRCH: every process of the group has already ended.
-    if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ESRCH'))) throw error;
+    /**
+     Whether every process of the group has already ended, which `ESRCH` says.
+     */
+    const gone = Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ESRCH');
+    if (!gone) throw error;
   }
   await ended;
+}
+
+/**
+ Starts an app as the leader of a process group of its own, which is ended with the scope that holds it.
+
+ @param electron - Electron's program
+
+ @param args - Electron's arguments
+
+ @param env - its whole environment
+
+ @param output - open file its output is added to
+
+ @returns the app's main process
+
+ @example
+ ```ts
+ await using running = startedApp({ electron, args, env, output: log.fd, });
+ ```
+ */
+function startedApp(
+  {
+    electron,
+    args,
+    env,
+    output,
+  }: {
+    readonly electron: string;
+    readonly args: readonly string[];
+    readonly env: Readonly<Record<string, string>>;
+    readonly output: number;
+  },
+): AsyncDisposable & { readonly child: ChildProcess; } {
+  /**
+   The app's main process.
+   */
+  const child = spawn(
+    electron,
+    [...args,],
+    {
+      env,
+      detached: true,
+      stdio: [
+        'ignore',
+        output,
+        output,
+      ],
+    },
+  );
+  return {
+    child,
+    [Symbol.asyncDispose]: async function end(): Promise<void> {
+      await endProcessGroup(child,);
+    },
+  };
+}
+
+/**
+ Reads a file as text.
+
+ @param path - the file
+
+ @returns its text
+
+ @example
+ ```ts
+ await textOf('/tmp/timed-apps.log');
+ ```
+ */
+async function textOf(path: string,): Promise<string> {
+  return await readFile(
+    path,
+    'utf8',
+  );
 }
 
 /**
@@ -240,34 +357,37 @@ async function millisecondsToFirstWindow(
   /**
    The file every turn's output is added to.
    */
-  await using log = await open(logPath, 'a',);
+  await using log = await open(
+    logPath,
+    'a',
+  );
   /**
    When the app was started.
    */
   const started = performance.now();
   /**
-   The app, leading a process group of its own.
+   The app, ended when this turn is over.
    */
-  const child = spawn(electron, [...args,], {
+  await using running = startedApp({
+    electron,
+    args,
     env,
-    detached: true,
-    stdio: ['ignore', log.fd, log.fd,],
+    output: log.fd,
   },);
-  try {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each look waits for the compositor's answer before the next.
-    while (!listsAWindow({ reply: await sendControlCommand({ command: 'windows', socketPath, },), },)) {
-      if ((child.exitCode !== null) || (child.signalCode !== null))
-        throw new Error(`The app ended before it opened a window:\n${await readFile(logPath, 'utf8',)}`,);
-      if ((performance.now() - started) > windowReadyDeadlineMs)
-        throw new Error(`No window within ${String(windowReadyDeadlineMs,)}ms:\n${await readFile(logPath, 'utf8',)}`,);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the pause between two looks.
-      await wait(LOOK_EVERY_WHILE_TIMING_MS,);
-    }
-    return performance.now() - started;
+  /**
+   Its main process.
+   */
+  const { child, } = running;
+  /* oxlint-disable eslint/no-await-in-loop -- each look waits for the compositor's answer and pauses before the next. */
+  while (!listsAWindow({ reply: await windowsReply(socketPath,), },)) {
+    if ((child.exitCode !== null) || (child.signalCode !== null))
+      throw new Error(`The app ended before it opened a window:\n${await textOf(logPath,)}`,);
+    if ((performance.now() - started) > windowReadyDeadlineMs)
+      throw new Error(`No window within ${String(windowReadyDeadlineMs,)}ms:\n${await textOf(logPath,)}`,);
+    await wait(LOOK_EVERY_WHILE_TIMING_MS,);
   }
-  finally {
-    await endProcessGroup(child,);
-  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return performance.now() - started;
 }
 
 //endregion One turn
@@ -420,24 +540,26 @@ export async function expectFirstWindowWithinTimesOfSmallest(
   // The first start of each fills caches that later starts read, so it is not counted.
   await turn('app',);
   await turn('smallest',);
-  try {
-    await expectWithinTimesOfControl({
-      what: `the first window of ${what}`,
-      subject: async function appTurn(): Promise<number> {
-        return await turn('app',);
-      },
-      control: async function smallestTurn(): Promise<number> {
-        return await turn('smallest',);
-      },
-      mostTimes,
-      rounds,
-    },);
-  }
-  finally {
-    process.stdout.write(
-      `FIRST WINDOW | ${what} | ms ${JSON.stringify(turns.app,)} against ${JSON.stringify(turns.smallest,)} (the first of each not counted)\n`,
-    );
-  }
+  /**
+   Writes every turn when the comparison is over, passed or not.
+   */
+  using _turnsWritten = {
+    [Symbol.dispose](): void {
+      process.stdout
+        .write(`FIRST WINDOW | ${what} | ms ${JSON.stringify(turns.app,)} against ${JSON.stringify(turns.smallest,)} (the first of each not counted)\n`,);
+    },
+  };
+  await expectWithinTimesOfControl({
+    what: `the first window of ${what}`,
+    subject: async function appTurn(): Promise<number> {
+      return await turn('app',);
+    },
+    control: async function smallestTurn(): Promise<number> {
+      return await turn('smallest',);
+    },
+    mostTimes,
+    rounds,
+  },);
 }
 
 //endregion The comparison
