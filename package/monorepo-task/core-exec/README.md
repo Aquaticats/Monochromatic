@@ -4148,7 +4148,8 @@ because the ledger it tests reads every tracked file.
   separated by spaces,
   for the named checks that look at packages one by one:
   `package-tests`,
-  `oxlint-packages` and `closure-rust`.
+  `oxlint-packages`,
+  `closure-rust` and `rust-tests`.
   Each looks only at the named folders it can check,
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.
