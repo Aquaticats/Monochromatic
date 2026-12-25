@@ -94,6 +94,32 @@ and the generated `BUILD` files embed that variable.
 `src/processor-allowance.unit.test.ts` covers the quota,
 fallback and malformed-file cases.
 
+## A limit for each test file
+
+`src/root-unit-test-discovery.ts`,
+behind every package's `test.unit` and the root `//:test.unit`,
+gives each test file the limit in `src/run-one-test-file-under-a-limit.ts`,
+where the measurement behind it is written.
+A file past it is ended with everything it started,
+named,
+its output printed again,
+and the other files go on.
+Each file is named when it starts and when it ends,
+with the seconds it took,
+and the files still running are named while the run lasts.
+A file with `.expensive.` in its name has no limit,
+because ending one can leave a rented machine running.
+
+- A file that ends by itself while processes of its own still run has them ended,
+  and a line says so.
+- A process a file started outside its process group is left running;
+  the run stops reading its output after a short wait and says so.
+- `MONOCHROMATIC_TEST_FILE_LIMIT_MILLISECONDS` replaces the limit,
+  for a run made slow on purpose.
+  The `test.unit` tasks pass no such variable on,
+  so it works only when the program is started directly.
+- A run killed with `SIGKILL` cannot end the files it started.
+
 ## Preparing the closure check's package prerequisites
 
 `src/prepare-rust-closure-packages.ts` prepares the package folders whose closure check needs more than the Ubuntu
@@ -1766,14 +1792,19 @@ no reviewer from another vendor has read it.
 - every heavy job starts under an `if` that reads only `needs.quick.outputs.check-<id>-runs`
   and `!cancelled()`,
   so a red quick check never skips one.
-  `heavy-linux` runs the selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
-  as one loop,
+  The heavy Linux checks run in jobs of their own by what they compile:
+  `heavy-linux-scanner-and-linter` (the forbidden-strings scanner and the repository linter),
+  `heavy-linux-git-wrapper` (the Git wrapper's tools and the type check of its fuzz sidecar)
+  and `heavy-linux` (the rest,
+  the checks the publish to the private registry waits for among them).
+  Each runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
+  as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
   and the loop publishes one `<check id>-outcome` answer per task;
   the job's `outputs:` block,
   the task's own record step,
   and the last job's comparison all read that one name.
-  Then the frozen-lockfile check
+  The frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`,
   which starts each task as a Pants target and translates a forwarded usage word into the target's
   `usage_*` environment variable.
@@ -1783,7 +1814,7 @@ no reviewer from another vendor has read it.
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
-  the `cargo-shadow-suite` check gives the job a lingering user manager,
+  the `cargo-shadow-suite` check gives `heavy-linux` a lingering user manager,
   keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
   disables AppArmor's unprivileged user namespace restriction when the runner has that setting,
   and runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step,
@@ -1826,7 +1857,8 @@ no reviewer from another vendor has read it.
   the Rust toolchain with `rust-src` and `clippy`
   (the linter's semantic rule reads the standard library source,
   and the wrapper fuzz sidecar's type check is a Clippy run),
-  and the Rust trust cache are installed in the heavy Linux job alone,
+  and the Rust trust cache are installed in the heavy Linux jobs alone,
+  the trust cache in `heavy-linux`,
   and the trust cache is saved only from `main`.
 - the wrapper fuzz sidecar's build folder is restored before its compile and saved after it,
   from `main` alone and only when the restored entry was no exact hit.
@@ -1835,6 +1867,18 @@ no reviewer from another vendor has read it.
   "Amended on 2026-12-06:
   the wrapper fuzz sidecar's build folder is cached",
   holds the measurements and the key.
+- the Git wrapper's sidecar crates that its tests build are each a workspace of its own and each depend on the wrapper,
+  so `ci-push-checks-fetch-locked-crates.ts` gives them one Cargo build folder outside the checkout
+  and one optimization level of build scripts,
+  and what they share is compiled once.
+  The fuzz sidecar's steps stand before it in the job,
+  so that its build folder stays the one the cache holds.
+- the heavy Linux checks were one job until it took 38 to 61 minutes in runs of `main`
+  while every other job was done after about 30.
+  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of these jobs,
+  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds each job to the longest leg a sharded check aims for.
+  A check added to one of these jobs needs a time there.
+  A check that only got slower is noticed when somebody measures it again.
 - `status` needs every other job and runs with `if: always()`.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
   and gives the one status the finishing run's commit gets.
@@ -1878,9 +1922,9 @@ no reviewer from another vendor has read it.
   that every value naming a runner value is an expression,
   each heavy job's `if`,
   the status job's own inputs and that it has no annotation token.
-- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
+- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs each job's loop program and the comparison program
   on one set of outputs,
-  resolving the job's `outputs:` block the way the runner does,
+  resolving each job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
 
 ### What a red check shows
@@ -2073,8 +2117,9 @@ What it does not cover:
   and the next one starts from its head,
   so that day's changes are not checked again.
 - A check that failed is not started again until something it reads changes.
-  The daily run writes no record,
-  because only a push to `main` writes one.
+  The daily run writes a record only for the checks that run at night
+  (see "The container tests check"),
+  because only a push to `main` writes one for the others.
 
 ### A request's comparison base
 
@@ -3335,6 +3380,158 @@ which that job alone uses.
 What the release side does with the record:
 [the release package](../../crate-release/cli/README.md#a-crates-tests-come-before-its-upload-and-release).
 
+### The container tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-25,
+no review by another vendor has read it.
+
+`container-tests` runs the test tasks that need nothing but Podman,
+in its own job,
+`container-tests`,
+which needs only `quick`.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+It is a job of `push-checks.yml` rather than a workflow of its own,
+because GitHub accepts a manual run only of a workflow that is already on `main`,
+and the plan,
+the record store,
+the status job and the suites that pin them exist for the jobs of that file.
+
+#### Which tasks it runs
+
+No list names them.
+The plan reads every package's `BUILD` file from the commit,
+and a task is one of them when all of these hold:
+
+- its name has a word that says it tests or checks,
+  such as `test` or `verify`,
+  and it starts no other family,
+  such as `lint`;
+- its target,
+  or a step of its own,
+  declares `//:podman` in `runnable_dependencies`,
+  or its name has the word `container`;
+- its name has none of `mutation`,
+  `fuzz` and `smoke`,
+  and is not `test`,
+  `test.unit` or `test.wayland`,
+  which other jobs run or will run;
+- no other check names it,
+  and no exemption in `ci-push-checks-container-tests.data.ts` does.
+  An exemption says what the task needs beyond Podman:
+  a graphics card,
+  arguments,
+  `sudo`,
+  or a sound server.
+
+A new task that starts containers declares `//:podman`,
+and is run from the next night on.
+
+#### What a night selects
+
+The night reads what the last night recorded,
+and selects each task that reads something changed since its last pass,
+and each task that was red.
+A task reads:
+
+- the folder of its package,
+  and of every package its package,
+  its `BUILD` dependencies or its needs depend on;
+- what it declares in `workspace_invalidation_sources` outside the folder,
+  beyond the files every task is given;
+- the resolved dependencies the pnpm lock gives its package;
+- the tool lock rows every container task runs with
+  (Node,
+  pnpm,
+  Pants,
+  the Rust nightly,
+  cargo-nextest and cargo-shadow),
+  and the rows its package's images build with;
+- the shared inputs in `ci-push-checks-container-tests-selection.ts`:
+  the programs its script loads to build and bound images,
+  and Cargo's,
+  Pants' and the formatter's root settings.
+
+A newer upstream CachyOS image changes none of these,
+so a build it breaks is seen at the next night some other change selects the task.
+
+The repository changes fast enough that most nights select every task:
+the Rust nightly moves almost daily,
+and a tool lock that moves it selects everything.
+
+#### What a night costs
+
+Measured on 2026-12-24 and 2026-12-25 in the manual runs that brought the tasks up,
+and added up,
+since no one run has run all of them.
+The tasks take about 190 minutes of hosted runner,
+planned as five legs of 32 to 58 minutes,
+four at a time.
+Each leg adds about two minutes of setup,
+and the quick job about two,
+so a night that selects every task costs about 205 runner minutes and a little over an hour of waiting.
+The IDE's language runtime,
+which its tasks now prepare first,
+was not measured apart and comes on top.
+A task that is red today may take longer once it passes,
+as the Git wrapper's gate did,
+from 12 minutes to 32.
+A night that selects nothing costs the quick job alone.
+Replaying the fifteen nights to 2026-12-25 over the tasks and dependencies of that day selected every task on thirteen,
+and 21 and 5 tasks on the other two,
+so at that pace a usual night costs what a whole one does.
+
+#### How a leg runs
+
+The tasks of one package run in one leg,
+one after another,
+so they share its images and caches,
+and at most four legs run at once.
+Before a task,
+the leg fetches its crate's locked dependencies and meets its needs
+(`ci-push-checks-container-tests.data.ts`):
+a repository tool,
+an Ubuntu package,
+a Pants task such as an image another image starts from,
+another crate's locked dependencies,
+or the pull of the CachyOS image the runner's processor supports.
+`CONTAINER_LIMIT_DISK_WEIGHT` is `off`,
+because a hosted runner gives the job no `io` controller.
+
+A task passes when its command ends with status 0,
+Pants ran it,
+and no nextest summary it printed ran no test.
+A task with no nextest of its own,
+such as an image build,
+is judged by its status.
+
+A leg stops starting tasks after `START_LIMIT_MINUTES` and records the ones it did not start as red.
+Each red task is an `::error::` annotation of the run that names its address.
+
+#### The record
+
+The daily runs write and read it,
+not the pushes:
+each leg's record step carries the red tasks by address,
+and the daily run joins the legs' states.
+A night that selects nothing carries the pass forward in the quick job.
+A record store that cannot be read fails the check without running it.
+The marker of the check is bumped with any change to how the job runs its tasks,
+which selects every task.
+
+A manual run that names the check runs every task,
+or the packages and tasks its `packages` input names,
+as `package/a/b` or `//package/a/b:test.container`,
+and records nothing:
+
+```sh
+# repository root
+gh workflow run push-checks.yml --ref <branch> --field checks=container-tests \
+  --field packages='package/search-shadow/cli //package/ide/app:test.cli'
+```
+
 ### The closure rule check
 
 Status:
@@ -4118,7 +4315,7 @@ What the store reads is therefore a step that exists only to write the record:
 it carries no `continue-on-error`,
 and its own `if:` tests the check's outcome
 (`success() && steps.<id>.outcome == 'success'`,
-or the outcome of the loop that ran the heavy job's tasks),
+or the outcome of the loop that ran its job's tasks),
 so a run of a check that failed writes nothing at all,
 except the Oxlint package check,
 whose record step runs when the lint step wrote its state,

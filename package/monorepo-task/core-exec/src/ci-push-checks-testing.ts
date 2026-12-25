@@ -13,6 +13,18 @@ export {
   recordStepNameOf,
   SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-catalogue.ts';
+export {
+  GIT_WRAPPER_JOB,
+  HEAVY_LINUX_JOB,
+  HEAVY_LINUX_JOBS,
+  SCANNER_AND_LINTER_JOB,
+} from './ci-push-checks-catalogue.data.ts';
+export {
+  HEAVY_LINUX_CHECK_MILLISECONDS,
+  HEAVY_LINUX_SETUP_MILLISECONDS,
+} from './ci-push-checks-heavy-linux-times.data.ts';
+export { CLOSURE_SHARD_TARGET_MILLISECONDS, } from './ci-push-checks-closure-shards.ts';
+export { RUST_LINT_SHARD_TARGET_MILLISECONDS, } from './ci-push-checks-rust-lint-shards.ts';
 export { SelectionError, } from './ci-push-checks-error.ts';
 export { carryTokenOf, } from './ci-push-checks-carry.ts';
 export {
@@ -140,6 +152,7 @@ export { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
 export {
   FAST_SUBSET_MARKER,
   fastSubsetTasksOf,
+  loopTasksOfJob,
   outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
@@ -275,6 +288,7 @@ export {
   trackedManifestsOf,
 } from './ci-push-checks-plugin-bundles-range.ts';
 export * from './ci-push-checks-workflow-rules-testing.ts';
+export * from './ci-push-checks-container-tests-testing.ts';
 export {
   type Absence,
   type Ancestry,
