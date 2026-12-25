@@ -555,10 +555,16 @@ files(
 )
 
 files(
+    name="workspace_sources_package_async-prompt_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_before-enter_cli",
     sources=[
         "package/desktop-notification/core-rust/**",
         "package/jsonc-edit/core-rust/**",
+        "package/speed-comparison-in-turns/core-rust/**",
     ],
 )
 
@@ -7237,6 +7243,7 @@ adhoc_tool(
         "//package/search-fetch/mcp:build",
         "//package/search-fetch/pi-plugin:build",
         "//package/search-shadow/cli:build",
+        "//package/speed-comparison-in-turns/core-rust:build",
         "//package/ssg/aquati.cat:build",
         "//package/starting-and-watching-programs/core-rust:build",
         "//package/syllable-break-demo/app:build",
@@ -7821,6 +7828,7 @@ adhoc_tool(
         "//package/pnpm-shadow/cli:test",
         "//package/podman/lean:test",
         "//package/search-shadow/cli:test",
+        "//package/speed-comparison-in-turns/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/terminal/app:test",
         "//package/test-harness/core-matrix:test",
@@ -8470,6 +8478,7 @@ adhoc_tool(
         "//package/search-fetch/pi-plugin:lint",
         "//package/search-shadow/cli:lint",
         "//package/shell-argument/core:lint",
+        "//package/speed-comparison-in-turns/core-rust:lint",
         "//package/ssg/aquati.cat:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
         "//package/syllable-break-demo/app:lint",

@@ -160,7 +160,10 @@ and guest agent.
    (spot before standard where spot is cheaper).
    A capacity or quota refusal moves to the next price up within the same kind;
    no offer of the other kind is ever tried;
-   the all-full notification fires only when every offer refused.
+   this workstation is the last offer when only its load passed it over,
+   and the all-full notification fires only when every offer,
+   this workstation included,
+   refused.
    Runs on any platform;
    records which provider each machine went to in `~/.local/share/mvm/provider-records/<name>.json`
    (moved by `MVM_PROVIDER_RECORDS_DIR`),
@@ -1364,17 +1367,57 @@ usable `/dev/kvm`,
 and the `LXO` probe reads `/proc/stat` twice 250 ms apart,
 `/proc/meminfo` memory and swap,
 `statfs` on the data and worktree filesystems,
-and optional `nvidia-smi` GPU memory and utilization.
-Any measured resource at 60% or more sends the work to Beam,
-and local-only requests (ReactOS,
-`--screen on`,
-`--network none`,
-a local custom template) refuse there instead of reaching a cloud,
-naming the resource and fraction that sent them away.
+optional `nvidia-smi` GPU memory and utilization,
+and how busy the disks below those two filesystems are:
+the share of the time a disk had work to do,
+which `iostat -x` calls `%util`,
+from two reads of `/proc/diskstats` `DISK_BUSY_SAMPLE_INTERVAL_MS` apart,
+taken while the other readings are.
+Which disks lie below a filesystem is told without a privileged command:
+the members of a ZFS pool from the udev database,
+a mapped device from `/sys/class/block/<name>/slaves`,
+the devices of a btrfs filesystem from `/sys/fs/btrfs`,
+and a partition counts as its whole disk.
+A filesystem whose disks cannot be told (tmpfs,
+overlay,
+a network or FUSE mount)
+reads as unknown.
+A drive that serves many requests at once reads 100% busy long before it is at its limit.
+
+A job is passed over for this machine at either of two lines:
+
+- what is in use is at or above `LXO_THRESHOLD_PERCENT`,
+  any measured resource;
+- what is in use plus what the job asks for would pass `LXO_JOB_THRESHOLD_PERCENT`,
+  for processors and memory,
+  with the numbers the local guest or container would be given.
+  A job names no disk busy share and no GPU beforehand,
+  a guest's disk is a thin image and a container is given no disk size,
+  so those are left to the first line.
+
+The refusal is one sentence naming the resource,
+what is in use,
+what the job asks where that decided it,
+and the line.
 The readings are logged with their source;
 missing files and an absent `nvidia-smi` count as not available and unreadable
 ones as unknown,
 and neither alone sends work away.
+
+A machine passed over for its load alone still takes the job when no other place can:
+a `create` or `run-commit` asks every cloud offer without waiting for any,
+and then runs here however full this machine is.
+A cloud refusal that would otherwise stop a `create` (a malformed configuration,
+for one)
+does not stop such a job:
+the price walk ends there and the job runs here.
+Every refusal for a reason other than room is still told to the person in one line.
+A name that is taken stops the job as always.
+A local-only request (ReactOS,
+`--screen on`,
+`--network none`,
+a local custom template) has no other place,
+so it runs here at once.
 
 For `create`,
 Beam offers are called with `quotaWaitSeconds: 0` under the virtual provider,
@@ -1383,15 +1426,18 @@ an account vCPU quota refusal,
 an outage,
 a timeout or an unreadable answer moves to the next priced offer,
 as does a shared-size refusal;
-a name-taken or malformed-config refusal stops the chain.
+a name-taken or malformed-config refusal stops the chain,
+but a malformed config does not stop a job this workstation was passed over for only for its load.
 Google Cloud offers receive the caller's `--quota-wait-seconds`,
-and zero when the caller names none,
+and zero when the caller names none or this workstation was passed over only for its load,
 so a full quota moves to the next priced offer there too.
 For `run-commit` every offer is asked with a quota wait of zero,
 and what a quota refusal does is described under
 [A full provider](#a-full-provider-and-run-commit).
 For `run-commit` the kind filter keeps a container job on container offers:
-this workstation's Podman while `LXO` admits it,
+this workstation's Podman while the `LXO` lines admit the job
+(or last,
+when only its load passed it over),
 then Beam's container sandbox,
 which streams the command's output live from Beam's default Ubuntu image and is removed on success,
 failure or signal;
