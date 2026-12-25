@@ -77,12 +77,18 @@ by two ways that each fit their own process's lock limit:
   (`count_mm_mlocked_page_nr` in `mm/mlock.c`).
   A page mapped again at a reused address is therefore locked too,
   and the limit is learned from the kernel's refusal.
-  The lowest page of `[stack]` is left unlocked:
+  The lowest page of the unbroken run of private mappings that ends in `[stack]` is left unlocked:
+  after a pass splits the stack mapping,
+  `/proc` names only the mapping that holds the stack's start (`vma_is_initial_stack` in `fs/proc/task_mmu.c`),
+  so each pass walks down from `[stack]` while a mapping ends exactly where the run begins.
+  The stack guard gap (`stack_guard_gap`,
+  256 pages in `mm/mmap.c`,
+  enforced in `expand_downwards` in `mm/vma.c`)
+  keeps any other mapping from standing directly below it.
   Linux's `acct_stack_growth` (`mm/vma.c`) asks `mlock_future_ok` (`mm/mmap.c`)
   whether a growing locked stack would pass `RLIMIT_MEMLOCK`,
   and a refusal ends the process with SIGSEGV.
-  Leaving that page unlocked splits the stack mapping,
-  so the part that grows is not locked and at most one page is not held.
+  Leaving that lowest page unlocked keeps the growing part unlocked and at most one page not held.
   On a rented machine with eight fonts these pages came to 1,816 kB after the first window.
   On the owner's computer on 2026-12-25 the first pass locked 6,266,880 private bytes and the second
   282,624 more,

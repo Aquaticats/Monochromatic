@@ -12,16 +12,20 @@
 //! because the kernel subtracts the previously locked pages
 //! (`count_mm_mlocked_page_nr` in Linux's `mm/mlock.c`),
 //! so a page mapped again at a reused address is locked too.
-//! The lowest page of `[stack]` is left unlocked:
+//! The lowest page of the unbroken run of private mappings that ends in `[stack]` is left unlocked:
 //! Linux's `acct_stack_growth` (`mm/vma.c`) asks `mlock_future_ok` (`mm/mmap.c`)
 //! whether a growing locked stack would pass `RLIMIT_MEMLOCK`,
 //! and refuses the growth when the limit is full,
 //! which ends the process with SIGSEGV.
 //! Not locking that page splits the stack mapping,
-//! and the part that grows is not locked.
+//! and `/proc` names only the mapping holding the stack's start (`vma_is_initial_stack` in
+//! `fs/proc/task_mmu.c`),
+//! so each pass walks down from `[stack]` over mappings that end where the next begins.
+//! The stack guard gap (`stack_guard_gap`,
+//! 256 pages in `mm/mmap.c`,
+//! checked in `expand_downwards` in `mm/vma.c`)
+//! keeps any other mapping from standing directly below it.
 
-/// A raw C pointer,
-/// the kind of pointer `mlock` speaks in.
 /// A raw C pointer,
 /// the kind of pointer `mlock` speaks in.
 /// What:
@@ -144,7 +148,7 @@ impl PrivatePages {
 
     /// What:
     ///     Finds the present anonymous private pages of this process and locks every present range,
-    ///     leaving the lowest page of `[stack]` unlocked.
+    ///     leaving the lowest page of the unbroken private run ending in `[stack]` unlocked.
     ///     Answers the bytes newly locked,
     ///     the total locked and any shortfall.
     /// Why:
@@ -159,6 +163,59 @@ impl PrivatePages {
         // Reads this process's mappings and opens its page map.
         let mappings = mapped_pages::read_mappings()?;
         let pagemap = File::open("/proc/self/pagemap")?;
+        // What:     `let mut stack_run_lowest_page: Option<u64> = None;` finds the mapping named `[stack]`
+        //           and walks down over mappings whose end is the start of the run so far;
+        //           `&mappings` lends the list and `index` counts its mappings.
+        // Why:      After one pass the stack is split into an unnamed lower mapping and `[stack]`,
+        //           and `/proc` names only the mapping holding the stack's start;
+        //           the lowest page of that whole run is the one that must stay unlocked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let stackRunLowestPage: number | undefined = undefined;
+        // for (let index = 0; index < mappings.length; index++) {
+        //   if (mappings[index].path !== '[stack]') continue;
+        //   let start = mappings[index].start;
+        //   let earlier = index;
+        //   while (earlier > 0 && mappings[earlier - 1].end === start) { earlier--; start = mappings[earlier].start; }
+        //   stackRunLowestPage = start; break;
+        // }
+        // ```
+        let mut stack_run_lowest_page: Option<u64> = None;
+        // `for (index, mapping) in mappings.iter().enumerate()` visits each mapping with its position.
+        for (index, mapping) in mappings.iter().enumerate() {
+            // What:     `if mapping.path != "[stack]" { continue; }` skips mappings not named as the stack;
+            //           `&mapping.path` compares as text.
+            // Why:      The walk starts at the mapping `/proc` names `[stack]`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (mapping.path !== '[stack]') continue;
+            // ```
+            if mapping.path != "[stack]" {
+                continue;
+            }
+            // `let mut start = mapping.start;` is the run's lowest address so far;
+            // `let mut earlier = index;` is the mapping whose start it is.
+            let mut start = mapping.start;
+            let mut earlier = index;
+            // What:     `while earlier > 0 && mappings[earlier - 1].end == start` walks down while the previous
+            //           mapping ends exactly where this run begins, lowering `start` to that mapping's start.
+            // Why:      The split stack pieces stand directly beside each other, and the guard gap keeps any
+            //           unrelated mapping from ending at the stack's start.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // while (earlier > 0 && mappings[earlier - 1].end === start) { earlier--; start = mappings[earlier].start; }
+            // ```
+            while earlier > 0 && mappings[earlier - 1].end == start {
+                earlier -= 1;
+                start = mappings[earlier].start;
+            }
+            // `stack_run_lowest_page = Some(start);` records the run's lowest page; `break;` stops the search.
+            stack_run_lowest_page = Some(start);
+            break;
+        }
         // What:     `Vec::new()` holds every present private page now; `mapped_pages::coalesce_pages`
         //           can group them for locking.
         // Why:      Every pass locks every present private range.
@@ -208,22 +265,21 @@ impl PrivatePages {
             // ```ts
             // const pages = presentPages(mapping.start, mapping.end, pagemap, false);
             // ```
-            let mut pages = mapped_pages::present_pages(mapping.start, mapping.end, &pagemap, false)?;
-            // What:     `if mapping.path == "[stack]" { pages.retain(|address| *address != mapping.start); }`
-            //           leaves the stack mapping's lowest page out of the list.
-            // Why:      Locking that page makes the whole growing stack mapping locked, and Linux refuses to grow
-            //           it past a full `RLIMIT_MEMLOCK`; leaving it unlocked splits the mapping so the part that
-            //           grows stays unlocked.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (mapping.path === '[stack]') pages = pages.filter((address) => address !== mapping.start);
-            // ```
-            if mapping.path == "[stack]" {
-                pages.retain(|address| return *address != mapping.start);
-            }
+            let pages = mapped_pages::present_pages(mapping.start, mapping.end, &pagemap, false)?;
             // `present.extend(pages)` appends the mapping's pages to the list.
             present.extend(pages);
+        }
+        // What:     `if let Some(lowest) = stack_run_lowest_page { present.retain(|address| *address != lowest); }`
+        //           leaves the stack run's lowest page out of the list in every pass.
+        // Why:      Locking that page makes the growing stack mapping locked, and Linux refuses to grow it past
+        //           a full `RLIMIT_MEMLOCK`; leaving it unlocked keeps the part that grows unlocked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (stackRunLowestPage !== undefined) present = present.filter((address) => address !== stackRunLowestPage);
+        // ```
+        if let Some(lowest_stack_page) = stack_run_lowest_page {
+            present.retain(|address| return *address != lowest_stack_page);
         }
         // What:     `present.sort_unstable(); present.dedup();` puts the addresses in order and removes
         //           duplicates, as a page can be listed once only but this keeps the invariant sure.
