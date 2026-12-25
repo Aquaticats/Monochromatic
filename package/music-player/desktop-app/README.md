@@ -359,6 +359,10 @@ the folder at the saved path is left alone only when something says it is anothe
 - A refused folder gets nothing written into it,
   and is not read again until something is plugged in or out.
 
+On a distant SMB share,
+two folders asked at once can gain nothing because the kernel's SMB client holds a small request until the one before is answered ([why and the `tcpnodelay` mount option](../../../doc/troubleshooting/linux-smb-client-holds-back-small-requests-until-the-one-before-is-answered.md));
+the player cannot set a mount's options.
+
 When the saved path does not fit,
 the folder is searched for,
 and only there a match has to be shown:

@@ -264,6 +264,27 @@ fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
     assert_eq!(found, rows_in_walk_order(&drive.tree));
 }
 
+/// More than two folders are not asked while a song file is open on the drive.
+#[test]
+fn a_trial_of_four_waits_while_a_song_file_is_open() {
+    let drive = DriveWithAHeldFolder::new(&[600], "/not-in-the-tree");
+    let listener = OnTheHeldDrive {
+        drive: drive.clone(),
+        abandoned: Arc::new(AtomicBool::new(false)),
+        heard: Arc::new(HeardFirst::default()),
+        batches: Arc::default(),
+    };
+    let song = crate::files_on_the_drive::OpenOnTheDrive::new();
+    let answer = walk_on_a_thread(listener);
+    let most = || return drive.tree.counted.lock().expect("the counts are not poisoned").most_at_once;
+    wait_until("many folders are asked", || return drive.asked() >= 100);
+    assert!(most() <= 2, "{} folders at once while a song file is open", most());
+    drop(song);
+    wait_until("four folders are asked at once after the song file closes", || return most() >= 4);
+    let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(60)).expect("the walk ends");
+    assert_eq!(found, rows_in_walk_order(&drive.tree));
+}
+
 /// Walk a tree of `wide` whose held folders do not answer,
 /// wait until `rows` rows are listed,
 /// then answer the next held folder.
