@@ -47,10 +47,16 @@ const PATIENCE: Duration = Duration::from_secs(30);
 /// How long a test watches for something that should not happen.
 const WATCH: Duration = Duration::from_millis(100);
 
+/// Songs that are read one after another,
+/// as at a song change.
+const SONGS: usize = 2;
+
 /// Who asked the drive.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Who {
-    Playing,
+    /// A playing song,
+    /// by its number from 0.
+    Playing(usize),
     Measuring,
 }
 
@@ -78,7 +84,7 @@ impl SlowDrive {
     ) {
         let mut queue = self.queue.lock().expect("the queue");
         let mine = queue.asked.len();
-        if who == Who::Playing {
+        if matches!(who, Who::Playing(_)) {
             let ahead = queue.asked[queue.served..].iter().filter(|other| return **other == Who::Measuring).count();
             queue.ahead.push(ahead);
         }
@@ -92,12 +98,21 @@ impl SlowDrive {
         self.served.notify_all();
     }
 
-    /// Measuring reads asked for between the first and the last read of the playing song.
+    /// Measuring reads asked for between the first and the last read of one playing song,
+    /// of the song that had the most.
+    /// What is read after one song is whole and before the next one begins makes no song wait,
+    /// and on a busy computer that can be a while.
     fn measuring_during_playing(&self) -> usize {
         let queue = self.queue.lock().expect("the queue");
-        let first = queue.asked.iter().position(|who| return *who == Who::Playing).expect("the song was read");
-        let last = queue.asked.iter().rposition(|who| return *who == Who::Playing).expect("the song was read");
-        return queue.asked[first..last].iter().filter(|who| return **who == Who::Measuring).count();
+        let mut most = 0;
+        for song in 0..SONGS {
+            let playing = Who::Playing(song);
+            let first = queue.asked.iter().position(|who| return *who == playing).expect("the song was read");
+            let last = queue.asked.iter().rposition(|who| return *who == playing).expect("the song was read");
+            let between = queue.asked[first..last].iter().filter(|who| return **who == Who::Measuring).count();
+            most = most.max(between);
+        }
+        return most;
     }
 
     fn most_ahead(&self) -> usize {
@@ -193,12 +208,12 @@ impl Measuring {
 /// as at a song change.
 /// They are held the way the player holds what is heard.
 fn play_two_songs(drive: &Arc<SlowDrive>) {
-    let songs: Vec<_> = (0..2)
-        .map(|_| {
+    let songs: Vec<_> = (0..SONGS)
+        .map(|number| {
             let file = SlowFile {
                 file: song(),
                 drive: Arc::clone(drive),
-                who: Who::Playing,
+                who: Who::Playing(number),
             };
             return crate::read_ahead::hold_drive(Box::new(file), None, 4 * 1024 * 1024);
         })
@@ -220,7 +235,7 @@ fn a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_sever
         assert!(drive.most_ahead() <= 1, "{readers} readers: {} reads ahead of the song", drive.most_ahead());
         assert!(
             drive.measuring_during_playing() <= 1,
-            "{readers} readers: {} measuring reads while the song was read",
+            "{readers} readers: {} measuring reads while one song was read",
             drive.measuring_during_playing(),
         );
     }

@@ -169,6 +169,8 @@ export async function ovhCreate({
    the image it asked OVHcloud to boot; from here on a failure has to delete it.
    */
   const {
+    currency,
+    flavor,
     image: bootImage,
     instance,
     sizeLine,
@@ -197,7 +199,22 @@ export async function ovhCreate({
     name,
     user: target.user,
   },),);
-  return { sizeLine, };
+  return {
+    machineKind: 'virtual-machine',
+    osFamily: 'linux',
+    size: {
+      ...((flavor.price === undefined) || (currency === '')
+        ? {}
+        : { hourlyPrice: {
+          amount: flavor.price,
+          currency,
+        }, }),
+      memoryGiB: flavor.ram,
+      name: flavor.name,
+      vcpus: flavor.vcpus,
+    },
+    sizeLine,
+  };
 }
 
 /**
