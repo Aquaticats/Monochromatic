@@ -8,6 +8,7 @@ import {
   chmod,
   mkdir,
   mkdtempDisposable,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -382,7 +383,14 @@ await describe({
               pathEntries: [],
               variables: {},
             },);
-            ctx.sinon.stub(process, 'geteuid',).returns(0,);
+            /**
+             The declaration file's path.
+             */
+            const path = join(
+              dir.path,
+              'package/environment/launcher/repository-declaration.json',
+            );
+            ctx.sinon.stub(process, 'geteuid',).returns((await stat(path,)).uid + 1,);
             let caught: unknown;
             try {
               await readRepositoryDeclaration({ root: dir.path, },);

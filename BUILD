@@ -1464,6 +1464,28 @@ files(
 )
 
 files(
+    name="workspace_sources_package_computer-load_core_without_built_computer-load_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/computer-load/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/computer-load/core/dist/final/node/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_const_core",
     sources=[
         "package/async-time/core/**",
@@ -6508,6 +6530,22 @@ files(
 files(
     name="external_inputs_package_forbidden-strings_cli",
     sources=[".github/**", ".github/workflows/push-checks.yml"],
+)
+
+files(
+    name="external_inputs_package_fs-id_cli",
+    sources=[
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
 )
 
 files(

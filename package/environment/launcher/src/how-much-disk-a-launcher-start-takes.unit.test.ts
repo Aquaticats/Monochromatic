@@ -5,8 +5,9 @@
  Every `pi`, `pnpm` and `node` of this repository starts through the launcher, so each file it opens is opened
  thousands of times a day.
  A fast drive hides disk work, so it is counted and never timed:
- each file the start needs may be opened once and read whole once,
+ the one committed bundle is opened once and read whole once,
  each of the three declarations is read once,
+ no TypeScript source is opened,
  the launcher changes nothing,
  and the only other program it starts is the one it was asked to run.
 
@@ -49,21 +50,14 @@ import {
 } from './fixture.ts';
 
 /**
- Built command the checkout installs as `launcher`, which runs the source beside the build.
+ Committed bundle the checkout's `launcher` manifest names, built from the source beside it.
  */
 const LAUNCHER_PATH = fileURLToPath(
-  new URL('../dist/final/node/bin.mjs', import.meta.url,),
+  new URL('../bundle/node/bin.mjs', import.meta.url,),
 );
 
 /**
- Source the built command starts, without which no environment is computed.
- */
-const LAUNCHER_SOURCE_PATH = fileURLToPath(
-  new URL('bin/launcher.ts', import.meta.url,),
-);
-
-/**
- Folder of the repository, whose declarations and installed sources the launcher reads to start.
+ Folder of the repository, whose committed bundle the launcher reads to start.
  */
 const REPOSITORY = fileURLToPath(
   new URL('../../../../', import.meta.url,),
@@ -78,37 +72,6 @@ const NODE_DIRECTORY = dirname(process.execPath,);
  For a kind of work this test does not bound.
  */
 const ANY_NUMBER = Number.POSITIVE_INFINITY;
-
-/**
- What the start may do to one path: read it whole once, and look at it as often as Node's module resolution and
- the walk to the checkout root do;
- of a manifest, whatever Node's own link walk does with it.
-
- @param path - path the start touched
-
- @returns the most allowed
-
- @example
- ```ts
- await allowed('/repository/package/a/src/index.ts',);
- ```
- */
-async function allowed(path: string,): Promise<WorkAllowed> {
-  if (path.endsWith('/package.json',)) {
-    return {
-      opens: ANY_NUMBER,
-      // A `package.json` is looked for beside each source folder, where none is.
-      failedOpens: 1,
-      stats: ANY_NUMBER,
-      reads: ANY_NUMBER,
-      bytesRead: ANY_NUMBER,
-    };
-  }
-  return {
-    ...await readingEachFileOnce(path,),
-    stats: ANY_NUMBER,
-  };
-}
 
 await describe({
   name: 'how much disk a launcher start takes',
@@ -194,13 +157,50 @@ await describe({
           'HEAD',
         );
         /**
-         Built command under the name the kernel gives it.
+         Committed bundle under the name the kernel gives it.
          */
         const launcher = await realpath(LAUNCHER_PATH,);
         /**
-         Its source under the name the kernel gives it.
+         Every file of ours one start reads, named: the bundle and the declarations and marker it reads.
          */
-        const launcherSource = await realpath(LAUNCHER_SOURCE_PATH,);
+        const readByAStart = new Set([
+          launcher,
+          repositoryDeclaration,
+          toolEnvironment,
+          packageBinDirectories,
+          gitHead,
+        ],);
+        /**
+         What the start may do to one path: of the files named above, read each whole once; of a manifest, whatever
+         Node's own link walk does with it; of any other path, a look and no open.
+
+         @param path - path the start touched
+
+         @returns the most allowed
+
+         @example
+         ```ts
+         await allowed('/repository/package/a/src/index.ts',);
+         ```
+         */
+        async function allowed(path: string,): Promise<WorkAllowed> {
+          if (path.endsWith('/package.json',)) {
+            return {
+              opens: ANY_NUMBER,
+              // A `package.json` is looked for beside each source folder, where none is.
+              failedOpens: 1,
+              stats: ANY_NUMBER,
+              reads: ANY_NUMBER,
+              bytesRead: ANY_NUMBER,
+            };
+          }
+          if (!readByAStart.has(path,))
+            return { stats: ANY_NUMBER, };
+          return {
+            ...await readingEachFileOnce(path,),
+            stats: ANY_NUMBER,
+          };
+        }
         /**
          What the launcher passes on: the program the start was asked to run.
          */
@@ -233,7 +233,6 @@ await describe({
           allowed,
           mustOpen: [
             launcher,
-            launcherSource,
             repositoryDeclaration,
             toolEnvironment,
             packageBinDirectories,

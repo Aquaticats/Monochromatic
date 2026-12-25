@@ -54,6 +54,7 @@ export async function libvirtRunCommit({
   needs,
   prefix,
   pull = [],
+  quietReport,
   vcpus,
   words,
 }: {
@@ -62,6 +63,7 @@ export async function libvirtRunCommit({
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<{
@@ -78,6 +80,7 @@ export async function libvirtRunCommit({
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      ...(quietReport === undefined ? {} : { quietReport, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },

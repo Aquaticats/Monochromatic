@@ -306,6 +306,10 @@ async function actOnCommand({
   if ((parsed.type === 'abort') && (await playLastStretchAbort(parsed,))) {
     return;
   }
+  if ((parsed.type === 'abort') && (scenario === 'clock-notice-then-turn')) {
+    answer({ id: parsed.id, },);
+    return;
+  }
   if ((parsed.type === 'prompt') || (parsed.type === 'steer')) {
     seen.prompts += 1;
     if (seen.answering > 0) {

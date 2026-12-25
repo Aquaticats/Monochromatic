@@ -520,8 +520,17 @@ async function createSandboxFromImageId({
   return {
     machineKind: 'container',
     notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) on the ${tier} tier at ${priceWords}`],
+    osFamily: 'linux',
     provider: 'beam-container',
     providerName: containerId,
+    size: {
+      ...((hour === NO_PRICE_RATE) ? {} : { hourlyPrice: {
+        amount: hour,
+        currency: 'USD',
+      }, }),
+      memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
+      vcpus: allocatedVcpus,
+    },
     sizeLine: `size ${String(allocatedVcpus,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox on the ${tier} tier at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
   };
 }
