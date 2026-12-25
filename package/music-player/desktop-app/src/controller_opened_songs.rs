@@ -18,13 +18,25 @@
 ///     `PathBuf` is an owned file path,
 ///     the sibling of the borrowed `Path`.
 /// Why:
-///     The first named song is kept as an owned path while the list is installed.
+///     the remembered songs and the answers name owned paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type PathBuf = string;
 /// ```
 use std::path::PathBuf;
+/// Import the non-blocking receive error that tells an empty queue from a closed one.
+/// What:
+///     `TryRecvError` names the two ways `try_recv` finds nothing.
+/// Why:
+///     an empty queue waits for more answers,
+/// a closed queue has no more threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TryRecvError = "empty" | "disconnected";
+/// ```
+use std::sync::mpsc::TryRecvError;
 
 /// Import the update the window receives.
 /// What:
@@ -50,6 +62,21 @@ use crate::command::Update;
 /// import { Controller } from './controller';
 /// ```
 use crate::controller::Controller;
+
+/// Import the asking types shared with the asking threads' file.
+/// What:
+///     `OpenedSongAnswer` and `OpenedSongPresence` carry what the drives answered.
+/// Why:
+///     the threads live in `controller_opened_songs_asking.rs` and the controller applies their answers here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenedSongAnswer, OpenedSongPresence } from './controller_opened_songs_asking';
+/// ```
+use crate::controller_opened_songs_asking::{
+    OpenedSongAnswer,
+    OpenedSongPresence,
+};
 
 /// Import the prepared list.
 /// What:
@@ -107,6 +134,13 @@ impl Controller {
         self.leave_the_folder();
         // As a visit (D171), the session keeps the folder the person chose and the place in it.
         self.music_folder_start.away_from_the_chosen_folder = true;
+        // The named songs stay remembered in their order, so a refresh can ask each of them and Undo can restore its place.
+        self.opened_songs = songs.clone();
+        self.opened_songs_removed.clear();
+        self.opened_folder_writable.clear();
+        self.opened_songs_pending_drives.clear();
+        self.opened_songs_refresh_wanted.clear();
+        self.opened_songs_refresh = None;
         // A newly opened library starts with no keystore notice of the library before it.
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         {
@@ -136,6 +170,8 @@ impl Controller {
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
+        // Ask each folder holding an opened song whether it may be written, on its drive's own thread.
+        self.start_opened_songs_ask(false, None);
         // `start_playing || auto_play` is true when the first song is to sound at once.
         let play: bool = start_playing || auto_play;
         match self.queue.position_of_path(&first) {
@@ -154,6 +190,201 @@ impl Controller {
         }
         // Measure every song into the private cache, for the next opening of the same file.
         self.start_queue_measurement();
+    }
+
+    /// Say that the source is a folder now,
+    /// letting go of any opened-songs list.
+    /// Why:
+    /// every path that opens a folder uses this one place,
+    /// so the list's memory,
+    /// folder answers and pending drives are never left behind.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theSourceIsAFolderNow(): void { /* clear opened songs, flag false, emit openedSongs(false) */ }
+    /// ```
+    pub(crate) fn the_source_is_a_folder_now(&mut self) {
+        if !self.source_is_opened_songs {
+            return;
+        }
+        self.opened_songs.clear();
+        self.opened_songs_removed.clear();
+        self.opened_folder_writable.clear();
+        self.opened_songs_pending_drives.clear();
+        self.opened_songs_refresh_wanted.clear();
+        self.opened_songs_refresh = None;
+        self.source_is_opened_songs = false;
+        self.emit(Update::OpenedSongs(false));
+    }
+
+    /// Say that the source is a list of opened songs now.
+    /// Why:
+    /// the flag and its window message change together in both directions.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theSourceIsAListNow(): void { if (!this.sourceIsOpenedSongs) { this.sourceIsOpenedSongs = true; emit openedSongs(true); } }
+    /// ```
+    pub(crate) fn the_source_is_a_list_now(&mut self) {
+        if self.source_is_opened_songs {
+            return;
+        }
+        self.source_is_opened_songs = true;
+        self.emit(Update::OpenedSongs(true));
+    }
+
+    /// Ask each remembered opened song whether it is there,
+    /// and each folder holding one whether it may be written.
+    /// Why:
+    /// a rescan and a change told by the drive must ask each song once without one silent drive
+    /// holding up another drive's songs,
+    /// and no new thread may pile into a drive still silent.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refreshOpenedSongs(): void { this.startOpenedSongsAsk(true); }
+    /// ```
+    pub(crate) fn refresh_opened_songs(&mut self) {
+        if !self.source_is_opened_songs || self.opened_songs.is_empty() {
+            return;
+        }
+        // Drain what already arrived so a drive whose thread just ended is free to be asked again.
+        let _already_arrived: bool = self.poll_opened_songs_refresh();
+        self.start_opened_songs_ask(true, None);
+    }
+
+    /// Apply every answer that has arrived from the asking threads.
+    /// Why:
+    /// a song the drive says is gone leaves the list,
+    /// while an unanswered one stays,
+    /// and the playing song keeps playing when another leaves;
+    /// a refresh wanted while a drive answered starts when that drive's thread ends.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pollOpenedSongsRefresh(): boolean { /* drain answers, update removed set, folder answers, apply list */ }
+    /// ```
+    pub(crate) fn poll_opened_songs_refresh(&mut self) -> bool {
+        let mut answers: Vec<OpenedSongAnswer> = Vec::new();
+        let mut disconnected: bool = false;
+        {
+            let Some(refresh) = self.opened_songs_refresh.as_ref() else {
+                return false;
+            };
+            loop {
+                match refresh.answers.try_recv() {
+                    Ok(answer) => answers.push(answer),
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => {
+                        disconnected = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if disconnected {
+            self.opened_songs_refresh = None;
+            self.opened_songs_pending_drives.clear();
+            self.opened_songs_refresh_wanted.clear();
+        }
+        let mut handled: bool = disconnected;
+        let mut changed: bool = false;
+        let mut wanted_done: Vec<Option<PathBuf>> = Vec::new();
+        for answer in answers {
+            handled = true;
+            match answer {
+                OpenedSongAnswer::Song { path, presence } => {
+                    let was_removed: bool = self.opened_songs_removed.contains(&path);
+                    match presence {
+                        OpenedSongPresence::Gone => {
+                            if !was_removed {
+                                self.opened_songs_removed.insert(path);
+                                changed = true;
+                            }
+                        }
+                        OpenedSongPresence::There => {
+                            if was_removed {
+                                self.opened_songs_removed.remove(&path);
+                                changed = true;
+                            }
+                        }
+                        // A drive without an answer proves nothing about the song.
+                        OpenedSongPresence::NoAnswer => {}
+                    }
+                }
+                OpenedSongAnswer::Folder { folder, writable } => {
+                    self.opened_folder_writable.insert(folder.clone(), writable);
+                    self.emit(Update::OpenedFolderWritable { folder, writable });
+                }
+                OpenedSongAnswer::DriveDone { drive } => {
+                    self.opened_songs_pending_drives.remove(&drive);
+                    if self.opened_songs_refresh_wanted.remove(&drive) {
+                        wanted_done.push(drive);
+                    }
+                }
+            }
+        }
+        if changed {
+            self.show_opened_songs_again();
+        }
+        if !wanted_done.is_empty() && self.source_is_opened_songs && !self.opened_songs.is_empty() {
+            self.start_opened_songs_ask(true, Some(wanted_done.as_slice()));
+        }
+        return handled;
+    }
+
+    /// Put the remembered opened songs that are not gone into the queue,
+    /// keeping the playing song.
+    /// Why:
+    /// a song that comes back returns at its place in the remembered order,
+    /// and a playing song that stays is not loaded or stopped again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// showOpenedSongsAgain(): void { /* install filtered list, restore selection or report gone */ }
+    /// ```
+    fn show_opened_songs_again(&mut self) {
+        let mut visible: Vec<PathBuf> = Vec::with_capacity(self.opened_songs.len());
+        for remembered in &self.opened_songs {
+            if !self.opened_songs_removed.contains(remembered) {
+                visible.push(remembered.clone());
+            }
+        }
+        if visible.as_slice() == self.queue.tracks() {
+            return;
+        }
+        let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
+        let list: PreparedList = PreparedList::opened_songs(visible);
+        self.queue.install(list);
+        match selected_path {
+            Some(selected_song) => match self.queue.position_of_path(&selected_song) {
+                Some(index) => {
+                    self.queue.restore_index_preserving_page(index);
+                    self.emit_reconciled();
+                }
+                None => {
+                    let was_playing: bool = self.playing;
+                    self.queue.clear_selection();
+                    self.unload_track();
+                    self.emit_reconciled();
+                    self.emit(Update::Position(0.0));
+                    if self.playing {
+                        self.set_playing(false);
+                    }
+                    tracing::info!(
+                        path = %selected_song.display(),
+                        was_playing,
+                        "the selected opened song left the list"
+                    );
+                    self.emit(Update::FileGone {
+                        path: selected_song,
+                        was_playing,
+                    });
+                }
+            },
+            None => self.emit_reconciled(),
+        }
+        return;
     }
 }
 

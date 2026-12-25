@@ -190,6 +190,16 @@ fn a_drive_goes_and_comes_back() {
     assert_eq!(next(&notices), "mounted /elsewhere");
 }
 
+/// A drive letter change moves the mount point without the drive going away:
+/// the old name is removed and the new one is mounted.
+#[test]
+fn a_mount_point_that_moves_tells_removed_then_mounted() {
+    let (mut watched, notices) = mounted(PATIENCE);
+    watched.seen_at(Some(PathBuf::from("E:\\")));
+    assert_eq!(next(&notices), "removed /drive");
+    assert_eq!(next(&notices), "mounted E:\\");
+}
+
 /// Windows says outright that a removal was called off;
 /// an unasked drive has nothing to cancel.
 #[test]

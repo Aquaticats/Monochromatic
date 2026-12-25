@@ -143,6 +143,9 @@ The handle is closed as soon as the question comes.
 - A detach or pull that does not ask:
   `Removed`,
   afterwards.
+- A drive letter changed while the volume stays mounted:
+  Windows announces only a volume broadcast,
+  and the watch tells `Removed` for the old mount point and `Mounted` for the new one.
 - A network share:
   `CannotTell`.
 

@@ -445,6 +445,29 @@ and `music-player` takes any number of songs and folders there.
   File details and Copy filename only:
   no trash and no "Show in file manager",
   because nothing may be written beside it and its folder cannot be shown.
+- The header,
+  the deck's folder line and the system media controls name the list "Opened songs".
+- A rescan and a change told by the drive ask each remembered song once whether it is there,
+  off the window's thread and on one thread for each drive,
+  grouped like the named paths so a silent drive holds up no other.
+  A drive still answering is not asked again until its thread ends,
+  and a refresh asked for meanwhile runs once when that drive ends.
+  A song is gone only when the folder it lay in still answers as a folder,
+  so a pulled-out drive keeps its songs and the playing song goes on;
+  a folder deleted with its songs keeps its rows until they are played.
+  One without an answer stays,
+  and a song put back comes back at its place in the list.
+- "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
+  the drive's own thread asks each folder when the list arrives and at each refresh,
+  and the menu reads that answer without touching the disk,
+  offering the entry until an answer says no.
+  A move that fails still says why,
+  and in an ordinary folder nothing changes.
+  A move or its Undo asks the list to refresh.
+- Two songs shown under one name are told apart by their folder in the supporting line,
+  counted once when the list arrives,
+  only for those names,
+  and no folder is invented where the path has none.
 - A path that is not there and a file that is no song are passed over when something else opens.
   When the answered songs make a list,
   a song whose drive has not answered after a second and a half
@@ -1422,6 +1445,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   extension or the prefix its folder's files share,
   D86) while audio plays,
    and reverts to "Music Player" when paused.
+  While a list of opened songs is shown,
+  the window's folder title,
+  the deck's folder line and the media controls name it "Opened songs".
   The custom controls take their colours from the `Theme` roles in `ui/theme.slint` rather than hardcoded values,
    so they follow the OS accent colour
   and the light/dark theme (see "Theme colours").
@@ -1636,7 +1662,8 @@ through [`package/media-controls/core-rust`](../../media-controls/core-rust/READ
 and `src/media_controls_feed.rs`.
 The folder line of the controls is the folder around the song;
 for a song directly in the opened folder it is the opened folder's name,
-where the deck shows the letter of the page.
+where the deck shows the letter of the page;
+for a song of a list of opened songs it is "Opened songs".
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
 and Windows calls the player "Unknown app":

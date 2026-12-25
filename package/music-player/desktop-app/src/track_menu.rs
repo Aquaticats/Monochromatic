@@ -138,6 +138,24 @@ pub fn track_menu_actions_for_lent_song() -> &'static [TrackMenuAction] {
 }
 
 /// What:
+///      `track_menu_actions_offering` returns the menu for a track,
+///      leaving the destructive trash entry out where Undo could not restore the song.
+/// Why:
+///      D171 offers the trash only where the song's folder may be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trackMenuActionsOffering = (offerTrash: boolean): readonly TrackMenuAction[] =>
+///   offerTrash ? allActions : allActions.filter((a) => a !== "moveToTrash");
+/// ```
+pub fn track_menu_actions_offering(offer_trash: bool) -> &'static [TrackMenuAction] {
+    if offer_trash {
+        return &TRACK_MENU_ACTIONS;
+    }
+    return &TRACK_MENU_ACTIONS[..TRACK_MENU_ACTIONS.len() - 1];
+}
+
+/// What:
 ///      `pub fn label` returns the exact visible wording of one action.
 /// Why:
 ///      The wording is accepted D7 text,

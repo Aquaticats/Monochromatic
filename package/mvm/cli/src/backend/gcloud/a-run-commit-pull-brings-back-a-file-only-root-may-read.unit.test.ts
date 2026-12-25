@@ -7,7 +7,6 @@
 
 import { randomBytes, } from 'node:crypto';
 import {
-  readdir,
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -18,6 +17,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  RUN_COMMIT_METRICS_PATH,
   RUN_COMMIT_REPOSITORY_DIR,
 } from '../../../dist/final/node/index.mjs';
 import {
@@ -30,7 +30,10 @@ import {
   endedRunOffers,
   prepareEndedRun,
 } from './fixture.gcloud-ended-run.ts';
-import { prepareStandInGuest, } from './fixture.gcloud-guest-files.ts';
+import {
+  prepareStandInGuest,
+  temporaryEntriesOtherThanRunnerFolders,
+} from './fixture.gcloud-guest-files.ts';
 import {
   gcloudCalls,
   readGcloudWorld,
@@ -188,15 +191,16 @@ await describe({
       name: 'brings back a small and a large file the login account may not read, and removes its copies',
       fn: async () => {
         const large = randomBytes(LARGE_FILE_BYTES,);
+        const pulled = [
+          'small.bin',
+          'large.bin',
+        ];
         await using run = await pulledFrom({
           files: {
             'large.bin': large,
             'small.bin': EVERY_BYTE,
           },
-          pull: [
-            'small.bin',
-            'large.bin',
-          ],
+          pull: pulled,
         },);
         expect(run.result.exitCode,).toBe(0,);
         expect((await readFile(join(
@@ -210,7 +214,13 @@ await describe({
         const copies = run.calls.filter(function isCopy(call,) {
           return call.startsWith('compute scp ',);
         },);
-        expect(copies,).toHaveLength(2,);
+        // One copy for each file the caller named, and one for the guest metrics
+        // file the run report pulls while the machine stands.
+        expect(copies,).toHaveLength(pulled.length + 1,);
+        expect(positionOf({
+          calls: run.calls,
+          text: RUN_COMMIT_METRICS_PATH,
+        },),).toBeGreaterThanOrEqual(0,);
         for (const copy of copies) {
           expect(copy,).not.toContain(`:${RUN_COMMIT_REPOSITORY_DIR}`,);
         }
@@ -219,7 +229,7 @@ await describe({
           calls: run.calls,
           text: '\'base64\'',
         },),).toBe(-1,);
-        expect(await readdir(run.guest.temporary,),).toEqual([],);
+        expect(await temporaryEntriesOtherThanRunnerFolders(run.guest.temporary,),).toEqual([],);
       },
     },),
     it({
@@ -238,7 +248,7 @@ await describe({
         ),)).equals(large,),).toBe(true,);
         expect(run.result.stderr,).toContain('root reads it over SSH',);
         expect(run.result.stderr,).toContain('scp: Connection closed',);
-        expect(await readdir(run.guest.temporary,),).toEqual([],);
+        expect(await temporaryEntriesOtherThanRunnerFolders(run.guest.temporary,),).toEqual([],);
       },
     },),
     it({
@@ -270,7 +280,7 @@ await describe({
         expect(readOverSsh,).toBeGreaterThan(copiedByRoot,);
         expect(lookedAt,).toBeGreaterThan(readOverSsh,);
         expect(destroyed,).toBeGreaterThan(lookedAt,);
-        expect(await readdir(run.guest.temporary,),).toEqual([],);
+        expect(await temporaryEntriesOtherThanRunnerFolders(run.guest.temporary,),).toEqual([],);
         expect((await readGcloudWorld({ state: run.state, },)).instances ?? [],).toEqual([],);
       },
     },),
@@ -294,7 +304,7 @@ await describe({
         // `ls -l` prints the entry's size.
         expect(run.result.stderr,).toContain(` ${String(EVERY_BYTE.length,)} `,);
         expect(run.result.stderr,).toContain('-rw-',);
-        expect(await readdir(run.guest.temporary,),).toEqual([],);
+        expect(await temporaryEntriesOtherThanRunnerFolders(run.guest.temporary,),).toEqual([],);
       },
     },),
     it({
@@ -360,7 +370,7 @@ await describe({
             text: '\'base64\'',
           },) >= 0;
           expect(askedOverSsh,).toBe(way === 'SSH',);
-          expect(await readdir(run.guest.temporary,),).toEqual([],);
+          expect(await temporaryEntriesOtherThanRunnerFolders(run.guest.temporary,),).toEqual([],);
         },
       },);
     },),

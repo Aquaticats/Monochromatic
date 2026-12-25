@@ -27,6 +27,9 @@ import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
 import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+} from '../run-commit/machine-gone.ts';
+import {
   GcloudRunCommitFailureError,
   kindOfGcloudRunCommitFailure,
 } from './run-commit-failure.ts';
@@ -65,8 +68,8 @@ import {
   type GcloudProject,
 } from './runner.ts';
 import {
-  resolveGcloudTarget,
-} from './target.ts';
+  targetOfGcloudCommandStream,
+} from './target-of-a-gcloud-command-stream.ts';
 import { resolveGcloudZones, } from './zones.ts';
 
 /**
@@ -289,14 +292,16 @@ export function createGcloudRunCommitPort({
       words,
     },): Promise<number> {
       /**
-       Resolved machine and connection facts.
+       Resolved machine and connection facts, or absent when the machine is gone.
        */
-      const target = await resolveGcloudTarget({ name, },);
+      const resolved = await targetOfGcloudCommandStream(name,);
+      if (resolved.kind === 'gone')
+        return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
       return await streamGcloudCommand({
         ioWeightAvailable,
         name,
         ...(signal === undefined ? {} : { signal, }),
-        target,
+        target: resolved.target,
         words,
       },);
     },
@@ -306,9 +311,16 @@ export function createGcloudRunCommitPort({
       words,
     },): Promise<GuestCommandOutcome> {
       /**
-       Resolved machine and connection facts.
+       Resolved machine and connection facts, or absent when the machine is gone.
        */
-      const target = await resolveGcloudTarget({ name, },);
+      const resolved = await targetOfGcloudCommandStream(name,);
+      if (resolved.kind === 'gone') {
+        return {
+          code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+          detail: 'the machine is gone',
+          kind: 'connection-lost',
+        };
+      }
       /**
        Exit status the streamed command reported.
        */
@@ -316,7 +328,7 @@ export function createGcloudRunCommitPort({
         ioWeightAvailable,
         name,
         ...(signal === undefined ? {} : { signal, }),
-        target,
+        target: resolved.target,
         words,
       },);
       // The detached stream gave up or its machine went away: the command may still be writing there, so the run is

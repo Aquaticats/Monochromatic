@@ -43,23 +43,6 @@ use crate::ui_screen::{
 /// Imports the row offset calculation that places the menu beside its row.
 use crate::ui_screen_scroll::row_offset_px;
 
-/// The actions offered for the open menu's track.
-/// Why:
-/// a lent song's menu has fewer rows,
-/// so the ring and Enter walk only the rows it shows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const currentMenuActions = (): TrackMenuAction[] => {
-///   const target = readScreen().menuTarget();
-///   return menuActionsForTarget(target?.path);
-/// };
-/// ```
-fn current_menu_actions() -> &'static [TrackMenuAction] {
-    let target = read_screen().menu_target();
-    return crate::ui_menu::menu_actions_of_target(target.as_ref());
-}
-
 /// What:
 /// `menu_action_of` maps a track row shortcut to the menu action it runs.
 /// Why:
@@ -136,8 +119,9 @@ fn run_chord_on_row(
         }
     }
     let target = read_screen().menu_target();
-    let actions = crate::ui_menu::menu_actions_of_target(target.as_ref());
-    if !actions.contains(&action) {
+    if let Some((_index, _name, path)) = target.as_ref()
+        && !crate::ui_menu::actions_offered_for(path).contains(&action)
+    {
         tracing::debug!(?action, "the action is not offered for this track");
         return;
     }
@@ -189,9 +173,9 @@ fn move_menu_ring(
     window: &AppWindow,
     delta: isize,
 ) {
-    let count = current_menu_actions().len();
     let row = {
         let mut state = write_screen();
+        let count = state.menu_actions.len();
         let next = match (state.menu_ring, delta) {
             (None, d) if d < 0 => count.saturating_sub(1),
             (None, _) => 0,
@@ -217,7 +201,7 @@ fn choose_menu_row(
     let Some(row) = read_screen().menu_ring else {
         return;
     };
-    let Some(action) = current_menu_actions().get(row).copied() else {
+    let Some(action) = read_screen().menu_actions.get(row).copied() else {
         return;
     };
     host.run_row_action(window, action);

@@ -589,3 +589,63 @@ fn a_text_field_keeps_its_own_undo_while_the_message_shows() {
     std::thread::sleep(OVERTAKING_TIME);
     assert_eq!(trash.calls(), MOVED);
 }
+
+#[test]
+fn a_song_whose_folder_answer_is_no_has_no_trash_row() {
+    let folder: PathBuf = PathBuf::from("/music/nowhere/a-folder");
+    let song: PathBuf = folder.join("a.flac");
+    let (app, _host) = crate::ui_test_support::fresh_window_at(850.0, 900.0);
+    crate::ui_screen::apply_update(&app, &Update::Library(vec![song.clone()].into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["a.flac".to_string()].into()));
+    crate::ui_screen::apply_update(&app, &Update::OpenedSongs(true));
+    crate::ui_test_support::settle();
+    let trash_label: &str = music_player::system_trash_name::move_to_trash_label(music_player::system_trash_name::THIS_SYSTEM);
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels_unknown: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        labels_unknown.iter().any(|label| return label == trash_label),
+        "a folder not answered yet still offers the trash entry: {labels_unknown:?}"
+    );
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::OpenedFolderWritable {
+            folder: folder.clone(),
+            writable: false,
+        },
+    );
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels_no: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        !labels_no.iter().any(|label| return label == trash_label),
+        "no trash entry is offered where the folder answer says no: {labels_no:?}"
+    );
+    assert_eq!(labels_no.len(), 5, "the other five entries stay: {labels_no:?}");
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::OpenedFolderWritable {
+            folder,
+            writable: true,
+        },
+    );
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels_yes: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        labels_yes.iter().any(|label| return label == trash_label),
+        "a writable folder offers the trash entry again: {labels_yes:?}"
+    );
+}

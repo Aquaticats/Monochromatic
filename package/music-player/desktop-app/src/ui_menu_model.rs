@@ -33,7 +33,6 @@ use music_player::track_menu::{
     TrackMenuAction,
     access_label,
     label,
-    track_menu_actions_for,
     track_menu_divider_flags,
 };
 
@@ -132,11 +131,12 @@ pub fn shortcut_action_of(action: TrackMenuAction) -> Option<ShortcutAction> {
 /// ```ts
 /// const menuItems = (size: string | null, platform: KeyboardPlatform): MenuItemView[] => { ... };
 /// ```
+#[cfg(test)]
 pub fn menu_items(
     size_text: Option<&str>,
     platform: KeyboardPlatform,
 ) -> Vec<MenuItemView> {
-    return menu_items_for_actions(size_text, platform, track_menu_actions_for());
+    return menu_items_for_actions(size_text, platform, music_player::track_menu::track_menu_actions_for());
 }
 
 /// What:

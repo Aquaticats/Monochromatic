@@ -26,8 +26,8 @@ use search_core::track_entries::track_title_for;
 /// Imports the menu actions and the list of them for a track.
 use music_player::track_menu::{
     TrackMenuAction,
-    track_menu_actions_for,
     track_menu_actions_for_lent_song,
+    track_menu_actions_offering,
 };
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
@@ -44,7 +44,6 @@ use crate::ui_host::Host;
 use crate::ui_menu_model::{
     copied_text,
     human_size,
-    menu_items,
     menu_items_for_actions,
     moved_to_trash_text,
     shown_in_file_manager_text,
@@ -67,6 +66,33 @@ use crate::{
     AppWindow,
     TrackMenuItem,
 };
+
+/// Whether the trash entry is offered for the track at `path`.
+/// What:
+///     in an opened-songs list it reads the answer the drive's thread gave for the song's folder,
+///     offering the entry until that answer says no;
+/// in an ordinary folder it always offers the entry.
+/// Why:
+///     the window thread never asks the disk,
+/// so a silent share cannot hold the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function offeredTrashFor(path: string): boolean {
+///   const s = readScreen();
+///   return s.openedSongs ? (s.openedFolderWritable.get(dirname(path)) ?? true) : true;
+/// }
+/// ```
+fn offered_trash_for(path: &Path) -> bool {
+    let state = read_screen();
+    if !state.opened_songs {
+        return true;
+    }
+    let Some(folder) = path.parent() else {
+        return true;
+    };
+    return state.opened_folder_writable.get(folder).copied().unwrap_or(true);
+}
 
 /// What:
 /// `menu_dismissed` clears the menu highlight when the menu closes without an action.
@@ -102,11 +128,7 @@ pub(crate) fn wire(
     app.on_menu_select(move |position| {
         if let Some(window) = select_weak.upgrade() {
             let chosen = match usize::try_from(position) {
-                Ok(at) => {
-                    let target = read_screen().menu_target();
-                    let actions = menu_actions_of_target(target.as_ref());
-                    actions.get(at).copied()
-                }
+                Ok(at) => read_screen().menu_actions.get(at).copied(),
                 Err(_error) => None,
             };
             if let Some(action) = chosen {
@@ -159,17 +181,10 @@ fn fill_menu(
     };
     // The size when the drive has it at once; a later answer fills its row by itself.
     let size = crate::ui_menu_size::ask(window, &path);
-    let menu_rows = if is_lent_target(&path) {
-        menu_items_for_actions(
-            size.as_deref(),
-            crate::ui_keys::platform(),
-            track_menu_actions_for_lent_song(),
-        )
-    } else {
-        menu_items(size.as_deref(), crate::ui_keys::platform())
-    };
+    let actions = actions_offered_for(&path);
+    write_screen().menu_actions = actions.to_vec();
     let mut rows: Vec<TrackMenuItem> = Vec::new();
-    for row in menu_rows {
+    for row in menu_items_for_actions(size.as_deref(), crate::ui_keys::platform(), actions) {
         rows.push(TrackMenuItem {
             label: row.label.as_str().into(),
             label_before: row.label_before.as_str().into(),
@@ -204,41 +219,26 @@ pub(crate) fn is_lent_target(path: &Path) -> bool {
     );
 }
 
-/// The menu actions offered for the track at `path`,
-/// or the full list when no path is open.
+/// The menu actions offered for the track at `path`:
+/// a lent song has neither the file manager nor the trash,
+/// and a song whose folder may not be written has no trash.
 /// Why:
-/// the menu rows and the keyboard shortcuts read the same list.
+/// one place decides it;
+/// the open menu keeps the answer in `menu_actions`,
+/// which its rows,
+/// its keys and a click read,
+/// and a shortcut without a menu asks here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const menuActionsForTarget = (path: string | undefined): TrackMenuAction[] =>
-///   path !== undefined && isLentTarget(path) ? trackMenuActionsForLentSong() : trackMenuActionsFor();
+/// const actionsOfferedFor = (path: string): readonly TrackMenuAction[] =>
+///   isLentTarget(path) ? trackMenuActionsForLentSong() : trackMenuActionsOffering(offeredTrashFor(path));
 /// ```
-pub(crate) fn menu_actions_for_target(path: Option<&Path>) -> &'static [TrackMenuAction] {
-    return match path {
-        Some(one) if is_lent_target(one) => track_menu_actions_for_lent_song(),
-        _ => track_menu_actions_for(),
-    };
-}
-
-/// The menu actions offered for a saved menu target.
-/// Why:
-/// the menu code keeps its target as the row number,
-/// name and path together,
-/// and reads the path from it without a closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const menuActionsOfTarget = (target: [number, string, string] | undefined): TrackMenuAction[] =>
-///   menuActionsForTarget(target?.[2]);
-/// ```
-pub(crate) fn menu_actions_of_target(
-    target: Option<&(usize, String, std::path::PathBuf)>,
-) -> &'static [TrackMenuAction] {
-    return match target {
-        Some(one) => menu_actions_for_target(Some(one.2.as_path())),
-        None => menu_actions_for_target(None),
-    };
+pub(crate) fn actions_offered_for(path: &Path) -> &'static [TrackMenuAction] {
+    if is_lent_target(path) {
+        return track_menu_actions_for_lent_song();
+    }
+    return track_menu_actions_offering(offered_trash_for(path));
 }
 
 /// What:
@@ -328,13 +328,8 @@ pub(crate) fn run_action_with(
         show_error(window, "The track is no longer in the library.");
         return;
     };
-    if is_lent_target(&path)
-        && matches!(
-            action,
-            TrackMenuAction::ShowInFileManager | TrackMenuAction::MoveToTrash
-        )
-    {
-        tracing::debug!(path = %path.display(), ?action, "the action is not offered for a lent song");
+    if !actions_offered_for(&path).contains(&action) {
+        tracing::info!(path = %path.display(), ?action, "the action is not offered for this song");
         return;
     }
     match action {
