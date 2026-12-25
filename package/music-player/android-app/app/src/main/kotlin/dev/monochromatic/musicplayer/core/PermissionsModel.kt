@@ -25,6 +25,12 @@ const val PERMISSION_ALLOWED_TEXT: String = "Allowed"
 /** State words of a permission that is not held; a state, not a fault. */
 const val PERMISSION_NOT_ALLOWED_TEXT: String = "Not allowed"
 
+/** What notifications tell, said by the Permissions page and while the system's question waits. */
+private const val NOTIFICATIONS_TELL_ABOUT: String = "about measuring and about files that can't be played"
+
+/** The one sentence shown while the system's question about notifications waits (D170); the Mac says the same. */
+const val NOTIFICATIONS_REASON_SENTENCE: String = "Notifications tell you $NOTIFICATIONS_TELL_ABOUT."
+
 // What:     `enum class PermissionKind(val title: String, val explanation: String)` is a closed set of two values,
 //           each carrying two read-only strings. Sibling: `sealed interface`, for cases with different data.
 // Why:      Both entries have the same data, so an enum is enough and the page can loop over `entries`.
@@ -49,7 +55,7 @@ enum class PermissionKind(
     /** System notifications. */
     NOTIFICATIONS(
         title = "Notifications",
-        explanation = "Tell you about measuring and about files that can't be played. The player works without them.",
+        explanation = "Tell you $NOTIFICATIONS_TELL_ABOUT. The player works without them.",
     ),
 }
 

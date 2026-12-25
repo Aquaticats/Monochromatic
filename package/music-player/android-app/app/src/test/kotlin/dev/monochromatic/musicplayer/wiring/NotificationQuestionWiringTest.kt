@@ -1,0 +1,268 @@
+// The message while Android's question about notifications waits, and when that question is put (D170).
+
+package dev.monochromatic.musicplayer.wiring
+
+import android.Manifest
+import android.app.Application
+import android.content.Context
+import android.os.Bundle
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.AnalysisControl
+import dev.monochromatic.musicplayer.AnalysisNotificationPermission
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.NotificationQuestion
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.core.NOTIFICATIONS_REASON_SENTENCE
+import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
+import dev.monochromatic.musicplayer.core.PermissionKind
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Tracks of the invented measuring. */
+private const val TRACKS: Int = 5
+
+/** The asker, on real activities driven through their lifecycle. */
+@RunWith(RobolectricTestRunner::class)
+class NotificationQuestionAskerTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    /** An activity with its asker, created and not yet started, as `onCreate` leaves it. */
+    private fun created(saved: Bundle? = null): ActivityController<ComponentActivity> {
+        val controller: ActivityController<ComponentActivity> =
+            Robolectric.buildActivity(ComponentActivity::class.java)
+        val asker = AnalysisNotificationPermission(controller.get())
+        controller.create(saved)
+        asker.start()
+        return controller
+    }
+
+    /** An activity whose window is open. */
+    private fun opened(): ActivityController<ComponentActivity> = created().start().resume().also { idle() }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun measure() {
+        AnalysisControl.setActiveTotal(TRACKS)
+        idle()
+    }
+
+    private fun questions(controller: ActivityController<ComponentActivity>): Int =
+        generateSequence { shadowOf(controller.get()).nextStartedActivityForResult }
+            .count { started -> started.intent.action == "android.content.pm.action.REQUEST_PERMISSIONS" }
+
+    /** The system's answer; empty arrays are what back, home and a closed prompt give. */
+    private fun answer(controller: ActivityController<ComponentActivity>, granted: Boolean?) {
+        val request = checkNotNull(shadowOf(controller.get()).lastRequestedPermission)
+        val results: IntArray = if (granted == null) intArrayOf() else intArrayOf(if (granted) 0 else -1)
+        val names: Array<String> = if (granted == null) emptyArray() else request.requestedPermissions
+        controller.get().onRequestPermissionsResult(request.requestCode, names, results)
+        idle()
+    }
+
+    @Before
+    fun freshInstall() {
+        NotificationQuestion.answered()
+        AnalysisControl.setActiveTotal(0)
+        SessionStore.saveNotificationAccessRequested(context, requested = false)
+        shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    @After
+    fun stop() {
+        AnalysisControl.setActiveTotal(0)
+        NotificationQuestion.answered()
+    }
+
+    @Test
+    fun theFirstMeasuringAsksAndTheMessageWaitsUntilTheAnswer() {
+        val window = opened()
+        assertFalse(NotificationQuestion.waiting)
+        measure()
+        assertEquals(1, questions(window))
+        assertTrue(NotificationQuestion.waiting)
+        answer(window, granted = true)
+        assertFalse(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun aRefusalEndsTheMessage() {
+        val window = opened()
+        measure()
+        answer(window, granted = false)
+        assertFalse(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun aPromptLeftOrClosedByTheSystemEndsTheMessage() {
+        val window = opened()
+        measure()
+        answer(window, granted = null)
+        assertFalse(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun comingBackWithoutAnyAnswerEndsTheMessage() {
+        val window = opened()
+        measure()
+        window.pause()
+        assertTrue("still asked while the prompt covers the app", NotificationQuestion.waiting)
+        window.stop().restart().start().resume()
+        idle()
+        assertFalse(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun anActivityThatFinishesTakesTheMessageWithIt() {
+        val window = opened()
+        measure()
+        window.get().finish()
+        window.pause().stop().destroy()
+        assertFalse(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun theMessageOfAPromptThatOutlivedItsProcessIsShownAgain() {
+        val first = opened()
+        measure()
+        val saved = Bundle()
+        first.pause().stop().saveInstanceState(saved)
+        // A new process starts with nothing in memory.
+        NotificationQuestion.answered()
+        created(saved)
+        assertTrue(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun twoMeasuringsAtOnceAskOnce() {
+        val window = opened()
+        measure()
+        AnalysisControl.setActiveTotal(TRACKS + 1)
+        idle()
+        val second = opened()
+        assertEquals(1, questions(window))
+        assertEquals(0, questions(second))
+    }
+
+    @Test
+    fun aVersionThatAlreadyAskedIsNotAskedAgain() {
+        SessionStore.saveNotificationAccessRequested(context, requested = true)
+        val window = opened()
+        measure()
+        assertEquals(0, questions(window))
+        assertFalse(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun aMeasuringNoWindowSawIsFollowedByTheQuestionWhenAWindowOpens() {
+        val window = created()
+        measure()
+        assertNull(shadowOf(window.get()).lastRequestedPermission)
+        // The measuring ends before anybody opens the window.
+        AnalysisControl.setActiveTotal(0)
+        window.start().resume()
+        idle()
+        assertNotNull(shadowOf(window.get()).lastRequestedPermission)
+        assertTrue(NotificationQuestion.waiting)
+    }
+}
+
+/** The message on the pages of the player. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class NotificationReasonWiringTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun show() {
+        composeTestRule.setContent {
+            playerTheme {
+                playerHost(
+                    controller = PlayerController(ReportingAudioEngine()),
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun message() = composeTestRule.onNodeWithText(NOTIFICATIONS_REASON_SENTENCE)
+
+    @Before
+    fun quiet() {
+        NotificationQuestion.answered()
+    }
+
+    @After
+    fun stop() {
+        NotificationQuestion.answered()
+    }
+
+    @Test
+    fun thePlayerShowsTheSentenceWhileTheQuestionWaitsAndNothingAfter() {
+        show()
+        message().assertDoesNotExist()
+        NotificationQuestion.asked()
+        message().assertIsDisplayed()
+        NotificationQuestion.answered()
+        message().assertDoesNotExist()
+    }
+
+    @Test
+    fun theSettingsPagesShowItToo() {
+        show()
+        composeTestRule.onNodeWithContentDescription("Settings").performClick()
+        NotificationQuestion.asked()
+        message().assertIsDisplayed()
+        composeTestRule.onNodeWithText(PERMISSIONS_TITLE).performClick()
+        message().assertIsDisplayed()
+    }
+
+    @Test
+    fun itCanBeDismissed() {
+        show()
+        NotificationQuestion.asked()
+        composeTestRule.onNodeWithContentDescription("Dismiss notice").performClick()
+        message().assertDoesNotExist()
+        assertFalse(NotificationQuestion.waiting)
+    }
+
+    @Test
+    fun aPressOnThePermissionsPageShowsIt() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveNotificationAccessRequested(context, requested = false)
+        shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        show()
+        composeTestRule.onNodeWithContentDescription("Settings").performClick()
+        composeTestRule.onNodeWithText(PERMISSIONS_TITLE).performClick()
+        composeTestRule.onNodeWithText(PermissionKind.NOTIFICATIONS.title).performClick()
+        composeTestRule.waitForIdle()
+        message().assertIsDisplayed()
+    }
+}

@@ -2218,11 +2218,16 @@ fun playerHost(
                             /**
                              * Messages in display order, Undo above Error, drawn only while at least one is visible.
                              */
-                            val messages: List<FeedbackMessage> = feedback.queue.visible()
+                            // The reason for notifications leads them while the system's question waits (D170).
+                            val messages: List<FeedbackMessage> =
+                                listOfNotNull(NotificationQuestion.message()) + feedback.queue.visible()
                             if (messages.isNotEmpty()) {
                                 feedbackOverlay(
                                     messages = messages,
-                                    onDismiss = { id -> feedback.dismiss(id) },
+                                    onDismiss = { id ->
+                                        if (id == NOTIFICATION_REASON_ID) NotificationQuestion.answered()
+                                        feedback.dismiss(id)
+                                    },
                                     onAction = { id ->
                                         Log.i(LOG_TAG, "feedback action id=$id")
                                         startUndo(id)
@@ -2409,6 +2414,13 @@ fun playerHost(
                     }
                 }
 
+            }
+            // The player page draws the reason among its messages; every other page gets it here (D170).
+            if (route != PlayerRoute.Player) {
+                notificationReasonOverlay(
+                    unfolded = keyLayout == HostKeyLayout.UNFOLDED,
+                    creaseWidthPx = creaseWidthPx,
+                )
             }
         }
     }
