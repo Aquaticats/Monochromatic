@@ -220,7 +220,7 @@ pub(super) struct State {
     pub(super) pieces: BTreeMap<u64, Vec<u8>>,
     /// The numbers in `pieces`,
     /// as runs of neighbours.
-    runs: RunsOfHeldPieces,
+    pub(super) runs: RunsOfHeldPieces,
     /// Bytes in `pieces`.
     pub(super) held_bytes: usize,
     /// Bytes allowed.
@@ -277,7 +277,7 @@ impl State {
     }
 
     /// How many pieces the room takes.
-    fn room_pieces(&self) -> u64 {
+    pub(super) fn room_pieces(&self) -> u64 {
         return (self.room_bytes / PIECE_BYTES).max(FEWEST_PIECES) as u64;
     }
 
@@ -545,40 +545,6 @@ impl State {
         }
         // It does not fit: keep what lies ahead, and the one piece behind.
         return self.first_missing(leading, leading + room - 1);
-    }
-
-    /// Drops pieces until the room holds them,
-    /// the least useful first:
-    /// those well behind the leading place,
-    /// then those farthest ahead.
-    /// A piece somebody waits for stays.
-    pub(super) fn make_room(&mut self) {
-        let keep_from = piece_of(self.leading_at).saturating_sub(1);
-        while self.pieces.len() as u64 > self.room_pieces() {
-            let mut victim: Option<u64> = None;
-            for &index in self.pieces.keys() {
-                let mut asked = false;
-                for &(wanted, _) in &self.wanted {
-                    asked = asked || wanted == index;
-                }
-                if asked {
-                    continue;
-                }
-                // Keys come in rising order: the first one behind is the farthest behind,
-                // and without any behind the last one is the farthest ahead.
-                victim = Some(index);
-                if index < keep_from {
-                    break;
-                }
-            }
-            let Some(index) = victim else {
-                return;
-            };
-            if let Some(piece) = self.pieces.remove(&index) {
-                self.held_bytes -= piece.len();
-                self.runs.remove(index);
-            }
-        }
     }
 }
 

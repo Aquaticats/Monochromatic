@@ -13,6 +13,7 @@
 //! `runs_of_held_pieces.rs` (which pieces are held,
 //! as runs of neighbours),
 //! `held_pieces.rs` (what is held and what to read next),
+//! `making_room.rs` (which held pieces go when the room is full),
 //! `reading_thread.rs` (the thread that reads),
 //! this file (the handle and the reader).
 
@@ -49,6 +50,9 @@ pub use held_pieces::{
     PIECE_BYTES,
     Readiness,
 };
+
+/// Which held pieces go when the room is full.
+mod making_room;
 
 /// The thread that reads.
 mod reading_thread;
