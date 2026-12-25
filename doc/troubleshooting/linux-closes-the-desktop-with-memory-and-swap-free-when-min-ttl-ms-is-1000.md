@@ -91,6 +91,18 @@ their generations turn over quickly,
 so a guard that wants each to live a second trips early.
 That last step is reasoning from the code and the numbers and was not measured.
 
+This is shown for the kills whose reports were kept,
+three opened by `kswapd0` from 16:43:54 on.
+For the first ones,
+which took the terminals,
+Firefox and the panel from 16:43:21 on,
+it is the best explanation and not proven,
+because their reports are lost:
+an ordinary shortage may have begun it.
+At 16:40,
+the last reading before,
+4.5 GB of memory and 165 GB of swap were free.
+
 ### Where the value came from
 
 An agent session raised it from 100 to 1000 on 2026-11-22,
@@ -182,7 +194,8 @@ because a prompt nobody answers becomes a block:
 ## What does not work
 
 - **More swap:**
-  about 180 GB were free.
+  165 GB were free three minutes before the first kill,
+  and about 180 GB at the first report that was kept.
 - **Looking for the program that used the memory:**
   the programs held about 4 GB,
   and the ones killed were not the cause.
