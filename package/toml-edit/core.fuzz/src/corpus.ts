@@ -200,7 +200,7 @@ export async function discoverRepoToml(
    Admissible absolute paths, absolute so the exclusion check sees the full
    fragment context.
    */
-  const paths = tracked
+  const admissible = tracked
     .map(function fromRoot(path,): string {
       return join(
         repoRootDir,
@@ -209,8 +209,14 @@ export async function discoverRepoToml(
     },)
     .filter(function isAdmissible(path,): boolean {
       return isAdmissiblePath({ path, },);
-    },)
-    .slice(0, limit,);
+    },);
+  /**
+   As many of them as the caller takes.
+   */
+  const paths = admissible.slice(
+    0,
+    limit,
+  );
   return Promise.all(
     paths.map(async function read(absolute,) {
       return {

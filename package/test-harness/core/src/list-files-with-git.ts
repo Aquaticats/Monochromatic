@@ -71,12 +71,17 @@ const CODES_OF_NOTHING_THERE: ReadonlySet<string> = new Set([
  ```
  */
 function environmentOfTheListing(): NodeJS.ProcessEnv {
-  return Object.fromEntries(
-    Object.entries(process.env,)
-      .filter(function keepsGitWhereAsked([name,]: readonly [string, string | undefined,],): boolean {
-        return !VARIABLES_THAT_REDIRECT_GIT.has(name,);
-      },),
-  );
+  /**
+   Copy the listing may change.
+   */
+  const environment: NodeJS.ProcessEnv = { ...process.env, };
+  for (const name of VARIABLES_THAT_REDIRECT_GIT) {
+    Reflect.deleteProperty(
+      environment,
+      name,
+    );
+  }
+  return environment;
 }
 
 /**
@@ -124,9 +129,9 @@ async function listingGitPrints({
     },
   );
   /**
-   Both streams and the end of the run, which rejects when Git cannot start.
+   Both streams, read while the run ends, which rejects when Git cannot start.
    */
-  const [listing, complaint, [status,],] = await Promise.all([
+  const [listing, complaint,] = await Promise.all([
     text(child.stdout,),
     text(child.stderr,),
     once(
@@ -134,8 +139,12 @@ async function listingGitPrints({
       'close',
     ),
   ],);
-  if (status !== 0)
-    throw new Error(`git ls-files in ${repositoryRoot} ended with ${String(status,)}: ${complaint}`,);
+  if (child.exitCode !== 0) {
+    throw new Error(
+      `git ls-files in ${repositoryRoot} ended with status ${String(child.exitCode,)} `
+        .concat(`and signal ${String(child.signalCode,)}: ${complaint}`,),
+    );
+  }
   return listing;
 }
 
@@ -152,7 +161,9 @@ async function listingGitPrints({
  ```
  */
 function isNothingThere(reason: unknown,): boolean {
-  return Error.isError(reason,) && ('code' in reason) && ((typeof reason.code) === 'string')
+  return Error.isError(reason,)
+    && ('code' in reason)
+    && ((typeof reason.code) === 'string')
     && CODES_OF_NOTHING_THERE.has(reason.code,);
 }
 
