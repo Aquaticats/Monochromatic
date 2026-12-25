@@ -971,7 +971,7 @@ await describe({
       },
     },),
     it({
-      name: 'names the Cloud Run reason, this workstation's refusal and the command refusal when no container offer can run',
+      name: 'names the Cloud Run reason, the refusal of this workstation and the command refusal when no container offer can run',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture({ sandbox, },);
