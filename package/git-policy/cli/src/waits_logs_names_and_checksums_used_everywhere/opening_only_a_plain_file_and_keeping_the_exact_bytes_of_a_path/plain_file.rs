@@ -641,14 +641,13 @@ const COPY_CHUNK_BYTES: usize = 1 << 20;
 /// What:
 ///  Copies every byte of `source` into `destination` by reading and writing them,
 ///  never by asking the kernel to copy or clone the file,
-///  and gives the copy the source's permission bits.
-///  The answer is the number of bytes written.
-/// Why:
-///  `std::io::copy` between two files and `std::fs::copy` use `copy_file_range` on Linux,
+///  because on Linux those calls use `copy_file_range`,
 ///  which ZFS answers with a block clone,
-///  and with `zfs_bclone_wait_dirty` set a source written in a write round that has not synced yet
-///  makes the call wait for that round:
-///  the live index is such a source whenever a commit just wrote it,
+///  and a clone of a source written in a write round that has not synced waits for that round;
+///  gives the copy the source's permission bits,
+///  and answers the number of bytes written.
+/// Why:
+///  With `zfs_bclone_wait_dirty` set the live index is such a source whenever a commit just wrote it,
 ///  and four commits waited for one 323.8 s write round on 2026-12-25.
 ///  Reading and writing the bytes takes no block clone and waits for no write round.
 ///
