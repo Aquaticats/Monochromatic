@@ -152,7 +152,7 @@ export const PLATFORMS: readonly Platform[] = [
     id: 'windows-x64',
     family: 'desktop',
     artifact: 'asset-windows-x64',
-    releaseFiles: ['windows-x64.exe',],
+    releaseFiles: ['windows-x64.exe', 'windows-x64-setup.exe',],
     leg: {
       os: 'windows',
       arch: 'x64',
@@ -174,7 +174,7 @@ export const PLATFORMS: readonly Platform[] = [
     id: 'windows-x64-gnu',
     family: 'desktop',
     artifact: 'asset-windows-x64-gnu',
-    releaseFiles: ['windows-x64-gnu.exe',],
+    releaseFiles: ['windows-x64-gnu.exe', 'windows-x64-gnu-setup.exe',],
     leg: {
       os: 'windows',
       arch: 'x64-gnu',
@@ -201,7 +201,7 @@ export const PLATFORMS: readonly Platform[] = [
     id: 'windows-arm64',
     family: 'desktop',
     artifact: 'asset-windows-arm64',
-    releaseFiles: ['windows-arm64.exe',],
+    releaseFiles: ['windows-arm64.exe', 'windows-arm64-setup.exe',],
     leg: {
       os: 'windows',
       arch: 'arm64',

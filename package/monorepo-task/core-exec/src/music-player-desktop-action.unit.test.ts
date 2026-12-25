@@ -511,7 +511,7 @@ await describe({
       },
     },),
     it({
-      name: 'package-windows installs pefile and runs the Python PE check before publishing the executable',
+      name: 'package-windows checks the plain executable, builds and smoke-tests the setup and publishes both',
       fn: async function packagesWindows() {
         await using fixture = await createStepFixture();
         await prepareDesktopFiles(fixture.checkout, fixture.runnerTemp,);
@@ -522,6 +522,74 @@ await describe({
           name: 'python',
           source: recorder('python', 'process.exit(0);',),
         },);
+        const setupTemplate = join(fixture.root, 'fake-setup.js',);
+        const installedSource = join(fixture.root, 'fake-installed-exe.js',);
+        const uninstallerSource = join(fixture.root, 'fake-uninstaller.js',);
+        await writeScript({
+          path: setupTemplate,
+          source: `
+const fs = require('node:fs');
+const path = require('node:path');
+const installDir = path.join(process.env.LOCALAPPDATA, 'Programs', 'Music Player');
+const exe = path.join(installDir, 'music-player.exe');
+const shortcut = path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Music Player.lnk');
+const uninstaller = path.join(installDir, 'unins000.exe');
+fs.mkdirSync(installDir, { recursive: true });
+fs.copyFileSync(process.env.FAKE_INSTALLED_SOURCE, exe);
+fs.chmodSync(exe, 0o755);
+fs.mkdirSync(path.dirname(shortcut), { recursive: true });
+fs.writeFileSync(shortcut, '');
+fs.copyFileSync(process.env.FAKE_UNINSTALLER_SOURCE, uninstaller);
+fs.chmodSync(uninstaller, 0o755);
+fs.writeFileSync(process.env.FAKE_REGISTRY_MARKER, 'installed');
+`,
+        },);
+        await writeScript({
+          path: installedSource,
+          source: `
+if (process.argv.includes('--version')) {
+  process.stdout.write('music-player 1.2.3\\n');
+  process.exit(0);
+}
+setInterval(() => {}, 60000);
+`,
+        },);
+        await writeScript({
+          path: uninstallerSource,
+          source: `
+const fs = require('node:fs');
+const path = require('node:path');
+fs.rmSync(path.join(process.env.LOCALAPPDATA, 'Programs', 'Music Player'), { recursive: true, force: true });
+fs.rmSync(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Music Player.lnk'), { force: true });
+fs.rmSync(process.env.FAKE_REGISTRY_MARKER, { force: true });
+`,
+        },);
+        await fixture.writeProgram({
+          name: 'iscc',
+          source: `
+const fs = require('node:fs');
+const path = require('node:path');
+const argv = process.argv.slice(2);
+fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'iscc.jsonl'), JSON.stringify(argv) + '\\n');
+const outputDir = argv.find((word) => word.startsWith('/DOutputDir=')).slice('/DOutputDir='.length);
+const outputBase = argv.find((word) => word.startsWith('/DOutputBaseFilename=')).slice('/DOutputBaseFilename='.length);
+fs.mkdirSync(outputDir, { recursive: true });
+const setup = path.join(outputDir, outputBase + '.exe');
+fs.copyFileSync(process.env.FAKE_SETUP_TEMPLATE, setup);
+fs.chmodSync(setup, 0o755);
+`,
+        },);
+        await fixture.writeProgram({
+          name: 'reg',
+          source: `
+const fs = require('node:fs');
+const path = require('node:path');
+fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'reg.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
+process.exit(fs.existsSync(process.env.FAKE_REGISTRY_MARKER) ? 0 : 1);
+`,
+        },);
+        await fixture.writeProgram({ name: 'sleep', source: recorder('sleep', 'process.exit(0);',), },);
+        await fixture.writeProgram({ name: 'taskkill', source: recorder('taskkill', 'process.exit(0);',), },);
         const run = await runDesktop({
           fixture,
           step: 'package-windows',
@@ -530,16 +598,34 @@ await describe({
             ARCH: 'x64',
             TARGET: 'x86_64-pc-windows-msvc',
             RUNNER_TEMP: fixture.runnerTemp,
+            ISCC_PATH: join(fixture.root, 'programs', 'iscc',),
+            APPDATA: join(fixture.root, 'appdata',),
+            LOCALAPPDATA: join(fixture.root, 'localappdata',),
+            FAKE_SETUP_TEMPLATE: setupTemplate,
+            FAKE_INSTALLED_SOURCE: installedSource,
+            FAKE_UNINSTALLER_SOURCE: uninstallerSource,
+            FAKE_REGISTRY_MARKER: join(fixture.root, 'registry-installed',),
           },
         },);
-        expect(run.status,).toBe(0,);
-        expect(run.githubOutput,).toBe('asset=dist/music-player-1.2.3-windows-x64.exe\n',);
+        if (run.status !== 0)
+          throw new Error(`package-windows ended ${String(run.status,)}: ${run.stdout}${run.stderr}`,);
+        expect(run.githubOutput,).toBe(`asset<<__MUSIC_PLAYER_ASSETS__\ndist/music-player-1.2.3-windows-x64.exe\ndist/music-player-1.2.3-windows-x64-setup.exe\n__MUSIC_PLAYER_ASSETS__\n`,);
         const calls = await recordsOf(fixture, 'python',);
         expect(calls[0],).toEqual(['-m', 'pip', 'install', '--disable-pip-version-check', '--quiet', 'pefile==2024.8.26',],);
         const check = calls[1] as readonly string[];
         expect((check[0] ?? '').endsWith('music-player-desktop-action-windows-pe-check.py',),).toBe(true,);
         expect(check.slice(1,),).toEqual(['dist/music-player-1.2.3-windows-x64.exe', 'x86_64-pc-windows-msvc',],);
         expect(await readFile(join(fixture.checkout, 'dist/music-player-1.2.3-windows-x64.exe',), 'utf8',),).toBe('MZ\n',);
+        expect(await exists(join(fixture.checkout, 'dist/music-player-1.2.3-windows-x64-setup.exe',),),).toBe(true,);
+        const iscc = await recordsOf(fixture, 'iscc',);
+        expect(iscc,).toHaveLength(1,);
+        const isccArgs = iscc[0] as readonly string[];
+        expect(isccArgs.some((word) => word === '/DOutputBaseFilename=music-player-1.2.3-windows-x64-setup',),).toBe(true,);
+        expect(isccArgs.some((word) => word.endsWith('package/music-player/desktop-app/windows/music-player.iss',),),).toBe(true,);
+        expect(isccArgs.includes('/DArm64Build=1',),).toBe(false,);
+        expect(await exists(join(fixture.root, 'localappdata/Programs/Music Player',),),).toBe(false,);
+        expect(await exists(join(fixture.root, 'appdata/monochromatic/musicplayer/config/session.json',),),).toBe(true,);
+        expect(await exists(join(fixture.root, 'localappdata/monochromatic/musicplayer/cache/smoke-test-cache',),),).toBe(true,);
       },
     },),
     it({

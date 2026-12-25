@@ -16,6 +16,7 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import { LINUX_INSTALL_TEXT, } from './music-player-desktop-action-install-text.ts';
+import { buildAndSmokeTestWindowsSetup, } from './music-player-desktop-action-windows-setup.ts';
 import { runTwoProgramPipelineOrEnd, } from './music-player-release-action-support.ts';
 
 //region One staging operation
@@ -98,6 +99,29 @@ async function publishAsset(asset: string,): Promise<void> {
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
     text: `asset=${asset}\n`,
+  },);
+}
+
+/**
+ Appends several assets to `GITHUB_OUTPUT` with GitHub's multiline syntax, so one upload step reads every file.
+
+ @param assets - Paths of the files to publish
+
+ @throws {@link StepExitError} When `GITHUB_OUTPUT` is not set
+
+ @example
+ ```ts
+ await publishAssets(['dist/a.exe', 'dist/a-setup.exe',]);
+ ```
+ */
+async function publishAssets(assets: readonly string[],): Promise<void> {
+  /**
+   The delimiter GitHub's multiline output syntax requires; it must not occur in the paths.
+   */
+  const delimiter = '__MUSIC_PLAYER_ASSETS__';
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `asset<<${delimiter}\n${assets.join('\n',)}\n${delimiter}\n`,
   },);
 }
 
@@ -311,7 +335,16 @@ export async function packageWindowsExecutable(): Promise<void> {
       target,
     ],
   },);
-  await publishAsset(`dist/${asset}`,);
+  /**
+   The setup file beside the plain program, built and smoke-tested here.
+   */
+  const setupAsset = await buildAndSmokeTestWindowsSetup({
+    plainExecutable: `dist/${asset}`,
+    version,
+    arch,
+    target,
+  },);
+  await publishAssets([`dist/${asset}`, setupAsset,],);
   await programOrEnd({
     file: 'ls',
     args: [

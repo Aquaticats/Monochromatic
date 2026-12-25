@@ -16,6 +16,21 @@
 #[path = "../truepeak-core/src/decoder_lock_hash.rs"]
 mod decoder_lock_hash;
 
+/// Import the display name the player's icon and version resource show.
+/// What:
+///     `mod app_name;` compiles `src/app_name.rs` into this build script,
+///     whose only item is `APP_NAME`.
+/// Why:
+///     The version resource is written here,
+///     and the program's own name must come from the one place a person's text lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { APP_NAME } from "./src/app_name";
+/// ```
+#[path = "src/app_name.rs"]
+mod app_name;
+
 /// Write `OUT_DIR/decoder_stack_id.rs` from this app's Cargo.lock decoder packages.
 /// What:
 ///     Reads the package lock,
@@ -197,6 +212,31 @@ fn embed_windows_icon() {
     // resource.setIcon("asset/music-player.ico");
     // ```
     resource.set_icon("asset/music-player.ico");
+
+    // What:     `.set("ProductName", app_name::APP_NAME)` records the product name Windows shows in
+    //           the executable's Properties dialog and the media panel.
+    //           `app_name::APP_NAME` is the shared `Music Player` constant.
+    // Why:      `winresource::new()` defaults `ProductName` to the Cargo package name `music-player`,
+    //           which is the lower-case tool name rather than the name a person reads.
+    // Gotcha:   The Cargo package name itself stays `music-player`, which `--version` still prints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // resource.set("ProductName", APP_NAME);
+    // ```
+    resource.set("ProductName", app_name::APP_NAME);
+
+    // What:     `.set("FileDescription", app_name::APP_NAME)` sets the description Windows shows for
+    //           the executable in Explorer and task dialogs; `winresource::new()` also defaults it to
+    //           the Cargo package name.
+    // Why:      Windows shows `FileDescription` as the application name in tools and dialogs, so it
+    //           must say `Music Player` too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // resource.set("FileDescription", APP_NAME);
+    // ```
+    resource.set("FileDescription", app_name::APP_NAME);
 
     // What:     `.compile()` runs the Windows resource compiler (rc.exe from the
     //           Windows SDK for the MSVC targets, `windres` from MinGW-w64 binutils
