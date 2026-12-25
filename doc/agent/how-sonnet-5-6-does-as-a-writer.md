@@ -6184,3 +6184,37 @@ which did the same for the container tests.
   It proved that with a run instead of only building what was asked.
 - **Rounds:**
   one.
+
+### The mvm tests hold on a busy computer, 2026-12-24
+
+- **Asked:**
+  Find every test of mvm whose outcome the speed of the computer can decide,
+  and make it wait for its event instead.
+- **Time:**
+  Four hours and three minutes,
+  2,137 tool calls:
+  four times the hour a task should take.
+- **Done:**
+  Four commits over 111 files.
+  One switch slows every stand-in program,
+  and a run of all 164 test files with it found the cases that time decides.
+  Limits stand in one file,
+  answers wait to be released by the case,
+  and a deadline that has to run out is tried again with twice the time.
+  On the way it found two tests that had started a real background job on this computer in every run,
+  and a program limit of five seconds that ignored its own setting.
+  Fourteen breaks on purpose,
+  each with the test that fails.
+- **Report against diff:**
+  They agree.
+  It names a first full run that ended red and whose output it had cut off,
+  so nobody knows which test that was.
+- **Found by the session:**
+  Read by the session,
+  the shared parts and the largest test files.
+  One line mended after the merge:
+  a test written on `main` meanwhile used a constant this change removes,
+  and the type check named it.
+- **Rounds:**
+  "Every test of the package" was too large a task for one agent;
+  the slow run that finds them and the mending of each file would have been two.
