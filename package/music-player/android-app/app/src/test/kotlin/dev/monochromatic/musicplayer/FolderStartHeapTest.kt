@@ -364,6 +364,20 @@ class FolderStartHeapTest {
         states.settled("walked")
         val now = scanned.controller.listedRows()!!.packedRows()!!
         println("highest 0 DEBUG old=${oldRef.get() != null} walk=${walkRef.get() != null} oldIsInstalled=${oldRef.get() === now} knownNow=${known.listHeld() === now} same=${oldRef.get()?.holdsTheSameFiles(now)}")
+        fun alive(after: String) {
+            liveHeapBytes()
+            println("highest 0 DEBUG after $after old=${oldRef.get() != null}")
+        }
+        owner.follow { null }
+        alive("owner")
+        known.switched(null)
+        alive("known")
+        HeldTrackFacts.release(scanned.controller)
+        alive("facts")
+        MeasureInvalidation.take()
+        TrackSignatures.clear()
+        TrackCacheMetadata.clear()
+        alive("caches")
 
         native.answer(::lookedAnswer)
         val levelled: Long = states.settled("levels known")
