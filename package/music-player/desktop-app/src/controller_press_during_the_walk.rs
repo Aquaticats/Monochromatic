@@ -188,7 +188,7 @@ impl Controller {
         if !self.press_a_song_at_once(path.to_path_buf(), None) {
             return;
         }
-        if play && self.waiting_failures.chosen.is_none() {
+        if self.waiting_failures.chosen.is_none() {
             self.set_playing(self.source.is_some());
         }
     }
@@ -217,7 +217,6 @@ impl Controller {
         // ```
         self.queue.set_tracks(vec![path.clone()]);
         self.queue.play_index(0);
-        self.folder_questions.pressed = Some(path.clone());
         self.folder_questions.pressed_in_walked_rows = in_walked_rows.is_some();
         match in_walked_rows {
             Some(row) => self.make_the_list_of_the_press(row, root),
@@ -237,7 +236,7 @@ impl Controller {
                 });
             }
         }
-        let loaded: bool = self.load_selected();
+        let loaded: bool = self.load_current();
         // The restart's page and its walk keep the pressed row from here on.
         if let Some(run) = self.restore_run.as_mut() {
             run.early = true;
