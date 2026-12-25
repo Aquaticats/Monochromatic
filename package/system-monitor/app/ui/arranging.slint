@@ -1,0 +1,96 @@
+// What the page knows about selecting, dragging and the menu, and what a person can do with the graphs.
+// The program decides all of it; the window only draws the answers and passes on what the pointer and the keys do.
+
+// What the pointer is in the middle of.
+export enum Doing { nothing, boxing, moving, resizing }
+
+// A rectangle in dots from the top left corner of the page.
+export struct Place {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+// A graph that was put away.
+export struct HiddenGraph {
+    id: int,
+    title: string,
+}
+
+// What can be done with the selected graphs.
+export struct Choices {
+    count: int,
+    // Empty when they can be merged.
+    why-not-merge: string,
+    // How many graphs un-merging makes, or 0 when there is nothing to un-merge.
+    pieces: int,
+    // Empty when at least one of them can be stacked.
+    why-not-stack: string,
+    is-stacked: bool,
+    // Empty when at least one of them has a total.
+    why-no-total: string,
+    is-total: bool,
+    // Tenths of the page, or 0 when the graphs differ.
+    width: int,
+    height: int,
+    // Seconds, 0 for the span of all other graphs, or -1 when the graphs differ.
+    span: int,
+    // Their own span as text, or empty when they have none or differ.
+    span-text: string,
+    can-undo: bool,
+    can-redo: bool,
+    // Whether anything differs from the first start.
+    can-reset: bool,
+}
+
+export global Arranging {
+    // Goes up each time the selection may have changed.
+    in-out property <int> version;
+    pure callback is-selected(graph: int, version: int) -> bool;
+    // The graph the keyboard is at, or -1.
+    in-out property <int> current: -1;
+    in-out property <Place> current-place;
+    // Where the menu key opens the menu: at a selected graph.
+    in-out property <Place> menu-place;
+    // Its outline is only shown to a person who uses the keyboard.
+    in-out property <bool> is-keyboard-used;
+    // Whether every click adds and takes away.
+    in-out property <bool> is-selecting;
+    in-out property <Doing> doing: Doing.nothing;
+    in-out property <Place> drawn-box;
+    in-out property <Place> landing-mark;
+    in-out property <Place> new-outline;
+    // What letting go would do, in words.
+    in-out property <string> drag-text;
+    in-out property <Choices> choices;
+    in-out property <[HiddenGraph]> hidden;
+    // The span all graphs share, as text.
+    in-out property <string> common-span;
+
+    callback page-size(width: length, height: length, gap: length);
+    // Places are dots from the top left corner of the page.
+    callback press(is-right: bool, x: length, y: length, shift: bool, control: bool);
+    callback drag(x: length, y: length, shift: bool, control: bool);
+    callback release(x: length, y: length);
+    callback give-up();
+    // Whether the key meant anything.
+    callback press-key(text: string, shift: bool, control: bool, alt: bool) -> bool;
+
+    callback merge();
+    callback un-merge();
+    callback stack(is-stacked: bool);
+    callback show-total(is-total: bool);
+    callback resize-width(tenths: int);
+    callback resize-height(tenths: int);
+    callback set-span(seconds: int);
+    callback hide();
+    // One graph, or with -1 all of them.
+    callback bring-back(graph: int);
+    callback start-over();
+    callback undo();
+    callback redo();
+    callback select-all();
+    callback select-the-others();
+    callback switch-selecting();
+}

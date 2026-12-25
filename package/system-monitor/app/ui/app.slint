@@ -1,0 +1,299 @@
+import { ScrollView } from "std-widgets.slint";
+import { Arranging, Doing, Place } from "arranging.slint";
+import { Graph } from "graph.slint";
+import { GraphMenu } from "graph-menu.slint";
+import { ProblemBar } from "problem-bar.slint";
+import { GraphLook, Pointer, Readings } from "readings.slint";
+import { RightEdge } from "right-edge.slint";
+import { BottomBar, TopBar } from "selecting-bars.slint";
+import { Settings } from "settings.slint";
+import { SettingsPanel } from "settings-panel.slint";
+import { Theme } from "theme.slint";
+import { ValuesUnderPointer } from "values-under-pointer.slint";
+
+export { Arranging, Pointer, Readings, Settings, Theme }
+
+export component App inherits Window {
+    in property <[GraphLook]> graphs;
+
+    title: "Monochromatic System Monitor";
+    background: Theme.background;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 320px;
+    min-height: 240px;
+    forward-focus: keys;
+
+    // The menu button and the scroll bar have a strip of their own at the right edge.
+    property <length> right-edge: 28px;
+    property <length> page-width: self.width - Theme.gap - self.right-edge;
+    // The bars of selecting cover a part of the page. The graphs keep their sizes, so nothing jumps while a person selects.
+    property <length> page-height: self.height - 2 * Theme.gap;
+    property <length> panel-width: min(self.width, 340px);
+    property <length> bar-height: Arranging.is-selecting ? 40px : 0px;
+    property <length> problem-height: Settings.problem == "" ? 0px : problem.height;
+
+    // Where the pointer is while it drags, counted from the top left corner of what is seen of the page.
+    property <length> drag-x;
+    property <length> drag-y;
+    property <bool> has-shift;
+    property <bool> has-control;
+
+    function tell-size() {
+        Arranging.page-size(self.page-width, self.page-height, Theme.gap);
+    }
+    init => { self.tell-size(); }
+    changed page-width => { self.tell-size(); }
+    changed page-height => { self.tell-size(); }
+
+    function scroll-by(distance: length) {
+        page.content-y = clamp(page.content-y - distance, page.visible-height - page.content-height, 0px);
+    }
+
+    // Moves the page just as far as it takes to show a graph.
+    function show-place(place: Place) {
+        if place.y + page.content-y < Theme.gap {
+            self.scroll-by(place.y + page.content-y - Theme.gap);
+        } else if place.y + place.height + page.content-y > page.visible-height - Theme.gap {
+            self.scroll-by(place.y + place.height + page.content-y - page.visible-height + Theme.gap);
+        }
+    }
+
+    // `x` and `y` are counted from the top left corner of the page.
+    function follow-the-pointer(event: PointerEvent, x: length, y: length) {
+        self.drag-x = x + page.content-x;
+        self.drag-y = y + page.content-y;
+        self.has-shift = event.modifiers.shift;
+        self.has-control = event.modifiers.control;
+        if event.kind == PointerEventKind.down {
+            keys.focus();
+            Arranging.is-keyboard-used = false;
+            if event.button == PointerEventButton.left || event.button == PointerEventButton.right {
+                Arranging.press(event.button == PointerEventButton.right, x, y, event.modifiers.shift, event.modifiers.control);
+            }
+            if event.button == PointerEventButton.right {
+                Pointer.graph = -1;
+                menu.x = self.drag-x;
+                menu.y = page.y + self.drag-y;
+                menu.open({ x: 0px, y: 0px });
+            }
+        } else if event.kind == PointerEventKind.move {
+            Arranging.drag(x, y, event.modifiers.shift, event.modifiers.control);
+        } else if event.kind == PointerEventKind.up {
+            if event.button == PointerEventButton.left {
+                Arranging.release(x, y);
+            }
+        } else {
+            Arranging.give-up();
+        }
+    }
+
+    // While something is dragged to the upper or lower edge, the page moves along.
+    property <length> edge: 32px;
+    property <length> beyond-the-edge: Arranging.doing == Doing.nothing || Arranging.doing == Doing.resizing ? 0px
+        : self.drag-y < self.edge ? self.drag-y - self.edge
+        : self.drag-y > page.visible-height - self.edge ? self.drag-y - page.visible-height + self.edge
+        : 0px;
+    Timer {
+        interval: 16ms;
+        running: root.beyond-the-edge != 0px;
+        triggered => {
+            root.scroll-by(clamp(root.beyond-the-edge, -60px, 60px) / 3);
+            Arranging.drag(root.drag-x - page.content-x, root.drag-y - page.content-y, root.has-shift, root.has-control);
+        }
+    }
+
+    function open-menu-at-the-button() {
+        menu.x = root.width - root.right-edge;
+        menu.y = page.y + Theme.gap + 24px;
+        menu.open({ x: 0px, y: 0px });
+    }
+
+    keys := FocusScope {
+        width: 100%;
+        height: 100%;
+        key-pressed(event) => {
+            // The keys of KDE for the menu and for the settings. With Shift held down, the comma key writes another sign.
+            if event.text == Key.F10 && !event.modifiers.shift {
+                root.open-menu-at-the-button();
+                return accept;
+            }
+            if event.modifiers.control && (event.text == "," || event.text == "<" || event.text == ";") {
+                Settings.is-open = true;
+                return accept;
+            }
+            if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
+                root.show-place(Arranging.menu-place);
+                menu.x = Arranging.menu-place.x + page.content-x + 12px;
+                menu.y = page.y + Arranging.menu-place.y + page.content-y + 12px;
+                menu.open({ x: 0px, y: 0px });
+                return accept;
+            }
+            if Arranging.press-key(event.text, event.modifiers.shift, event.modifiers.control, event.modifiers.alt) {
+                Pointer.graph = -1;
+                Arranging.is-keyboard-used = true;
+                root.show-place(Arranging.current-place);
+                return accept;
+            }
+            return reject;
+        }
+
+        page := ScrollView {
+            x: 0px;
+            y: root.problem-height + root.bar-height;
+            width: parent.width - root.right-edge;
+            height: parent.height - root.problem-height - 2 * root.bar-height;
+            mouse-drag-pan-enabled: false;
+            vertical-scrollbar-policy: always-off;
+            horizontal-scrollbar-policy: always-off;
+            content-width: self.visible-width;
+            content-height: max(self.visible-height, graphs.preferred-height + 2 * Theme.gap);
+
+            // The space between the graphs and after the last one. Without a place of its own, an element inside a scrolled
+            // page is centred in all of the page, while its percentages count only the part that is seen.
+            gaps := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: page.content-width;
+                height: page.content-height;
+                mouse-cursor: Arranging.doing == Doing.boxing ? MouseCursor.crosshair : MouseCursor.default;
+                pointer-event(event) => { root.follow-the-pointer(event, self.mouse-x, self.mouse-y); }
+            }
+
+            graphs := FlexboxLayout {
+                x: Theme.gap;
+                y: Theme.gap;
+                width: root.page-width;
+                height: self.preferred-height;
+                alignment: start;
+                spacing: Theme.gap;
+
+                // The gaps come out of the shares: ten graphs of a tenth and their nine gaps fill the page exactly.
+                // A hundredth of a dot less keeps rounding from pushing the last one into the next row.
+                for look in root.graphs: Graph {
+                    look: look;
+                    min-width: self.preferred-width;
+                    max-width: self.preferred-width;
+                    preferred-width: (root.page-width + Theme.gap) * look.width / 10 - Theme.gap - 0.01px;
+                    min-height: self.preferred-height;
+                    preferred-height: (root.page-height + Theme.gap) * look.height / 10 - Theme.gap;
+                    pointer-event(event, x, y) => { root.follow-the-pointer(event, x + graphs.x, y + graphs.y); }
+                }
+            }
+
+            if Arranging.doing == Doing.boxing: Rectangle {
+                x: Arranging.drawn-box.x;
+                y: Arranging.drawn-box.y;
+                width: Arranging.drawn-box.width;
+                height: Arranging.drawn-box.height;
+                background: Theme.mark.with-alpha(0.12);
+                border-width: 1px;
+                border-color: Theme.mark;
+            }
+            if Arranging.doing == Doing.moving: Rectangle {
+                x: Arranging.landing-mark.x;
+                y: Arranging.landing-mark.y;
+                width: Arranging.landing-mark.width;
+                height: Arranging.landing-mark.height;
+                border-radius: self.width / 2;
+                background: Theme.mark;
+            }
+            if Arranging.doing == Doing.resizing: Rectangle {
+                x: Arranging.new-outline.x;
+                y: Arranging.new-outline.y;
+                width: Arranging.new-outline.width;
+                height: Arranging.new-outline.height;
+                background: Theme.mark.with-alpha(0.12);
+                border-width: 2px;
+                border-color: Theme.mark;
+                border-radius: 4px;
+            }
+        }
+    }
+
+    RightEdge {
+        x: root.width - root.right-edge;
+        y: page.y + Theme.gap;
+        width: 24px;
+        height: page.height - 2 * Theme.gap;
+        scrolled: -page.content-y;
+        farthest: page.content-height - page.visible-height;
+        seen: page.visible-height;
+        scroll-to(place) => { page.content-y = -place; }
+        open-menu => { root.open-menu-at-the-button(); }
+    }
+
+    if root.graphs.length == 0: Text {
+        text: Arranging.hidden.length > 0
+            ? "All graphs are hidden. The settings bring them back."
+            : "Reading…";
+        color: Theme.quiet-text;
+        font-size: Theme.text-size;
+    }
+
+    problem := ProblemBar {
+        y: 0px;
+        width: 100%;
+        text: Settings.problem;
+        visible: Settings.problem != "";
+    }
+    if Settings.missing != "": ProblemBar {
+        y: root.height - self.height - root.bar-height;
+        width: 100%;
+        text: Settings.missing;
+        can-close: true;
+        is-at-the-bottom: true;
+        closed => {
+            Settings.missing = "";
+            keys.focus();
+        }
+    }
+    if Arranging.is-selecting: TopBar {
+        y: root.problem-height;
+        width: 100%;
+    }
+    if Arranging.is-selecting: BottomBar {
+        y: root.height - self.height;
+        width: 100%;
+        open-menu(x, y) => {
+            menu.x = x;
+            menu.y = y;
+            menu.open({ x: 0px, y: 0px });
+        }
+    }
+
+    menu := GraphMenu { }
+
+    if Pointer.graph >= 0 && Arranging.doing == Doing.nothing: ValuesUnderPointer {
+        // The settings cover the right side.
+        window-width: Settings.is-open ? root.width - root.panel-width : root.width;
+        window-height: root.height;
+    }
+
+    if Settings.is-open: SettingsPanel {
+        x: root.width - self.width;
+        y: page.y;
+        width: root.panel-width;
+        height: page.height;
+        closed => {
+            Settings.is-open = false;
+            keys.focus();
+        }
+    }
+
+    // What letting go would do, beside the pointer.
+    if Arranging.drag-text != "": Rectangle {
+        x: clamp(root.drag-x + 16px, 0px, root.width - self.width - 4px);
+        y: clamp(page.y + root.drag-y + 18px, 0px, root.height - self.height - 4px);
+        width: drag-label.preferred-width + 20px;
+        height: 26px;
+        background: Theme.mark;
+        border-radius: 6px;
+        drag-label := Text {
+            text: Arranging.drag-text;
+            color: Theme.on-mark;
+            font-size: Theme.text-size;
+            font-weight: 600;
+        }
+    }
+}

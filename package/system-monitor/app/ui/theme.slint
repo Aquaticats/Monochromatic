@@ -1,0 +1,39 @@
+import { Palette } from "std-widgets.slint";
+
+// The colours and sizes of the window. The desktop's light or dark theme decides which half of each pair is used.
+export global Theme {
+    out property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+
+    out property <brush> background: self.is-dark ? #000000 : #eeeeee;
+    // Tooltips and panels lie on top of the page.
+    out property <brush> raised: self.is-dark ? #171717 : #ffffff;
+    out property <brush> border: self.is-dark ? #2e2e2e : #c6c6c6;
+    out property <brush> grid-line: self.is-dark ? #262626 : #d6d6d6;
+    out property <color> text: self.is-dark ? #ececec : #171717;
+    out property <color> quiet-text: self.is-dark ? #a6a6a6 : #525252;
+
+    // What is selected or being dragged. No line has this colour.
+    out property <color> mark: self.text;
+    out property <brush> selected: self.is-dark ? #181818 : #e0e0e0;
+    out property <color> on-mark: self.is-dark ? #000000 : #ffffff;
+
+    // Text that says what is wrong. At least 4.5:1 contrast with `raised`.
+    out property <color> mistake: self.is-dark ? #ff8a80 : #b3261e;
+
+    // Eight line colours in a fixed order, checked for people who see fewer colours: neighbours stay apart, and each has
+    // at least 3:1 contrast with the background it is drawn on.
+    property <[color]> dark-lines: [#338ced, #e76624, #00a888, #d28e05, #e24d8b, #0aac23, #9887ef, #eb6263];
+    property <[color]> light-lines: [#1f6fcb, #d4520c, #008a6e, #a87000, #d13f7f, #0a7d1e, #6a4ce2, #cf3031];
+
+    // After the eighth line the colours repeat, mixed half with the text colour. Names tell the lines apart by then.
+    pure public function line-color(line: int) -> color {
+        return line < 8
+            ? (self.is-dark ? self.dark-lines[line] : self.light-lines[line])
+            : (self.is-dark ? self.dark-lines[mod(line, 8)] : self.light-lines[mod(line, 8)]).mix(self.text, 0.5);
+    }
+
+    // The space between two graphs, and around all of them.
+    out property <length> gap: 8px;
+    out property <length> text-size: 12px;
+    out property <length> small-text-size: 10.5px;
+}

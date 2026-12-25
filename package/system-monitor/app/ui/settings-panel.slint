@@ -1,0 +1,296 @@
+import { Button, LineEdit, RadioGroup, ScrollView } from "std-widgets.slint";
+import { Arranging } from "arranging.slint";
+import { Settings } from "settings.slint";
+import { Theme } from "theme.slint";
+
+component Heading inherits Text {
+    color: Theme.text;
+    font-size: 13px;
+    font-weight: 600;
+    wrap: word-wrap;
+    accessible-role: text;
+}
+
+component Remark inherits Text {
+    color: Theme.quiet-text;
+    font-size: Theme.text-size;
+    wrap: word-wrap;
+}
+
+// A field for a time span. What a person wrote is used when they press Enter or leave the field.
+component SpanField inherits VerticalLayout {
+    // The span that is used now.
+    in property <string> value;
+    in property <string> placeholder;
+    in property <string> label;
+    callback use(written: string) -> string;
+
+    property <string> mistake;
+    spacing: 4px;
+
+    function take-over() {
+        if field.text != root.value {
+            root.mistake = root.use(field.text);
+        } else {
+            root.mistake = "";
+        }
+        if root.mistake == "" {
+            field.text = root.value;
+        }
+    }
+    public function begin() {
+        field.focus();
+        field.select-all();
+    }
+    // Writing into the field cuts it loose from the value, so a new value is put in by hand.
+    changed value => {
+        field.text = root.value;
+        root.mistake = "";
+    }
+
+    field := LineEdit {
+        text: root.value;
+        placeholder-text: root.placeholder;
+        accessible-label: root.label;
+        accessible-description: root.mistake;
+        accepted => { root.take-over(); }
+        changed has-focus => {
+            if !self.has-focus {
+                root.take-over();
+            }
+        }
+    }
+    if root.mistake != "": Text {
+        text: root.mistake;
+        color: Theme.mistake;
+        font-size: Theme.text-size;
+        wrap: word-wrap;
+    }
+}
+
+// The settings, over the right side of the page. The graphs stay in view, so a person sees what a change does.
+export component SettingsPanel inherits FocusScope {
+    callback closed();
+
+    key-pressed(event) => {
+        if event.text == Key.Escape {
+            root.closed();
+            return accept;
+        }
+        return reject;
+    }
+    init => { own-or-common(); }
+    function own-or-common() {
+        if Settings.asks-for-own-span > 0 && Arranging.choices.count > 0 {
+            own.begin();
+        } else {
+            common.begin();
+        }
+        Settings.asks-for-own-span = 0;
+    }
+    changed asked => {
+        if self.asked > 0 {
+            self.own-or-common();
+        }
+    }
+    property <int> asked: Settings.asks-for-own-span;
+
+    // A choice of the group is changed from outside by checking another button; taking the mark off one does nothing.
+    property <bool> is-percent-checked: Settings.is-space-in-percent;
+    property <bool> is-amount-checked: !Settings.is-space-in-percent;
+    property <bool> is-space-in-percent: Settings.is-space-in-percent;
+    changed is-space-in-percent => {
+        if self.is-space-in-percent {
+            self.is-percent-checked = true;
+        } else {
+            self.is-amount-checked = true;
+        }
+    }
+
+    Rectangle {
+        background: Theme.raised;
+        // Keeps clicks and the wheel from reaching the graphs below.
+        TouchArea {
+            scroll-event(event) => { accept }
+        }
+        Rectangle {
+            x: 0px;
+            width: 1px;
+            background: Theme.border;
+        }
+
+        VerticalLayout {
+            HorizontalLayout {
+                padding: 8px;
+                padding-left: 20px;
+                Text {
+                    text: "Settings";
+                    color: Theme.text;
+                    font-size: 16px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: "Close";
+                    clicked => { root.closed(); }
+                }
+            }
+
+            scrolled := ScrollView {
+                mouse-drag-pan-enabled: false;
+                content-width: self.visible-width;
+                content-height: max(self.visible-height, all.preferred-height);
+
+                all := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: scrolled.visible-width;
+                    height: self.preferred-height;
+                    alignment: start;
+                    padding: 20px;
+                    padding-top: 4px;
+                    spacing: 24px;
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        Heading { text: "Time span of all graphs"; }
+                        common := SpanField {
+                            label: "Time span of all graphs";
+                            value: Settings.span;
+                            use(written) => { return Settings.use-span(written); }
+                        }
+                        Remark { text: "Seconds like 300, or 5m or 1h."; }
+                        if Settings.own-spans > 0: HorizontalLayout {
+                            spacing: 8px;
+                            Remark {
+                                text: Settings.own-spans == 1 ? "1 graph has a time span of its own." : Settings.own-spans + " graphs have a time span of their own.";
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            Button {
+                                text: "Use this one";
+                                accessible-label: "Use the time span of all graphs for them too";
+                                clicked => { Settings.forget-own-spans(); }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        Heading {
+                            text: Arranging.choices.count == 0 ? "Time span of selected graphs"
+                                : Arranging.choices.count == 1 ? "Time span of the selected graph"
+                                : "Time span of the " + Arranging.choices.count + " selected graphs";
+                        }
+                        own := SpanField {
+                            visible: Arranging.choices.count > 0;
+                            height: Arranging.choices.count > 0 ? self.preferred-height : 0px;
+                            label: "Time span of the selected graphs";
+                            value: Arranging.choices.span-text;
+                            placeholder: Arranging.choices.span < 0 ? "Different ones" : "Same as all graphs (" + Settings.span + ")";
+                            use(written) => { return Settings.use-span-for-selected(written); }
+                        }
+                        Remark {
+                            text: Arranging.choices.count == 0
+                                ? "Click a graph to give it a time span of its own."
+                                : "Empty the field to use the one of all graphs.";
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 2px;
+                        Heading { text: "Used space"; }
+                        RadioGroup {
+                            accessible-label: "Used space";
+                            // The marks of the buttons still change one after the other when this is called, so its answer counts.
+                            selected(choice) => { Settings.show-space-in-percent(choice == percent.text); }
+                            percent := RadioButton {
+                                text: "How full, in percent";
+                                checked <=> root.is-percent-checked;
+                            }
+                            RadioButton {
+                                text: "How much, like 120 GiB";
+                                checked <=> root.is-amount-checked;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Heading {
+                                text: Arranging.hidden.length == 0 ? "Hidden graphs" : "Hidden graphs (" + Arranging.hidden.length + ")";
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            if Arranging.hidden.length > 1: Button {
+                                text: "Show all";
+                                accessible-label: "Show all hidden graphs";
+                                clicked => { Arranging.bring-back(-1); }
+                            }
+                        }
+                        if Arranging.hidden.length == 0: Remark {
+                            text: "None. Select graphs and press Delete to hide them.";
+                        }
+                        for graph in Arranging.hidden: HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: graph.title;
+                                color: Theme.text;
+                                font-size: 13px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                            Button {
+                                text: "Show";
+                                accessible-label: "Show " + graph.title;
+                                clicked => { Arranging.bring-back(graph.id); }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        Heading { text: "Layout"; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            Button {
+                                text: "Undo";
+                                accessible-label: "Undo the last change of the layout";
+                                enabled: Arranging.choices.can-undo;
+                                clicked => { Arranging.undo(); }
+                            }
+                            Button {
+                                text: "Redo";
+                                accessible-label: "Redo the last change of the layout";
+                                enabled: Arranging.choices.can-redo;
+                                clicked => { Arranging.redo(); }
+                            }
+                            Button {
+                                text: "Reset layout";
+                                enabled: Arranging.choices.can-reset;
+                                clicked => { Arranging.start-over(); }
+                            }
+                        }
+                        Remark { text: "Reset shows every graph again, in its first place and size. You can undo it."; }
+                    }
+
+                    if Settings.path != "": VerticalLayout {
+                        spacing: 6px;
+                        Heading { text: "Settings file"; }
+                        Remark {
+                            text: Settings.path;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+                        Remark { text: "Everything is saved there by itself. You can also change the file, and this window follows."; }
+                    }
+                }
+            }
+        }
+    }
+}

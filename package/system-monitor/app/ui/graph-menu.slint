@@ -1,0 +1,154 @@
+import { Arranging } from "arranging.slint";
+import { Settings } from "settings.slint";
+
+// The menu of the selected graphs. With none selected, only what belongs to the whole page can be chosen.
+export component GraphMenu inherits Rectangle {
+    // `place` counts from this element's own corner.
+    public function open(place: Point) {
+        area.show(place);
+    }
+
+    width: 0px;
+    height: 0px;
+
+    area := ContextMenuArea {
+        width: 0px;
+        height: 0px;
+        enabled: true;
+
+        Menu {
+            MenuItem {
+                title: Arranging.choices.why-not-merge == ""
+                    ? "Merge " + Arranging.choices.count + " graphs  (Ctrl+M)"
+                    : "Merge (" + Arranging.choices.why-not-merge + ")";
+                enabled: Arranging.choices.why-not-merge == "";
+                activated => { Arranging.merge(); }
+            }
+            MenuItem {
+                title: Arranging.choices.pieces > 0 ? "Un-merge into " + Arranging.choices.pieces + " graphs  (Ctrl+Shift+M)" : "Un-merge";
+                enabled: Arranging.choices.pieces > 0;
+                activated => { Arranging.un-merge(); }
+            }
+            MenuItem {
+                title: Arranging.choices.why-not-stack == "" ? "Stack lines" : "Stack lines (" + Arranging.choices.why-not-stack + ")";
+                enabled: Arranging.choices.why-not-stack == "";
+                checkable: true;
+                checked: Arranging.choices.is-stacked;
+                activated => { Arranging.stack(!Arranging.choices.is-stacked); }
+            }
+            MenuItem {
+                title: (Arranging.choices.count > 1 ? "Show each as total" : "Show as total")
+                    + (Arranging.choices.why-no-total == "" ? "" : " (" + Arranging.choices.why-no-total + ")");
+                enabled: Arranging.choices.why-no-total == "";
+                checkable: true;
+                checked: Arranging.choices.is-total;
+                activated => { Arranging.show-total(!Arranging.choices.is-total); }
+            }
+            MenuSeparator { }
+            Menu {
+                title: "Width";
+                enabled: Arranging.choices.count > 0;
+                for tenths[position] in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]: MenuItem {
+                    title: tenths * 10 + "% of the window";
+                    checkable: true;
+                    checked: Arranging.choices.width == tenths;
+                    activated => { Arranging.resize-width(tenths); }
+                }
+            }
+            Menu {
+                title: "Height";
+                enabled: Arranging.choices.count > 0;
+                for tenths[position] in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]: MenuItem {
+                    title: tenths * 10 + "% of the window";
+                    checkable: true;
+                    checked: Arranging.choices.height == tenths;
+                    activated => { Arranging.resize-height(tenths); }
+                }
+            }
+            Menu {
+                title: "Time span";
+                enabled: Arranging.choices.count > 0;
+                MenuItem {
+                    title: "Same as all graphs (" + Arranging.common-span + ")";
+                    checkable: true;
+                    checked: Arranging.choices.span == 0;
+                    activated => { Arranging.set-span(0); }
+                }
+                for span[position] in [
+                    { seconds: 60, name: "1 minute" },
+                    { seconds: 300, name: "5 minutes" },
+                    { seconds: 900, name: "15 minutes" },
+                    { seconds: 3600, name: "1 hour" },
+                ]: MenuItem {
+                    title: "Always " + span.name;
+                    checkable: true;
+                    checked: Arranging.choices.span == span.seconds;
+                    activated => { Arranging.set-span(span.seconds); }
+                }
+                MenuItem {
+                    title: "Another one…";
+                    activated => {
+                        Settings.asks-for-own-span += 1;
+                        Settings.is-open = true;
+                    }
+                }
+            }
+            MenuItem {
+                title: Arranging.choices.count > 1 ? "Hide " + Arranging.choices.count + " graphs  (Delete)" : "Hide  (Delete)";
+                enabled: Arranging.choices.count > 0;
+                activated => { Arranging.hide(); }
+            }
+            MenuSeparator { }
+            Menu {
+                title: "Select";
+                MenuItem {
+                    title: "All graphs  (Ctrl+A)";
+                    activated => { Arranging.select-all(); }
+                }
+                MenuItem {
+                    title: "The other graphs instead  (Ctrl+Shift+A)";
+                    activated => { Arranging.select-the-others(); }
+                }
+                MenuItem {
+                    title: "By clicking each one  (Space)";
+                    checkable: true;
+                    checked: Arranging.is-selecting;
+                    activated => { Arranging.switch-selecting(); }
+                }
+            }
+            Menu {
+                title: "Hidden graphs";
+                enabled: Arranging.hidden.length > 0;
+                MenuItem {
+                    title: "Bring back all " + Arranging.hidden.length;
+                    activated => { Arranging.bring-back(-1); }
+                }
+                MenuSeparator { }
+                for graph in Arranging.hidden: MenuItem {
+                    title: graph.title;
+                    activated => { Arranging.bring-back(graph.id); }
+                }
+            }
+            MenuItem {
+                title: "Undo  (Ctrl+Z)";
+                enabled: Arranging.choices.can-undo;
+                activated => { Arranging.undo(); }
+            }
+            MenuItem {
+                title: "Redo  (Ctrl+Shift+Z)";
+                enabled: Arranging.choices.can-redo;
+                activated => { Arranging.redo(); }
+            }
+            MenuItem {
+                title: "Reset layout";
+                enabled: Arranging.choices.can-reset;
+                activated => { Arranging.start-over(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: "Settings…  (Ctrl+Shift+,)";
+                activated => { Settings.is-open = true; }
+            }
+        }
+    }
+}

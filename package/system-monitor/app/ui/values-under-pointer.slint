@@ -1,0 +1,164 @@
+import { Theme } from "theme.slint";
+import { Pointer, Readings } from "readings.slint";
+
+// Every value of the graph under the pointer at the moment under the pointer.
+// It takes no clicks, and it stays beside the pointer and inside the window.
+export component ValuesUnderPointer inherits Rectangle {
+    in property <length> window-width;
+    in property <length> window-height;
+
+    property <int> count: Pointer.look.line-names.length;
+    property <bool> has-sum: Pointer.look.is-stacked && self.count > 1;
+    // The lines that are no part of the sum stand below it, so nobody adds them up.
+    property <int> counted: self.has-sum ? Pointer.look.counted : self.count;
+    property <bool> has-readings: Readings.has-readings-under(Pointer.graph, Pointer.share, Readings.second);
+    property <string> about: Readings.about(Pointer.graph, Readings.second);
+    property <int> pointed-line: self.count < 2 ? -1
+        : Readings.line-under(Pointer.graph, Pointer.share, Pointer.down, Pointer.plot-width, Pointer.plot-height, Readings.second);
+    property <length> row-height: 18px;
+    property <length> head: 8px + 18px + (self.about != "" ? about-text.preferred-height + 4px : 0px) + 16px + 6px;
+    property <int> places: self.count + (self.has-sum ? 1 : 0);
+    // Wide enough for the longest name and the longest value.
+    property <length> column-width: clamp(longest-name.preferred-width + Pointer.look.value-room + 44px, 200px, 340px);
+    // A long list goes into columns of about 16 lines, as many as there is room for beside the pointer.
+    // Only when that makes it higher than the window, it gets wider and covers more.
+    property <length> room-beside: max(self.window-width - Pointer.x, Pointer.x) - 36px;
+    property <int> most-columns: max(1, floor((self.window-width - 20px) / self.column-width));
+    property <int> most-rows: max(1, floor((self.window-height - self.head - 16px) / self.row-height));
+    property <int> columns: clamp(
+        max(ceil(self.places / self.most-rows), min(ceil(self.places / 16), floor(self.room-beside / self.column-width))),
+        1, self.most-columns);
+    property <int> rows: min(self.most-rows, ceil(self.places / self.columns));
+    // A window can be too small for all of them, and then the last place counts the rest.
+    property <int> places-shown: self.places <= self.rows * self.columns ? self.places : self.rows * self.columns - 1;
+
+    width: self.columns * self.column-width + 20px;
+    height: self.head + self.rows * self.row-height + 8px;
+    x: Pointer.x + 16px + self.width <= self.window-width ? Pointer.x + 16px : max(0px, Pointer.x - 16px - self.width);
+    y: clamp(Pointer.y + 16px, 0px, max(0px, self.window-height - self.height - 4px));
+
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.border;
+    border-radius: 6px;
+    drop-shadow-blur: 10px;
+    drop-shadow-color: #00000055;
+
+    longest-name := Text {
+        visible: false;
+        text: Pointer.look.longest-name;
+        font-size: Theme.text-size;
+        font-weight: 700;
+    }
+
+    Text {
+        x: 10px;
+        y: 8px;
+        width: parent.width - 20px;
+        height: 18px;
+        text: Pointer.look.title;
+        color: Theme.text;
+        font-size: Theme.text-size;
+        font-weight: 600;
+        overflow: elide;
+    }
+    // Its height decides the rows and the rows the width, so the lines break at the width of one column.
+    about-text := Text {
+        x: 10px;
+        y: 26px;
+        width: root.column-width;
+        text: root.about;
+        color: Theme.quiet-text;
+        font-size: Theme.small-text-size;
+        wrap: word-wrap;
+    }
+    Text {
+        x: 10px;
+        y: root.head - 6px - 16px;
+        width: parent.width - 20px;
+        text: !root.has-readings ? "No readings from then. Newest values:"
+            : Readings.age-text-under(Pointer.graph, Pointer.share, Readings.second)
+            + "  ·  scale up to " + Readings.scale-text(Pointer.graph, 1, Pointer.plot-width, Pointer.plot-height, Readings.second);
+        color: Theme.quiet-text;
+        font-size: Theme.small-text-size;
+        overflow: elide;
+    }
+
+    for name[line] in Pointer.look.line-names: Rectangle {
+        // One row is left free for the sum.
+        property <int> place: line < root.counted ? line : line + 1;
+        visible: self.place < root.places-shown;
+        x: 10px + floor(self.place / root.rows) * root.column-width;
+        y: root.head + mod(self.place, root.rows) * root.row-height;
+        width: root.column-width - (root.columns > 1 ? 14px : 0px);
+        height: root.row-height;
+        if line == root.pointed-line: Rectangle {
+            x: -5px;
+            width: parent.width + 10px;
+            border-radius: 3px;
+            background: Theme.grid-line;
+        }
+        Rectangle {
+            x: 0px;
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            background: Theme.line-color(line);
+        }
+        Text {
+            x: 14px;
+            width: parent.width - 14px - Pointer.look.value-room - 12px;
+            height: parent.height;
+            text: name;
+            color: line == root.pointed-line ? Theme.text : Theme.quiet-text;
+            font-size: Theme.text-size;
+            font-weight: line == root.pointed-line ? 700 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            x: parent.width - self.width;
+            width: Pointer.look.value-room + 10px;
+            height: parent.height;
+            text: Readings.text-under(Pointer.graph, line, Pointer.share, Readings.second);
+            color: Theme.text;
+            font-size: Theme.text-size;
+            font-weight: line == root.pointed-line ? 700 : 400;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+    if root.places-shown < root.places: Text {
+        x: 24px + floor(root.places-shown / root.rows) * root.column-width;
+        y: root.head + mod(root.places-shown, root.rows) * root.row-height;
+        height: root.row-height;
+        text: "+ " + (root.places - root.places-shown) + " more";
+        color: Theme.quiet-text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+    }
+    if root.has-sum && root.counted < root.places-shown: Rectangle {
+        x: 10px + floor(root.counted / root.rows) * root.column-width;
+        y: root.head + mod(root.counted, root.rows) * root.row-height;
+        width: root.column-width - (root.columns > 1 ? 14px : 0px);
+        height: root.row-height;
+        Text {
+            x: 14px;
+            height: parent.height;
+            text: "Together";
+            color: Theme.text;
+            font-size: Theme.text-size;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        Text {
+            x: parent.width - self.width;
+            height: parent.height;
+            text: Readings.sum-text-under(Pointer.graph, Pointer.share, Readings.second);
+            color: Theme.text;
+            font-size: Theme.text-size;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}

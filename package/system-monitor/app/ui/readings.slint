@@ -1,0 +1,77 @@
+// One graph of the page.
+export struct GraphLook {
+    // Its name for the program, which stays the same when the graph moves.
+    id: int,
+    title: string,
+    line-names: [string],
+    // The one with the most letters, and how much room a value of this graph can take.
+    longest-name: string,
+    // The same names without the words that already stand in the title, for where the whole ones do not fit.
+    short-names: [string],
+    longest-short-name: string,
+    // All names behind each other, to measure them at once.
+    joined-names: string,
+    value-room: length,
+    is-stacked: bool,
+    // How many of the lines are parts of the sum. They come first when the graph is stacked.
+    counted: int,
+    // Whether a small graph shows all values when their names fit, or only the highest one with its name.
+    shows-all-values: bool,
+    // The line whose value matters most, or -1 when that is the sum or the highest one.
+    headline: int,
+    // The graph's own time span as text, or empty when it has that of all others.
+    own-span: string,
+    // Tenths of the page.
+    width: int,
+    height: int,
+}
+
+// What the program knows, asked for one text or outline at a time.
+// A binding asks again when an argument changes, so each second only the graphs on the screen cost anything:
+// Slint never works out a binding that nobody looks at.
+export global Readings {
+    // Goes up each time there is something new to draw.
+    in-out property <int> second;
+    // The thread that reads has something new.
+    callback take-readings();
+
+    pure callback line-outline(graph: int, line: int, width: length, height: length, second: int) -> string;
+    pure callback band-outline(graph: int, line: int, width: length, height: length, second: int) -> string;
+    // `share` runs from 0 at the bottom of the scale to 1 at its top.
+    pure callback scale-text(graph: int, share: float, width: length, height: length, second: int) -> string;
+    pure callback newest-text(graph: int, line: int, second: int) -> string;
+    pure callback newest-sum-text(graph: int, second: int) -> string;
+    // Numbers without their unit, all written in the one that `newest-unit` tells.
+    pure callback newest-number(graph: int, line: int, second: int) -> string;
+    pure callback newest-unit(graph: int, second: int) -> string;
+    pure callback highest-line(graph: int, second: int) -> int;
+    pure callback span-text(graph: int, second: int) -> string;
+
+    // What lies under the pointer: `share` runs from 0 at the left edge of a graph to 1 at its right one.
+    // When nothing was read then, the texts below are the newest ones.
+    pure callback has-readings-under(graph: int, share: float, second: int) -> bool;
+    pure callback age-text-under(graph: int, share: float, second: int) -> string;
+    pure callback text-under(graph: int, line: int, share: float, second: int) -> string;
+    pure callback sum-text-under(graph: int, share: float, second: int) -> string;
+    // Dots from the top, or -1 where the line has a gap.
+    pure callback down-under(graph: int, line: int, share: float, width: length, height: length, second: int) -> length;
+    // The line the pointer is at, `at` dots from the top, or -1.
+    pure callback line-under(graph: int, share: float, at: length, width: length, height: length, second: int) -> int;
+    pure callback about(graph: int, second: int) -> string;
+}
+
+// Where the pointer is. The graph draws the marks, and the window draws the text over everything else.
+export global Pointer {
+    // The name of the graph under it, or -1.
+    in-out property <int> graph: -1;
+    in-out property <GraphLook> look;
+    in-out property <float> share;
+    // Dots from the top of the drawing.
+    in-out property <length> down;
+    // The place in the window.
+    in-out property <length> x;
+    in-out property <length> y;
+    // The size of the graph's drawing, which decides its scale.
+    in-out property <length> plot-width;
+    in-out property <length> plot-height;
+}

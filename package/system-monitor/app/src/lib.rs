@@ -1,0 +1,199 @@
+//! What:
+//!     Everything Monochromatic System Monitor does.
+//! Why:
+//!     A library can be tested,
+//!     and the program in `main.rs` only starts it.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `history.rs`:
+//!   the last readings of every line
+//! - `thinning.rs`:
+//!   the moments worth a point
+//! - `scale.rs`:
+//!   the number at the top of a graph
+//! - `amounts.rs`:
+//!   numbers as text
+//! - `path_text.rs`:
+//!   outlines as text
+//! - `time_span.rs`:
+//!   seconds as text
+//! - `known_lines.rs`:
+//!   every line that was ever read
+//! - `arrangement.rs`:
+//!   the graphs of the page
+//! - `drawn_lines.rs`:
+//!   the lines a graph draws,
+//!   added up or not
+//! - `graph_names.rs`:
+//!   titles and names of lines
+//! - `what_fits_together.rs`:
+//!   why graphs cannot be merged and lines cannot be added up
+//! - `shown_line.rs`:
+//!   how a graph shows its lines
+//! - `drawing.rs`:
+//!   the outlines of a graph
+//! - `merging.rs`:
+//!   merging graphs and taking them apart
+//! - `arranging.rs`:
+//!   moving,
+//!   resizing,
+//!   stacking and hiding graphs
+//! - `selection.rs`:
+//!   which graphs are selected
+//! - `placing.rs`:
+//!   where graphs stand
+//! - `doing.rs`:
+//!   what the pointer is in the middle of
+//! - `page.rs`:
+//!   the graphs,
+//!   the selection and the way back
+//! - `under_the_pointer.rs`:
+//!   what lies at a place of the page
+//! - `what_the_pointer_does.rs`:
+//!   clicks,
+//!   drags and boxes
+//! - `what_the_menu_does.rs`:
+//!   the commands for selected graphs
+//! - `what_a_key_does.rs`:
+//!   the keyboard
+//! - `older_settings.rs`:
+//!   layouts of an earlier test build
+//! - `settings.rs`:
+//!   what is kept between two starts
+//! - `settings_text.rs`:
+//!   the text of the settings file
+//! - `settings_file.rs`:
+//!   the file it is kept in
+//! - `monitor.rs`:
+//!   the state of the program
+//! - `what_a_graph_says.rs`:
+//!   the texts of a graph
+//! - `generated.rs`:
+//!   the window's own code
+//! - `window_state.rs`:
+//!   the state with the rows the window follows
+//! - `window_answers.rs`:
+//!   what the window asks for each second
+//! - `window_page.rs`:
+//!   what the window has to know about the page
+//! - `window_arranging.rs`:
+//!   what a person does in the window
+//! - `window_settings.rs`:
+//!   the settings in the window
+//! - `window.rs`:
+//!   the window
+//! - `gpu_device.rs`:
+//!   the graphics card the window is drawn on
+//! - `launcher.rs`:
+//!   how the window is drawn and what the desktop calls it
+//! - `reading_thread.rs`:
+//!   reading beside the window
+//! - `program.rs`:
+//!   all of it together
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export { run } from './program.ts';
+//! ```
+
+// `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
+/// Numbers as text.
+mod amounts;
+/// The graphs of the page.
+mod arrangement;
+/// Moving,
+/// resizing,
+/// stacking and hiding graphs.
+mod arranging;
+/// What the pointer is in the middle of.
+mod doing;
+/// The outlines of a graph.
+mod drawing;
+/// The lines a graph draws.
+mod drawn_lines;
+/// The window's own code.
+/// `allow` turns rules of this repository off for code that Slint writes.
+#[allow(
+    clippy::implicit_return,
+    clippy::shadow_reuse,
+    clippy::shadow_same,
+    clippy::shadow_unrelated
+)]
+mod generated;
+/// The graphics card.
+mod gpu_device;
+/// Titles and names of lines.
+mod graph_names;
+/// The past readings.
+mod history;
+/// Every line that was ever read.
+mod known_lines;
+/// How the window is drawn.
+mod launcher;
+/// Lines and readings for tests.
+#[cfg(test)]
+mod lines_for_tests;
+/// Merging graphs and taking them apart.
+mod merging;
+/// The state of the program.
+mod monitor;
+/// Layouts of an earlier test build.
+mod older_settings;
+/// The graphs,
+/// the selection and the way back.
+mod page;
+/// Outlines as text.
+mod path_text;
+/// Where graphs stand.
+mod placing;
+/// All of it together.
+mod program;
+/// Reading beside the window.
+mod reading_thread;
+/// The end of a scale.
+mod scale;
+/// Which graphs are selected.
+mod selection;
+/// What is kept between two starts.
+mod settings;
+/// The file it is kept in.
+mod settings_file;
+/// The text of that file.
+mod settings_text;
+/// How a graph shows its lines.
+mod shown_line;
+/// The moments worth a point.
+mod thinning;
+/// Seconds as text.
+mod time_span;
+/// What lies at a place of the page.
+mod under_the_pointer;
+/// The texts of a graph.
+mod what_a_graph_says;
+/// The keyboard.
+mod what_a_key_does;
+/// What can be merged and stacked.
+mod what_fits_together;
+/// The commands for selected graphs.
+mod what_the_menu_does;
+/// Clicks,
+/// drags and boxes.
+mod what_the_pointer_does;
+/// The window.
+mod window;
+/// What the window asks for each second.
+mod window_answers;
+/// What a person does in the window.
+mod window_arranging;
+/// What the window has to know about the page.
+mod window_page;
+/// The settings in the window.
+mod window_settings;
+/// The state with the rows the window follows.
+mod window_state;
+
+// `pub use` hands an item on under this crate's own name, like `export { ... } from`.
+/// Opens the window and runs until it is closed.
+pub use crate::program::run;

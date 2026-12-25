@@ -1,0 +1,172 @@
+//! What:
+//!     Opens the window and connects it to the state.
+//! Why:
+//!     Slint calls functions the program hands to it;
+//!     this file hands them over.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export const openWindow = (moments: Receiver<Moment>): App => ...;
+//! ```
+
+/// The window's own code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { App, Readings, Settings as WindowSettings } from './generated/app.ts';
+/// ```
+use crate::generated::{
+    App,
+    Readings,
+    Settings as WindowSettings,
+};
+/// The readings of one second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Moment } from './monitor.ts';
+/// ```
+use crate::monitor::Moment;
+/// The settings file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type SettingsFile } from './settings_file.ts';
+/// ```
+use crate::settings_file::SettingsFile;
+/// The answers for each second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerForDrawing, answerForThePointer } from './window_answers.ts';
+/// ```
+use crate::window_answers::{
+    answer_for_drawing,
+    answer_for_the_pointer,
+};
+/// What a person does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listen } from './window_arranging.ts';
+/// ```
+use crate::window_arranging::listen;
+/// Telling the window what became of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showPage } from './window_page.ts';
+/// ```
+use crate::window_page::show_page;
+/// The settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keepSettings, listenToSettings, showSettings } from './window_settings.ts';
+/// ```
+use crate::window_settings::{
+    keep_settings,
+    listen_to_settings,
+    show_settings,
+};
+/// The state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Shared, State } from './window_state.ts';
+/// ```
+use crate::window_state::{
+    Shared,
+    State,
+};
+/// What:
+///     `ComponentHandle` is the trait with the methods of every window,
+///     `ModelRc` a list the window follows,
+///     and `PlatformError` says why no window can be opened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ArrayModel } from 'slint';
+/// ```
+use slint::{
+    ComponentHandle,
+    ModelRc,
+    PlatformError,
+};
+/// What:
+///     `RefCell` checks while the program runs that nobody reads what another one is changing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Objects are always changeable.
+/// ```
+use std::cell::RefCell;
+/// What:
+///     `Rc` lets several owners share one value on one thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Objects are always shared.
+/// ```
+use std::rc::Rc;
+/// What:
+///     The receiving end of a channel between threads.
+/// Why:
+///     The thread that reads hands its readings over through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Receiver<T> = MessagePort;
+/// ```
+use std::sync::mpsc::Receiver;
+
+/// What:
+///     Makes the window and connects it.
+///     It takes the readings out of `moments` each time `take-readings` is called.
+///     The answer is the window and what it works with,
+///     which can save the settings before the program ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openWindow = ({ moments, file }: Args): [App, State] => ...; // throws when no window can be opened
+/// ```
+pub fn open_window(
+    moments: Receiver<Moment>,
+    file: SettingsFile,
+) -> Result<(App, Shared), PlatformError> {
+    let app: App = App::new()?;
+    let shared: Shared = Rc::new(RefCell::new(State::with_file(file)));
+    // `ModelRc::from` hands the window the list itself, so it sees every row that changes.
+    app.set_graphs(ModelRc::from(Rc::clone(&shared.borrow().rows)));
+    let readings: Readings = app.global::<Readings>();
+    answer_for_drawing(&readings, &shared);
+    answer_for_the_pointer(&readings, &shared);
+    listen(&app, &shared);
+    listen_to_settings(&app, &shared);
+    show_settings(&app, &shared);
+    let last: Shared = Rc::clone(&shared);
+    // A weak handle does not keep the window alive, so closing it really ends it.
+    let weak = app.as_weak();
+    readings.on_take_readings(move || {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let before: u32 = shared.borrow().monitor.page().version();
+        // `try_recv` answers at once, with an error when nothing is waiting.
+        while let Ok(moment) = moments.try_recv() {
+            if let Some(reason) = &moment.missing {
+                window.global::<WindowSettings>().set_missing(reason.into());
+            }
+            shared.borrow_mut().monitor.take(moment);
+        }
+        let after: u32 = shared.borrow().monitor.page().version();
+        if before != after {
+            show_page(&window, &shared);
+        }
+        keep_settings(&window, &shared);
+        let seen: Readings = window.global::<Readings>();
+        // `wrapping_add` starts over after two billion seconds instead of stopping the program.
+        seen.set_second(seen.get_second().wrapping_add(1));
+    });
+    return Ok((app, last));
+}

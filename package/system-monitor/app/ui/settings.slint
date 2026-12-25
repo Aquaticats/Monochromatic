@@ -1,0 +1,23 @@
+// The settings that belong to the whole page, and what a person can do with them.
+export global Settings {
+    in-out property <bool> is-open;
+    // Goes up each time the menu asks for the field of the selected graphs.
+    in-out property <int> asks-for-own-span;
+
+    // The span of every graph without one of its own, as text.
+    in-out property <string> span;
+    in-out property <bool> is-space-in-percent: true;
+    // How many graphs have a span of their own.
+    in-out property <int> own-spans;
+    // The settings file, and what is wrong with it. Lines after the first one say where and what.
+    in-out property <string> path;
+    in-out property <string> problem;
+    // What this computer has and the program cannot read, until a person closes the bar that says so.
+    in-out property <string> missing;
+
+    // These two answer with what is wrong with the text, or with nothing when it was used.
+    callback use-span(written: string) -> string;
+    callback use-span-for-selected(written: string) -> string;
+    callback forget-own-spans();
+    callback show-space-in-percent(is-in-percent: bool);
+}
