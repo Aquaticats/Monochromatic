@@ -1502,6 +1502,8 @@ mod zfs_adoption_guest;
 mod zfs_add_guest;
 #[path = "binary_zfs_sweep_guest_tests.rs"]
 mod zfs_sweep_guest;
+#[path = "binary_zfs_landed_untouched_ignored_file_guest_tests.rs"]
+mod zfs_landed_untouched_ignored_file_guest;
 
 /// Plan step 19's lost-event cases in a guest with a real ZED:
 /// an event a ZED start replays,
