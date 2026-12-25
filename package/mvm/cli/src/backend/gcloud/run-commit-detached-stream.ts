@@ -231,9 +231,9 @@ async function runAttempt({
    */
   let pending = '';
   /**
-   Whether the END record arrived.
+   Whether the END record arrived, and the command status it carried.
    */
-  const seen = { end: false, };
+  const seen: { end: boolean; status: number; } = { end: false, status: 0, };
   /**
    Writes complete lines through the protocol parser.
    *
@@ -266,8 +266,10 @@ async function runAttempt({
       if (record === undefined)
         continue;
       onRecord(record,);
-      if (record.kind === 'end')
+      if (record.kind === 'end') {
         seen.end = true;
+        seen.status = record.status;
+      }
     }
   }
   child.stdout.on(
@@ -312,7 +314,7 @@ async function runAttempt({
   // A line without its newline at the end of a dead connection is discarded: its bytes are read again.
   return {
     sawEnd: seen.end,
-    status,
+    status: seen.end ? seen.status : status,
   };
 }
 
