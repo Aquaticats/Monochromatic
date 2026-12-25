@@ -12,7 +12,7 @@ Run them through the package's test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/source-move-paths/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- source_move_path
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- source_move_path
 ```
 
 The corpus holds path rewrites,

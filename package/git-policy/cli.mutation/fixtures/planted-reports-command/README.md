@@ -110,7 +110,7 @@ The Rust replay test runs with:
 
 ```sh
 # package/git-policy/cli.mutation/fixtures/planted-reports-command/README.md
-pants --no-pantsd export-codegen //package/git-policy/cli.mutation:test.selected -- planted_reports_command
+pants --no-pantsd run //package/git-policy/cli.mutation:test.selected -- planted_reports_command
 ```
 
 ## Limitations and gaps

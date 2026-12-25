@@ -136,7 +136,7 @@ The Rust replay test runs with:
 
 ```sh
 # package/git-policy/cli.mutation/fixtures/planted-controls-command/README.md
-pants --no-pantsd export-codegen //package/git-policy/cli.mutation:test.selected -- planted_controls_command
+pants --no-pantsd run //package/git-policy/cli.mutation:test.selected -- planted_controls_command
 ```
 
 ## Limitations and open points

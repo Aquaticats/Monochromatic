@@ -15,7 +15,7 @@ Run them through the package's Rust test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/split-placement-tree/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- split_placement_tree
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- split_placement_tree
 ```
 
 The live TypeScript unit suites at the same revision that reach these modules are:

@@ -173,7 +173,7 @@ macOS and Windows,
 so this is our package and not an adopted crate.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`
+`pants --no-pantsd run //package/music-player/desktop-app:test`
 and the new package's `:test`.
 The notification tests start their own `dbus-daemon`,
 so they stay off the session bus.
@@ -245,7 +245,7 @@ Kept library outside:
 the same comparison in the notifications plan applies.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`,
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
 including the existing private-bus tests of all three notifiers,
 and the new package's `:test`.
 This part does not lie on the way from a click to sound.
@@ -326,8 +326,8 @@ and chose the byte-exact parser of `search-shadow` with the line model of `cargo
 
 Check:
 `pants --no-pantsd export-codegen //package/mounted-volumes/core-rust:test`,
-`//package/music-player/desktop-app:test` (the write-failure tests),
-and `//package/fs-id/core-rust:test` after `fs-id` adopts it.
+`pants --no-pantsd run //package/music-player/desktop-app:test` (the write-failure tests),
+and `pants --no-pantsd export-codegen //package/fs-id/core-rust:test` after `fs-id` adopts it.
 This part does not lie on the way from a click to sound.
 
 Build:
@@ -404,7 +404,7 @@ and the repository holds no crate for this classification.
 No kept crate was found that separates a refusal and a silence from an absence.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`
+`pants --no-pantsd run //package/music-player/desktop-app:test`
 and the new package's `:test`.
 Where the drive lies on the way from a click to sound,
 compare the imitated storage run on `control`,
@@ -493,7 +493,7 @@ which is what this module adds.
 `notify-debouncer-full` is not in the catalog and does not give the path-set contract either.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`,
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
 the new package's `:test`,
 and `//package/music-player/desktop-app:test.e2e`
 for the refresh states,
@@ -583,7 +583,7 @@ so no kept crate does this job.
 
 Check:
 `pants --no-pantsd export-codegen //package/music-player/truepeak-core:test`,
-`//package/music-player/desktop-app:test`,
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
 the new package's `:test`,
 `//package/music-player/android-app:test.native`,
 and `//package/music-player/android-app:build.native` to show the Android native build still links.
@@ -654,7 +654,7 @@ and `paired-text` already carries what it needs.
 
 Check:
 `pants --no-pantsd export-codegen //package/music-player/paired-text:test`,
-`//package/music-player/desktop-app:test`,
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
 the first-run window tests under that suite,
 and `//package/music-player/android-app:test.native`.
 This part is not on the way from a click to sound.
@@ -835,8 +835,8 @@ Check:
 `pants --no-pantsd export-codegen //package/music-player/desktop-e2e:test.unit`,
 the new package's `:test.unit`,
 `//package/music-player/desktop-e2e:lint`,
-`//package/music-player/desktop-app:test`,
-and `//package/music-player/desktop-app:test.e2e`.
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
+and `pants --no-pantsd export-codegen //package/music-player/desktop-app:test.e2e`.
 Because this part is the bench,
 run `//package/music-player/desktop-e2e:run.imitated-storage`
 before and after on `control` and `hard-disk`,
