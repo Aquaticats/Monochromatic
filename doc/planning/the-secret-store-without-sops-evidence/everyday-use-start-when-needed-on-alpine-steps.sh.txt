@@ -1,0 +1,10 @@
+apk add --no-network --allow-untrusted /apk/*.apk > /tmp/apk.txt 2>&1 || tail -n 3 /tmp/apk.txt; . /etc/os-release; echo "$PRETTY_NAME, systemd: $(command -v systemctl || echo none), inetd: $(command -v inetd || echo none)"
+S=/home/you/.config/secret; mkdir -p $S/secrets /opt/secret; echo hz > $S/secrets/HCLOUD_TOKEN; echo exa-REAL-7f3a91 > $S/secrets/EXA_API_KEY; echo g > $S/secrets/GH_TOKEN; chmod -R go= $S; bash /box/make-certs.sh > /tmp/certs.txt 2>&1 || tail -n 3 /tmp/certs.txt
+cp /box/go-between-inetd.mjs /opt/secret/go-between.mjs; printf '#!/bin/sh\nIDLE_MS=3000 exec node /opt/secret/go-between.mjs\n' > /opt/secret/run; chmod 755 /opt/secret/run
+node /box/services.mjs & echo '127.0.0.1:8899 stream tcp wait root /opt/secret/run run' > /etc/inetd.conf; inetd -f /etc/inetd.conf & sleep 1
+state() { p=$(pgrep -f /opt/secret/go-between.mjs | head -n 1); echo "   service: $([ -n "$p" ] && echo running || echo not running)"; }
+ask() { s=$(date +%s%N); r=$(su node -s /bin/sh -c 'HTTPS_PROXY=http://127.0.0.1:8899 NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/tmp/c/both.crt EXA_API_KEY=stand-in-for-EXA_API_KEY node /box/search2.mjs' 2>&1 | head -n 1); echo "$r   [$(( ($(date +%s%N) - s) / 1000000 )) ms]"; }
+echo "# before anyone asks"; state; echo "# first use"; ask; state; echo "# used again"; ask; ask; echo "# left alone for five seconds"; sleep 5; state; echo "# used again"; ask; state
+echo "# a new version is installed"; sed 's/version 1/version 2/' /box/go-between-inetd.mjs > /opt/secret/new; mv /opt/secret/new /opt/secret/go-between.mjs; sleep 1; state; ask
+echo "# it is killed"; pkill -9 -f /opt/secret/go-between.mjs; sleep 0.5; state; ask; echo "# five uses at once, from a stop"; sleep 5; state; for i in 1 2 3 4 5; do ask & done; sleep 6
+echo "# reading a secret as you"; su node -s /bin/sh -c "cat $S/secrets/EXA_API_KEY" 2>&1; echo "# what the service wrote"; cat /tmp/notes

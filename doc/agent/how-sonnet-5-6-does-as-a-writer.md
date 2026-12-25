@@ -1749,6 +1749,51 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The rest of letting a drive go, 2026-12-24
+
+- **Asked:**
+  three points left over,
+  each to be shown by a test first.
+- **Time:**
+  about 51 minutes,
+  283 tool calls,
+  a history of 328,000 tokens.
+- **Done:**
+  two faults nobody had named:
+  FFmpeg was counted only after it had started,
+  and a walk went on opening folders of a drive that was leaving.
+  It read three projects' sources to show that Linux gives no earlier notice,
+  and left that point alone.
+- **Report against diff:**
+  it reports a test of another part that failed once,
+  and says what it guesses and what it measured.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### Gradle on a rented machine loads from a mirror, 2026-12-24
+
+- **Asked:**
+  one init script in the right place,
+  with proof on a real machine.
+- **Time:**
+  about 38 minutes,
+  120 tool calls,
+  a history of 158,000 tokens.
+- **Done:**
+  it changed the order of the repositories it was given,
+  so that a refusal cannot end a build for a library that another one holds,
+  and proved the mirror by reading the cache of the machine.
+- **Report against diff:**
+  it names what the mirror does not cover,
+  and a test of another part that failed once.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### A package for media controls, with the Linux side, 2026-12-24
 
 - **Asked:**
@@ -5545,5 +5590,35 @@ which did the same for the container tests.
   instead of building it.
   The task was too large for one agent:
   the finding and the sweep would have been two.
+- **Rounds:**
+  None.
+
+### The containers of the early program build get limits, 2026-12-24
+
+- **Asked:**
+  First give two containers limits,
+  which a check on `main` was red for,
+  then test a build ended for memory and compare the time with and without limits.
+- **Time:**
+  68 and 57 minutes,
+  378 tool calls,
+  as two tasks one after the other in one agent.
+- **Done:**
+  Nine commits;
+  a third container without limits found and bounded.
+- **Report against diff:**
+  They agree.
+  It says that no build was compared often enough to promise a time.
+- **Found by the session:**
+  The message for a build that was killed named the memory bound as the only cause.
+  A computer short of memory kills in the same way,
+  so the session made it name both.
+- **What to watch:**
+  The brief asked for status 137.
+  It made a real build run out of memory and found that the usual status is 101,
+  because the kernel kills the compiler and cargo lives on:
+  a test of 137 alone would have been green and useless.
+  It also raised the processors from 8 to 16 where the brief asked for a report,
+  and said so in its first sentence.
 - **Rounds:**
   None.

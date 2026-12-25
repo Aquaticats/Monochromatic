@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 /**
- The lint check of `.github/workflows/push-checks.yml`: the repository linter over the static files of the check's range.
+ The lint check of `.github/workflows/push-checks.yml`: the repository linter over the static files of the check's range,
+ then zizmor over `.github/` when the range changed something there.
 
  The selection, the Git read and the linter call are `ci-push-checks-lint-files.ts` beside this file; this entry reads the
  plan's `SINCE` value, which the workflow gives the step as an environment variable, and turns the selection's status into
@@ -15,6 +16,7 @@
 
 import { lintChangedFiles, } from './ci-push-checks-lint-files.ts';
 import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
+import { checkWorkflowSecurity, } from './ci-push-checks-workflow-security.ts';
 import {
   runStep,
   StepExitError
@@ -45,7 +47,15 @@ async function runLintCheck(): Promise<void> {
     since,
     cwd: process.cwd(),
   },);
+  /**
+   The status the security check of the workflows ended with, asked whatever the lint found so that one red hides no other.
+   */
+  const securityStatus = await checkWorkflowSecurity({
+    since,
+    cwd: process.cwd(),
+  },);
   if (status !== 0) throw new StepExitError(status,);
+  if (securityStatus !== 0) throw new StepExitError(securityStatus,);
 }
 
 await runStep(runLintCheck,);

@@ -200,13 +200,14 @@ impl Controller {
                 }
             }
             DriveNotice::Removed => {
-                if gone {
-                    return;
-                }
-                if !self.a_drive_is_leaving() {
+                if !gone && !self.a_drive_is_leaving() {
                     self.let_go_of_the_drive();
                 }
-                self.folder_went_away();
+                // Nothing is left to hold: a walk reads on and finds the drive gone, as after a pull.
+                crate::files_on_the_drive::hold_still_below(None);
+                if !gone {
+                    self.folder_went_away();
+                }
             }
             DriveNotice::CannotTell => tracing::debug!("this folder's drive gives no notice of an eject"),
         }
@@ -222,6 +223,8 @@ impl Controller {
         self.drive.leaving = Some(root);
         // The measuring stands still and every background reading ends.
         SweepGate::shared().set_drive_leaving(true);
+        // A walk under way reads no further: an open folder keeps the drive busy too.
+        crate::files_on_the_drive::hold_still_below(self.drive.leaving.as_deref());
         self.free_what_plays();
         self.read_ahead.let_go_of_unfinished();
         self.folder_presence = None;
@@ -313,6 +316,7 @@ impl Controller {
         self.drive.announced = false;
         if self.drive.leaving.take().is_some() {
             SweepGate::shared().set_drive_leaving(false);
+            crate::files_on_the_drive::hold_still_below(None);
         }
         // What: `take` moves the value out and leaves nothing behind.
         return self.drive.left.take();

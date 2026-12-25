@@ -185,6 +185,10 @@ pub(super) fn check_places(
     let mut programs: Vec<String> = Vec::new();
     let mut unplugged: Vec<String> = Vec::new();
     for view in &answers.answers {
+        // Nobody decided this one and it ends when the PC restarts, so nobody has to look after it.
+        if view.decided_by == wfwc_service_messages::DecidedBy::Countdown {
+            continue;
+        }
         // The second value is the list this answer belongs to when its place is gone.
         let (path, gone): (&WindowsPath, &mut Vec<String>) = match &view.rule.target {
             Target::Folder {

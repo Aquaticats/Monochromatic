@@ -16,6 +16,14 @@
 //!     How many are asked at once is found as for measuring (`measure/how_many_readers.rs`):
 //!     a hard disk that gets slower when it jumps is left at one.
 
+/// Import the count of what is open on the drive,
+/// from this crate's `files_on_the_drive.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenOnTheDrive } from './files_on_the_drive.ts';
+/// ```
+use crate::files_on_the_drive::OpenOnTheDrive;
 /// Import the answer of one folder,
 /// from this crate's `folder_listing.rs`.
 use crate::folder_listing::FolderRead;
@@ -349,6 +357,11 @@ impl Shared {
                 drop(self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner));
                 continue;
             }
+            // The drive of the walk is leaving: nothing of it is opened until it stays or is gone.
+            let Some(open) = OpenOnTheDrive::unless_held_still(&self.opened) else {
+                drop(self.work.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner));
+                continue;
+            };
             let Some((folder, place)) = take_next(&mut questions) else {
                 continue;
             };
@@ -361,6 +374,8 @@ impl Shared {
                 return;
             };
             let read: FolderRead = self.how.drive.ask(asked, &self.opened);
+            // What: `drop` ends the count now: the listing is closed.
+            drop(open);
             if let Some(answered) = leaving.folder.take() {
                 self.keep_answer(answered, place, read);
             }
@@ -584,7 +599,7 @@ impl FoldersReadAhead {
                 }
                 Some(Folder::Left) => {
                     drop(questions);
-                    return Waited::Answered(shared.how.drive.ask(folder, &shared.opened));
+                    return how::ask_once_it_may(shared, folder, held_due_at);
                 }
                 // Not answered yet: put the state back.
                 Some(state) => {
@@ -613,7 +628,7 @@ impl FoldersReadAhead {
             // No thread at all to ask with: the walk asks itself, as before.
             if questions.askers == 0 {
                 drop(questions);
-                return Waited::Answered(shared.how.drive.ask(folder, &shared.opened));
+                return how::ask_once_it_may(shared, folder, held_due_at);
             }
             shared.work.notify_one();
             // `.0` takes the guard out of what `wait_timeout` answers.

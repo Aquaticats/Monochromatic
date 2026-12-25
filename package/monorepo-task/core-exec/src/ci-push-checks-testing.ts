@@ -271,22 +271,7 @@ export {
   buildsAffectedByChangedPaths,
   trackedManifestsOf,
 } from './ci-push-checks-plugin-bundles-range.ts';
-export {
-  ALLOWED_PULL_REQUEST_WRITE_WORKFLOW,
-  checkWorkflowPermissions,
-  isWorkflowPermissionsPath,
-  readWorkflowTextOf,
-  type WorkflowTextReader,
-  type PermissionsSpec,
-  type WorkflowFileLister,
-  type WorkflowFileReader,
-  type WorkflowPermissionViolation,
-  WORKFLOW_PERMISSIONS_DECISION,
-  workflowPermissionViolationLineOf,
-  workflowPermissionLinesOf,
-  workflowPermissionViolationLinesOf,
-  workflowPermissionViolationsOf,
-} from './ci-push-checks-workflow-permissions.ts';
+export * from './ci-push-checks-workflow-rules-testing.ts';
 export {
   type Absence,
   type Ancestry,

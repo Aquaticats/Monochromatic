@@ -1,0 +1,8 @@
+S=/home/you/.config/secret; mkdir -p $S/secrets /opt/secret /tmp/c; echo hz-REAL-11d2 > $S/secrets/HCLOUD_TOKEN; echo e > $S/secrets/EXA_API_KEY; echo g > $S/secrets/GH_TOKEN; chmod -R go= $S; bash /box/make-certs.sh > /tmp/certs.txt 2>&1
+cp /box/go-between-on-demand.mjs /opt/secret/go-between.mjs; cp /box/secret-go-between.* /etc/systemd/system/; systemctl daemon-reload; systemctl start secret-go-between.socket; node /box/services.mjs & sleep 0.6
+state() { echo "   service: $(systemctl is-active secret-go-between.service)"; }
+ask() { local s=$(date +%s%N); local r=$(setpriv --reuid 1000 --regid 1000 --clear-groups env HOME=/home/you HTTPS_PROXY=http://127.0.0.1:8899 HCLOUD_TOKEN=stand-in-for-HCLOUD_TOKEN "$@" hcloud server list 2>&1 | head -n 1 | cut -c1-90); echo "$r   [$(( ($(date +%s%N) - s) / 1000000 )) ms]"; }
+echo "# before anyone asks"; state; echo "# first use"; ask; state; echo "# used again, three times"; ask; ask; ask; echo "# left alone for five seconds"; sleep 5; state; echo "# used again"; ask; state
+echo "# a new version is installed"; sed 's/version 1/version 2/' /box/go-between-on-demand.mjs > /opt/secret/new; mv /opt/secret/new /opt/secret/go-between.mjs; sleep 0.8; state; ask
+echo "# it is killed while idle"; systemctl kill --signal=KILL secret-go-between.service; sleep 0.5; state; ask; echo "# five uses at once, from a stop"; systemctl stop secret-go-between.service 2>/dev/null; for i in 1 2 3 4 5; do ask & done; wait %2 %3 %4 %5 %6 2>/dev/null; sleep 1
+echo "# what the service wrote"; journalctl --unit secret-go-between.service --output cat --no-pager | grep -E 'started, |stopped: ' | head -n 20

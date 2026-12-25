@@ -313,7 +313,7 @@ impl Search {
         // `match` as a value: the candidates come from the identity when there is one.
         let points: Vec<PathBuf> = match identity.as_deref() {
             Some(text) => self.drives.mounted_with(text),
-            None => self.drives.mounts(),
+            None => self.drives.mounts().into_iter().map(crate::drive_of_the_folder::mount_point_of).collect(),
         };
         let mut found: Vec<PathBuf> = Vec::new();
         for point in points {

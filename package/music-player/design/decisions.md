@@ -5788,7 +5788,7 @@ How that is read here (**Written by Claude**):
   which D150 rules out for now.
   A text that seems to need one takes the nearest size there is.
 
-### D162. In a short window the desktop's deck becomes a round button (2026-12-24T19:57:11-05:00)
+### D162. In a short window the deck becomes a round button (2026-12-24T19:57:11-05:00)
 
 At 370 by 427 pixels the playback controls left one track row in view.
 Seven ways out were built and shown;
@@ -5805,8 +5805,10 @@ each in a quarter."
 
 The video (`radial-04-radialarc-v5-remapped.webm`) is Material Design's radial transformation:
 a press on the button sends it along an arc to where the card will stand,
-while its circle grows until the card fills it and the background darkens.
+while its circle grows until the card fills it.
 Closing runs the same way back.
+In the video the background darkens;
+here it does not ("No darkening list").
 
 So:
 
@@ -5837,12 +5839,24 @@ and the owner can overrule each point):
 - The button is one target.
   Its quarters show and are not pressed one by one,
   because a quarter is smaller than the 48 pixels a target has.
-- The click that closes the deck does nothing else.
-  A scroll closes it and moves the list.
 - Escape closes it too,
   and the shortcuts work without opening it.
 - With the system's reduced motion the deck appears and goes without travelling.
 - The letters take a size from the catalog (D161).
+
+Asked the same day what a click beside the open deck does,
+and whether Android gets the button too,
+the owner answered (2026-12-24T20:09:08-05:00):
+"No darkening list.
+Close and act."
+And:
+"Both now".
+
+So the list behind the open deck stays as bright as it is,
+a click there closes the deck and does what it does without a deck,
+such as playing the song it hits,
+and a scroll closes it and moves the list.
+The desktop and the Android app are built at the same time.
 
 Turned down with it:
 a smallest window height,
@@ -5908,13 +5922,18 @@ Asked to choose between lines of equal length and letters that are never spaced 
 the owner took neither:
 "we are using a pretext-like algorithm to layout the text as good as it can be within limits."
 
-So breaks and spacing are weighed together,
-as the sections of 2026-12-18 under D136 began it
-("bounded changes to letter and word spacing",
-the break before the spacing).
-Equal length is wanted and not forced:
-where it would take more spacing than the limit,
-the lines stay unequal.
+So the layout of `paired-text` stays as it is,
+with the limits it has:
+up to 0.022 of the letter size to fit a line,
+and up to 0.088 to give two lines of a name the same right edge.
+The second one comes from the study of 2026-12-18,
+where the owner chose "Rebalance and fit" with letters spaced that far before their eyes
+([the record](HANDOFF.md)).
+A line that would need more stays shorter than the other.
+
+The owner on that second limit when Claude had read the answer as ruling it out:
+"wouldn't that be fine?"
+It is.
 
 ### D168. The Flatpak may ask the system about drives (2026-12-24T20:02:24-05:00)
 
@@ -5942,3 +5961,48 @@ the lock screen,
 the car,
 watches and headphones show no list,
 so nothing changes there.
+
+### D170. The question about notifications says what they are for (2026-12-24T20:04:27-05:00)
+
+The owner first asked whether the system's own dialog can show the reason,
+and then decided:
+"On systems where we can suggest what we're using the permission for,
+just show it unprompted.
+On systems where we can't,
+display a snackbar saying what the permission is for while the allow/deny system dialog is pending."
+
+So the app asks by itself,
+and nobody has to find a row in the settings first:
+
+- Where the system's dialog takes a text from the app,
+  the reason stands in the dialog and nothing else is shown.
+- Where it takes none,
+  a snackbar says what the permission is for while the dialog waits for an answer,
+  and goes with the answer.
+
+What each system can do,
+looked up on this day:
+
+- macOS takes no text.
+  Apple's list of [reason texts](https://developer.apple.com/documentation/bundleresources/protected-resources) has none for notifications,
+  and the [request](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/requestauthorization%28options:completionhandler:%29)
+  takes only the kinds of notification.
+- Android 17 has `android:purposeString` for a permission,
+  which "may appear in the runtime permission grant dialog"
+  (`attrs_manifest.xml` of its SDK).
+  Whether the dialog for notifications shows it is being tried.
+- Linux and Windows do not ask.
+
+How the rest is read (**Written by Claude**):
+
+- The moment stays that of D151:
+  once in the life of the app,
+  at the first measuring.
+  On the Mac this is new;
+  until now it asked only on a press in Settings.
+- A refusal is final,
+  as D151 has it.
+  The page of D152 is where a person changes their mind.
+- The permission for the music of the device is still asked for only on a press (D151).
+  Where the dialog takes a text,
+  it gets one too.
