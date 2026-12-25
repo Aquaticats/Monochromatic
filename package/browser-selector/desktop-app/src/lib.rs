@@ -10,7 +10,7 @@
 //! behind module names that do not,
 //! so another system's file can take the place of each.
 //!
-//! Files in this folder that the library uses,
+//! Files in this folder,
 //! each using only files listed before it:
 //!
 //! - `lines_written_to_standard_error.rs`:
@@ -42,6 +42,13 @@
 //!   reading the link or path.
 //! - `picker_window.rs`:
 //!   the window.
+//! - `picker_on_its_own.rs`:
+//!   the program the desktop runs.
+//! - `picker_server_open_requests.rs`:
+//!   the server's windows (part of the server's program,
+//!   not of the library).
+//! - `picker_server_conversations.rs`:
+//!   the server's connections (part of the server's program).
 
 /// The color scheme of the desktop.
 /// What:
@@ -90,6 +97,8 @@ pub mod browser_choices;
 pub mod lines_written_to_standard_error;
 /// How a list of fields travels.
 pub mod messages_between_client_and_server;
+/// The picker that runs on its own.
+pub mod picker_on_its_own;
 /// The picker window.
 pub mod picker_window;
 /// The profile lists of Firefox and Helium.

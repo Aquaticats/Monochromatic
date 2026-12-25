@@ -96,6 +96,22 @@
       },
     },
   },
+  // The browser selector's library, its programs and its test folder are flat folders whose top files list their
+  // files in dependency order (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-browser-selector-desktop-app",
+    "files": [
+      "package/browser-selector/desktop-app/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The crate that starts a program in the nested compositor for a test is new and follows both layout rules from
   // the start, with no allow list (AGENTS.md rules LYD, LYL and LYF).
   {

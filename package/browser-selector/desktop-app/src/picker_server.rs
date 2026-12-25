@@ -9,8 +9,9 @@
 //! the client runs it that way,
 //! so that the browser does not belong to the server.
 //!
-//! Files of this program,
-//! each using only files listed before it:
+//! Files of this program besides the library's,
+//! each using only files listed before it
+//! (the whole folder's list is in `lib.rs`):
 //!
 //! - `picker_server_open_requests.rs`:
 //!   the windows that are open and what happens to each.

@@ -5,7 +5,7 @@
 //! which builds the compositor first;
 //! the tests that need no compositor run with the `test` task.
 //!
-//! Files of this test,
+//! Files in this folder,
 //! each using only files listed before it:
 //!
 //! - `fixtures.rs`:
