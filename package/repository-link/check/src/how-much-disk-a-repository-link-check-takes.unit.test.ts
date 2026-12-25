@@ -175,7 +175,8 @@ async function probePrivateMountNamespace(): Promise<NeedProbe> {
           detail: ok
             ? ''
             : `unshare could not make a private mount namespace (exit ${String(child.exitCode,)}): `
-              + `${errorChunks.join('',).trim()}`,
+              + errorChunks.join('',)
+                .trim(),
         },);
       },
     );
@@ -363,7 +364,8 @@ setInterval(() => {}, 1 << 30);
           false,
           `the helper in the private mount namespace ended before its stand-in drive was ready (exit `
             + `${String(child.exitCode,)}, signal ${String(child.signalCode,)}): `
-            + `${errorChunks.join('',).trim()}`,
+            + errorChunks.join('',)
+              .trim(),
         );
       },
     );
