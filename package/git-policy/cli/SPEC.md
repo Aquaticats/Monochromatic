@@ -6606,9 +6606,35 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount that does not follow the host's unmount,
-  the add cannot put the clone away and does not wait for that process:
-  it checks the tree against the origin snapshot proof before the fill,
+  A holder of the clone that an add's settle meets is waited for under the limit of a typed removal's wait
+  (`LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT`,
+  with its pause between tries),
+  once for the whole add,
+  and one line says that the add waits and what blocks it.
+  The add asks again on a holder the task-table read found,
+  on the handler's refusal of a held clone,
+  on the handler's rollback of a busy unmount (a working folder,
+  an open file or a like use in the add's own mount namespace),
+  and on a destroy the pool answers `EBUSY` after the clone's own snapshots are gone.
+  A snapshot of the clone that would not go,
+  one somebody holds with `zfs hold` for one,
+  is no holder to wait for,
+  and the add stops as it did before.
+  The add reads the clone's written space before the last proof that lets the clone go,
+  and it asks for the destroy again only while the clone still counts that value after a pause,
+  so a clone somebody wrote into after that proof or while the add waited is not destroyed.
+  A removal that the commit service carries out and the rollback of a killed add do not wait.
+  When a holder is still there after the wait,
+  or the written space moved,
+  the add does not put the clone away:
+  it names in one line the processes that use the copy,
+  or,
+  where it finds none,
+  those of the mount namespaces that keep a mount of it of their own,
+  as a removal names them
+  (a process that unmounted the clone lazily from its own namespace shows its folder from that mount's own root and is not named),
+  checks the tree against the origin snapshot proof before the fill,
+  mounting the clone at its slot again first where it was unmounted,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -6622,7 +6648,7 @@ and every step reads the state a kill at the step before it leaves:
   nothing is unmounted while the holder keeps its mount,
   the person reads a line saying the clone stays mounted and Git's own checkout finishes the worktree from it,
   and a kill during that fill leaves the marker and the fill's own state for the next add to resume.
-  The same holder answer in either the retry or the fallback settle takes this path.
+  The same holder in either the retry or the fallback settle takes this path.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;

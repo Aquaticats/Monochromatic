@@ -66,7 +66,8 @@
 //!   the index,
 //!   the exchange and the end.
 //! - `add_proof_mount_request_back.rs`:
-//!   putting the clone's durable request back to `mount` after a refused unmount.
+//!   reading,
+//!   cancelling and putting back the clone's durable mount request.
 //! - `add_proof_unmount.rs`:
 //!   unmounting the clone an add recorded through the handler and its receipt.
 //! - `add_proof_origin_trash_folder.rs`:
@@ -141,6 +142,8 @@
 //! - `add_proof_retry.rs`:
 //!   the proof attempt bound,
 //!   the settle marker and the retry's lines.
+//! - `add_proof_who_holds_the_copy.rs`:
+//!   naming the processes that keep an add's copy.
 //! - `add_proof_kept_clone.rs`:
 //!   finishing the worktree from the clone another mount namespace held,
 //!   using Git's own checkout in place.
@@ -325,7 +328,8 @@ pub(crate) mod add_proof_fresh_clone_cleanup_outcome;
 /// Proving only the add's own changes touched the clone.
 pub(crate) mod add_proof_fresh_clone;
 
-/// Putting the clone's durable request back to `mount` after a refused unmount.
+/// Reading,
+/// cancelling and putting back the clone's durable mount request.
 pub(crate) mod add_proof_mount_request_back;
 
 /// Unmounting the clone an add recorded through the handler and its receipt.
@@ -337,6 +341,9 @@ pub(crate) mod add_proof_objects;
 /// The proof attempt bound,
 /// the settle marker and the retry's lines.
 pub(crate) mod add_proof_retry;
+
+/// Naming the processes that keep an add's copy.
+pub(crate) mod add_proof_who_holds_the_copy;
 
 /// Finishing the worktree from the clone another mount namespace held.
 pub(crate) mod add_proof_kept_clone;
