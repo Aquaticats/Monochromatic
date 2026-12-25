@@ -127,12 +127,28 @@ one of the nine files this crate carries byte for byte with the other two shadow
 ## What the shadow does before cargo
 
 For a command that resolves dependencies it runs the install step for the Cargo workspace that holds the working directory
-(`-C <dir>` and `--manifest-path` move that place),
-and then runs the real cargo with the arguments as typed.
-The step edits no argument of its own accord;
-the one place the shadow adds an option to your command is the `--locked` described below for an operational failure.
+(`-C <dir>`,
+`--manifest-path` and `cargo install --path <dir>` move that place),
+and then runs the real cargo.
+When the step wrote the lockfile it reads again,
+the command is started with `--locked` added where the caller gave neither `--locked` nor `--frozen`,
+and the operational failure below adds the same option.
+`cargo add` and `cargo remove` restore the lockfile they changed before the install step writes it under the policy,
+and `cargo install --path` is judged while an install from a registry passes through.
+A refused policy check puts the lockfile and each manifest back to what they held before the command only when that file still holds exactly what cargo left there;
+an edit made meanwhile is left alone and named,
+with what to do next.
+A write failure is not absence and never deletes a file,
+a manifest is never deleted,
+and files are put back through the crate's atomic replace that keeps the old file's permissions.
+When the check could not be made at all (no network or a timeout),
+the manifest keeps the dependency cargo added and only the lockfile is put back,
+with a line saying the check could not be made:
+no work is lost,
+the lockfile stays as before,
+and the next cargo command that resolves dependencies checks it under the policy before anything is built.
 Outside a repository with a `rust-catalog.toml`,
-and in a workspace without a `Cargo.lock`,
+and in a package whose directory or `Cargo.lock` git ignores,
 it does nothing.
 
 A stale lockfile is repaired offline before cargo builds and runs the program:
@@ -1524,9 +1540,9 @@ which named the path twice
 
 ## Limits
 
-- A workspace that has no lockfile is passed through,
-  and cargo creates one with its own resolver;
-  `cargo generate-lockfile` through the shadow creates it under the policy instead.
+- A workspace with no lockfile is written under the policy before the command runs,
+  unless git ignores the lockfile (a library that keeps none) or the workspace is outside the catalog repository;
+  a command that cannot resolve an allowed release offline is refused and leaves no lockfile behind.
 - Linux only,
   by the owner's word ("Ignore Win and mac until I say so."):
   the crate does not compile elsewhere,

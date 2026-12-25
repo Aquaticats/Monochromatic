@@ -41,7 +41,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 /// What:
 ///  `provider_records_folder` applies `MVM_PROVIDER_RECORDS_DIR` or the home fallback (sibling hand joining would drift).
 /// Why:
-///  A `local-beam-gcloud` run reads its concrete provider under that folder.
+///  A `auto` run reads its concrete provider under that folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

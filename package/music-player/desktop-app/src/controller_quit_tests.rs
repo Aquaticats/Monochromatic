@@ -193,7 +193,8 @@ fn start_again_watched(
 /// async function workerEnded(worker: WeakRef<DesktopTestHooks>): Promise<void>
 /// ```
 fn worker_ended(worker: &Weak<DesktopTestHooks>) {
-    let deadline = Instant::now() + PROMPT;
+    // Its last write is forced to a real disk, so only a hang ends the wait.
+    let deadline = Instant::now() + HANG_LIMIT;
     while worker.strong_count() > 0 {
         assert!(Instant::now() < deadline, "the folder's worker did not end");
         std::thread::sleep(Duration::from_millis(1));
@@ -221,10 +222,16 @@ fn measured_rig(tag: &str, pace: Drive) -> (Rig, Switch) {
 fn a_quit_on_a_drive_that_answers_at_once_leaves_every_level_in_the_folder() {
     let (mut rig, switch) = measured_rig("quit-level", Drive::Fast);
     let song: PathBuf = rig.root().join(SONGS[2]);
+    // The controller and the folder's worker hold the hooks; what is left after the quit is the worker.
+    let worker: Weak<DesktopTestHooks> =
+        Arc::downgrade(rig.controller.music_folder_test_hooks.as_ref().expect("the drive's hooks"));
     switch.quitting.store(true, Ordering::Release);
     measure(&mut rig.controller, song.clone());
     let Rig { tree, controller, .. } = rig;
     quit(controller);
+    // The drive answers at once, but the disk under the test may take long to force a write,
+    // and the quit leaves a write running after half a second.
+    worker_ended(&worker);
     let again = start_again(&tree, "the level did not come back", |seen| return seen.known_gain(&song) == Some(LEVEL));
     quit(again);
 }

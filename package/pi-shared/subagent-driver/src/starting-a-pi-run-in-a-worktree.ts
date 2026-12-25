@@ -413,6 +413,8 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
     provider: placed.provider,
     model: placed.model,
     idleSeconds: options.idleSeconds,
+    ...((options.lastStretchSeconds === undefined) ? {} : { lastStretchSeconds: options.lastStretchSeconds, }),
+    ...((options.reportReserveSeconds === undefined) ? {} : { reportReserveSeconds: options.reportReserveSeconds, }),
     turnCap,
     fileSystem,
     noEnforceTaskTimeLimit: placed.noEnforceTaskTimeLimit,

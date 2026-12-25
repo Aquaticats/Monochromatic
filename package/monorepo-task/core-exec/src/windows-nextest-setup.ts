@@ -23,6 +23,7 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import {
   failWith,
   jsonAt,
@@ -176,6 +177,7 @@ async function installLockedNextest(): Promise<void> {
     file: 'curl',
     args: [
       ...DOWNLOAD_ARGUMENTS,
+      ...curlDownloadRetryFlags(),
       '--output',
       checksumFile,
       releaseAddressOf({

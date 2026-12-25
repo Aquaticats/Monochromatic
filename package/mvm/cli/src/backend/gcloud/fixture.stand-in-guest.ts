@@ -111,6 +111,17 @@ async function ranCommand({
   /**
    The command's process.
    */
+  const guestTmp = join(
+    folder,
+    'tmp',
+  );
+  await mkdir(
+    guestTmp,
+    { recursive: true, },
+  );
+  /**
+   Child running the command line.
+   */
   const child = spawn(
     '/bin/sh',
     [
@@ -119,7 +130,10 @@ async function ranCommand({
     ],
     {
       cwd: folder,
-      env: { PATH: '/usr/bin:/bin', },
+      env: {
+        PATH: '/usr/bin:/bin',
+        TMPDIR: guestTmp,
+      },
     },
   );
   /**

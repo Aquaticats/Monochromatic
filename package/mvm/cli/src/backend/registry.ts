@@ -12,10 +12,11 @@
 import { loadBackendCredentials, } from './credentials-from-the-store.ts';
 import { refusingDeleteAfter, } from './delete-after.ts';
 import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
-import type {
-  Backend,
-  BackendKind,
-  BackendMeta,
+import {
+  AUTO_BACKEND_KIND,
+  type Backend,
+  type BackendKind,
+  type BackendMeta,
 } from './types.ts';
 
 //region Registry
@@ -53,6 +54,12 @@ The word lives here beside the variable so the refusal below cannot spell it ano
 export const BACKEND_FLAG = '--backend';
 
 /**
+ The word that named the virtual provider before 2026-12-25, refused with a
+ sentence that names {@link AUTO_BACKEND_KIND} instead.
+ */
+export const RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND = 'local-beam-gcloud';
+
+/**
  Registry of every supported backend, keyed by {@link BackendKind}.
  The `load` thunks `import()` lazily so a backend's module never loads on a
  platform that cannot use it.
@@ -65,7 +72,7 @@ export const BACKEND_FLAG = '--backend';
 export const BACKENDS: Record<BackendKind, BackendEntry> = {
   aws: {
     meta: {
-      description: 'AWS through the aws command (any platform; only sizes is built: machines that fit, their hourly prices and the limits Amazon reports)',
+      description: 'AWS machines driven through the aws command (any platform; uses the existing aws sign-in and Amazon\'s Session Manager plugin; spot or on demand by price; run-commit is built, run and clones are not built)',
       platforms: 'all',
     },
     load: async function loadAws(): Promise<Backend> {
@@ -135,13 +142,13 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
       return (await import('./libvirt/index.ts')).libvirtBackend;
     },
   },
-  'local-beam-gcloud': {
+  [AUTO_BACKEND_KIND]: {
     meta: {
       description: 'Virtual provider that runs a job in the cheapest container offer when no virtual-machine need is declared, or the cheapest virtual-machine offer when one is, trying this workstation, Beam and Google Cloud and recording which provider each machine went to',
       platforms: 'all',
     },
-    load: async function loadLocalBeamGcloud(): Promise<Backend> {
-      return (await import('./local-beam-gcloud/index.ts')).localBeamGcloudBackend;
+    load: async function loadAsksEachPlaceInTurn(): Promise<Backend> {
+      return (await import('./asks-each-place-in-turn/index.ts')).asksEachPlaceInTurnBackend;
     },
   },
   podman: {
@@ -226,6 +233,11 @@ export function resolveBackendKind(raw?: string,): BackendKind {
   if ((candidate === undefined) || (candidate === '')) {
     throw new Error(
       `no backend named: mvm drives ${BACKEND_KIND_LIST}, and ${BACKEND_ENV_VAR} or ${BACKEND_FLAG} must name one of those`,
+    );
+  }
+  if (candidate === RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND) {
+    throw new Error(
+      `the backend "${RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND}" is now named "${AUTO_BACKEND_KIND}": use ${BACKEND_FLAG} ${AUTO_BACKEND_KIND}, ${BACKEND_ENV_VAR}=${AUTO_BACKEND_KIND}, or "${AUTO_BACKEND_KIND}" as the MCP backend argument`,
     );
   }
   if (!isKnownBackendKind(candidate,)) {
@@ -352,19 +364,17 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
    */
   const backend = await BACKENDS[kind]
     .load();
-  // The aws backend refuses every command that makes a machine, so no other refusal goes in front of it.
-  if (kind === 'aws')
-    return backend;
   /**
    The backend with the rented-machine refusals in front of it, when it rents.
    */
-  const rented = ((kind === 'libvirt') || (kind === 'local-beam-gcloud'))
+  const rented = ((kind === 'libvirt') || (kind === AUTO_BACKEND_KIND))
     ? backend
     : refusingWhatOnlyThisMachineMakes({
       backend,
       kind,
     },);
-  return (kind === 'gcloud')
+  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler.
+  return ((kind === 'gcloud') || (kind === 'aws'))
     ? rented
     : refusingDeleteAfter({
       backend: rented,

@@ -198,6 +198,14 @@ All runs used hidden sessions while other work loaded the machine.
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
   With one supplied font a fresh Slint process took 19 to 148 ms (median 48 ms) over 10 launches,
   against 99 to 479 ms (median 236 ms) with the system fonts.
+- Supplying the interface font in the picker was built,
+  measured and taken out again on 2026-12-25.
+  The picker without a server showed its window in 36 ms at the median in place of 83 ms,
+  but the server's first window took 338 ms in place of 307 ms in the one session measured.
+  Why reading fontconfig's settings took so much longer in that session is not known.
+  The first link after a start or after three idle hours stays slow,
+  which the owner accepted for the first one after a boot
+  ("We accept first launch lag on a new boot.").
 - A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
   KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
   slowest 27.4 ms).
@@ -254,7 +262,21 @@ All runs used hidden sessions while other work loaded the machine.
   its own pages and the client's file with the libraries it loads,
   so that neither program waits for the disk,
   also after hours without a link.
-  This is not built yet.
+  On 2026-12-25T09:49:17Z the client's file is built:
+  the release client is 920,984 bytes and the server locks its 921,600 bytes in 4,096-byte pages,
+  releasing an old file and taking a new one over when an update replaces it.
+  The loader,
+  the C library and libgcc_s are not locked.
+  The server's own memory is built too:
+  after each closed window,
+  and after the browser list was read again,
+  the server locks its private memory,
+  and small helper programs lock the pages of its files,
+  because the limit for locked memory counts for each process.
+  In the test that takes everything the kernel gives up,
+  the next window took at most 8 major faults,
+  a bound that allows a page it newly touched,
+  against 239 without the server's own lock and 208 without the helpers.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:
@@ -272,21 +294,76 @@ All runs used hidden sessions while other work loaded the machine.
 
 ### Limits and unknowns
 
-- The whole path,
-  client and server together,
-  has not been measured.
+- **The budget holds on the owner's computer for a server in use,
+  measured in a hidden KWin.**
+  On 2026-12-25 between 08:55 and 08:58 -05:00,
+  with `some avg10` of `/proc/pressure/io` between 29 and 44,
+  60 links to a waiting server were shown after 4.7 ms at the median.
+  59 of them took less than 20 ms.
+  One took 52.7 ms:
+  it was the first link of its hidden KWin,
+  and KWin worked 45.6 ms of that.
+  Client,
+  server and KWin worked about 5 ms for a link at the median.
+  The link that starts the server took between 71 and 256 ms.
+  Before the browser list was kept in memory,
+  the median here was 27.7 and 34.7 ms in two sets of 15 links,
+  with the server reading the list from the busy disk for each.
+  Those sets,
+  and 30 links of the new version with 7.1 and 6.5 ms at the median and 129.4 ms at the slowest,
+  had the server's log on the disk too,
+  which a desktop has in memory.
+- **With the helper programs it is the same**:
+  on 2026-12-25 between 09:47 and 09:50 -05:00,
+  with `some avg10` between 33 and 48,
+  60 links took 4.8 ms at the median and 25.0 ms at the slowest,
+  again the first link of a fresh hidden KWin.
+  Three helpers held 22.9 MB of files.
+  The server locked 6.5 MB of private memory there,
+  against 1.8 to 3.4 MB on rented machines with few fonts,
+  and with the client's file 0.9 MB were left of what one process may lock.
+- Not measured yet on the owner's computer:
+  a link in the desktop's own KWin,
+  and a link after hours without one,
+  when the server's memory was taken.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
-- An idle server does not stay in memory on this machine by itself.
+- An idle server does not stay in memory on this machine by itself,
+  except the client's file its server now locks.
   On 2026-12-25T03:35-05:00,
   170 of the 300 programs of 8 to 120 MB in the owner's session were more than half swapped out,
   an idle tray program by 89%.
   The control groups of the session protect no memory,
   and a program may lock at most 8 MiB.
-  What this costs the first link after a pause has not been measured.
+  Swapped memory stays in compressed memory first here (zram);
+  program files and libraries are dropped and read from the drive again.
+  On a rented machine,
+  a server whose memory had been taken read 14.4 MB back for one window,
+  in 383 page faults at the median,
+  against none with its memory in place;
+  196 faults and 12.7 MB were left when its private memory could not be swapped,
+  and none when other processes also locked the server's files,
+  each within its own 8 MiB
+  ([what a waiting server reads back](../../package/browser-selector/desktop-app/doc/what-a-waiting-server-reads-back-after-its-memory-was-taken.md)).
+  The drives of the owner's computer took 0.27 and 0.29 ms for a read on average since its last start,
+  so 196 reads one after another come to about 55 ms.
+  That is an estimate:
+  the window after a pause has not been timed there.
+  A window needs about 9.5 MB of what the server holds,
+  not counting the picture buffer,
+  which is new for each window.
 - A server that takes a link and then hangs leaves the link without a window:
   the client waits for its answer without a limit.
   No run has met this.
-- The installed desktop entry starts the client through `/bin/sh`,
+- Another user of the same computer could take the server's address,
+  which anyone can work out,
+  and let its queue run full:
+  each client would then wait in `connect`.
+  Found by reading,
+  met by no run,
+  and left as it is,
+  because it takes a hostile account on the computer.
+- The installed desktop entry starts the client directly when the install path needs no quoting.
+  Any other path goes through `/bin/sh`,
   which adds a program start to each link.
 - The waiting probe held 24 MB,
   5.6 MB of it private.
@@ -294,3 +371,11 @@ All runs used hidden sessions while other work loaded the machine.
 - The nested session of this repository makes programs draw their own title bar,
   which starts helper programs and adds tens of milliseconds or more per window.
   Time the picker in a hidden KWin.
+  The programs are `dbus-send`,
+  twice,
+  and `gsettings`,
+  started by the crate `sctk-adwaita`.
+  KWin draws the title bar itself,
+  and no traced link there started a program.
+  A desktop that leaves title bars to programs would pay for them with every link:
+  the picker has not been timed on one.

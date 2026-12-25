@@ -25,7 +25,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },
-  "version": "0.0.155",
+  "version": "0.0.157",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

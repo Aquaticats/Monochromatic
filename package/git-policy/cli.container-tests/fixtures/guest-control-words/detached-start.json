@@ -1,5 +1,5 @@
 {
-  "about": "Detached guest script files, pushes, launcher and refusals. The call that makes the shared folder was taken out of local-beam-gcloud-provider-libvirt on 2026-12-22, because it changed the owner of the host folder; the recorded TypeScript makes it",
+  "about": "Detached guest script files, pushes, launcher and refusals. The call that makes the shared folder was taken out of auto-provider-libvirt on 2026-12-22, because it changed the owner of the host folder; the recorded TypeScript makes it",
   "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
   "sources": [
     "package/git-policy/cli/bin/mvm-guest-script.ts",
@@ -622,14 +622,14 @@
       }
     },
     {
-      "name": "local-beam-gcloud-provider-libvirt",
+      "name": "auto-provider-libvirt",
       "operation": "startDetachedGuestScript",
       "input": {
         "backend": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "mvmArgumentWords": [
             "--backend",
-            "local-beam-gcloud"
+            "auto"
           ],
           "rootWords": [
             "sudo",
@@ -683,7 +683,7 @@
         "calls": [
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "push",
             "guest-a",
             "<case>/logs/local.log.step.sh",
@@ -691,7 +691,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "push",
             "guest-a",
             "<case>/logs/local.log.launch.sh",
@@ -699,7 +699,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",
@@ -725,14 +725,14 @@
       }
     },
     {
-      "name": "local-beam-gcloud-provider-beam",
+      "name": "auto-provider-beam",
       "operation": "startDetachedGuestScript",
       "input": {
         "backend": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "mvmArgumentWords": [
             "--backend",
-            "local-beam-gcloud"
+            "auto"
           ],
           "rootWords": [
             "sudo",
@@ -786,7 +786,7 @@
         "calls": [
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",
@@ -805,7 +805,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "push",
             "guest-a",
             "<case>/logs/local.log.step.sh",
@@ -813,7 +813,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "push",
             "guest-a",
             "<case>/logs/local.log.launch.sh",
@@ -821,7 +821,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",
@@ -847,14 +847,14 @@
       }
     },
     {
-      "name": "local-beam-gcloud-no-record",
+      "name": "auto-no-record",
       "operation": "startDetachedGuestScript",
       "input": {
         "backend": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "mvmArgumentWords": [
             "--backend",
-            "local-beam-gcloud"
+            "auto"
           ],
           "rootWords": [
             "sudo",
@@ -908,7 +908,7 @@
         "calls": [
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",
@@ -927,7 +927,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "push",
             "guest-a",
             "<case>/logs/local.log.step.sh",
@@ -935,7 +935,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "push",
             "guest-a",
             "<case>/logs/local.log.launch.sh",
@@ -943,7 +943,7 @@
           ],
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",

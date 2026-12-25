@@ -733,7 +733,7 @@
     },
     "cargo:monochromatic-cargo-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.5-alpha.66",
+      "version": "0.1.5-alpha.67",
       "route": "archive",
       "bins": [
         "cargo-shadow"
@@ -755,20 +755,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.66/monochromatic-cargo-shadow-0.1.5-alpha.66-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "cdeac5ac04e0243c19566d42505d349c63c3a2aac0115b32c54400045f5f6690"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.67/monochromatic-cargo-shadow-0.1.5-alpha.67-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "ede3dbd3b68c125f1054516862a422b1f79fcd79a07b09c3dc9bcbce606a8a93"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.66/monochromatic-cargo-shadow-0.1.5-alpha.66-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "ea34dc3e5e6a0116f2780cf99edfcc042ac1642f4408b2fe72f3247e20c649c0"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.67/monochromatic-cargo-shadow-0.1.5-alpha.67-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "69183615519497fed60d5e4093de94a69f89ce627fb9fbd50e97ea83dcf17bac"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.66/monochromatic-cargo-shadow-0.1.5-alpha.66-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "7c80aacdd92c6e8a5276d995b9360ef050bfd47a2aceb7c8d0688b5c699a160d"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.67/monochromatic-cargo-shadow-0.1.5-alpha.67-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "1a9aa38dd25b6228f38baf5fa573c1d1c839f3f0a5bfd5b0b0e61b973f271045"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.66/monochromatic-cargo-shadow-0.1.5-alpha.66-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "89c7a6051a7f7c646c7e12db11943409f9548442b2fdb2c2cb09fda108ee99ca"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.67/monochromatic-cargo-shadow-0.1.5-alpha.67-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "2d79a6d3cc6ba30f7e1abfe08d0ded1d8965a2b949c13c0465072c212910e360"
         }
       }
     },
@@ -891,7 +891,7 @@
     },
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.3.0-alpha.14",
+      "version": "0.3.0-alpha.16",
       "route": "archive",
       "bins": [
         "chromapm"
@@ -906,30 +906,30 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.14/monochromatic-chromapm-0.3.0-alpha.14-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "1ddd51c15485f91b9484a70f17744eb360e917da9fed266b87eb0288ea3ac267"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "256c5045ed81788bf5e23a0470b2d47502f4d0bcd21b0b2e217c9c1ae61b246e"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.14/monochromatic-chromapm-0.3.0-alpha.14-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "b3fda177121ba7c16cdc960884acdd1fa3a12e521d0e5bb633d7a8a3e7246efe"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "33cc86d59d8c832b924a460a331b55807a0f251d93de7a63d5ed75ed196c0346"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.14/monochromatic-chromapm-0.3.0-alpha.14-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "8a7d2cba32675df2cba293150a3bebbdf14e1768f9081d835103074145af87ba"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "81c1e8d17091dedca53e04696132166588487dd7924eec42f2475006e9e28ede"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.14/monochromatic-chromapm-0.3.0-alpha.14-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "a50bab162c56845e4661e02a27ce51420ea41064c4043313485a5022faeaef04"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "e0a5c8c3dd2dba4838d377f7c2897dff21e20aefb26f1aae87abcbdb539d5cfd"
         },
         "macos-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.14/monochromatic-chromapm-0.3.0-alpha.14-aarch64-apple-darwin.tar.gz",
-          "sha256": "eca684079960635cfdfb1a3467b106f44466c515e0d63b15615089068bcf6a95"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-apple-darwin.tar.gz",
+          "sha256": "8f655880071d642251c4cfc2a3e5ed1ee54efe62dddaf4ce9405c8b9612f6d15"
         }
       }
     },
     "cargo:monochromatic-file-enforcer-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.4-alpha.12",
+      "version": "0.1.4-alpha.13",
       "route": "archive",
       "bins": [
         "file-enforcer"
@@ -943,12 +943,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.12/monochromatic-file-enforcer-cli-0.1.4-alpha.12-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "cbc2ff4e904325aa037185ece695b81b238f22fcaec5e7dfce0f556cd4a8e392"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.13/monochromatic-file-enforcer-cli-0.1.4-alpha.13-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "fa2ea3381c4fe2935b6b55930bfa7bd2c73378cc7aee042cf281780ac65d0950"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.12/monochromatic-file-enforcer-cli-0.1.4-alpha.12-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "ce6e39cce23f1382b25710689ab784e69a0a7947310f22b478049678c538e406"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.13/monochromatic-file-enforcer-cli-0.1.4-alpha.13-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "8c8781fa4aee3f1624e5ce4d6a19a3be98e6e23c75390fdb82b3fdc08429dda4"
         }
       }
     },
@@ -1783,7 +1783,40 @@
       "env": {},
       "options": {},
       "artifacts": {}
+    },
+    "session-manager-plugin": {
+      "request": "session-manager-plugin@latest",
+      "version": "1.2.936.0",
+      "route": "deb",
+      "bins": [
+        "session-manager-plugin"
+      ],
+      "os": [
+        "linux"
+      ],
+      "env": {},
+      "options": {
+        "debProgram": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
+      },
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+          "sha256": "487b4480f4f15855f2fe92c83688e727adabd8eba13b89b7e919318cb3c6ca35"
+        },
+        "linux-arm64-musl": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+          "sha256": "487b4480f4f15855f2fe92c83688e727adabd8eba13b89b7e919318cb3c6ca35"
+        },
+        "linux-x64": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+          "sha256": "f042771a760edf8397c05bcd163179b60016ef2c374cab8df3d9da91e5da6200"
+        },
+        "linux-x64-musl": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+          "sha256": "f042771a760edf8397c05bcd163179b60016ef2c374cab8df3d9da91e5da6200"
+        }
+      }
     }
   },
-  "digest": "sha256:13db7759d5333b3c1c042a1862f4d06c4b299af744fd770df13d9cffa2b48e4c"
+  "digest": "sha256:1ab9f84fa40724606c11345f4da0f3e105a5132763c4d625a783efb5eb849b8a"
 }

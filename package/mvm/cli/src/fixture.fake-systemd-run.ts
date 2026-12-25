@@ -17,7 +17,7 @@
 
 import {
   LAST_RESORT_MS,
-} from './fixture.test-limits.ts';
+} from './fixture.test-limits-values.ts';
 
 /**
  Name of the file in the fake virsh's state directory that stands for the session daemon's started unit.

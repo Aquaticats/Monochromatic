@@ -1,5 +1,7 @@
 # mvm's Google Cloud backend and its local, Beam, Google Cloud provider
 
+On 2026-12-25 the owner renamed this backend to `auto`.
+
 Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-19T18:29:03-05:00.
@@ -729,6 +731,8 @@ using the existing `cloud-machine-folder.ts` helpers,
 and for `gcloud` also names any labelled disk or snapshot whose instance is gone;
 `destroy --all` removes the labelled disk leftovers,
 while a `run-commit` template disk is named as a template and kept unless `update` or an explicit sweep removes it.
+Since 2026-12-25 a kept template disk expires 24 hours after it was made and a gcloud command that lists disks ends expired ones in the background;
+the rule stands in `package/mvm/cli/README.md` under the Google Cloud `run-commit` template and in `package/mvm/cli/doc/what-a-google-cloud-run-commit-keeps-between-runs.md`.
 A destroy that cannot confirm says so,
 names `mvm --backend gcloud list` and `mvm --backend gcloud destroy <name>`,
 and ends nonzero,

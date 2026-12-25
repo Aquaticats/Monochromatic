@@ -24,6 +24,7 @@ import {
 import { decodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
 import { CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS, } from './ci-push-checks-plan-package-inputs.ts';
 import type { RecordMark, } from './ci-push-checks-records-marks.ts';
+import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import {
   NOTHING_FOUND,
@@ -103,6 +104,10 @@ const FAILURE_OF_CHECK: ReadonlyMap<string, string> = new Map([
     BROWSER_TESTS_CHECK_ID,
     'its browser tests failed in the push checks',
   ],
+  [
+    RUST_TESTS_CHECK_ID,
+    'its Rust tests failed in the push checks',
+  ],
 ],);
 
 /**
@@ -142,7 +147,7 @@ const ONLY_TYPE_CHECKED = 'it declares no unit test, so only its type check ran'
  verdictOfCheck({ checkId: 'unit-logger-core', folder: 'package/logger/core', records: new Map(), headCommit });
  ```
  */
-function verdictOfCheck({
+export function verdictOfCheck({
   checkId,
   folder,
   records,

@@ -64,7 +64,7 @@ a command that names neither is refused before any backend is asked anything,
 with the words
 
 ```text
-no backend named: mvm drives aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman, and MVM_BACKEND or --backend must name one of those
+no backend named: mvm drives auto, aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, ovh, podman, and MVM_BACKEND or --backend must name one of those
 ```
 
 The owner's answer of 2026-11-28 refused to let a guest start by omission
@@ -93,8 +93,16 @@ serial console,
 and guest agent.
 
 - **aws**:
-  AWS through the `aws` command.
-  Only `sizes` is built:
+  AWS machines provisioned through the `aws` command.
+  `create`,
+  `exec`,
+  `push`,
+  `pull`,
+  `list`,
+  `destroy`,
+  `leftovers`,
+  `sizes` and `run-commit` are built,
+  and it spends real money:
   see [The AWS backend](#the-aws-backend).
 - **beam**:
    Beam virtual machines provisioned through the `beam` command.
@@ -143,7 +151,7 @@ and guest agent.
    Linux only;
    its `run-commit` boots its guest from the worktree's qcow2 template under
    `~/.local/share/mvm/run-commit/`.
-- **local-beam-gcloud**:
+- **auto**:
    the virtual provider that runs a job on the kind of machine its declared
    needs select,
    cheapest first across the hosts that offer it.
@@ -208,14 +216,14 @@ and guest agent.
    billed instances,
    metered by the second.
 
-Under `local-beam-gcloud` the provider record routes follow-up commands (`exec`,
+Under `auto` the provider record routes follow-up commands (`exec`,
 `push`,
 `pull`,
 `shell`,
 `list`,
 `destroy`,
 etc.) to the machine create landed on,
-and callers still name `local-beam-gcloud` on every call.
+and callers still name `auto` on every call.
 A concrete backend keeps no record,
 so pass the same `--backend` to follow-up commands that you used to create the VM on `libvirt`,
 `beam`,
@@ -240,6 +248,7 @@ or the `needs` property of a create request;
 its words are `own-kernel`,
 `kernel-modules`,
 `kvm`,
+`graphics-card`,
 `nested-podman` and `container-kernel-missing-system-call`.
 A local-only request (ReactOS,
 a Windows image,
@@ -251,8 +260,8 @@ The package's own calls:
 
 ```sh
 # package/mvm/cli: a container job, the default, and the same job declaring a VM need
-mvm --backend local-beam-gcloud run -- true
-mvm --backend local-beam-gcloud run --needs-vm own-kernel -- true
+mvm --backend auto run -- true
+mvm --backend auto run --needs-vm own-kernel -- true
 mvm --backend podman run --vcpus 1 --memory 1 -- true
 mvm --backend beam-container run --vcpus 1 --memory 1 -- true
 mvm --backend gcloud-run run --vcpus 1 --memory 1 -- true
@@ -292,6 +301,8 @@ Each host that offers containers has its route:
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
    a create that writes no number gets the default floors 4 vCPUs and 8 GiB,
+   a create that names only `--vcpus` gets 2 GiB of memory for each named processor,
+   and `--memory` always wins,
    which at Beam's published rates cost 0.0360 USD per hour on the spot tier a create asks first
    and 0.2800 USD per hour on the performance tier,
    where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance;
@@ -368,8 +379,16 @@ OVHcloud's Serverless container documentation is marked coming soon and
 unopened to the public (read 2026-12-20),
 and the owner's standing word leaves OVHcloud unprovisioned;
 it has no container route.
-AWS has no container route yet;
-the rest of its backend is not built yet either.
+The AWS backend has no containers yet;
+its `create`,
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`leftovers`,
+`sizes` and `run-commit` work,
+and its `run` and clones are not built.
 
 Prices for container offers come from each host's own list:
 Beam's published CPU pricing tiers,
@@ -383,7 +402,7 @@ kept in dated copies beside the Compute Engine and Beam ones.
 ### What a container may cost
 
 A container takes less of anyone's computer than a whole machine,
-so `local-beam-gcloud` prefers one,
+so `auto` prefers one,
 but never at a higher price than the machine it replaces
 ([decision](../../../doc/decision/a-container-never-costs-more-than-the-machine-it-replaces.md)):
 
@@ -405,7 +424,7 @@ because no virtual machine boots one.
 `cachyos` and `cachyos-plain` mean the same system on both,
 so a machine takes those too.
 
-`mvm --backend local-beam-gcloud sizes` prints the order,
+`mvm --backend auto sizes` prints the order,
 and names each container that is never taken with the machine that costs less.
 A container runs commands as root.
 A Google Cloud machine that takes a container's job runs them as an ordinary account,
@@ -417,7 +436,7 @@ and the answer says so.
 
 ```sh
 # package/mvm/cli: a rented machine that can start virtual machines of its own
-mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
+mvm --backend auto run --needs-vm kvm -- ls -l /dev/kvm
 ```
 
 - **This workstation** (`libvirt`) hands its guests the real processor,
@@ -431,9 +450,57 @@ mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
    `mvm` opens `/dev/kvm` to the login account,
    and deletes a machine that has none and says so.
    Its `d2-4` was seen to have the device.
+- **AWS** offers nested virtualization,
+   per Amazon's EC2 API documentation of
+   `CpuOptions.NestedVirtualization`,
+   only on eighth-generation Intel types
+   (`c8i`,
+   `m8i`,
+   `r8i` and their flex variants):
+   a create asking for `kvm` offers only those types and enables nested
+   virtualization in its launch template,
+   and a request naming any other type is refused before anything is rented.
+   No machine at AWS was yet tried with `/dev/kvm`.
 - **Beam** and **Hetzner** have no `/dev/kvm` on any machine that was tried,
    so `--backend beam` and `--backend hetzner` refuse the job before anything is rented,
-   and `--backend local-beam-gcloud` does not send it to Beam.
+   and `--backend auto` does not send it to Beam.
+
+## A graphics card on a rented machine
+
+`--needs-vm graphics-card` gives a Google Cloud machine with one attached
+`nvidia-tesla-t4` on an N1 series machine type,
+or one `nvidia-l4` on a G2
+series type,
+whichever priced offer meeting the processor and memory floors
+costs least,
+spot first.
+The card is asked for with
+`--accelerator=type=<card>,count=1`,
+and the size line names the card and what
+an hour of machine and card costs together.
+
+The account holds one graphics card at a time.
+When that card is in use,
+`create` is refused with the mvm machine named that holds it,
+and
+`--quota-wait-seconds` works as it does for any other Google Cloud quota
+refusal.
+Beam's own command takes `--gpu` and Amazon's EC2 API sells
+graphics-card instances,
+but mvm's backends for Beam,
+Amazon,
+OVHcloud,
+Hetzner,
+libvirt and Cloud Run jobs have not built graphics-card machines,
+so
+`--needs-vm graphics-card` is refused on those backends before anything is
+rented;
+only `--backend gcloud` and `--backend auto` meet it.
+
+```sh
+# package/mvm/cli: a Google Cloud machine with one graphics card, ending itself after 20 minutes
+mvm --backend gcloud create gv-demo --needs-vm graphics-card --delete-after 20m
+```
 
 ## Prerequisites
 
@@ -609,7 +676,9 @@ an unreadable list leaves a named fallback.
 A machine is made at
 the vCPUs and memory asked for,
 with the floors 4 vCPUs and 8 GiB when neither
-number is written;
+number is written,
+and 2 GiB of memory for each named processor when only `--vcpus` is written,
+while a caller's `--memory` always wins;
 `--server-type` is refused because Beam has no named server
 types,
 `--location` is refused because Beam places machines itself,
@@ -762,7 +831,7 @@ join steps with `&&` when a failure is to end the line.
 mvm --backend beam run-commit -- uname -a
 
 # Keep the job on a virtual machine when a virtual-machine need is declared
-mvm --backend local-beam-gcloud run-commit --needs-vm kernel-modules -- uname -a
+mvm --backend auto run-commit --needs-vm kernel-modules -- uname -a
 
 # Give the worktree's template and fresh machine a round's two-letter prefix
 mvm --backend beam run-commit --prefix qd -- pnpm test
@@ -777,7 +846,18 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 
 The command runs on `beam`,
 `gcloud`,
-`libvirt` and `local-beam-gcloud`.
+`libvirt`,
+`aws` and `auto`.
+After a measured run on `run` or `run-commit`,
+`mvm` prints one line on standard error naming the machine kind and size,
+setup and command time,
+cost at the create's hourly price,
+and average and highest processors used of the rented vCPUs,
+with an optional second line suggesting a larger or smaller size and saying one run is no proof.
+When the kernel ended a process of the command because the machine ran out of memory,
+a line before them says so and names `--memory`.
+Pass `--no-run-report` to leave all of these off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
+the record shape is in [what a run record holds](doc/what-a-run-record-holds-and-how-a-backend-reads-it.md).
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;
@@ -805,6 +885,22 @@ names it in the answer.
 When no offer can run the job,
 the refusal names every offer tried or passed over and says that
 `--needs-vm` allows a virtual machine when the job needs one.
+On `aws`,
+each run rents a fresh Ubuntu 24.04 machine,
+checks out the pushed commit,
+runs the command line as root,
+streams its output,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or record of the checkout between runs;
+the standing resources described in [What stands in the account](#what-stands-in-the-account) remain.
+`--location` names the regions searched and without it every enabled region is searched.
+A run needs the AWS CLI sign-in and Amazon's Session Manager plugin that `create` needs.
+It spends real money on the rented machine at its spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
 
 Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
@@ -829,10 +925,32 @@ Every run makes a fresh ephemeral machine named under the same prefix with a ran
 on success,
 failure or a signal,
 so no machine stays alive between runs.
-The template holds the pinned toolchain,
-the checkout and its ignored build folders:
-a run boots from the template when it exists,
-then replaces it with the run's root before destroying its machine.
+The template holds the pinned toolchain and the checkout:
+a run boots from the template when it exists.
+On Beam and Google Cloud the run executes setup as one guest phase and the
+typed command as the next.
+When the worktree has no template yet,
+the template is saved after setup and before the command starts,
+so a first command that fails still leaves a warm setup;
+otherwise the template is saved after the command,
+when the command ended without an interruption or a lost connection.
+A setup phase that fails,
+or a run whose connection is lost,
+saves no template.
+Google Cloud keeps the machine's own boot disk as the template after a clean
+end,
+labelled in place;
+a run without a clean end deletes it with the machine.
+The local libvirt port still saves its template after the command.
+What a run changes outside the checkout is still kept in the template that is
+saved after the command;
+keeping those changes out is a separate task that stays open.
+A listed template whose disk is gone is replaced in one line and the run makes
+a new one without asking other zones for it.
+The guest command's global Git configuration is an empty file under
+`/root/.mvm/gitconfig` of its own run,
+which `git config --global` may write,
+not `/dev/null`.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -890,6 +1008,15 @@ A caller killed in the middle leaves a lock the next caller clears when the old 
 The command prints the command's output while it runs,
 writes mvm's own progress to standard error,
 and exits with the command's status.
+On Google Cloud the command belongs to the guest:
+it starts detached there with
+its output and exit status kept in files while it runs,
+so a dropped SSH connection reconnects from the last byte the caller read
+instead of ending the command.
+A machine that is gone ends the run with status 121 and a sentence naming it.
+[What a dropped connection does to a command](doc/what-a-dropped-connection-does-to-a-command.md)
+names what each backend's source does and why a silent Google Cloud session
+broke off after about twenty minutes before the keep-alive option was added.
 The guest script carries no disk weight because a Beam machine's current kernel
 cannot apply one:
 Beam's Ubuntu 24.04.5 image runs kernel 6.18.64 with no `io.weight` file,
@@ -916,7 +1043,19 @@ ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
-A failed command still saves the template disk;
+A normal end,
+including a failed command,
+keeps the template disk,
+which holds the run's state after its command ended;
+a run that ends without a clean end (interrupted or lost connection,
+or a setup failure)
+deletes the template disk with its machine,
+because the run boots the kept disk itself rather than a copy:
+copying the 20 GB template disk was measured over ten seconds
+(snapshot and publish alone took 61 s,
+11:57:44 to 11:58:45 on 2026-12-25),
+so the run boots the kept disk directly and the next run makes a new template
+when one was thrown away;
 a run that failed before its command started,
 during checkout or preparation,
 exits 125 and keeps no template,
@@ -932,20 +1071,64 @@ the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
 So on Google Cloud the command is root and its checkout lies below `/root`,
 which the login account `ubuntu` may not enter.
-`--pull` therefore reads as root:
+`--pull` and GCloud `mvm pull` therefore read as root when the path lies below
+`/root`:
 root copies the named file into a folder of `ubuntu`,
 `scp` fetches that copy,
 and the copy is removed.
 When that fails,
 root reads the file over SSH as base64,
-which needs neither `scp` nor room on the machine for a copy.
+which needs neither `scp` nor room on the machine for a copy;
+that way holds the whole file as one text and ends at about 400 MB.
+A file the login account may reach is fetched directly with one `scp`
+connection,
+with no second connection for root.
 When both ways fail,
 the message holds what each answered and what stands at the path on the machine
 (`namei --long` and `ls -l`,
 read as root),
-and the machine is destroyed only after that.
-`mvm --backend gcloud leftovers` names kept template disks,
-and `mvm --backend gcloud destroy --all` reports them as kept templates.
+and a `run-commit` machine is destroyed only after that.
+GCloud `mvm push` is the same twice in reverse:
+a target the login account may write goes directly through `scp`,
+a path below `/root` is staged with `scp` for root to install,
+or written by root from base64 on SSH input,
+with the same about 400 MB bound on the way without a copy.
+A kept template disk expires 24 hours after it was made,
+the owner's decision of 2026-12-23
+("We make every such image expire in 24h - this is also to ensure the image never gets too stale.")
+that stored dev-tools images follow too.
+Any `mvm --backend gcloud` command that lists disks ends expired kept disks it
+sees,
+also those of other names,
+in the background of its own work:
+nobody waits for the removal,
+and a refused removal never fails the command,
+while two commands at once each ignore the other's removal refusal.
+A disk attached to a machine,
+a disk without both `mvm=true` and a non-empty `mvm-template` label,
+or one whose template name a live local `run-commit` holds the lock for is
+never touched by the background sweep;
+a run holding its own template's lock still replaces its own disk older than a
+day.
+A background removal that fails leaves one line in the provider-record folder's gcloud-kept-disk-messages folder,
+and the next command that lists disks names once how many failed and the last
+reason.
+From another computer a run whose kept disk was deleted just before it attaches
+it meets a template whose disk is gone and prepares a new one.
+When a region's disk limit is near,
+less than one disk's room left under the quota the provider reports,
+a run goes on without keeping its new template disk,
+removes it with its machine,
+and says so in one line.
+When a region's disk limit refuses the new boot disk,
+the run removes the oldest unused kept disk in that region,
+keeps the new disk in its place,
+and tries that region once more;
+with no unused kept disk there it moves to the next region as before.
+`mvm --backend gcloud leftovers` names each kept template disk with its zone,
+label and age,
+and `mvm --backend gcloud destroy --all` reports fresh ones as kept templates
+and ends expired ones.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
 carries the `mvm=true` and `mvm-template=<template name>` labels and that no
 running machine has attached;
@@ -973,9 +1156,13 @@ and `mvm-run-host=<random mark of the data folder>`.
 Every Google Cloud `run-commit` starts by listing the disks of its zones.
 It removes a disk of its own name that no machine uses and that carries its mark,
 because it holds that name's lock.
+It removes an expired kept template disk of its own name and data folder too,
+so a fresh candidate disk can be prepared under that name.
 It names every other disk labelled `mvm=true` that no machine uses and that is no kept template,
 with the command that removes it,
 and removes none of them.
+It ends expired kept template disks of other names in the background as the other
+gcloud commands that list disks do.
 It makes no disk in a zone where a disk of its name stays.
 `mvm --backend gcloud remove-template <run name>` removes a disk a run of that name left,
 and refuses while such a run works on this computer.
@@ -1019,14 +1206,137 @@ the hidden backing link and the cleanup.
 
 ## The AWS backend
 
-One command is built,
-`mvm --backend aws sizes`,
-which prints which machines a request may get and what each costs an hour.
-Every other command of the backend is refused with a sentence saying it is not built yet.
-`sizes` was run against a real account on 2026-12-25 and renting nothing is all it does.
+A machine is made,
+reached,
+given files,
+listed and destroyed,
+`sizes` prints which machines a request may get and what each costs an hour,
+and `run-commit` runs one command line on a fresh machine.
+`run`,
+clones,
+a shell and images other than Ubuntu 24.04 are not built,
+and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
-(`src/backend/aws/fixture.aws-cli-stand-in.ts`),
-whose JSON shapes and error lines are those AWS CLI 2.37.9 printed when a server on the same computer answered it.
+(`src/backend/aws/fixture.aws-cli-stand-in.ts`)
+and stand-ins for `ssh` and `scp`.
+
+### A machine
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend aws create dev --location us-east-1 --vcpus 4
+mvm --backend aws exec dev -- 'uname -a'
+mvm --backend aws push dev ./input /home/ubuntu/input
+mvm --backend aws pull dev /home/ubuntu/output ./output
+mvm --backend aws list
+mvm --backend aws destroy dev
+```
+
+A name holds lowercase letters,
+digits and hyphens,
+at most 51 characters.
+
+`create` takes the offers `sizes` lists,
+cheapest first,
+and asks Amazon with one `CreateFleet` request of the type `instant` at a time:
+one region,
+spot or on demand,
+with up to ten types that cost no more than the cheapest offer elsewhere.
+A request Amazon cannot fill moves on to the next;
+a limit of the account takes that size off that market of that region.
+Without `--location` every enabled region is searched.
+
+A machine is reached as SSH inside a
+[Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html)
+connection,
+which the machine opens from its side,
+so no port of it is open inward.
+It has a public address for its own way out.
+This needs Amazon's
+[Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
+(on Arch Linux the AUR package `aws-session-manager-plugin`),
+and `create` refuses before renting anything when it is missing.
+The key pair `mvm` makes for these machines stays on the computer that made them,
+so a machine is reached from that computer only.
+
+Measured against Amazon on 2026-12-25 in `us-east-1`,
+on a computer with many builds at work,
+one machine of each:
+a `create` answered after 48 s,
+an `exec` that does nothing much after 8 to 19 s,
+a `destroy` after 39 s.
+Each call starts `aws` anew,
+which is most of it.
+
+Whether a command that says nothing for longer than Session Manager lets a session idle is cut
+was being measured with a command silent for 70 minutes when this was written;
+`ssh` sends a sign of life every 30 s.
+
+A firewall on this computer that asks before a program connects holds the plugin:
+the session opens,
+nothing comes through,
+and `ssh` says that the banner exchange timed out.
+`mvm` says so in one line.
+
+### A run-commit job
+
+`mvm --backend aws run-commit` runs one command line on a fresh Ubuntu 24.04
+Amazon machine.
+It checks out the pushed commit of the current worktree,
+installs the dev tools the run needs,
+runs the command line as root,
+streams the command's own output as it arrives,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or checkout between runs:
+every run rents a fresh machine and ends it.
+The standing resources in [What stands in the account](#what-stands-in-the-account)
+remain.
+`--location` names the regions searched,
+separated by commas;
+without it every enabled region is searched.
+The machine is chosen from the offers `sizes` lists,
+cheapest first,
+spot or on demand by price.
+A run needs the AWS CLI sign-in and the Session Manager plugin that `create`
+needs:
+see [Signing in](#signing-in).
+It spends real money at the rented machine's spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
+
+### When a machine ends by itself
+
+EC2 has no setting that deletes a machine after a time,
+so `mvm` sets the end twice:
+a timer inside the machine shuts it down,
+which its launch template makes a termination,
+and a one-time schedule at
+[Amazon's scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html)
+terminates it even when its system hangs.
+Every machine has such an end:
+`--delete-after` names it (`30m`,
+`1d2h3m4s`),
+and without it the machine is ended after 24 hours,
+the end a Google Cloud machine made for one command gets.
+
+### What stands in the account
+
+Made at first use,
+found again later,
+and free while nothing runs:
+the role `mvm-machine` with its instance profile,
+the role `mvm-scheduler`,
+each under the boundary policy `mvm-role-boundary`,
+which is made by hand;
+in each region used the group of network rules `mvm-no-inbound`;
+and Amazon's default network where a region has none.
+`mvm --backend aws leftovers` names them,
+together with what a create that did not finish left.
+`mvm` removes none of the standing things:
+the AWS console does.
 
 ### Signing in
 
@@ -1473,7 +1783,7 @@ or its JSON stops in the middle)
 is asked for once more before the listing is given up,
 and a message that quotes `gcloud` shows the beginning,
 the end and the length of a long output.
-Under `local-beam-gcloud` a zone that does not answer is said,
+Under `auto` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
 Google Cloud machines the listing no longer carries,
@@ -1487,7 +1797,8 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 `mvm --backend gcloud destroy <name>`.
 `mvm --backend gcloud leftovers` names folders under the vms directory that no
 Google Cloud machine is behind,
-any kept `run-commit` template disk with its zone and label,
+any kept `run-commit` template disk with its zone,
+label and age,
 every stored dev-tools image with its age,
 and every kept `mvm-` Cloud Router and NAT pair as kept on purpose,
 apart from those leftovers;
@@ -1497,7 +1808,8 @@ each line ends with the command that really removes that kind of thing
 `mvm --backend gcloud remove-image <name>` for a stored image,
 `mvm --backend gcloud remove-network <router name>` for a kept pair).
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
-filters them to the floors of 4 vCPUs and 8 GiB by default,
+filters them to the floors of 4 vCPUs and 8 GiB when neither number is written,
+or to 2 GiB of memory for each named `--vcpus` when only `--vcpus` is written,
 says when they were read if they came from the kept answer,
 and marks the cheapest fitting type by the spot rate from Google Cloud's price list
 read at the choice;
@@ -1506,7 +1818,14 @@ and its row names the price-list read date or the named fallback.
 
 `mvm --backend gcloud exec` and `shell` run through `gcloud compute ssh` as the
 `ubuntu` account,
-and `push` and `pull` move one file through `gcloud compute scp --compress`.
+and `push` and `pull` move one file through `gcloud compute scp --compress`
+when the login account may reach the path.
+A path below `/root` uses the same two ways as `run-commit --pull`:
+pull copies with root and fetches with `scp`,
+then falls back to base64 over SSH;
+push stages with `scp` for root to install,
+then falls back to base64 over SSH,
+each fallback holding the whole file as one text and ending at about 400 MB.
 IAP TCP forwarding is documented as not intended for bulk transfer and disconnects
 after an hour of inactivity;
 a compressed chunk route over `gcloud compute ssh` is left for a later change
@@ -1542,7 +1861,7 @@ and the MCP server lists it among the backends it accepts.
 
 ## The virtual provider
 
-`mvm --backend local-beam-gcloud` tries this machine's `libvirt` first while the
+`mvm --backend auto` tries this machine's `libvirt` first while the
 `LXO` probe admits it and its cost is zero by the hour,
 then orders every fitting Beam and Google Cloud offer in every region each
 provider can reach by what it is worth
@@ -1556,7 +1875,7 @@ fires the all-full notification only after every offer refuses,
 and records which provider made each machine in
 `~/.local/share/mvm/provider-records/<name>.json`
 (moved by `MVM_PROVIDER_RECORDS_DIR`).
-Every follow-up call still names `local-beam-gcloud` and reads that record to reach
+Every follow-up call still names `auto` and reads that record to reach
 `exec`,
 `push`,
 `pull`,
@@ -1905,7 +2224,7 @@ A create or clone stops before `qemu-img` can recreate or convert over that disk
 The refusal names the machine and the command `mvm --backend libvirt destroy <name>`.
 Cloud checks depend on the provider.
 OVHcloud checks its instance listing before creating a machine or cloning into that name.
-The `local-beam-gcloud` create checks the providers in the chain.
+The `auto` create checks the providers in the chain.
 A provider may also reject a name during provisioning.
 
 `mvm --backend libvirt leftovers` names folders with no domain behind them,
@@ -1988,16 +2307,34 @@ not a capture of a real create;
 a create is a billed write,
 and this round read and made nothing.
 
-The default fills both numbers only when the caller wrote neither.
-A caller who writes one of the two is left to that number alone:
-`--vcpus 1` asks for one vCPU and sets no memory floor,
-which is how the cheapest machine is asked for.
-On a cloud backend the floor the caller did not write stays unconstrained;
-the libvirt backend defines every domain with both numbers,
-so it fills the one the caller left out from its own default,
-which is the same 4 vCPUs and 8 GiB.
-Both numbers live in one place,
-`src/backend/size-request.ts`,
+A request that names `--vcpus` and no `--memory` gets 2 GiB of memory for each named vCPU on a rented machine:
+Beam,
+beam-container,
+Google Cloud,
+Amazon,
+Hetzner,
+OVHcloud and `auto` all read that ratio from one place,
+`src/backend/memory-for-a-rented-machine.ts`,
+so 8 vCPUs ask for 16 GiB and 16 vCPUs ask for 32 GiB.
+The ratio comes from measured runs:
+the whole suite of the Git wrapper ran well with 16 GiB at 8 processors and 32 GiB at 16,
+and small jobs of mvm's own tests peaked at 1.6 GiB on 4 processors,
+with more records of real runs,
+one for each job,
+kept by mvm's run record store.
+A caller's `--memory` always wins:
+`--vcpus 16 --memory 4` asks for 16 vCPUs and 4 GiB.
+`--memory` alone sets the memory floor and leaves the vCPU floor to the backend,
+as before.
+The default machine,
+with neither number,
+stays 4 vCPUs and 8 GiB on every backend.
+Local places keep their own rules:
+`libvirt` gives a guest the memory its family's default is (8 GiB for Linux and Windows,
+3 GiB for ReactOS) whatever `--vcpus` says,
+and `podman` gives a container the default 8 GiB whatever `--vcpus` says,
+filling the processor default when only `--memory` is written.
+The default numbers and the floors in effect live in `src/backend/size-request.ts`,
 which every backend and every command that makes a machine without numbers reads.
 
 A size named outright with `--server-type` (or `MVM_OVH_FLAVOR`,
@@ -2112,12 +2449,12 @@ What each backend prints:
   and its accepted boot disk type,
   with the one a create would take marked the same way;
   a type with no price row names the price-list read date or the named fallback.
-- **local-beam-gcloud**:
+- **auto**:
   every priced Beam and Google Cloud offer of the kind a create asks for,
   in the order a create asks them,
   and a header line saying which place comes when,
   read from the same order a create follows
-  (`src/backend/local-beam-gcloud/creation-order.ts`):
+  (`src/backend/asks-each-place-in-turn/creation-order.ts`):
   this workstation first while its room allows it,
   last when only its load sent the job away,
   or not asked when its route cannot run the job;
@@ -3149,6 +3486,11 @@ A failed range or join removes the temporary range files.
 A pull reads gzip-compressed base64 chunks of at most ten mebibytes of guest file each,
 which keeps the worst-case JSON answer below the CLI's sixteen-mebibyte message limit,
 and decompresses them on the host in file order.
+Every chunk must have the length the file's size gives it:
+one that comes back short is read once more,
+and a second short one ends the pull with both lengths and what the machine said,
+without writing a file on the host.
+A file that grows while it is pulled arrives as long as it was at the start.
 The measurements,
 the decomposition of the old push's time,
 and the host and guest tools are in
@@ -3857,7 +4199,7 @@ a power loss)
 leaves the machine to whatever the provider does by itself.
 
 - **Google Cloud** (`gcloud`,
-   and `local-beam-gcloud` when it takes Google Cloud):
+   and `auto` when it takes Google Cloud):
    every machine `run` and `run-commit` make carries `--max-run-duration=24h`
    with `--instance-termination-action=DELETE`,
    so Google Cloud deletes it a day after it starts,
@@ -4253,6 +4595,19 @@ the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
+
+The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
+On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
+then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.
+The diversion survives an upgrade or reinstall of Ubuntu's `git` package,
+which keeps its own binary at `/usr/bin/git.distrib`,
+and a later run of the recipe with a new digest removes the link and the diversion before it replaces its tools,
+then diverts and links again;
+a run with the digest already written in the marker changes nothing.
+Pacman has no diversion,
+and CachyOS needs none:
+its `git` package is at least as new as the recipe's pinned Git,
+so the recipe leaves `/usr/bin/git` alone there.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
 while each account keeps its own Cargo folder in `$HOME/.cargo`.
 
@@ -4262,6 +4617,34 @@ A CachyOS dev-tools create uses the same plain-template fallback as Ubuntu,
 and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-cachyos.service`.
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
+
+#### Where Git and OpenSSH are compiled
+
+A bake of the Podman dev-tools image or of a libvirt dev-tools template compiles neither program on this computer.
+Each one is built in a container of the image's own base on a rented machine with 8 processors and 8 GiB of memory,
+packed into an archive,
+brought here and installed by the recipe.
+mvm asks Google Cloud first,
+where the container runs in Podman on a machine made for that one build,
+and Beam's container sandbox when Google Cloud built nothing.
+The machine is destroyed when the build ends,
+also when it fails.
+
+The archives stand in `compiled-programs` under mvm's cache folder (`~/.cache/mvm`),
+each beside its SHA-256,
+which is compared before every use.
+A folder's name holds the program,
+the base,
+the release and a digest of the source and the build recipe,
+so an archive made for one base is never installed on another,
+and nothing is built again until one of these changes.
+An older archive of the same program and base goes once it is a day old.
+
+When neither provider builds a program,
+the bake stops,
+names what each of them answered,
+and leaves the image or template that stands in use;
+the next daily update tries again.
 
 #### pacman's hooks in a Podman CachyOS container
 
@@ -4392,6 +4775,8 @@ These are the `libvirt` templates of this computer and the stored images at Goog
 each for Ubuntu and for CachyOS.
 A Google Cloud machine has the device only with `--needs-vm kvm`
 ([Virtual machines inside a rented machine](#virtual-machines-inside-a-rented-machine)).
+A graphics card comes only with `--needs-vm graphics-card`
+([A graphics card on a rented machine](#a-graphics-card-on-a-rented-machine)).
 
 These go without the tools,
 because nothing made from them has the device:
@@ -5679,3 +6064,6 @@ see [Choosing a machine's size](#choosing-a-machines-size).
   the three definitions the bakes write in `src/template-definition.ts`,
   a rule for a rented machine (where `none` is refused) and for a clone (which takes the user-mode device),
   and these lines.
+bash-output-filter:
+  output passed the filter's 120000-byte bound,
+  forwarding 125406 bytes after it unfiltered

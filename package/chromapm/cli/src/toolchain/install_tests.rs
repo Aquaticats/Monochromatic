@@ -94,7 +94,7 @@ fn cargo_binstall_runs_with_the_locked_version_the_features_and_the_token() {
     assert_eq!(
         rig.runner.lines(),
         vec![format!(
-            "cargo binstall --no-confirm --root {} --version 1.2.3 --features=a --features=b fd-find",
+            "cargo binstall --no-confirm --root {} --version 1.2.3 --disable-strategies compile --features=a --features=b fd-find",
             root.display()
         )]
     );
@@ -149,7 +149,7 @@ fn cargo_binstall_runs_without_the_default_features_when_the_row_asks_for_that()
     assert_eq!(
         rig.runner.lines(),
         vec![format!(
-            "cargo binstall --no-confirm --root {} --version 1.2.3 --no-default-features fd-find",
+            "cargo binstall --no-confirm --root {} --version 1.2.3 --disable-strategies compile --no-default-features fd-find",
             root.display()
         )]
     );
@@ -171,6 +171,7 @@ fn a_failed_install_names_the_step_the_tool_and_the_programs_message() {
 #[test]
 fn cargo_git_builds_beside_the_versions_name_and_publishes_the_finished_build_into_it() {
     let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[6].declaration.route = super::model::Route::CargoGit;
     rig.lock.tools[6].declaration.request =
         Request::parse("git:https://git.example/repo@ref:abc123").expect("parses");
@@ -390,6 +391,111 @@ fn a_python_tool_needs_uv_and_installs_the_pinned_requirement() {
             "uv tool list".to_string()
         ],
         "the install reads the tool back with the listing `list` uses"
+    );
+}
+
+/// What:
+/// The environment `uv tool install` gets when the run may not compile:
+/// a folder of refusing compiler stand-ins first on `PATH`,
+/// and the compiler variables build tools read pointed into that folder.
+/// Why:
+/// `uv` may build a plain Python package from its source distribution,
+/// while a build that reaches a compiler must be refused with a line naming the compiler,
+/// so the package stays behind instead of compiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('uv runs with compiler refusals first on PATH', () => {
+///   const env = request.env;
+///   const first = env.PATH.split(':')[0];
+///   for (const name of COMPILERS) expect(run(first + '/' + name).stderr).toContain(name);
+/// });
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_python_tool_install_gives_uv_a_folder_that_refuses_compilers() {
+    let rig = Rig::new();
+    rig.install_binary("uv", "uv");
+    rig.runner.answer("uv tool list", SLOPO_1_2_3_LISTING, 0);
+    install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect("installed");
+    let call = &rig.runner.calls()[0];
+    assert!(
+        !call
+            .args
+            .iter()
+            .any(|argument| return argument == "--no-build"),
+        "uv may build a plain Python package: {}",
+        call.line()
+    );
+    let env = call.env.as_ref().expect("an explicit environment");
+    let path = env.get("PATH").expect("PATH");
+    let first = std::env::split_paths(path)
+        .next()
+        .expect("PATH has a first directory");
+    for name in [
+        "cc", "gcc", "g++", "c++", "clang", "clang++", "rustc", "cargo", "go", "make", "cmake",
+        "ninja",
+    ] {
+        let shim = first.join(name);
+        assert!(
+            shim.is_file(),
+            "the refusal folder holds {name}: {}",
+            shim.display()
+        );
+        let output = std::process::Command::new(&shim)
+            .output()
+            .expect("start a compiler stand-in");
+        assert!(!output.status.success(), "{name} must fail");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(stderr.lines().count(), 1, "one line for {name}: {stderr}");
+        assert!(stderr.contains(name), "the line names {name}: {stderr}");
+    }
+    for variable in [
+        "CC", "CXX", "CARGO", "RUSTC", "AR", "LD", "GO", "MAKE", "CMAKE", "NINJA",
+    ] {
+        let value = env
+            .get(variable)
+            .unwrap_or_else(|| panic!("the environment names {variable}"));
+        let program = std::path::Path::new(value);
+        assert!(program.is_file(), "{variable} names a stand-in: {value}");
+        assert_eq!(
+            program.parent(),
+            Some(first.as_path()),
+            "{variable} stays in the folder"
+        );
+    }
+}
+
+/// The positive control:
+/// with `--compile-on-this-computer` the compiler variables are not set to stand-ins.
+/// Why:
+/// The option means a build that needs a compiler runs it as it is on `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the compile option leaves no compiler variable pointing at a refusal', () => {
+///   expect(request.env.CC).toBeUndefined();
+/// });
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_compile_option_leaves_no_compiler_variable_pointing_at_a_refusal() {
+    let mut rig = Rig::new();
+    rig.install_binary("uv", "uv");
+    rig.runner.answer("uv tool list", SLOPO_1_2_3_LISTING, 0);
+    rig.scope.compile_on_this_computer = true;
+    install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect("installed");
+    let calls = rig.runner.calls();
+    let env = calls[0].env.as_ref().expect("an explicit environment");
+    assert!(
+        env.get("CC").is_none(),
+        "CC is left alone: {:?}",
+        env.get("CC")
+    );
+    assert!(
+        env.get("CARGO").is_none(),
+        "CARGO is left alone: {:?}",
+        env.get("CARGO")
     );
 }
 
@@ -789,6 +895,7 @@ fn the_bin_configuration_keeps_other_settings_and_replaces_a_malformed_file() {
 #[test]
 fn go_install_builds_the_locked_module_into_a_scoped_gobin() {
     let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[6].declaration.route = super::model::Route::GoInstall;
     rig.lock.tools[6].declaration.package_id = Some("example.com/tool/cmd".to_string());
     assert!(
@@ -834,6 +941,7 @@ fn go_install_builds_the_locked_module_into_a_scoped_gobin() {
 #[test]
 fn a_go_tool_that_go_installed_but_left_no_executable_is_a_failed_install() {
     let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[6].declaration.route = super::model::Route::GoInstall;
     rig.lock.tools[6].declaration.package_id = Some("example.com/tool/cmd".to_string());
     let go_tool = rig.lock.tools[1].clone();

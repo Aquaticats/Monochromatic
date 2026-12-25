@@ -92,6 +92,16 @@ export type RequestOfAStart = {
   readonly idleSeconds: number;
 
   /**
+   Seconds before the wall clock ends that the driver's last-stretch steering message goes, when the caller named one.
+   */
+  readonly lastStretchSeconds?: number;
+
+  /**
+   Seconds before the wall clock ends that the driver keeps for the report, when the caller named one.
+   */
+  readonly reportReserveSeconds?: number;
+
+  /**
    How many model turns the run may start.
    */
   readonly turnCap: number;
@@ -168,6 +178,8 @@ export async function unitRequestOfAStart(request: RequestOfAStart,): Promise<Un
     provider: request.provider,
     model: request.model,
     idleSeconds: request.idleSeconds,
+    ...((request.lastStretchSeconds === undefined) ? {} : { lastStretchSeconds: request.lastStretchSeconds, }),
+    ...((request.reportReserveSeconds === undefined) ? {} : { reportReserveSeconds: request.reportReserveSeconds, }),
     turnCap: request.turnCap,
     fileSystem: request.fileSystem,
     ...((launcherRuntimeDirectory === undefined) ? {} : { launcherRuntimeDirectory, }),

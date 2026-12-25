@@ -505,3 +505,18 @@ on a kernel without it Podman makes a pause process all the same,
 measured on 6.8 in the troubleshooting page.
 In a container on Linux 7.3 with Podman 6.2.1 it made `ns_handles` and no `pause.pid` or pause process.
 This package does not set it.
+
+## What the first timer passes did
+
+- `podman-lean` `0.1.0-alpha.2` was installed on 2026-12-24 at 20:04,
+  its user timer was enabled at 20:05,
+  and its first pass ran at 21:00.
+  That pass removed the two containers and two images its dry run had named.
+- The first pass left 280 of 816 images and 2 of 114 pause processes,
+  and Podman's images take 88.5 GB instead of 137.4.
+- The `fuse-overlayfs` processes that share a namespace with some pause processes
+  are `profile-sync-daemon` holding the owner's browser profiles in memory:
+  they are in use and nothing ends them.
+- Four containers that ended days or weeks ago stood at 7.4 GB;
+  stopped containers now go seven days after they ended
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md)).

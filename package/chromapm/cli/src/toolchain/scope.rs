@@ -383,6 +383,11 @@ impl ScopeKind {
 pub struct Scope {
     /// Tool IDs whose complete set of commands is supplied by the system in this pass.
     pub(super) system_tools: BTreeMap<String, PathBuf>,
+    /// Whether this run may build a tool from source here,
+    /// which only `--compile-on-this-computer` sets.
+    /// It is `false` in every scope this module builds,
+    /// so a run nobody asked starts no compiler (`compiling_on_this_computer`).
+    pub compile_on_this_computer: bool,
     /// Which scope this is.
     pub kind: ScopeKind,
     /// The worktree root (repository scope) or the config directory (global scope):
@@ -548,6 +553,7 @@ pub fn repo_scope(
         .join(LOCK_FILE_NAME);
     return Ok(Scope {
         system_tools: BTreeMap::new(),
+        compile_on_this_computer: false,
         kind: ScopeKind::Repo,
         root: root.to_path_buf(),
         other_scope_lock: Some(other_scope_lock),
@@ -598,6 +604,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
     let state_dir: PathBuf = tool_state_dir(env, &home);
     return Ok(Scope {
         system_tools: BTreeMap::new(),
+        compile_on_this_computer: false,
         kind: ScopeKind::Global,
         root: config_dir.clone(),
         // What: nothing to read back.

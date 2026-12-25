@@ -10,7 +10,14 @@
  */
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
-import { commitSourceOf, } from './commit-source.ts';
+import {
+  runCommitCommandScriptOf,
+  runCommitSetupScriptOf,
+} from './run-commit-phase-scripts.ts';
+import {
+  commitSourceOf,
+  type CommitSource,
+} from './commit-source.ts';
 import {
   ephemeralRunCommitMachineNameOf,
   worktreeMachineNameOf,
@@ -31,13 +38,31 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
  */
 export type RunCommitArguments = {
   readonly name?: string;
+  readonly location?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly words: readonly string[];
+};
+
+/**
+ Inputs that produce the ordered provider attempts for one preflight.
+ */
+export type RunCommitAttemptsInput = {
+  /**
+   Records one offer that cannot run the job, with why it was passed over.
+   */
+  readonly notePassover: (reason: string,) => void;
+  readonly plan: {
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly root: string;
+  };
+  readonly args: RunCommitArguments;
 };
 
 /**
@@ -48,6 +73,10 @@ export type RunCommitPlan = {
    Worktree root the run starts in.
    */
   readonly root: string;
+  /**
+   Pushed commit the guest checks out and its anonymous remote URL.
+   */
+  readonly source: CommitSource;
   /**
    Name of the worktree template and lock key.
    */
@@ -64,6 +93,14 @@ export type RunCommitPlan = {
    Guest script checking out the commit, preparing the toolchain and running the command.
    */
   readonly script: string;
+  /**
+   Setup phase script for providers that save the template before the command.
+   */
+  readonly setupScript: string;
+  /**
+   Command phase script for providers that save the template before the command.
+   */
+  readonly commandScript: string;
 };
 
 //endregion Shapes
@@ -157,10 +194,16 @@ export async function prepareRunCommitPlan({
     words: args.words,
   },);
   return {
+    commandScript: runCommitCommandScriptOf({ words: args.words, },),
     machineName,
     results,
     root,
     script,
+    setupScript: runCommitSetupScriptOf({
+      preparation: preparationLines,
+      source,
+    },),
+    source,
     templateName,
   };
 }

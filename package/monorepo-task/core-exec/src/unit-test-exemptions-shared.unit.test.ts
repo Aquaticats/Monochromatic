@@ -11,6 +11,8 @@ import {
 import {
   EXCUSE_LIST,
   excuseListOf,
+  SPEED_TEST_ENTRIES,
+  speedTestEntryListOf,
 } from '../dist/final/node/package-test-kinds-testing.mjs';
 
 /**
@@ -31,9 +33,36 @@ const list = excuseListOf({
   ),
 },);
 
+/**
+ The repository's speed-test entries as the check reads them.
+ */
+const speedList = speedTestEntryListOf({
+  text: await readFile(
+    new URL(`../../../../${SPEED_TEST_ENTRIES}`, import.meta.url,),
+    'utf8',
+  ),
+},);
+
 await describe({
   name: 'shared unit-test exemptions',
   children: [
+    it({
+      name: 'the speed-test entry list is understood, and every entry names a package folder',
+      fn: async (): Promise<void> => {
+        expect(speedList.problems,).toEqual([],);
+        expect(speedList.entries
+          .length,).toBeGreaterThan(0,);
+        for (const entry of speedList.entries) {
+          expect(entry.folder
+            .startsWith('package/',),).toBe(true,);
+          expect(entry.reason.length,).toBeGreaterThan(0,);
+          if (entry.kind === 'covered-by') {
+            expect(entry.by
+              .startsWith('package/',),).toBe(true,);
+          }
+        }
+      },
+    },),
     it({
       name: 'the test:unit discovery reads the single repository-root list, and every entry of it is understood',
       fn: async (): Promise<void> => {

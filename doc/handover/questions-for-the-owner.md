@@ -58,6 +58,196 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Off the priority path: may `s3.amazonaws.com` leave the VPN tunnel (written 2026-12-25T11:22:10-05:00)
+
+`wg-quicker` keeps the hosts our updates come from outside the tunnel,
+for every program,
+browsers included
+(`package/wg/cli-quicker/src/update-hosts.data.ts`).
+Since 2026-12-25 `chromapm` also fetches the AWS session manager plugin,
+from `s3.amazonaws.com`,
+and the test of that list asks for every such host.
+
+That host differs from the others:
+it is Amazon's shared storage,
+where anybody's files can be read under the same name.
+Exempting it means that a web page or program that loads a file from there does so with your own address.
+The tunnel decides by network address,
+so it cannot exempt only the plugin.
+
+- **A:**
+  it stays in the tunnel,
+  as today.
+  The plugin's download goes through the VPN,
+  only at an update.
+  Nothing else changes.
+- **B:**
+  it leaves the tunnel like the other update hosts.
+  The rule has no exception,
+  and everything else under that name leaves the tunnel too.
+
+Ranking:
+A > B,
+because A costs one download through the VPN now and then,
+and B shows your address to whatever loads from there.
+A is built as the state that changes nothing
+(`FETCH_HOSTS_LEFT_IN_THE_TUNNEL` in that file);
+B is one line moved to the other list.
+
+## Three questions about the music player (written 2026-12-25T11:07:24-05:00)
+
+**Written by Claude**,
+asked in the question tool on 2026-12-25 and not answered:
+nobody was at the computer.
+Nothing waits for the second and third;
+the first holds back that songs open with the player on Windows.
+
+1. **Windows knows nothing of the player:
+   the media panel says "Unknown app",
+   and songs do not offer it under "Open with".
+   Something has to write that into Windows.
+   Who should?**
+   The four ways with what each stores and leaves behind,
+   and the ranking,
+   are in
+   [the plan's draft](../../package/music-player/design/plan-songs-opened-from-a-file-manager.md#who-registers-the-player-on-windows):
+   a setup file beside the plain program (recommended) > a button in the player's Settings > a Windows package > nothing.
+2. **The player runs,
+   and you start it again without a song,
+   for example from the menu.
+   What should happen?**
+   Today a second player opens beside the first.
+   Recommended:
+   every start goes to the running player,
+   and its window comes to the front where the system allows it
+   (a click in the menu of KDE Plasma sent no permission for that in a trial;
+   there a notice asks for your attention instead).
+   Given up:
+   two folders playing side by side.
+   The other way keeps second players and costs large selections on Linux:
+   more than about 14,000 songs opened at once then start nothing.
+3. **Where messages stand in the Android player:
+   is it right as built?**
+   Pictures:
+   [while Android asks about notifications, phone upright](../../package/music-player/design/android-messages/notifications-asked-phone-upright.png),
+   [unfolded](../../package/music-player/design/android-messages/notifications-asked-unfolded.png),
+   [sideways](../../package/music-player/design/android-messages/notifications-asked-phone-sideways.png),
+   and Undo [beside the round button](../../package/music-player/design/android-messages/undo-beside-the-round-button.png)
+   and [beside the open deck](../../package/music-player/design/android-messages/undo-beside-the-open-deck.png).
+   One weak spot:
+   sideways,
+   Android darkens the sentence beside its question,
+   and the letters are then a little pale (contrast 3.66 to 1).
+   Recommended:
+   leave it,
+   because the sentence is seen once;
+   the other way is larger letters there in a taller box.
+
+## Waiting for the release after alpha.145: may a new worktree be checked against the frozen copy instead of the live checkout (written 2026-12-25T09:51:59-05:00)
+
+What happens today:
+`git worktree add` copies the main checkout with a ZFS snapshot,
+which freezes it at one moment.
+Just before that moment the wrapper writes down what the live checkout looks like,
+and afterwards it compares the copy with those notes.
+When any session commits in between,
+the notes and the copy differ,
+so the copy is refused and made once more.
+When that happens twice,
+the wrapper gives the copy up and Git writes about 56,000 files one by one.
+
+How often,
+from the wrapper's own timing file:
+on 2026-12-24 15 of 335 adds were refused once and 1 twice;
+on 2026-12-25 until 09:45 24 of 158 were refused once and 5 twice.
+Those five took 14 to 22 minutes each.
+
+What is decided:
+on 2026-11-22 the choice was "A:
+from just before snapshot (Recommended)"
+([record](../decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md)):
+the state is recorded before the snapshot,
+and any write after that record is refused.
+
+- **A:
+  write the notes from the frozen copy (Recommended).**
+  The snapshot comes first,
+  and the notes are read from it,
+  so a commit in the live checkout cannot make the two differ.
+  A write into the new copy itself is still refused.
+  Pros:
+  the refusal and the slow way after it cannot be caused by other sessions any more.
+  Cons:
+  the root helper has to mount the snapshot read-only at a private place for that moment,
+  because snapshot folders are switched off in the checkout by an earlier choice,
+  and this is one more thing the root helper may do.
+  An edit that was half made at the moment of the snapshot is in the copy,
+  as it is today when it falls before the notes;
+  the wrapper sets every tracked file back to the commit afterwards either way.
+- **B:
+  keep the notes from the live checkout and try three or four times.**
+  Pros:
+  one number changes.
+  Cons:
+  every try costs a whole copy,
+  and on a morning with many commits the next try meets the next commit.
+- **C:
+  leave it as it is.**
+  Pros:
+  nothing to build.
+  Cons:
+  about one add in seven is made twice on a busy morning,
+  and one in thirty takes the slow way.
+
+Ranking:
+A > B > C,
+because A removes the cause where B only tries again,
+and B at least makes the slow way rarer where C keeps it.
+
+## Off the priority path: may another company's cheaper machine take a job before a container (written 2026-12-25T09:15:15-05:00)
+
+Asked in the question tool at 07:14-05:00 on 2026-12-25;
+nobody answered within two hours,
+so it is unanswered.
+
+When a job can run in a container,
+`mvm`'s combined provider takes the container first
+if it costs no more than the same company's own machine.
+Another company's cheaper machine does not change that.
+For 4 processors and 8 GiB,
+read on 2026-12-25:
+a Beam container on the spot tier costs 0.036 USD an hour,
+and Google's cheapest spot machine 0.016 USD.
+
+You wrote that day:
+"Still prefer containers generally.
+The idea is avoid wasting anyone's compute or money."
+
+- **Container first**,
+  as it is on `main` now.
+  Pro:
+  it started in about 3 seconds where the Google machine took about 24,
+  commands run as root,
+  and nothing is left to clean up at Google.
+  Con:
+  about twice the hourly price at this size.
+- **Cheapest first**,
+  where a container wins only a tie.
+  Pro:
+  the lowest hourly price,
+  which counts for a job of hours.
+  Con:
+  most container jobs would run on Google machines,
+  which start more slowly and take about a minute to delete,
+  and where commands sent with `run` or `exec` are not root.
+
+Ranking:
+container first > cheapest first,
+because a job of ten minutes costs about 0.006 USD in the container and 0.003 USD on the machine.
+
+The rule stands in `package/mvm/cli/src/backend/offers-worth-their-price.ts`,
+its record in [a container never costs more than the machine it replaces](../decision/a-container-never-costs-more-than-the-machine-it-replaces.md).
+
 ## Waiting for release alpha.143: may the account ask ZFS what was written to a new worktree (written 2026-12-24T22:23:00-05:00)
 
 Asked in the session when the change is ready to merge.
@@ -85,8 +275,10 @@ the add reads every entry as before.
 
 ## Waiting off the priority path: what should the unit that mounts the 860 drive show (written 2026-12-25T06:25:47-05:00)
 
-Asked in the session on 2026-12-25,
-where the question closed after two hours without an answer.
+Asked in the session twice on 2026-12-25,
+where the question closed each time after two hours without an answer.
+It is not asked a third time unprompted:
+it waits here.
 It holds nothing up.
 
 `/etc/systemd/system/mount-860.service` is the last thing on this computer that starts `notify-send`,

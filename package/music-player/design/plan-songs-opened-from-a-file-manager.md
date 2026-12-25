@@ -6,9 +6,12 @@ Not approved and not final.
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
 Steps 1 and 2 are built (see "What happens today"),
-and Android's steps 8 and 9
+and Android's steps 8,
+9 and 10
 (**Written by Claude**,
 not approved);
+step 4's Linux hand-over is built without `DBusActivatable`,
+a service file or install lines;
 the others are not.
 
 ## What it rests on
@@ -63,8 +66,21 @@ for every desktop system alike.
   Previous and the end of the song wait for the walk's list
   (**Written by Claude**,
   open to a veto).
-- No second copy is looked for:
-  each launch is a player of its own.
+- On Linux the first start that finds `identity::app_id()` free on the session bus takes the name,
+  and a later start with songs hands them to the running player over
+  `org.freedesktop.Application.Open`
+  ([`package/opened-files/core-rust`](../../opened-files/core-rust/README.md)).
+  The later start ends with success before it builds the backend,
+  the window,
+  the peak cache or the sound output.
+  A later start without songs goes on as a player of its own.
+  The running player releases the name as the first step of its quit
+  (`EngineQuit`,
+  so a window-asked quit and an outside-asked quit both do),
+  takes each handed-over open as `Command::OpenNamed` with its own saved playback mode
+  and Auto-play on select setting,
+  and logs the activation token without using it yet.
+  On macOS and Windows each launch is still a player of its own.
 - The desktop entries
   ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
   [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
@@ -621,7 +637,7 @@ Built from this (**Written by Claude**):
   The folder comes from `findDocumentPath`;
   where a provider has none,
   the tree's folders are listed until the songs are found.
-- A visit keeps only the volume and the playback mode in the session.
+- A visit keeps only the playback mode in the session.
 
 ## The virtual folder
 
@@ -1233,16 +1249,27 @@ Each is one run.
    the next start shows the last real folder,
    refresh drops a removed song.
    A test times the opening of 10,000 songs.
-4. `opened-files` for Linux,
-   the hand-over before the window,
-   `DBusActivatable`,
-   the service file and the install lines.
-   Tests on a private bus:
-   cold start,
+4. **Partly built**:
+   `opened-files` for Linux and the hand-over before the window.
+   Built (Written by Claude,
+   open to a veto):
+   the `opened-files` crate with its tests on a private bus
+   (cold start,
    running player,
+   queued and later opens in order,
    100,000 songs,
    both address forms,
-   no bus.
+   a non-UTF-8 name,
+   a stalled and a refusing holder,
+   release of the name,
+   two simultaneous starts,
+   no bus),
+   and the desktop player's call before any window,
+   cache or sound output,
+   with the name released first thing of `EngineQuit`.
+   Not built:
+   `DBusActivatable`,
+   the service file and the install lines.
    Time from launch to hand-over's end is measured.
    **A person:**
    in GNOME and Plasma,
@@ -1285,14 +1312,43 @@ Each is one run.
    real folder or not,
    the folder below a tree,
    auto-play.
-10. Android:
-    the virtual folder as a source,
-    the name for the cache,
-    the saved session left alone.
+10. Android,
+    built 2026-12-25
+    (**Written by Claude**,
+    not approved):
+    songs that lie in no one given folder are a virtual folder named "Opened songs".
+    They make one page,
+    the first song plays before the providers are asked for folder names or levels,
+    and the supporting line names a song's folder only where its provider told one.
+    The visit keeps its opened songs and its cache facts,
+    and drops them when it ends.
+    A rescan asks each opened song once whether it still exists,
+    keeps a song whose provider gives no answer or returns no cursor,
+    and drops a song only on an empty answer or `FileNotFoundException`.
+    Trash is offered only for songs in a storage provider tree the app may write to,
+    with Undo as elsewhere,
+    and a lent song has no trash entry and no message.
+    Levels of opened songs go only to the private cache,
+    keyed by the provider's display name with no folder key,
+    and the folder rules of the person's own folder still apply to its own songs.
+    The deck and the media controls name "Opened songs" as the folder line,
+    the media metadata's subtitle beside the artist only in a virtual folder.
+    The chosen folder,
+    its track and its place stay saved,
+    and no folder page,
+    letter page,
+    read-only notice,
+    folder chooser memory,
+    drive rule,
+    watcher,
+    walk notice,
+    write warning,
+    media index or background scan applies to the visit.
     **The phone:**
     Files and a cloud app,
     one and several songs,
-    with the app swiped away.
+    with the app swiped away,
+    and the media controls' folder line where Android shows it.
 
 A later tidy step renames "virtual folder" to "letter page" where it means a letter,
 in comments and test names of `desktop-app`,

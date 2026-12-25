@@ -1,12 +1,28 @@
 /**
- AWS backend, of which `sizes` is built: it asks Amazon which machines a request
- may get and what each costs. Every other command is refused, naming itself.
+ AWS backend: a machine is made, reached, given files, listed and destroyed
+ through the `aws` command, with SSH inside a Session Manager connection,
+ `sizes` asks which machines a request may get, and `run-commit` runs one
+ command line on a fresh machine without keeping a template. `run`, clones and
+ images are not built, and each is refused naming itself.
 
  @module
  */
 
 import type { Backend, } from '../types.ts';
+import { awsCreate, } from './create.ts';
+import {
+  awsDestroy,
+  awsDestroyAll,
+} from './destroy.ts';
+import { awsLeftovers, } from './leftovers.ts';
+import { awsList, } from './list.ts';
+import { awsRunCommit, } from './run-commit.ts';
 import { awsSizes, } from './sizes.ts';
+import {
+  awsExec,
+  awsPull,
+  awsPush,
+} from './ssh-through-session.ts';
 
 /**
  An operation of this backend that is not built.
@@ -18,7 +34,7 @@ import { awsSizes, } from './sizes.ts';
 function notBuilt(command: string,): () => Promise<never> {
   return function refuse(): Promise<never> {
     return Promise.reject(new Error(
-      `mvm ${command} is not built yet for the aws backend: so far only \`mvm --backend aws sizes\` works there`,
+      `mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers, run-commit and sizes work there`,
     ),);
   };
 }
@@ -28,7 +44,7 @@ function notBuilt(command: string,): () => Promise<never> {
 
  @example
  ```ts
- const answer = await awsBackend.sizes({ vcpus: 4 });
+ await awsBackend.create({ location: 'us-east-1', name: 'dev-01', vcpus: 4 });
  ```
  */
 export const awsBackend: Backend = {
@@ -36,19 +52,19 @@ export const awsBackend: Backend = {
   bakeDevToolsTemplate: notBuilt('update',),
   bakeStoredImage: notBuilt('update',),
   clone: notBuilt('create --from',),
-  create: notBuilt('create',),
-  destroy: notBuilt('destroy',),
-  destroyAll: notBuilt('destroy --all',),
-  exec: notBuilt('exec',),
-  leftovers: notBuilt('leftovers',),
-  list: notBuilt('list',),
-  pullFile: notBuilt('pull',),
-  pushFile: notBuilt('push',),
+  create: awsCreate,
+  destroy: awsDestroy,
+  destroyAll: awsDestroyAll,
+  exec: awsExec,
+  leftovers: awsLeftovers,
+  list: awsList,
+  pullFile: awsPull,
+  pushFile: awsPush,
   removeImage: notBuilt('remove-image',),
   removeNetwork: notBuilt('remove-network',),
   removeTemplate: notBuilt('remove-template',),
   run: notBuilt('run',),
-  runCommit: notBuilt('run-commit',),
+  runCommit: awsRunCommit,
   screenshot: notBuilt('screenshot',),
   shell: notBuilt('shell',),
   sizes: awsSizes,
