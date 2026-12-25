@@ -171,6 +171,43 @@ export function hasStoreValue({
 //region Writes
 
 /**
+ Places one value on a store copy,
+ in dot-notation or literal-key mode.
+
+ @param store - Store copy receiving the value.
+
+ @param key - Key path receiving the value.
+
+ @param value - JSON-representable value to place.
+
+ @param accessPropertiesByDotNotation - Whether dots address nested
+ properties.
+ */
+function placeStoreValue({
+  store,
+  key,
+  value,
+  accessPropertiesByDotNotation,
+}: {
+  readonly store: Record<string, unknown>;
+  readonly key: string;
+  readonly value: unknown;
+  readonly accessPropertiesByDotNotation: boolean;
+},): void {
+  if (accessPropertiesByDotNotation) {
+    setProperty(
+      store,
+      key,
+      value,
+    );
+    return;
+  }
+  if (NON_DOT_FORBIDDEN_KEYS.has(key,))
+    return;
+  store[key] = value;
+}
+
+/**
  Builds a store copy carrying one placed key,
  in dot-notation or literal-key mode.
  
@@ -222,17 +259,71 @@ export function withStoreValue({
     nullRecord(),
     store,
   );
-  if (accessPropertiesByDotNotation) {
-    setProperty(
-      next,
+  placeStoreValue({
+    store: next,
+    key,
+    value,
+    accessPropertiesByDotNotation,
+  },);
+  return next;
+}
+
+/**
+ Builds one store copy carrying many placed keys,
+ in dot-notation or literal-key mode,
+ so placing each key does not copy the store again.
+
+ The literal-key mode silently refuses `__proto__`,
+ `constructor`,
+ and `prototype` keys exactly as upstream `conf` does. Top-level keys are
+ copied once so the caller's object keeps its own state;
+ dotted writes reach the copy's shared nested objects,
+ which callers hand over freshly-read stores for.
+
+ @param store - Store object read for the copy.
+
+ @param values - Key and value pairs to place, in order.
+
+ @param accessPropertiesByDotNotation - Whether dots address nested
+ properties.
+
+ @returns Null-prototype store copy carrying every placed value.
+
+ @mutates store - Dotted writes reach shared nested objects of the input.
+
+ @example
+ ```ts
+ const next = withStoreValues({
+   store,
+   values: [['nested.theme', 'dark'],],
+   accessPropertiesByDotNotation: true,
+ });
+ ```
+ */
+export function withStoreValues({
+  store,
+  values,
+  accessPropertiesByDotNotation,
+}: {
+  readonly store: Readonly<Record<string, unknown>>;
+  readonly values: readonly (readonly [string, unknown])[];
+  readonly accessPropertiesByDotNotation: boolean;
+},): Record<string, unknown> {
+  /**
+   Null-prototype copy carrying every placed value.
+   */
+  const next = Object.assign(
+    nullRecord(),
+    store,
+  );
+  for (const [key, value,] of values) {
+    placeStoreValue({
+      store: next,
       key,
       value,
-    );
-    return next;
+      accessPropertiesByDotNotation,
+    },);
   }
-  if (NON_DOT_FORBIDDEN_KEYS.has(key,))
-    return next;
-  next[key] = value;
   return next;
 }
 
