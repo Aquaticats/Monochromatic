@@ -56,6 +56,25 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/music-player/android-app:build:test-tool:invented-library
+# A test app of its own that serves a library of invented songs to the system's folder picker
+# (tools/invented-library-provider/README.md). javac with every warning an error is its lint.
+adhoc_tool(
+    name="build.test-tool.invented-library",
+    runnable="//:node",
+    args=["--input-type=module-typescript", "-e", "const { execFileSync } = await import(\"node:child_process\");\nconst { mkdirSync, readdirSync, rmSync, existsSync } = await import(\"node:fs\");\nconst { join } = await import(\"node:path\");\nconst sdk = process.env.ANDROID_HOME;\nif (!sdk) { throw new Error(\"ANDROID_HOME is unset; the android-sdk tool exports it.\"); }\nconst byVersion = (dir) => join(sdk, dir, readdirSync(join(sdk, dir)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).at(-1));\nconst tools = byVersion(\"build-tools\");\nconst platform = join(byVersion(\"platforms\"), \"android.jar\");\nconst run = (command, ...args) => execFileSync(command, args, { stdio: \"inherit\" });\nrmSync(\"dist\", { recursive: true, force: true });\nmkdirSync(\"dist/classes\", { recursive: true });\nmkdirSync(\"dist/dex\", { recursive: true });\nconst sources = readdirSync(\"src/dev/probe/library\").map((name) => join(\"src/dev/probe/library\", name));\nrun(join(tools, \"aapt2\"), \"link\", \"-o\", \"dist/base.apk\", \"--manifest\", \"AndroidManifest.xml\", \"-I\", platform);\nrun(\"javac\", \"-Xlint:all\", \"-Xlint:-options\", \"-Werror\", \"-source\", \"8\", \"-target\", \"8\", \"-classpath\", platform, \"-d\", \"dist/classes\", ...sources);\nconst classes = readdirSync(\"dist/classes/dev/probe/library\").map((name) => join(\"dist/classes/dev/probe/library\", name));\nrun(join(tools, \"d8\"), \"--lib\", platform, \"--min-api\", \"26\", \"--output\", \"dist/dex\", ...classes);\nrun(\"zip\", \"-q\", \"-j\", \"dist/base.apk\", \"dist/dex/classes.dex\");\nrun(join(tools, \"zipalign\"), \"-f\", \"4\", \"dist/base.apk\", \"dist/aligned.apk\");\nrun(\"keytool\", \"-genkeypair\", \"-keystore\", \"dist/throwaway.keystore\", \"-storepass\", \"throwaway\", \"-keypass\", \"throwaway\", \"-alias\", \"throwaway\", \"-keyalg\", \"RSA\", \"-dname\", \"CN=throwaway\", \"-validity\", \"30\");\nrun(join(tools, \"apksigner\"), \"sign\", \"--ks\", \"dist/throwaway.keystore\", \"--ks-pass\", \"pass:throwaway\", \"--out\", \"dist/invented-library.apk\", \"dist/aligned.apk\");\n"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="tools/invented-library-provider",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["tools/invented-library-provider/AndroidManifest.xml", "tools/invented-library-provider/src/**"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"],
+    timeout=900,
+    tags=["manual"],
+    log_output=True,
+)
+
 # task //package/music-player/android-app:notices
 # Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
