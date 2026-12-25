@@ -392,6 +392,12 @@ with the job's steps in a throwaway workflow on a probe branch:
   the unmounted drive test,
   returns early there without testing anything,
   because Flatpak's system call filter refuses `unshare`.
+- In the full dry run of every platform
+  ([run 51723983874](https://github.com/Aquaticats/Monochromatic/actions/runs/51723983874))
+  the job passed in under 18 minutes with 2,377 tests,
+  and the checksum job found the file there.
+  The release job did not run:
+  the macOS job failed a test of the app.
 - The runtime lacks `dbus-daemon`,
   which the notification tests start,
   and so does the SDK:
