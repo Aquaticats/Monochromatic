@@ -146,7 +146,7 @@ await describe({
           scenario: {},
         },);
         const result = await runCli({
-          args: ['run-commit', '--', 'echo', 'hi',],
+          args: ['run-commit', '--', 'echo hi',],
           backendWords: ['--backend', 'beam',],
           env: cliEnvironment(beamEnv({ state, },),),
           sandbox: { ...sandbox, },
@@ -190,7 +190,7 @@ await describe({
           },
         },);
         const result = await runCli({
-          args: ['run-commit', '--', 'echo', 'hi',],
+          args: ['run-commit', '--', 'echo hi',],
           backendWords: ['--backend', 'beam',],
           env: cliEnvironment(beamEnv({ state, },),),
           sandbox: { ...sandbox, },
@@ -223,7 +223,7 @@ await describe({
           },
         },);
         const result = await runCli({
-          args: ['run-commit', '--', 'echo', 'lost',],
+          args: ['run-commit', '--', 'echo lost',],
           backendWords: ['--backend', 'beam',],
           env: cliEnvironment(beamEnv({ state, },),),
           sandbox: { ...sandbox, },
@@ -250,7 +250,7 @@ await describe({
           },
         },);
         const result = await runCli({
-          args: ['run-commit', '--', 'echo', 'hi',],
+          args: ['run-commit', '--', 'echo hi',],
           backendWords: ['--backend', 'gcloud',],
           env: cliEnvironment(gcloudEnv({ state, },),),
           sandbox: { ...sandbox, },
@@ -304,7 +304,7 @@ await describe({
           },
         },);
         const result = await runCli({
-          args: ['run-commit', '--', 'echo', 'hi',],
+          args: ['run-commit', '--', 'echo hi',],
           backendWords: ['--backend', 'gcloud',],
           env: cliEnvironment(gcloudEnv({ state, },),),
           sandbox: { ...sandbox, },
@@ -338,7 +338,7 @@ await describe({
           },
         },);
         const result = await runCli({
-          args: ['run-commit', '--', 'echo', 'lost',],
+          args: ['run-commit', '--', 'echo lost',],
           backendWords: ['--backend', 'gcloud',],
           env: cliEnvironment(gcloudEnv({ state, },),),
           sandbox: { ...sandbox, },
