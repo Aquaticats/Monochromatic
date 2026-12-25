@@ -1502,12 +1502,12 @@ class PlaybackService : MediaSessionService() {
         val read: StoredSessionRead = SessionStore.read(this)
         /** Plain saved session values, whose selection is filled once the cache opens it. */
         val session: Session = read.session
-        // What:     `controller.applySettings(session)` applies the saved shuffle, repeat, and
-        //           volume to the controller NOW, before the load starts.
-        // Why:      The controls are live during the streaming load, so the saved settings must
-        //           be the baseline the user can override mid-load; applying them at the end
-        //           would silently undo a mid-load change. Applying them early also makes volume
-        //           and shuffle look correct from the first frame.
+        // What:     `controller.applySettings(session)` applies the saved playback mode to the
+        //           controller NOW, before the load starts.
+        // Why:      The controls are live during the streaming load, so the saved setting must
+        //           be the baseline the user can override mid-load; applying it at the end
+        //           would silently undo a mid-load change. Applying it early also makes the mode
+        //           look correct from the first frame.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1971,7 +1971,7 @@ class PlaybackService : MediaSessionService() {
     fun openFromOutside(addresses: List<Uri>) {
         outsideOpening?.cancel()
         outsideOpening = scope.launch {
-            // A player that never loaded its library has not read the stored volume and mode either.
+            // A player that never loaded its library has not read the stored mode either.
             if (!libraryLoaded) {
                 controller.applySettings(SessionStore.read(this@PlaybackService).session)
             }
