@@ -480,7 +480,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     'package/podman/lean/src/podman_cleanup_tests.rs',
     'package/podman/lean/src/podman_real.rs',
-    'package/podman/lean/src/podman_real/bounded_calls.rs',
     'package/podman/lean/src/podman_real_tests.rs',
     'package/podman/lean/src/podman_real/stopped_containers.rs',
     'package/podman/lean/src/podman_nameless_tests.rs',
