@@ -136,7 +136,7 @@ await describe({
   children: [
     it({
       name: 'keeps spot prices and quotas for minutes, never for hours',
-      fn: () => {
+      fn: async () => {
         expect(KEPT_SPOT_PRICES_MAX_AGE_MS,).toBeLessThan(MS_PER_HOUR,);
         expect(KEPT_QUOTAS_MAX_AGE_MS,).toBeLessThan(MS_PER_HOUR,);
       },

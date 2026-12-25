@@ -404,7 +404,7 @@ export async function readKeptOffers(path: string,): Promise<KeptAwsOffers> {
       return {};
     return {
       ...(isKeptInstanceTypes(file.instanceTypes,)
-        ? { instanceTypes: { readAt: file.instanceTypes.readAt, types: file.instanceTypes.types, }, }
+        ? { instanceTypes: file.instanceTypes, }
         : {}),
       ...(isKeptQuotasRecord(file.quotas,) ? { quotas: file.quotas, } : {}),
       ...(isKeptSpotPricesRecord(file.spotPrices,) ? { spotPrices: file.spotPrices, } : {}),
