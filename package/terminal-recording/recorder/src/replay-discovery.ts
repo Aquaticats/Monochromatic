@@ -168,8 +168,10 @@ export async function discoverRecordingPackages({
      Repository-relative paths of every committed scenario.
      */
     const found: string[] = [];
+    // Two folders below `package/` is where a package stands, so only those are listed: `package/**` would list every
+    // folder of every dependency and build output first. A test holds every tracked scenario to be found here.
     for await (const file of glob(
-      'package/**/asset/readme/**/*.scenario.ts',
+      'package/*/*/asset/readme/**/*.scenario.ts',
       {
         cwd: root,
         exclude: isDependencyPath,
@@ -179,7 +181,7 @@ export async function discoverRecordingPackages({
     }
     if (found.length === 0) {
       throw new CliUsageError(
-        `no package/**/asset/readme/*.scenario.ts files were found under ${root}`,
+        `no package/*/*/asset/readme/*.scenario.ts files were found under ${root}`,
       );
     }
     /**

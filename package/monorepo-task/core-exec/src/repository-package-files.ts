@@ -17,7 +17,7 @@ import {
   sep,
 } from 'node:path';
 
-import spawn from 'nano-spawn';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 //region Types
 
@@ -174,7 +174,7 @@ function manifestOf({
 //region Workspace files
 
 /**
- Every file Git tracks in the worktree, as repository-relative POSIX paths.
+ Every file Git tracks in the worktree and the worktree holds, as repository-relative POSIX paths.
 
  @param repositoryRoot - absolute path of the worktree root
 
@@ -190,22 +190,10 @@ export async function trackedRepositoryFiles({
 }: {
   readonly repositoryRoot: string;
 },): Promise<readonly string[]> {
-  /**
-   Result of the Git listing.
-   */
-  const listing = await spawn(
-    'git',
-    [
-      'ls-files',
-      '-z',
-    ],
-    { cwd: repositoryRoot, },
-  );
-  return listing.stdout
-    .split('\0',)
-    .filter(function isNotTrailingEmpty(path,) {
-      return path !== '';
-    },);
+  return await listFilesWithGit({
+    repositoryRoot,
+    filesAskedFor: 'tracked',
+  },);
 }
 
 /**

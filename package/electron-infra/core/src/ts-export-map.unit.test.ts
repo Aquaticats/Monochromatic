@@ -10,10 +10,7 @@
  @module
  */
 
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { relative, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
@@ -22,6 +19,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 /**
  Repository root, four folders above this test file.
@@ -69,12 +67,16 @@ async function nonstandardWildcardTargets(): Promise<readonly string[]> {
    Differing manifest entries gathered so far.
    */
   const violations: string[] = [];
-  for await (const manifestPath of glob('package/**/package.json', {
-    cwd: repositoryRoot,
-    exclude: function isNodeModulesName(name,) {
-      return name.includes('node_modules',);
-    },
-  },)) {
+  /**
+   Manifests of the packages, asked of Git: a walk below `package/` lists every
+   folder of every installed dependency. A manifest counts once Git tracks it.
+   */
+  const manifestPaths = await listFilesWithGit({
+    repositoryRoot,
+    filesAskedFor: 'tracked',
+    pathspecs: [':(glob)package/**/package.json',],
+  },);
+  for (const manifestPath of manifestPaths) {
     /**
      Text of the manifest being checked.
      */

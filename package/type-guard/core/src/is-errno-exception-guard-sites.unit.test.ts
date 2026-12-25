@@ -9,10 +9,7 @@
  importing it from the owning package or from a package-local re-export of
  that import.
  */
-import {
-  readdir,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import {
   dirname,
   join,
@@ -25,6 +22,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 import {
   errorCodeIn,
@@ -43,15 +41,6 @@ const REPOSITORY_ROOT = resolve(
   '..',
   '..',
   '..',
-);
-
-/**
- Active packages root; `package-paused/` and `package-deprecated/` are outside
- the workspace roots and keep their recorded own copies.
- */
-const PACKAGE_ROOT = join(
-  REPOSITORY_ROOT,
-  'package',
 );
 
 /**
@@ -109,16 +98,6 @@ function declarationPrefixesOf(guardName: GuardName,): readonly string[] {
 const TEST_FILE_SUFFIX = '.test.ts';
 
 /**
- Directory names no product source scan descends into.
- */
-const SKIPPED_DIRECTORY_NAMES: ReadonlySet<string> = new Set([
-  'node_modules',
-  'dist',
-  '.git',
-  '.cache',
-],);
-
-/**
  Keyword that opens an import statement.
  */
 const IMPORT_KEYWORD = 'import';
@@ -152,36 +131,34 @@ type ProductModule = {
 };
 
 /**
- Lists product modules below a folder, skipping tests and build or dependency folders.
- 
- @param directory - Absolute path of the folder to read.
- 
- @returns Absolute paths of the `.ts` product modules below it.
+ Lists the product modules of the active packages, skipping tests.
+ `package-paused/` and `package-deprecated/` are outside the workspace roots and
+ keep their recorded own copies.
+
+ Asked of Git, so a module counts once it is added: a walk below `package/`
+ lists every folder of every build output and installed dependency.
+
+ @returns Absolute paths of the `.ts` product modules
  */
-async function productSourcePaths(directory: string,): Promise<string[]> {
+async function productSourcePaths(): Promise<readonly string[]> {
   /**
-   Entries of the folder read once.
+   Every module Git tracks below `package/`.
    */
-  const entries = await readdir(
-    directory,
-    { withFileTypes: true, },
-  );
-  /**
-   Paths each entry contributed, subfolders expanded in place.
-   */
-  const contributed = await Promise.all(entries.map(async function readEntry(entry,) {
-    if (entry.isDirectory()) {
-      if (SKIPPED_DIRECTORY_NAMES.has(entry.name,))
-        return [];
-      return await productSourcePaths(join(directory, entry.name,),);
-    }
-    if (!entry.isFile())
-      return [];
-    if ((!entry.name.endsWith('.ts',)) || entry.name.endsWith(TEST_FILE_SUFFIX,))
-      return [];
-    return [join(directory, entry.name,),];
-  },),);
-  return contributed.flat();
+  const modules = await listFilesWithGit({
+    repositoryRoot: REPOSITORY_ROOT,
+    filesAskedFor: 'tracked',
+    pathspecs: [':(glob)package/**/*.ts',],
+  },);
+  return modules
+    .filter(function isProductModule(path,): boolean {
+      return !path.endsWith(TEST_FILE_SUFFIX,);
+    },)
+    .map(function fromRoot(path,): string {
+      return join(
+        REPOSITORY_ROOT,
+        path,
+      );
+    },);
 }
 
 /**
@@ -450,7 +427,7 @@ await describe({
         /**
          Product module paths below the active packages root.
          */
-        const paths = await productSourcePaths(PACKAGE_ROOT,);
+        const paths = await productSourcePaths();
         /**
          Every product module with its text, read once for the declaration check.
          */
@@ -485,7 +462,7 @@ await describe({
         /**
          Product module paths below the active packages root.
          */
-        const paths = await productSourcePaths(PACKAGE_ROOT,);
+        const paths = await productSourcePaths();
         /**
          Every product module with its text, read once for the import check.
          */
