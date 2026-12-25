@@ -1036,6 +1036,16 @@ so the holders at 1,000,000 are not shown by this run.
 The crash stack names `SafTreeSource.scanDirectory` in the measuring service's second walk of the folder,
 as the process already held the 157 MB list.
 
+Mended on 2026-12-25 (**Written by Claude**):
+the foreground service picks its list through the one shared choice in `ListToMeasure.kt`,
+measuring the list the app already holds and walking only when the app holds none;
+its workers follow D173,
+with worker 0 always working and the rest while `severalMayMeasure` allows several.
+A held list counts as whole only when a stored whole look confirms it at the folder's mark,
+so a held list from the last start records no mark and registers no views;
+a background run keeps a null index listing null instead of answering the held rows.
+The trial at a million in the running app is repeated by a later run.
+
 A million at 256 MB (before the four mends):
 the first song showed after 0.4 to 2.9 s,
 the list was whole after 60 to 67 s,
