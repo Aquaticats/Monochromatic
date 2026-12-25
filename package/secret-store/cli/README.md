@@ -32,6 +32,27 @@ exit
 - For a value with several lines,
   type `secret set NAME < file`.
 
+## Seeing it in the prompt
+
+`secret shell` starts your own shell and sets `SECRET_SHELL` in it.
+Your prompt can show that.
+
+```fish
+# ~/.config/fish/config.fish, at the end
+if set --query SECRET_SHELL
+    functions --copy fish_prompt prompt_without_secret
+    function fish_prompt
+        echo -n '(secret) '
+        prompt_without_secret
+    end
+end
+```
+
+```sh
+# ~/.bashrc, at the end
+PS1='${SECRET_SHELL:+(secret) }'"$PS1"
+```
+
 ## Rules
 
 They are in `~/.config/secret/rules.jsonc`.
