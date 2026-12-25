@@ -119,6 +119,24 @@ impl Rig {
         let updates = self.updates.lock().expect("the sink is not poisoned");
         return updates.iter().filter(|update| return matches!(update, Update::FileGone { .. })).count();
     }
+
+    /// Wait until the measurements the opening started on other threads are done.
+    /// The count of fingerprint calls is shared by the whole process,
+    /// so a reading taken before
+    /// this wait also counts the current track's worker and the sweep of the queue.
+    fn finish_opening_measurements(&mut self) {
+        let deadline = Instant::now() + PROMPT;
+        loop {
+            self.controller.poll_pending_peak();
+            let measured: usize = self.controller.music_folder_start.measured.lock().expect("measured").len();
+            let current_done: bool = self.controller.pending_peak.is_none();
+            if measured >= NAMES.len() && current_done {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the opening's measurements did not finish");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
 }
 
 /// A change that names one path.
@@ -373,6 +391,7 @@ fn a_refresh_sweep_reads_the_listings_off_the_controllers_thread() {
 #[test]
 fn a_sweeps_failed_files_are_reported_without_asking_the_drive() {
     let mut rig = Rig::new("failed-versions");
+    rig.finish_opening_measurements();
     let generation = rig.controller.analysis_generation;
     crate::peakcache::reset_fingerprint_calls();
     // TEMPORARY control: let the held opening sweep reach its fingerprint after the reset.

@@ -5,7 +5,10 @@ use crate::controller::Controller;
 use crate::music_folder_cache::CACHE_FOLDER_NAME;
 use crate::music_folder_library_service::DesktopTestHooks;
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::TempTree;
+use crate::refresh_test_support::{
+    HANG_LIMIT,
+    TempTree,
+};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -191,6 +194,10 @@ fn cache_files(hidden: &Path, holding: &str) -> usize {
 impl Rig {
     /// Wait until the worker has done everything it was asked so far,
     /// its opening among that.
+    /// The wait is for a real disk write,
+    /// so only a hang ends it;
+    /// the controller is not polled,
+    /// so a sweep whose answer starts one does not run meanwhile.
     fn worker_done(&mut self) {
         let (reached_in, reached) = std::sync::mpsc::channel();
         self.controller
@@ -200,7 +207,11 @@ impl Rig {
             .expect("the folder is open")
             .say_when_written(reached_in)
             .expect("the worker runs");
-        self.poll_until("the worker did not get through", |_| return reached.try_recv().is_ok());
+        let deadline = Instant::now() + HANG_LIMIT;
+        while reached.try_recv().is_err() {
+            assert!(Instant::now() < deadline, "the worker did not get through");
+            std::thread::sleep(Duration::from_millis(1));
+        }
     }
 
     /// Choose a song by its row and keep the place in it.
@@ -271,18 +282,25 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
     assert!(!rig.hidden().exists(), "the cache is not there yet");
     gate.release();
     let hidden: PathBuf = rig.hidden();
-    rig.poll_until("the levels and the place were not written", |_| {
-        return cache_files(&hidden, "facts") > 0 && cache_files(&hidden, "listening") > 0;
-    });
-    // A file is in the folder under a temporary name, which holds the same words, before its record is in it. The drop
-    // below waits for the worker a bounded time only, so without this the second opening may read before the rename.
-    // A person's quit saves the place on this computer as well, which controller_quit_tests.rs shows.
+    // Wait for the queued writes, then ask for the level to be written and wait for that too.
+    // The drop below waits for the worker a bounded time only and detaches it on a slow disk;
+    // the next opening then holds another writer number and reads none of this one's files.
     rig.worker_done();
+    rig.controller
+        .music_folder_start
+        .library
+        .as_ref()
+        .expect("the folder is open")
+        .flush_facts()
+        .expect("the worker runs");
+    rig.worker_done();
+    assert!(cache_files(&hidden, "facts") > 0, "the levels were not written");
+    assert!(cache_files(&hidden, "listening") > 0, "the place was not written");
     let played: PathBuf = rig.root().join(SONGS[1]);
     drop(rig.controller);
     let (mut again, updates) = controller_of(&rig.tree);
     again.handle_command(Command::OpenRoot { root: rig.tree.path("music"), select: None, play: false });
-    let deadline = Instant::now() + PROMPT;
+    let deadline = Instant::now() + HANG_LIMIT;
     while again.queue.current_path() != Some(&played) {
         assert!(Instant::now() < deadline, "the kept place did not come back");
         turn(&mut again);
@@ -383,11 +401,10 @@ fn a_kept_list_is_three_questions_one_after_another_from_the_window() {
     rig.worker_done();
     rig.play_and_keep(1);
     let hidden: PathBuf = rig.hidden();
-    rig.poll_until("nothing was kept", |_| {
-        return cache_files(&hidden, "facts") > 0 && cache_files(&hidden, "listening") > 0;
-    });
-    // As in the test of the early writes: the files may still be under their temporary names.
+    // The worker is asked to write the place and the barrier waits until the write is done.
     rig.worker_done();
+    assert!(cache_files(&hidden, "facts") > 0, "nothing was kept of the facts");
+    assert!(cache_files(&hidden, "listening") > 0, "nothing was kept of the place");
     let played: PathBuf = rig.root().join(SONGS[1]);
     let Rig { tree, controller, .. } = rig;
     drop(controller);
