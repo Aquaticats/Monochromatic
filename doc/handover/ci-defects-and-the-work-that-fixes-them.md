@@ -43,17 +43,10 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T13:25-05:00.
+as of 2026-12-25T13:55-05:00.
 
 With a writer:
 
-- `build/multi-a-test-task-builds-what-its-tests-read`:
-  112 of 140 packages whose unit tests read their own built files do not build them first,
-  so outside CI a test can judge an older build and be green or red for it.
-  With the change a test after a changed source builds first,
-  and a second call with nothing changed takes 2 s from the cache for 33
-  (measured on 2026-12-25 on `package/async-time/core`).
-  Its guard is being brought under the linter's rules.
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
   which found four rules that read the whole file again for every statement.
@@ -64,19 +57,20 @@ With a writer:
   growth tests for eight small libraries and three mends;
   they went over their bound when they ran beside each other;
   a writer makes them hold on GitHub with the check that measures a second time.
-- speed tests for twelve commands in TypeScript,
-  five in Rust,
+- speed tests for five commands in Rust,
   our own linter and the engine of the scanner,
   each group with a writer.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
-- `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
 - the fuzz runs no job starts,
   every night
   (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
-  its first whole run (51808412880) had 25 of 28 tasks green when seven of its eight machines had ended.
+  in its first whole run (51808412880) 25 of the 28 tasks that ended were green.
   The fuzzing found nothing;
+  the campaign over `deepmerge-ts` has no end and took its machine for three hours
+  (a writer gives it a run that ends:
+  `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`);
   three tasks are red for themselves:
   the scanner's run deletes files Pants lists (with a writer),
   the Git wrapper's instrumented build is killed for memory (told to its session),
@@ -88,7 +82,20 @@ With a writer:
   which a step of a workflow does not have.
   The branch starts the suite as a service of the runner's user manager:
   all 1,745 tests ran and passed (run 51808816372).
-  The code that only printed the diagnosis is being taken out before it lands.
+  The code that only printed the diagnosis is out,
+  and the branch lands together with the limit that ends a whole task,
+  under "Main is red and does not say why".
+
+Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
+in 125 packages,
+and a guard names the next one that does not.
+Before the landing only four of the 125 had run on GitHub with the change;
+all of them run in 51832951965.
+The loop of the package tests check now builds each of them twice,
+once itself and once through the test task.
+The type check runs before the tests and may read that build,
+so the tests have to come first before the loop can leave its own build out;
+what that saves is being measured.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -173,6 +180,21 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
 
+- **No limit on a task of Pants could end it.**
+  The runner under the test,
+  Rust,
+  container,
+  browser and lint checks killed Pants' own process group at the limit,
+  and Pants starts each task in another.
+  The task ran on and held the output the runner waited for,
+  so a task that hung took its whole job with it,
+  and the job's other results.
+  Found on 2026-12-25 by a fuzz campaign that ran for three hours under a limit of 65 minutes
+  (run 51808412880).
+  Mended with the branch of the eight `cargo-shadow` tests,
+  which waits for its run.
+  A container the task started still outlives the limit,
+  until the job ends.
 - **A push run took 65 minutes because of one job of 61.**
   On `main` since 2026-12-25T05:55-05:00 that job is three.
   The first run of `main` with it (51775608627) had its work done after 46 minutes,
@@ -258,7 +280,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **137 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **107 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
@@ -270,6 +292,17 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **Two commands start slowly for a known reason**,
+  found by the start-time tests of 2026-12-25:
+  `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
+  (17 to 24 times the processor time of an empty Node program),
+  which belongs in its build;
+  and `llm/token-count` loads the whole Anthropic library
+  (10 to 12 times),
+  which every count needs,
+  so loading it later would only make `--help` faster.
+  Neither is being changed:
+  each costs under a second of a command a person starts now and then.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
   `done/variant-postcss`,
