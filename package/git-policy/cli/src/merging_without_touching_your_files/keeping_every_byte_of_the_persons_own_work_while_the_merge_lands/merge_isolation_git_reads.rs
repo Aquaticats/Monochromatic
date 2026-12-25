@@ -113,6 +113,7 @@ impl Session {
 /// ```ts
 /// type GitAnswerFailure = { kind: 'could-not-start'; why: string } | { kind: 'refused'; why: string };
 /// ```
+#[derive(Debug)]
 pub enum GitAnswerFailure {
     /// The Git process could not start.
     CouldNotStart(String),

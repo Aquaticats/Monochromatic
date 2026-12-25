@@ -140,7 +140,6 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// ```
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_record::{
     rewrite_the_record,
-    return_to_recovery,
     tell_that_it_was_not_made,
     tell_that_it_waits,
 };
