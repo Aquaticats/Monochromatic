@@ -275,9 +275,14 @@ impl Fixture {
         let number: usize = NEXT_FIXTURE.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         // `format!` builds the unique folder name from this process's number and the counter.
         let name: String = format!("fs-id-c-library-speed-{}-{number}", std::process::id());
-        // The new fixture folder lies under Cargo's test scratch folder, never under `/tmp`.
-        let folder: PathBuf = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-        // `fs::create_dir_all` makes the folder and any missing parent.
+        // The parent of the new fixture folder lies under this package's build folder, never under `/tmp`.
+        let test_folders: PathBuf =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("target/test-folders");
+        // `fs::create_dir_all` makes that parent and any missing part of it.
+        fs::create_dir_all(test_folders.as_path()).expect("make the test folders root");
+        // The new fixture folder lies under that parent.
+        let folder: PathBuf = test_folders.join(name);
+        // `fs::create_dir_all` makes the new fixture folder.
         fs::create_dir_all(folder.as_path()).expect("make the fixture folder");
         // The folder that holds the stand-in `findmnt`.
         let bin: PathBuf = folder.join("bin");

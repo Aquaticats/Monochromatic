@@ -181,6 +181,13 @@ fn message_input(count: usize) -> MessageInput {
 ///     at one entry count and at four times that count.
 /// Why:
 ///     A decoder that did work for every pair of entries would show here.
+///     On 2026-12-25,
+///     five runs on a rented Google Cloud machine (4 vCPUs,
+///     c3-standard-4,
+///     16 GiB,
+///     Intel Xeon Platinum 8481C CPU @ 2.70 GHz)
+///     measured growth of 3.97 to 4.01 times for four times the entries;
+///     the helper's shared limit is eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

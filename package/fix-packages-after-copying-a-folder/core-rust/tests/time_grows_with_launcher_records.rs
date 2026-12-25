@@ -178,6 +178,13 @@ fn launcher_folder(count: usize) -> LauncherFolder {
 ///     Times `stale_launch_records` over launcher folders of one size and four times that size.
 /// Why:
 ///     A reader that read the worktree's lock once per record would grow with the square of the listing.
+///     On 2026-12-25,
+///     five runs on a rented Google Cloud machine (4 vCPUs,
+///     c3-standard-4,
+///     16 GiB,
+///     Intel Xeon Platinum 8481C CPU @ 2.70 GHz)
+///     measured growth of 4.00 to 4.05 times for four times the records;
+///     the helper's shared limit is eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -172,23 +172,38 @@ const TURNS_AT_MOST: usize = 90;
 /// What:
 ///     How far the two arms of `true` may differ before the run says nothing.
 /// Why:
-///     This placeholder is replaced after five measured runs on unchanged code.
+///     The fastest turn is compared,
+///     which a busy moment barely moves.
+///     Measured 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
+///     c3-standard-4,
+///     16 GiB,
+///     Intel Xeon Platinum 8481C CPU @ 2.70 GHz,
+///     with nothing else to do):
+///     the two arms differed by 0.6 to 4.1 percent over five runs.
+///     A quarter is about six times the most of those.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_SPREAD_OF_TRUE = 10.0;
+/// const MOST_SPREAD_OF_TRUE = 1.25;
 /// ```
-const MOST_SPREAD_OF_TRUE: f64 = 10.0;
+const MOST_SPREAD_OF_TRUE: f64 = 1.25;
 /// What:
 ///     Most processor time one pass may take as a multiple of what `true` takes.
 /// Why:
-///     This placeholder is replaced after five measured runs on unchanged code.
+///     One and a half times the highest ratio measured on unchanged code,
+///     rounded up to a hundredth.
+///     Measured 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
+///     c3-standard-4,
+///     16 GiB,
+///     Intel Xeon Platinum 8481C CPU @ 2.70 GHz,
+///     with nothing else to do):
+///     ratios 31.409 to 32.383 over five runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_DOING_NOTHING = 100000.0;
+/// const MOST_TIMES_DOING_NOTHING = 48.58;
 /// ```
-const MOST_TIMES_DOING_NOTHING: f64 = 100_000.0;
+const MOST_TIMES_DOING_NOTHING: f64 = 48.58;
 
 /// What:
 ///     One fixture of the test's own:
