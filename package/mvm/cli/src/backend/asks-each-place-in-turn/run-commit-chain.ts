@@ -82,6 +82,7 @@ function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttempt['cre
     ...(args.needs === undefined ? {} : { needs: args.needs, }),
     ...(args.serverType === undefined ? {} : { serverType: args.serverType, }),
     ...(args.provisioningModel === undefined ? {} : { provisioningModel: args.provisioningModel, }),
+    ...(args.awsMarket === undefined ? {} : { awsMarket: args.awsMarket, }),
   };
 }
 

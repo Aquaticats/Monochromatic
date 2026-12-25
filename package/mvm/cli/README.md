@@ -169,7 +169,8 @@ and guest agent.
    `nested-podman` or `container-kernel-missing-system-call`)
    runs only on virtual machines:
    this workstation's libvirt while `LXO` admits it,
-   then Beam and Google Cloud Compute Engine machines in every region,
+   then Beam,
+   Google Cloud Compute Engine and Amazon EC2 machines in every region,
    ordered by hourly price
    (spot before standard where spot is cheaper);
    no container is ever tried for it,
@@ -194,7 +195,8 @@ and guest agent.
    which keeps no prepared state for such a job,
    or this workstation's libvirt first while `LXO` admits it for a virtual-machine
    job,
-   then the cheapest Beam and Google Cloud virtual-machine offer;
+   then the cheapest Beam,
+   Google Cloud and Amazon virtual-machine offer;
    Google Cloud Run jobs are passed over with the reason that a job has no
    standing filesystem between executions and refuses file push and pull;
    the refusal names every offer passed over and suggests `--needs-vm` when the
@@ -204,6 +206,19 @@ and guest agent.
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
+   Amazon is asked like the other places:
+   its offers come from the same size listing `sizes` reads
+   (sizes,
+   spot prices and the account limit),
+   each with its hourly price,
+   and are ordered with Beam's and Google Cloud's by price.
+   A missing or ended Amazon sign-in leaves Amazon out with one line in the log,
+   and nothing fails because of it;
+   a refusal there moves to the next offer as anywhere else.
+   Amazon keeps no template between runs,
+   so each run prepares a fresh machine from scratch;
+   each Amazon offer line says so,
+   and a measured setup of an 8-vCPU machine took 378 s.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
    Runs on any platform;
@@ -1240,6 +1255,8 @@ given files,
 listed and destroyed,
 `sizes` prints which machines a request may get and what each costs an hour,
 and `run-commit` runs one command line on a fresh machine.
+`auto` asks Amazon alongside Beam and Google Cloud,
+ordered by price.
 `run`,
 clones,
 a shell and images other than Ubuntu 24.04 are not built,
