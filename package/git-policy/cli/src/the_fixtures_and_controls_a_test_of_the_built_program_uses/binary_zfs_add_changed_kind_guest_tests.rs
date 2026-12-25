@@ -4,7 +4,8 @@
 //! A tracked link deleted from the main checkout once refused every add.
 //! A link swapped for a file,
 //!  and the reverse,
-//!  were refused by the same comparison.
+//!  were refused by the same comparison,
+//!  and a tracked folder deleted whole was refused by the walk that reads the paths.
 //! Each arm makes one such change,
 //!  adds,
 //!  and reads the new worktree:

@@ -86,6 +86,27 @@ fn a_path_whose_folder_is_gone_is_absent_and_has_no_folder_to_open() {
     remove(root.as_path());
 }
 
+/// Only a folder that is not there leaves its paths absent.
+/// A file standing where the folder was stays a refusal,
+/// as a link does.
+#[test]
+fn a_folder_that_became_a_file_is_refused() {
+    let root: PathBuf = a_tree("walk-file-parent");
+    let through_file: Vec<&[u8]> = vec![b"a.txt/below"];
+    let refusal: String = walk_paths(
+        root.as_path(),
+        through_file.iter(),
+        |path| return path,
+        |_item, _path, _found, _parent, _name| return Ok(()),
+    )
+    .expect_err("a file stands where the folder was");
+    assert!(
+        refusal.contains("cannot be opened without a link"),
+        "{refusal}"
+    );
+    remove(root.as_path());
+}
+
 #[test]
 fn a_folder_and_a_climbing_path_are_refused() {
     let root: PathBuf = a_tree("walk-refusals");
