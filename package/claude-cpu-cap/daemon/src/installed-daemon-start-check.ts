@@ -2,9 +2,11 @@
  Starting an installed watcher copy in a disposable path fixture to prove it can start before the `current` link is moved.
 
  The copied bundle is run with {@link CHECK_START_ARGUMENT}, so the built watcher resolves its paths, sensors, limits and
- inputs, logs its start line and exits zero. Every path a pass could write or signal under is redirected into a
- temporary directory that this check removes, so even a copy that ignored the argument could not touch the live cgroup,
- the sample log, the hook-run claims or a real session's processes before the check's deadline kills it.
+ inputs, opens the notification library beside it, logs its start line and exits zero; a copy that cannot open the library
+ exits nonzero. Every path a pass could write or signal under is redirected into a temporary directory that this check
+ removes, and the bus address names a socket that is not there, so even a copy that ignored the argument could not touch
+ the live cgroup, the sample log, the hook-run claims, a real session's processes or the desktop before the check's
+ deadline kills it.
 
  @module
  */
@@ -25,7 +27,9 @@ import { installedDaemonDirectory, } from './installed-daemon-paths.ts';
  Sized from five measured starts of the built bundle with `--check-start` under the test fixture paths on
  2026-12-17T16:42:27Z (132, 125, 146, 111 and 149 ms, the measurement in
  `~/temp/agent/the-cpu-watch-runs-from-a-built-copy-scratch/keep/start-check-timing-2026-12-17.txt`): 10 s is over
- sixty times the slowest and still bounds a bundle that hangs before exiting.
+ sixty times the slowest and still bounds a bundle that hangs before exiting. Those starts loaded no library; loading the
+ notification library took 31.8 ms in one program
+ (`doc/decision/plain-notify-send-is-deprecated-everywhere.md`, "What was measured").
  */
 export const START_CHECK_TIMEOUT_MILLISECONDS = 10_000;
 
@@ -87,7 +91,9 @@ function probeFailureText({
  Builds the environment a start check gives the copied bundle.
 
  The home folder is the one being installed into, and every writable or signal-affecting path is inside the
- temporary probe directory. `CPU_WATCH_HWMON_ROOT` stays at its default so the real host's sensor discovery runs.
+ temporary probe directory. So are the bus address, which leads nowhere, and the data and config folders a notification
+ channel would be written to: without them the notification library would find the person's own.
+ `CPU_WATCH_HWMON_ROOT` stays at its default so the real host's sensor discovery runs.
 
  @param home - home folder the installation belongs to
 
@@ -142,6 +148,22 @@ function startCheckEnvironment({
     CPU_WATCH_HOOK_CLAIMS_DIR: join(
       probeDirectory,
       'claims',
+    ),
+    DBUS_SESSION_BUS_ADDRESS: `unix:path=${join(
+      probeDirectory,
+      'no-bus',
+    )}`,
+    XDG_CONFIG_HOME: join(
+      probeDirectory,
+      'config',
+    ),
+    XDG_DATA_HOME: join(
+      probeDirectory,
+      'data',
+    ),
+    XDG_RUNTIME_DIR: join(
+      probeDirectory,
+      'runtime',
     ),
   };
 }

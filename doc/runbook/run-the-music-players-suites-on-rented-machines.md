@@ -12,7 +12,14 @@ Never name one provider:
 and goes to the next when one is full.
 A run that named Beam waited 16 minutes for room on 2026-12-24 while Google Cloud was free,
 because `--backend beam` waits without an end.
-`--needs-vm own-kernel` belongs to it:
+
+Not before `mvm` counts how busy the disk is:
+on 2026-12-25 it did not,
+so `--backend local-beam-gcloud` could choose this computer while its disk was overloaded.
+Until then name `--backend beam` with `--quota-wait-seconds 0`,
+and `--backend gcloud` with the same when that refuses.
+
+`--needs-vm own-kernel` belongs to `local-beam-gcloud`:
 without it the job goes into a container,
 which keeps no prepared state.
 

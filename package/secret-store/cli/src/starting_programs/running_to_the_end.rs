@@ -141,7 +141,9 @@ fn pass_on(
     asked: Signal,
 ) {
     if let Err(problem) = kill_process(program, asked) {
-        remark(&format!("secret: the program could not be told to end: {problem}"));
+        remark(&format!(
+            "secret: the program could not be told to end: {problem}"
+        ));
     }
 }
 

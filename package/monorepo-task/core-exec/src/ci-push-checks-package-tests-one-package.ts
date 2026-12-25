@@ -29,6 +29,7 @@ import {
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
+import { windowTestRedReasonOf, } from './ci-push-checks-package-tests-window.ts';
 import { join, } from 'node:path';
 
 import {
@@ -224,6 +225,10 @@ export type ShardTools = {
    */
   readonly runTest: PackageTestRunner;
   /**
+   Runs one package's window test task.
+   */
+  readonly runWindowTest: (task: string,) => Promise<PackageTestRun>;
+  /**
    Where the step's lines go.
    */
   readonly print: (line: string,) => void;
@@ -280,8 +285,8 @@ function judgedRunOf({
 }
 
 /**
- Runs a package's type check and then its tests, the tests whatever the type check answered, so one push names everything
- red.
+ Runs a package's type check, its unit tests and then its window test, each whatever the ones before answered, so one
+ push names everything red.
 
  @param folder - the package
 
@@ -291,13 +296,15 @@ function judgedRunOf({
 
  @param runsTests - whether its unit test task runs
 
+ @param windowTestTask - its window test task, or an empty string
+
  @param tools - what the shard checks with
 
  @returns each run judged, in the order they ran
 
  @example
  ```ts
- await judgedRunsOf({ folder: 'package/a/core', typeCheckTask: '', typeCheckPrints: false, runsTests: true, tools });
+ await judgedRunsOf({ folder: 'package/a/core', typeCheckTask: '', typeCheckPrints: false, runsTests: true, windowTestTask: '', tools });
  ```
  */
 async function judgedRunsOf({
@@ -305,12 +312,14 @@ async function judgedRunsOf({
   typeCheckTask,
   typeCheckPrints,
   runsTests,
+  windowTestTask,
   tools,
 }: {
   readonly folder: string;
   readonly typeCheckTask: string;
   readonly typeCheckPrints: boolean;
   readonly runsTests: boolean;
+  readonly windowTestTask: string;
   readonly tools: ShardTools;
 },): Promise<readonly JudgedRun[]> {
   /**
@@ -345,6 +354,17 @@ async function judgedRunsOf({
       task: packageUnitTestTaskOf({ folder, },),
     },),);
   }
+  if (windowTestTask !== '') {
+    /**
+     What the window test left.
+     */
+    const run = await tools.runWindowTest(windowTestTask,);
+    runs.push(judgedRunOf({
+      run,
+      reason: windowTestRedReasonOf({ run, },),
+      task: windowTestTask,
+    },),);
+  }
   return runs;
 }
 
@@ -376,12 +396,13 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     unitTestTask,
+    windowTestTask,
   } = await tools.checksOf(folder,);
   // A package with neither task is run as if it had tests, which fails, so a red package stays red when its targets go.
   /**
    Whether the package's unit test task runs.
    */
-  const runsTests = (unitTestTask !== '') || (typeCheckTask === '');
+  const runsTests = (unitTestTask !== '') || ((typeCheckTask === '') && (windowTestTask === ''));
   /**
    The builds of the workspace packages this one imports, in order.
    */
@@ -487,6 +508,7 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     runsTests,
+    windowTestTask,
     tools,
   },);
   /**

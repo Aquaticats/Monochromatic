@@ -1,6 +1,7 @@
 /**
- Which packages hold browser tests and what each suite's pages load, read from the test files, the harness server's page
- and routes, and the packages' own `BUILD` files, so a suite added later is built and run without anyone naming it.
+ Which packages hold browser or end-to-end tests and what each suite's pages load, read from the test files, the harness
+ server's page and routes, and the packages' own `BUILD` files, so a suite added later is built and run without anyone
+ naming it.
 
  The plan reads them out of the commit under test to select suites, and the job reads them from its checkout to build
  them. This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
@@ -29,11 +30,6 @@ import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
 
 //region Constants
-
-/**
- How the name of a file Playwright runs as a browser test ends, as `playwright.browser.config.ts` matches it.
- */
-export const BROWSER_TEST_SUFFIX = '.browser.test.ts';
 
 /**
  The page the harness server answers `/` with.
@@ -370,9 +366,9 @@ function suiteTargetOf({
 }
 
 /**
- Every package that holds browser tests, in the shape the shared selection of packages reads.
+ Every package that holds browser or end-to-end tests, in the shape the shared selection of packages reads.
 
- @param testTexts - each tracked browser test file's text, by its path
+ @param testTexts - each tracked test file's text of either kind, by its path
 
  @param buildFiles - each package folder's `BUILD` text
 
