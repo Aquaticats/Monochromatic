@@ -53,6 +53,7 @@ export {
 } from './run-report.ts';
 export {
   GUEST_METRICS_VERSION,
+  NO_GUEST_METRICS,
   PROCESSOR_PEAK_WINDOW_SECONDS,
   parseGuestMetrics,
   runUsageFromGuestMetrics,

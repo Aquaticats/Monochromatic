@@ -120,6 +120,25 @@ function syntheticUsage(overrides: {
   };
 }
 
+/**
+ Narrows a parsed guest metrics result, throwing when the text was not a
+ version-one metrics file.
+
+ @param reading - parsed reading or the no-reading sentinel
+
+ @returns the parsed reading
+
+ @example
+ ```ts
+ const reading = guestReadingOf(parseGuestMetrics(text));
+ ```
+ */
+function guestReadingOf(reading: GuestMetricsReading | typeof NO_GUEST_METRICS,): GuestMetricsReading {
+  if (typeof reading === 'symbol')
+    throw new Error('expected a version-one guest metrics reading',);
+  return reading;
+}
+
 //endregion Fixtures
 
 await describe({
@@ -167,10 +186,8 @@ await describe({
             /**
              Parsed metrics reading.
              */
-            const reading = parseGuestMetrics(metrics,);
-            expect(reading,).not.toBe(NO_GUEST_METRICS,);
-            if (reading !== NO_GUEST_METRICS)
-              expect(reading.endUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
+            const reading = guestReadingOf(parseGuestMetrics(metrics,),);
+            expect(reading.endUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
           },
         },),
         it({
@@ -305,12 +322,11 @@ await describe({
               },
             );
             expect(ran.status,).toBe(0,);
-            const reading = parseGuestMetrics(await readFile(
+            const reading = guestReadingOf(parseGuestMetrics(await readFile(
               metricsPath,
               'utf8',
-            ),);
-            expect(reading,).not.toBe(NO_GUEST_METRICS,);
-            if ((reading !== NO_GUEST_METRICS) && (reading.checkoutUptimeSeconds !== undefined) && (reading.markUptimeSeconds !== undefined)) {
+            ),),);
+            if ((reading.checkoutUptimeSeconds !== undefined) && (reading.markUptimeSeconds !== undefined)) {
               expect(reading.checkoutUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
               expect(reading.checkoutUptimeSeconds,).toBeLessThan(reading.markUptimeSeconds,);
             }
@@ -374,12 +390,11 @@ await describe({
             /**
              Metrics text the wrapper wrote.
              */
-            const reading = parseGuestMetrics(await readFile(
+            const reading = guestReadingOf(parseGuestMetrics(await readFile(
               metricsPath,
               'utf8',
-            ),);
-            expect(reading,).not.toBe(NO_GUEST_METRICS,);
-            if ((reading !== NO_GUEST_METRICS) && (reading.markUptimeSeconds !== undefined))
+            ),),);
+            if (reading.markUptimeSeconds !== undefined)
               expect(reading.markUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
           },
         },),
@@ -419,20 +434,17 @@ await describe({
             /**
              Reading without cgroup usage whose processor seconds come from proc ticks.
              */
-            const procReading = parseGuestMetrics(SYNTHETIC_METRICS
+            const procReading = guestReadingOf(parseGuestMetrics(SYNTHETIC_METRICS
               .split('\n',)
               .filter(function withoutCgroupUsage(line,): boolean {
                 return !line.startsWith('cpu_usage_usec_',);
               },)
-              .join('\n',),);
-            expect(procReading,).not.toBe(NO_GUEST_METRICS,);
-            if (procReading !== NO_GUEST_METRICS) {
-              const procOnly = runUsageFromGuestMetrics({
-                machineCreateSeconds: 0,
-                reading: procReading,
-              },);
-              expect(procOnly.cpuSeconds,).toBeCloseTo(70, 3,);
-            }
+              .join('\n',),),);
+            const procOnly = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: procReading,
+            },);
+            expect(procOnly.cpuSeconds,).toBeCloseTo(70, 3,);
           },
         },),
       ],
