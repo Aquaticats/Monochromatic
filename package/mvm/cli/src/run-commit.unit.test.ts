@@ -2706,7 +2706,6 @@ await describe({
             expect(creates.at(1,),).toContain('--machine-type=e2-standard-4',);
             expect(creates.at(1,),).toContain('--zone=northamerica-northeast1-a',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'asks one full family-and-region quota once in a run-commit pass and names the option in the other region it asks next',
