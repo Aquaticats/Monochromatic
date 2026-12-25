@@ -121,13 +121,13 @@ function step4Environment(options: Options): string {
  step4Pool({ options, guest, });
  ```
  */
-export function step4Pool({
+export async function step4Pool({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The step 4 pool script.
    */
@@ -151,7 +151,7 @@ export function step4Pool({
     `chown ${ACCOUNT}:${ACCOUNT} ${STEP4_FIXTURE_ROOT}/checkout`,
     `zfs list -o name,mountpoint,mounted,canmount -r ${STEP4_POOL}`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step4-pool.log',
@@ -163,13 +163,13 @@ export function step4Pool({
  Push the wrapper's packages, build the crate's tests inside the guest, and run step 4's attach arms.
  One test thread: two arms mount a dataset, and the mount table is theirs to read while they run.
  */
-function step4Arms({
+async function step4Arms({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The repository root the wrapper's packages are packed from.
    */
@@ -231,7 +231,7 @@ function step4Arms({
     'cargo build --release --tests --locked --jobs 2 > /root/step4-wrapper-build.log 2>&1',
     'tail --lines=3 /root/step4-wrapper-build.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: build,
     log: 'step4-wrapper-build.log',
@@ -262,7 +262,7 @@ function step4Arms({
     'grep --quiet "^MEASUREMENT attach-arm rename-trial=third " /root/step4-suite.log',
     'grep --quiet "^MEASUREMENT attach-arm decoy " /root/step4-suite.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: suite,
     log: 'step4-suite.log',
@@ -273,13 +273,13 @@ function step4Arms({
 /**
  What step 4's pool and the mounts its arms made left behind, then the pool is destroyed.
  */
-function step4Teardown({
+async function step4Teardown({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that takes down the arms' mounts, destroys the pool and records what remains.
    */
@@ -299,7 +299,7 @@ function step4Teardown({
     `grep --fixed-strings " ${STEP4_FIXTURE_ROOT}/" /proc/self/mountinfo || true`,
     '} | tee /root/step4-teardown.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step4-teardown.log',
@@ -310,13 +310,13 @@ function step4Teardown({
 /**
  Record the step 4 arm's versions and pull its logs.
  */
-function step4Record({
+async function step4Record({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that prints the step 4 versions.
    */
@@ -333,7 +333,7 @@ function step4Record({
     '/root/.cargo/bin/cargo nextest --version',
     '} | tee /root/step4-versions.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: versions,
     log: 'step4-versions.log',
@@ -349,7 +349,7 @@ function step4Record({
     `for name in step4-suite step4-teardown step4-versions step4-wrapper-build; do if test -f /root/$name.log; then cp /root/$name.log ${options.backend
       .pushedFolder}/; fi; done`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: share,
     log: 'step4-guest-share-logs.log',
@@ -396,22 +396,22 @@ function step4Record({
  step4({ options, guest, });
  ```
  */
-export function step4({
+export async function step4({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The first failure the arm threw, or null when every arm ran.
    */
-  const failure: unknown = caughtWhile(function runTheStep4Arms(): void {
-    step4Pool({
+  const failure: unknown = await caughtWhile(async function runTheStep4Arms(): Promise<void> {
+    await step4Pool({
       options,
       guest
     });
-    step4Arms({
+    await step4Arms({
       options,
       guest
     });
@@ -419,7 +419,7 @@ export function step4({
   // The pool is the arm's own and is destroyed whatever happened, so a failed run leaves the guest as it found it; a
   //  failed teardown is reported beside the arm's failure rather than in place of it.
   try {
-    step4Teardown({
+    await step4Teardown({
       options,
       guest
     });
@@ -427,7 +427,7 @@ export function step4({
     console.error(`zfs step 4 arm: destroying the pool also failed: ${String(thrown,)}`);
   }
   try {
-    step4Record({
+    await step4Record({
       options,
       guest
     });

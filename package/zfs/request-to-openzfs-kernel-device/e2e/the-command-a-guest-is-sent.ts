@@ -135,11 +135,11 @@ export function fixtureEnvironment(options: Options): string {
 /**
  One guest script runner, such as the spawner run-fixture.ts passes to a moved step.
  */
-export type GuestRunner = (script: GuestScript) => void;
+export type GuestRunner = (script: GuestScript) => Promise<void>;
 
 /**
  One guest script capture, such as the spawner run-fixture.ts passes to a moved step.
  */
-export type GuestCaptureRunner = (script: GuestScript) => string;
+export type GuestCaptureRunner = (script: GuestScript) => Promise<string>;
 
 //endregion The command a guest is sent

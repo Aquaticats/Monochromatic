@@ -77,13 +77,13 @@ export const STEP7_WRAPPER_DIR: string = `${STEP7_WRAPPER_ROOT}/package/git-poli
  step7Pool({ options, guest, });
  ```
  */
-export function step7Pool({
+export async function step7Pool({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The step 7 pool and zedlet script.
    */
@@ -110,7 +110,7 @@ export function step7Pool({
     `rm --force ${STEP7_ZEDLET_LOG}`,
     `zfs list -o name,guid,mountpoint,mounted,canmount -r ${STEP7_POOL}`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step7-pool.log',
@@ -153,13 +153,13 @@ function step7Environment(options: Options): string {
  step7Arms({ options, guest, });
  ```
  */
-export function step7Arms({
+export async function step7Arms({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The repository root the wrapper's packages are packed from.
    */
@@ -219,7 +219,7 @@ export function step7Arms({
     'cargo build --release --tests --locked --jobs 2 > /root/step7-wrapper-build.log 2>&1',
     'tail --lines=3 /root/step7-wrapper-build.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: build,
     log: 'step7-wrapper-build.log',
@@ -246,7 +246,7 @@ export function step7Arms({
     'grep --quiet "^MEASUREMENT mount-protocol event-to-receipt-us=" /root/step7-suite.log',
     'grep --quiet "^MEASUREMENT mount-protocol event-to-answer-us=" /root/step7-suite.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: suite,
     log: 'step7-suite.log',
@@ -266,13 +266,13 @@ export function step7Arms({
  step7Teardown({ options, guest, });
  ```
  */
-export function step7Teardown({
+export async function step7Teardown({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that stops zed, destroys the pool and records what remains.
    */
@@ -290,7 +290,7 @@ export function step7Teardown({
     'zfs list -H -o name -r || true',
     '} | tee /root/step7-teardown.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step7-teardown.log',
@@ -310,13 +310,13 @@ export function step7Teardown({
  step7Record({ options, guest, });
  ```
  */
-export function step7Record({
+export async function step7Record({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that prints the step 7 versions.
    */
@@ -331,7 +331,7 @@ export function step7Record({
     '/root/.cargo/bin/cargo nextest --version',
     '} | tee /root/step7-versions.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: versions,
     log: 'step7-versions.log',
@@ -347,7 +347,7 @@ export function step7Record({
     `for name in step7-suite step7-teardown step7-versions step7-wrapper-build step7-zedlet; do if test -f /root/$name.log; then cp /root/$name.log ${options.backend
       .pushedFolder}/; fi; done`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: share,
     log: 'step7-guest-share-logs.log',

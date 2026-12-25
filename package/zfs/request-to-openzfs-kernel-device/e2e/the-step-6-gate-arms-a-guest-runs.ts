@@ -21,7 +21,7 @@ import type { Options, } from './the-options-a-guest-run-names.ts';
 /**
  One reboot the guest runs between a changed module's build and its load.
  */
-export type RebootGuest = (options: Options) => void;
+export type RebootGuest = (options: Options) => Promise<void>;
 
 
 
@@ -48,7 +48,7 @@ export const GATE_ARM_FILTER = 'compatibility_check::live_gate_tests';
  gateArm({ options, expectation: 'compatible', label: 'gate-control-arm', guest, });
  ```
  */
-export function gateArm({
+export async function gateArm({
   options,
   expectation,
   label,
@@ -58,7 +58,7 @@ export function gateArm({
   readonly expectation: string;
   readonly label: string;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that runs one gate arm.
    */
@@ -75,7 +75,7 @@ export function gateArm({
     `if grep --quiet '^SKIP gate_arm' /root/${label}.log; then echo 'the gate arm returned without running'; exit 1; fi`,
     `grep --quiet '^MEASUREMENT gate ' /root/${label}.log`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: `${label}.log`,
@@ -100,7 +100,7 @@ export function gateArm({
 
  @param guest - the guest runner the arm script is sent through
  */
-function gateRed({
+async function gateRed({
   options,
   expectation,
   label,
@@ -112,7 +112,7 @@ function gateRed({
   readonly label: string;
   readonly field: string;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that runs one gate arm that must refuse.
    */
@@ -129,7 +129,7 @@ function gateRed({
     `grep --quiet '^MEASUREMENT gate ' /root/${label}.log`,
     `grep --quiet 'a module without ${field} passed the gate' /root/${label}.log`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: `${label}.log`,
@@ -151,13 +151,13 @@ function gateRed({
  gateVersionArm({ options, guest, });
  ```
  */
-export function gateVersionArm({
+export async function gateVersionArm({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that patches the module release text and reloads it.
    */
@@ -184,13 +184,13 @@ export function gateVersionArm({
     ...loadTheBuiltModuleStep({ label: 'gate version arm', }),
     'test "$(cat /sys/module/zfs/version)" = 2.4.4-2',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'gate-version-patch.log',
     timeout: SUITE_TIMEOUT_MS
   });
-  gateArm({
+  await gateArm({
     options,
     expectation: 'compatible',
     label: 'gate-version-arm',
@@ -214,7 +214,7 @@ export function gateVersionArm({
  gateChangeArm({ options, guest, rebootGuest, });
  ```
  */
-export function gateChangeArm({
+export async function gateChangeArm({
   options,
   guest,
   rebootGuest
@@ -222,8 +222,8 @@ export function gateChangeArm({
   readonly options: Options;
   readonly guest: GuestRunner;
   readonly rebootGuest: RebootGuest;
-},): void {
-  gateRed({
+},): Promise<void> {
+  await gateRed({
     options,
     expectation: 'member:dds_flags',
     label: 'gate-red-approved-layout',
@@ -252,13 +252,13 @@ export function gateChangeArm({
     'make --jobs=4 -C module install >> /root/zfs-module-swapped.log 2>&1',
     'depmod --all',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: patch,
     log: 'gate-change-patch.log',
     timeout: PREPARE_BUILD_TIMEOUT_MS
   });
-  rebootGuest(options,);
+  await rebootGuest(options,);
   /**
    The script that reloads the rebuilt module.
    */
@@ -268,13 +268,13 @@ export function gateChangeArm({
     'test -f /sys/kernel/btf/zfs',
     'cat /sys/module/zfs/version',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: load,
     log: 'gate-change-load.log',
     timeout: RECORD_TIMEOUT_MS
   });
-  gateArm({
+  await gateArm({
     options,
     expectation: 'member:zi_iotype',
     label: 'gate-change-arm',

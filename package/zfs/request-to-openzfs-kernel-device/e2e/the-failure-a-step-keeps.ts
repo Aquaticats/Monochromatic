@@ -8,18 +8,18 @@
 /**
  Run one group of arms and keep what it threw, or null when it completed.
 
- @param run - the arms to run
+ @param run - the arms to run, which may each wait for their guest commands
 
  @returns the thrown value, or null when the arms completed
 
  @example
  ```ts
- const failure: unknown = caughtWhile(function runTheArms(): void { step3Pool({ options, guest, }); });
+ const failure: unknown = await caughtWhile(async function runTheArms(): Promise<void> { await step3Pool({ options, guest, }); });
  ```
  */
-export function caughtWhile(run: () => void,): unknown {
+export async function caughtWhile(run: () => Promise<void>,): Promise<unknown> {
   try {
-    run();
+    await run();
   }
   catch (thrown) {
     return thrown;

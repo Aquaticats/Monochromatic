@@ -43,7 +43,7 @@ import type { Options, } from './the-options-a-guest-run-names.ts';
  installZfsAddTestsBuild({ options, guest, guestCapture, });
  ```
  */
-export function installZfsAddTestsBuild({
+export async function installZfsAddTestsBuild({
   options,
   guest,
   guestCapture,
@@ -53,7 +53,7 @@ export function installZfsAddTestsBuild({
   readonly guest: GuestRunner;
   readonly guestCapture: GuestCaptureRunner;
   readonly logPrefix?: string;
-},): void {
+},): Promise<void> {
   /**
    The host build folder named on the command line.
    */
@@ -71,12 +71,12 @@ export function installZfsAddTestsBuild({
   /**
    What the guest already holds: the digest marker or nothing.
    */
-  const installed = guestCapture({
+  const installed = (await guestCapture({
     options,
     script: zfsAddTestsGuestInstalledDigestScript(),
     log: `${logPrefix}-add-tests-check.log`,
     timeout: RECORD_TIMEOUT_MS,
-  },)
+  },))
     .trim();
   if (installed === digest)
     return;
@@ -101,7 +101,7 @@ export function installZfsAddTestsBuild({
       timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
     },);
   }
-  guest({
+  await guest({
     options,
     script: zfsAddTestsGuestInstallLines({
       pushedFolder: options.backend

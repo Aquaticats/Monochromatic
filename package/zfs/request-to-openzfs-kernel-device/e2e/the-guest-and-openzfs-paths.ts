@@ -43,6 +43,10 @@ export const ACCOUNT_POOL = 'zfsstep2-account';
  */
 export const OPENZFS_PATH: string = `${OPENZFS_PREFIX}/sbin:${OPENZFS_PREFIX}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 /**
+ The OpenZFS userspace's library and program paths for a prebuilt run, with no compiler or cargo directory on PATH.
+ */
+export const STEP10_OPENZFS_PREBUILT: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+/**
  The kernel release a prepared template (`--image`) must boot when the run names none.
  The module BTF the kernel exposes at {@link MODULE_BTF} exists only for the kernel whose headers the module is built
  against, and such a template brings its module along, so another release is refused here.

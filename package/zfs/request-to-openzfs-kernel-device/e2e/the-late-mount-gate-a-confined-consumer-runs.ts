@@ -186,13 +186,13 @@ function confined(script: string): string {
  step3GateSeven({ options, guest, });
  ```
  */
-export function step3GateSeven({
+export async function step3GateSeven({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The confined add arm's shell: a checkout whose files are aged, then an add served by clones.
    */
@@ -278,7 +278,7 @@ export function step3GateSeven({
     `zfs destroy -r ${STEP3_POOL}/gate-7-late`,
     `zfs destroy -r ${STEP3_POOL}/gate-7-clone`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step3-gate-7.log',

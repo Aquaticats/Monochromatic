@@ -16,6 +16,7 @@ import { sweepTestSteps, } from './fixture.run-the-zfs-sweep-guest-tests.ts';
 import {
   OPENZFS_PREFIX,
   RECORD_TIMEOUT_MS,
+  STEP10_OPENZFS_PREBUILT,
   SUITE_TIMEOUT_MS,
 } from './the-guest-and-openzfs-paths.ts';
 import type {
@@ -27,13 +28,6 @@ import { installZfsAddTestsBuild, } from './what-the-add-tests-build-installs.ts
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region The sweep guest tests
-
-/**
- The OpenZFS userspace's library and program paths for a prebuilt run, with no compiler or cargo directory on PATH.
- */
-const STEP10_OPENZFS_PREBUILT: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
-
-
 
 /**
  The sweep tests' checkout path, which the recipe makes as an empty folder each pool step.
@@ -70,13 +64,13 @@ function sweepGuestEnvironment(options: Options): string {
  sweepGuestPool({ options, guest, });
  ```
  */
-export function sweepGuestPool({
+export async function sweepGuestPool({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The sweep pool script.
    */
@@ -98,7 +92,7 @@ export function sweepGuestPool({
     'rm --recursive --force /var/lib/second-checkout /etc/monochromatic-git-policy-cli /var/lib/monochromatic-git-policy-cli /run/git-worktree-clone-mount-probe /run/git-worktree-clone-mount-results',
     `zfs list -o name,mountpoint,mounted,canmount -r ${sweepPool.pool}`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step8-sweep-pool.log',
@@ -121,7 +115,7 @@ export function sweepGuestPool({
  sweepGuestArm({ options, guest, guestCapture, });
  ```
  */
-export function sweepGuestArm({
+export async function sweepGuestArm({
   options,
   guest,
   guestCapture
@@ -129,10 +123,10 @@ export function sweepGuestArm({
   readonly options: Options;
   readonly guest: GuestRunner;
   readonly guestCapture: GuestCaptureRunner;
-},): void {
+},): Promise<void> {
   if (options.addTestsBuildDir === undefined)
     throw new Error(`step 'zfs-sweep-arm' needs --add-tests-build-dir <directory> holding the build 'zfs-add-build' wrote`);
-  installZfsAddTestsBuild({
+  await installZfsAddTestsBuild({
     options,
     guest,
     guestCapture,
@@ -154,7 +148,7 @@ export function sweepGuestArm({
     'export CLI_GIT_TEST_ROOT=/root/sweep-test-fixtures',
     ...sweepTestSteps(runner,),
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step8-sweep-suite.log',

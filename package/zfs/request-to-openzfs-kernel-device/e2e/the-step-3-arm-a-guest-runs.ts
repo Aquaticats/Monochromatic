@@ -73,13 +73,13 @@ function step3Environment(options: Options): string {
  step3Pool({ options, guest, });
  ```
  */
-export function step3Pool({
+export async function step3Pool({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The step 3 pool script.
    */
@@ -106,7 +106,7 @@ export function step3Pool({
     `zfs list -o name,mountpoint,encryptionroot,mounted -r ${STEP3_POOL}`,
     `zpool get -H -o property,value bcloneused,bclonesaved,bcloneratio ${STEP3_POOL}`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step3-pool.log',
@@ -117,13 +117,13 @@ export function step3Pool({
 /**
  Push the wrapper crate, build its tests inside the guest, and run the ZFS controls and the measurement.
  */
-function step3Arms({
+async function step3Arms({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The tarball path the wrapper's packages are packed into.
    */
@@ -184,7 +184,7 @@ function step3Arms({
     'tail --lines=40 /root/step3-wrapper-build.log',
     'test "$status" = 0',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: build,
     log: 'step3-wrapper-build.log',
@@ -219,7 +219,7 @@ function step3Arms({
     'grep --quiet "zfs_a_real_mount_answers_with_its_kind" /root/step3-suite.log',
     'grep --quiet "^MEASUREMENT zfs clone saved" /root/step3-suite.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: suite,
     log: 'step3-suite.log',
@@ -230,13 +230,13 @@ function step3Arms({
 /**
  Destroy the step 3 pool, then record what the pool and the fixture root hold afterwards.
  */
-function step3Teardown({
+async function step3Teardown({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that destroys the step 3 pool and records what remains.
    */
@@ -252,7 +252,7 @@ function step3Teardown({
     `find ${STEP3_FIXTURE_ROOT} -name "pool.img" -print`,
     '} | tee /root/step3-teardown.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step3-teardown.log',
@@ -263,13 +263,13 @@ function step3Teardown({
 /**
  Record the step 3 arm's versions and pull its logs.
  */
-function step3Record({
+async function step3Record({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that prints the step 3 versions.
    */
@@ -286,7 +286,7 @@ function step3Record({
     '/root/.cargo/bin/cargo nextest --version',
     '} | tee /root/step3-versions.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: versions,
     log: 'step3-versions.log',
@@ -304,7 +304,7 @@ function step3Record({
     `for name in step3-suite step3-teardown step3-versions step3-wrapper-build; do if test -f /root/$name.log; then cp /root/$name.log ${options.backend
       .pushedFolder}/; fi; done`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: share,
     log: 'step3-guest-share-logs.log',
@@ -351,26 +351,26 @@ function step3Record({
  step3({ options, guest, });
  ```
  */
-export function step3({
+export async function step3({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The first failure the arm threw, or null when every arm ran.
    */
-  const failure: unknown = caughtWhile(function runTheStep3Arms(): void {
-    step3Pool({
+  const failure: unknown = await caughtWhile(async function runTheStep3Arms(): Promise<void> {
+    await step3Pool({
       options,
       guest
     });
-    step3Arms({
+    await step3Arms({
       options,
       guest
     });
-    step3GateSeven({
+    await step3GateSeven({
       options,
       guest
     });
@@ -378,7 +378,7 @@ export function step3({
   // The pool is the arm's own and is destroyed whatever happened, so a failed run leaves the guest as it found it; a
   //  failed teardown is reported beside the arm's failure rather than in place of it.
   try {
-    step3Teardown({
+    await step3Teardown({
       options,
       guest
     });
@@ -386,7 +386,7 @@ export function step3({
     console.error(`zfs step 3 arm: destroying the pool also failed: ${String(thrown,)}`);
   }
   try {
-    step3Record({
+    await step3Record({
       options,
       guest
     });

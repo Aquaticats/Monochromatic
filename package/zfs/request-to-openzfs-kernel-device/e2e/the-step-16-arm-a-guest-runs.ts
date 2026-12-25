@@ -71,13 +71,13 @@ export const STEP16_WRAPPER_DIR: string = `${STEP16_WRAPPER_ROOT}/package/git-po
  step16Pool({ options, guest, });
  ```
  */
-export function step16Pool({
+export async function step16Pool({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The step 16 pool script.
    */
@@ -95,7 +95,7 @@ export function step16Pool({
     `zfs snapshot ${STEP16_BASE_SNAPSHOT}`,
     `zfs list -o name,mountpoint,mounted,canmount -r ${STEP16_POOL}`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step16-pool.log',
@@ -125,13 +125,13 @@ function step16Environment(options: Options): string {
 
  @param guest - the guest runner the arm's script is sent through
  */
-function step16Arms({
+async function step16Arms({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   host(wrapperTestsBuild({
     chosen: options,
     suite: 'batch',
@@ -147,7 +147,7 @@ function step16Arms({
     `export ${step16Environment(options)}`,
     ...batchTestSteps(),
   ].join('\n',);
-  guest({
+  await guest({
     options,
     script: suite,
     log: 'step16-suite.log',
@@ -169,13 +169,13 @@ function step16Arms({
 
  @param guest - the guest runner the teardown script is sent through
  */
-export function step16Teardown({
+export async function step16Teardown({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that destroys the step 16 pool and records what remains.
    */
@@ -191,7 +191,7 @@ export function step16Teardown({
     `grep --fixed-strings " ${STEP16_FIXTURE_ROOT}/" /proc/self/mountinfo || true`,
     '} | tee /root/step16-teardown.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script,
     log: 'step16-teardown.log',
@@ -213,13 +213,13 @@ export function step16Teardown({
 
  @param guest - the guest runner the record scripts are sent through
  */
-export function step16Record({
+export async function step16Record({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The script that prints the step 16 versions.
    */
@@ -233,7 +233,7 @@ export function step16Record({
     '/root/.cargo/bin/cargo nextest --version',
     '} | tee /root/step16-versions.log',
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: versions,
     log: 'step16-versions.log',
@@ -249,7 +249,7 @@ export function step16Record({
     `for name in step16-suite step16-teardown step16-versions step16-wrapper-build; do if test -f /root/$name.log; then cp /root/$name.log ${options.backend
       .pushedFolder}/; fi; done`,
   ].join('\n');
-  guest({
+  await guest({
     options,
     script: share,
     log: 'step16-guest-share-logs.log',
@@ -296,22 +296,22 @@ export function step16Record({
  step16({ options, guest, });
  ```
  */
-export function step16({
+export async function step16({
   options,
   guest
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
-},): void {
+},): Promise<void> {
   /**
    The first failure the arms threw, or null when every arm ran.
    */
-  const firstFailure: unknown = caughtWhile(function runTheStep16Arms(): void {
-    step16Pool({
+  const firstFailure: unknown = await caughtWhile(async function runTheStep16Arms(): Promise<void> {
+    await step16Pool({
       options,
       guest,
     });
-    step16Arms({
+    await step16Arms({
       options,
       guest,
     });
@@ -319,8 +319,8 @@ export function step16({
   /**
    The failure the teardown threw, or null when it completed.
    */
-  const teardownFailure: unknown = caughtWhile(function runTheStep16Teardown(): void {
-    step16Teardown({
+  const teardownFailure: unknown = await caughtWhile(async function runTheStep16Teardown(): Promise<void> {
+    await step16Teardown({
       options,
       guest,
     });
@@ -334,8 +334,8 @@ export function step16({
   /**
    The failure the record step threw, or null when it completed.
    */
-  const recordFailure: unknown = caughtWhile(function runTheStep16Record(): void {
-    step16Record({
+  const recordFailure: unknown = await caughtWhile(async function runTheStep16Record(): Promise<void> {
+    await step16Record({
       options,
       guest,
     });
