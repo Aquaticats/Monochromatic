@@ -181,10 +181,8 @@ Recorded so a later session does not re-ask them.
 MCP server configuration always goes at global scope,
 which is `--scope user` in Claude Code's vocabulary rather than its `local` default,
 and the user-scoped `mcpServers` map in `~/.claude.json` rather than a project-scoped `.mcp.json`.
-That also matches the repo's own policy:
-the `.gitignore` comment above the `*.local.*` pattern states that `.mcp.json`
-is intentionally tracked and holds only loopback endpoints with no auth,
-and that secret-bearing servers belong in a genuinely local file.
+That also matches the repository,
+which tracks no `.mcp.json`.
 
 Findings that could reflect poorly on the owner's practice go in a `*.local.*` markdown file rather than a tracked one.
 The split is enforced by `.gitignore:11`,
