@@ -873,11 +873,19 @@ mod worktree_checkout_workers;
 #[path = "binary_worktree_removal_held_commit_tests.rs"]
 mod worktree_removal_held_commit;
 
-/// A merge between a branch and the branch it was made from:
-/// which of the two worktrees the sweep may remove.
+/// A leftover registration whose folder cannot be told:
+/// it keeps only the worktree it may stand in.
 #[path = "binary_unreadable_registration_tests.rs"]
 mod unreadable_registration;
 
+/// A rules file this release refuses,
+/// in a worktree whose base branch holds it repaired:
+/// the refusal names the merge and the merge goes through.
+#[path = "binary_an_old_rules_file_is_repaired_by_a_merge_tests.rs"]
+mod an_old_rules_file_is_repaired_by_a_merge;
+
+/// A merge between a branch and the branch it was made from:
+/// which of the two worktrees the sweep may remove.
 #[path = "binary_worktree_landed_base_branch_tests.rs"]
 mod worktree_landed_base_branch;
 
