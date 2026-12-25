@@ -422,7 +422,7 @@ fn standing_of_a_slot(
     return Standing::Refused(left_unfilled(
         slot_path,
         main,
-        matches!(record.phase, Phase::Registered | Phase::Settling),
+        record.phase == Phase::Registered,
     ));
 }
 

@@ -390,6 +390,40 @@ fn the_printed_forced_removal_leaves_a_set_aside_clone_and_removes_its_half_fill
     std::fs::write(case.slot.join("half.txt"), b"the checkout did not finish\n")
         .expect("the half-filled slot");
     let slot: &str = case.slot.to_str().expect("a UTF-8 slot path");
+    let unforced: Observed = typed(
+        &fixture,
+        case.repo.as_path(),
+        &["worktree", "remove", "--", slot],
+    );
+    let unforced_said: String = stderr_of(&unforced);
+    assert_ne!(
+        unforced.code,
+        Some(0),
+        "without force the removal is refused: {unforced_said}"
+    );
+    assert!(
+        unforced_said.contains("run the same `git worktree add` again"),
+        "the refusal names the add again: {unforced_said}"
+    );
+    assert!(
+        unforced_said.contains("git worktree remove --force"),
+        "the refusal names the force: {unforced_said}"
+    );
+    assert!(
+        home_path.join(format!("{SLOT}.binding")).exists(),
+        "the binding stands after the unforced refusal: {unforced_said}"
+    );
+    let inside: Observed = typed(&fixture, case.slot.as_path(), &["status", "--porcelain"]);
+    let inside_said: String = stderr_of(&inside);
+    assert_ne!(
+        inside.code,
+        Some(0),
+        "a command inside the folder is still refused: {inside_said}"
+    );
+    assert!(
+        inside_said.contains("same `git worktree add`"),
+        "the command names the add again: {inside_said}"
+    );
     let ran: Observed = typed(
         &fixture,
         case.repo.as_path(),

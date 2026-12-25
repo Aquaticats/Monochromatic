@@ -47,13 +47,7 @@ fn the_line_of_a_phase(
         registration.as_path(),
         Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
     );
-    return match standing_of_a_slot(
-        common.as_path(),
-        "topic",
-        &record,
-        slot.as_path(),
-        false,
-    ) {
+    return match standing_of_a_slot(common.as_path(), "topic", &record, slot.as_path(), false) {
         Standing::Refused(line) => line,
         other => panic!("an unfilled folder is refused, not {other:?}"),
     };

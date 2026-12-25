@@ -6740,7 +6740,9 @@ and every step reads the state a kill at the step before it leaves:
   a kept tree asks the person to save or move what they wrote there first.
   A binding at `settling` whose clone already stands in the set-aside folder is no longer this slot's:
   the next add finishes the interrupted Git checkout without clone work,
-  and a removal drops the binding and leaves the half-filled slot to Git's own removal,
+  an unforced removal refuses,
+  changes nothing and leaves the binding standing,
+  and a forced removal drops the binding and leaves the half-filled slot to Git's own removal,
   while the set-aside copy and its records stay for the commit service.
 - The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
@@ -7291,7 +7293,8 @@ it stays mounted and finishes the worktree as before.
 Until the worktree stands,
 the add's binding still names the clone it set aside:
 a later add at that slot skips clone work and finishes Git's own checkout,
-and a `git worktree remove` of the slot drops the binding and leaves the half-filled slot to Git's own removal,
+an unforced `git worktree remove` of the slot refuses and leaves the binding standing,
+and a `git worktree remove --force` drops the binding and leaves the half-filled slot to Git's own removal,
 because that clone is not the slot's.
 The set-aside copy's records stand until the commit service looks through them.
 Once the worktree stands,

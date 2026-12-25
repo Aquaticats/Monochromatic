@@ -1111,7 +1111,9 @@ run the real Git unchanged.
   Once the clone was set aside,
   the add's binding no longer names a clone of that slot:
   the next add finishes the interrupted checkout without clone work,
-  and `git worktree remove` drops the binding and lets Git remove the half-filled slot,
+  and a `git worktree remove` without `--force` is refused,
+  changes nothing and names the add again and `--force`.
+  A `git worktree remove --force` drops the binding and lets Git remove the half-filled slot,
   while the set-aside copy and its records stay for the commit service.
   A kill at any step leaves the claim,
   the slot and the registration,

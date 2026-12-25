@@ -1199,14 +1199,20 @@ fn the_refusal_asks_the_intent_reader_it_was_given() {
 #[test]
 fn a_settling_binding_with_a_copied_git_folder_is_not_refused_for_its_pointer() {
     let mut fixture: RemovalFixture = RemovalFixture::healthy("command-path-settling-copied-git");
-    fixture.binding_lines.retain(|line| return !line.starts_with("phase="));
+    fixture
+        .binding_lines
+        .retain(|line| return !line.starts_with("phase="));
     let at: usize = fixture
         .binding_lines
         .iter()
         .position(|line| return line.starts_with("checkoutDataset="))
         .expect("the binding names its checkout dataset");
-    fixture.binding_lines.insert(at, String::from("settleReason=proof"));
-    fixture.binding_lines.insert(at, String::from("phase=settling"));
+    fixture
+        .binding_lines
+        .insert(at, String::from("settleReason=proof"));
+    fixture
+        .binding_lines
+        .insert(at, String::from("phase=settling"));
     fixture.write_the_binding();
     std::fs::create_dir(fixture.slot_path.join(".git").as_path())
         .expect("the copied Git administration stands at the slot");
@@ -1279,6 +1285,38 @@ fn a_forced_removal_leaves_a_set_aside_clone_standing_and_removes_the_slot() {
         mounts: &mounts,
         intents: &intents,
     };
+    let unforced: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: one.slot.as_path(),
+            common_dir: common,
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("an unforced removal of a set-aside slot refuses");
+    assert_eq!(unforced.code, REFUSED_EXIT_CODE);
+    assert!(
+        unforced
+            .stderr
+            .contains("run the same `git worktree add` again"),
+        "the unforced refusal names the add again: {}",
+        unforced.stderr
+    );
+    assert!(
+        unforced.stderr.contains("git worktree remove --force"),
+        "the unforced refusal names the force: {}",
+        unforced.stderr
+    );
+    assert!(
+        home_folder(common).join(binding_name(slot_name)).exists(),
+        "the binding stands after the unforced refusal"
+    );
     let answer: Option<BoundSlotRemovalAnswer> = the_removal_with(
         &TheSlotRemoval {
             target: one.slot.as_path(),
@@ -1298,9 +1336,7 @@ fn a_forced_removal_leaves_a_set_aside_clone_standing_and_removes_the_slot() {
         "the set-aside clone is not this slot's, so ordinary Git removal takes the slot"
     );
     assert!(
-        !home_folder(common)
-            .join(binding_name(slot_name))
-            .exists(),
+        !home_folder(common).join(binding_name(slot_name)).exists(),
         "the add's binding is dropped so the service may look through the set-aside copy"
     );
     let standing = given_up_clones(common);
@@ -1342,14 +1378,20 @@ fn a_forced_removal_leaves_a_set_aside_clone_standing_and_removes_the_slot() {
 #[test]
 fn a_settling_worktree_holding_changes_refuses_without_force() {
     let mut fixture: RemovalFixture = RemovalFixture::healthy("settling-worktree-holds-changes");
-    fixture.binding_lines.retain(|line| return !line.starts_with("phase="));
+    fixture
+        .binding_lines
+        .retain(|line| return !line.starts_with("phase="));
     let at: usize = fixture
         .binding_lines
         .iter()
         .position(|line| return line.starts_with("checkoutDataset="))
         .expect("the binding names its checkout dataset");
-    fixture.binding_lines.insert(at, String::from("settleReason=proof"));
-    fixture.binding_lines.insert(at, String::from("phase=settling"));
+    fixture
+        .binding_lines
+        .insert(at, String::from("settleReason=proof"));
+    fixture
+        .binding_lines
+        .insert(at, String::from("phase=settling"));
     fixture.write_the_binding();
     let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
         row(1, 0, "/", "/", "zfs", "tank/ROOT"),
