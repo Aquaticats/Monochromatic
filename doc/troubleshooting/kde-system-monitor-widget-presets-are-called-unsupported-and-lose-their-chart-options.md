@@ -13,11 +13,13 @@ and a preset can meet one without the other.
 recorded at 2026-12-24T23:51:33-05:00,
 from findings another Claude session handed over,
 each read or run again.
-No owner acceptance,
+A second Claude agent (`claude-sonnet-5-6`) rewrote the harness's waits,
+ran it again and opened the links,
+on 2026-12-25.
+No review of this page,
+and no owner acceptance,
 rejection or edit yet.
 Nothing was posted outside this machine.
-Some checks of this page are still open;
-see "Open checks".
 
 ## Symptom
 
@@ -202,15 +204,13 @@ those buttons were not run.
   for KDE Frameworks,
   `v6.33.0`.
 - Read and not run:
-  `libksysguard` branches
-  `Plasma/6.6`,
+  `libksysguard` branches `Plasma/6.6`,
   the [long-term support line][lts] ([save][save-66],
   [load][load-66]),
   `Plasma/6.7` ([save][save-67],
   [load][load-67]),
   `Plasma/6.8` ([save][save-68],
-  [load][load-68])
-  and `master` ([save][save-master],
+  [load][load-68]) and `master` ([save][save-master],
   [load][load-master]).
   Each still has both defects.
 
@@ -239,6 +239,20 @@ so the lines printed from those settings show what arrived.
 The second start is the control:
 it shows that the reading finds the options when they do arrive.
 
+No step waits a set time.
+The model step ends when the model has answered for every preset the harness wrote,
+and a widget start ends when `plasmawindowed` quits by itself,
+which its `--smoke-test` option makes it do once it has added the widget.
+A step still running after ten minutes is stopped,
+and the output says so.
+The output also says when a started widget's settings hold no title,
+which means it never loaded its preset,
+so a missing chart option says nothing then.
+Both messages about a widget start were seen,
+by running `session.sh` with the model step left out
+and the loop changed to ask for a widget that does not exist,
+and once more to allow one second.
+
 ```bash
 #!/usr/bin/env bash
 # probe.sh
@@ -251,9 +265,10 @@ mkdir --mode=700 "$D/r"
 cp add-widgets-model.qml session.sh "$D/"
 chmod +x "$D/session.sh"
 
-# A preset folder as "Save Settings as Preset" writes it: id, name, extra metadata member
+# A preset folder as "Save Settings as Preset" writes it: id, name, extra metadata member.
+# Every step starts from a copy of "fixture", which no program writes to
 preset() {
-  p="$D/home/.local/share/plasma/plasmoids/org.kde.plasma.systemmonitor.$1"
+  p="$D/fixture/.local/share/plasma/plasmoids/org.kde.plasma.systemmonitor.$1"
   mkdir --parents "$p/contents/config"
   printf '{"KPackageStructure": "Plasma/Applet",
  "KPlugin": {"Category": "System Information", "EnabledByDefault": true, "Icon": "ksysguardd",
@@ -270,7 +285,7 @@ preset with60 'With 6.0' ', "X-Plasma-API-Minimum-Version": "6.0"'
 preset with68 'With 6.8' ', "X-Plasma-API-Minimum-Version": "6.8"'
 # The same options once more in contents/faceproperties, to see whether a file there is read
 preset copied 'Copied' ''
-p="$D/home/.local/share/plasma/plasmoids/org.kde.plasma.systemmonitor.copied/contents"
+p="$D/fixture/.local/share/plasma/plasmoids/org.kde.plasma.systemmonitor.copied/contents"
 cp "$p/config/faceproperties" "$p/faceproperties"
 
 g++ -std=c++20 -shared -fPIC shim.cpp -o "$D/shim.so" $(pkg-config --cflags Qt6Core) \
@@ -280,19 +295,26 @@ g++ -std=c++20 -shared -fPIC shim.cpp -o "$D/shim.so" $(pkg-config --cflags Qt6C
 printf '%s\n' "<busconfig><type>session</type><listen>unix:tmpdir=$D</listen><auth>EXTERNAL</auth>" \
   '<policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>' \
   > "$D/bus.conf"
-env --ignore-environment HOME="$D/home" XDG_RUNTIME_DIR="$D/r" PATH=/usr/bin LANG=C.UTF-8 PROBE="$D" \
+# KWin's own home folder; the outer limit only ends a session that never ends by itself
+mkdir "$D/home"
+timeout --kill-after=10 6000 \
+  env --ignore-environment HOME="$D/home" XDG_RUNTIME_DIR="$D/r" PATH=/usr/bin LANG=C.UTF-8 PROBE="$D" \
   QT_FORCE_STDERR_LOGGING=1 DBUS_SYSTEM_BUS_ADDRESS="unix:path=$D/no-system-bus" \
   dbus-run-session --config-file="$D/bus.conf" -- \
-  kwin_wayland --virtual --no-lockscreen --no-global-shortcuts --exit-with-session="$D/session.sh"
+  kwin_wayland --virtual --no-lockscreen --no-global-shortcuts --exit-with-session="$D/session.sh" ||
+  echo "probe.sh: the session ended with status $? (124: stopped after 6000 s)"
 ```
 
 ```qml
 // add-widgets-model.qml
-// Asks the model behind "Add Widgets" about each System Monitor widget
+// Asks the model behind "Add Widgets" about each System Monitor widget,
+// and quits once it has answered for every preset the harness wrote
 import QtQuick
 import org.kde.plasma.private.shell as Shell
 
 Item {
+    id: probe
+    property var awaited: ["saved", "with60", "with68", "copied"].map(n => "org.kde.plasma.systemmonitor." + n)
     Shell.WidgetExplorer { id: explorer }
     Instantiator {
         model: explorer.widgetsModel
@@ -300,11 +322,17 @@ Item {
             required property string pluginName
             required property bool isSupported
             required property string unsupportedMessage
-            Component.onCompleted: if (pluginName.startsWith("org.kde.plasma.systemmonitor"))
+            Component.onCompleted: {
+                if (!pluginName.startsWith("org.kde.plasma.systemmonitor"))
+                    return
                 console.warn(pluginName, "isSupported=" + isSupported, unsupportedMessage)
+                probe.awaited = probe.awaited.filter(n => n !== pluginName)
+                // callLater, so that rows arriving together with this one are printed too
+                if (probe.awaited.length === 0)
+                    Qt.callLater(Qt.quit)
+            }
         }
     }
-    Timer { interval: 3000; running: true; onTriggered: Qt.quit() }
 }
 ```
 
@@ -334,21 +362,39 @@ QString KPackage::Package::filePath(const QByteArray &type, const QString &name)
 #!/bin/sh
 # session.sh, started by probe.sh inside the virtual KWin
 cd "$PROBE"
+# Seconds. No step waits a set time: this only ends a step that never gets where it should
+limit=600
 echo '== the model behind Add Widgets'
-timeout 30 /usr/lib/qt6/bin/qml add-widgets-model.qml 2>&1
+cp --recursive fixture model
+HOME="$PROBE/model" timeout --kill-after=10 "$limit" /usr/lib/qt6/bin/qml add-widgets-model.qml 2>&1
+status=$?
+if [ "$status" -ne 0 ]; then echo "model not finished: status $status (124: stopped after $limit s)"; fi
 for preset in saved copied diskactivity cpu; do
   for arm in installed shimmed; do
     echo "== $preset, $arm"
     home="$PROBE/$preset-$arm"
-    cp --recursive "$PROBE/home" "$home"
+    cp --recursive fixture "$home"
     shim=
     if [ "$arm" = shimmed ]; then shim="$PROBE/shim.so"; fi
-    HOME="$home" LD_PRELOAD="$shim" timeout 12 plasmawindowed "org.kde.plasma.systemmonitor.$preset" >"$home.log" 2>&1
+    # --smoke-test: plasmawindowed adds the widget, starts running and quits by itself
+    HOME="$home" LD_PRELOAD="$shim" timeout --kill-after=10 "$limit" \
+      plasmawindowed --smoke-test "org.kde.plasma.systemmonitor.$preset" >"$home.log" 2>&1
+    status=$?
     grep --text '^shim:' "$home.log" | sort --unique
-    grep --text --extended-regexp '^(\[.*ksysguard|title=|lineChartStacked=|showYAxisLabels=|rangeAuto=)' \
-      "$home/.config/plasmawindowedrc"
+    # It answers 1 when QML warned; from 124 on it did not quit by itself
+    if [ "$status" -ge 124 ]; then
+      echo "widget stopped: status $status (124: after $limit s); nothing follows from this start"
+      continue
+    fi
+    settings="$home/.config/plasmawindowedrc"
+    if ! grep --quiet '^title=' "$settings"; then
+      echo "no title in the settings: the widget never loaded its preset (status $status)"
+      continue
+    fi
+    grep --text --extended-regexp '^(\[.*ksysguard|title=|lineChartStacked=|showYAxisLabels=|rangeAuto=)' "$settings"
   done
 done
+echo '== done'
 ```
 
 The `systemd-run` line caps what the run may use.
@@ -360,20 +406,49 @@ systemd-run --user --scope --expand-environment=no --slice=agent-work.slice \
   bash probe.sh
 ```
 
+A widget start can end by itself because `plasmawindowed` adds the widget before it runs its event loop,
+and `--smoke-test` quits from that loop
+([`main.cpp`][smoke-test]).
+Adding the widget loads its preset,
+by the lines quoted under "The chart options are read from an empty path":
+in each shimmed start's log,
+the shim's line comes before the `qml: 0` that `plasmawindowed` prints when its window takes the widget.
+This is KDE's code,
+not a file of the harness:
+
+```cpp
+// plasma-windowed/main.cpp:97 and 109-119, plasma-workspace v6.8.4
+    corona->loadApplet(arguments.first(), args);
+    // ...
+    if (parser.isSet(u"smoke-test"_s)) {
+        QTimer::singleShot(250ms, &app, [&app, hasWarning, &corona] {
+            if (corona->hasAppletError() || hasWarning) {
+                app.exit(1);
+            } else {
+                app.quit();
+            }
+        });
+    }
+
+    return app.exec();
+```
+
 ### Recorded output
 
-From these files and that command,
-run on 2026-12-24,
+From these files,
+taken out of this page into a new folder,
+and that command,
+in a run started at 2026-12-25T00:21:35-05:00,
 with lines of the unit,
 KWin and the bus left out:
 
 ```text
 # output of probe.sh
 == the model behind Add Widgets
-qml: org.kde.plasma.systemmonitor.with68 isSupported=false
-qml: org.kde.plasma.systemmonitor.with60 isSupported=true
 qml: org.kde.plasma.systemmonitor.saved isSupported=false This widget was written for an unknown older version of Plasma and is not compatible with Plasma 6. Please contact the widget's author for an updated version.
 qml: org.kde.plasma.systemmonitor.copied isSupported=false This widget was written for an unknown older version of Plasma and is not compatible with Plasma 6. Please contact the widget's author for an updated version.
+qml: org.kde.plasma.systemmonitor.with60 isSupported=true
+qml: org.kde.plasma.systemmonitor.with68 isSupported=false
 qml: org.kde.plasma.systemmonitor.cpu isSupported=true
 qml: org.kde.plasma.systemmonitor.memory isSupported=true
 qml: org.kde.plasma.systemmonitor.diskactivity isSupported=true
@@ -411,18 +486,12 @@ shim: FaceProperties is an empty path
 title=Total CPU Use
 [Applets][4][Configuration][org.kde.ksysguard.piechart][General]
 rangeAuto=false
+== done
 ```
 
-A further run on the same day,
-of the files copied back out of this page,
-did not repeat it:
-the model printed no line,
-`cp` reported lock and temporary files of KWin's settings that vanished while it copied the home folder,
-and the first start wrote no settings.
-It was stopped before it ended.
-The `cp` messages show a race in `session.sh`,
-which copies a folder KWin is writing to;
-why the other two happened is not known.
+A run started at 2026-12-25T00:06:22-05:00 from the same files printed the same lines,
+with the model's first four in another order.
+Each run took between nine and fifteen minutes on a heavily loaded computer.
 
 ### What works and what fails
 
@@ -473,6 +542,9 @@ was drawn unstacked and with Y axis labels.
 - The "Load Preset" buttons,
   a widget on a real desktop or panel,
   and releases other than 6.8.4.
+- A widget that stays open:
+  the harness's starts quit as soon as the widget is added,
+  so its output says nothing of what a widget does later.
 
 ## Verified workarounds
 
@@ -578,8 +650,7 @@ bugs 450745,
 
 On `invent.kde.org`,
 the titles of open merge requests of `libksysguard`,
-of searches of its merge requests in every state for
-"preset",
+of searches of its merge requests in every state for "preset",
 "FaceConfig",
 "faceproperties",
 "unsupported" and "X-Plasma-API-Minimum-Version",
@@ -589,8 +660,7 @@ show no work on either defect.
 No branch name of `libksysguard` points at presets;
 forks were not searched.
 By their subjects,
-recent commits to `SensorFaceController.cpp` on `master`
-concern sensor resolving and build compatibility.
+recent commits to `SensorFaceController.cpp` on `master` concern sensor resolving and build compatibility.
 
 ### Trust lists and contribution policy
 
@@ -825,23 +895,6 @@ Possible fix, not compiled or tested: read the FaceConfig group from the config 
 const KConfigGroup presetGroup(c, QStringLiteral("FaceConfig"));
 ```
 
-## Open checks
-
-Recorded at 2026-12-24T23:58:18-05:00,
-when the session was told to commit what it had.
-
-- No link on this page,
-  those inside the drafts included,
-  has been opened in a browser
-  to see that it lands on the text it is cited for.
-  Line numbers were read from clones and from the files fetched with `gh`.
-- The repository's Markdown lint has not been run on this page or on the index.
-- The harness,
-  taken back out of this page,
-  has not run to the end;
-  see "Recorded output".
-- Nobody has reviewed this page.
-
 [disk-options]: https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/applets/systemmonitor/diskactivity/contents/config/faceproperties#L5-L7
 [cpu-options]: https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/applets/systemmonitor/cpu/contents/config/faceproperties#L7-L10
 [save-json]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/SensorFaceController.cpp#L995-L1011
@@ -850,6 +903,7 @@ when the session was told to commit what it had.
 [delegate]: https://github.com/KDE/plasma-desktop/blob/01c1dbab35ac4c89d0235ef0420924f2c8b0f6ad/desktoppackage/contents/explorer/AppletDelegate.qml#L39-L49
 [cpu-metadata]: https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/applets/systemmonitor/cpu/metadata.json#L187
 [load-failure]: https://github.com/KDE/libplasma/blob/3e0d12038f6e78a8f5f7cefeb1b1a7e5bd969f0c/src/plasmaquick/appletquickitem.cpp#L557-L592
+[smoke-test]: https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/plasma-windowed/main.cpp#L97-L119
 [widget-init]: https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/applets/systemmonitor/systemmonitor/systemmonitor.cpp#L35-L47
 [load-groups]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/SensorFaceController.cpp#L913-L915
 [load-options]: https://github.com/KDE/libksysguard/blob/5339c7dfe2c12f2975510c36bcda90200d28ca30/faces/SensorFaceController.cpp#L934-L949
@@ -874,5 +928,5 @@ when the session was told to commit what it had.
 [load-master]: https://github.com/KDE/libksysguard/blob/8960db911db466ceb78529ce46c4fc5d61242038/faces/SensorFaceController.cpp#L953
 [bug-450745]: https://bugs.kde.org/show_bug.cgi?id=450745#:~:text=This%20needs%20to%20be%20moved%20to%20a%20%22config%22%20subdirectory
 [bug-506222]: https://bugs.kde.org/show_bug.cgi?id=506222#:~:text=Custom%20widget%20(example%20entitled%20CUSTOM)%20is%20greyed%20out
-[llm-draft]: https://mail.kde.org/pipermail/plasma-devel/2026-September/124129.html#:~:text=LLM%20usage
+[llm-draft]: https://mail.kde.org/pipermail/plasma-devel/2026-September/124129.html#:~:text=Don%27t%20ask%20an%20LLM%20to%20write%20some%20English%20text,merge%20request%20description
 [llm-withdrawn]: https://pointieststick.com/2026/09/23/kde-and-ai-and-you-and-me/#:~:text=The%20draft%20proposal%20was%20removed
