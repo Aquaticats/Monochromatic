@@ -279,6 +279,20 @@ fn tapped(update: &Update) -> bool {
     return matches!(update, Update::TapFolderGone { .. })
 }
 
+/// Recorded failures that wait for a look are not freed on the controller when the folder goes away.
+#[test]
+fn waiting_failures_are_let_go_elsewhere_when_the_folder_goes_away() {
+    let mut rig = Rig::new("gone-waiting-failures");
+    rig.rename_away();
+    let root: PathBuf = rig.root.clone();
+    let waiting: Vec<(PathBuf, Option<u64>)> =
+        (0..50).map(|index| return (root.join(format!("w{index:02}.flac")), None)).collect();
+    rig.controller.waiting_failures.unreadable = waiting;
+    let _ = crate::walked::taken();
+    rig.controller.folder_went_away();
+    assert_eq!(crate::walked::taken(), 0, "the controller went through the waiting failures");
+}
+
 #[test]
 fn a_rename_the_watcher_reports_keeps_the_list_and_says_the_folder_is_not_there() {
     let mut rig = Rig::new("gone-reported");

@@ -265,6 +265,32 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSea
     return reply.into_raw();
 }
 
+/// Wait on this worker thread until the cache unlocks or its keystore settles.
+/// What:
+///     `nativeAwaitUnlocked` queues `await_unlocked` and returns whether the cache unlocked.
+/// Why:
+///     a sealed held list is written on a worker thread right after a folder's write failed,
+/// while the cache may
+///     still be waiting for its keystore answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nativeAwaitUnlocked(handle: bigint): boolean { return service.awaitUnlocked(); }
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeAwaitUnlocked<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jboolean {
+    let Some(service) = service_ref(handle) else {
+        return false;
+    };
+    return service.await_unlocked();
+}
+
 /// Open sealed selected-track bytes and answer the three-way state as tagged bytes.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpenSelectedState<

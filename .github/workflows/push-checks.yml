@@ -39,8 +39,9 @@ on:
         description: >-
           Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. At
           least one of those checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
-          rust-lint or container-tests, which also takes a task's address, as //package/a/b:test.container; a named check
-          that cannot be narrowed to packages runs whole.
+          rust-lint, container-tests or fuzz, the last two of which also take a task's address, as
+          //package/a/b:test.container or //package/a/b.fuzz:fuzz; a named check that cannot be narrowed to packages
+          runs whole.
         required: false
         type: string
         default: ''
@@ -57,8 +58,10 @@ permissions:
 # of doc/planning/push-runs-on-main-finish.md): a newer push replaces only the waiting run before any of its jobs start,
 # and the running run finishes every job it selected. A replaced waiting commit gets no check run or status from this
 # workflow; the next run that starts covers its range. No job carries a concurrency group of its own.
+# A run started by hand has a group of its own: it was asked for its own checks, so no newer one covers it, and one that
+# waited for another on its branch was replaced without a word.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -232,6 +235,14 @@ jobs:
       check-container-tests-carry: ${{ steps.plan.outputs.check-container-tests-carry }}
       check-container-tests-fail: ${{ steps.plan.outputs.check-container-tests-fail }}
       check-container-tests-reason: ${{ steps.plan.outputs.check-container-tests-reason }}
+      check-fuzz-runs: ${{ steps.plan.outputs.check-fuzz-runs }}
+      check-fuzz-since: ${{ steps.plan.outputs.check-fuzz-since }}
+      check-fuzz-packages: ${{ steps.plan.outputs.check-fuzz-packages }}
+      check-fuzz-matrix: ${{ steps.plan.outputs.check-fuzz-matrix }}
+      check-fuzz-record: ${{ steps.plan.outputs.check-fuzz-record }}
+      check-fuzz-carry: ${{ steps.plan.outputs.check-fuzz-carry }}
+      check-fuzz-fail: ${{ steps.plan.outputs.check-fuzz-fail }}
+      check-fuzz-reason: ${{ steps.plan.outputs.check-fuzz-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
@@ -502,6 +513,9 @@ jobs:
       - name: record container-tests ci-push-checks-container-tests-v1 ${{ steps.plan.outputs.check-container-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-container-tests-carry != '' }}
         run: echo container-tests carried forward its last pass at this commit
+      - name: record fuzz ci-push-checks-fuzz-v1 ${{ steps.plan.outputs.check-fuzz-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-fuzz-carry != '' }}
+        run: echo fuzz carried forward its last pass at this commit
       - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
         run: echo semantic-bridge-linux carried forward its last pass at this commit
@@ -1143,6 +1157,77 @@ jobs:
       - name: record container-tests ci-push-checks-container-tests-v1 ${{ steps.container-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-container-tests-record != 'never' && needs.quick.outputs.check-container-tests-runs == 'true' && steps.container-tests.outputs.record-state != '' }}
         run: echo The container tests check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  fuzz:
+    name: fuzz runs (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# The fuzz and smoke tasks of the .fuzz packages, at night and in a manual run that names them. The tasks of one package
+# run in one leg, one after another, so they share its images and caches.
+    if: ${{ !cancelled() && needs.quick.outputs.check-fuzz-runs == 'true' }}
+    runs-on: ubuntu-latest
+# The plan sizes the shards from each task's measured time (ci-push-checks-fuzz-task-times.data.ts). A leg stops starting
+# tasks after START_LIMIT_MINUTES and carries the rest to the next night, so its record step still runs inside this limit
+# even when the last task hangs to its own timeout.
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+# The night is not in a hurry, and the other workflows of the account wait for the same runners.
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-fuzz-matrix) }}
+    outputs:
+      fuzz-outcome: ${{ steps.fuzz.outcome }}
+    env:
+# A hosted runner gives the job's account no io controller, so a container started with a disk weight is refused.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the system prerequisites the Rust builds read
+        run: |
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
+          sudo apt-get install --yes --no-install-recommends pkg-config
+      - name: Install the pinned Rust toolchain and the components the fuzz tasks read
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rust-src clippy rustfmt rustc-dev llvm-tools
+      - name: Say which repository tools this leg's tasks need
+        id: needs
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-fuzz-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-fuzz-prepare-runner.ts
+      - name: Install the repository tools this leg's tasks run
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: ${{ steps.needs.outputs.tools }}
+      - name: Install the system libraries this leg's tasks need
+        env:
+          LIBRARIES: ${{ steps.needs.outputs.libraries }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+      - name: Run the fuzz tasks this run selected
+        id: fuzz
+        if: ${{ !cancelled() && needs.quick.outputs.check-fuzz-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-fuzz-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          START_LIMIT_MINUTES: '100'
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-fuzz-changed.ts
+# As with the container tests check, the record step runs whenever the task step wrote its state, red tasks included.
+      - name: record fuzz ci-push-checks-fuzz-v1 ${{ steps.fuzz.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-fuzz-record != 'never' && needs.quick.outputs.check-fuzz-runs == 'true' && steps.fuzz.outputs.record-state != '' }}
+        run: echo The fuzz check recorded its state at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -1984,6 +2069,7 @@ jobs:
       - rust-lint
       - rust-tests
       - container-tests
+      - fuzz
       - fs-id-macos
       - fs-id-windows
       - heavy-linux
@@ -2030,6 +2116,8 @@ jobs:
           RUST_TESTS_OUTPUTS: ${{ toJSON(needs.rust-tests.outputs) }}
           CONTAINER_TESTS_RESULT: ${{ needs.container-tests.result }}
           CONTAINER_TESTS_OUTPUTS: ${{ toJSON(needs.container-tests.outputs) }}
+          FUZZ_RESULT: ${{ needs.fuzz.result }}
+          FUZZ_OUTPUTS: ${{ toJSON(needs.fuzz.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

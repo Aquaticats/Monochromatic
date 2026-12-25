@@ -336,6 +336,19 @@ object NativeBridge {
      */
     external fun nativeSealSelected(handle: Long, plaintext: ByteArray): ByteArray?
 
+    // What:     `nativeAwaitUnlocked` blocks the calling worker until the cache unlocks or its key store settles.
+    // Why:      a held list of a folder that does not hold its own facts file is sealed on a worker thread after the
+    //           folder's write failed, which may race the cache's own keystore answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeAwaitUnlocked(handle: bigint): boolean;
+    // ```
+    /**
+     * Waits on this worker thread until the cache unlocks or its keystore settles, and returns whether it unlocked.
+     */
+    external fun nativeAwaitUnlocked(handle: Long): Boolean
+
     // What:     `external fun nativeOpenSelectedState(handle: Long, sealed: ByteArray, waitForUnlock: Boolean):
     //           ByteArray?` opens sealed selected-track bytes and answers one tagged byte array instead of a nullable
     //           plaintext, so a cache that is still locked is told apart from a selection no secret opens.
