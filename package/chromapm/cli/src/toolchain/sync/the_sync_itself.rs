@@ -32,11 +32,6 @@ use super::super::cargo_installs::{
     older_lock_warnings,
     point_current_at_newest_of,
 };
-/// Imports what stays and what is said for a tool whose install would compile.
-use super::super::compiling_on_this_computer::{
-    report_a_tool_that_was_not_built,
-    the_version_that_stays,
-};
 /// Imports the bundle of seams the installers receive.
 use super::super::context::Context;
 /// Imports the kind of failure that marks an install that would compile.
@@ -82,6 +77,11 @@ use super::the_install_order::sync_order;
 use super::the_parts_step::{
     the_components_rows_step,
     the_parts_step,
+};
+/// Imports what stays and what is said for a tool whose install would compile.
+use super::what_stays_when_a_tool_is_not_built::{
+    report_a_tool_that_was_not_built,
+    the_version_that_stays,
 };
 /// Imports the report a run answers with,
 /// the warning for a replaced version,
