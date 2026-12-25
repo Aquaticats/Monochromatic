@@ -4705,10 +4705,10 @@ is still to be written.
 An entry for a package that has a speed test is refused,
 so is one that names a covering package without a speed test,
 and so is one for a package that is gone.
-The entries of kind `test-still-to-be-written` may only get shorter:
-writing a speed test removes its entry,
-or changes it to `covered-by`,
-and no change adds one.
+Entries of the kind `test-still-to-be-written` are for the packages that were here before this rule,
+so their number only goes down:
+a speed test ends its package's entry,
+and a new package comes with its test.
 
 #### What it cannot see
 
@@ -4736,9 +4736,9 @@ any test taken to use the built file,
 unrun files and stale entries let through,
 untracked files not seen,
 and both rules for `.expensive.` files.
-The browser,
-hostile-input and speed-test rules have planted cases;
-they have not been run yet.
+The browser and hostile-input rules have planted cases and were not broken on purpose.
+The speed-test rule was:
+a planted package without a speed test and without an entry ended the check red.
 
 #### Test tasks no job runs
 

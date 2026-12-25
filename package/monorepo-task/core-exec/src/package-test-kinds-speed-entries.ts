@@ -206,7 +206,7 @@ export function speedTestEntryListOf({ text, }: { readonly text: string; },): Sp
        The reason.
        */
       const reasonText = said.reason;
-      if ((typeof packageName !== 'string') || (typeof reasonText !== 'string')) {
+      if (((typeof packageName) !== 'string') || ((typeof reasonText) !== 'string')) {
         problems.push({
           folder,
           detail: `${folder}: a covered-by entry is { "package": "<package folder>", "reason": "<why>" }`,
@@ -238,7 +238,7 @@ export function speedTestEntryListOf({ text, }: { readonly text: string; },): Sp
       },);
       continue;
     }
-    if (typeof said !== 'string') {
+    if ((typeof said) !== 'string') {
       problems.push({
         folder,
         detail: `${folder}: its ${kind} entry is a reason in words`,

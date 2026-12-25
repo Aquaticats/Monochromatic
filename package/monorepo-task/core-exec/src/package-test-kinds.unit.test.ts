@@ -149,10 +149,10 @@ function judgedFoldersOf(files: Readonly<Record<string, string>>,): readonly str
   const folders = new Set<string>();
   for (const path of paths) {
     const parts = path.split('/',);
-    if (parts.length <= 3 || parts[0] !== 'package' || parts[1] === 'test-fixture') continue;
+    if ((parts.length <= 3) || (parts[0] !== 'package') || (parts[1] === 'test-fixture')) continue;
     const folder = parts.slice(0, 3,).join('/',);
     const dot = folder.lastIndexOf('.',);
-    const sidecar = dot > folder.lastIndexOf('/',)
+    const sidecar = (dot > folder.lastIndexOf('/',))
       && ['.bench', '.conformance', '.container-tests', '.e2e', '.fixture', '.fuzz', '.matrix', '.mutation',]
         .includes(folder.slice(dot,),);
     if (sidecar && paths.some(other => other.startsWith(`${folder.slice(0, dot,)}/`,))) continue;
@@ -202,10 +202,10 @@ function withSpeedEntries(files: Readonly<Record<string, string>>,): Record<stri
     : JSON.parse(existing,) as Record<string, unknown>;
   for (const folder of judgedFoldersOf(files,)) {
     if (entries[folder] !== undefined) continue;
-    const usesHelper = Object.entries(files,).some(([path, text,],) =>
-      path.startsWith(`${folder}/`,)
-      && SPEED_HELPER_MARKERS.some(marker => text.includes(marker,))
-    );
+    const usesHelper = Object.entries(files,).some(([path, text,],) => {
+      const namesHelper = SPEED_HELPER_MARKERS.some(marker => text.includes(marker,));
+      return namesHelper && path.startsWith(`${folder}/`,);
+    },);
     if (usesHelper) continue;
     entries[folder] = { 'test-still-to-be-written': 'planted for a test of another kind' };
   }
@@ -921,11 +921,9 @@ await describe({
             const { findings, } = await checkPackageTestKinds({
               tree: plantedTreeOf({ files: testedPackage(), },),
             },);
-            const missing = findings.find(finding =>
-              finding.problem === 'missing' && finding.kind === 'speed-test'
-            );
+            const missing = findings.find(finding => (finding.problem === 'missing') && (finding.kind === 'speed-test'));
             expect(missing,).toBeDefined();
-            if (missing === undefined || missing.problem !== 'missing') return;
+            if ((missing === undefined) || (missing.problem !== 'missing')) return;
             const message = messageOf(missing,);
             for (const part of [
               'expectDiskWorkOfRunWithin',
@@ -934,7 +932,7 @@ await describe({
               'expectExtensionWithinTimesOfAnEmptyOne',
               'expectToolListWithinTimesOfAnEmptyServer',
               'expectLinearTimeGrowth',
-              'monochromatic_speed_comparison_in_turns',
+              'monochromatic-speed-comparison-in-turns',
               'liveHeapBytes',
               'package/monorepo-task/core-exec/README.md',
               '"The package test kinds check"',
@@ -1024,15 +1022,19 @@ await describe({
         it({
           name: 'passes with an entry of any of the three kinds',
           fn: async () => {
-            for (const entry of [
+            const refused = await Promise.all([
               { 'nothing-takes-time': 'nothing in it takes time', },
               { 'test-still-to-be-written': 'its speed test is not written yet', },
-            ]) {
-              expect(await refusedIn({
+            ].map(async function refusedWith(entry,): Promise<readonly string[]> {
+              return await refusedIn({
                 ...testedPackage(),
                 'speed_test_entries.json': JSON.stringify({ [FOLDER]: entry, },),
-              }, { coverSpeed: false, },),).toEqual([],);
-            }
+              }, { coverSpeed: false, },);
+            },),);
+            expect(refused,).toEqual([
+              [],
+              [],
+            ],);
             expect(await refusedIn({
               ...testedPackage(),
               ...inPackage({

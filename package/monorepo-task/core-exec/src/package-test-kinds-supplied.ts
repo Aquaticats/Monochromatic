@@ -171,13 +171,20 @@ export function suppliedTo({
         },);
       },),
     ...driven.flatMap(function kotlinIn(folder,): readonly string[] {
-      return (repository.packages
+      /**
+       The files of the package.
+       */
+      const files = repository.packages
         .get(folder,)
         ?.files
-        ?? []).filter(function isRunKotlinTest(path,): boolean {
-        return run.has(path,) && repository.testFiles
-          .get(path,)
-          === 'kotlin';
+        ?? [];
+      return files.filter(function isRunKotlinTest(path,): boolean {
+        /**
+         The language of the test file, when it is one.
+         */
+        const language = repository.testFiles
+          .get(path,);
+        return run.has(path,) && (language === 'kotlin');
       },);
     },)
       .filter(function usesCostHelper(path,): boolean {

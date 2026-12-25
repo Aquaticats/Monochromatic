@@ -120,7 +120,8 @@ export function suppliedByRust({
   /**
    Whether the file uses a shared speed-test helper.
    */
-  const isSpeedTest = repository.testFiles.has(path,)
+  const isSpeedTest = repository.testFiles
+    .has(path,)
     && rustFactsUseSpeedHelper(facts,);
   return [
     ...commands
