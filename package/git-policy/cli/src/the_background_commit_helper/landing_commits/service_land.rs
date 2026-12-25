@@ -224,6 +224,11 @@ pub fn land_batch_timed(
     return result;
 }
 
+/// Controls for objects that can be read before the branch names them stay out of the release executable.
+#[cfg(test)]
+#[path = "service_land_object_order_tests.rs"]
+mod object_order_tests;
+
 /// Landing controls stay out of the release executable.
 #[cfg(test)]
 #[path = "service_land_tests.rs"]

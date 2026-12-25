@@ -542,3 +542,8 @@ pub(crate) fn read_state(
         tree,
     });
 }
+
+/// Controls for the words of a missing object stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_clean_state_missing_object_tests.rs"]
+mod missing_object_tests;
