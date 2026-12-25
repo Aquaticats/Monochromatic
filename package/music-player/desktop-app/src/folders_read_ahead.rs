@@ -593,8 +593,8 @@ impl FoldersReadAhead {
                 None => {}
             }
             shared.start_askers(&mut questions);
-            // What:     `is_some_and(|at| ...)` is true when there is a time and the test holds for it;
-            //           `|at| ...` is a small function of `at`, TS's `(at) => ...`.
+            // What:     `if let Some(at) = held_due_at && ...` runs the block when there is a time,
+            //           named `at` here, and the test after `&&` holds for it.
             //           `drop(questions)` gives up the lock here and now, not at the end of the block.
             // Why:      The walk holds songs that have waited long enough,
             //           and reporting them must not keep the threads that ask from their answers.
@@ -603,7 +603,9 @@ impl FoldersReadAhead {
             // ```ts
             // if (heldDueAt !== undefined && Date.now() >= heldDueAt) return { kind: 'songsDue' };
             // ```
-            if held_due_at.is_some_and(|at| return Instant::now() >= at) {
+            if let Some(at) = held_due_at
+                && Instant::now() >= at
+            {
                 shared.work.notify_one();
                 drop(questions);
                 return Waited::SongsDue;
