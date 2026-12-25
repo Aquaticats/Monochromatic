@@ -25,10 +25,10 @@ A container request that names an image or location is told that leaving the
 flag out brings Beam back when the offer plan excludes it.
 What is checked:
 the unit tests in
-`src/backend/local-beam-gcloud/containers-where-a-host-offers-them.unit.test.ts`,
-`src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`
+`src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`,
+`src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts`
 and
-`src/backend/local-beam-gcloud/plan-cloud-offers-beam-container-notes.unit.test.ts`,
+`src/backend/asks-each-place-in-turn/plan-cloud-offers-beam-container-notes.unit.test.ts`,
 the existing price-list,
 virtual-provider and MCP suites,
 `lint.types` and `lint` for `package/mvm/cli` and `package/mcp/mvm`,
@@ -38,9 +38,9 @@ with each host's listing read after the destroy showed none of mvm's stood.
 The real Beam sandbox probe behind `run-commit` preparation is recorded in
 [what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md).
 What is open:
-no live run was made of a container through `local-beam-gcloud` itself
+no live run was made of a container through `auto` itself
 beyond the direct route runs above,
-no full live `run-commit` ran through `local-beam-gcloud`,
+no full live `run-commit` ran through `auto`,
 and AWS has no mvm backend yet,
 so no AWS container route exists.
 
@@ -190,7 +190,7 @@ it has no container route.
 ## What rests on what
 
 The stand-in tests in
-`src/backend/local-beam-gcloud/containers-where-a-host-offers-them.unit.test.ts`
+`src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`
 show:
 a container job takes a Beam container on the spot tier before a machine,
 and the cheapest machine when that container has no room,

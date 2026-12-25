@@ -303,7 +303,7 @@ fn provider_folder_and_backend_list_cover_their_branches() {
         .collect();
     assert_eq!(
         words,
-        vec!["libvirt", "beam", "ovh", "gcloud", "local-beam-gcloud"],
+        vec!["libvirt", "beam", "ovh", "gcloud", "auto"],
         "backend order"
     );
 }

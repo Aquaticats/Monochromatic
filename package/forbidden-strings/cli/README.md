@@ -954,15 +954,19 @@ This is not a production-cutover announcement.
 
 ## Scanner verification
 
-Owning tasks run against immutable copied-source images with Git 2.56.0,
-no host mounts,
+Owning tasks run against immutable copied-source images built from the newest CachyOS image the host CPU runs,
+resolved through `package/cachyos-image/core` on its `latest` tag and passed to each Containerfile as `CACHYOS_IMAGE`.
+The image installs the distribution's current Git,
+Rust and build tools at build time and carries no pinned Git version,
+base image ID or digest.
+Each verification container runs with no host mounts,
 no network,
 user `1000:1000`,
 2 GiB memory,
 2 CPUs,
 128 PIDs,
 and the lowest disk weight (`--blkio-weight=10` and `--cgroup-conf=io.weight=10`,
-from `diskWeightArguments` in `@monochromatic-dev/mutation-test-cli-cargo-mutants`).
+from `containerLimitArguments` in `@monochromatic-dev/mutation-test-cli-cargo-mutants`).
 They do not replace installed production binaries.
 
 ```sh

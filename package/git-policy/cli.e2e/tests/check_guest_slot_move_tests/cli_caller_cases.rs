@@ -395,7 +395,7 @@ fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
     assert!(output.stdout.is_empty(), "missing backend stdout");
     assert_eq!(
         String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
     assert!(

@@ -347,7 +347,7 @@ const EXPECTED_FACTS: Readonly<Record<
     powerCycles: false,
     makesTheFolder: true,
   },
-  'local-beam-gcloud': {
+  'auto': {
     hostname: 'mvm-guest-a',
     rootWords: [
       'sudo',
@@ -430,7 +430,7 @@ for (const [kind, expected,] of Object.entries(EXPECTED_FACTS,)) {
       hold(
         `a machine the virtual provider put on ${provider} ${provider === 'libvirt' ? 'mounts' : 'does not mount'} the host's folder`,
         mountsTheHostsFolder({
-          backend: GUEST_BACKENDS['local-beam-gcloud'],
+          backend: GUEST_BACKENDS['auto'],
           name: `on-${provider}`,
         },) === (provider === 'libvirt'),
       );
@@ -438,7 +438,7 @@ for (const [kind, expected,] of Object.entries(EXPECTED_FACTS,)) {
     hold(
       'a machine with no record is not taken for a local one',
       !mountsTheHostsFolder({
-        backend: GUEST_BACKENDS['local-beam-gcloud'],
+        backend: GUEST_BACKENDS['auto'],
         name: 'no-record',
       },),
     );
@@ -461,7 +461,7 @@ hold(
   POWER_CYCLE_STEPS.every((step: string,): boolean => RECIPE_TEXT.includes(`'${step}':`,)),
 );
 
-for (const kind of ['ovh', 'gcloud', 'local-beam-gcloud',] as const) {
+for (const kind of ['ovh', 'gcloud', 'auto',] as const) {
   for (const step of POWER_CYCLE_STEPS) {
     /** What the refusal said, so the claim rests on the words a person reads. */
     let said = '';
