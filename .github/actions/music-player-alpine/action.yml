@@ -5,7 +5,7 @@ inputs:
     description: Selected target and test parameters as JSON.
     required: true
   dry_run:
-    description: Skip attestations on a dry run.
+    description: Keep the artifact a shorter time on a dry run.
     required: true
 runs:
   using: composite
@@ -103,12 +103,6 @@ runs:
       id: pkg
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts package
-    - name: Attest provenance
-      if: ${{ inputs.dry_run == 'false' }}
-      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
-      with:
-        subject-path: ${{ steps.pkg.outputs.asset }}
-
     - name: Upload asset as workflow artifact
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
