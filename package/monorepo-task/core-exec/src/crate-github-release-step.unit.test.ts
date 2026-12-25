@@ -77,6 +77,7 @@ function releaseLeg(changes: Readonly<Record<string, unknown>> = {},): Readonly<
     checksumsFile: CHECKSUMS,
     requiresPublishPass: true,
     speedCheck: '',
+    notTestedBecause: '',
     ...changes,
   };
 }
@@ -166,6 +167,22 @@ const path = require('node:path');
 fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'gh.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
 `,
   },);
+  // The crate's tests passed on the commit of these runs; `crate-publish-test-step.unit.test.ts` covers the refusals
+  // without that.
+  await mkdir(
+    join(
+      fixture.runnerTemp,
+      'tested-record',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      fixture.runnerTemp,
+      'tested-record/a',
+    ),
+    'abc\npassed\n',
+  );
   return await fixture.run({
     command: [
       process.execPath,
@@ -174,6 +191,11 @@ fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'gh.j
     ],
     env: {
       LEG: JSON.stringify(leg,),
+      TESTED: join(
+        fixture.runnerTemp,
+        'tested-record',
+      ),
+      GITHUB_SHA: 'abc',
       ASSETS: join(
         fixture.runnerTemp,
         'assets',

@@ -1,0 +1,740 @@
+/**
+ Shows that a failing suite stops a crate's upload and its release, and that one crate's failure stops no other crate.
+
+ The publish workflow's step programs run as subprocesses in the order its jobs run them, for two crates of one run: the
+ test job's program writes a record only for a suite that passed, the publish job's and the release job's programs refuse
+ a crate without one. Stand-ins answer for `cargo`, `pants` and `gh`, so nothing is compiled, uploaded or released.
+
+ What these programs cannot show is how GitHub runs the jobs; `release-workflow.unit.test.ts` of
+ `package/crate-release/cli` holds the workflow to that.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  copyFile,
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
+import {
+  createStepFixture,
+  type StepFixture,
+  type StepRun,
+} from './github-actions-step-fixture.ts';
+import { readIfPresent, } from './github-actions-step-fixture-process.ts';
+
+//region The programs and their stand-ins
+
+/**
+ The test job's step program.
+ */
+const TEST_PROGRAM = join(
+  import.meta.dirname,
+  'crate-publish-test-step.ts',
+);
+
+/**
+ The publish job's step program.
+ */
+const PUBLISH_PROGRAM = join(
+  import.meta.dirname,
+  'crate-publish-step.ts',
+);
+
+/**
+ The release job's step program.
+ */
+const RELEASE_PROGRAM = join(
+  import.meta.dirname,
+  'crate-github-release-step.ts',
+);
+
+/**
+ The commit the run of these tests publishes.
+ */
+const COMMIT = 'the-published-commit';
+
+/**
+ Longest any one of these tests may run: each starts a handful of step programs.
+ */
+const TEST_TIMEOUT_MILLISECONDS = 120_000;
+
+/**
+ What a passing suite prints last. The summary line is nextest's, copied from the log of run 51689012866 (job "Rust crate
+ tests (6/7)", package/zfs/request-to-openzfs-kernel-device).
+ */
+const PASSING_OUTPUT = '     Summary [   0.795s] 235 tests run: 235 passed, 31 skipped\n';
+
+/**
+ What a failing suite prints. Both lines are nextest's, copied from the log of the same run (job "Rust crate tests
+ (5/7)", package/pnpm-shadow/cli).
+ */
+const FAILING_OUTPUT = [
+  '        FAIL [   0.020s] (189/234) monochromatic-pnpm-shadow::shim a_violation_warns_on_stderr_and_pnpm_runs_with_its_own_output_and_status',
+  '     Summary [   1.299s] 192/234 tests run: 191 passed, 1 failed, 1 skipped',
+  '',
+].join('\n',);
+
+/**
+ A stand-in for the summary of a run that ran no test, built as the summary lines above are.
+ */
+const NO_TEST_OUTPUT = '     Summary [   0.000s] 0 tests run: 0 passed, 1 skipped\n';
+
+/**
+ How the stand-in `pants` ends for one crate's test task.
+ */
+type Answer = {
+  readonly output: string;
+  readonly status: number;
+};
+
+/**
+ A suite that passed.
+ */
+const PASSES: Answer = {
+  output: PASSING_OUTPUT,
+  status: 0,
+};
+
+/**
+ A suite that failed, with the status Pants ends with for a failed task.
+ */
+const FAILS: Answer = {
+  output: FAILING_OUTPUT,
+  status: 1,
+};
+
+/**
+ Source of a stand-in that records its arguments in a file of its own and answers by the last argument.
+
+ @param name - The record file's name
+
+ @param answers - Each answer by the text the last argument holds; the status is 0 when none matches
+
+ @returns The script source
+
+ @example
+ ```ts
+ recordingProgram({ name: 'cargo', answers: {}, },);
+ ```
+ */
+function recordingProgram(
+  {
+    name,
+    answers,
+  }: {
+    readonly name: string;
+    readonly answers: Readonly<Record<string, Answer>>;
+  },
+): string {
+  return `
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${name}.jsonl'), JSON.stringify(args) + '\\n');
+const found = Object.entries(${JSON.stringify(answers,)}).find(([text]) => args.at(-1).includes(text));
+if (found !== undefined) {
+  process.stdout.write(found[1].output);
+  process.exit(found[1].status);
+}
+`;
+}
+
+/**
+ Gives a runner the stand-ins and the folders of the crates.
+
+ @param options - The runner, how each crate's test task ends, and how `cargo` ends for each manifest
+
+ @example
+ ```ts
+ await prepareRunner({ fixture, tests: { '//package/a/cli:test': PASSES, }, },);
+ ```
+ */
+async function prepareRunner(
+  {
+    fixture,
+    tests,
+    cargo = {},
+  }: {
+    readonly fixture: StepFixture;
+    readonly tests: Readonly<Record<string, Answer>>;
+    readonly cargo?: Readonly<Record<string, Answer>>;
+  },
+): Promise<void> {
+  await fixture.writeProgram({
+    name: 'pants',
+    source: recordingProgram({
+      name: 'pants',
+      answers: tests,
+    },),
+  },);
+  await fixture.writeProgram({
+    name: 'cargo',
+    source: recordingProgram({
+      name: 'cargo',
+      answers: cargo,
+    },),
+  },);
+  await fixture.writeProgram({
+    name: 'gh',
+    source: recordingProgram({
+      name: 'gh',
+      answers: {},
+    },),
+  },);
+  await Promise.all(['a', 'b',].map(async function makeCrate(crate,) {
+    await mkdir(
+      join(
+        fixture.checkout,
+        `package/${crate}/cli`,
+      ),
+      { recursive: true, },
+    );
+  },),);
+}
+
+/**
+ The argument lists one stand-in was run with.
+
+ @param fixture - The disposable runner
+
+ @param name - The stand-in
+
+ @returns One list per run, none when it never ran
+
+ @example
+ ```ts
+ await runsOf({ fixture, name: 'cargo', },);
+ ```
+ */
+async function runsOf(
+  {
+    fixture,
+    name,
+  }: {
+    readonly fixture: StepFixture;
+    readonly name: string;
+  },
+): Promise<readonly (readonly string[])[]> {
+  return (await readIfPresent(join(
+    fixture.records,
+    `${name}.jsonl`,
+  ),))
+    .split('\n',)
+    .filter(function isLine(line,) {
+      return line !== '';
+    },)
+    .map(function parse(line,) {
+      return JSON.parse(line,) as readonly string[];
+    },);
+}
+
+/**
+ The matrix entry of a crate, with the fields each job's program reads.
+
+ @param crate - Crate name, also its folder's name
+
+ @param changes - Fields a test sets differently
+
+ @returns The entry
+
+ @example
+ ```ts
+ legOf({ crate: 'a', },);
+ ```
+ */
+function legOf(
+  {
+    crate,
+    changes = {},
+  }: {
+    readonly crate: string;
+    readonly changes?: Readonly<Record<string, unknown>>;
+  },
+): Readonly<Record<string, unknown>> {
+  return {
+    crate,
+    version: '1.0.0',
+    directory: `package/${crate}/cli`,
+    systemPackages: [],
+    locked: false,
+    notTestedBecause: '',
+    // As forbidden-strings and monochromatic-lint: the release does not wait for the publish job.
+    requiresPublishPass: false,
+    speedCheck: '',
+    ...changes,
+  };
+}
+
+/**
+ Runs one step program with a crate's matrix entry.
+
+ @param options - The runner, the program, its subcommand and the entry
+
+ @returns What the step left
+
+ @example
+ ```ts
+ await runStepOf({ fixture, program: TEST_PROGRAM, step: 'test', leg: legOf({ crate: 'a', },), },);
+ ```
+ */
+async function runStepOf(
+  {
+    fixture,
+    program,
+    step,
+    leg,
+    commit = COMMIT,
+  }: {
+    readonly fixture: StepFixture;
+    readonly program: string;
+    readonly step: string;
+    readonly leg: Readonly<Record<string, unknown>>;
+    readonly commit?: string;
+  },
+): Promise<StepRun> {
+  return await fixture.run({
+    command: [
+      process.execPath,
+      program,
+      step,
+    ],
+    env: {
+      LEG: JSON.stringify(leg,),
+      GITHUB_SHA: commit,
+      TESTED: join(
+        fixture.runnerTemp,
+        'tested-record',
+      ),
+    },
+  },);
+}
+
+/**
+ Carries the record of one crate from the test job to the jobs after it, as the upload and download of its artifact do:
+ nothing is there when the test job wrote nothing.
+
+ @param fixture - The disposable runner
+
+ @param crate - Crate name
+
+ @returns The record's text, empty when the test job wrote none
+
+ @example
+ ```ts
+ await carryRecord({ fixture, crate: 'a', },);
+ ```
+ */
+async function carryRecord(
+  {
+    fixture,
+    crate,
+  }: {
+    readonly fixture: StepFixture;
+    readonly crate: string;
+  },
+): Promise<string> {
+  /**
+   Where the test job writes it.
+   */
+  const written = join(
+    fixture.runnerTemp,
+    'tested',
+    crate,
+  );
+  /**
+   What it holds.
+   */
+  const text = await readIfPresent(written,);
+  if (text === '') return '';
+  await mkdir(
+    join(
+      fixture.runnerTemp,
+      'tested-record',
+    ),
+    { recursive: true, },
+  );
+  await copyFile(
+    written,
+    join(
+      fixture.runnerTemp,
+      'tested-record',
+      crate,
+    ),
+  );
+  return text;
+}
+
+//endregion The programs and their stand-ins
+
+await describe({
+  name: 'the tests of a crate before its upload and release',
+  timeout: TEST_TIMEOUT_MILLISECONDS,
+  children: [
+    describe({
+      name: 'two crates of one run, one of them with a failing suite',
+      children: [
+        it({
+          name: 'refuses the upload and the release of the failing one, and lets the other through both',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: {
+                '//package/a/cli:test': FAILS,
+                '//package/b/cli:test': PASSES,
+              },
+            },);
+
+            //region The test job, one entry per crate
+
+            const testedA = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({ crate: 'a', },),
+            },);
+            const testedB = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({ crate: 'b', },),
+            },);
+            expect(testedA.status,).toBe(1,);
+            expect(testedA.stderr,).toContain('::error::package/a/cli is red',);
+            expect(testedA.stderr,).toContain('nothing of it is attested, uploaded or released',);
+            expect(testedB.status,).toBe(0,);
+            expect(await carryRecord({
+              fixture,
+              crate: 'a',
+            },),).toBe('',);
+            expect(await carryRecord({
+              fixture,
+              crate: 'b',
+            },),).toBe(`${COMMIT}\npassed\n`,);
+
+            //endregion The test job, one entry per crate
+
+            //region The publish job's first step, which every later step of the job waits for
+
+            const uploadA = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg: legOf({ crate: 'a', },),
+            },);
+            const uploadB = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg: legOf({ crate: 'b', },),
+            },);
+            expect(uploadA.status,).toBe(1,);
+            expect(uploadA.stderr,).toContain('a 1.0.0 is uploaded only after its tests passed in this run',);
+            expect(uploadB.status,).toBe(0,);
+
+            //endregion The publish job's first step, which every later step of the job waits for
+
+            //region The release job's refusal, before the step that creates the release
+
+            const releaseA = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg: legOf({ crate: 'a', },),
+            },);
+            const releaseB = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg: legOf({ crate: 'b', },),
+            },);
+            expect(releaseA.status,).toBe(1,);
+            expect(releaseA.stderr,).toContain('a 1.0.0 is released only after its tests passed in this run',);
+            expect(releaseB.status,).toBe(0,);
+            expect(await runsOf({
+              fixture,
+              name: 'gh',
+            },),).toEqual([],);
+
+            //endregion The release job's refusal, before the step that creates the release
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'test',
+      children: [
+        ...[
+          {
+            name: 'refuses a test task that Pants matched no target for, which ends with status 0',
+            answer: {
+              // The words `redReasonOf` of `ci-push-checks-package-tests-task.ts` looks for.
+              output: 'No codegen files/targets matched.\n',
+              status: 0,
+            },
+            says: 'ran no target',
+          },
+          {
+            name: 'refuses a test task that printed no test summary',
+            answer: {
+              output: '     Running tests\n',
+              status: 0,
+            },
+            says: 'printed no nextest summary',
+          },
+          {
+            name: 'refuses a suite that ran no test',
+            answer: {
+              output: NO_TEST_OUTPUT,
+              status: 0,
+            },
+            says: 'ran no test',
+          },
+          {
+            name: 'refuses a test task that ends with a failure after its tests passed',
+            answer: {
+              output: PASSING_OUTPUT,
+              status: 1,
+            },
+            says: 'ended with exit status 1',
+          },
+        ].map(function redCase({
+          name,
+          answer,
+          says,
+        },) {
+          return it({
+            name,
+            fn: async () => {
+              await using fixture = await createStepFixture();
+              await prepareRunner({
+                fixture,
+                tests: { '//package/a/cli:test': answer, },
+              },);
+              const run = await runStepOf({
+                fixture,
+                program: TEST_PROGRAM,
+                step: 'test',
+                leg: legOf({ crate: 'a', },),
+              },);
+              expect(run.status,).toBe(1,);
+              expect(run.stderr,).toContain(says,);
+              expect(await carryRecord({
+                fixture,
+                crate: 'a',
+              },),).toBe('',);
+            },
+          },);
+        },),
+        it({
+          name: 'refuses a crate whose locked dependencies cannot be fetched, without running its test task',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: {},
+              cargo: {
+                'package/a/cli/Cargo.toml': {
+                  output: 'error: the lock file needs to be updated\n',
+                  status: 101,
+                },
+              },
+            },);
+            const run = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(run.status,).toBe(1,);
+            expect(await runsOf({
+              fixture,
+              name: 'pants',
+            },),).toEqual([],);
+            expect(await carryRecord({
+              fixture,
+              crate: 'a',
+            },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'runs the crate\'s own test target through export-codegen after fetching its locked dependencies',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: { '//package/a/cli:test': PASSES, },
+            },);
+            await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(await runsOf({
+              fixture,
+              name: 'cargo',
+            },),).toEqual([['fetch', '--locked', '--manifest-path', 'package/a/cli/Cargo.toml',],],);
+            expect(await runsOf({
+              fixture,
+              name: 'pants',
+            },),).toEqual([['--no-pantsd', 'export-codegen', '//package/a/cli:test',],],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'prepare',
+      children: [
+        it({
+          name: 'tells the next steps what to install for a crate that runs',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const run = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'prepare',
+              leg: legOf({
+                crate: 'a',
+                changes: { systemPackages: ['clang',], },
+              },),
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.githubOutput,).toBe('runs=true\nlibraries=clang\ntools=nextest\n',);
+          },
+        },),
+        it({
+          name: 'says a crate no hosted runner can test is published NOT TESTED, and records that, so it is not held back',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            /**
+             A crate the Rust tests check leaves out because it runs on Windows.
+             */
+            const leg = legOf({
+              crate: 'pop-up-app',
+              changes: { directory: 'package/windows-firewall/pop-up-app', },
+            },);
+            const run = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'prepare',
+              leg,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.githubOutput,).toBe('runs=false\n',);
+            expect(run.stdout,).toContain('::warning::pop-up-app is published NOT TESTED by this run',);
+            await carryRecord({
+              fixture,
+              crate: 'pop-up-app',
+            },);
+            const upload = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg,
+            },);
+            expect(upload.status,).toBe(0,);
+            expect(upload.stdout,).toContain('::warning::pop-up-app 1.0.0 is uploaded NOT TESTED by this run',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'require-tested',
+      children: [
+        it({
+          name: 'refuses a record of another commit than the one that is published',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await mkdir(
+              join(
+                fixture.runnerTemp,
+                'tested-record',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                fixture.runnerTemp,
+                'tested-record',
+                'a',
+              ),
+              'another-commit\npassed\n',
+            );
+            const run = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain('another-commit',);
+          },
+        },),
+        it({
+          name: 'refuses a record that does not say the tests passed',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await mkdir(
+              join(
+                fixture.runnerTemp,
+                'tested-record',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                fixture.runnerTemp,
+                'tested-record',
+                'a',
+              ),
+              `${COMMIT}\n`,
+            );
+            const run = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(run.status,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'says a crate the registry names untested is uploaded and released NOT TESTED, and asks for no record',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const leg = legOf({
+              crate: 'a',
+              changes: { notTestedBecause: 'its suite runs elsewhere', },
+            },);
+            const upload = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg,
+            },);
+            const release = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg,
+            },);
+            expect(upload.status,).toBe(0,);
+            expect(upload.stdout,).toContain('::warning::a 1.0.0 is uploaded NOT TESTED by this run: its suite runs elsewhere',);
+            expect(release.status,).toBe(0,);
+            expect(release.stdout,).toContain('::warning::a 1.0.0 is released NOT TESTED by this run: its suite runs elsewhere',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
