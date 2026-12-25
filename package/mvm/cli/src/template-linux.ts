@@ -204,12 +204,13 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
        Recipe with the virtualization tools in front, keeping the shared
        recipe's digest for the template's name.
        */
+      const virtualizedRecipe = withVirtualizationTools({
+        recipe: compiledRecipe,
+        system,
+      },);
       recipe = {
         digest: baseRecipe.digest,
-        script: withVirtualizationTools({
-          recipe: compiledRecipe,
-          system,
-        },).script,
+        script: virtualizedRecipe.script,
       };
       /**
        Bytes of each finished archive and checksum delivered through the seed ISO.

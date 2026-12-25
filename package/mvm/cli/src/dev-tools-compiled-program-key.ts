@@ -244,7 +244,14 @@ export function compiledProgramsRoot(): string {
   /**
    Folder named by the environment, empty when unset.
    */
-  const override = process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR ?? '';
+  /**
+   Process environment holding the override.
+   */
+  const environment = process.env;
+  /**
+   Folder named by the environment, empty when unset.
+   */
+  const override = environment.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR ?? '';
   if (override === '')
     return CACHE_DIR;
   return override;

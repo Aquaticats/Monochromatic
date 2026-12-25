@@ -94,6 +94,111 @@ function standInProvider(
 }
 
 /**
+ Whether one path stands.
+
+ @param path - path to check
+
+ @returns whether the path exists
+
+ @example
+ ```ts
+ await pathExists('/tmp/a');
+ ```
+ */
+async function pathExists(path: string,): Promise<boolean> {
+  try {
+    await stat(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+}
+
+/**
+ Exit code of one shell script run.
+
+ @param scriptPath - script file to run
+
+ @returns the script's exit code
+
+ @example
+ ```ts
+ await scriptExitCode('/tmp/build.sh');
+ ```
+ */
+async function scriptExitCode(scriptPath: string,): Promise<number> {
+  try {
+    await nanoSpawn(
+      'sh',
+      [scriptPath,],
+      { env: { ...process.env, PATH: process.env.PATH ?? '', }, },
+    );
+    return 0;
+  }
+  catch (error: unknown) {
+    if (!(error instanceof SubprocessError))
+      throw error;
+    return error.exitCode ?? (-1);
+  }
+}
+
+/**
+ Whether one build fails.
+
+ @param input - build arguments
+
+ @returns whether the build threw an error
+
+ @example
+ ```ts
+ await buildFailed({ baseDir, destinationPath, key: 'k', program: PROGRAM, providers: [] });
+ ```
+ */
+async function buildFailed(
+  input: Parameters<typeof buildOnRentedMachine>[0],
+): Promise<boolean> {
+  try {
+    await buildOnRentedMachine(input,);
+    return false;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return true;
+  }
+}
+
+/**
+ Error message of one failing build, empty when it succeeded.
+
+ @param input - build arguments
+
+ @returns the thrown message or empty text
+
+ @example
+ ```ts
+ await buildErrorMessage({ baseDir, destinationPath, key: 'k', program: PROGRAM, providers: [] });
+ ```
+ */
+async function buildErrorMessage(
+  input: Parameters<typeof buildOnRentedMachine>[0],
+): Promise<string> {
+  try {
+    await buildOnRentedMachine(input,);
+    return '';
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    const { message, } = error;
+    return message;
+  }
+}
+
+/**
  Runs the real build script text in a real `sh` with temp paths.
 
  @param buildLines - build lines whose middle line is tried
@@ -136,29 +241,9 @@ async function runRealBuildScript(
       },
     },),
   );
-  let exitCode = 0;
-  try {
-    await nanoSpawn(
-      'sh',
-      [scriptPath,],
-      { env: { ...process.env, PATH: process.env.PATH ?? '', }, },
-    );
-  }
-  catch (error: unknown) {
-    if (!(error instanceof SubprocessError))
-      throw error;
-    exitCode = error.exitCode ?? (-1);
-  }
-  let archiveExists = true;
-  try {
-    await stat(archivePath,);
-  }
-  catch {
-    archiveExists = false;
-  }
   return {
-    archiveExists,
-    exitCode,
+    archiveExists: await pathExists(archivePath,),
+    exitCode: await scriptExitCode(scriptPath,),
   };
 }
 
@@ -183,21 +268,13 @@ await describe({
          Calls the stand-in recorded.
          */
         const events: string[] = [];
-        let failed = false;
-        try {
-          await buildOnRentedMachine({
-            baseDir,
-            destinationPath,
-            key: 'key',
-            program: PROGRAM,
-            providers: [standInProvider(events, { failBuild: true, }),],
-          },);
-        }
-        catch (error: unknown) {
-          if (!Error.isError(error,))
-            throw error;
-          failed = true;
-        }
+        const failed = await buildFailed({
+          baseDir,
+          destinationPath,
+          key: 'key',
+          program: PROGRAM,
+          providers: [standInProvider(events, { failBuild: true, }),],
+        },);
         expect(failed,).toBe(true,);
         expect(events.some(function destroyed(event,) {
           return event.includes(':destroy:',);
@@ -205,14 +282,7 @@ await describe({
         expect(events.some(function created(event,) {
           return event.includes(':create:docker.io/library/ubuntu:24.04:',);
         },),).toBe(true,);
-        let exists = true;
-        try {
-          await stat(destinationPath,);
-        }
-        catch {
-          exists = false;
-        }
-        expect(exists,).toBe(false,);
+        expect(await pathExists(destinationPath,),).toBe(false,);
         expect(await readdir(baseDir,),).toEqual([],);
       },
     },),
@@ -319,43 +389,28 @@ await describe({
          Calls both providers recorded.
          */
         const events: string[] = [];
-        let message = '';
-        try {
-          await buildOnRentedMachine({
-            baseDir,
-            destinationPath,
-            key: 'key',
-            program: PROGRAM,
-            providers: [
-              standInProvider(
-                events,
-                { failBuild: true, name: 'first', },
-              ),
-              standInProvider(
-                events,
-                { failFetch: true, name: 'second', },
-              ),
-            ],
-          },);
-        }
-        catch (error: unknown) {
-          if (!Error.isError(error,))
-            throw error;
-          message = error.message;
-        }
+        const message = await buildErrorMessage({
+          baseDir,
+          destinationPath,
+          key: 'key',
+          program: PROGRAM,
+          providers: [
+            standInProvider(
+              events,
+              { failBuild: true, name: 'first', },
+            ),
+            standInProvider(
+              events,
+              { failFetch: true, name: 'second', },
+            ),
+          ],
+        },);
         expect(message,).toContain('first build failed in stand-in',);
         expect(message,).toContain('second fetch failed in stand-in',);
         expect(events.filter(function destroyed(event,) {
           return event.includes(':destroy:',);
         },).length,).toBe(2,);
-        let exists = true;
-        try {
-          await stat(destinationPath,);
-        }
-        catch {
-          exists = false;
-        }
-        expect(exists,).toBe(false,);
+        expect(await pathExists(destinationPath,),).toBe(false,);
       },
     },),
     it({
@@ -365,14 +420,19 @@ await describe({
          Cache folder of this case.
          */
         const cacheDir = await mkdtemp(join(scratchRoot(), 'compiled-cache-hit-',),);
-        let builds = 0;
+        /**
+         Calls the stand-in builder recorded.
+         */
+        const builds: string[] = [];
         /**
          Stand-in builder that counts calls.
+
+         @param input - destination path the archive is written to
          */
-        const builder = async function build({ destinationPath, }: { readonly destinationPath: string; },): Promise<void> {
-          builds += 1;
+        async function builder({ destinationPath, }: { readonly destinationPath: string; },): Promise<void> {
+          builds.push('build',);
           await writeFile(destinationPath, 'stand-in archive',);
-        };
+        }
         await ensureCompiledProgram({
           builder,
           cacheDir,
@@ -383,7 +443,7 @@ await describe({
           cacheDir,
           program: PROGRAM,
         },);
-        expect(builds,).toBe(1,);
+        expect(builds.length,).toBe(1,);
       },
     },),
     it({

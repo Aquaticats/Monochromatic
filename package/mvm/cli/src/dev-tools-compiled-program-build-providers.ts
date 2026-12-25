@@ -20,13 +20,59 @@ import {
 import { beamContainerDestroy, } from './backend/beam-container/lifecycle.ts';
 import { gcloudCreate, } from './backend/gcloud/create.ts';
 import { gcloudDestroy, } from './backend/gcloud/destroy-and-list.ts';
-import { gcloudPull, gcloudPush, } from './backend/gcloud/scp.ts';
-import { gcloudExec, } from './backend/gcloud/ssh.ts';
 import {
-  compiledProgramArchivePathOf,
-  type CompiledProgramBuildProvider,
-} from './dev-tools-compiled-program-build.ts';
+  gcloudPull,
+  gcloudPush,
+} from './backend/gcloud/scp.ts';
+import { gcloudExec, } from './backend/gcloud/ssh.ts';
+import type { BackendKind, } from './backend/types.ts';
+import { compiledProgramArchivePathOf, } from './dev-tools-compiled-program-build-script.ts';
 import type { DevToolsCompiledProgramInput, } from './dev-tools-compiled-program-key.ts';
+
+/**
+ One provider that makes a build container or machine, runs the build script,
+ fetches the finished archive and destroys it.
+ */
+export type CompiledProgramBuildProvider = {
+  /**
+   Backend kind named in a machine-may-still-stand sentence.
+   */
+  readonly kind: BackendKind;
+  /**
+   Provider word for failure messages.
+   */
+  readonly name: string;
+  /**
+   Makes a fresh container or machine of the exact base image.
+   */
+  readonly create: (input: {
+    readonly baseImage: string;
+    readonly name: string;
+    readonly program: DevToolsCompiledProgramInput;
+  },) => Promise<void>;
+  /**
+   Runs the build script inside the base container and leaves the archive at
+   the program's archive path.
+   */
+  readonly build: (input: {
+    readonly baseImage: string;
+    readonly name: string;
+    readonly program: DevToolsCompiledProgramInput;
+    readonly script: string;
+    readonly scriptPath: string;
+  },) => Promise<void>;
+  /**
+   Fetches the finished archive bytes.
+   */
+  readonly fetch: (input: {
+    readonly name: string;
+    readonly program: DevToolsCompiledProgramInput;
+  },) => Promise<Buffer>;
+  /**
+   Destroys the container or machine and answers only when it is gone.
+   */
+  readonly destroy: (input: { readonly name: string; },) => Promise<void>;
+};
 
 //region Constants
 
@@ -139,10 +185,11 @@ const beamContainerBuildProvider: CompiledProgramBuildProvider = {
     /**
      Script encoded so the command line names no compiler word.
      */
-    const encoded = Buffer.from(
+    const encodedBytes = Buffer.from(
       script,
       'utf8',
-    ).toString('base64',);
+    );
+    const encoded = encodedBytes.toString('base64',);
     /**
      What the sandbox's build command answered.
      */
@@ -309,8 +356,8 @@ const gcloudPodmanBuildProvider: CompiledProgramBuildProvider = {
  */
 export function compiledProgramBuildProviders(): readonly CompiledProgramBuildProvider[] {
   return [
-    beamContainerBuildProvider,
     gcloudPodmanBuildProvider,
+    beamContainerBuildProvider,
   ];
 }
 

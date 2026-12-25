@@ -18,7 +18,10 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -26,16 +29,17 @@ import nanoSpawn from 'nano-spawn';
 
 import type { BackendKind, } from './backend/types.ts';
 import { machineMayStillStandSentence, } from './machine-may-still-stand.ts';
+import type { CompiledProgramBuildProvider, } from './dev-tools-compiled-program-build-providers.ts';
+import {
+  compiledProgramBuildImageOf,
+  remoteBuildScriptOf,
+} from './dev-tools-compiled-program-build-script.ts';
 import {
   COMPILED_PROGRAM_BUILDER_ENV,
-  COMPILED_PROGRAMS,
   compiledProgramsRoot,
   type CompiledProgramBuilder,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
-import {
-  DEV_TOOLS_ROOT,
-} from './dev-tools-recipe-paths.ts';
 
 //region Constants
 
@@ -51,224 +55,13 @@ const NAME_RANDOM_BYTES = 4;
 
 //endregion Constants
 
-//region Build steps
-
-/**
- The archive path inside the build container for one program.
-
- @param program - program being built
-
- @returns absolute guest path of the finished archive
-
- @example
- ```ts
- compiledProgramArchivePathOf('git'); // '/root/mvm-compiled-git.tar.gz'
- ```
- */
-export function compiledProgramArchivePathOf(
-  program: DevToolsCompiledProgramInput['name'],
-): string {
-  return COMPILED_PROGRAMS[program].archivePath;
-}
-
-/**
- The container image reference of the base one compiled program's archive must
- fit: the target image's own base, including the CachyOS x86-64 processor
- level when the target is CachyOS.
-
- @param base - base word bound into the cache key
-
- @returns full container image reference
-
- @example
- ```ts
- compiledProgramBuildImageOf('cachyos-v4'); // 'docker.io/cachyos/cachyos-v4:latest'
- ```
- */
-export function compiledProgramBuildImageOf(base: string,): string {
-  if (base.startsWith('cachyos-v4',)) return 'docker.io/cachyos/cachyos-v4:latest';
-  if (base.startsWith('cachyos-v3',)) return 'docker.io/cachyos/cachyos-v3:latest';
-  if (base.startsWith('cachyos',)) return 'docker.io/cachyos/cachyos:latest';
-  return 'docker.io/library/ubuntu:24.04';
-}
-
-/**
- Script file with the recipe's lines and the archive step, run by {@link remoteBuildScriptOf}
- as a process of its own with `set -eu` in force.
-
- @param program - source and recipe build lines of the program
-
- @param archivePath - guest path of the finished archive
-
- @param devToolsRoot - root folder the recipe installs the program under
-
- @param home - home folder of the build process
-
- @returns a POSIX shell script
-
- @example
- ```ts
- compiledProgramRecipeScriptOf({ program });
- ```
- */
-export function compiledProgramRecipeScriptOf({
-  archivePath,
-  devToolsRoot,
-  home,
-  program,
-}: {
-  readonly archivePath?: string;
-  readonly devToolsRoot?: string;
-  readonly home?: string;
-  readonly program: DevToolsCompiledProgramInput;
-},): string {
-  /**
-   Guest path of the finished archive.
-   */
-  const chosenArchivePath = archivePath ?? compiledProgramArchivePathOf(program.name,);
-  /**
-   Folder the recipe installs the program under.
-   */
-  const chosenDevToolsRoot = devToolsRoot ?? DEV_TOOLS_ROOT;
-  /**
-   Home folder of the build process.
-   */
-  const chosenHome = home ?? '/root';
-  /**
-   Folder the recipe installs the program under.
-   */
-  const folder = program.name;
-  return [
-    'set -eu',
-    `export HOME=${chosenHome}`,
-    `mkdir --parents ${chosenDevToolsRoot}`,
-    ...program.buildLines,
-    `mkdir --parents ${dirname(chosenArchivePath,)}`,
-    `tar --create --gzip --file ${chosenArchivePath} --directory ${chosenDevToolsRoot} ${folder}`,
-    '',
-  ].join('\n',);
-}
-
-/**
- Shell script that writes the recipe's lines into a script file of their own
- and runs that file as a process of its own with `set -eu` in force, keeping
- its output in a log file and tailing that log when it fails.
-
- @param program - source and recipe build lines of the program
-
- @param archivePath - guest path of the finished archive
-
- @param devToolsRoot - root folder the recipe installs the program under
-
- @param home - home folder of the build process
-
- @returns a POSIX shell script
-
- @example
- ```ts
- remoteBuildScriptOf({ program });
- ```
- */
-export function remoteBuildScriptOf({
-  archivePath,
-  devToolsRoot,
-  home,
-  program,
-}: {
-  readonly archivePath?: string;
-  readonly devToolsRoot?: string;
-  readonly home?: string;
-  readonly program: DevToolsCompiledProgramInput;
-},): string {
-  /**
-   Home folder of the build process.
-   */
-  const chosenHome = home ?? '/root';
-  /**
-   Path of the recipe's own script file inside the build environment.
-   */
-  const recipePath = join(
-    chosenHome,
-    'mvm-compiled-recipe.sh',
-  );
-  /**
-   Path of the build output log inside the build environment.
-   */
-  const logPath = join(
-    chosenHome,
-    'mvm-compiled-build.log',
-  );
-  /**
-   The recipe script encoded so no line of it is read by the outer shell.
-   */
-  const encoded = Buffer.from(
-    compiledProgramRecipeScriptOf({
-      ...((archivePath === undefined) ? {} : { archivePath, }),
-      ...((devToolsRoot === undefined) ? {} : { devToolsRoot, }),
-      ...((home === undefined) ? {} : { home, }),
-      program,
-    },),
-    'utf8',
-  ).toString('base64',);
-  return [
-    'set -eu',
-    `printf '%s' '${encoded}' | base64 --decode > ${recipePath}`,
-    `build_log=${logPath}`,
-    `sh ${recipePath} > "$build_log" 2>&1 || { tail --lines=200 "$build_log" >&2; exit 1; }`,
-    '',
-  ].join('\n',);
-}
-
-//endregion Build steps
-
-//region Providers
-
-/**
- One provider that makes a build container or machine, runs the build script,
- fetches the finished archive and destroys it.
- */
-export type CompiledProgramBuildProvider = {
-  /**
-   Backend kind named in a machine-may-still-stand sentence.
-   */
-  readonly kind: BackendKind;
-  /**
-   Provider word for failure messages.
-   */
-  readonly name: string;
-  /**
-   Makes a fresh container or machine of the exact base image.
-   */
-  readonly create: (input: {
-    readonly baseImage: string;
-    readonly name: string;
-    readonly program: DevToolsCompiledProgramInput;
-  },) => Promise<void>;
-  /**
-   Runs the build script inside the base container and leaves the archive at
-   the program's archive path.
-   */
-  readonly build: (input: {
-    readonly baseImage: string;
-    readonly name: string;
-    readonly program: DevToolsCompiledProgramInput;
-    readonly script: string;
-    readonly scriptPath: string;
-  },) => Promise<void>;
-  /**
-   Fetches the finished archive bytes.
-   */
-  readonly fetch: (input: {
-    readonly name: string;
-    readonly program: DevToolsCompiledProgramInput;
-  },) => Promise<Buffer>;
-  /**
-   Destroys the container or machine and answers only when it is gone.
-   */
-  readonly destroy: (input: { readonly name: string; },) => Promise<void>;
-};
-
-//endregion Providers
+export {
+  compiledProgramArchivePathOf,
+  compiledProgramBuildImageOf,
+  compiledProgramRecipeScriptOf,
+  remoteBuildScriptOf,
+} from './dev-tools-compiled-program-build-script.ts';
+export type { CompiledProgramBuildProvider, } from './dev-tools-compiled-program-build-providers.ts';
 
 //region Rented machine
 
@@ -328,7 +121,10 @@ async function buildWithProviders({
    Name the container or machine carries.
    */
   const name = `compiled-${program.name}-${suffix}`;
-  await mkdir(baseDir, { recursive: true, },);
+  await mkdir(
+    baseDir,
+    { recursive: true, },
+  );
   /**
    Temporary folder holding the pushed build script.
    */
@@ -371,25 +167,26 @@ async function buildWithProviders({
   /**
    Provider that created the environment, when one did.
    */
-  let active: CompiledProgramBuildProvider | undefined;
+  const state: { active?: CompiledProgramBuildProvider; } = {};
   /**
    The one teardown of this build, shared by the guard, the signal handler and
    the normal path.
    */
   const teardown: {
-    started: Promise<void> | undefined;
-    failure: unknown;
-  } = {
-    failure: undefined,
-    started: undefined,
-  };
+    started?: Promise<void>;
+    failure?: unknown;
+  } = {};
   /**
    Removes the build container or machine, saying on standard error when it
    could not be confirmed gone, and never re-throwing.
    */
   async function cleanup(): Promise<void> {
-    if (active === undefined)
+    if (state.active === undefined)
       return;
+    /**
+     Provider whose environment this cleanup removes.
+     */
+    const active = state.active;
     try {
       await active.destroy({ name, },);
     }
@@ -468,7 +265,7 @@ async function buildWithProviders({
         failures.push(reason,);
         continue;
       }
-      active = provider;
+      state.active = provider;
       try {
         // oxlint-disable-next-line no-await-in-loop -- one provider's build at a time
         await provider.build({
@@ -513,9 +310,9 @@ async function buildWithProviders({
         if (teardown.failure !== undefined) {
           failures.push(`${provider.name} cleanup: ${caughtValueText(teardown.failure,)}`,);
         }
-        active = undefined;
-        teardown.started = undefined;
-        teardown.failure = undefined;
+        delete state.active;
+        delete teardown.started;
+        delete teardown.failure;
       }
     }
     throw new Error(
@@ -584,6 +381,9 @@ export async function buildOnRentedMachine({
     dirname(destinationPath,),
     { recursive: true, },
   );
+  /**
+   Providers this build tries, the environment's stand-ins when the caller injected none.
+   */
   const chosenProviders = providers ?? (await import('./dev-tools-compiled-program-build-providers.ts')).compiledProgramBuildProviders();
   await buildWithProviders({
     baseDir,

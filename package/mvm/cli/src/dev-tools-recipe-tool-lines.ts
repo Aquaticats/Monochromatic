@@ -13,12 +13,10 @@ import {
 } from './dev-tools-recipe-compiled-lines.ts';
 import {
   DEV_TOOLS_BIN_DIR,
-  DEV_TOOLS_DIGEST_PLACEHOLDER,
   DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_GIT_LFS_PREFIX,
   DEV_TOOLS_GIT_PREFIX,
   DEV_TOOLS_LINTER_DIR,
-  DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
   DEV_TOOLS_OPENSSH_PREFIX,
@@ -31,106 +29,6 @@ import {
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
-import {
-  devToolsPackageInstallLinesOf,
-  devToolsPackagesOf,
-  type DevToolsSystem,
-} from './dev-tools-recipe-systems.ts';
-import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
-import {
-  pacmanKeyringRemovalLinesOf,
-  type PacmanKeyringMaker,
-} from './pacman-keyring.ts';
-
-//region Build steps
-
-/**
- Shell lines that install the system's own recipe packages and build one
- compiled program inside a container whose base is the target image's base.
-
-The recipe's own package list and Git or OpenSSH build lines are the only
- source of these steps; the compiled archive is added by the caller.
-
- @param pins - recipe pins
-
- @param program - program to build
-
- @param system - system whose package manager installs the packages
-
- @returns shell lines, ending with the program installed under `/opt/mvm-dev-tools`
-
- @example
- ```ts
- compiledProgramBuildLinesOf({ pins, program: 'git', system: 'ubuntu' });
- ```
- */
-export function compiledProgramBuildLinesOf({
-  pins,
-  program,
-  system,
-}: {
-  readonly pins: DevToolsRecipePins;
-  readonly program: 'git' | 'openssh';
-  readonly system: DevToolsSystem;
-},): readonly string[] {
-  return [
-    ...((system === 'cachyos') ? [PACMAN_HOOKS_IN_A_CONTAINER_COMMAND,] : []),
-    ...devToolsPackageInstallLinesOf(system,),
-    ...((program === 'git')
-      ? gitBuildLinesOf({ pins, },)
-      : opensshBuildLinesOf({ pins, },)),
-    ...((program === 'git')
-      ? [
-        `export PATH=${DEV_TOOLS_GIT_PREFIX}/bin:$PATH`,
-        `${DEV_TOOLS_GIT_PREFIX}/bin/git --version | grep --fixed-strings --quiet ${quotedWord(`git version ${pins.git.release}`,)}`,
-        `test -x ${DEV_TOOLS_GIT_PREFIX}/libexec/git-core/git-remote-https`,
-        ...libraryChecksLinesOf([
-          `${DEV_TOOLS_GIT_PREFIX}/bin/git`,
-          `${DEV_TOOLS_GIT_PREFIX}/libexec/git-core/git-remote-https`,
-        ],),
-      ]
-      : [
-        `openssh_ssh_version=$(${DEV_TOOLS_OPENSSH_PREFIX}/bin/ssh -V 2>&1 || true)`,
-        `printf '%s\\n' "$openssh_ssh_version" | grep --fixed-strings --quiet ${quotedWord(`OpenSSH_${pins.openssh.release}`,)}`,
-        `openssh_sshd_version=$(${DEV_TOOLS_OPENSSH_PREFIX}/sbin/sshd -V 2>&1 || true)`,
-        `printf '%s\\n' "$openssh_sshd_version" | grep --fixed-strings --quiet ${quotedWord(`OpenSSH_${pins.openssh.release}`,)}`,
-        ...libraryChecksLinesOf([
-          `${DEV_TOOLS_OPENSSH_PREFIX}/bin/ssh`,
-          `${DEV_TOOLS_OPENSSH_PREFIX}/sbin/sshd`,
-        ],),
-      ]),
-  ];
-}
-
-/**
- Shell lines that fail the build when `ldd` cannot read one installed binary or
- names any library as `not found`.
-
- @param binaries - absolute paths of the installed binaries to check
-
- @returns shell lines ending the build with a sentence when a check fails
-
- @example
- ```ts
- libraryChecksLinesOf(['/opt/mvm-dev-tools/git/bin/git']);
- ```
- */
-function libraryChecksLinesOf(binaries: readonly string[],): readonly string[] {
-  return [
-    `for compiled_program_binary in ${binaries.join(' ',)}; do`,
-    '  if ! compiled_program_ldd=$(ldd "$compiled_program_binary" 2>&1); then',
-    "    printf 'mvm: ldd failed for %s: %s\\n' \"$compiled_program_binary\" \"$compiled_program_ldd\" >&2",
-    '    exit 1',
-    '  fi',
-    "  if printf '%s\\n' \"$compiled_program_ldd\" | grep --fixed-strings 'not found' >/dev/null; then",
-    "    printf 'mvm: %s names a missing library: %s\\n' \"$compiled_program_binary\" \"$compiled_program_ldd\" >&2",
-    '    exit 1',
-    '  fi',
-    'done',
-  ];
-}
-
-//endregion Build steps
 
 //region Helpers
 
@@ -201,7 +99,10 @@ export function gitBuildLinesOf({
   readonly pins: DevToolsRecipePins;
 },): readonly string[] {
   if (compiledSha256 !== undefined)
-    return gitCompiledLinesOf({ pins, sha256: compiledSha256, },);
+    return gitCompiledLinesOf({
+      pins,
+      sha256: compiledSha256,
+    },);
   /**
    Folder the source unpacks into.
    */
@@ -295,7 +196,10 @@ export function opensshBuildLinesOf({
   readonly pins: DevToolsRecipePins;
 },): readonly string[] {
   if (compiledSha256 !== undefined)
-    return opensshCompiledLinesOf({ pins, sha256: compiledSha256, },);
+    return opensshCompiledLinesOf({
+      pins,
+      sha256: compiledSha256,
+    },);
   /**
    Folder the source unpacks into.
    */
@@ -437,127 +341,6 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `if test ! -f /etc/containers/registries.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/registries.conf /etc/containers/registries.conf; fi`,
     `if test ! -f /etc/containers/storage.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/storage.conf /etc/containers/storage.conf; fi`,
     `if test ! -f /etc/containers/containers.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/containers.conf /etc/containers/containers.conf; fi`,
-  ];
-}
-
-/**
- Lines that let the image's login account run rootless Podman and make the
- shared tools readable by every account.
-
- @returns shell lines
-
- @example
- ```ts
- guestAccountLinesOf();
- ```
- */
-export function guestAccountLinesOf(): readonly string[] {
-  return [
-    'if id ubuntu >/dev/null 2>&1; then',
-    '  for subid_file in /etc/subuid /etc/subgid; do',
-    String.raw`    if ! grep --quiet '^ubuntu:' "$subid_file" 2>/dev/null; then`,
-    String.raw`      printf '%s\n' 'ubuntu:100000:65536' >> "$subid_file"`,
-    '    fi',
-    '  done',
-    'fi',
-    String.raw`printf '%s\n' 'kernel.apparmor_restrict_unprivileged_userns=0' > /etc/sysctl.d/99-mvm-dev-tools.conf`,
-    'sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true',
-    `chmod --recursive a+rX ${DEV_TOOLS_ROOT}`,
-  ];
-}
-
-/**
- One POSIX shell script that removes what a bake's first boot left that belongs
- to that machine or account: machine identity, host keys, credential files,
- shell histories and cloud-init's instance state. Image bakers run it right
- before shutdown; `run-commit` leaves it out because its machine keeps running.
-
- @param pacmanKeyringMadeBy - who makes the next pacman keyring, on a system
- with pacman, whose keyring is then one more trace; absent on a system without
-
- @returns shell lines, with a shebang and `set -eu`
-
- @example
- ```ts
- machineTracesRemovalLinesOf({ pacmanKeyringMadeBy: 'boot-service' });
- ```
- */
-export function machineTracesRemovalLinesOf({
-  pacmanKeyringMadeBy,
-}: {
-  readonly pacmanKeyringMadeBy?: PacmanKeyringMaker;
-} = {},): readonly string[] {
-  return [
-    '#!/bin/sh',
-    'set -eu',
-    ': > /etc/machine-id',
-    'rm --force /var/lib/dbus/machine-id',
-    'rm --force /var/lib/systemd/credential.secret /var/lib/systemd/random-seed',
-    'rm --force /etc/ssh/ssh_host_rsa_key /etc/ssh/ssh_host_rsa_key.pub /etc/ssh/ssh_host_ecdsa_key /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_dsa_key /etc/ssh/ssh_host_dsa_key.pub',
-    'rm --force /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem',
-    'rm --force /root/.bash_history /home/*/.bash_history',
-    'rm --recursive --force /root/.ssh /home/*/.ssh',
-    'rm --recursive --force /var/lib/cloud/instances /var/lib/cloud/data /var/lib/cloud/sem',
-    'rm --force /var/log/cloud-init.log /var/log/cloud-init-output.log',
-    ...((pacmanKeyringMadeBy === undefined) ? [] : pacmanKeyringRemovalLinesOf(pacmanKeyringMadeBy,)),
-    'sync',
-    '',
-  ];
-}
-
-/**
- Lines that write the manifest naming the digest and every release held, after
- every install step succeeded.
-
- @param pins - recipe pins
-
- @param system - system whose package list the marker names
-
- @returns shell lines
-
- @example
- ```ts
- manifestLinesOf({ pins, system: 'ubuntu' });
- ```
- */
-export function manifestLinesOf({
-  pins,
-  system = 'ubuntu',
-}: {
-  readonly pins: DevToolsRecipePins;
-  readonly system?: DevToolsSystem;
-},): readonly string[] {
-  return [
-    '{',
-    String.raw`  printf '%s\n' 'digest=${DEV_TOOLS_DIGEST_PLACEHOLDER}'`,
-    String.raw`  printf '%s\n' ${quotedWord(`node=${pins.node
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pnpm=${pins.pnpm
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pants=${pins.pants
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`monochromatic-lint=${pins.linter
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`cargo-nextest=${pins.nextest
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`cargo-shadow=${pins.cargoShadow
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rust=${pins.rust
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rustup-init=${pins.rustupInit
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`podman=${pins.podman
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git=${pins.git
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git-lfs=${pins.gitLfs
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`openssh=${pins.openssh
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`packages=${devToolsPackagesOf(system,)
-      .join(' ',)}`,)}`,
-    `} > ${DEV_TOOLS_MANIFEST_PATH}`,
-    `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,
   ];
 }
 

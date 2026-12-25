@@ -39,7 +39,7 @@ import {
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
-import { compiledProgramBuildLinesOf, } from './dev-tools-recipe-tool-lines.ts';
+import { compiledProgramBuildLinesOf, } from './dev-tools-recipe-compiled-program-build-lines.ts';
 import { fileDigest, } from './verify-image-download.ts';
 
 export {
@@ -424,15 +424,14 @@ export function devToolsCompiledProgramInputsOf({
   /**
    Base bound into both keys.
    */
-  const chosenBase = base ?? devToolsCompiledBaseOf(system,);
+  const chosenBase = base ?? devToolsCompiledBaseOf({ system, },);
   /**
-   Git pin fields.
+   Pinned Git and OpenSSH sources.
    */
-  const git = pins.git;
-  /**
-   OpenSSH pin fields.
-   */
-  const openssh = pins.openssh;
+  const {
+    git,
+    openssh,
+  } = pins;
   return [
     {
       base: chosenBase,

@@ -140,10 +140,13 @@ function containerfileAskedAt(askedAtMs: number,): string {
  const text = buildBaseContainerfileAskedAt('docker.io/library/ubuntu:24.04', Date.now());
  ```
  */
-function buildBaseContainerfileAskedAt(
-  baseImage: string,
-  askedAtMs: number,
-): string {
+function buildBaseContainerfileAskedAt({
+  askedAtMs,
+  baseImage,
+}: {
+  readonly askedAtMs: number;
+  readonly baseImage: string;
+},): string {
   return [
     `FROM ${baseImage}`,
     `RUN : asked-at-${String(askedAtMs,)}`,
@@ -342,10 +345,13 @@ function imageIdOfBuildAnswer(stdout: string,): string {
  const imageId = await imageIdBeamAnswers(ask);
  ```
  */
-async function imageIdBeamAnswers(
-  ask: BeamImageAsk,
-  containerfile: string,
-): Promise<string> {
+async function imageIdBeamAnswers({
+  ask,
+  containerfile,
+}: {
+  readonly ask: BeamImageAsk;
+  readonly containerfile: string;
+},): Promise<string> {
   /**
    Folder the handler stands in.
    */
@@ -441,10 +447,10 @@ export async function beamCachyosPlainImageId(): Promise<string> {
   /**
    Beam's ID of the image.
    */
-  const imageId = await imageIdBeamAnswers(
+  const imageId = await imageIdBeamAnswers({
     ask,
-    containerfileAskedAt(ask.askedAtMs,),
-  );
+    containerfile: containerfileAskedAt(ask.askedAtMs,),
+  },);
   /**
    Whole seconds Beam took.
    */
@@ -500,8 +506,8 @@ export async function beamBaseImageId({
       .update(baseImage,)
       .digest('hex',)
       .slice(
-        0,
-        16,
+      0,
+      16,
       ),
   );
   /**
@@ -533,13 +539,13 @@ export async function beamBaseImageId({
   /**
    Beam's ID of the image.
    */
-  const imageId = await imageIdBeamAnswers(
+  const imageId = await imageIdBeamAnswers({
     ask,
-    buildBaseContainerfileAskedAt(
+    containerfile: buildBaseContainerfileAskedAt({
+      askedAtMs: ask.askedAtMs,
       baseImage,
-      ask.askedAtMs,
-    ),
-  );
+    },),
+  },);
   /**
    Whole seconds Beam took.
    */

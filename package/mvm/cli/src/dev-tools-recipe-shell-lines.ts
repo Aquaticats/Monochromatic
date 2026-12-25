@@ -37,13 +37,15 @@ import {
 import {
   gitBuildLinesOf,
   gitLfsLinesOf,
-  guestAccountLinesOf,
   linksLinesOf,
-  manifestLinesOf,
   opensshBuildLinesOf,
   quotedWord,
   rustLinesOf,
 } from './dev-tools-recipe-tool-lines.ts';
+import {
+  guestAccountLinesOf,
+  manifestLinesOf,
+} from './dev-tools-recipe-guest-lines.ts';
 
 //region Helpers
 
@@ -173,6 +175,14 @@ export function devToolsRecipeTemplateOf({
   const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust
     .release}-x86_64-unknown-linux-gnu/bin`;
   /**
+   Destination fields of the compiled Git archive, when given.
+   */
+  const compiledGit = (compiledPrograms?.git === undefined) ? {} : { compiledSha256: compiledPrograms.git.sha256, };
+  /**
+   Destination fields of the compiled OpenSSH archive, when given.
+   */
+  const compiledOpenssh = (compiledPrograms?.openssh === undefined) ? {} : { compiledSha256: compiledPrograms.openssh.sha256, };
+  /**
    Every line of the script, in order.
    */
   const lines: string[] = [
@@ -236,12 +246,12 @@ export function devToolsRecipeTemplateOf({
       stripComponents: 0,
     },),
     ...gitBuildLinesOf({
-      ...(compiledPrograms?.git === undefined ? {} : { compiledSha256: compiledPrograms.git.sha256, }),
+      ...compiledGit,
       pins,
     },),
     ...gitLfsLinesOf(pins,),
     ...opensshBuildLinesOf({
-      ...(compiledPrograms?.openssh === undefined ? {} : { compiledSha256: compiledPrograms.openssh.sha256, }),
+      ...compiledOpenssh,
       pins,
     },),
     ...rustLinesOf(pins,),

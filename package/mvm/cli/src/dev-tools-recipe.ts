@@ -25,7 +25,7 @@ import {
   devToolsPackagesOf,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
-import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-tool-lines.ts';
+import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-guest-lines.ts';
 import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 import type { PacmanKeyringMaker, } from './pacman-keyring.ts';
 

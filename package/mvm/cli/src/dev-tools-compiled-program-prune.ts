@@ -16,6 +16,7 @@ import {
 import { join, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { CompiledProgramName, } from './dev-tools-compiled-program-key.ts';
@@ -25,13 +26,18 @@ import type { CompiledProgramName, } from './dev-tools-compiled-program-key.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Sentinel saying one older folder's age could not be read.
+ */
+const NO_AGE: unique symbol = Symbol('no readable age',);
+
 //region Constants
 
 /**
  How long an older archive of a program and base is kept: a day, so a bake
  reading it has time to finish.
  */
-export const COMPILED_PROGRAM_OLDER_KEEP_MS: number = 24 * 60 * 60 * 1_000;
+export const COMPILED_PROGRAM_OLDER_KEEP_MS: number = MS_PER_DAY;
 
 //endregion Constants
 
@@ -98,7 +104,11 @@ export async function pruneOlderKeysOf({
       continue;
     if (entry.name === newestKey)
       continue;
-    if (!entry.name.startsWith(prefix,))
+    /**
+     Folder name of one cache entry.
+     */
+    const entryName = entry.name;
+    if (!entryName.startsWith(prefix,))
       continue;
     /**
      Folder of one older key.
@@ -111,7 +121,7 @@ export async function pruneOlderKeysOf({
      Time one older key last changed, or absent when it cannot be read.
      */
     // oxlint-disable-next-line no-await-in-loop -- one older key folder is checked at a time
-    const ageMs = await (async function lastChange(): Promise<number | undefined> {
+    const ageMs = await (async function lastChange(): Promise<number | typeof NO_AGE> {
       try {
         return (await stat(folder,)).mtimeMs;
       }
@@ -121,10 +131,10 @@ export async function pruneOlderKeysOf({
           l,
         },)
           .debug(`could not read the age of ${folder}: ${caughtValueText(error,)}`,);
-        return undefined;
+        return NO_AGE;
       }
     })();
-    if ((ageMs === undefined) || ((nowMs - ageMs) < COMPILED_PROGRAM_OLDER_KEEP_MS))
+    if ((ageMs === NO_AGE) || ((nowMs - ageMs) < COMPILED_PROGRAM_OLDER_KEEP_MS))
       continue;
     // oxlint-disable-next-line no-await-in-loop -- one older key folder is removed at a time
     await rm(

@@ -40,13 +40,12 @@ export function gitCompiledLinesOf({
    */
   const delivery = COMPILED_PROGRAM_GUEST_DIR;
   /**
-   Git pin fields.
+   Git and its manual pages pins.
    */
-  const git = pins.git;
-  /**
-   Git manual pages pin fields.
-   */
-  const gitManpages = pins.gitManpages;
+  const {
+    git,
+    gitManpages,
+  } = pins;
   return [
     `echo 'mvm dev tools: installing git ${git.release} from its finished archive'`,
     `printf '%s  %s\\n' ${sha256} ${delivery}/git.tar.gz | sha256sum --check --strict -`,
@@ -86,9 +85,9 @@ export function opensshCompiledLinesOf({
    */
   const delivery = COMPILED_PROGRAM_GUEST_DIR;
   /**
-   OpenSSH pin fields.
+   OpenSSH pins.
    */
-  const openssh = pins.openssh;
+  const { openssh, } = pins;
   /**
    Privilege separation directory inside the prefix.
    */

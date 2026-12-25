@@ -239,13 +239,17 @@ export function containerfileOf({
   const cleanup = system === 'cachyos'
     ? 'rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/*'
     : 'apt-get clean && rm --recursive --force /var/lib/apt/lists/*';
+  /**
+   Keys of finished program archives the recipe installs.
+   */
+  const compiledProgramKeys = Object.keys(recipe.compiledPrograms ?? {},);
   return [
     `FROM ${baseImage}`,
     `LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,
     ...(system === 'ubuntu' ? ['ENV DEBIAN_FRONTEND=noninteractive',] : []),
     // Before the recipe, so that no install of the build or of a container has its hooks refused.
     ...(system === 'cachyos' ? [`RUN ${PACMAN_HOOKS_IN_A_CONTAINER_COMMAND}`,] : []),
-    ...(Object.keys(recipe.compiledPrograms ?? {},).length === 0
+    ...((compiledProgramKeys.length === 0)
       ? []
       : [
         `RUN mkdir --parents ${COMPILED_PROGRAM_GUEST_DIR}`,
