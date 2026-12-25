@@ -334,7 +334,7 @@ await describe({
             .indexOf('refused: mvm run-commit could not create',),);
         expect(refusal,).toContain('gcloud: creating',);
         expect(refusal,).toContain('beam: creating',);
-        expect(refusal,).toContain('this workstation (libvirt): virsh is not installed here',);
+        expect(refusal,).toContain('this workstation (libvirt): local backend cannot run: virsh is not installed here',);
         expect(ran.exitCode,).toBe(1,);
         // One quota covers every Beam tier and every Google Cloud offer of the project.
         expect(ran.beamCreates,).toBe(1,);

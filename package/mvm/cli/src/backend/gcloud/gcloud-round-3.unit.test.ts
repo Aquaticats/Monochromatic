@@ -1333,7 +1333,7 @@ await describe({
 
 await describe({
   name: 'Google Cloud remote commands, clone, run and update through the stand-in',
-  concurrency: 8,
+  concurrency: 1,
   children: [
     it({
       name: 'runs exec through gcloud compute ssh with explicit host-key options and forwards the exit code',
