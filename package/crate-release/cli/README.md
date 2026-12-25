@@ -953,6 +953,8 @@ The publish workflow,
 its actions and its programs run as the released commit holds them,
 so a commit from before a gate of the release would be published without it:
 the generation is raised when such a gate is added,
+and when the release job calls a program of the released commit differently,
+because the job's steps come from the dispatched branch and the programs from the commit,
 and a commit that holds an earlier one is refused.
 
 Then it runs the crate's gate when it has one,

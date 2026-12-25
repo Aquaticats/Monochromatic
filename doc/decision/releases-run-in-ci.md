@@ -167,7 +167,9 @@ with what each gives up:
   A commit from before a gate of the release would be published without it,
   so `release-machinery-generation.json` carries a generation that is raised with such a gate,
   and an earlier one is refused.
-  A release cannot go back further than the last gate.
+  It is raised too when the release job calls a program of the released commit differently,
+  because the job's steps come from the dispatched branch and the programs from the commit.
+  A release cannot go back further than the last raise.
 - The dispatch command makes the release branch,
   with the person's token.
   The token of a job is refused a branch at some older commits
