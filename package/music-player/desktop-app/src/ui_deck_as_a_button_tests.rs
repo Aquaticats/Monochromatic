@@ -126,7 +126,7 @@ fn shape(window: &DeckAsAButtonWindow) -> Shape {
     // ```ts
     // return { x: window.circleX, y: window.circleY };
     // ```
-    Shape {
+    return Shape {
         x: window.get_circle_x(),
         y: window.get_circle_y(),
         r: window.get_circle_radius(),
@@ -135,7 +135,7 @@ fn shape(window: &DeckAsAButtonWindow) -> Shape {
         card_w: window.get_card_width(),
         card_h: window.get_card_height(),
         face: window.get_face_opacity(),
-    }
+    };
 }
 
 /// Builds the harness window at one size on the testing backend.
@@ -169,7 +169,7 @@ fn window_at(width: f32, height: f32) -> DeckAsAButtonWindow {
     window.window().set_size(LogicalSize::new(width, height));
     window.show().expect("the window shows on the testing backend");
     slint::platform::update_timers_and_animations();
-    window
+    return window;
 }
 
 /// Moves the mock clock on by `milliseconds`,
@@ -199,12 +199,12 @@ fn sample(window: &DeckAsAButtonWindow, open: bool, milliseconds: u64) -> Vec<Sh
         pass(1);
         shapes.push(shape(window));
     }
-    shapes
+    return shapes;
 }
 
 /// Whether two lengths agree to a hundredth of a pixel.
 fn near(one: f32, other: f32) -> bool {
-    (one - other).abs() < 0.01
+    return (one - other).abs() < 0.01;
 }
 
 /// Closed,
@@ -306,10 +306,10 @@ fn does_not_lay_the_deck_out_anew_while_it_travels() {
     // Count the deck's heading plans, which measure its texts.
     let plans: Rc<Cell<u32>> = Rc::new(Cell::new(0));
     let counted = Rc::clone(&plans);
-    window.global::<crate::DeckLabels>().on_heading(move |folder, title, _, _, _, _| {
+    window.global::<crate::DeckLabels>().on_heading(move |folder, title, _, _, _, _, _| {
         counted.set(counted.get() + 1);
         let _ = (folder, title);
-        crate::HeadingPlan::default()
+        return crate::HeadingPlan::default();
     });
     let first = sample(&window, true, SETTLED_MS);
     let after_first = plans.get();

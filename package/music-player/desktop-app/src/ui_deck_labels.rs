@@ -182,7 +182,7 @@ pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     // labels.firstCharacter = (name) => firstCharacter(name);
     // ```
     labels.on_first_character(|name: SharedString| {
-        SharedString::from(first_character::first_character(name.as_str()))
+        return SharedString::from(first_character::first_character(name.as_str()));
     });
 }
 

@@ -66,7 +66,7 @@ pub(crate) fn first_character(shown: &str) -> &str {
     // ```ts
     // return '';
     // ```
-    ""
+    return "";
 }
 
 /// What:
@@ -88,9 +88,9 @@ fn shows(code: char) -> bool {
     // ```ts
     // return !/\s|\p{Cc}|[\u200B-\u200F\u2060\uFEFF]/u.test(code);
     // ```
-    !(code.is_whitespace()
+    return !(code.is_whitespace()
         || code.is_control()
-        || matches!(code, '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}'))
+        || matches!(code, '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}'));
 }
 
 /// What:
