@@ -213,18 +213,18 @@ function heldDelivery(): {
    Releases the delivery.
    */
   const released = Promise.withResolvers<void>();
-  /** Whether the delivery already ended. */
-  let ended = false;
+  /** One entry once the delivery has ended. */
+  const ended: true[] = [];
   return {
     deliver: async function holdDelivery(): Promise<void> {
       await released.promise;
-      ended = true;
+      ended.push(true,);
     },
     release: function release(): void {
       released.resolve();
     },
     delivered: function delivered(): boolean {
-      return ended;
+      return ended.length > 0;
     },
   };
 }

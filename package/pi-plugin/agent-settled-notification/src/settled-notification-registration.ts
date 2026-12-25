@@ -133,17 +133,17 @@ type FailureDescription =
      */
     readonly text: string;
   }
-  | {
+    | {
     /**
      Reading the failure's own text threw.
      */
-    readonly kind: 'undescribable';
+      readonly kind: 'undescribable';
 
     /**
      Text the reading failure yielded instead.
      */
-    readonly text: string;
-  };
+      readonly text: string;
+    };
 
 /**
  Describes a caught failure, keeping the reason it could not be described.

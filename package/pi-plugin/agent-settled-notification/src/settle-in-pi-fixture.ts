@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  Loads the built package the way Pi does, lets one agent settle, quits the way Pi does, and ends at once.
 
@@ -34,7 +35,8 @@ const PACKAGE_FOLDER = join(
 /**
  What the caller asked for.
  */
-const [folder = '', agentDirectory = '', ending = 'quitting',] = process.argv.slice(2,);
+const [folder = '', agentDirectory = '', ending = 'quitting',] = process.argv
+  .slice(2,);
 
 /**
  What Pi's discovery found in this package.
@@ -48,12 +50,8 @@ const {
   agentDirectory,
   createEventBus(),
 );
-if (errors.length > 0) {
-  throw new Error(`Pi discovery reported: ${errors.map(function words({ error, },) {
-    return error;
-  },)
-    .join('; ',)}`,);
-}
+if (errors.length > 0)
+  throw new Error(`Pi discovery reported: ${JSON.stringify(errors,)}`,);
 
 /**
  The one extension the package holds.
@@ -65,11 +63,13 @@ if ((extension === undefined) || (extensions.length !== 1))
 /**
  The one settlement handler the extension registered.
  */
-const [settle,] = extension.handlers.get('agent_settled',) ?? [];
+const [settle,] = extension.handlers
+  .get('agent_settled',) ?? [];
 /**
  The one handler of the end of a session.
  */
-const [shutDown,] = extension.handlers.get('session_shutdown',) ?? [];
+const [shutDown,] = extension.handlers
+  .get('session_shutdown',) ?? [];
 if ((settle === undefined) || (shutDown === undefined))
   throw new Error('the extension registered no settlement handler or no session shutdown handler',);
 
@@ -77,7 +77,14 @@ if ((settle === undefined) || (shutDown === undefined))
  Context Pi passes with each event.
  */
 const context = createExtensionContext({ cwd: folder, },);
-if (settle(createAgentSettledEvent({ aborted: false, },), context,) !== undefined)
+/**
+ What the settlement handler gave Pi, which is nothing to wait for.
+ */
+const hookResult = settle(
+  createAgentSettledEvent({ aborted: false, },),
+  context,
+);
+if (hookResult !== undefined)
   throw new Error('the settlement handler made Pi wait for the desktop',);
 
 if (ending === 'without-quitting')
@@ -93,14 +100,16 @@ await shutDown(
   context,
 );
 // The empty write ends once what the extension logged is out, so that ending at once cuts no line off.
-process.stderr.write(
-  '',
-  function thenReport(): void {
-    process.stdout.write(
-      `${JSON.stringify({ quitMs: performance.now() - started, },)}\n`,
-      function thenEnd(): void {
-        process.exit(0,);
-      },
-    );
-  },
-);
+process.stderr
+  .write(
+    '',
+    function thenReport(): void {
+      process.stdout
+        .write(
+          `${JSON.stringify({ quitMs: performance.now() - started, },)}\n`,
+          function thenEnd(): void {
+            process.exit(0,);
+          },
+        );
+    },
+  );
