@@ -72,9 +72,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/nested-wayland-session/cli',
     needs: [
       'apt:at-spi2-core',
+      'apt:bubblewrap',
       'apt:dbus',
+      'apt:orca',
     ],
-    reason: 'its tests start the accessibility registry and a private dbus-daemon',
+    reason: 'its tests start the accessibility registry, a private dbus-daemon and Orca inside bubblewrap',
   },
   {
     folder: 'package/terminal/app',
