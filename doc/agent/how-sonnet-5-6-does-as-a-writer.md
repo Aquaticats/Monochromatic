@@ -6349,3 +6349,45 @@ which did the same for the container tests.
   It also went on repeating runs after the report answered the question.
 - **Rounds:**
   one.
+
+### A server's start moved out of the Git wrapper into a library, 2026-12-24
+
+- **Asked:**
+  move the detached start and the start through the service manager into `starting-and-watching-programs`,
+  with unchanged behavior.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  the move,
+  the wrapper's callers and its source rules,
+  and a timing fault it met in two library tests.
+- **Report against diff:**
+  the diff bore it out,
+  and it named what it could not compile.
+- **What to watch:**
+  it read 719,000 tokens.
+  The brief left a part of the start in the wrapper that the second user needs too,
+  which it said plainly.
+- **Rounds:**
+  one.
+
+### A record of KService's repeated rebuilds, 2026-12-24
+
+- **Asked:**
+  a troubleshooting page with a reproduction that needs no window.
+- **Time:**
+  68 minutes,
+  ended by itself.
+- **Done:**
+  the page,
+  with three reproductions and a control for each.
+- **Report against diff:**
+  the session ran the main reproduction from the page and got the same output line for line.
+- **What to watch:**
+  nothing in the page.
+  It corrected the brief twice:
+  the cause was narrower,
+  and two figures came from two runs.
+- **Rounds:**
+  one.
