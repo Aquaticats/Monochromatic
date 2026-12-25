@@ -1,16 +1,16 @@
 //! What:
-//!  The merge tree a later git command computes for a saved or parked merge,
+//!  The merge tree a later git command computes for a parked merge,
 //!  with built files rebuilt when the merge conflicts only on them.
 //! Why:
 //!  A parked merge that is tried again takes the same way as the merge that parked it:
 //!  when only built files are left in conflict,
 //!  the configured task builds them in a separate folder,
 //!  and the rebuilt tree lets the merge land;
-//!  a merge whose conflict is anything else stays where it was saved.
+//!  a merge whose conflict is anything else stays parked.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const tree = await theMergeTreeMadeAgain({ place, root, head, tip, parked });
+//! const tree = await theMergeTreeMadeAgain({ place, root, head, tip });
 //! ```
 
 /// The questions an isolated merge asks Git.
@@ -53,19 +53,18 @@ const ATTRIBUTE_SOURCE_VARIABLE: &str = "GIT_ATTR_SOURCE";
 ///  `git merge-tree --write-tree` writes objects only and never touches the index or the worktree,
 ///  which is the whole point of working the merge out apart from the checkout:
 ///  a conflict here starts nothing.
-///  For a parked merge a conflict only on configured built files is rebuilt in a separate folder by the configured task,
+///  A conflict only on configured built files is rebuilt in a separate folder by the configured task,
 ///  so a later command can land the merge once the source conflict is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function theMergeTreeMadeAgain({ place, root, head, tip, parked }): Promise<string | undefined>;
+/// async function theMergeTreeMadeAgain({ place, root, head, tip }): Promise<string | undefined>;
 /// ```
 pub(crate) async fn the_merge_tree_made_again_awaiting(
     place: &RecoveryPlace,
     root: &Path,
     head: &str,
     tip: &str,
-    parked: bool,
 ) -> Option<String> {
     // The command that computes a merge from objects and writes its tree, with `-z` for NUL separators
     // and `--no-messages` because only its status and its tree are read.
@@ -99,10 +98,6 @@ pub(crate) async fn the_merge_tree_made_again_awaiting(
             return None;
         }
         return Some(tree);
-    }
-    // A saved merge that is not parked keeps the ending it already had: a conflict leaves it saved.
-    if !parked {
-        return None;
     }
     // The build task looks for its scratch place in the environment this command inherited.
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();

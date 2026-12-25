@@ -27,6 +27,7 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+use super::dead_index_lock::run_in_the_first_process_namespace;
 use super::held_lock_support::{
     Ended,
     run_acting_on_line,
@@ -518,7 +519,8 @@ fn a_pull_whose_fetch_moved_the_branch_waits_for_a_held_index_lock() {
     let fixture: Fixture = fixture("pull-moved-head-lock");
     let repo: PathBuf = behind_with_mirror_refspec(&fixture);
     let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(&lock, b"").expect("another program holds the lock");
+    // Content in the lock keeps it: an empty one that nothing holds is removed without a wait.
+    std::fs::write(&lock, b"an index").expect("another program holds the lock");
     let mut command = wrapped_commit(
         &fixture,
         repo.as_path(),
@@ -671,4 +673,30 @@ fn measure_the_split_pull_against_native_git() {
         }
         remove_settled(&fixture);
     }
+}
+
+/// The same pull behind an empty `index.lock` that nothing holds removes it and takes the working tree along,
+/// without waiting.
+#[test]
+fn a_pull_whose_fetch_moved_the_branch_removes_a_dead_index_lock() {
+    let fixture: Fixture = fixture("pull-moved-head-dead-lock");
+    let repo: PathBuf = behind_with_mirror_refspec(&fixture);
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("the lock a killed Git left");
+    let ended = run_in_the_first_process_namespace(
+        &fixture,
+        repo.as_path(),
+        &["pull", "--no-rebase", "--no-edit"],
+    );
+    let said: String = String::from_utf8_lossy(&ended.stderr).into_owned();
+    assert_eq!(ended.code, Some(0), "{said}");
+    assert!(said.contains("removed the empty index lock"), "{said}");
+    assert!(!said.contains("waits for the index lock"), "{said}");
+    assert!(!lock.exists(), "the lock is gone");
+    assert_eq!(
+        std::fs::read_to_string(repo.join("f.txt")).expect("file"),
+        "two\n",
+        "the working tree followed the fetch"
+    );
+    remove_settled(&fixture);
 }
