@@ -509,8 +509,9 @@ fn start_with_cli(cli: Cli) -> Start {
             // holder.serveDropTarget();
             // ```
             #[cfg(windows)]
-            if let Err(reason) = holder.serve_drop_target() {
-                tracing::warn!(%reason, "the running player could not serve its drop target class");
+            match holder.serve_drop_target() {
+                Ok(()) => tracing::debug!("the running player serves the drop target class"),
+                Err(reason) => tracing::warn!(%reason, "the running player could not serve its drop target class"),
             }
             Some(holder)
         }

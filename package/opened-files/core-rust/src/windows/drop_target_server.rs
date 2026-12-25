@@ -446,6 +446,7 @@ fn serve_class(
     // ```ts
     // const reported = ready.send(threadId);
     // ```
+    tracing::debug!("the drop target class is registered");
     let reported = ready.send(Ok(thread_id));
     if reported.is_err() {
         // What:     Revokes the class object when the starter is gone.
