@@ -765,6 +765,12 @@ the preparation installs the locked Android SDK and JDK from `chromapm.lock.json
 checking each archive against the lock's SHA-256 digest,
 and exports `ANDROID_HOME`,
 `ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
+It also writes a Gradle init script into `init.d` of the machine's Gradle user home,
+on every run:
+repositories that point at Maven Central load from Google's mirror of it,
+with Maven Central as the last repository
+(what it does not cover:
+`src/backend/run-commit/run-commit-gradle-mirror.ts`).
 An Android emulator needs KVM,
 which Beam machines do not offer,
 so a Beam run cannot start one.
