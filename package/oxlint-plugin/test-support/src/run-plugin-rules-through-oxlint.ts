@@ -3,16 +3,12 @@
  timing tests measure Oxlint's parser and token lookups rather than a copy.
 
  Each rule runs inside its own parse on this thread, with reports counted and
- suppressed so `RuleTester` accepts the case as valid. Rules keep the source
- code, context, visitors, and hooks Oxlint hands them.
+ suppressed so `RuleTester` accepts the case as valid.
 
  @module
  */
 
 import { RuleTester, } from 'oxlint/plugins-dev';
-
-//region Types
-// Shapes derived from RuleTester so this package needs no plugin type import.
 
 /**
  Rule shape `RuleTester` accepts.
@@ -20,109 +16,68 @@ import { RuleTester, } from 'oxlint/plugins-dev';
 type OxlintRule = Parameters<RuleTester['run']>[1];
 
 /**
- Options one rule receives, in the form Oxlint accepts.
+ Options one rule receives, as Oxlint accepts them.
  */
-type RuleTesterOptions = NonNullable<RuleTester.ValidTestCase['options']>;
+type RuleOptions = NonNullable<RuleTester.ValidTestCase['options']>;
 
 /**
  Options supplied to one rule by name.
  */
-export type RuleOptionsByRule = Readonly<Record<string, readonly RuleTesterOptions[number][]>>;
+export type RuleOptionsByRule = Readonly<Record<string, readonly RuleOptions[number][]>>;
 
 /**
- Rules keyed by name.
- */
-type OxlintRules = Readonly<Record<string, OxlintRule>>;
-
-/**
- Counts diagnostics as a rule reports them.
- */
-type ReportCounter = {
-  count: number;
-};
-
-//endregion Types
-
-//region Synchronous execution
-// RuleTester normally drives a test framework; these callbacks run it in place.
-
-/**
- Whether RuleTester callbacks already run synchronously.
- */
-let synchronous = false;
-
-/**
- Makes RuleTester execute its describe and it blocks immediately on this thread.
- */
-function makeRuleTesterSynchronous(): void {
-  if (synchronous)
-    return;
-  RuleTester.describe = function describeNow(_name: string, body: () => void,): void {
-    body();
-  };
-  RuleTester.it = function itNow(_name: string, body: () => void,): void {
-    body();
-  };
-  synchronous = true;
-}
-
-//endregion Synchronous execution
-
-//region Report counting
-// Wraps a real rule so Oxlint still builds the context, parser, and visitors.
-
-/**
- Context type RuleTester gives a rule.
+ Context type RuleTester hands a rule.
  */
 type RuleContext = Parameters<Extract<OxlintRule, { createOnce: unknown; }>['createOnce']>[0];
 
 /**
- Narrows an extended context value to the rule context shape.
-
- @param value - value returned by context.extend
-
- @returns whether value carries every field a rule context exposes
+ Diagnostic counter a wrapped rule reports into.
  */
-function isRuleContext(value: unknown,): value is RuleContext {
-  return ((typeof value) === 'object')
-    && (value !== null)
-    && ('extend' in value)
-    && ((typeof value.extend) === 'function')
-    && ('id' in value)
-    && ('options' in value)
-    && ('report' in value);
+type ReportCount = { value: number; };
+
+RuleTester.describe = function describeNow(_name: string, body: () => void,): void {
+  body();
+};
+RuleTester.it = function itNow(_name: string, body: () => void,): void {
+  body();
+};
+
+/**
+ Narrows a derived context value to the rule context type.
+
+ @param value - object inheriting a rule context
+
+ @returns whether value is an object
+ */
+function isContext(value: unknown,): value is RuleContext {
+  return ((typeof value) === 'object') && (value !== null);
 }
 
 /**
- Replaces one rule context's report with a counter, keeping every other value.
+ Derives a context whose report counts diagnostics instead of recording them.
 
- @param context - Oxlint's own context for this rule run
+ @param params - host context and report counter
 
- @param reported - counter incremented for each report
+ @returns context inheriting every host field with a counting report
 
- @returns context whose report counts instead of recording a diagnostic
-
- @throws Error when the extended context lacks the rule context fields
+ @throws Error when the derived object is not a context
  */
-function contextCountingReports({
+function countingContext({
   context,
-  reported,
+  count,
 }: {
   readonly context: RuleContext;
-  readonly reported: ReportCounter;
+  readonly count: ReportCount;
 },): RuleContext {
-  const counted: unknown = Object.setPrototypeOf(
-    {},
-    context,
-  );
-  if (!isRuleContext(counted,))
-    throw new Error('derived rule context lacks the fields a rule context exposes',);
+  const counted: unknown = Object.setPrototypeOf({}, context,);
+  if (!isContext(counted,))
+    throw new Error('derived rule context is not an object',);
   Object.defineProperty(
     counted,
     'report',
     {
       value: function countReport(): void {
-        reported.count += 1;
+        count.value += 1;
       },
       enumerable: true,
       configurable: true,
@@ -133,20 +88,20 @@ function contextCountingReports({
 }
 
 /**
- Wraps one rule so its reports are counted and suppressed.
+ Wraps one rule so its reports count and suppress diagnostics.
 
- @param params - rule and counter
+ @param params - rule under test and its report counter
 
- @returns rule with the same visitors and hooks, reporting into the counter
+ @returns rule with the same visitors and hooks
 
  @throws Error when the rule exposes neither createOnce nor create
  */
 function countingRule({
   rule,
-  reported,
+  count,
 }: {
   readonly rule: OxlintRule;
-  readonly reported: ReportCounter;
+  readonly count: ReportCount;
 },): OxlintRule {
   const meta = rule.meta === undefined ? {} : { meta: rule.meta, };
   if (('createOnce' in rule) && ((typeof rule.createOnce) === 'function')) {
@@ -156,9 +111,9 @@ function countingRule({
       createOnce(context,) {
         return createOnce.call(
           rule,
-          contextCountingReports({
+          countingContext({
             context,
-            reported,
+            count,
           },),
         );
       },
@@ -171,9 +126,9 @@ function countingRule({
       create(context,) {
         return create.call(
           rule,
-          contextCountingReports({
+          countingContext({
             context,
-            reported,
+            count,
           },),
         );
       },
@@ -182,18 +137,13 @@ function countingRule({
   throw new Error('rule exposes neither createOnce nor create',);
 }
 
-//endregion Report counting
-
-//region Rule execution
-// Runs every rule of one plugin through Oxlint's own parser and rule host.
-
 /**
  Runs every rule of one plugin over one source through Oxlint's own parser and
- token lookup surface, returning how many diagnostics the rules reported.
+ token lookups, returning the total diagnostics reported.
 
  @param params - source, filename, plugin rules, and per-rule options
 
- @returns total diagnostics reported across the plugin's rules
+ @returns total diagnostics reported across the plugin
 
  @example
  ```ts
@@ -212,13 +162,10 @@ export function runPluginRulesThroughOxlint({
 }: {
   readonly code: string;
   readonly filename: string;
-  readonly plugin: { readonly rules: OxlintRules; };
+  readonly plugin: { readonly rules: Readonly<Record<string, OxlintRule>>; };
   readonly optionsByRule?: RuleOptionsByRule | undefined;
 },): number {
-  makeRuleTesterSynchronous();
-  const reported: ReportCounter = {
-    count: 0,
-  };
+  const count: ReportCount = { value: 0, };
   for (const [ruleName, rule,] of Object.entries(plugin.rules,)) {
     const configured = optionsByRule?.[ruleName];
     const testCase: RuleTester.ValidTestCase = configured === undefined
@@ -235,7 +182,7 @@ export function runPluginRulesThroughOxlint({
       ruleName,
       countingRule({
         rule,
-        reported,
+        count,
       },),
       {
         valid: [testCase,],
@@ -243,7 +190,5 @@ export function runPluginRulesThroughOxlint({
       },
     );
   }
-  return reported.count;
+  return count.value;
 }
-
-//endregion Rule execution
