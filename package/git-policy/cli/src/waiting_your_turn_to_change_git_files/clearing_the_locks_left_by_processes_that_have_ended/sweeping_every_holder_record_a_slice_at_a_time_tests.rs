@@ -26,6 +26,16 @@ use super::super::abandoned_locks::{
     walked,
 };
 use super::super::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+    open_entry_for_reading,
+    open_folder,
+    read_entry_bytes,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+    HolderState,
+    holder_state,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     SELF_KIND,
     folder_of,
@@ -553,5 +563,88 @@ fn a_sweep_is_spaced_out_by_its_note_and_due_again_when_a_boot_is_stated() {
     assert!(sweep_is_due(common, day, day), "a boot was stated since");
     std::fs::write(common.join(SWEEP_NOTE_FILE), "torn").expect("a damaged note");
     assert!(sweep_is_due(common, day, day), "a damaged note");
+    remove(root.as_path());
+}
+
+/// How many records the controls of what one sweep reads plant.
+const MANY_RECORDS: usize = 200;
+
+/// How many entries one slice reads in those controls:
+/// several slices for the records planted.
+const A_SLICE: usize = MANY_RECORDS / 5;
+
+/// The read calls this thread has made so far,
+/// as the kernel counts them.
+fn read_calls() -> u64 {
+    let counts: String =
+        std::fs::read_to_string("/proc/thread-self/io").expect("this thread's I/O counts");
+    for line in counts.lines() {
+        if let Some(count) = line.strip_prefix("syscr: ") {
+            return count.parse::<u64>().expect("a count of read calls");
+        }
+    }
+    panic!("the kernel gave no count of read calls: {counts}");
+}
+
+/// One sweep over many records of a running holder reads each record once
+/// and asks the process table about each holder once.
+/// Asking is measured here as reading is,
+/// so the bound is the cost of one question a record and no number of its own.
+#[test]
+fn one_sweep_reads_each_record_and_asks_about_its_holder_once() {
+    let root: PathBuf = fixture("holder-sweep-read-calls");
+    let common: &Path = root.as_path();
+    let own_pid: i64 = i64::from(std::process::id());
+    let own: String = identity_of_process(own_pid).expect("own identity");
+    let holder: (i64, String) = (own_pid, own.clone());
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    for number in 0..MANY_RECORDS {
+        let name: String = format!("running-{number}");
+        let _record: PathBuf = plant(common, name.as_str(), own_pid, own.as_str());
+        names.push(std::ffi::OsString::from(name));
+    }
+    // What the reader learns about itself is read once a process, so it is read before anything is counted.
+    assert_eq!(holder_state(Some(&holder)), HolderState::Running);
+    let folder: std::fs::File = open_folder(folder_of(common).as_path()).expect("the record folder");
+    let before_reading: u64 = read_calls();
+    for name in &names {
+        let mut file: std::fs::File =
+            open_entry_for_reading(&folder, name.as_os_str()).expect("a record opens");
+        let _bytes: Vec<u8> =
+            read_entry_bytes(&mut file, SMALL_FILE_LIMIT).expect("a record reads");
+    }
+    let reading: u64 = read_calls() - before_reading;
+    let before_asking: u64 = read_calls();
+    for _name in &names {
+        assert_eq!(holder_state(Some(&holder)), HolderState::Running);
+    }
+    let asking: u64 = read_calls() - before_asking;
+    let before_sweep: u64 = read_calls();
+    assert_eq!(sweep_whole(common, A_SLICE).0, 0);
+    let swept: u64 = read_calls() - before_sweep;
+    assert!(
+        swept < reading + asking + asking / 2,
+        "a sweep made {swept} read calls; reading each record once is {reading} and asking about each holder once is {asking}"
+    );
+    remove(root.as_path());
+}
+
+/// While one sweep of a repository runs,
+/// no other one is begun.
+#[test]
+fn a_sweep_is_not_begun_while_another_one_of_the_repository_runs() {
+    let root: PathBuf = fixture("holder-sweep-one-at-a-time");
+    let common: &Path = root.as_path();
+    let _record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    let running: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    assert!(
+        WholeFolderSweep::begin(common).is_none(),
+        "a second sweep began beside the first"
+    );
+    drop(running);
+    assert!(
+        WholeFolderSweep::begin(common).is_some(),
+        "the next sweep begins once the first is gone"
+    );
     remove(root.as_path());
 }
