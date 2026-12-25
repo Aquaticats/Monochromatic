@@ -3172,13 +3172,7 @@ fn a_file_set_back_on_purpose_is_kept_whole_by_the_built_program() {
             git(
                 &fixture,
                 repo.as_path(),
-                &[
-                    "restore",
-                    "--no-enforce-worktree",
-                    "--source=HEAD",
-                    "--",
-                    "a.txt",
-                ],
+                &["restore", "--source=HEAD", "--", "a.txt"],
             );
         } else {
             git(
@@ -3186,7 +3180,6 @@ fn a_file_set_back_on_purpose_is_kept_whole_by_the_built_program() {
                 repo.as_path(),
                 &[
                     "restore",
-                    "--no-enforce-worktree",
                     "--source=HEAD",
                     "--staged",
                     "--worktree",
