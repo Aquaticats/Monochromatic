@@ -10,6 +10,10 @@ package dev.monochromatic.musicplayer.wiring
 // ```ts
 // import { render, screen, fireEvent } from '@testing-library/react';
 // ```
+import dev.monochromatic.musicplayer.rememberDeckButtonState
+import dev.monochromatic.musicplayer.deckBesideSearch
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.unit.toSize
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -281,6 +285,51 @@ class DeckButtonWiringTest {
         assertClosed()
         val first = rule.onAllNodes(hasText(titleOf(0))).fetchSemanticsNodes()
         assertTrue("the list moved", first.none { node -> node.layoutInfo.isPlaced })
+    }
+
+    @Test
+    fun aRebuiltScreenKeepsTheDeckAsItStood() {
+        val restoration = StateRestorationTester(rule)
+        var held: DeckButtonState? = null
+        restoration.setContent { held = rememberDeckButtonState() }
+        rule.runOnIdle {
+            held!!.short = true
+            held!!.open = true
+        }
+        val before: DeckButtonState = held!!
+        restoration.emulateSavedInstanceStateRestore()
+        rule.runOnIdle {
+            assertTrue("a new holder was made", held !== before)
+            assertTrue("it remembers the short window", held!!.restoredShort == true && held!!.short)
+            assertTrue("it remembers the open deck", held!!.open)
+        }
+    }
+
+    @Test
+    fun theSearchPageShowsTheButtonOnlyWhereItHasADeck() {
+        var hasDeck: Boolean by mutableStateOf(true)
+        rule.setContent {
+            MaterialTheme {
+                deckBesideSearch(
+                    hasDeck = hasDeck,
+                    state = state,
+                    model = model().deck,
+                    actions = TransportDeckActions({ }, { }, { }, { }, { }),
+                    failed = false,
+                ) { slot ->
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.reportsDeckHeader().fillMaxWidth().height(64.dp))
+                        Box(modifier = Modifier.weight(1f))
+                        slot()
+                    }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+        assertTrue("the search page of a short window shows the button", buttonIsPlaced())
+        rule.runOnIdle { hasDeck = false }
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+        assertTrue("a page without a deck shows no button", !buttonIsPlaced() && !deckIsPlaced())
     }
 
     @Test
