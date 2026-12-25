@@ -1,39 +1,39 @@
 name: pnpr-publish
 
 # Publishes every configured workspace package version that the private pnpr
-# registry lacks, decided in doc/decision/private-npm-registry.md.
+# registry lacks, once the push checks passed its type check and tests
+# (doc/decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md).
 #
-# - Versions rise by an enabled wrapper policy on main or by manual bumps, so a
-#   manifest change creates a missing version; the push filter lists manifests,
-#   the generated pnpr config (a newly trusted package), the publish programs, and
-#   this workflow.
-# - Three jobs. `plan` finds the missing versions. `test` builds, type checks and
-#   tests them as the push checks do, in shards, then packs them; it holds no
-#   token. `publish` alone may ask GitHub for an ID token, and uploads the
-#   tarballs the shards reported green.
+# - push-checks.yml starts it for every push to main, at the first moment the
+#   results it reads are recorded. A person starts it by hand
+#   (package/config/pnpr/README.md).
+# - Three jobs. `plan` picks the push checks run, reads from its record steps
+#   what passed, and compares that commit with the registry. `pack` builds and
+#   packs what may publish; it holds no token. `publish` alone may ask GitHub for
+#   an ID token, and uploads the packed tarballs.
 # - Authentication is pnpr's OIDC workload credential: the publish job requests a
 #   GitHub ID token per publish with audience https://pnpr.c.aquati.cat. No token
 #   is stored. pnpr trusts only this file on refs/heads/main
-#   (package/config/pnpr/config.yaml, workflow_ref claim), so renaming the file
-#   or running it from another ref makes every publish fail.
-# - A package whose build, type check, tests or packing fails is held back, with
-#   every planned package that depends on it; the others publish and the run ends
-#   red. Fix it, or add it to PNPR_EXCLUDED_PACKAGES in
+#   (package/config/pnpr/config.yaml, workflow_ref claim), whatever started the
+#   run, so renaming the file or running it from another ref makes every publish
+#   fail.
+# - A package the push checks failed, or that cannot be built and packed, is held
+#   back with every planned package that depends on it; the others publish and the
+#   run ends red. A package with no passed result yet waits, without turning the
+#   run red. Fix a failed one, or add it to PNPR_EXCLUDED_PACKAGES in
 #   package/config/pnpr/src/generated-config-settings.ts.
-# - workflow_dispatch retries; the optional input limits the run to named packages.
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - '**/package.json'
-      - 'package/config/pnpr/config.yaml'
-      - 'package/config/pnpr/src/**'
-      - 'package/monorepo-task/core-exec/src/ci-pnpr-publish-*'
-      - '.github/workflows/pnpr-publish.yml'
   workflow_dispatch:
     inputs:
+      commit:
+        description: 'Commit of main to publish, which the run tested (empty takes the commit of the run)'
+        required: false
+        default: ''
+      run:
+        description: 'push-checks run that decides what publishes (empty takes the newest of the commit, else the newest finished one)'
+        required: false
+        default: ''
       only:
         description: 'Comma-separated package names to publish (empty publishes every missing version)'
         required: false
@@ -43,7 +43,7 @@ on:
         required: false
         default: ''
       rebuild_check:
-        description: 'Build, test and pack every configured package against an empty disposable registry without publishing'
+        description: 'Build and pack every configured package against an empty disposable registry without publishing'
         type: boolean
         required: false
         default: false
@@ -66,21 +66,38 @@ concurrency:
 
 jobs:
   plan:
-    name: Find the versions the registry lacks
+    name: Find what to publish
     if: ${{ inputs.verify_image == '' }}
     runs-on: ubuntu-latest
-    # Took 72 to 81 s in three trial runs (51709152121, 51710470462, 51712748981).
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
     outputs:
-      packages: ${{ steps.plan.outputs.packages }}
+      commit: ${{ steps.run.outputs.commit }}
       plan: ${{ steps.plan.outputs.plan }}
-      matrix: ${{ steps.matrix.outputs.matrix }}
+      pack: ${{ steps.plan.outputs.pack }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Say which push checks run decides, and which commit publishes
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS_RUN_ID: ${{ inputs.run }}
+          PUBLISH_COMMIT: ${{ inputs.commit }}
+          REBUILD_CHECK: ${{ inputs.rebuild_check }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-run-to-publish.ts
+
+      # Everything from here on is the commit the push checks tested.
+      - name: Check out the commit to publish
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ steps.run.outputs.commit }}
           persist-credentials: false
           fetch-depth: 1
 
@@ -89,6 +106,14 @@ jobs:
         with:
           install-dependencies: 'false'
           install-filter: '@monochromatic-dev/config-pnpr...'
+
+      - name: Read from the run's record steps what the push checks passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS_RUN_ID: ${{ steps.run.outputs.run }}
+          REBUILD_CHECK: ${{ inputs.rebuild_check }}
+          RESULTS_FILE: ${{ runner.temp }}/pnpr-results.json
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-passed-packages.ts
 
       - name: Start empty registry for the rebuild check
         if: ${{ inputs.rebuild_check }}
@@ -125,94 +150,63 @@ jobs:
         env:
           PNPR_PUBLISH_ONLY: ${{ inputs.only }}
           PNPR_REGISTRY_ORIGIN: ${{ inputs.rebuild_check && 'http://127.0.0.1:17677' || '' }}
+          PNPR_REBUILD_CHECK: ${{ inputs.rebuild_check }}
+          PNPR_RESULTS_FILE: ${{ runner.temp }}/pnpr-results.json
         run: node package/config/pnpr/src/plan-publish.ts
 
       - name: Stop empty registry
         if: ${{ always() && inputs.rebuild_check }}
         run: docker rm --force --volumes pnpr-rebuild-check
 
-      - name: Size the test shards
-        id: matrix
-        if: ${{ steps.plan.outputs.packages != '' }}
-        env:
-          PACKAGES: ${{ steps.plan.outputs.packages }}
-        run: node package/monorepo-task/core-exec/src/ci-pnpr-publish-package-tests-matrix.ts
-
-  test:
-    name: Build, type check, test and pack (${{ matrix.shard }}/${{ matrix.shards }})
+  pack:
+    name: Build and pack what may publish
     needs: plan
-    if: ${{ needs.plan.outputs.packages != '' }}
+    if: ${{ needs.plan.outputs.pack != '' }}
     runs-on: ubuntu-latest
-    # The shards are sized as the push checks size theirs: with all 163 packages planned, four legs took 648 to 1077 s
-    # (run 51712748981). A leg stops starting packages after START_LIMIT_MINUTES, holding the rest back, and the limit
-    # is the one the package tests job of push-checks.yml has for the same work.
-    timeout-minutes: 75
+    timeout-minutes: 30
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          ref: ${{ needs.plan.outputs.commit }}
           persist-credentials: false
           fetch-depth: 1
 
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
 
-      # From here to the preparation of the pnpm dependencies, the steps are those of the package tests job of
-      # push-checks.yml.
-      - name: Give the runner what this leg's packages need before their tests start
-        id: needs
-        env:
-          PACKAGES: ${{ needs.plan.outputs.packages }}
-          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-prepare-runner.ts
-
-      - name: Install the repository tools the preparation and the tests run
+      # uv runs fonttools for typeface-aquaticat's WOFF2 build (#535); the step installs the archive
+      # chromapm.lock.json records for uv, checked against its SHA-256.
+      - name: Install uv
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer ${{ steps.needs.outputs.tools }}
+          tools: uv
 
-      - name: Install the locked Rust toolchain for the packages that need it
-        if: ${{ steps.needs.outputs.rust != '' }}
-        uses: ./.github/actions/rust-toolchain-setup
-        with:
-          components: ${{ steps.needs.outputs.rust }}
-
-      - name: Prepare the pnpm dependencies and the gitignored local outputs
-        run: pants --no-pantsd export-codegen //:prepare.pnpm
-
-      - name: Build, type check, test and pack this leg's packages
+      - name: Build and pack
         env:
-          PACKAGES: ${{ needs.plan.outputs.packages }}
-          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
-          START_LIMIT_MINUTES: '30'
-          TESTED_DIRECTORY: ${{ runner.temp }}/pnpr-tested
-        run: node package/monorepo-task/core-exec/src/ci-pnpr-publish-package-tests.ts
+          PNPR_PACK: ${{ needs.plan.outputs.pack }}
+          PNPR_PACKED_DIRECTORY: ${{ runner.temp }}/pnpr-packed
+        run: node package/config/pnpr/src/pack-planned-versions.ts
 
-      # A held-back package ends the step red, and the publish job still needs the green ones.
+      # A package that could not be packed ends the step red, and the publish job still needs the others.
       - name: Hand the tarballs and results to the publish job
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: pnpr-tested-${{ matrix.shard }}
-          path: ${{ runner.temp }}/pnpr-tested
+          name: pnpr-packed
+          path: ${{ runner.temp }}/pnpr-packed
           if-no-files-found: error
           overwrite: true
           retention-days: 1
 
   publish:
-    name: Publish the tested tarballs
-    needs: [plan, test]
-    # Runs also when a shard is red: what that shard reported green still publishes.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.packages != '' }}
+    name: Publish the packed tarballs
+    needs: [plan, pack]
+    # Runs also when nothing could be packed, to name what was held back.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.plan != '[]' }}
     runs-on: ubuntu-latest
-    # Took 68 to 77 s with nothing to upload (runs 51709152121, 51712748981). Real runs upload a package every 4 to 5 s,
-    # builds included (run 50534521218, 119 packages in 516 s), so every package the config lists stays near 15 minutes.
     timeout-minutes: 20
     permissions:
       contents: read
@@ -221,6 +215,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          ref: ${{ needs.plan.outputs.commit }}
           persist-credentials: false
           fetch-depth: 1
 
@@ -230,26 +225,27 @@ jobs:
           install-dependencies: 'false'
           install-filter: '@monochromatic-dev/config-pnpr...'
 
-      - name: Take the tarballs and results of the test shards
+      - name: Take the tarballs and results of the pack job
+        if: ${{ needs.pack.result != 'skipped' }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          pattern: pnpr-tested-*
-          path: ${{ runner.temp }}/pnpr-tested
+          pattern: pnpr-packed
+          path: ${{ runner.temp }}/pnpr-packed
           merge-multiple: true
 
-      - name: Publish the tested tarballs to pnpr
+      - name: Publish the packed tarballs to pnpr
         if: ${{ !inputs.rebuild_check }}
         env:
           PNPR_PLAN: ${{ needs.plan.outputs.plan }}
-          PNPR_TESTED_DIRECTORY: ${{ runner.temp }}/pnpr-tested
-        run: node package/config/pnpr/src/publish-tested-versions.ts
+          PNPR_PACKED_DIRECTORY: ${{ runner.temp }}/pnpr-packed
+        run: node package/config/pnpr/src/publish-packed-versions.ts
 
       - name: Check what would publish, uploading nothing
         if: ${{ inputs.rebuild_check }}
         env:
           PNPR_PLAN: ${{ needs.plan.outputs.plan }}
-          PNPR_TESTED_DIRECTORY: ${{ runner.temp }}/pnpr-tested
-        run: node package/config/pnpr/src/publish-tested-versions.ts --dry-run
+          PNPR_PACKED_DIRECTORY: ${{ runner.temp }}/pnpr-packed
+        run: node package/config/pnpr/src/publish-packed-versions.ts --dry-run
 
   verify-image:
     if: ${{ inputs.verify_image != '' }}
