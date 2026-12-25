@@ -10,6 +10,8 @@
  @module
  */
 
+import { excerptOfCommandOutput, } from '../command-output-excerpt.ts';
+
 //region Constants
 
 /**
@@ -348,11 +350,15 @@ function looksMaskedWhole(token: string,): boolean {
  or long opaque token shape, and the project id is reduced to its first two
  characters and an ellipsis wherever it appears.
 
+ Every message that quotes the command takes its words from here, so a long text
+ is also cut to its two ends here ({@link excerptOfCommandOutput}), after masking.
+ What matches words in a command's output reads the streams themselves.
+
  @param project - project id to mask, or empty text when none is known
 
  @param text - text the command printed
 
- @returns the same text with such tokens masked
+ @returns the same text with such tokens masked, a long one cut to its ends
 
  @example
  ```ts
@@ -375,7 +381,7 @@ export function maskGcloudText({
    Masked form of the project id.
    */
   const shortProject = shortProjectForm(projectId,);
-  return (function scan(): string {
+  return excerptOfCommandOutput((function scan(): string {
     /**
      Text being accumulated.
      */
@@ -444,7 +450,7 @@ export function maskGcloudText({
         .join(shortProject,),);
     }
     return out.join('',);
-  })();
+  })(),);
 }
 
 //endregion Masking

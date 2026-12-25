@@ -41,6 +41,11 @@ and support hyper-v machines too."
 - Hyper-V machines are a second kind on the same computer,
   for several machines at once and for machines that outlive a connection.
 
+At about 03:22 the owner added:
+"And my x13-win should also be able to run linux/win."
+So Hyper-V machines there run Linux and Windows;
+Windows Sandbox is the quick way for a single Windows machine.
+
 ## The program on the Mac
 
 The question offered Tart,
@@ -60,6 +65,40 @@ write our own."
 - A program of our own comes last,
   and fills only what those parts leave open.
   Tart and Lume were offered and not chosen.
+
+A trial that night made a Linux machine on Apple's virtualization through UTM 5.0.9,
+without a window and without any click:
+a machine's folder built by hand on `/Volumes/MacData` and opened in UTM,
+`utmctl` started from a launch agent in the signed-in session,
+and commands,
+exit codes and files over SSH.
+So UTM can do it for Linux.
+What it leaves to `mvm`:
+building and copying the machine's folder
+(UTM's own copy lands on the internal disk),
+finding what was left behind,
+and everything inside the guest,
+because UTM's `exec` and `file` work only with its QEMU engine.
+UTM needs somebody signed in at the Mac.
+
+## Which machines the Mac offers
+
+The question,
+at about 03:21,
+offered Linux and macOS,
+Linux alone,
+or the Mac later.
+Answer:
+"Linux and mac and win (arm64)."
+
+- macOS needs a download of about 23 GB from Apple,
+  about 50 GB on `MacData`,
+  a window while it runs,
+  and one permission given at the Mac
+  (`osascript` may control UTM).
+- Windows for Arm was not in the question.
+  Apple's virtualization does not run it;
+  UTM runs it with QEMU.
 
 ## What the two investigations found before these answers
 

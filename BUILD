@@ -556,7 +556,10 @@ files(
 
 files(
     name="workspace_sources_package_before-enter_cli",
-    sources=["package/jsonc-edit/core-rust/**"],
+    sources=[
+        "package/desktop-notification/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+    ],
 )
 
 files(
@@ -992,6 +995,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
@@ -1052,6 +1056,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
@@ -1069,6 +1074,46 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -1457,6 +1502,27 @@ files(
 files(
     name="workspace_sources_package_gradle_switch-library-sites",
     sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_gradle_write-library-checksums",
+    sources=[
+        "package/gradle/switch-library-sites/**",
         "package/async-time/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
@@ -2167,6 +2233,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/dependency-catalog/core-native/**",
+        "package/desktop-notification/core-rust/**",
         "package/file-enforcer/core-rust/**",
         "package/fs-path/core/**",
         "package/jsonc-edit/core-rust/**",
@@ -2184,7 +2251,10 @@ files(
 
 files(
     name="workspace_sources_package_file-enforcer_core-rust",
-    sources=["package/jsonc-edit/core-rust/**"],
+    sources=[
+        "package/desktop-notification/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+    ],
 )
 
 files(
@@ -2676,6 +2746,20 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/c-library/Cargo.lock",
+        "package/desktop-notification/c-library/Cargo.toml",
+        "package/desktop-notification/c-library/examples/**",
+        "package/desktop-notification/c-library/src/**",
+        "package/desktop-notification/core-rust/Cargo.lock",
+        "package/desktop-notification/core-rust/Cargo.toml",
+        "package/desktop-notification/core-rust/src/**",
+        "package/desktop-notification/core/LICENSES/**",
+        "package/desktop-notification/core/README.md",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/rolldown.node.config.ts",
+        "package/desktop-notification/core/src/**",
+        "package/desktop-notification/core/tsconfig.json",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3240,6 +3324,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3441,6 +3526,12 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/c-library/**",
+        "package/desktop-notification/core-rust/**",
+        # The folders one by one: the whole package would take in `dist`, which a build step of these tasks writes.
+        "package/desktop-notification/core/*",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/hyperscript/core/**",
@@ -3897,6 +3988,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3908,6 +4000,30 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_agent-settled-notification_without_built_desktop-notification_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -4519,6 +4635,8 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
@@ -6190,6 +6308,7 @@ files(
     sources=[
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6238,6 +6357,7 @@ files(
         "doc/troubleshooting/codex-shell-worker-limits.md",
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6478,7 +6598,19 @@ files(
 
 files(
     name="external_inputs_package_search-shadow_cli",
-    sources=[".github/workflows/cargo-publish.yml"],
+    sources=[
+        ".github/workflows/cargo-publish.yml",
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
 )
 
 files(
@@ -6612,9 +6744,6 @@ system_binary(
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
 system_binary(name="nice", binary_name="nice", fingerprint_args=["--version"])
 system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
-system_binary(
-    name="notify-send", binary_name="notify-send", fingerprint_args=["--version"]
-)
 system_binary(name="odytty", binary_name="odytty", fingerprint_args=["--version"])
 system_binary(name="oxlint", binary_name="oxlint", fingerprint_args=["--version"])
 system_binary(name="pagefind", binary_name="pagefind", fingerprint_args=["--version"])

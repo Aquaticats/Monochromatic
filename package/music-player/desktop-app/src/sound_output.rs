@@ -94,6 +94,21 @@ pub trait SoundOutput: Send {
     /// Whether the system took the output away,
     /// so it takes no more samples.
     fn is_lost(&self) -> bool;
+
+    /// What:
+    ///     A method with a body in a `trait` is the answer for every output that gives none of its own.
+    /// Why:
+    ///     `true` once when the output that played was pulled out:
+    ///     the output is silent from then on,
+    ///     and the controller pauses.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takePulledOut?(): boolean; // false when absent
+    /// ```
+    fn take_pulled_out(&mut self) -> bool {
+        return false;
+    }
 }
 
 /// Opens an output on whichever device the system plays to now;
@@ -143,5 +158,10 @@ impl SoundOutput for crate::output::Output {
     /// Whether the system took the output away.
     fn is_lost(&self) -> bool {
         return crate::output::Output::is_lost(self);
+    }
+
+    /// Ask the backend.
+    fn take_pulled_out(&mut self) -> bool {
+        return crate::output::Output::take_pulled_out(self);
     }
 }

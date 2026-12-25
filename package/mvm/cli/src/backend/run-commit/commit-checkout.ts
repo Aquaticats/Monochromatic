@@ -144,6 +144,8 @@ export function runCommitScriptOf({
     `cd ${dir}`,
     ...preparation,
     'command_started=1',
+    // The steps before this one end at their first failure; the caller's own line goes on as in any shell.
+    'set +eu',
     commandLine,
     '',
   ].join('\n',);
