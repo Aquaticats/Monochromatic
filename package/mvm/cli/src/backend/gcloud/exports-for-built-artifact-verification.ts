@@ -365,3 +365,4 @@ export {
   snapshotNameOf,
 } from './clone-parts.ts';
 export { gcloudUpdate, } from './update.ts';
+export * from './exports-for-the-detached-stream-for-built-artifact-verification.ts';

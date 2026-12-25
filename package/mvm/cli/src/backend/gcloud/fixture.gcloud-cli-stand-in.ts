@@ -296,6 +296,22 @@ type StandInWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  /**
+   Replies keyed by text contained in the guest command, each with its own exit
+   status and streams; a stand-in for a guest phase that fails or loses its
+   connection while another phase succeeds.
+   */
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
+   Number of disk listings the stand-in answers with its disks before it drops
+   them, modelling a template listed while its disk is gone.
+   */
+  readonly diskListsBeforeGone?: number;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   /**
@@ -704,7 +720,7 @@ function listInstances({
 
  @param zones - zones requested, empty for every zone
  */
-function listDisks({
+async function listDisks({
   project,
   world,
   zones,
@@ -712,10 +728,23 @@ function listDisks({
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.disksFails !== undefined) {
     fail(world.disksFails,);
     return;
+  }
+  if (world.diskListsBeforeGone !== undefined) {
+    /**
+     Listings left before the disks drop.
+     */
+    const before = world.diskListsBeforeGone;
+    if (before > 0) {
+      await writeWorld({
+        ...world,
+        diskListsBeforeGone: before - 1,
+        ...((before === 1) ? { disks: [], } : {}),
+      },);
+    }
   }
   answerJson((world.disks ?? [])
     .filter(function inZones(disk,) {
@@ -2705,6 +2734,23 @@ async function computeSsh({
   if ((world.sshCommandHeldContains !== undefined)
     && command.includes(world.sshCommandHeldContains,))
     await heldUntilReleased(stateDirectory,);
+  if (world.sshContainsReplies !== undefined) {
+    /**
+     Reply matching this command, when one is scripted.
+     */
+    const reply = world.sshContainsReplies
+      .find(function matches(entry,) {
+        return command.includes(entry.contains,);
+      },);
+    if (reply !== undefined) {
+      process.stdout
+        .write(reply.stdout,);
+      process.stderr
+        .write(reply.stderr,);
+      process.exitCode = reply.exit_code;
+      return;
+    }
+  }
   if ((world.sshCommandFails !== undefined)
     && command.includes(world.sshCommandFails,)) {
     process.stderr
@@ -2745,6 +2791,35 @@ async function computeSsh({
   },);
   if (readinessProbe)
     return;
+  // The detached runner frames the guest command's output on its standard
+  // output; a guest folder runs it for real, any other world answers the
+  // frame with its configured streams and status.
+  if (command.includes('mvm-detached-runner',)) {
+    if (world.guestFolder !== undefined) {
+      await answerStandInGuestCommand({
+        command,
+        folder: world.guestFolder,
+      },);
+      return;
+    }
+    /**
+     Base64 of the configured standard output.
+     */
+    const out = Buffer.from(
+      world.sshStdout ?? '',
+      'utf8',
+    )
+      .toString('base64',);
+    if (out !== '')
+      process.stdout
+        .write(`MVM1 OUT ${out}\n`,);
+    if (world.sshStderr !== undefined)
+      process.stderr
+        .write(world.sshStderr,);
+    process.stdout
+      .write(`MVM1 END ${String(world.sshExitCode ?? 0,)}\n`,);
+    return;
+  }
   if (world.guestFolder !== undefined) {
     if (!command.includes('systemd-run',)) {
       /**
@@ -2785,6 +2860,8 @@ async function computeSsh({
     process.exitCode = world.haltSshExitCode ?? 0;
     return;
   }
+  if (command.includes('mvm-run-commit-setup-phase',))
+    return;
   if (world.sshStdout !== undefined)
     process.stdout
       .write(world.sshStdout,);
@@ -2931,7 +3008,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'disks')
   && (argv[2] === 'list')) {
-  listDisks({
+  await listDisks({
     project,
     world,
     zones: requestedZones(argv,),
