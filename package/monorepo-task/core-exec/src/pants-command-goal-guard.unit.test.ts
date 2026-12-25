@@ -138,9 +138,18 @@ const MOST_TIMES_A_DIRECT_START = 8;
 const TIMING_PAIRS = 15;
 
 /**
- Whether this host has `/proc` and GNU tools: the signal and terminal cases read them.
+ Whether this host has `/proc` and the `script` program: the signal and terminal cases use them.
  */
 const ON_LINUX = process.platform === 'linux';
+
+/**
+ Whether `/usr/bin/env` is GNU's, which unblocks the signals it resets. Ubuntu 26.04 has the `env` of uutils instead.
+ */
+const GNU_ENV = ON_LINUX && spawnSync(
+  '/usr/bin/env',
+  ['--version',],
+  { encoding: 'utf8', },
+).stdout.includes('GNU coreutils',);
 
 //endregion Paths and bounds
 
@@ -1041,10 +1050,9 @@ await describe({
               'bin',
             );
             /**
-             Signal Node leaves blocked when its inspector is off, as the option below turns it; macOS has no `env` that
-             unblocks it.
+             Signal Node leaves blocked when its inspector is off, which the option below does where `env` can unblock it.
              */
-            const signal = ON_LINUX ? 'USR1' : 'TERM';
+            const signal = GNU_ENV ? 'USR1' : 'TERM';
             standIn({
               folder: bin,
               name: 'pants',
@@ -1070,7 +1078,7 @@ await describe({
                     GUARD_FOLDER,
                     bin,
                   ],),
-                  extra: { NODE_OPTIONS: '--disable-sigusr1', },
+                  extra: GNU_ENV ? { NODE_OPTIONS: '--disable-sigusr1', } : {},
                 },),
               },
             );
@@ -1147,9 +1155,8 @@ await describe({
               searchPath: searchPathOf([],),
             },);
             /**
-             What a start through the guard inherits, with Node's inspector off, so that it leaves `SIGUSR1` blocked, and a
-             Node warning on the way. The preload waits after the warning, so Node prints it before the guard runs, and
-             printing it is what leaves a stream non-blocking.
+             What a start through the guard inherits, with a Node warning on the way. The preload waits after the warning,
+             so Node prints it before the guard runs, and printing it is what leaves a stream non-blocking.
              */
             const guarded = started({
               words,
@@ -1159,12 +1166,46 @@ await describe({
                 bin,
               ],),
               extra: {
-                NODE_OPTIONS: '--disable-sigusr1 --import=data:text/javascript,process.emitWarning(String(1));await(new(Promise)((done)=>setTimeout(done,10)))',
+                NODE_OPTIONS: '--import=data:text/javascript,process.emitWarning(String(1));await(new(Promise)((done)=>setTimeout(done,10)))',
               },
             },);
             expect(guarded.stderr,).toContain('could not check //unreadable:task',);
             expect(direct.stdout,).toContain('SigBlk',);
             expect(guarded.stdout,).toBe(direct.stdout,);
+          },
+        },),
+        it({
+          name: 'unblocks the SIGUSR1 that Node leaves blocked when its inspector is off',
+          skip: GNU_ENV ? false : 'needs the env of GNU coreutils, which alone unblocks signals',
+          fn: async () => {
+            using folder = throwaway();
+            /**
+             Folder of the stand-in Pants.
+             */
+            const bin = join(
+              folder.path,
+              'bin',
+            );
+            /**
+             Prints the signals the program inherited as blocked.
+             */
+            standIn({
+              folder: bin,
+              name: 'pants',
+              lines: ['exec grep -h \'^SigBlk:\' /proc/self/status',],
+            },);
+            /**
+             The start through a guard whose Node blocks the signal.
+             */
+            const guarded = started({
+              words: ['--version',],
+              searchPath: searchPathOf([
+                GUARD_FOLDER,
+                bin,
+              ],),
+              extra: { NODE_OPTIONS: '--disable-sigusr1', },
+            },);
+            expect(guarded.stdout,).toBe('SigBlk:\t0000000000000000\n',);
           },
         },),
         it({
