@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.MEASURE_TAG
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SearchHost
@@ -47,6 +48,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 // What:     `class PlayerHostWiringTest` groups the cases of the real player host.
 // Why:      The host passes `state.currentIndex` to the list through `LocalPlayingIndex`, builds the rows of the shown
@@ -261,7 +263,13 @@ class PlayerHostWiringTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
         }
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { provider.queried.size >= 60 }
+        // The page's pass and the one for the rows on screen ask about the same tracks side by side. Counting the
+        // questions of both let the rest of the slower one follow the clearing below.
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            /** What the passes have logged so far. */
+            val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
+            "page measures are complete attempted=60" in lines && "scroll measures complete" in lines
+        }
         provider.queried.clear()
         change { SweepProgress.report(done = 1, total = 60) }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { provider.queried.isNotEmpty() }
