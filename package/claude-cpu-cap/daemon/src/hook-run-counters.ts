@@ -522,13 +522,17 @@ export function movedSince({
   current: readonly HookRunMember[];
 }>,): boolean {
   if (previous.length !== current.length) return true;
+  /**
+   The previous reading's members, by the process number and start time that name one process.
+   */
+  const previousByKey = new Map<string, HookRunMember>(previous.map(function entryOf(other,): readonly [string, HookRunMember] {
+    return [`${String(other.pid,)}:${String(other.startTicks,)}`, other];
+  },),);
   for (const member of current) {
     /**
      The same process as the previous reading named it, if it is there at all.
      */
-    const before = previous.find(function sameProcess(other,): boolean {
-      return (other.pid === member.pid) && (other.startTicks === member.startTicks);
-    },);
+    const before = previousByKey.get(`${String(member.pid,)}:${String(member.startTicks,)}`,);
     if (before === undefined) return true;
     if (before.bytes !== member.bytes) return true;
     if (before.cpuTicks !== member.cpuTicks) return true;

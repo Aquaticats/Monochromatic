@@ -18,19 +18,8 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { parseCliArgs, } from './cli-args.ts';
-import { loadConfig, } from './config.ts';
-import {
-  parseOpenSnitchRulesArgs,
-  runOpenSnitchRulesCommand,
-} from './opensnitch-rules-command.ts';
 import { restorePrivilegeContext, } from './privilege-context.ts';
 import { relaunchWithRootIfNeeded, } from './privilege.ts';
-import { runSubcommand, } from './run-subcommand.ts';
-import { printStartNotice, } from './start-notice-terminal.ts';
-import {
-  down,
-  up,
-} from './tunnel.ts';
 
 /**
  Module logger for command lifecycle.
@@ -51,6 +40,13 @@ if (processArguments[0] === OPENSNITCH_RULES_SUBCOMMAND) {
    Arguments after the subcommand name.
    */
   const rulesArguments = processArguments.slice(1,);
+  /**
+   The subcommand's own command code, loaded only when that subcommand was asked for.
+   */
+  const {
+    parseOpenSnitchRulesArgs,
+    runOpenSnitchRulesCommand,
+  } = await import('./opensnitch-rules-command.ts',);
   /**
    The action asked for,
    which decides whether the work runs under root.
@@ -83,6 +79,20 @@ else {
    */
   const delegated = await relaunchWithRootIfNeeded();
   if (!delegated) {
+    /**
+     The tunnel's config, command and notice modules, loaded only after a command line this run accepts.
+     */
+    const [
+      { loadConfig, },
+      { printStartNotice, },
+      { runSubcommand, },
+      { down, up, },
+    ] = await Promise.all([
+      import('./config.ts',),
+      import('./start-notice-terminal.ts',),
+      import('./run-subcommand.ts',),
+      import('./tunnel.ts',),
+    ],);
     /**
      Parsed config for requested interface.
      */
