@@ -24,9 +24,11 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  boundedLinesWriter,
   buildLayoutOf,
   failingLinesOf,
   redReasonOf,
+  runStreamed,
   summaryLinesOf,
   testPackages,
   type PackageNeeds,
@@ -408,6 +410,51 @@ await describe({
               'passed',
               'not-looked-at',
             ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: runStreamed.name,
+      children: [
+        it({
+          name: 'stops a task that outlasts its limit, with the process it started, and says so',
+          fn: async () => {
+            /**
+             A program that starts a child of its own and ends for neither.
+             */
+            const run = await runStreamed({
+              file: process.execPath,
+              args: [
+                '--eval',
+                'require("node:child_process").spawn(process.execPath, ["--eval", "setTimeout(() => {}, 60_000)"], { stdio: "inherit" }); setTimeout(() => {}, 60_000)',
+              ],
+              cwd: process.cwd(),
+              limitMilliseconds: 500,
+            },);
+            expect(redReasonOf({ run, },),).toBe('its test task was stopped after running for 0.5 s',);
+          },
+        },),
+        it({
+          name: 'prints a line longer than the limit cut, whichever pieces it arrives in, and the lines around it whole',
+          fn: async () => {
+            /**
+             What was passed on.
+             */
+            const printed: string[] = [];
+            /**
+             A writer that keeps eight characters of a line.
+             */
+            const print = boundedLinesWriter({
+              limit: 8,
+              write: function keep(text: string,) {
+                printed.push(text,);
+              },
+            },);
+            print('short\nabcdef',);
+            print('ghijkl',);
+            print('mnop\nnext\n',);
+            expect(printed.join('',),).toBe('short\nabcdefgh [the rest of this line is not printed]\nnext\n',);
           },
         },),
       ],

@@ -2233,6 +2233,14 @@ and a name that reads as malformed tests every package.
 A record store that cannot be read fails the check without running it,
 as for every heavy check.
 
+One task of a package is stopped after twenty minutes,
+with everything it started,
+and the package is red for it,
+so a test that never ends does not take the rest of its leg.
+A printed line is cut after 32,000 characters,
+because a failed test of one package printed a line of a million characters
+that held its leg for minutes (run 51688631828).
+
 A leg stops starting packages after `START_LIMIT_MINUTES` and records the ones it did not start as red,
 so its record step still runs inside the job's time limit and the next push tests them.
 A leg whose package list is empty fails and records nothing.

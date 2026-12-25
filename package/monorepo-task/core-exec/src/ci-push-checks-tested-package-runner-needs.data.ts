@@ -99,6 +99,16 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
  */
 export const PACKAGE_TEST_OWN_BUILDS: readonly PackageOwnBuild[] = [
   {
+    folder: 'package/music-player/design',
+    build: 'none',
+    reason: 'its build target checks accepted design captures, which no unit test reads',
+  },
+  {
+    folder: 'package/ssg/aquati.cat',
+    build: 'build.js',
+    reason: 'its build target renders the whole site and asks GitHub for commit history, which needs a token',
+  },
+  {
     folder: 'package/config/pnpr',
     build: 'build.js',
     reason: 'its build target also builds a container image, which its unit tests do not read',
