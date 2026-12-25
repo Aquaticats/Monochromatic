@@ -235,43 +235,30 @@ pub fn read(
         // `.to_owned()` copies the fixed text into owned text the reading keeps.
         [] => Reading::Message("Open a link or HTML file to choose a browser.".to_owned()),
         [input] => {
-            // What:     `match` on the `Result` ("success or error"): `Ok(resolved)` with the argument's kind,
+            // What:     `match` on the `Result` ("success or error"): `Ok(incoming)` with the parsed address,
             //           `Err(error)` with the reason it was refused.
             // Why:      A refused input shows its reason in the window.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { const resolved = resolve(input, currentFolder); } catch (error) { return { kind: 'message', message: String(error) }; }
+            // try { const incoming = parse(input, currentFolder); return { kind: 'target', shownTarget: incoming.display, address: incoming.uri }; }
+            // catch (error) { return { kind: 'message', message: String(error) }; }
             // ```
-            match target::resolve(input, current_folder) {
-                Ok(resolved) => {
-                    // What:     `match` on the result of the file check: the target, or why it was refused.
-                    // Why:      A missing file shows the same sentence as before.
+            match target::parse(input, current_folder) {
+                // `Ok(incoming)` is the success case with the checked target.
+                Ok(incoming) => {
+                    // What:     `Reading::Target { ... }` constructs the target case with the shown path and the
+                    //           address.
+                    // Why:      The window needs the one and the browser the other.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // try { const incoming = openable(resolved); return { kind: 'target', shownTarget: incoming.display, address: incoming.uri }; }
-                    // catch (error) { return { kind: 'message', message: String(error) }; }
+                    // return { kind: 'target', shownTarget: incoming.display, address: incoming.uri };
                     // ```
-                    match target::openable(resolved) {
-                        // `Ok(incoming)` is the success case with the checked target.
-                        Ok(incoming) => {
-                            // What:     `Reading::Target { ... }` constructs the target case with the shown path and the
-                            //           address.
-                            // Why:      The window needs the one and the browser the other.
-                            //
-                            // In TS you'd write (pseudocode):
-                            // ```ts
-                            // return { kind: 'target', shownTarget: incoming.display, address: incoming.uri };
-                            // ```
-                            return Reading::Target {
-                                shown_target: incoming.display,
-                                address: incoming.uri,
-                            };
-                        }
-                        // `.to_string()` writes the error's own words into text.
-                        Err(error) => Reading::Message(error.to_string()),
-                    }
+                    return Reading::Target {
+                        shown_target: incoming.display,
+                        address: incoming.uri,
+                    };
                 }
                 // `.to_string()` writes the error's own words into text.
                 Err(error) => Reading::Message(error.to_string()),

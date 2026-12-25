@@ -179,30 +179,37 @@ fn a_reading_keeps_a_link_and_names_a_missing_file() -> anyhow::Result<()> {
     assert_eq!(shown_target, link);
     assert_eq!(address, link);
     let local = read(&[OsString::from(file_name)], fixture.path());
-    let Reading::Target { shown_target, address } = local else {
+    let Reading::Target {
+        shown_target: local_shown_target,
+        address: local_address,
+    } = local
+    else {
         panic!("a file should be a target");
     };
-    assert_eq!(shown_target, page.display().to_string());
+    assert_eq!(local_shown_target, page.display().to_string());
     let expected = gio::File::for_path(&page).uri().to_string();
-    assert_eq!(address, expected);
+    assert_eq!(local_address, expected);
     let missing = read(&[OsString::from("missing.htm")], fixture.path());
     let Reading::Message(message) = missing else {
         panic!("a missing file should be a message");
     };
     assert!(message.contains("could not be opened"), "{message}");
-    let content = content_from_reading(Reading::Message(message), Arc::new(Vec::new()));
-    assert!(content.address.is_empty());
-    assert!(content.choices.is_empty());
-    assert!(content.message.contains("could not be opened"));
-    let content = content_from_reading(
+    let message_content = content_from_reading(Reading::Message(message), Arc::new(Vec::new()));
+    assert!(message_content.address.is_empty());
+    assert!(message_content.choices.is_empty());
+    assert!(message_content.message.contains("could not be opened"));
+    let target_content = content_from_reading(
         Reading::Target {
             shown_target: link.to_owned(),
             address: link.to_owned(),
         },
         Arc::new(Vec::new()),
     );
-    assert_eq!(content.shown_target, link);
-    assert_eq!(content.address, link);
-    assert_eq!(content.message, "No browsers are registered on this desktop.");
+    assert_eq!(target_content.shown_target, link);
+    assert_eq!(target_content.address, link);
+    assert_eq!(
+        target_content.message,
+        "No browsers are registered on this desktop."
+    );
     return Ok(());
 }
