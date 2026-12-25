@@ -364,6 +364,25 @@ class KeyBindingsTest {
         assertNull(bindingMatching(withMeta))
     }
 
+    /** Ctrl+Z is the message's Undo while the message shows, wherever on the player the focus is (D163). */
+    @Test
+    fun controlZIsUndoWhileTheMessageShows() {
+        for (zone in HostKeyZone.entries) {
+            val context = playerIn(zone).copy(undoOffered = true)
+            assertEquals(KeyUndoTrash, press("z", context, ctrl = true))
+        }
+        val offered = playerIn().copy(undoOffered = true)
+        assertEquals(HostKeyCommand.SwallowRepeat, press("z", offered, ctrl = true, repeat = true))
+    }
+
+    /** Without the message, and in a text field, Ctrl+Z stays with whatever holds the keyboard (D163). */
+    @Test
+    fun controlZIsLeftAloneWithoutTheMessageAndInATextField() {
+        assertEquals(HostKeyCommand.Unhandled, press("z", playerIn(), ctrl = true))
+        val typing = playerIn().copy(undoOffered = true, textFieldFocused = true)
+        assertEquals(HostKeyCommand.Unhandled, press("z", typing, ctrl = true))
+    }
+
     /** The table has no two rows that a key press could both hit. */
     @Test
     fun noTwoRowsShareAKeyModifiersAndScope() {

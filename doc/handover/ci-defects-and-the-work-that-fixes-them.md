@@ -53,8 +53,7 @@ With a writer:
   Node where `subagent-driver` looks for it,
   and fewer pushes that test everything.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`.
-- `fix/monorepo-task-core-exec-its-tests-pass-on-a-github-machine`,
-  `fix/multi-six-packages-pass-their-tests-on-a-github-machine` and
+- `fix/multi-six-packages-pass-their-tests-on-a-github-machine` and
   `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
   the packages that are red on GitHub.
 - `feat/test-harness-core-every-passing-file-names-its-test-count`:
@@ -65,7 +64,8 @@ With a writer:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
 - `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`.
-- `test/multi-three-web-packages-are-tested-in-a-browser`.
+- `feat/monorepo-task-core-exec-push-checks-run-the-browser-tests`:
+  no workflow ran `//:test.browser` until 2026-12-24.
 - `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests`,
   `test/multi-typescript-functions-over-large-input-have-growth-tests` and
   `test/multi-rust-functions-over-large-input-have-growth-tests`:
@@ -78,7 +78,6 @@ With a writer:
 Finished once,
 now being brought up to `main`:
 
-- `feat/monorepo-task-core-exec-push-checks-test-the-windows-firewall-on-windows`.
 - `feat/config-pnpr-a-package-is-tested-before-it-is-published`.
   It is to use the table of what a package's tests need of the runner:
   without it eleven packages would be held back.
@@ -115,16 +114,12 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 
 ## Main is red and does not say why
 
-- **One check was red in the newest finished run on `main`** (51690219096,
-  2026-12-24T18:58-05:00):
-  the container start sites test,
-  repaired after that commit.
-  The other 34 passed,
-  the `cargo-shadow` suite and the Android app among them.
-  Run 51699631507 holds that repair and is red for another reason:
-  287 link-style errors in one new research page,
-  repaired in `git log -- doc/research/prior-art-for-a-local-secret-store-2026-12-24.md`.
-  The first run that holds both repairs has not finished.
+- **The checks `main` had on the afternoon of 2026-12-24 are repaired**:
+  run 51699631507 passed all of them but the lint of one research page,
+  whose 287 links are mended since (`git log -- doc/research/prior-art-for-a-local-secret-store-2026-12-24.md`).
+  Run 51706823465 is the first with this evening's new checks,
+  the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
+  and shows the packages listed on this page red.
 - **Every push run on `main` checks the whole tree**,
   more than an hour each,
   because no check finds the record of its last pass
@@ -144,7 +139,7 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **16 TypeScript packages are red on GitHub**,
+- **15 TypeScript packages are red on GitHub**,
   where the push checks test all 211 since 2026-12-24
   (run 51698837273;
   until then at most 20 packages had any test in CI).
@@ -153,7 +148,6 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `claude-code-plugin/source`,
   `claude-cpu-cap/daemon`,
   `doodle-widget/app`,
-  `monorepo-task/core-exec`,
   `music-player/design`,
   `music-player/desktop-e2e`,
   `mutation-test/cli`,

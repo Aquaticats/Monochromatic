@@ -20,6 +20,7 @@ import {
   RUST_LINT_CHECK_ID,
 } from './ci-push-checks-rust-lint-check.ts';
 import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
+import { WINDOWS_FIREWALL_CHECK_ID, } from './ci-push-checks-windows-firewall-selection.ts';
 
 /**
  Joins one state token from every shard of a run into the token of the whole run.
@@ -50,6 +51,10 @@ export const STATE_MERGE_OF_CHECK: ReadonlyMap<string, StateMerge> = new Map<str
         isFolder: isRustLintCrateFolder,
       },);
     },
+  ],
+  [
+    WINDOWS_FIREWALL_CHECK_ID,
+    mergePackageRecordStates,
   ],
   [
     RUST_TESTS_CHECK_ID,
