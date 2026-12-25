@@ -492,6 +492,7 @@ class PlayerWithoutTracksWiringTest {
         }
         for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
             composeTestRule.onNodeWithText(label).performScrollTo()
+            println("DECKDBG $label ${composeTestRule.onNodeWithText(label).getUnclippedBoundsInRoot()} area ${tagBounds(TRACK_LIST_PLACEHOLDER_TAG)} root ${composeTestRule.onRoot().getUnclippedBoundsInRoot()} button ${composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes().map { it.boundsInRoot }}")
             composeTestRule.onNodeWithText(label).assertIsDisplayed()
         }
     }
