@@ -1759,8 +1759,7 @@ the end and the length of a long output.
 An `instances list` or `disks list` that ended without an answer
 (at its deadline,
 by a signal,
-with JSON that stops in the middle,
-or a command that could not start)
+or with JSON that stops in the middle)
 is asked again with pauses until it answers or two minutes pass;
 only an answer that came and named no machine,
 or named it stopped or terminated,

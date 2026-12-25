@@ -1,7 +1,8 @@
 /**
  Asking a `gcloud` call again, with pauses, when it ended without an answer:
- its own deadline ended it, a signal ended it, its JSON stopped in the middle,
- or the command could not start. An unanswered call says nothing about the
+ its own deadline ended it, a signal ended it, or its JSON stopped in the
+ middle. A `gcloud` that is not installed is an answer and is said at once. An
+ unanswered call says nothing about the
  machine it was asked about, so only a bounded wait may turn it into a failure.
 
  @module
@@ -11,7 +12,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { ExecutableNotFoundError, } from '../../spawn-errors.ts';
 import { GcloudAnswerNotWholeError, } from './gcloud-answer-json.ts';
 
 //region Constants
@@ -154,8 +154,9 @@ export function gcloudAnswerPauseMs(): number {
 
 /**
  Whether one failed `gcloud` call got no answer that could speak about a
- machine: its deadline or a signal ended it, its JSON stopped in the middle, or
- the command could not start.
+ machine: its deadline or a signal ended it, or its JSON stopped in the middle.
+ A program that is not there is no such call: asking again finds none either, and
+ the person waits for nothing.
 
  @param error - caught value of one try
 
@@ -167,25 +168,7 @@ export function gcloudAnswerPauseMs(): number {
  ```
  */
 export function isGcloudCallThatGotNoAnswer(error: unknown,): boolean {
-  return (error instanceof GcloudAnswerNotWholeError)
-    || (error instanceof ExecutableNotFoundError);
-}
-
-/**
- Whether one failed `gcloud` call could not start at all, so nothing reached the
- provider.
-
- @param error - caught value of one try
-
- @returns whether the command failed to start
-
- @example
- ```ts
- isGcloudCallThatDidNotStart(new ExecutableNotFoundError({ cause: undefined, executable: 'gcloud', remedy: '' })); // true
- ```
- */
-export function isGcloudCallThatDidNotStart(error: unknown,): boolean {
-  return error instanceof ExecutableNotFoundError;
+  return error instanceof GcloudAnswerNotWholeError;
 }
 
 /**
@@ -196,8 +179,6 @@ export function isGcloudCallThatDidNotStart(error: unknown,): boolean {
  @param ask - one try of the call
 
  @param what - operation named in the failure and in the debug line
-
- @param retryable - whether one failed try is a call that got no answer
 
  @returns what the first answering try answered
 
@@ -215,11 +196,9 @@ export function isGcloudCallThatDidNotStart(error: unknown,): boolean {
  */
 export async function askGcloudUntilItAnswers<Answer,>({
   ask,
-  retryable = isGcloudCallThatGotNoAnswer,
   what,
 }: {
   readonly ask: () => Promise<Answer>;
-  readonly retryable?: (error: unknown,) => boolean;
   readonly what: string;
 },): Promise<Answer> {
   /**
@@ -235,9 +214,9 @@ export async function askGcloudUntilItAnswers<Answer,>({
    */
   const pauseMs = gcloudAnswerPauseMs();
   /**
-   Last failure that kept the call from answering.
+   Failures that kept the call from answering, oldest first.
    */
-  let last: unknown;
+  const failures: unknown[] = [];
   for (let attempt = 0; ; attempt += 1) {
     if ((attempt > 0) && (Date.now() >= deadline))
       break;
@@ -246,9 +225,9 @@ export async function askGcloudUntilItAnswers<Answer,>({
       return await ask();
     }
     catch (error: unknown) {
-      if (!retryable(error,))
+      if (!isGcloudCallThatGotNoAnswer(error,))
         throw error;
-      last = error;
+      failures.push(error,);
       l.debug(`the gcloud call for ${what} got no answer (${caughtValueText(error,)}); asking again`,);
     }
     if (Date.now() >= deadline)
@@ -257,7 +236,7 @@ export async function askGcloudUntilItAnswers<Answer,>({
     await wait(pauseMs,);
   }
   throw new GcloudNoAnswerError({
-    cause: last,
+    cause: failures.at(-1,),
     waitMs,
     what,
   },);

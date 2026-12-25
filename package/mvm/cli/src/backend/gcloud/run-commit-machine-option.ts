@@ -6,12 +6,6 @@
  @module
  */
 
-import {
-  askGcloudUntilItAnswers,
-  isGcloudCallThatDidNotStart,
-} from './a-gcloud-call-that-got-no-answer.ts';
-import { machineStatusSaysGone, } from './find-machine.ts';
-import { gcloudMachinesHolding, } from './machine-presence.ts';
 import { readCreateAnswer, } from './create-answer.ts';
 import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
@@ -35,8 +29,7 @@ import type {
   GcloudRunCommitCandidate,
   GcloudRunCommitOptionAnswer,
 } from './run-commit-machine-option-types.ts';
-import type {
-  GcloudLog, } from './machine-presence.ts';
+import type { GcloudLog, } from './machine-presence.ts';
 import {
   gcloudQuotaAcceptedLine,
   type GcloudQuotaWaitState,
@@ -52,6 +45,7 @@ import {
 import {
   runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
+import { requireTheMachineOfAnUnansweredCreate, } from './run-commit-machine-create-without-an-answer.ts';
 import { prepareGcloudRunCommitDisk, } from './run-commit-machine-option-disk.ts';
 import type { GcloudDisk, } from './types.ts';
 import {
@@ -178,7 +172,7 @@ export async function tryGcloudRunCommitOption({
   },);
   rl.info(line,);
   /**
-   Words of this option's create command, asked again when the command could not start.
+   Words of this option's create command, the same for each time it is asked.
    */
   const createArgs = [
     'compute',
@@ -208,50 +202,26 @@ export async function tryGcloudRunCommitOption({
      What this attempt's create command answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal retries the same request
-    const answer = await askGcloudUntilItAnswers({
-      ask: async function askCreate() {
-        return await runGcloud({
-          args: createArgs,
-          deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-          signal: abort.signal,
-        },);
-      },
-      // A create command that could not start sent nothing; one that timed out may have made the machine, so the listing answers for it.
-      retryable: isGcloudCallThatDidNotStart,
-      what: `the create of ${setup.fullName}`,
+    const answer = await runGcloud({
+      args: createArgs,
+      deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+      signal: abort.signal,
     },);
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
     if (answer.timedOut || (answer.status === undefined)) {
-      /**
-       Machines the listing names under this run's full name.
-       */
-      const { found, } = await gcloudMachinesHolding({
-        fullName: setup.fullName,
-        project: setup.project,
-        zones: setup.zones,
-      },);
-      if (found.some(function stands(machine,) {
-        return !machineStatusSaysGone(machine,);
-      },)) {
-        return {
-          kind: 'made',
-          line,
-        };
-      }
-      // The listing answered and named no standing machine, so nothing this run asked for stands to remove.
-      await removeFailedAttempt({
-        fullName: setup.fullName,
+      // oxlint-disable-next-line no-await-in-loop -- one question after the one create that ended without an answer
+      await requireTheMachineOfAnUnansweredCreate({
+        answer,
         name: request.name,
-        project: setup.project,
         removeDisk: dropCandidate,
         rl,
-        zones: setup.zones,
+        setup,
       },);
-      throw new GcloudRunCommitFailureError({
-        kind: 'outage',
-        message: `the gcloud command for the create of ${setup.fullName} gave no answer, and the listing named no machine standing: ${gcloudFailureText({ answer, project: setup.project.id, })}`,
-      },);
+      return {
+        kind: 'made',
+        line,
+      };
     }
     if ((!answer.timedOut) && (answer.status === 0)) {
       /**

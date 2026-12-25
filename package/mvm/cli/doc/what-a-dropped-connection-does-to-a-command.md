@@ -30,9 +30,8 @@ Read from the source on the branch on 2026-12-25:
   Before a reconnect the listing is asked again with pauses for a bounded time
   when it got no answer (its own deadline ended it,
   a signal ended it,
-  its JSON
-  stopped in the middle,
-  or the command could not start):
+  or its JSON
+  stopped in the middle):
   a late listing on this computer says nothing about the machine,
   so the
   connection keeps trying instead of ending the run.
