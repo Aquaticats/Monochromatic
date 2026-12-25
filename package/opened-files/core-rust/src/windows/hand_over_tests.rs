@@ -417,7 +417,7 @@ fn a_later_start_without_songs_is_handed_over_and_triggers_the_owner() {
     // ```ts
     // const answer = handOverOrServe(appId, [], STEP_BOUND);
     // ```
-    let answer: Started = hand_over_or_serve(&app_id, &[], false, STEP_BOUND);
+    let answer: Started = hand_over_or_serve(&app_id, &[], true, STEP_BOUND);
     // What:     Asserts the later start without songs was handed over.
     // Why:      No second player may start.
     //
@@ -444,6 +444,9 @@ fn a_later_start_without_songs_is_handed_over_and_triggers_the_owner() {
     // expect(opened.paths).toEqual([]);
     // ```
     assert!(opened.paths.is_empty());
+    // What:     Asserts the start-playing wish travelled with the empty activation.
+    // Why:      A later start with --start-playing and no songs asks the running player to play its paused deck.
+    assert!(opened.start_playing, "start-playing travels without songs");
 }
 
 #[test]
@@ -774,20 +777,125 @@ fn twenty_songs_opened_together_arrive_as_one_list_in_a_sensible_order() {
 
 #[test]
 fn a_later_start_gives_the_running_player_the_right_to_come_forward() {
+    // What:     Starts an owner and connects a client to its pipe.
+    // Why:      The foreground right must name the pipe's own server process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = handOverOrServe(appId, [], false, STEP_BOUND);
+    // ```
+    let app_id: String = test_app_id("foreground");
+    let owner: super::Holder = match hand_over_or_serve(&app_id, &[], false, STEP_BOUND) {
+        Started::Holding(holder) => holder,
+        _ => panic!("the owner starts"),
+    };
+    let address = super::pipe_identity::address_of(&app_id).expect("the pipe address is built");
+    let handle = match client::try_connect(&address, Instant::now() + STEP_BOUND) {
+        super::client::ConnectOutcome::Connected(handle) => handle,
+        _ => panic!("the client connects"),
+    };
     // What:     Calls the foreground-right helper a later start uses before sending.
-    // Why:      On Windows the running player needs this permission for SetForegroundWindow.
+    // Why:      On Windows only the running player may take the foreground.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(giveForegroundRight()).toBeUndefined();
+    // const target = giveForegroundRight(handle);
     // ```
-    let result = client::give_foreground_right();
-    // What:     Asserts Windows accepted the permission call.
-    // Why:      A refusal would leave the running window unable to come forward.
+    let result = client::give_foreground_right(&handle);
+    // What:     Asserts the right was given to this same process, which owns the test pipe.
+    // Why:      A wildcard right would name every program instead of the pipe owner.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(result).toBeUndefined();
+    // expect(target).toBe(process.pid);
     // ```
-    assert!(result.is_ok(), "the foreground permission call succeeds: {result:?}");
+    assert_eq!(result.expect("the foreground right is granted"), std::process::id());
+    drop(handle);
+    drop(owner);
+}
+
+#[test]
+fn a_client_that_waits_before_reading_its_answer_still_gets_it() {
+    // What:     Starts an owner and opens its pipe as a client.
+    // Why:      The client delays its read after sending its request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = handOverOrServe(appId, [], false, STEP_BOUND);
+    // ```
+    let app_id: String = test_app_id("late-answer");
+    let owner: super::Holder = match hand_over_or_serve(&app_id, &[], false, STEP_BOUND) {
+        Started::Holding(holder) => holder,
+        _ => panic!("the owner starts"),
+    };
+    let address = super::pipe_identity::address_of(&app_id).expect("the pipe address is built");
+    let deadline = Instant::now() + STEP_BOUND;
+    let handle = match client::try_connect(&address, deadline) {
+        super::client::ConnectOutcome::Connected(handle) => handle,
+        _ => panic!("the client connects"),
+    };
+    let event = super::pipe_io::create_event().expect("the wait event is made");
+    super::wire::write_request(
+        handle.raw(),
+        &event,
+        &[PathBuf::from("C:\\Music\\late.flac")],
+        false,
+        deadline,
+        None,
+    )
+    .expect("the request is written");
+    // What:     Waits before reading the accepted byte.
+    // Why:      DisconnectNamedPipe must not discard it while the answer is unread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await sleep(250);
+    // ```
+    std::thread::sleep(Duration::from_millis(250));
+    let mut answer: [u8; 1] = [0u8; 1];
+    super::pipe_io::read_exact_pipe(handle.raw(), event.raw(), &mut answer, Instant::now() + STEP_BOUND, None)
+        .expect("the client reads the answer after waiting");
+    assert_eq!(answer[0], super::wire::ACCEPTED_BYTE);
+    drop(handle);
+    drop(owner);
+}
+
+#[test]
+fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
+    // What:     Starts an owner and opens and closes its pipe without a request.
+    // Why:      Windows reports ERROR_NO_DATA until the broken instance is disconnected.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = handOverOrServe(appId, [], false, STEP_BOUND);
+    // ```
+    let app_id: String = test_app_id("instant-close");
+    let owner: super::Holder = match hand_over_or_serve(&app_id, &[], false, STEP_BOUND) {
+        Started::Holding(holder) => holder,
+        _ => panic!("the owner starts"),
+    };
+    let receiver: Receiver<Opened> = receive_into(&owner);
+    let address = super::pipe_identity::address_of(&app_id).expect("the pipe address is built");
+    // What:     Gives the server a moment to start waiting for a connection.
+    // Why:      The early close must meet the pending connect.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await sleep(20);
+    // ```
+    std::thread::sleep(Duration::from_millis(20));
+    if let super::client::ConnectOutcome::Connected(handle) =
+        client::try_connect(&address, Instant::now() + STEP_BOUND)
+    {
+        drop(handle);
+    }
+    std::thread::sleep(Duration::from_millis(50));
+    let song = PathBuf::from("C:\\Music\\next.flac");
+    let answer: Started = hand_over_or_serve(&app_id, &[song.clone()], false, STEP_BOUND);
+    assert!(matches!(answer, Started::HandedOver), "the next start is served");
+    let opened: Opened = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the owner receives the next start's path");
+    assert_eq!(opened.paths, vec![song]);
+    drop(owner);
 }

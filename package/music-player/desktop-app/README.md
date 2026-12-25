@@ -486,6 +486,9 @@ and `music-player` takes any number of songs and folders there.
   as a first start does.
   The running player takes the files as a visit with its own Auto-play on select setting and playback mode,
   and plays at once when the later start passed `--start-playing`;
+  a later start with `--start-playing` and no songs sends that wish in `Activate`'s platform data,
+  and the running player goes on playing what stands in its deck when paused,
+  and does nothing when it already plays;
   it gives the bus name up as the first step of its quit.
   `--licenses` prints the notices and exits before asking the session bus.
   A holder that refuses the call or does not answer within the bound leaves the later start its own program,
@@ -578,10 +581,12 @@ and `music-player` takes any number of songs and folders there.
   Written by Claude;
   D171,
   D175):
-  a later start gives the running player the foreground right (`AllowSetForegroundWindow`),
+  a later start gives the pipe's owner process the foreground right (`AllowSetForegroundWindow`),
   sends its paths as exact UTF-16 code units and `--start-playing` or sends nothing,
   waits for the one-byte answer within the crate's bound and ends,
   and a hung owner leaves the start its own player.
+  A later start with `--start-playing` and no songs asks the running player to go on playing its paused deck,
+  and the running player does nothing when it already plays.
   The owner gathers one burst of later starts and its own paths into one sorted list,
   with a 100 ms quiet window after the last arrival and a 2 s longest window,
   so Explorer starting one process for each selected song opens one list instead of one visit after another.

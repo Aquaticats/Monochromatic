@@ -250,6 +250,36 @@ pub(crate) fn address_of(app_id: &str) -> Result<PipeAddress, String> {
 }
 
 /// What:
+///     `token_user_storage` returns zeroed words sized for `needed` bytes of a token user entry.
+/// Why:
+///     `Vec<usize>` promises alignment for `TOKEN_USER`;
+///     a byte vector does not,
+///     and the cast would be undefined.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tokenUserStorage(needed: number): number[] { return new Array(Math.ceil(needed / 8)).fill(0); }
+/// ```
+pub(crate) fn token_user_storage(needed: u32) -> Vec<usize> {
+    // What:     `words` is the number of pointer-wide words covering `needed` bytes.
+    // Why:      `usize` matches TOKEN_USER's pointer alignment on Windows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = Math.ceil(needed / 8);
+    // ```
+    let words: usize = (needed as usize).div_ceil(std::mem::size_of::<usize>());
+    // What:     Returns the zeroed word buffer.
+    // Why:      `GetTokenInformation` writes the structure into aligned storage.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new Array(words).fill(0);
+    // ```
+    return vec![0usize; words];
+}
+
+/// What:
 ///     `current_user_sid` reads this process token's user SID and converts it to `S-1-...` text.
 /// Why:
 ///     The person's SID names the pipe's one allowed account.
@@ -359,7 +389,7 @@ fn current_user_sid() -> Result<String, String> {
     // ```ts
     // const buffer = new Uint8Array(needed);
     // ```
-    let mut buffer: Vec<u8> = vec![0u8; needed as usize];
+    let mut buffer: Vec<usize> = token_user_storage(needed);
     // What:     Reads the token's user entry into `buffer`.
     // Why:      The SID pointer lives inside this buffer.
     //

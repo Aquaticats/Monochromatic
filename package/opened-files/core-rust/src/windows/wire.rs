@@ -159,13 +159,13 @@ pub(crate) fn encode_request(paths: &[PathBuf], start_playing: bool) -> Vec<u8> 
     // ```
     let mut bytes: Vec<u8> = Vec::new();
     // What:     `flags` is one byte with bit 0 set when the start named `--start-playing`.
-    // Why:      The owner needs that flag with the paths; an empty path list always carries false.
+    // Why:      The owner needs that flag with the paths, also when no paths were named.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // bytes.push(startPlaying ? 1 : 0);
     // ```
-    let flags: u8 = if start_playing && !paths.is_empty() { 1 } else { 0 };
+    let flags: u8 = if start_playing { 1 } else { 0 };
     bytes.push(flags);
     // What:     `count` is the path count narrowed to the 32-bit field width.
     // Why:      The request header starts with this count.

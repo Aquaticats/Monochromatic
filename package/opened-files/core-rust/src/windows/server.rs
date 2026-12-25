@@ -37,7 +37,6 @@ use std::sync::Arc;
 /// ```ts
 /// import { spawn } from 'node:worker_threads';
 /// ```
-use std::thread;
 /// Imports the time types and deadline helpers.
 /// What:
 ///     `Duration` is a length of time;
@@ -112,6 +111,7 @@ use super::pipe_io::{
     PipeFailure,
     WaitResult,
     cancel_and_complete,
+    read_pipe,
     remaining_millis,
     wait_on_event_or_stop,
     win32_code,
@@ -698,14 +698,16 @@ pub(crate) fn serve(
                             serve_connected(&pipe, &event, &mut gather, bound, stop_event);
                         }
                         Err(error) => {
-                            // What:     Logs a connect that completed with an error.
-                            // Why:      The client may have disconnected before being served.
+                            // What:     Logs a connect that completed with an error and resets the instance.
+                            // Why:      Windows answers ERROR_NO_DATA until the broken instance is disconnected.
                             //
                             // In TS you'd write (pseudocode):
                             // ```ts
                             // console.debug(`connect failed: ${error.message}`);
+                            // disconnectNamedPipe(pipe.raw());
                             // ```
                             tracing::debug!(%error, "a client connection ended before this player could serve it");
+                            let _ = unsafe { DisconnectNamedPipe(pipe.raw()) };
                         }
                     }
                 }
@@ -721,6 +723,7 @@ pub(crate) fn serve(
                     if let Some(overlapped) = pending_connect.as_ref() {
                         cancel_and_complete(pipe.raw(), overlapped);
                     }
+                    let _ = unsafe { DisconnectNamedPipe(pipe.raw()) };
                     break;
                 }
                 Ok(WaitResult::Timeout) => {
@@ -746,6 +749,7 @@ pub(crate) fn serve(
                     if let Some(overlapped) = pending_connect.as_ref() {
                         cancel_and_complete(pipe.raw(), overlapped);
                     }
+                    let _ = unsafe { DisconnectNamedPipe(pipe.raw()) };
                     break;
                 }
             }
@@ -825,16 +829,17 @@ pub(crate) fn serve(
                         // ```
                         pending_connect = Some(overlapped);
                     } else {
-                        // What:     Logs an unexpected connect start failure and waits briefly.
-                        // Why:      The server must not spin on a broken pipe.
+                        // What:     Logs an unexpected connect start failure and resets the instance.
+                        // Why:      A client that closed before ConnectNamedPipe leaves ERROR_NO_DATA
+                        //           until DisconnectNamedPipe makes the instance usable again.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
                         // console.debug(`connect start failed: ${error.message}`);
-                        // sleep(10ms);
+                        // disconnectNamedPipe(pipe.raw());
                         // ```
                         tracing::debug!(%error, "starting a wait for a later start's connection failed");
-                        thread::sleep(Duration::from_millis(10));
+                        let _ = unsafe { DisconnectNamedPipe(pipe.raw()) };
                     }
                 }
             }
@@ -970,6 +975,9 @@ fn serve_connected(
             tracing::debug!(%failure, "a later start ended before its request arrived");
         }
     }
+    // What:     Waits for the client to read its answer and close, then disconnects the instance.
+    // Why:      DisconnectNamedPipe discards unread bytes; the server keeps the instance connected until then.
+    wait_for_client_close(pipe, event, deadline, stop_event);
     // What:     Disconnects the instance so the next client can connect.
     // Why:      The pipe has one instance and is reused for every later start.
     //
@@ -986,4 +994,57 @@ fn serve_connected(
     // ```ts
     // // failure ignored; the next connect will report if the handle is unusable
     // ```
+}
+
+/// What:
+///     `wait_for_client_close` reads until the client closes its end,
+///     its deadline passes or the owner stops.
+/// Why:
+///     `DisconnectNamedPipe` discards unread bytes,
+///     so the accepted answer must be read by the client first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForClientClose(pipe: OwnedHandle, event: OwnedEvent, deadline: Instant, stopEvent: HANDLE): void
+/// ```
+fn wait_for_client_close(
+    pipe: &OwnedHandle,
+    event: &OwnedEvent,
+    deadline: Instant,
+    stop_event: HANDLE,
+) {
+    // What:     `sink` absorbs any extra bytes the client sends.
+    // Why:      Only the close, timeout or stop ends this wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sink = new Uint8Array(64);
+    // ```
+    let mut sink: [u8; 64] = [0u8; 64];
+    // What:     `loop` reads until the client closes the pipe.
+    // Why:      The answer stays in the pipe until the client reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (true) { ... }
+    // ```
+    loop {
+        // What:     `read_pipe` returns Ok for bytes, or Err for close, timeout, stop or failure.
+        // Why:      Any error ends this drain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (readPipe(pipe.raw(), event.raw(), sink, deadline, stopEvent) instanceof Error) return;
+        // ```
+        match read_pipe(
+            pipe.raw(),
+            event.raw(),
+            &mut sink,
+            deadline,
+            Some(stop_event),
+        ) {
+            Ok(_) => {}
+            Err(_) => return,
+        }
+    }
 }

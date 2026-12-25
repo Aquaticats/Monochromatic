@@ -123,23 +123,25 @@ use windows::Win32::Storage::FileSystem::{
     FILE_SHARE_NONE,
     OPEN_EXISTING,
 };
-/// Imports the wait-for-busy-pipe call.
+/// Imports the wait-for-busy-pipe and server-process calls.
 /// What:
-///     `WaitNamedPipeW` waits until an instance of the named pipe is free.
+///     `WaitNamedPipeW` waits until an instance of the named pipe is free;
+///     `GetNamedPipeServerProcessId` names the process serving the connected pipe.
 /// Why:
 ///     The owner serves one connection at a time,
-/// so a later start may find it busy.
+///     and only that owner process should receive the foreground right.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native Win32 named-pipe wait call.
+/// // Native Win32 named-pipe calls.
 /// ```
-use windows::Win32::System::Pipes::WaitNamedPipeW;
-/// Imports the foreground-right call and its wildcard process id.
+use windows::Win32::System::Pipes::{
+    GetNamedPipeServerProcessId,
+    WaitNamedPipeW,
+};
+/// Imports the foreground-right call.
 /// What:
-///     `AllowSetForegroundWindow(ASFW_ANY)` lets any process that the running player starts or with which it
-///     shares its pipe take the foreground once;
-///     `ASFW_ANY` is the wildcard process id.
+///     `AllowSetForegroundWindow(pid)` lets the named process take the foreground once.
 /// Why:
 ///     The later start must give the running player the right to come forward before it sends its request.
 ///
@@ -147,10 +149,7 @@ use windows::Win32::System::Pipes::WaitNamedPipeW;
 /// ```ts
 /// // Native Win32 foreground permission call.
 /// ```
-use windows::Win32::UI::WindowsAndMessaging::{
-    ASFW_ANY,
-    AllowSetForegroundWindow,
-};
+use windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 /// Imports the borrowed and owned UTF-16 string types.
 /// What:
 ///     `HSTRING` owns the UTF-16 pipe name;
@@ -368,25 +367,50 @@ pub(crate) fn try_connect(
 }
 
 /// What:
-///     `give_foreground_right` calls `AllowSetForegroundWindow(ASFW_ANY)` so the running player may come forward.
+///     `give_foreground_right` asks the connected pipe for its server process
+///     and calls `AllowSetForegroundWindow` for that one process.
 /// Why:
-///     Windows lets a process move another process's window to the front only after that right is granted.
+///     Windows lets a process move another process's window to the front only after that right is granted,
+///     and granting it to one named server does not grant it to every program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function giveForegroundRight(): void { allowSetForegroundWindow(ASFW_ANY); }
+/// function giveForegroundRight(handle: OwnedHandle): number {
+///   const pid = getNamedPipeServerProcessId(handle.raw());
+///   allowSetForegroundWindow(pid);
+///   return pid;
+/// }
 /// ```
-pub(crate) fn give_foreground_right() -> Result<(), String> {
-    // What:     Calls `AllowSetForegroundWindow` with the any-process wildcard.
-    // Why:      The running player's process id is not known before connecting, and the pipe is per-person only.
+pub(crate) fn give_foreground_right(handle: &OwnedHandle) -> Result<u32, String> {
+    // What:     `server_pid` receives the process id of the pipe's owner.
+    // Why:      The foreground right is granted to that one process.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // allowSetForegroundWindow(0xffffffff);
+    // let serverPid = 0;
+    // ```
+    let mut server_pid: u32 = 0;
+    // SAFETY: the connected pipe handle is open and the out slot is writable.
+    unsafe { GetNamedPipeServerProcessId(handle.raw(), &mut server_pid) }
+        .map_err(|error| return format!("cannot name the running player's process: {error}"))?;
+    // What:     Calls `AllowSetForegroundWindow` for the running player's process id.
+    // Why:      Only that player may take the foreground.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // allowSetForegroundWindow(serverPid);
     // ```
     // SAFETY: the call takes one integer and has no pointer preconditions.
-    return unsafe { AllowSetForegroundWindow(ASFW_ANY) }
-        .map_err(|error| return format!("cannot give the running player the foreground right: {error}"));
+    unsafe { AllowSetForegroundWindow(server_pid) }
+        .map_err(|error| return format!("cannot give the running player the foreground right: {error}"))?;
+    // What:     Returns the server process id given the right.
+    // Why:      Tests can check that the pipe's own process received it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return serverPid;
+    // ```
+    return Ok(server_pid);
 }
 
 /// What:
@@ -410,9 +434,9 @@ pub(crate) fn send_to_owner(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // giveForegroundRight();
+    // giveForegroundRight(handle);
     // ```
-    if let Err(reason) = give_foreground_right() {
+    if let Err(reason) = give_foreground_right(handle) {
         // What:     Logs the foreground call's refusal but still sends the request.
         // Why:      The songs can be handed over even when Windows withheld the foreground right.
         //

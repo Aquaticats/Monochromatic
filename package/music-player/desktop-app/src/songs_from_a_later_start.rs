@@ -262,6 +262,17 @@ pub(crate) fn deliver_opens_to(
                 has_activation_token = opened.activation_token.is_some(),
                 "the running player was asked to come forward"
             );
+            // What:     `activation_command` returns `Command::Play` when the activation asked to play.
+            // Why:      The running player goes on playing its paused deck and does nothing when playing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const command = activationCommand(opened);
+            // if (command) sender.send(command);
+            // ```
+            if let Some(command) = activation_command(&opened) {
+                sender.send(command);
+            }
             return;
         }
         // What:     `opened.activation_token` is the caller's token, logged for diagnosis.
@@ -310,6 +321,46 @@ pub(crate) fn listen_for_files_opened_in_finder() {
     // installMacosOpenHandler();
     // ```
     monochromatic_opened_files::install_macos_open_handler();
+}
+
+/// What:
+///     `activation_command` gives the command an empty activation sends to the engine.
+/// Why:
+///     A later start with `--start-playing` and no songs asks the running player to go on playing its paused deck;
+///     one without the flag does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function activationCommand(opened: Opened): Command | undefined {
+///   return opened.start_playing ? { kind: 'play' } : undefined;
+/// }
+/// ```
+pub(crate) fn activation_command(opened: &Opened) -> Option<Command> {
+    // What:     `if opened.start_playing` returns the Play button's command.
+    // Why:      The controller plays a paused loaded track and does nothing when already playing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return opened.startPlaying ? { kind: 'play' } : undefined;
+    // ```
+    if opened.start_playing {
+        // What:     `Some(Command::Play)` asks the engine for explicit play.
+        // Why:      It is the same command the Play button sends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'play' };
+        // ```
+        return Some(Command::Play);
+    }
+    // What:     `None` leaves the deck alone.
+    // Why:      An activation without --start-playing only brings the window forward.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
 }
 
 /// What:

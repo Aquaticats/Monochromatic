@@ -158,14 +158,14 @@ impl Gather {
         paths: Vec<PathBuf>,
         start_playing: bool,
     ) {
-        // What:     `asks_to_play` records a start-playing request that names at least one path.
-        // Why:      An empty activation always carries false, and any one request in the burst turns playing on.
+        // What:     `asks_to_play` records a start-playing request.
+        // Why:      Any one request in the burst, with or without paths, turns playing on.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const asksToPlay = startPlaying && paths.length > 0;
+        // const asksToPlay = startPlaying;
         // ```
-        let asks_to_play: bool = start_playing && !paths.is_empty();
+        let asks_to_play: bool = start_playing;
         if asks_to_play {
             self.start_playing = true;
         }
@@ -327,14 +327,14 @@ impl Gather {
         // const paths = this.paths; this.paths = []; this.hasPending = false;
         // ```
         let mut paths: Vec<PathBuf> = std::mem::take(&mut self.paths);
-        // What:     `start_playing` is true only when paths remain and a request asked to play.
-        // Why:      An empty activation carries false and one visit carries the flag of any request in the burst.
+        // What:     `start_playing` is true when any request in the burst asked to play.
+        // Why:      The flag travels without songs too, and one visit carries the wish of any request in the burst.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const startPlaying = this.startPlaying && paths.length > 0;
+        // const startPlaying = this.startPlaying;
         // ```
-        let start_playing: bool = self.start_playing && !paths.is_empty();
+        let start_playing: bool = self.start_playing;
         // What:     Marks the gather empty again.
         // Why:      The next request starts a new burst.
         //

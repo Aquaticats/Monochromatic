@@ -10,7 +10,10 @@
 /// ```ts
 /// import { addressOf } from './pipe_identity';
 /// ```
-use super::pipe_identity::address_of;
+use super::pipe_identity::{
+    address_of,
+    token_user_storage,
+};
 /// Imports the listening-pipe creator so the real OS DACL can be read back.
 /// What:
 ///     `create_listening_pipe` creates the pipe with the address's security descriptor.
@@ -170,7 +173,7 @@ fn current_sid_text() -> String {
     // ```ts
     // const buffer = new Uint8Array(needed);
     // ```
-    let mut buffer: Vec<u8> = vec![0u8; needed as usize];
+    let mut buffer: Vec<usize> = token_user_storage(needed);
     // What:     Reads the token user entry into the buffer.
     // Why:      Its `User.Sid` field is the SID to convert.
     //
@@ -514,4 +517,30 @@ fn the_pipe_permission_list_allows_only_this_person() {
     // ```
     assert!(same, "the single ACE names this person's SID");
     drop(pipe);
+}
+
+#[test]
+fn the_token_user_buffer_has_the_structures_alignment() {
+    // What:     Allocates the storage used for a token user entry.
+    // Why:      TOKEN_USER must sit at its pointer alignment for the cast to be sound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const storage = tokenUserStorage(64);
+    // ```
+    let storage: Vec<usize> = token_user_storage(64);
+    // What:     Asserts the buffer is non-empty and aligned for TOKEN_USER.
+    // Why:      A byte buffer would not promise this alignment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(storage.length).toBeGreaterThan(0);
+    // expect(storage.byteOffset % alignOf(TOKEN_USER)).toBe(0);
+    // ```
+    assert!(!storage.is_empty());
+    assert_eq!(
+        storage.as_ptr() as usize % std::mem::align_of::<TOKEN_USER>(),
+        0,
+        "the token user storage is aligned for TOKEN_USER"
+    );
 }

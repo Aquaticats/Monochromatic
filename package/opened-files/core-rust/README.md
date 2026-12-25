@@ -101,8 +101,8 @@ so it answers also while the program's thread does other work.
 - `start_playing`:
   whether the start named `--start-playing`.
   The start sends it as the boolean `start-playing` key of `platform_data`,
-  and the running program receives it on an `Open` call;
-  an `Activate` call always carries false.
+  and the running program receives it on both `Open` and `Activate` calls;
+  a start with `--start-playing` and no songs asks the running player to go on playing its paused deck.
 
 ## Time bound
 
@@ -210,11 +210,15 @@ new request,
 capped at 2 s from the first (Written by Claude).
 The gathered paths then go to the program as one `Opened`,
 sorted by case-folded UTF-16 path order;
-its `start_playing` is true when any request in the burst with paths named `--start-playing`
+its `start_playing` is true when any request in the burst named `--start-playing`
 (Written by Claude).
 Explorer starting one process for each selected song therefore yields one list,
 not one visit after another,
 up to twenty songs.
+The burst splits when more than 100 ms lie between two of Explorer's starts
+(a slow machine can do that):
+the second part then replaces the first list.
+The next piece of work registers a drop target so Explorer hands all selected files over at once.
 `Holder::release_name` signals the pipe thread's stop event and joins it,
 so the pipe name is gone as the first step of quitting.
 

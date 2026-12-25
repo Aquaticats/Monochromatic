@@ -248,6 +248,27 @@ fn a_start_without_songs_while_the_name_is_held_activates_the_holder_and_ends() 
 }
 
 #[test]
+fn a_start_without_songs_forwards_the_play_at_once_flag() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let (sender, receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        sender
+            .send(opened)
+            .expect("the test reads the delivered opens");
+    });
+    assert!(matches!(
+        hand_over_on_with_flag(&bus.address, APP, &[], true, STEP_BOUND),
+        Started::HandedOver
+    ));
+    let activated = receiver
+        .recv_timeout(PATIENCE)
+        .expect("the activation arrives");
+    assert!(activated.paths.is_empty());
+    assert!(activated.start_playing, "Activate carries --start-playing");
+}
+
+#[test]
 fn an_activate_call_carries_the_token_to_the_program() {
     let bus = start_bus();
     let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));

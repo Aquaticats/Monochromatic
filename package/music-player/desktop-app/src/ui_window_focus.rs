@@ -312,7 +312,9 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
         // ```ts
         // if (!raised) app.window().withWinitWindow(askForAttention);
         // ```
+        tracing::debug!(raised, "a later start asked the window to come forward");
         if !raised {
+            tracing::info!("the running window could not be brought forward; asked for taskbar attention");
             let _ = app.window().with_winit_window(ask_for_attention);
         }
         // What:     Ends the Windows bring-forward after its immediate outcome.
