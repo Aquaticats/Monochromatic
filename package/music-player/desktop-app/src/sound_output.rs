@@ -94,11 +94,6 @@ pub trait SoundOutput: Send {
     /// Whether the system took the output away,
     /// so it takes no more samples.
     fn is_lost(&self) -> bool;
-
-    /// Lets a paused output stop being called once its last sound has left it;
-    /// asked at every look.
-    /// An output without such a rest does nothing.
-    fn rest_when_quiet(&self) {}
 }
 
 /// Opens an output on whichever device the system plays to now;
@@ -148,12 +143,5 @@ impl SoundOutput for crate::output::Output {
     /// Whether the system took the output away.
     fn is_lost(&self) -> bool {
         return crate::output::Output::is_lost(self);
-    }
-
-    /// Passes the look on to the PipeWire output.
-    // `#[cfg(...)]` compiles the method only where PipeWire is; elsewhere the empty default stands.
-    #[cfg(target_os = "linux")]
-    fn rest_when_quiet(&self) {
-        crate::output::Output::rest_when_quiet(self);
     }
 }
