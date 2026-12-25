@@ -17,6 +17,10 @@ import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -90,6 +94,12 @@ class ModeControlFirstFrameWiringTest {
                 )
             }
         }
+        // A short window has no deck under the list (D162): its mode control is in the card the button opens.
+        val button = composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
+        if (button.any { node -> node.layoutInfo.isPlaced }) {
+            assertFirstFrameOfTheCardIsFinal()
+            return
+        }
         val first: List<Pair<String, Rect>> = buttons()
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
@@ -101,6 +111,29 @@ class ModeControlFirstFrameWiringTest {
             first.map { (_, bounds) -> bounds.top }.distinct().size,
         )
         assertEquals("buttons in the first frame", settled, first)
+    }
+
+    /**
+     * The card travels while it opens, so the buttons are compared with each other: their places relative to the
+     * first one, in the first frame the card shows and after it arrived.
+     */
+    private fun assertFirstFrameOfTheCardIsFinal() {
+        fun relative(): List<Pair<String, Rect>> {
+            val found: List<Pair<String, Rect>> = buttons()
+            val origin = found.first().second.topLeft
+            return found.map { (name, bounds) -> name to bounds.translate(-origin) }
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        val first: List<Pair<String, Rect>> = relative()
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        assertEquals("play-order buttons drawn", MODE_COUNT, first.size)
+        assertEquals("buttons in the first frame of the card", relative(), first)
     }
 
     private fun atLargestText() {

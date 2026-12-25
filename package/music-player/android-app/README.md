@@ -1705,7 +1705,7 @@ Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
-the container is aligned to the bottom start edge of the page and padded
+in one column the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
 16 dp from the start and end edges,
 and the messages inside it stay at their content width and left alignment.
@@ -1729,9 +1729,12 @@ The container floats over the page and reserves nothing in it,
 so the deck,
 the track viewport and the folder browser keep their bounds when a message appears,
 expires or is dismissed (D83).
-On the unfolded screen with a crease it spans the left pane only,
-over that pane's folder list,
-and ends before the crease band (E2,
+With two panes it stands at the bottom of the right one,
+over the track list,
+above the system's gesture bar,
+and nothing lifts it (D162):
+the deck or the round button is in the left pane.
+It keeps that pane's clearance of the crease (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
