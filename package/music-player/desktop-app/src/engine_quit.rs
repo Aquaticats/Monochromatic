@@ -277,7 +277,6 @@ fn session_with_named_place(
         // The stored name, position and time belong to the folder that was left: with them the next start would
         // take them for a newer place than the one this folder records.
         if stored.source_root.as_ref() != Some(root) {
-            next.selected = None;
             next.selected_sealed = None;
             next.position_secs = 0.0;
             next.position_written_at_nanos = None;
@@ -305,14 +304,12 @@ fn session_with_named_place(
     let Some(sealed_name) = answer else {
         if stored.source_root.as_ref() != Some(root) {
             next.source_root = Some(root.clone());
-            next.selected = None;
             next.selected_sealed = None;
             next.position_secs = 0.0;
         }
         return next;
     };
     next.source_root = Some(root.clone());
-    next.selected = None;
     next.selected_sealed = Some(sealed_name);
     next.position_secs = place.position_secs;
     next.position_written_at_nanos = Some(

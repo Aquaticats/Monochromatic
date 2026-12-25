@@ -122,14 +122,12 @@ static WRITER: std::sync::OnceLock<Option<Sender<Job>>> = std::sync::OnceLock::n
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Stored = { session: Session; formerShape: boolean; notASession?: Uint8Array };
+/// type Stored = { session: Session; notASession?: Uint8Array };
 /// ```
 pub(super) struct Stored {
     /// The session the file holds,
     /// or the first-run one.
     pub(super) session: Session,
-    /// Whether the file is written as an earlier build wrote it.
-    pub(super) former_shape: bool,
     /// The bytes of a file that holds text and no session.
     not_a_session: Option<Vec<u8>>,
 }
@@ -210,7 +208,6 @@ impl Session {
     pub(super) fn read_stored(path: &Path) -> std::io::Result<Stored> {
         let first_run = Stored {
             session: Session::default(),
-            former_shape: false,
             not_a_session: None,
         };
         // What:     `read` gives the file's bytes or the error; the guard after `if` picks the missing file.
@@ -232,9 +229,9 @@ impl Session {
         // ```
         let text = String::from_utf8_lossy(&bytes);
         match Session::parse_stored(&text) {
-            Ok((stored, has_current_mode)) => {
-                let (session, former_shape) = Session::from_stored(stored, has_current_mode);
-                return Ok(Stored { session, former_shape, not_a_session: None });
+            Ok(stored) => {
+                let session = Session::from_stored(stored);
+                return Ok(Stored { session, not_a_session: None });
             }
             Err(error) => {
                 tracing::warn!(?error, path = %path.display(), "failed to parse the playback session; using defaults");
@@ -305,7 +302,7 @@ impl Session {
         let stored: Stored = Session::read_stored(path)?;
         let mut next: Session = stored.session.clone();
         change(&mut next, state);
-        if next == stored.session && !stored.former_shape {
+        if next == stored.session {
             return Ok(());
         }
         // A file that holds no session may still hold somebody's settings: keep its text beside the new file.

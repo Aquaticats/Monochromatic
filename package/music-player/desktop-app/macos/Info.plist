@@ -35,6 +35,52 @@
   <string>11.0</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.music</string>
+  <!--
+    Alternate openers in Finder's Open With and targets for files or folders
+    dropped on the Dock icon.  LSItemContentTypes names only types macOS itself
+    declares in CoreTypes; their tags cover every extension in AUDIO_EXTENSIONS
+    in src/playback.rs: flac, wav, wave, mp3, ogg, oga, opus, m4a, m4b, mp4,
+    aac, aiff, aif and aifc.  macOS already declares org.xiph.flac and
+    org.xiph.ogg-audio (whose extensions include opus), so no imported type is
+    declared here.
+  -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Audio file</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.xiph.flac</string>
+        <string>com.microsoft.waveform-audio</string>
+        <string>public.mp3</string>
+        <string>org.xiph.ogg-audio</string>
+        <string>com.apple.m4a-audio</string>
+        <string>com.apple.protected-mpeg-4-audio-b</string>
+        <string>public.mpeg-4-audio</string>
+        <string>public.mpeg-4</string>
+        <string>public.aac-audio</string>
+        <string>public.aiff-audio</string>
+        <string>public.aifc-audio</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Folder</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.folder</string>
+      </array>
+    </dict>
+  </array>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSHumanReadableCopyright</key>

@@ -331,7 +331,11 @@ fn the_place_written_last_wins_wherever_it_lies() {
     seed_library(&root, &app, &home, &["a.wav", "b.wav"], Some(("a.wav", 2.0, i128::from(START_NS))));
     let session = crate::session::Session {
         source_root: Some(root.clone()),
-        selected: Some(PathBuf::from("a.wav")),
+        last_place: Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(b"a.wav"),
+            position_secs: 3.0,
+            written_at_nanos: u64::try_from(START_NS + 10).expect("time"),
+        }),
         position_secs: 3.0,
         position_written_at_nanos: Some(START_NS + 10),
         ..crate::session::Session::default()
@@ -349,7 +353,11 @@ fn the_place_written_last_wins_wherever_it_lies() {
     drop(controller);
     let session_other = crate::session::Session {
         source_root: Some(root.clone()),
-        selected: Some(PathBuf::from("b.wav")),
+        last_place: Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(b"b.wav"),
+            position_secs: 3.0,
+            written_at_nanos: u64::try_from(START_NS + 20).expect("time"),
+        }),
         position_secs: 3.0,
         position_written_at_nanos: Some(START_NS + 20),
         ..crate::session::Session::default()
@@ -367,7 +375,11 @@ fn the_place_written_last_wins_wherever_it_lies() {
     drop(second);
     let session_older = crate::session::Session {
         source_root: Some(root.clone()),
-        selected: Some(PathBuf::from("b.wav")),
+        last_place: Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(b"b.wav"),
+            position_secs: 3.0,
+            written_at_nanos: u64::try_from(START_NS - 1).expect("time"),
+        }),
         position_secs: 3.0,
         position_written_at_nanos: Some(START_NS - 1),
         ..crate::session::Session::default()
@@ -535,7 +547,11 @@ fn another_devices_state_is_never_read_and_a_gone_track_is_not_restored() {
     seed_library(&root, &other_app, &home, &["a.flac", "b.flac"], Some(("b.flac", 0.0, 5)));
     let session = crate::session::Session {
         source_root: Some(root.clone()),
-        selected: Some(root.join("a.flac")),
+        last_place: Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(b"a.flac"),
+            position_secs: 0.0,
+            written_at_nanos: 1,
+        }),
         ..crate::session::Session::default()
     };
     session.save().expect("session");
@@ -606,7 +622,11 @@ fn a_newer_format_or_damaged_start_is_left_alone_and_the_session_fallback_counts
         std::fs::write(&file, &bytes).expect("bad listening file");
         let session = crate::session::Session {
             source_root: Some(root.clone()),
-            selected: Some(root.join("b.flac")),
+            last_place: Some(crate::session::PlaceByHash {
+                track: crate::session::hash_of_a_track(b"b.flac"),
+                position_secs: 0.0,
+                written_at_nanos: 1,
+            }),
             ..crate::session::Session::default()
         };
         session.save().expect("session");
@@ -846,7 +866,6 @@ fn session_fallback_loads_without_the_keystore_when_the_music_folder_holds_the_t
     seed_library(&root, &app, &home, &["a.flac"], Some(("a.flac", 0.0, 10)));
     let session = crate::session::Session {
         source_root: Some(root.clone()),
-        selected: None,
         selected_sealed: Some("00000000000000000000000000000000".to_string()),
         ..crate::session::Session::default()
     };
@@ -936,11 +955,10 @@ fn the_last_place_comes_back_while_its_write_is_still_on_the_way(tag: &str, rest
 
     let mut again = test_controller(&app, &home, CacheHandle::open_degraded(), None);
     let session = crate::session::Session::load();
-    assert_eq!(session.selected, None, "no name is readable in the session file");
     if restore {
         again.handle_command(Command::Restore {
             root: root.clone(),
-            selected: session.selected,
+            selected: None,
             position: session.position_secs,
             playback_mode: PlaybackMode::InOrder,
         });
@@ -951,6 +969,47 @@ fn the_last_place_comes_back_while_its_write_is_still_on_the_way(tag: &str, rest
     held.store(false, Ordering::SeqCst);
     assert_eq!(again.queue.current_path(), Some(&root.join("b.wav")), "the track the session knows");
     assert!((again.audible_secs() - 12.0).abs() < 0.01, "at its place: {}", again.audible_secs());
+}
+
+/// A session whose track is known only by its hash restores the track and its second
+/// without a keyring and without a music-folder cache.
+#[test]
+fn a_hash_place_in_the_session_comes_back_without_a_keyring_or_folder_cache() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("hash-plain-restore");
+    let (root, app, home) = (tree.path("library"), tree.path("app"), tree.path("home"));
+    std::fs::create_dir_all(&root).expect("root");
+    std::fs::create_dir_all(&home).expect("home");
+    write_long_wav(&root.join("b.wav"), 30);
+    let session = crate::session::Session {
+        source_root: Some(root.clone()),
+        last_place: Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(b"b.wav"),
+            position_secs: 12.0,
+            written_at_nanos: 5,
+        }),
+        position_secs: 12.0,
+        position_written_at_nanos: Some(5),
+        ..crate::session::Session::default()
+    };
+    session.save().expect("session saved");
+    let mut controller = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 12.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.current_path() == Some(&root.join("b.wav")) && state.source.is_some(),
+        "the hashed track came back",
+    );
+    assert!(
+        (controller.audible_secs() - 12.0).abs() < 0.01,
+        "at its second: {}",
+        controller.audible_secs()
+    );
 }
 
 /// Hooks that hold the worker before it writes a listening state,

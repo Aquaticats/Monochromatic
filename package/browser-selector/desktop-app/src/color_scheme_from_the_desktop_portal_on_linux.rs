@@ -1,4 +1,5 @@
-//! Reads the desktop color scheme before the picker window is shown.
+//! Reads the desktop color scheme before the picker window is shown,
+//! on Linux through the desktop portal's settings.
 
 /// Imports the GLib trait that converts tuples into GVariant arguments.
 use gio::glib::prelude::ToVariant;
@@ -25,9 +26,9 @@ const PORTAL_NO_TIMEOUT_MSEC: i32 = i32::MAX;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function initialColorScheme(): ColorScheme;
+/// function colorSchemeOfTheDesktop(): ColorScheme;
 /// ```
-pub(crate) fn initial_color_scheme() -> ColorScheme {
+pub fn color_scheme_of_the_desktop() -> ColorScheme {
     // What: Reads the portal value, or `None` when the portal is unavailable.
     // Why: A failed query falls back to Slint's own unknown-scheme handling.
     let value = portal_color_scheme();

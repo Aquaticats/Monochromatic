@@ -128,8 +128,6 @@ pub(crate) struct SessionPlace {
     pub last_place: Option<crate::session::PlaceByHash>,
     /// Library the saved place belongs to.
     pub source_root: Option<PathBuf>,
-    /// Plain saved track path when one was stored.
-    pub selected: Option<PathBuf>,
     /// Whether the session holds its track sealed,
     /// so that only the keystore can tell which one it is.
     pub holds_sealed_track: bool,
@@ -149,7 +147,6 @@ impl SessionPlace {
         return SessionPlace {
             source_root: session.source_root,
             last_place: session.last_place,
-            selected: session.selected,
             holds_sealed_track: session.selected_sealed.is_some(),
             position_secs: session.position_secs,
             written_at_nanos: session.position_written_at_nanos,
@@ -157,17 +154,6 @@ impl SessionPlace {
         };
     }
 
-    /// The saved track made absolute below `root`.
-    fn saved_track(
-        &self,
-        root: &Path,
-    ) -> Option<PathBuf> {
-        let selected = self.selected.as_ref()?;
-        if selected.is_relative() {
-            return Some(root.join(selected));
-        }
-        return Some(selected.clone());
-    }
 }
 
 /// The methods of a pending open.

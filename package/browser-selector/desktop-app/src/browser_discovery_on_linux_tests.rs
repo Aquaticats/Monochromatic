@@ -2,6 +2,8 @@
 
 /// Imports the function under test from the module this file belongs to.
 use super::profile_launcher;
+/// The method that gives GIO's application its command line.
+use gio::prelude::AppInfoExt;
 
 /// What:
 /// Builds a GIO command with the same argument layout as a browser wrapper.
@@ -19,7 +21,7 @@ fn helium_wrapper_keeps_its_fixed_arguments() -> anyhow::Result<()> {
         Some("Wrapped browser"),
         gio::AppInfoCreateFlags::SUPPORTS_URIS,
     )?;
-    let launcher = profile_launcher(&application)
+    let launcher = profile_launcher(application.commandline().as_deref())
         .ok_or_else(|| anyhow::anyhow!("Expected a profile launcher"))?;
     assert_eq!(launcher.program, std::path::Path::new("/usr/bin/env"));
     assert_eq!(
