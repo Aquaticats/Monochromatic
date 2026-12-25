@@ -56,16 +56,16 @@ use super::worktree_removal_what_a_record_holds::{
     read_a_record_or_nothing,
     refusal_words,
 };
-// What:     `use super::worktree_removal_the_objects_a_fetch_head_names::objects_a_fetch_head_names;`
-//           imports the reading of a `FETCH_HEAD` line's object and address.
-// Why:      a line fetched from a network remote is no reason to keep a landed worktree, while a local path and an
-//           unreadable line still are, and that decision needs the line's address.
+// What:     `use super::worktree_removal_the_objects_a_fetch_head_names::fetch_head_without_network_remotes;`
+//           imports the filter of lines proven to come from a network remote.
+// Why:      a line fetched from a network remote is no reason to keep a landed worktree, and every other byte reaches
+//           the same object-name question as before.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { objectsAFetchHeadNames } from './worktree_removal_the_objects_a_fetch_head_names';
+// import { fetchHeadWithoutNetworkRemotes } from './worktree_removal_the_objects_a_fetch_head_names';
 // ```
-use super::worktree_removal_the_objects_a_fetch_head_names::objects_a_fetch_head_names;
+use super::worktree_removal_the_objects_a_fetch_head_names::fetch_head_without_network_remotes;
 // What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      The references Git keeps for one worktree are named only by Git, because it alone knows which namespaces those
@@ -324,25 +324,22 @@ pub(super) fn names_that_die_with_the_worktree(
         let text: Vec<u8> = read_a_record_or_nothing(admin.join(name).as_path(), holder.as_str())?;
         push_object_names(&mut held, text.as_slice(), holder);
     }
-    // What:     the objects the understood lines of `FETCH_HEAD` name, in the order Git wrote them.
-    // Why:      a line from a path on this computer keeps the worktree, a network line does not for a landed one, and an
-    //           unreadable line keeps it as before.
+    // What:     the objects the remaining `FETCH_HEAD` bytes name, in the order Git wrote them.
+    // Why:      a landed removal drops only lines proven to come from a network remote; every other byte reaches
+    //           the same object-name question as before.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const fetchHolder = 'the record `FETCH_HEAD`';
     // const fetchText = readARecordOrNothing(admin.join('FETCH_HEAD'), fetchHolder);
-    // for (const object of objectsAFetchHeadNames(fetchText, remoteFetchIsNoReason)) held.push([object, fetchHolder]);
+    // pushObjectNames(held, fetchHeadWithoutNetworkRemotes(fetchText, remoteFetchIsNoReason), fetchHolder);
     // ```
     let fetch_holder: String = String::from("the record `FETCH_HEAD`");
     let fetch_text: Vec<u8> =
         read_a_record_or_nothing(admin.join("FETCH_HEAD").as_path(), fetch_holder.as_str())?;
-    let fetch_objects: Vec<String> =
-        objects_a_fetch_head_names(fetch_text.as_slice(), remote_fetch_is_no_reason)
-            .map_err(|reason| return format!("{fetch_holder} {reason}"))?;
-    for object in fetch_objects {
-        held.push((object, fetch_holder.clone()));
-    }
+    let fetch_bytes: Vec<u8> =
+        fetch_head_without_network_remotes(fetch_text.as_slice(), remote_fetch_is_no_reason);
+    push_object_names(&mut held, fetch_bytes.as_slice(), fetch_holder);
     for &(directory, name) in NAMING_RECORD_FILES {
         let holder: String = format!("the record `{directory}/{name}`");
         let text: Vec<u8> =

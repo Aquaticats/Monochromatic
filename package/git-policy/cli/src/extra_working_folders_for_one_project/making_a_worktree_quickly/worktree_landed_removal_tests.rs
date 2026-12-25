@@ -2078,6 +2078,44 @@ fn a_network_fetched_commit_does_not_keep_a_landed_worktree() {
 }
 
 /// What:
+///  A landed worktree whose `FETCH_HEAD` has an unknown ext::
+///  line naming a commit a branch holds is removed.
+/// Why:
+///  The line is not proven to come from a network remote,
+///  so it stays for the object-name question,
+///  and the branch holds the object,
+///  so no commit is stranded.
+#[test]
+fn an_unknown_fetch_head_line_names_a_branch_commit_and_the_landed_worktree_goes() {
+    let landed: Landed = a_repository_with_a_worktree("landed-fetch-head-ext-helper");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let branch_tip: String = git_text(landed.worktree.as_path(), &["rev-parse", "HEAD"]);
+    let admin: PathBuf = admin_of(landed.worktree.as_path());
+    let line: String = format!("{branch_tip}\t\tbranch 'main' of ext::sh -c helper\n");
+    std::fs::write(admin.join("FETCH_HEAD").as_path(), line.as_bytes())
+        .expect("the unknown fetched head line");
+    let sweep: LandedSweep = land_feature(&landed);
+    assert!(
+        sweep.kept.is_empty(),
+        "the unknown line names a branch commit and keeps no landed worktree: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.removed.len() + sweep.handed_over.len(),
+        1,
+        "the landed worktree is removed or handed over: {sweep:?}"
+    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
+    assert!(!landed.worktree.exists(), "the worktree is gone");
+}
+
+/// What:
 ///  A landed worktree whose only other name is a `FETCH_HEAD` line from a folder on this computer stays.
 /// Why:
 ///  That folder may be gone,

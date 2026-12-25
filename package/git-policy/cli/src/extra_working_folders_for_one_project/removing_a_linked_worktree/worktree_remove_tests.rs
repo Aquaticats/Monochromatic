@@ -31,6 +31,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
@@ -120,6 +121,39 @@ fn clean_subvolume_worktree(root: &Path) -> (PathBuf, PathBuf) {
     age(canonical.join("tracked.txt").as_path());
     git(canonical.as_path(), &["update-index", "--refresh"]);
     return (repo, canonical);
+}
+
+/// What:
+///  An ordinary typed removal of a clean worktree whose `FETCH_HEAD` has an ext::
+///  line naming a commit on `main` removes it.
+/// Why:
+///  The unknown helper line proves nothing,
+///  so it stays for the object-name question,
+///  and `main` holds the object,
+///  so the removal is not refused.
+#[test]
+fn an_ext_helper_fetch_head_line_whose_object_is_on_main_keeps_no_ordinary_removal() {
+    let root: PathBuf = fixture("ordinary-removal-ext-helper-fetch-head");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let worktree: PathBuf = root.join("wt");
+    git(
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let main_tip: String = String::from_utf8(git(repo.as_path(), &["rev-parse", "main"]).stdout)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+    let admin: PathBuf = repo.join(".git/worktrees/wt");
+    let line: String = format!("{main_tip}\t\tbranch 'main' of ext::sh -c helper\n");
+    std::fs::write(admin.join("FETCH_HEAD").as_path(), line.as_bytes())
+        .expect("the unknown fetched head line");
+    assert!(
+        served(&repo, worktree.as_path()),
+        "an ordinary removal removes the worktree when the unknown line names a commit on main"
+    );
+    assert!(!worktree.exists(), "the ordinary removal removed the worktree");
+    remove(root.as_path());
 }
 
 /// A clean subvolume worktree is destroyed with its registration where the mount allows it,

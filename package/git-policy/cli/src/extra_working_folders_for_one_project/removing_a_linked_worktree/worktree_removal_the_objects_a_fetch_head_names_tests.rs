@@ -1,32 +1,32 @@
 //! What:
-//!  Controls of which lines of a worktree's `FETCH_HEAD` keep a landed worktree:
-//!  a network remote is no reason,
-//!  a path on this computer is one,
-//!  and a line that cannot be understood keeps it as before.
+//!  Controls of the `FETCH_HEAD` filter:
+//!  a line proven to come from a network remote is removed only when the flag is set,
+//!  a local path keeps its line,
+//!  and unknown or unreadable bytes pass on unchanged.
 //! Why:
 //!  The line shapes are Git 2.56.1's own from `builtin/fetch.c`'s `append_fetch_head`:
 //!  `<object>TAB<marker>TAB<note><address>`,
-//!  with the marker empty or `not-for-merge`,
-//!  and a line read wrongly either loses a local object or keeps a worktree for ever.
+//!  with the marker empty or `not-for-merge`.
+//!  A filter that drops a local line loses an object only a gone folder could restore,
+//!  and one that errors on an unknown line refuses removals forever.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(objectsAFetchHeadNames(textOfNetworkLine, true)).toEqual([]);
-//! expect(objectsAFetchHeadNames(textOfLocalLine, true)).toEqual([object]);
+//! expect(fetchHeadWithoutNetworkRemotes(networkLine, true)).toEqual(empty);
+//! expect(fetchHeadWithoutNetworkRemotes(localLine, true)).toEqual(localLine);
 //! ```
 
-use super::objects_a_fetch_head_names;
+use super::fetch_head_without_network_remotes;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_what_a_record_holds::{
     SHA1_DIGITS,
     SHA256_DIGITS,
 };
 
 /// What:
-///  One object name of the length Git writes under its first hash,
-///  made of a letter no other name here shares.
+///  One object name of the length Git writes under its first hash.
 /// Why:
-///  A control compares the name it read with the one the line held,
-///  so no name may equal another.
+///  A control compares kept bytes with the line it wrote,
+///  and no name may equal another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,7 +40,7 @@ fn an_object_name() -> String {
 ///  One object name of the length Git writes under its SHA-256 hash.
 /// Why:
 ///  Git writes a 64-digit name in a SHA-256 repository,
-///  and a 40-digit reader would drop it.
+///  and a 40-digit reader would misread its line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,203 +70,159 @@ fn fetched_line(
 }
 
 /// What:
-///  A line with an https address is no reason to keep a landed worktree.
+///  The filter's bytes,
+///  compared with the text written as bytes.
 /// Why:
-///  The commit was fetched from a remote over the network and fetching it again costs nothing.
+///  A kept line is handed on byte for byte,
+///  and a removed line leaves no newline behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const filtered = (text, flag) => fetchHeadWithoutNetworkRemotes(bytes(text), flag);
+/// ```
+fn filtered(text: &str, remote_fetch_is_no_reason: bool) -> Vec<u8> {
+    return fetch_head_without_network_remotes(text.as_bytes(), remote_fetch_is_no_reason);
+}
+
+/// What:
+///  A line proven to come from an https network remote is removed when the flag is set.
+/// Why:
+///  Fetching that commit again costs nothing,
+///  and the address carries no password here.
 #[test]
-fn one_line_from_https_keeps_no_landed_worktree() {
+fn one_line_from_https_is_removed_when_the_flag_is_set() {
     let object: String = an_object_name();
-    let text: String = fetched_line(
+    let line: String = fetched_line(
         object.as_str(),
         "",
         "branch 'main' of ",
         "https://example.invalid/owner/repo.git",
     );
     assert_eq!(
-        objects_a_fetch_head_names(text.as_bytes(), true),
-        Ok(Vec::new()),
-        "an https fetch is no reason to keep a landed worktree"
+        filtered(line.as_str(), true),
+        Vec::new(),
+        "an https fetched line is filtered out for a landed worktree"
     );
 }
 
 /// What:
-///  A line with an ssh address is no reason to keep a landed worktree.
+///  ssh and scp forms are removed when the flag is set,
+///  including a `not-for-merge` marker and a SHA-256 object name.
 /// Why:
-///  It names the same kind of network remote as https.
+///  All name the network,
+///  so none is a reason to keep a landed worktree.
 #[test]
-fn one_line_from_ssh_keeps_no_landed_worktree() {
-    let object: String = an_object_name();
-    let text: String = fetched_line(
+fn ssh_scp_and_not_for_merge_network_lines_are_removed() {
+    let object: String = a_sha256_object_name();
+    let ssh: String = fetched_line(
         object.as_str(),
         "not-for-merge",
         "branch 'main' of ",
         "ssh://git@example.invalid/owner/repo.git",
     );
-    assert_eq!(
-        objects_a_fetch_head_names(text.as_bytes(), true),
-        Ok(Vec::new()),
-        "an ssh fetch, even not-for-merge, is no reason to keep a landed worktree"
-    );
-}
-
-/// What:
-///  A line with an scp-like address is no reason to keep a landed worktree.
-/// Why:
-///  Git writes `git@host:path` or its anonymized `host:path` for an scp remote,
-///  and both name the network.
-#[test]
-fn one_line_from_the_scp_form_keeps_no_landed_worktree() {
-    let object: String = an_object_name();
-    let with_user: String = fetched_line(
+    assert_eq!(filtered(ssh.as_str(), true), Vec::new());
+    let scp_with_user: String = fetched_line(
         object.as_str(),
         "",
         "branch 'main' of ",
         "git@example.invalid:owner/repo.git",
     );
-    assert_eq!(
-        objects_a_fetch_head_names(with_user.as_bytes(), true),
-        Ok(Vec::new()),
-        "an scp address with a user is no reason to keep a landed worktree"
-    );
-    let anonymized: String = fetched_line(
+    assert_eq!(filtered(scp_with_user.as_str(), true), Vec::new());
+    let anonymized_scp: String = fetched_line(
         object.as_str(),
         "",
         "branch 'main' of ",
         "example.invalid:owner/repo.git",
     );
-    assert_eq!(
-        objects_a_fetch_head_names(anonymized.as_bytes(), true),
-        Ok(Vec::new()),
-        "an anonymized scp address is no reason to keep a landed worktree"
-    );
+    assert_eq!(filtered(anonymized_scp.as_str(), true), Vec::new());
 }
 
 /// What:
-///  A line whose address is a folder on this computer keeps a landed worktree.
+///  A network address carrying a password is still a proven network line and is removed.
 /// Why:
-///  The folder it came from may be gone,
-///  so the object cannot be fetched again.
+///  The user-info part is no reason to keep the line,
+///  and the filter has no wording that could show it.
 #[test]
-fn one_line_from_a_folder_keeps_the_landed_worktree() {
-    let object: String = an_object_name();
-    let folder: String = fetched_line(
-        object.as_str(),
-        "",
-        "branch 'main' of ",
-        "/a/folder/on/this/computer/remote.git",
-    );
-    assert_eq!(
-        objects_a_fetch_head_names(folder.as_bytes(), true),
-        Ok(vec![object.clone()]),
-        "a folder's line names an object that only fetching it again from a gone place could restore"
-    );
-    let in_file_url: String = fetched_line(
-        object.as_str(),
-        "",
-        "branch 'main' of ",
-        "file:///a/folder/on/this/computer/remote.git",
-    );
-    assert_eq!(
-        objects_a_fetch_head_names(in_file_url.as_bytes(), true),
-        Ok(vec![object]),
-        "a file:// line is a path on this computer too"
-    );
-}
-
-/// What:
-///  A line from `.` keeps a landed worktree.
-/// Why:
-///  The working folder on this computer is a path whose other place may be gone.
-#[test]
-fn one_line_from_a_dot_keeps_the_landed_worktree() {
-    let object: String = an_object_name();
-    let text: String = fetched_line(object.as_str(), "", "", ".");
-    assert_eq!(
-        objects_a_fetch_head_names(text.as_bytes(), true),
-        Ok(vec![object]),
-        "a dot names the folder the fetch ran in"
-    );
-}
-
-/// What:
-///  Several lines together keep a landed worktree when one of them is local,
-///  and a SHA-256 name and a not-for-merge marker are read like any other.
-/// Why:
-///  A file holds every fetched ref,
-///  and only the local line should protect its object.
-#[test]
-fn several_lines_keep_the_landed_worktree_when_one_is_local() {
-    let remote_object: String = an_object_name();
-    let local_object: String = a_sha256_object_name();
-    let text: String = format!(
-        "{}{}",
-        fetched_line(
-            remote_object.as_str(),
-            "",
-            "branch 'main' of ",
-            "https://example.invalid/owner/repo.git"
-        ),
-        fetched_line(
-            local_object.as_str(),
-            "not-for-merge",
-            "branch 'local' of ",
-            "."
-        )
-    );
-    assert_eq!(
-        objects_a_fetch_head_names(text.as_bytes(), true),
-        Ok(vec![local_object]),
-        "only the local line's SHA-256 object counts for a landed worktree"
-    );
-}
-
-/// What:
-///  A line that cannot be read or understood keeps the worktree as before,
-///  and a password in its address never reaches the reason.
-/// Why:
-///  An unreadable line may name anything,
-///  and a refusal's words are shown to a person or logged.
-#[test]
-fn an_unreadable_line_keeps_the_landed_worktree() {
+fn a_network_address_with_a_password_is_removed() {
     let object: String = an_object_name();
     let userinfo: String = format!("{}:{}", "user", "secret-password");
-    let password_network: String = format!(
+    let line: String = format!(
         "{object}\t\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"
     );
-    assert_eq!(
-        objects_a_fetch_head_names(password_network.as_bytes(), true),
-        Ok(Vec::new()),
-        "a network address with a password is read as a network address"
-    );
+    assert_eq!(filtered(line.as_str(), true), Vec::new());
+}
+
+/// What:
+///  Lines from folders,
+///  `.`,
+///  `file://` and a path with a later colon stay byte for byte.
+/// Why:
+///  Those places are on this computer and may be gone,
+///  so the lines stay for the object-name question.
+#[test]
+fn local_paths_stay_byte_for_byte() {
+    let object: String = an_object_name();
     let cases: Vec<String> = vec![
-        String::from("not a line Git wrote\n"),
-        format!("{object}\tnot-a-marker\tbranch 'main' of https://example.invalid/repo.git\n"),
-        format!("short\t\tbranch 'main' of https://example.invalid/repo.git\n"),
-        format!("{object}\t\tbranch 'main' of\n"),
-        format!(
-            "{object}\tnot-a-marker\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"
+        fetched_line(
+            object.as_str(),
+            "",
+            "branch 'main' of ",
+            "/a/folder/on/this/computer/remote.git",
         ),
-        format!("{object}\t\tbranch 'main' of ext::sh -c secret-password\n"),
+        fetched_line(
+            object.as_str(),
+            "",
+            "branch 'main' of ",
+            "file:///a/folder/on/this/computer/remote.git",
+        ),
+        fetched_line(object.as_str(), "", "", "."),
+        fetched_line(object.as_str(), "", "", "./folder:with-a-colon"),
+        fetched_line(object.as_str(), "", "", "C:/a/folder/of/this/computer"),
     ];
     for text in cases {
-        let refused: Result<Vec<String>, String> =
-            objects_a_fetch_head_names(text.as_bytes(), true);
-        let reason: String = refused.expect_err("an unreadable line keeps the worktree");
-        assert!(
-            !reason.contains("secret-password"),
-            "the reason names no address and no password: {reason}"
+        assert_eq!(
+            filtered(text.as_str(), true),
+            text.as_bytes(),
+            "a local path line stays"
         );
     }
 }
 
 /// What:
-///  An ordinary removal still counts a network fetched line,
-///  and a local path with a colon after its slash is read as local.
+///  Several lines together keep only the local line's bytes when the flag is set.
 /// Why:
-///  The owner's rule protects every worktree a person removes by hand,
-///  and only Git's URL rule decides which colon makes a remote.
+///  A file holds every fetched ref,
+///  and only its local line should still protect its object.
 #[test]
-fn an_ordinary_removal_still_counts_a_network_line_and_a_slashed_colon_is_local() {
+fn several_lines_keep_only_the_local_line() {
+    let remote_object: String = an_object_name();
+    let local_object: String = a_sha256_object_name();
+    let remote: String = fetched_line(
+        remote_object.as_str(),
+        "",
+        "branch 'main' of ",
+        "https://example.invalid/owner/repo.git",
+    );
+    let local: String = fetched_line(
+        local_object.as_str(),
+        "not-for-merge",
+        "branch 'local' of ",
+        ".",
+    );
+    let text: String = format!("{remote}{local}");
+    assert_eq!(
+        filtered(text.as_str(), true),
+        local.as_bytes(),
+        "only the local line's bytes remain"
+    );
+}
+
+/// What:
+///  With the flag off even an https line passes through untouched.
+/// Why:
+///  An ordinary typed removal still counts every fetched line as today.
+#[test]
+fn with_the_flag_off_every_line_passes_through() {
     let object: String = an_object_name();
     let network: String = fetched_line(
         object.as_str(),
@@ -274,15 +230,83 @@ fn an_ordinary_removal_still_counts_a_network_line_and_a_slashed_colon_is_local(
         "branch 'main' of ",
         "https://example.invalid/owner/repo.git",
     );
-    assert_eq!(
-        objects_a_fetch_head_names(network.as_bytes(), false),
-        Ok(vec![object.clone()]),
-        "without the landed exception the fetched object is still a name dying with the worktree"
+    let unknown: String = fetched_line(
+        object.as_str(),
+        "",
+        "branch 'main' of ",
+        "ext::sh -c helper",
     );
-    let local_with_colon: String = fetched_line(object.as_str(), "", "", "./folder:with-a-colon");
+    let text: String = format!("{network}{unknown}");
     assert_eq!(
-        objects_a_fetch_head_names(local_with_colon.as_bytes(), true),
-        Ok(vec![object]),
-        "a slash before the colon makes it a path on this computer"
+        filtered(text.as_str(), false),
+        text.as_bytes(),
+        "with the flag off every byte is handed on untouched"
+    );
+}
+
+/// What:
+///  Unknown addresses and lines that are not Git's shape stay byte for byte when the flag is set.
+/// Why:
+///  None is proven to come from a network remote,
+///  so each keeps its object name for the question that follows.
+#[test]
+fn unknown_and_unreadable_lines_stay() {
+    let object: String = an_object_name();
+    let cases: Vec<String> = vec![
+        fetched_line(object.as_str(), "", "branch 'main' of ", "ext::sh -c helper"),
+        fetched_line(
+            object.as_str(),
+            "",
+            "branch 'main' of ",
+            "codecommit::us-east-1://repo",
+        ),
+        fetched_line(
+            object.as_str(),
+            "",
+            "branch 'main' of ",
+            "rsync://example.invalid/repo.git",
+        ),
+        fetched_line(
+            object.as_str(),
+            "",
+            "branch 'main' of ",
+            "helper::somewhere",
+        ),
+        String::from("not a line Git wrote\n"),
+        format!("{object}\tnot-a-marker\tbranch 'main' of https://example.invalid/repo.git\n"),
+        format!("short\t\tbranch 'main' of https://example.invalid/repo.git\n"),
+        format!("{object}\t\tbranch 'main' of\n"),
+    ];
+    for text in cases {
+        assert_eq!(
+            filtered(text.as_str(), true),
+            text.as_bytes(),
+            "a line not proven network stays: {text:?}"
+        );
+    }
+}
+
+/// What:
+///  Bytes that are not text are handed on byte for byte.
+/// Why:
+///  A line that is not text proves nothing,
+///  so the filter neither drops nor refuses it.
+#[test]
+fn bytes_that_are_not_text_stay() {
+    let not_text: &[u8] = b"\xff\xfe not text\n";
+    assert_eq!(
+        fetch_head_without_network_remotes(not_text, true),
+        not_text,
+        "bytes that are not text stay"
+    );
+    let object: String = an_object_name();
+    let network: String = format!(
+        "{object}\t\tbranch 'main' of https://example.invalid/owner/repo.git\n"
+    );
+    let mixed: Vec<u8> = [network.as_bytes(), not_text].concat();
+    assert_eq!(
+        fetch_head_without_network_remotes(mixed.as_slice(), true),
+        not_text,
+        "the network line is removed and the bytes that are not text stay"
     );
 }
