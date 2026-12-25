@@ -6415,6 +6415,27 @@ each written as `--name=value`:
   and work the run left running or a pending retry still keeps it up.
   A failure Pi settled on still determines the ending if it is not recovered.
   Use a positive value to leave time for a new message.
+- `--last-stretch-seconds`:
+  seconds before the wall clock ends at which the run is sent the last-stretch steering message,
+  naming the minutes left and asking it to commit,
+  start nothing long,
+  end its rented machines and write its report as the last message.
+  It is optional and defaults to `LAST_STRETCH_SECONDS` in `src/last-stretch-constants.ts`,
+  twenty-five minutes,
+  chosen from the measured longest tool call of a measured finished run,
+  1,260.2 s (21.0 min).
+- `--report-reserve-seconds`:
+  seconds before the wall clock ends that the driver keeps for the report.
+  At that moment a tool call still open is aborted over RPC and a prompt asks for the report,
+  saying which call was cut and what it was.
+  It is optional and defaults to `REPORT_RESERVE_SECONDS` in the same file,
+  five minutes,
+  above the longest last message of a measured finished run plus its exit time,
+  186.7 s and 29.4 s.
+  It must be below `--last-stretch-seconds`.
+  A run whose wall clock is no longer than its last stretch,
+  or not finite,
+  notices neither.
 - `--turn-cap`:
   how many model turns the run may start.
   An attempt of Pi's own automatic retry is a turn too,
@@ -6609,6 +6630,15 @@ before it makes anything
   `endedUnits` names every scope and unit the driver ended through its control group's `cgroup.kill` or `systemctl --user kill --signal=SIGKILL`
   when the run ended,
   and is absent when it ended none,
+  `lastStretch` is present once the last-stretch steering message went,
+  with `beganMilliseconds` and,
+  when a call was still open at the report reserve and was cut,
+  `cutCalls` listing each call's tool,
+  call identifier,
+  command or arguments preview and how long it had been open,
+  `reportAfterCallCut` is present when a call was cut and is true only if an assistant message that said words came after it,
+  so a reader tells a report the run wrote from a rescued one,
+  and `endReason` keeps its meaning for a run that reported in time,
   plus `cpuThrottling` with the unit's quota,
   throttled periods of total periods and seconds throttled when the unit was throttled
   (the section "A start that ended without a run"),
@@ -8245,6 +8275,39 @@ a run holds the limit of its last reading while every call it opens stays inside
 so a limit that shrank between two readings is noticed only at the next call past the limit held.
 No sample this machine has read has shrunk,
 because a finished call only ever adds to it.
+
+### The last stretch of a run
+
+Unapproved and non-final:
+written and tested on 2026-12-25 against the stand-in Pi;
+no real Pi run has yet been steered or cut by this change.
+
+The driver watches the wall clock in two moments.
+At `lastStretchSeconds` before the end it sends the run one steering message as a `prompt` with
+`streamingBehavior: 'steer'` (`src/last-stretch-of-a-run.ts`),
+saying how many minutes are left and asking it to commit,
+start nothing long,
+end every rented machine it started and write its report as its last message.
+The feed notes it as a `last_stretch` line.
+
+At `reportReserveSeconds` before the end,
+when Pi still holds a tool call open,
+the driver sends Pi `abort` over RPC and then a prompt asking for the report,
+which names each cut call and what it ran.
+The feed notes `call_cut`,
+`call_cut_abort` and `report_after_cut`.
+Only the wall clock then ends the run for good.
+A run that was already inside the stretch when watched,
+as a quick run is,
+and a run watched with a wall clock that never ends,
+sends nothing and has neither summary field.
+The defaults come from 62 finished runs read on 2026-12-25
+under `~/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`:
+54 ended `idle` and 8 ended `wall-clock`,
+their last tool call to last assistant message took 28.5 s at the median and 186.7 s at the longest,
+and their longest tool call took 1,260.2 s.
+The stand-in Pi plays these cases in `src/stand-in-pi-last-stretch-plays-fixture.ts`,
+and its tests are `src/last-stretch-of-a-run.unit.test.ts`.
 
 ### A command that writes no byte is ended
 
