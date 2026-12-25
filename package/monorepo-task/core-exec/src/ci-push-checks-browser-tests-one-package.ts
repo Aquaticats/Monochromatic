@@ -138,6 +138,10 @@ async function suiteBuildsOf({
    The steps found so far.
    */
   const builds: SuiteBuild[] = [];
+  /**
+   The packages whose whole build is already among the steps, which an import of theirs needs no second build for.
+   */
+  const builtWhole = new Set<string>();
   /* oxlint-disable eslint/no-await-in-loop -- each package's imports and targets are read before the next, in build order. */
   for (const built of whole) {
     /**
@@ -149,7 +153,7 @@ async function suiteBuildsOf({
       needsOf: tools.needsOf,
     },);
     for (const dependency of layout) {
-      if (dependency === built) continue;
+      if ((dependency === built) || builtWhole.has(dependency,)) continue;
       builds.push({
         named: `the build of the imported dependency ${dependency}`,
         task: `//${dependency}:build`,
@@ -165,11 +169,16 @@ async function suiteBuildsOf({
       folder: built,
       cwd: tools.cwd,
     },);
-    for (const target of ownBuildsOf({
+    /**
+     The builds of the package itself.
+     */
+    const own = ownBuildsOf({
       folder: built,
       targets,
       exceptions: [],
-    },)) {
+    },);
+    if (own.length > 0) builtWhole.add(built,);
+    for (const target of own) {
       builds.push({
         named: built === folder ? 'its build' : `the build of ${built}, which its pages load,`,
         task: `//${built}:${target.replaceAll(

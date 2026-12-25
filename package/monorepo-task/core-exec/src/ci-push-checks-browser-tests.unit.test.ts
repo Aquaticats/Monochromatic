@@ -896,6 +896,28 @@ await describe({
           },
         },),
         it({
+          name: 'builds a package the pages load once, also when the package under test imports its built output',
+          fn: async () => {
+            /**
+             The run of a suite whose pages load the package it imports.
+             */
+            const { done, } = await shardRunOf({
+              suites: {
+                'package/a/built': {
+                  files: ['package/a/built/src/page.browser.test.ts',],
+                  pageFolders: ['package/a/library',],
+                },
+              },
+              failing: '',
+            },);
+            expect(done,).toEqual([
+              'build package/a/library',
+              'build package/a/built',
+              'test package/a/built/src/page.browser.test.ts',
+            ],);
+          },
+        },),
+        it({
           name: 'names the package and each failed test in its error line, and keeps the command that runs its files again',
           fn: async () => {
             /**
