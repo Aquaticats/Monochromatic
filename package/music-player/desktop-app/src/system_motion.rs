@@ -53,10 +53,10 @@ pub(crate) async fn listen(
     // Listening begins before the first question, so a change in between is not lost.
     let rule = MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
-        .interface(SETTINGS)?
-        .member("SettingChanged")?
-        .path(PATH)?
-        .build();
+        .interface(SETTINGS)
+        .member("SettingChanged")
+        .path(PATH)
+        .build()?;
     let mut changes = MessageStream::for_match_rule(rule, connection, None).await?;
     let reply = connection
         .call_method(Some(PORTAL), PATH, Some(SETTINGS), "ReadOne", &(APPEARANCE, KEY))

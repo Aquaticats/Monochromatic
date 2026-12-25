@@ -43,10 +43,8 @@ fn what_the_portal_says_is_told_at_once_and_at_every_change() {
             far.set_nonblocking(true).expect("non-blocking");
             let serving = zbus::connection::Builder::unix_stream(far)
                 .server(zbus::Guid::generate())
-                .expect("a server")
                 .p2p()
                 .serve_at(PATH, Portal { reduced: 1 })
-                .expect("the portal is served")
                 .build()
                 .await
                 .expect("the server's end");
