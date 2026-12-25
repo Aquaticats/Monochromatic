@@ -56,9 +56,10 @@ With a writer:
 - `fix/multi-no-task-lists-a-folder-while-it-is-built`:
   five tasks list a package's built files while a step of theirs rebuilds them.
   That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
-- `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
+- `test/gradle-switch-library-sites-its-test-runs-on-github`,
+  then the checksums of
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
-  and a Gradle cache entry of its own for the Android checks.
+  then a Gradle cache entry of its own for the Android checks.
 - `feat/monorepo-task-core-exec-the-browser-job-runs-the-end-to-end-files`:
   the five end-to-end files of `dom/core` in the browser job,
   and a deploy of `player-page.yml` that waits for its page's test.
@@ -91,11 +92,6 @@ With a writer:
   the speed tests' next piece,
   counts of file work and started programs.
 
-Next,
-not begun:
-
-- Gradle builds that check a recorded checksum of every library,
-  after they switch library sites by themselves.
 
 This computer is what the work waits for most
 (load 111 on 30 threads at 2026-12-24T22:47-05:00,
