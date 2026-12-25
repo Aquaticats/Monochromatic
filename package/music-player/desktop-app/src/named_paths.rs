@@ -382,9 +382,9 @@ fn chosen_from(
             is_folder: false,
         });
     }
-    let common: Option<PathBuf> = monochromatic_common_folder::common_folder(&counted, mount_points);
+    let shared_by_all: Option<PathBuf> = monochromatic_common_folder::common_folder(&counted, mount_points);
     let named_a_folder: bool = named.iter().any(|entry| return entry.is_folder);
-    if common.is_none() && !only_other_file && !named_a_folder && !songs.is_empty() {
+    if shared_by_all.is_none() && !only_other_file && !named_a_folder && !songs.is_empty() {
         // Songs on different drives share no folder, so the list itself is the source.
         // The first song that answered is selected; a silent drive's song keeps its named place.
         let select: PathBuf = songs
@@ -403,7 +403,7 @@ fn chosen_from(
         };
     }
     // Where a folder is named, a silent drive's song makes no list, so it does not take the folders apart either.
-    let common: Option<PathBuf> = match common {
+    let common: Option<PathBuf> = match shared_by_all {
         Some(folder) => Some(folder),
         None => monochromatic_common_folder::common_folder(&named, mount_points),
     };
