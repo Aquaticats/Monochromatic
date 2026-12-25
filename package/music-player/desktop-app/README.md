@@ -428,37 +428,92 @@ and `music-player` takes any number of songs and folders there.
 - Songs of the folder that is already yours are not a visit:
   your place moves to them.
 - Songs on different drives have no folder in common.
-  For now the first one's folder opens and the songs of other drives are left out.
+  They open as one list named "Opened songs" on one page,
+  with the file names as shown paths,
+  and Next,
+  "In order" and "Shuffle the folder" walk all of them.
+  The list keeps no walk,
+  watcher,
+  library file or place in the songs' folders.
+- A path below `$XDG_RUNTIME_DIR/doc/`,
+  which a Flatpak's document portal lends,
+  makes the whole opening that same list named "Opened songs",
+  even beside a folder or a song below `~/Music`,
+  because the portal's own mount is not a folder anyone chose (Written by Claude).
+  A lent song's track menu offers Play,
+  Start shuffle from here,
+  File details and Copy filename only:
+  no trash and no "Show in file manager",
+  because nothing may be written beside it and its folder cannot be shown.
+- The header,
+  the deck's folder line and the system media controls name the list "Opened songs".
+- A rescan and a change told by the drive ask each remembered song once whether it is there,
+  off the window's thread and on one thread for each drive,
+  grouped like the named paths so a silent drive holds up no other.
+  A drive still answering is not asked again until its thread ends,
+  and a refresh asked for meanwhile runs once when that drive ends.
+  A song is gone only when the folder it lay in still answers as a folder,
+  so a pulled-out drive keeps its songs and the playing song goes on;
+  a folder deleted with its songs keeps its rows until they are played.
+  One without an answer stays,
+  and a song put back comes back at its place in the list.
+- "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
+  the drive's own thread asks each folder when the list arrives and at each refresh,
+  and the menu reads that answer without touching the disk,
+  offering the entry until an answer says no.
+  A move that fails still says why,
+  and in an ordinary folder nothing changes.
+  A move or its Undo asks the list to refresh.
+- Two songs shown under one name are told apart by their folder in the supporting line,
+  counted once when the list arrives,
+  only for those names,
+  and no folder is invented where the path has none.
 - A path that is not there and a file that is no song are passed over when something else opens.
-  A drive that has not answered after a second and a half is passed over too,
-  once another has answered.
-- On Linux a start with songs hands them to a player already running on the session bus
-  through `org.freedesktop.Application.Open`
+  When the answered songs make a list,
+  a song whose drive has not answered after a second and a half
+  stays in the list at its named place,
+  and the first song that answered is selected and sounds meanwhile.
+  A path that is not a song is passed over.
+- On Linux every start goes to the player already running on the session bus
   ([`opened-files`](../../opened-files/core-rust/README.md),
-  Written by Claude),
-  and ends successfully before it opens a window,
+  Written by Claude;
+  D175):
+  with songs or a folder it sends them through `org.freedesktop.Application.Open`,
+  and without songs it sends `Activate`,
+  then ends successfully before it opens a window,
   a cache or a sound output.
-  The running player takes them as a visit with its own Auto-play on select setting
-  and playback mode,
-  and gives the bus name up as the first step of its quit.
-  A start without songs is still a player of its own.
-  When songs arrive from a later start,
-  the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
+  A folder named on the command line is handed over like a song and opens as that folder,
+  as a first start does.
+  The running player takes the files as a visit with its own Auto-play on select setting and playback mode,
+  and plays at once when the later start passed `--start-playing`;
+  it gives the bus name up as the first step of its quit.
+  `--licenses` prints the notices and exits before asking the session bus.
+  A holder that refuses the call or does not answer within the bound leaves the later start its own program,
+  so a hung player locks nobody out.
+  For songs the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
   on a second `wayland-client` connection over winit's display),
-  and on X11 with winit's `focus_window` after unminimizing.
+  and on X11 with winit's `focus_window` after unminimizing;
+  for `Activate` it does the same with the token the call carried.
   A token that is absent,
   empty or only whitespace is not sent;
   after one second without a focus event the window calls `request_user_attention` so a person sees something happen,
-  and a focus event cancels that wait (Written by Claude,
-  2026-12-25,
-  not approved;
-  tried with the real player on GNOME 46 under Ubuntu 24.04 on a rented machine:
+  and a focus event cancels that wait.
+  Both desktop entries set `DBusActivatable=true` and ship a D-Bus service file:
+  the native entry `monochromatic.music-player.desktop` with `share/dbus-1/services/monochromatic.music-player.service`,
+  and the Flatpak entry `dev.monochromatic.musicplayer.desktop` with its service file installed at `/app/share/dbus-1/services/`.
+  A file manager activating the entry therefore sends `Open` or `Activate` directly,
+  with no command-line length limit.
+  The native archive's service file carries `/usr/bin/music-player` as its full path;
+  `INSTALL.txt` writes the user's `~/.local/bin/music-player` path in its place.
+  The player was tried on GNOME 46 under Ubuntu 24.04 on a rented machine:
   opening a song in Files brought the player forward and played it,
   also from minimized and with several songs;
   a later start from a terminal without a token showed the "one" is ready notice,
   and the shell's own activate of that notice brought the player forward;
-  with the player already in front no notice appeared.
-  X11 was not shown (no window manager activation in the plain Xvfb attempt)).
+  with the player already in front no notice appeared (Written by Claude,
+  2026-12-25,
+  not approved);
+  X11 was not shown (no window manager activation in the plain Xvfb attempt).
   `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
   it wraps winit's window and one standing-window request,
   and no other package consumes it.
@@ -1403,6 +1458,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   extension or the prefix its folder's files share,
   D86) while audio plays,
    and reverts to "Music Player" when paused.
+  While a list of opened songs is shown,
+  the window's folder title,
+  the deck's folder line and the media controls name it "Opened songs".
   The custom controls take their colours from the `Theme` roles in `ui/theme.slint` rather than hardcoded values,
    so they follow the OS accent colour
   and the light/dark theme (see "Theme colours").
@@ -1617,7 +1675,8 @@ through [`package/media-controls/core-rust`](../../media-controls/core-rust/READ
 and `src/media_controls_feed.rs`.
 The folder line of the controls is the folder around the song;
 for a song directly in the opened folder it is the opened folder's name,
-where the deck shows the letter of the page.
+where the deck shows the letter of the page;
+for a song of a list of opened songs it is "Opened songs".
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
 and Windows calls the player "Unknown app":

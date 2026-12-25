@@ -75,6 +75,7 @@ dependencies = [
  "monochromatic-disposable-test-folders",
  "monochromatic-parallel-work-within-a-budget",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-time-growth-with-input-size",
  "rustix",
  "serde_json",
  "tokio",
@@ -104,6 +105,13 @@ dependencies = [
  "serde_json",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "monochromatic-time-growth-with-input-size"
+version = "0.1.0"
+dependencies = [
+ "rustix",
 ]
 
 [[package]]

@@ -21,9 +21,9 @@ import {
   ContainerRouteFailureError,
 } from '../route-failure.ts';
 import type { CreatedMachine, } from '../types.ts';
-import { runGcloud, } from '../gcloud/runner.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
-import { maskGcloudText, } from '../gcloud/masking.ts';
+import { runGcloud, } from '../gcloud-command-runner.ts';
+import { isRecord, } from '../plain-record.ts';
+import { maskGcloudText, } from '../gcloud-command-masking.ts';
 import {
   CLOUDRUN_MIN_MEMORY_GIB,
   cloudRunJobAllocation,

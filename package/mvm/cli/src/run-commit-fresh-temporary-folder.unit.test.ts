@@ -164,6 +164,7 @@ await describe({
             'machine',
             'gitconfig',
           ),
+          home: fixture.root,
           repositoryDir: join(
             fixture.root,
             'machine',

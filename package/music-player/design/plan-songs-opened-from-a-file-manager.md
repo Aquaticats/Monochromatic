@@ -5,13 +5,19 @@ Not approved and not final.
 **Written by Claude** wherever it chooses;
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
-Steps 1 and 2 are built (see "What happens today"),
+Steps 1,
+2 and 3 are built (see "What happens today"),
 and Android's steps 8,
 9 and 10
 (**Written by Claude**,
 not approved);
-step 4's Linux hand-over is built without `DBusActivatable`,
-a service file or install lines;
+step 4's Linux hand-over is built with `DBusActivatable`,
+the service files and install lines,
+and every start goes to the running player (D175,
+Written by Claude,
+not approved);
+step 5's Flatpak service file is in the manifest,
+its cold activation was not tried in a guest;
 step 6's macOS document types and delegate method are built
 (**Written by Claude**,
 not approved),
@@ -65,13 +71,47 @@ for every desktop system alike.
   and the list keeps it current without loading it again when it arrives
   (**Written by Claude**,
   open to a veto).
-- Songs on different drives open the first one's folder,
-  and the others are left out,
-  until step 3.
+- Songs on different drives open as one list named "Opened songs",
+  by [`controller_opened_songs.rs`](../desktop-app/src/controller_opened_songs.rs),
+  on one page with the file names as shown paths,
+  and its first named song is selected and sounds at once
+  (**Written by Claude**).
 - Once one named path has answered,
   the other drives are waited for until a second and a half have passed since the start of the look.
-  A spun-down disk can take longer and is then left out.
-  Step 3 has to keep such songs.
+  When the answered paths make a list,
+  an unanswered path whose name is a song's stays in the list at its named place,
+  and the first song that answered is selected;
+  the late song is also asked when working out the common folder
+  (**Written by Claude**).
+- On the list of opened songs,
+  a rescan and a change told by the drive ask each remembered song once whether it is there,
+  on one asking thread for each drive,
+  grouped by the shared drive rule of `named_paths.rs`,
+  which lets a silent drive hold up no other;
+  a drive still answering one asking is not asked again until its thread ends,
+  and a refresh wanted meanwhile runs once when that drive ends;
+  a song is gone only when the folder it lay in still answers as a folder,
+  so a pulled-out drive keeps its songs and the playing song goes on,
+  while a folder deleted with its songs keeps its rows until they are played (the lesser wrong);
+  one without an answer stays,
+  and a song that comes back returns at its place in the list
+  (**Written by Claude**).
+- Trash with Undo is offered for a song of the list only where its folder may be written;
+  the drive's own thread asks each folder once when the list arrives and at each refresh,
+  the menu reads that answer without touching the disk,
+  offers the entry until an answer says no,
+  and a move that fails still says why;
+  in an ordinary folder nothing changes;
+  a move or its Undo asks the list to refresh
+  (**Written by Claude**).
+- Two songs shown under one name are told apart by their folder in the supporting line,
+  only for those names,
+  counted once when the list arrives rather than when the screen is drawn,
+  and none is invented where the folder has no name
+  (**Written by Claude**).
+- The header,
+  the deck's folder line and the media controls name the list "Opened songs"
+  (**Written by Claude**).
 - While the list of the open folder is still on its way,
   a second opening of that folder takes over its song.
   A song that the walk has not found yet,
@@ -88,13 +128,15 @@ for every desktop system alike.
   The later start ends with success before it builds the backend,
   the window,
   the peak cache or the sound output.
-  A later start without songs goes on as a player of its own.
+  Every later start goes to the running player (D175):
+  without songs it sends `Activate` and ends,
+  and the running player brings its window forward with the token or asks for attention.
   The running player releases the name as the first step of its quit
   (`EngineQuit`,
   so a window-asked quit and an outside-asked quit both do),
-  takes each handed-over open as `Command::OpenNamed` with its own saved playback mode
+  takes each handed-over open as `Command::OpenNamedWithSavedSettings` with its own saved playback mode
   and Auto-play on select setting,
-  and logs the activation token without using it yet.
+  and uses the activation token it was given.
   On Windows each launch is still a player of its own.
   On macOS the player declares the audio document types and folders in
   [`Info.plist`](../desktop-app/macos/Info.plist)
@@ -112,8 +154,9 @@ for every desktop system alike.
 - The desktop entries
   ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
   [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
-  The Flatpak build installs its entry;
-  the native one is copied by the person.
+  Both entries set `DBusActivatable=true` and ship a D-Bus service file;
+  the Flatpak build installs its entry and service file;
+  the native desktop entry and service file are installed by the person.
   [`Info.plist`](../desktop-app/macos/Info.plist) declares the audio document types and folders
   with `LSHandlerRank` `Alternate`,
   and nothing registers the player on Windows as an opener.
@@ -218,9 +261,10 @@ Built as (**Written by Claude**):
   `a_second_start_while_the_first_still_ends_works_and_undoes_nothing` stays true and gets a companion for this.
 - Removing the two files takes a native registration away;
   uninstalling the Flatpak removes its export.
-- Whether a start **without** songs also goes to the running player is under "Open for the owner".
-  Today two players can run at once,
-  on purpose.
+- A start **without** songs also goes to the running player (D175):
+  it sends `Activate` and ends,
+  and the running player brings its window forward with the token or asks for attention.
+  Two players no longer run side by side.
 - The window coming to the front is not promised.
   Wayland wants the caller's activation token,
   and `winit` 0.30 offers a token when a window is made,
@@ -518,6 +562,50 @@ Built as (**Written by Claude**):
   the deepest common folder of lent paths would be the portal's own mount.
 - A song the sandbox cannot read is left out and told as unplayable,
   as today.
+
+Tried on 2026-12-25 (UTC) on a rented Ubuntu 24.04 guest
+(Flatpak 1.14.6,
+`xdg-desktop-portal` 1.18.4,
+private `dbus-run-session`,
+Xvfb with `SLINT_BACKEND=software`),
+with the Flatpak built at commit `9e4152410fc`
+(**Written by Claude**,
+unapproved):
+
+- One lent song opened as "Opened songs" with `names=1` and played `outside-one.flac`.
+  Two lent songs of different folders opened as one "Opened songs" list with `names=2`.
+- A folder below `~/Music` beside a lent song opened as "Opened songs" with `names=1`,
+  and only the lent song was in the list.
+- A second start with a lent song handed it to the running player:
+  the first player's log said `the running player took songs from a later start has_activation_token=false files=1`,
+  then `now playing emitted name=outside-three.flac`,
+  and it read and played that lent path.
+- The first player held `dev.monochromatic.musicplayer` on the private session bus
+  (`this start holds the name and serves later opens` from inside the sandbox,
+  and `GetNameOwner` returned a unique name),
+  with no bus permission in the manifest.
+- The document portal ended and came back while a lent song was open,
+  once playing a ten-second lent WAV and once paused:
+  after the portal was killed and the mount remounted,
+  the player wrote no line about the song,
+  and its last `ui_state` stayed at the same row (folder "Opened songs",
+  current index 0).
+- **Show in file manager stays out for a lent song.**
+  Today `src/ui_files.rs:144-148` runs `xdg-open` on the song's parent folder;
+  inside the Flatpak that `xdg-open` called `org.freedesktop.portal.OpenURI.OpenFile`
+  with an fd to the lent folder (seen on the private bus),
+  not `OpenDirectory`.
+  Calling `OpenURI.OpenDirectory` directly from inside the sandbox with an fd to
+  `/run/user/1000/doc/<id>` reached the stand-in `org.freedesktop.FileManager1`
+  with `ShowItems(['file:///run/user/1000/doc/<id>'], '')`,
+  the portal path,
+  not the host folder;
+  that path is gone at logout.
+  The 1.21 source describes the host path returned by `OpenDirectory`
+  (`desktop-portal/open-uri.c:673-675` and `:714-738`,
+  `desktop-portal/xdp-documents.c:476-508`),
+  but 1.18.4 did not return it here;
+  the entry stays out until a portal returns the host folder.
 
 ### macOS
 
@@ -1487,19 +1575,53 @@ Each is one run.
    Tests in `cli_tests` and the controller's,
    each branch;
    different drives still open the first song's folder until step 3.
-3. Desktop:
-   the virtual folder.
+3. **Built** (Written by Claude):
+   the desktop virtual folder,
+   "Opened songs".
+   Built:
+   `source_root` stays `Option<PathBuf>` with a `source_is_opened_songs` flag;
+   one page with file names and the named order;
+   the first named song selected and sounding while a later drive is silent;
+   a silent drive's named song stays in the list at its place;
+   no walk,
+   watcher,
+   library file or write under the songs' folders;
+   levels in the private cache and found again under another list;
+   the next ordinary start shows the chosen folder and place;
+   `AnotherFolderOpened` sent from a folder to a list and back;
+   a rescan and a drive-reported change ask each remembered song once on one thread for each drive,
+   grouped by the same drive rule as named paths,
+   with a drive still answering not asked again,
+   drop a gone song,
+   keep a song without an answer,
+   and let the playing song go on;
+   a song that comes back returns at its place;
+   trash with Undo for a song of the list,
+   the entry not offered where the drive's own thread answered that the song's folder may not be written,
+   the menu reading that stored answer;
+   the folder in the supporting line for two songs of one name,
+   counted once when the list arrives,
+   only for those names,
+   with none invented where the folder has no name;
+   "Opened songs" in the header,
+   the deck's folder line and the media controls' folder line.
    Tests:
-   one page,
-   nothing written under the songs' folders,
-   levels in the private cache and found again,
-   the next start shows the last real folder,
-   refresh drops a removed song.
-   A test times the opening of 10,000 songs.
-4. **Partly built**:
-   `opened-files` for Linux and the hand-over before the window.
-   Built (Written by Claude,
-   open to a veto):
+   `controller_opened_songs_tests`,
+   `named_paths_tests`,
+   `controller_visit_tests`,
+   `waiting_for_a_folder_tests`,
+   `ui_screen_view_tests`,
+   `ui_trash_tests`,
+   and the media controls' tests.
+   A test times the opening of 10,000 songs against a 500 ms bar.
+4. **Built** (Written by Claude,
+   not approved):
+   `opened-files` for Linux,
+   the hand-over before the window,
+   `DBusActivatable`,
+   the service files and the install lines,
+   and every start going to the running player (D175).
+   Built:
    the `opened-files` crate with its tests on a private bus
    (cold start,
    running player,
@@ -1508,21 +1630,25 @@ Each is one run.
    both address forms,
    a non-UTF-8 name,
    a stalled and a refusing holder,
+   `Activate` without songs,
+   `--start-playing` on a later start,
    release of the name,
    two simultaneous starts,
    no bus),
-   and the desktop player's call before any window,
+   the desktop player's call before any window,
    cache or sound output,
-   with the name released first thing of `EngineQuit`.
-   Not built:
-   `DBusActivatable`,
-   the service file and the install lines.
-   Time from launch to hand-over's end is measured.
-   **A person:**
-   in GNOME and Plasma,
-   one and several songs from Nautilus and Dolphin,
-   player closed and open,
-   and whether the window comes forward.
+   with the name released first thing of `EngineQuit`,
+   and its private-bus tests for songs,
+   folders,
+   `Activate` with a token and `--start-playing`.
+   Tried in a headless GNOME 46.2 session on a rented Ubuntu 24.04 machine:
+   one player started from the entry with one song,
+   one window and second song arriving at the same player,
+   and a start without songs showing the `is ready` attention notice.
+   Not shown in that trial:
+   a token-bearing start bringing the window forward from the entry,
+   a person's own GNOME or Plasma session,
+   Nautilus and Dolphin.
 5. Flatpak:
    the service file in the manifest,
    lent paths.

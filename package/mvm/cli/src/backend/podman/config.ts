@@ -10,7 +10,7 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
-import { validateGcloudName, } from '../gcloud/config.ts';
+import { validateGcloudName, } from '../machine-name-rules.ts';
 
 //region Command
 

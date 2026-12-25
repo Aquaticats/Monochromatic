@@ -32,10 +32,11 @@ class TrackLevelMemoryLimitRuntimeTest {
         ShadowLog.clear()
     }
 
-    /** Leaves no process runtime or memory key for the next case. */
+    /** Leaves no process runtime, memory key or walk receiver for the next case. */
     @After
     fun clearState() {
         TrackLevelMemoryLimitProcess.resetForTests()
+        ChosenFolderWalks.receiver = null
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .remove(MEMORY_KEY)
             .commit()

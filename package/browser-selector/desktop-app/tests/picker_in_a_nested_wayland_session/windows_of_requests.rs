@@ -140,12 +140,6 @@ const SLOW_PAGE: &str = "a page on a slow disk.html";
 ///     The slow-file tests tell the page's window from the web link's by time.
 const SLOW_PAGE_DELAY: Duration = Duration::from_secs(6);
 /// What:
-///     How long the web link's window may take while the page's look waits.
-/// Why:
-///     A few seconds is far less than the page's delay,
-///     so a held-up event loop fails.
-const WEB_LINK_LIMIT: Duration = Duration::from_secs(3);
-/// What:
 ///     How long after the page's delay its request has finished,
 ///     for a test that looks at the server's log afterwards.
 /// Why:
@@ -400,7 +394,7 @@ fn a_browser_registered_while_the_server_waits_is_offered_to_the_next_request() 
 }
 
 /// What:
-///     A server whose `statx` of one page waits for six seconds still shows a web link's window in three,
+///     A server whose `statx` of one page waits shows a web link's window before that wait ends,
 ///     and the page's window only after its wait.
 /// Why:
 ///     A mount that stops answering must hold up only the link whose file is on it.
@@ -424,7 +418,9 @@ fn a_slow_file_does_not_hold_up_a_web_link() {
     let began = Instant::now();
     let _slow = server.send(&file_request);
     let _web = server.send_link("https://example.test/not-slow");
-    server.wait_for_text_within("https://example.test/not-slow", WEB_LINK_LIMIT);
+    // The delay itself is the limit: a window the slow file holds up can only come after it,
+    // and a slow machine has all of it for a window that is not held up.
+    server.wait_for_text_within("https://example.test/not-slow", SLOW_PAGE_DELAY);
     let web_waited = began.elapsed();
     assert!(
         web_waited < SLOW_PAGE_DELAY,

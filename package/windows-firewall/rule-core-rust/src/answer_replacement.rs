@@ -153,34 +153,51 @@ pub fn put_answer(
 }
 
 /// What:
-///     `is_hidden_by_ending` says whether a lasting rule is hidden by an active rule with an end
-///     for the same thing.
+///     `active_ending_rules` collects the active rules that end by themselves once,
+///     so a question about every rule of a list does not scan the whole list for each one.
+/// Why:
+///     A lasting rule is hidden only by an active rule with an end;
+///     finding those once keeps the work linear in the list's length.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function activeEndingRules(rules: Rule[], nowUnixSeconds: number, currentBootId: number): Rule[]
+/// ```
+pub(crate) fn active_ending_rules<'a>(
+    rules: &'a [Rule],
+    now_unix_seconds: i64,
+    current_boot_id: u32,
+) -> Vec<&'a Rule> {
+    // `Vec::new()` starts the borrowed list empty.
+    let mut active: Vec<&'a Rule> = Vec::new();
+    for rule in rules {
+        if has_end(&rule.expiry) && rule.is_active(now_unix_seconds, current_boot_id) {
+            active.push(rule);
+        }
+    }
+    return active;
+}
+
+/// What:
+///     `is_hidden_by_active_ending` says whether a lasting rule is hidden by one of the active rules with an end
+///     collected once for the list.
 /// Why:
 ///     While an answer with an end is active it decides alone for its thing,
 ///     so Windows gets one rule and no conflict between the two.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isHiddenByEnding(rules: Rule[], candidate: Rule,
-///   nowUnixSeconds: number, currentBootId: number): boolean
+/// function isHiddenByActiveEnding(activeEndings: Rule[], candidate: Rule): boolean
 /// ```
-pub(crate) fn is_hidden_by_ending(
-    rules: &[Rule],
+pub(crate) fn is_hidden_by_active_ending(
+    active_endings: &[&Rule],
     candidate: &Rule,
-    now_unix_seconds: i64,
-    current_boot_id: u32,
 ) -> bool {
     // A rule with an end is never hidden by another rule; it is the one that decides.
     if has_end(&candidate.expiry) {
         return false;
     }
-    for other in rules {
-        if !has_end(&other.expiry) {
-            continue;
-        }
-        if !other.is_active(now_unix_seconds, current_boot_id) {
-            continue;
-        }
+    for other in active_endings {
         if same_target(&other.target, &candidate.target) {
             return true;
         }

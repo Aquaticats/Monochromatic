@@ -93,10 +93,11 @@ impl SharedBySweeps {
         heard: Arc<HeardFirst>,
         most_readers: usize,
         stalled_after: std::time::Duration,
+        now: Arc<dyn Fn() -> std::time::Instant + Send + Sync>,
     ) -> SharedBySweeps {
         return SharedBySweeps {
             taken: TracksTaken::default(),
-            turns: Arc::new(ReadingTurns::new(most_readers, heard, stalled_after)),
+            turns: Arc::new(ReadingTurns::new(most_readers, heard, stalled_after, now)),
             drive,
         };
     }
@@ -113,6 +114,7 @@ impl Default for SharedBySweeps {
             HeardFirst::shared(),
             super::cores(),
             STALLED_AFTER,
+            Arc::new(std::time::Instant::now),
         );
     }
 }
