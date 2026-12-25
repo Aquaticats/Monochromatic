@@ -77,17 +77,12 @@ class FolderPaneProbeTest {
             "$letter folder %05d round $round".format(at)
         }
         val sections: List<RailSection> = railFor(names)
-        // Counted against a pane of one folder, so that what a pane holds whatever its library is in both counts. No
-        // pane stands in between, and the last one-folder pane also takes the place of the last library laid out.
-        repeat(2) {
-            show(emptyList())
-            composeTestRule.waitForIdle()
-            show(railFor(listOf("z")))
-            composeTestRule.waitForIdle()
-        }
-        // Robolectric keeps every log line, so they are let go of before the count and not after it.
+        // A library of one folder takes the place of the last one laid out, then no library at all.
+        show(railFor(listOf("z")))
+        composeTestRule.waitForIdle()
+        show(emptyList())
+        composeTestRule.waitForIdle()
         ShadowLog.clear()
-        val before: Long = liveHeapBytes()
         var firstNamesMs = 0L
         val openMs: Long = timedMs {
             show(sections)
@@ -97,7 +92,6 @@ class FolderPaneProbeTest {
             composeTestRule.waitUntil(WAIT_MS) { names.size <= 256 || wholeRowsLaidOut() }
             composeTestRule.waitForIdle()
         }
-        val heldBytes: Long = liveHeapBytes() - before
         val composed: Int = composedNames()
         // Away from the top first, so that the jump has somewhere to go.
         composeTestRule.onNode(hasScrollToIndexAction())
@@ -111,12 +105,11 @@ class FolderPaneProbeTest {
             cell.performClick()
             composeTestRule.waitForIdle()
         }
-        return "folders=$count letters=${if (spread) "all" else "one"} round=$round held=$heldBytes " +
-            "heldAFolder=${heldBytes / count} composed=$composed firstNamesMs=$firstNamesMs openMs=$openMs jumpMs=$jumpMs"
+        return "folders=$count letters=${if (spread) "all" else "one"} round=$round composed=$composed firstNamesMs=$firstNamesMs openMs=$openMs jumpMs=$jumpMs"
     }
 
-    @Test
-    fun probe() {
+    /** The results file, or the case is skipped; and the pane, empty. */
+    private fun startPane(): File {
         val results: String? = System.getenv("MUSIC_PLAYER_FOLDER_PANE_PROBE")
         assumeTrue(results != null)
         composeTestRule.setContent {
@@ -126,7 +119,58 @@ class FolderPaneProbeTest {
                 }
             }
         }
-        val out = File(results!!)
+        return File(results!!)
+    }
+
+    /**
+     * What an open pane holds over a pane of one folder.
+     *
+     * Each size has a case of its own: a composition that has shown a large library before keeps some of it until
+     * another is composed, which would be taken off the next count.
+     */
+    private fun measureHeap(count: Int, spread: Boolean) {
+        val out: File = startPane()
+        val names: List<String> = List(count) { at ->
+            val letter: Char = if (spread) 'A' + at % ('Z' - 'A' + 1) else 'A'
+            "$letter folder %05d".format(at)
+        }
+        val sections: List<RailSection> = railFor(names)
+        show(railFor(listOf("z")))
+        composeTestRule.waitForIdle()
+        ShadowLog.clear()
+        val before: Long = liveHeapBytes()
+        show(sections)
+        composeTestRule.waitUntil(WAIT_MS) { composedNames() > 0 && (count <= 256 || wholeRowsLaidOut()) }
+        composeTestRule.waitForIdle()
+        ShadowLog.clear()
+        val held: Long = liveHeapBytes() - before
+        out.appendText(
+            "heap folders=$count letters=${if (spread) "all" else "one"} held=$held heldAFolder=${held / count} " +
+                "composed=${composedNames()}\n",
+        )
+    }
+
+    @Test
+    fun heapOfAHundredUnderOneLetter() = measureHeap(count = 100, spread = false)
+
+    @Test
+    fun heapOfAHundredSpread() = measureHeap(count = 100, spread = true)
+
+    @Test
+    fun heapOfAThousandUnderOneLetter() = measureHeap(count = 1_000, spread = false)
+
+    @Test
+    fun heapOfAThousandSpread() = measureHeap(count = 1_000, spread = true)
+
+    @Test
+    fun heapOfAMillionSongsUnderOneLetter() = measureHeap(count = 8_400, spread = false)
+
+    @Test
+    fun heapOfAMillionSongsSpread() = measureHeap(count = 8_400, spread = true)
+
+    @Test
+    fun probe() {
+        val out: File = startPane()
         // Once unrecorded, so that classes and fonts are loaded.
         measure(count = 1_000, spread = true, round = 0)
         for (round in 1..ROUNDS) {
