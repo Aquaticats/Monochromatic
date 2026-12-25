@@ -363,9 +363,7 @@ export function startRecordOfPiRun({
     countPromptTaken: function countPromptTaken(): void {
       state.tookPrompt = true;
     },
-    promptTaken: function promptTaken(): boolean {
-      return state.tookPrompt;
-    },
+    promptTaken: function promptTaken(): boolean { return state.tookPrompt; },
     feedProblem: feed.problem,
     unrecoveredModelError: observed.unrecoveredModelError,
     retriesTaken: function retriesTaken(): number {
