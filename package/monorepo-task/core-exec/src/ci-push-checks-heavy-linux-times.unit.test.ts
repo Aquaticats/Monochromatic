@@ -85,13 +85,13 @@ await describe({
            */
           const milliseconds = checkIdsOfJob({ job, },)
             .reduce(
-              function addCheck(
-                total: number,
-                id: string,
-              ): number {
-                return total + (HEAVY_LINUX_CHECK_MILLISECONDS[id] ?? Number.POSITIVE_INFINITY);
-              },
-              HEAVY_LINUX_SETUP_MILLISECONDS,
+            function addCheck(
+              total: number,
+              id: string,
+            ): number {
+              return total + (HEAVY_LINUX_CHECK_MILLISECONDS[id] ?? Number.POSITIVE_INFINITY);
+            },
+            HEAVY_LINUX_SETUP_MILLISECONDS,
             );
           expect(milliseconds,).toBeLessThanOrEqual(LONGEST_LEG_MILLISECONDS,);
         },

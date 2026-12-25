@@ -18,6 +18,7 @@ import {
   mayStandUnread,
 } from './chain-listings.ts';
 import {
+  isProviderName,
   NO_PROVIDER_RECORD,
   type ProviderName,
 } from '../provider-records.ts';
@@ -121,13 +122,18 @@ export async function cloneOverChain({
     );
   }
   if (existing !== NO_PROVIDER_RECORD) {
-    if ((existing.state !== 'refused') && mayStandUnread({
-      listings,
-      provider: existing.provider,
-      ...(existing.zone === undefined ? {} : { place: existing.zone, }),
-    },)) {
+    /**
+     Provider the destination record names, when the chain reaches it.
+     */
+    const existingProvider = existing.provider;
+    if ((existing.state !== 'refused') && isProviderName(existingProvider,)
+      && mayStandUnread({
+        listings,
+        provider: existingProvider,
+        ...(existing.zone === undefined ? {} : { place: existing.zone, }),
+      },)) {
       throw new Error(
-        `this computer records ${VM_PREFIX}${args.destination} on ${providerLabel(existing.provider,)}, where the place it may stand in did not answer, so the name may be held; nothing was cloned. ${listingFailuresSentence(listings,)}`,
+        `this computer records ${VM_PREFIX}${args.destination} on ${providerLabel(existingProvider,)}, where the place it may stand in did not answer, so the name may be held; nothing was cloned. ${listingFailuresSentence(listings,)}`,
       );
     }
     await ctx.records
@@ -142,13 +148,21 @@ export async function cloneOverChain({
     operation: 'clone',
   },);
   /**
+   Provider the source record names.
+   */
+  const sourceProvider = source.record.provider;
+  if (!isProviderName(sourceProvider,))
+    throw new Error(
+      `the provider record of ${VM_PREFIX}${args.source} names ${sourceProvider}, which the local-beam-gcloud provider does not reach; use \`mvm --backend ${sourceProvider} clone\``,
+    );
+  /**
    Record written before the clone, so a crash during it is recoverable.
    */
   const creating = await newRecord({
     ctx,
     name: args.destination,
-    provider: source.record
-      .provider,
+    ...((args.forOneCommand === true) ? { owner: 'run' as const, } : {}),
+    provider: sourceProvider,
     state: 'creating',
     ...(source.record
       .project
@@ -182,20 +196,17 @@ export async function cloneOverChain({
         .zone
         === undefined ? {} : { placedBy: { location: source.record
           .zone, }, }),
-      provider: source.record
-        .provider,
+      provider: sourceProvider,
     },);
     if (!cleanup.gone) {
       throw new Error(
-        `cloning ${args.source} into ${args.destination} on ${providerLabel(source.record
-          .provider,)} failed: ${
+        `cloning ${args.source} into ${args.destination} on ${providerLabel(sourceProvider,)} failed: ${
           caughtValueText(error,)
         }. ${
           attemptMayStandSentence({
             failure: cleanup.failure,
             name: args.destination,
-            provider: source.record
-              .provider,
+            provider: sourceProvider,
           },)
         }`,
         { cause: error },
@@ -206,9 +217,7 @@ export async function cloneOverChain({
   await markReady({
     ctx,
     creating,
-    providerName: (source.record
-      .provider
-      === 'libvirt')
+    providerName: (sourceProvider === 'libvirt')
       ? args.destination
       : `${VM_PREFIX}${args.destination}`,
     ...(source.record

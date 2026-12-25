@@ -52,12 +52,50 @@
     android:supportsRtl='true'
     android:theme='@style/Theme.MusicPlayer'>
     <profileable android:shell='true' />
+    <!-- singleTask: a song opened from a file manager goes to the running player (onNewIntent) instead of a
+         second copy inside the file manager's task (D171). The filters below offer the player for songs:
+         Android's Files app sends VIEW for one song and SEND or SEND_MULTIPLE for a share. Addresses are
+         content: only; a file: address is never opened. -->
     <activity
       android:name='.MainActivity'
-      android:exported='true'>
+      android:exported='true'
+      android:launchMode='singleTask'>
       <intent-filter>
         <action android:name='android.intent.action.MAIN' />
         <category android:name='android.intent.category.LAUNCHER' />
+      </intent-filter>
+      <intent-filter>
+        <action android:name='android.intent.action.VIEW' />
+        <category android:name='android.intent.category.DEFAULT' />
+        <data android:scheme='content' />
+        <data android:mimeType='audio/*' />
+        <data android:mimeType='application/ogg' />
+        <data android:mimeType='application/x-ogg' />
+        <data android:mimeType='application/x-flac' />
+      </intent-filter>
+      <!-- A file Android does not know the type of is offered to the player only when its address ends like a
+           song's: offering it for every unknown file would put it under "Open with" everywhere. -->
+      <intent-filter>
+        <action android:name='android.intent.action.VIEW' />
+        <category android:name='android.intent.category.DEFAULT' />
+        <data android:scheme='content' />
+        <data android:host='*' />
+        <data android:mimeType='application/octet-stream' />
+        <data android:pathPattern='.*\\.wave' />
+        <data android:pathPattern='.*\\..*\\.wave' />
+        <data android:pathPattern='.*\\.flac' />
+        <data android:pathPattern='.*\\..*\\.flac' />
+        <data android:pathPattern='.*\\.opus' />
+        <data android:pathPattern='.*\\..*\\.opus' />
+      </intent-filter>
+      <intent-filter>
+        <action android:name='android.intent.action.SEND' />
+        <action android:name='android.intent.action.SEND_MULTIPLE' />
+        <category android:name='android.intent.category.DEFAULT' />
+        <data android:mimeType='audio/*' />
+        <data android:mimeType='application/ogg' />
+        <data android:mimeType='application/x-ogg' />
+        <data android:mimeType='application/x-flac' />
       </intent-filter>
     </activity>
 
