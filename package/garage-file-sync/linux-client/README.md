@@ -162,9 +162,8 @@ and a copy stays loadable whatever happens to the checkout.
 
 ```bash
 pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:install
-systemctl --user daemon-reload
-systemctl --user enable --now rclone-bisync-garage.timer
-systemctl --user enable --now rclone-bisync-garage-watch.service
+systemctl --user enable --no-reload --now rclone-bisync-garage.timer
+systemctl --user enable --no-reload --now rclone-bisync-garage-watch.service
 ```
 
 `pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:check.installed` compares every
@@ -193,11 +192,16 @@ in the same checkout,
 the package's link to `package/desktop-notification/core` in `node_modules`,
 and the library that the install task builds before it copies the files
 (`pants --no-pantsd export-codegen //package/desktop-notification/core:build` alone builds it too).
-A change of a unit file needs the install task and `systemctl --user daemon-reload` again.
+A change of a unit file needs the install task again,
+and the service manager reads the changed file at the next login.
+Do not run `systemctl --user daemon-reload` for it:
+that reloads the whole manager,
+which once took 139 seconds and ended the graphical session with everything in it
+([how a manager reads unit files](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md)).
 
 ## Go-live order
 
-1.  Install the files and reload the user manager,
+1.  Install the files,
     with the commands under "Install".
 2.  First the sync,
     the timer and the alert units:

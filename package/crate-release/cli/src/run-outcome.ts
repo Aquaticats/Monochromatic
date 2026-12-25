@@ -31,7 +31,7 @@ export const passingConclusions: readonly string[] = [
 ];
 
 /**
- One step of a job, as `gh run view --json jobs` prints it.
+ One step of a job, as GitHub's jobs answer lists it.
  */
 export type RunStep = {
   readonly name: string;
@@ -41,7 +41,7 @@ export type RunStep = {
 };
 
 /**
- One job of a run, as `gh run view --json jobs` prints it.
+ One job of a run, with what GitHub's jobs answer calls `id` under `databaseId`.
  */
 export type RunJob = {
   /**
@@ -125,25 +125,23 @@ function parseSteps(job: Readonly<Record<string, unknown>>): readonly RunStep[] 
 /**
  Read the jobs of a run.
 
- @param jobs - the `jobs` field of the answer
+ @param jobs - the jobs as the pages of GitHub's answer list them
 
- @returns the jobs the answer lists; empty when it lists none
+ @returns those that have a name and a status
 
  @example
  ```ts
  parseJobs([]);
  ```
  */
-function parseJobs(jobs: unknown): readonly RunJob[] {
-  if (!Array.isArray(jobs))
-    return [];
-  return (jobs as readonly unknown[])
+function parseJobs(jobs: readonly unknown[]): readonly RunJob[] {
+  return jobs
     .flatMap(function toJob(job) {
       return isRecord(job)
         && ((typeof job.name) === 'string')
         && ((typeof job.status) === 'string')
         ? [{
-          ...(((typeof job.databaseId) === 'number') ? { databaseId: job.databaseId as number } : {}),
+          ...(((typeof job.id) === 'number') ? { databaseId: job.id as number } : {}),
           name: job.name as string,
           status: job.status as string,
           conclusion: conclusionOf(job.conclusion),
@@ -154,22 +152,71 @@ function parseJobs(jobs: unknown): readonly RunJob[] {
 }
 
 /**
- Read what a run says about itself from the answer of `gh run view`.
+ One page of the jobs of a run: how many jobs the run has in all, and the jobs of this page.
+ */
+export type JobsPage = {
+  readonly total: number;
+  readonly jobs: readonly unknown[];
+};
 
- @param body - JSON text printed by `gh run view --json attempt,createdAt,status,conclusion,jobs,workflowName`
+/**
+ Read a page of GitHub's answer about the jobs of a run.
 
- @returns the outcome, or a miss that says what the answer lacks
+ @param body - JSON text of `repos/<repository>/actions/runs/<run>/jobs`
+
+ @returns the page, or a miss that says what the answer lacks
 
  @example
  ```ts
- parseRunOutcome('{"workflowName":"crate-release","createdAt":"2026-11-11T00:55:54Z","status":"completed","conclusion":"success","jobs":[]}');
+ parseJobsPage('{"total_count":0,"jobs":[]}');
  ```
  */
-export function parseRunOutcome(body: string): Lookup<RunOutcome> {
+export function parseJobsPage(body: string): Lookup<JobsPage> {
   /**
    Parsed answer.
    */
   const answer = parseJson(body);
+  if (!answer.found)
+    return answer;
+  if ((!isRecord(answer.value))
+    || ((typeof answer.value
+      .total_count) !== 'number')
+    || (!Array.isArray(answer.value
+      .jobs)))
+    return missingValue('The jobs answer holds no total_count and list of jobs.');
+  return foundValue({
+    total: answer.value
+      .total_count as number,
+    jobs: answer.value
+      .jobs as readonly unknown[],
+  });
+}
+
+/**
+ Read what a run says about itself from GitHub's answers about it and its jobs.
+
+ @param run - JSON text of `repos/<repository>/actions/runs/<run>`
+
+ @param jobs - the jobs of every page of its jobs
+
+ @returns the outcome, or a miss that says what the run's answer lacks
+
+ @example
+ ```ts
+ parseRunOutcome({ run: '{"name":"crate-release","created_at":"2026-11-11T00:55:54Z","status":"completed","conclusion":"success"}', jobs: [] });
+ ```
+ */
+export function parseRunOutcome({
+  run,
+  jobs,
+}: {
+  readonly run: string;
+  readonly jobs: readonly unknown[];
+}): Lookup<RunOutcome> {
+  /**
+   Parsed answer.
+   */
+  const answer = parseJson(run);
   if (!answer.found)
     return answer;
   if (!isRecord(answer.value))
@@ -177,21 +224,20 @@ export function parseRunOutcome(body: string): Lookup<RunOutcome> {
   /**
    Creation time of the run, which the callers order runs by.
    */
-  const createdAt = parseRunCreatedAt(body);
+  const createdAt = parseRunCreatedAt(run);
   if (!createdAt.found)
     return createdAt;
   /**
-   How the run stands, as its own answer reports it.
+   How the run stands, as its own answer reports it: its workflow's name, its attempt, status and conclusion.
    */
   const {
-    attempt,
-    workflowName,
+    run_attempt: attempt,
+    name: workflowName,
     status,
     conclusion,
-    jobs
   } = answer.value;
   if (((typeof workflowName) !== 'string') || (workflowName === ''))
-    return missingValue('The run answer holds no workflowName.');
+    return missingValue('The run answer holds no workflow name.');
   if ((typeof status) !== 'string')
     return missingValue('The run answer holds no status.');
   return foundValue({

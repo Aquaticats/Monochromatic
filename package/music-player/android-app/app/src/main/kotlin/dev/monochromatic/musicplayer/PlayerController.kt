@@ -2217,6 +2217,63 @@ class PlayerController(private val engine: AudioEngine) {
         }
     }
 
+    /**
+     * What:     The visit that is showing, or null when the list is the person's own. `by mutableStateOf` makes
+     *           the screen redraw when it changes.
+     * Why:      While songs from outside are listed, the header names their folder and nothing about the place
+     *           is saved.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * visit: OutsideVisit | null
+     * ```
+     */
+    internal var visit: OutsideVisit? by mutableStateOf(null)
+
+    /**
+     * What:     The folder whose list is shown, as `listsFolder` was told it.
+     * Why:      An opening reads a folder only when it is not the one shown.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * listedFolder(): string | null
+     * ```
+     */
+    fun listedFolder(): String? = folderShown
+
+    /**
+     * What:     Selects the first song opened from outside, and plays it where "Auto-play on select" is on. The
+     *           song that is loaded already goes on: it is neither paused nor started over.
+     * Why:      A song handed over is treated as one clicked in the list, except that opening the current song
+     *           again never pauses it.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function selectOpened(uri: string, autoPlayOnSelect: boolean): void
+     * ```
+     */
+    fun selectOpened(uri: String, autoPlayOnSelect: Boolean) {
+        /** The row of the song. */
+        val index: Int = indexOfUri(uri)
+        if (index < 0) {
+            return
+        }
+        if (uri != loadedUri || openingUri != null) {
+            if (autoPlayOnSelect) {
+                playIndex(index)
+            } else {
+                selectIndex(index)
+            }
+            return
+        }
+        noteRequest(startsPlayback = autoPlayOnSelect)
+        queue.playIndex(index)
+        if (autoPlayOnSelect && !isPlaying) {
+            playLoadedTrack()
+        }
+        refresh(followCurrent = true)
+    }
+
     // What:     `fun seekToScopeIndex(scopeIndex: Int, positionSec: Double = 0.0) { ... }`
     //           declares a public method with two params, the second having a DEFAULT VALUE
     //           (`= 0.0`): callers may omit `positionSec` and it defaults to `0.0` (a 64-bit

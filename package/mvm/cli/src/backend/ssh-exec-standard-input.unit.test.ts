@@ -43,6 +43,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from '../fixture.test-limits.ts';
+import { endAtTheLastResort, } from '../fixture.wait-with-an-end.ts';
 
 //region The stand-in and the world one case runs in
 
@@ -415,6 +416,10 @@ async function runForwarding({
     },
   );
   /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
+  /**
    What the child said on standard error, which names why it failed.
    */
   const complaints: string[] = [];
@@ -429,6 +434,7 @@ async function runForwarding({
     child,
     'exit',
   );
+  bound.throwIfEnded();
   expect(complaints.join('',),).toBe('',);
   return await world.reports();
 }
