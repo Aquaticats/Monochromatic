@@ -3,11 +3,12 @@
  address or provider link anywhere else.
 
  Only the fields mvm needs are read out of a record: an instance's name, zone,
- status, machine type and labels; a machine type's name, vCPUs, memory and
+ status, machine type and labels, and, only to connect to it, its
+ instance number and external address; a machine type's name, vCPUs, memory and
  zone; a zone's name, region and status; a disk's name, zone, status, type and
- labels. Every other field `gcloud` prints, such as an identifier, an address,
- a self link or a service account, is ignored, so none can reach a listing, an
- error message or a log through this module.
+ labels. Every other field `gcloud` prints, such as a self link or a service
+ account, is ignored; the instance number and the address go to the SSH client
+ alone, behind a function no printing of the record follows.
 
  @module
  */
@@ -26,6 +27,7 @@ import {
 } from './record-fields.ts';
 import type { GcloudAnswer, } from './runner.ts';
 import type {
+  GcloudConnectionFacts,
   GcloudDisk,
   GcloudMachine,
   GcloudMachineType,
@@ -92,8 +94,28 @@ export function parseGcloudJson({
 }
 
 /**
- Reads one Compute Engine instance record into the machine facts mvm uses,
- keeping no identifier, address or link.
+ The external address an instance record names, or empty text.
+
+ @param interfaces - `networkInterfaces` of the record
+
+ @returns `natIP` of the first access configuration of the first interface
+ */
+function externalAddressOf(interfaces: unknown,): string {
+  /**
+   First interface of the record.
+   */
+  const first: unknown = Array.isArray(interfaces,) ? interfaces[0] : undefined;
+  if ((!isRecord(first,)) || (!Array.isArray(first.accessConfigs,)))
+    return '';
+  /**
+   First access configuration of that interface.
+   */
+  const access: unknown = first.accessConfigs[0];
+  return (isRecord(access,) && ((typeof access.natIP) === 'string')) ? access.natIP : '';
+}
+
+/**
+ Reads one Compute Engine instance record into the machine facts mvm uses.
 
  @param value - one record parsed from the command's JSON
 
@@ -153,7 +175,25 @@ export function machineOfRecord({
    `resourceStatus.scheduling.terminationTimestamp`.
    */
   const terminationTimestamp = resourceScheduling?.terminationTimestamp;
+  /**
+   Instance number, which `gcloud` prints as a text of digits.
+   */
+  const { id, } = value;
+  /**
+   External address of the first network interface, when it has one.
+   */
+  const externalAddress = externalAddressOf(value.networkInterfaces,);
+  /**
+   What a connection needs.
+   */
+  const facts = {
+    externalAddress,
+    instanceId: ((typeof id) === 'string') ? id : '',
+  };
   return {
+    connectionFacts: function connectionFacts(): GcloudConnectionFacts {
+      return facts;
+    },
     attachedDiskNames: attachedDiskNamesOf(value.disks,),
     fullName: name,
     labels: labelsOf(value.labels,),
@@ -320,6 +360,7 @@ export function diskOfRecord({
     status,
     zone,
     type,
+    users,
   } = value;
   if ((typeof name) !== 'string') {
     throw new Error(`the gcloud command for ${what} answered a record with no name`,);
@@ -340,6 +381,11 @@ export function diskOfRecord({
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status : '',
     type: ((typeof type) === 'string') ? type : '',
+    usedBy: Array.isArray(users,)
+      ? users.flatMap(function machineNameOf(user: unknown,) {
+        return ((typeof user) === 'string') ? [basenameOf(user,),] : [];
+      },)
+      : [],
     zone: zoneName,
   };
 }

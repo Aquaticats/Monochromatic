@@ -72,6 +72,9 @@ impl ScreenState {
         &mut self,
         names: impl Into<QueueNames>,
     ) -> Arc<Vec<String>> {
+        if let Some(paths) = self.paths_to_come.take() {
+            free_elsewhere(std::mem::replace(&mut self.paths, paths));
+        }
         let queue: QueueNames = names.into();
         let shared: Arc<Vec<String>> = queue.shared();
         let pages: Arc<PageIndex> = queue.pages();
@@ -208,6 +211,38 @@ impl ScreenState {
     }
 
     /// What:
+    /// `row_of_song` gives the row that shows the song of this name,
+    /// looking at `row` first,
+    /// or nothing when the list no longer holds it.
+    /// Why:
+    /// a Search result was made from a list the window may have replaced;
+    /// only then is the list read through,
+    /// once for one press.
+    pub fn row_of_song(&self, row: usize, name: &str) -> Option<usize> {
+        if self.names.get(row).map(String::as_str) == Some(name) {
+            return Some(row);
+        }
+        for (other, shown) in self.names.iter().enumerate() {
+            if shown == name {
+                return Some(other);
+            }
+        }
+        return None;
+    }
+
+    /// What:
+    /// `shown_page_identity` names the page on screen,
+    /// or nothing while there is no page.
+    /// Why:
+    /// the engine is told the page by its identity,
+    /// which means the same page in a list the window does not show yet.
+    pub fn shown_page_identity(&self) -> Option<String> {
+        let pages: Cow<'_, PageIndex> = self.current_pages();
+        let position: usize = pages.position_of_identity(&self.selected_key).unwrap_or(0);
+        return pages.identity_at(position);
+    }
+
+    /// What:
     /// `measures_touch_selected_page` tells whether any reported path is on the selected page.
     /// Why:
     /// a sweep reports hundreds of thousands of tracks in chunks,
@@ -241,17 +276,6 @@ impl ScreenState {
         }
         return false;
     }
-}
-
-/// What:
-///      `pub fn selected_page_scope(state: &ScreenState) -> Vec<usize>`.
-///  The queue indices of the selected page,
-/// in page order.
-/// Why:
-///       Callers pass it to `read_state` as a function;
-/// it is the method with the old name.
-pub fn selected_page_scope(state: &ScreenState) -> Vec<usize> {
-    return state.selected_page_scope_indices();
 }
 
 /// What:

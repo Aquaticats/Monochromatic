@@ -212,51 +212,20 @@ impl Controller {
             // case "selectIndex": { const { index } = command; if (this.queue.playIndex(index) != null) { ... } break; }
             // ```
             Command::SelectIndex(index) => {
-                // What:     `if self.queue.play_index(index).is_some() { ... }`. Act only on
-                //           a valid index. (`Queue::play_index` only moves the cursor and
-                //           rebuilds the page scope; it does not start audio.)
-                // Why:      Ignore out-of-range clicks.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (this.queue.playIndex(index) != null) { ... }
-                // ```
                 // A row among the batches of a folder still being opened is chosen once its list is installed.
                 if self.press_walked_row(index) {
                     return;
                 }
-                let before = self.queue.current_index();
-                if self.queue.play_index(index).is_some() {
-                    // As for Next: what plays from memory goes on.
-                    if self.refused_because_folder_gone(before) {
-                        return;
-                    }
-                    // What:     `self.load_selected();`. Load the chosen track, and only that track, so its
-                    //           name/duration show and its row highlights. The bool result
-                    //           is unused: we pause either way.
-                    // Why:      Make the track ready and current, without playing it. D128: an unreadable
-                    //           file keeps its row selected (reported, nothing loaded); `load_current`
-                    //           would have moved the selection to the next playable file.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.loadSelected();
-                    // ```
-                    self.load_selected();
-                    // What:     `self.set_playing(false);`. Force PAUSED. If audio was
-                    //           playing (this or another track), it stops here.
-                    // Why:      "Single click merely selects (if currently playing, set to
-                    //           paused)" — selecting never auto-plays.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.setPlaying(false);
-                    // ```
-                    // While the folder is looked at, what plays goes on; the answer pauses it or leaves it.
-                    if self.waiting_failures.chosen.is_none() {
-                        self.set_playing(false);
-                    }
-                }
+                self.select_row(index);
+            }
+            Command::PressRow {
+                row,
+                path,
+                activation,
+            } => self.press_row(row, &path, activation),
+            Command::SelectPage(identity) => {
+                self.queue.set_page(&identity);
+                self.tell_startable_tracks();
             }
             // What:     `Command::Seek(secs) => self.seek(secs)`. Tuple-variant binding
             //           `secs`; jump within the track.

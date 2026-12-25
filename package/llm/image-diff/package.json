@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/llm-image-diff",
   "description": "Perceptual image difference comparison using Voyage AI multimodal embeddings.",
   "type": "module",
-  "version": "0.0.78",
+  "version": "0.0.79",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "bin": {

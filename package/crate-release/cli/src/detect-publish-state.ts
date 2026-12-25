@@ -7,14 +7,7 @@ import type {
 import {
   alreadyOnCratesIoNotice,
   cratesThatStayIdleForAnIndexedVersion,
-  detectionErrorSeparator,
-  detectionOutputFields,
   dispatchEventName,
-  manifestFileName,
-  maximumShaLength,
-  outputNameCrateNameReplacement,
-  outputNameSeparator,
-  publishStateFields,
   pushEventName,
 } from './constants.ts';
 import { goesToCratesIo } from './crates-io-version-label.ts';
@@ -31,18 +24,16 @@ import {
 } from './detect-publish-state-names.ts';
 
 export {
-  declaredOutputNames,
   hasPrePushHead,
   indexPathOf,
   manifestOf,
-  outputName,
 } from './detect-publish-state-names.ts';
 
 //region The state of one crate
 
 /**
- What one crate's publish chain gates on: the decision the single `detect` job of
- `.github/workflows/cargo-publish.yml` writes as that crate's outputs.
+ What the single `detect` job of `.github/workflows/cargo-publish.yml` decides about one crate, which the plan of the
+ run's jobs is made from.
  */
 export type CratePublishState = {
   /**
@@ -81,8 +72,7 @@ export type CratePublishState = {
  */
 export type PublishStateDetection = {
   /**
-   One state per crate, in the order the registry lists the crates, which is the order the workflow declares the
-   outputs in.
+   One state per crate, in the order the registry lists the crates, which is the order the jobs are listed in.
    */
   readonly crates: ReadonlyMap<string, CratePublishState>;
   /**
@@ -169,8 +159,8 @@ export type DetectionEffects = {
 
  @returns one state per crate, in registry order, and the crates whose state failed
 
- @throws CrateReleaseError when two crate names would share an output name, or when the commit a push started from
- cannot be made readable: every crate's decision rests on that one answer, so no crate's chain may run on a guess
+ @throws CrateReleaseError when the commit a push started from cannot be made readable: every crate's decision rests on
+ that one answer, so no crate's jobs may run on a guess
 
  @example
  ```ts
@@ -186,7 +176,6 @@ export async function detectPublishState({
   readonly inputs: DetectionInputs;
   readonly effects: DetectionEffects;
 }): Promise<PublishStateDetection> {
-  refuseSharedOutputNames(registry);
   if ((inputs.eventName === pushEventName) && hasPrePushHead(inputs.beforeSha)) {
     try {
       await effects.ensureCommit(inputs.beforeSha);
@@ -550,42 +539,5 @@ function crateVersion({
     };
 }
 
-/**
- Refuse a registry in which two crate names would write the same output name.
-
- @param registry - the registry the detect program reads
-
- @throws CrateReleaseError naming both crates when their output names collide
-
- @example
- ```ts
- refuseSharedOutputNames(registry);
- ```
- */
-function refuseSharedOutputNames(registry: CrateRegistry): void {
-  /**
-   The crate that claimed each crate part of an output name so far.
-   */
-  const claimed = new Map<string, string>();
-  for (const crate of registry.keys()) {
-    /**
-     The crate part of this crate's outputs.
-     */
-    const part = crate.split('-')
-      .join(outputNameCrateNameReplacement);
-    /**
-     The crate that wrote that part first, if any.
-     */
-    const other = claimed.get(part);
-    if (other !== undefined)
-      throw new CrateReleaseError(
-        `The crates ${JSON.stringify(other)} and ${JSON.stringify(crate)} would both write the output names of "${part}", so the workflow could not tell their states apart; rename one of them.`,
-      );
-    claimed.set(
-      part,
-      crate
-    );
-  }
-}
 
 //endregion The decision

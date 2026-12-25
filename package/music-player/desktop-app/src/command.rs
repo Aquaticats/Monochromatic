@@ -247,6 +247,7 @@ pub enum Command {
     /// { kind: "selectIndex"; index: number }
     /// ```
     SelectIndex(
+        // The number counts in the engine's own list; the window sends `PressRow`, which names the song.
         /// What:
         ///      Unnamed field `.0` of the `SelectIndex` variant:
         ///  a queue position as `usize`,
@@ -351,7 +352,41 @@ pub enum Command {
         /// Selected completion and transport behavior.
         PlaybackMode,
     ),
+    /// What:
+    /// `PressRow` is a press on a shown track row:
+    /// the song the row showed,
+    /// where it showed it,
+    /// and what the press asks of it.
+    /// Why:
+    /// the window shows the engine's list only once it has applied it,
+    /// so a row number alone can name another song by the time the engine reads it.
+    /// The path says which song was aimed at;
+    /// a song that is gone is answered with nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "pressRow"; row: number; path: string; activation: RowActivation }
+    /// ```
+    PressRow {
+        /// Row the song was shown at,
+        /// tried first so an unchanged list is not searched.
+        row: usize,
+        /// The song the row showed.
+        path: PathBuf,
+        /// Whether the press selects it,
+        /// starts it or toggles it.
+        activation: crate::row_activation::RowActivation,
+    },
+    /// Shows the folder page of this identity to the transport without moving audio.
+    /// An identity means the same page in every list,
+    /// which a row number does not.
+    SelectPage(
+        /// Page identity as `page_index` formats it.
+        String,
+    ),
     /// Updates the displayed page's load-order indices without moving audio.
+    /// The indices count in the engine's own list;
+    /// the window sends `SelectPage`.
     SetPageScope(
         /// Owned page indices computed by the UI from its displayed pagination.
         Vec<usize>,
@@ -1213,6 +1248,29 @@ pub enum Update {
         /// The fact the notice decider observes.
         KeystoreNoticeEvent,
     ),
+    /// Whether the open folder's levels go through the private cache,
+    /// which a keyring protects.
+    /// Why:
+    /// the keyring notices are true only for such a folder,
+    /// and only the controller knows where the levels go.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "levelsNeedKeyring"; needed: boolean }
+    /// ```
+    LevelsNeedKeyring(
+        /// `false` while the folder holds its levels itself.
+        bool,
+    ),
+    /// A folder other than the one that was open is opening.
+    /// Why:
+    /// what a keyring notice timed for the folder before must not show for this one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "anotherFolderOpened" }
+    /// ```
+    AnotherFolderOpened,
     /// The Settings line for a folder that cannot be written,
     /// or absent when it can.
     /// Why:

@@ -44,6 +44,10 @@ pub use change_set::{
 mod watch;
 /// What the module hands on.
 pub use watch::FolderWatcher;
+/// What a program's own walk tells the watcher (`src/as_read.rs`).
+mod as_read;
+/// What the module hands on to a walk.
+pub use as_read::KnownFolders;
 
 /// Where the tests make their folders:
 /// in the build folder,

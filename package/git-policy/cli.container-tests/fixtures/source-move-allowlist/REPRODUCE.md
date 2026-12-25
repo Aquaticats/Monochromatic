@@ -10,7 +10,7 @@ The committed corpus is replayed through the Rust package test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/source-move-allowlist/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- source_move_allowlist
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- source_move_allowlist
 ```
 
 The fixture suite materializes each filesystem case in a disposable folder under the package's `target` directory,

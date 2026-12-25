@@ -10,6 +10,12 @@ Failure mode:
 `mise install cargo:niri@latest` installs a binary that only prints an error,
 while a mise cargo git install builds source and fails on missing native development packages.
 
+Note of 2026-12-24:
+Slint apps are not tested in a nested niri any more.
+They are tested in the repository's own nested session,
+as `doc/handover/slint-app-testing.md` describes.
+This page stays the record of installing niri.
+
 ## Symptom
 
 The crates.

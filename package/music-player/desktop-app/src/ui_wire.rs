@@ -20,6 +20,18 @@
 /// and it is started from the Open callback below.
 mod folder_dialog;
 
+/// `mod row_press;` what a press on a shown row sends to the engine (`src/ui_wire/row_press.rs`).
+mod row_press;
+
+/// Re-exports the row presses,
+/// which the keys,
+/// the menu and Search call through this module's path.
+pub(crate) use self::row_press::{
+    play_row,
+    play_row_now,
+    send_shown_page,
+};
+
 /// Re-exports the chooser entry,
 /// which the window's host and overlays start through this module's path.
 pub(crate) use self::folder_dialog::open_folder_dialog;
@@ -31,11 +43,6 @@ use std::rc::Rc;
 use music_player::command::Command;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
-/// Imports the row activation rule.
-use music_player::row_activation::{
-    RowActivation,
-    row_activation_for,
-};
 /// Imports the component handle that reaches the window.
 use slint::{
     ComponentHandle,
@@ -53,13 +60,11 @@ use crate::ui_playback::int_to_playback_mode;
 use crate::ui_screen::{
     project,
     read_screen,
-    read_state,
     write_screen,
 };
 /// Imports the folder selection and the page scope lookup.
 use crate::ui_screen_view::{
     select_folder_label,
-    selected_page_scope,
 };
 
 thread_local! {
@@ -274,8 +279,7 @@ fn wire_transport(
     let mode_weak = app.as_weak();
     app.on_select_mode(move |mode| {
         if mode_weak.upgrade().is_some() {
-            let scope = read_state(selected_page_scope);
-            mode_host.send(Command::SetPageScope(scope));
+            send_shown_page(mode_host.as_ref());
             mode_host.send(Command::SetPlaybackMode(int_to_playback_mode(mode)));
         }
     });
@@ -416,97 +420,6 @@ fn wire_keys(
 }
 
 /// What:
-/// `play_row` handles a click,
-/// a tap or Enter on a track row and the activation of a Search result that names a track:
-/// the selected row toggles play and pause,
-/// any other row becomes the selected row and stays paused,
-/// or also starts at once when Auto-play on select is on.
-/// Why:
-/// the user's rule (D124) is that selecting and playing are separate intents;
-/// `SelectIndex` loads paused and pauses whatever was playing,
-/// and only a second click on the now-selected row starts it,
-/// so no double-click detection is needed.
-/// D129 lets the user ask for the old behavior,
-/// where the selection also starts the track.
-/// A selected row
-/// that was restored and never loaded,
-/// or whose load failed,
-/// starts or retries through the same toggle as the Play button;
-/// a row whose file cannot be opened stays the selected row (D128) with the setting on or off.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const playRow = (index: number) => send(rowActivationFor(autoPlayOnSelect, current === index), index);
-/// ```
-pub(crate) fn play_row(
-    engine: &dyn Host,
-    index: usize,
-) {
-    let (current, auto_play_on_select) = {
-        let state = read_screen();
-        (state.current_index, state.auto_play_on_select)
-    };
-    send_row_activation(
-        engine,
-        index,
-        row_activation_for(auto_play_on_select, current == Some(index)),
-    );
-}
-
-/// What:
-/// `play_row_now` is the explicit Play item of the track menu:
-/// the selected row toggles play and pause,
-/// any other row is selected and starts at once,
-/// whatever Auto-play on select says.
-/// Why:
-/// a menu item named Play asks to hear that track,
-/// unlike a click on a row or a Search result,
-/// which only select it unless the user turned Auto-play on select on (D124,
-/// D127,
-/// D129).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const playRowNow = (index: number) => send(rowActivationFor(true, current === index), index);
-/// ```
-pub(crate) fn play_row_now(
-    engine: &dyn Host,
-    index: usize,
-) {
-    let current = read_screen().current_index;
-    send_row_activation(
-        engine,
-        index,
-        row_activation_for(true, current == Some(index)),
-    );
-}
-
-/// What:
-/// `send_row_activation` maps what a row activation does to the engine commands that do it.
-/// Why:
-/// the row click,
-/// Enter,
-/// the Search result and the menu Play share the mapping,
-/// so they cannot differ;
-/// `SelectIndex` loads paused,
-/// so a start at once is `Play` after it.
-fn send_row_activation(
-    engine: &dyn Host,
-    index: usize,
-    activation: RowActivation,
-) {
-    crate::keystore_notices::note_track_picked();
-    match activation {
-        RowActivation::TogglePlay => engine.send(Command::TogglePlay),
-        RowActivation::SelectOnly => engine.send(Command::SelectIndex(index)),
-        RowActivation::SelectAndPlay => {
-            engine.send(Command::SelectIndex(index));
-            engine.send(Command::Play);
-        }
-    }
-}
-
-/// What:
 /// `select_folder` selects the folder named `label`,
 /// closes the picker,
 /// and scopes the engine to it.
@@ -516,9 +429,9 @@ pub(crate) fn select_folder(
     engine: &dyn Host,
     label: &str,
 ) {
-    let chosen_scope: Option<Vec<usize>> = select_folder_label(&mut write_screen(), label);
-    if let Some(scope) = chosen_scope {
-        engine.send(Command::SetPageScope(scope));
+    let chosen: bool = select_folder_label(&mut write_screen(), label).is_some();
+    if chosen {
+        send_shown_page(engine);
     }
 }
 
@@ -536,8 +449,7 @@ pub(crate) fn toggle_play(engine: &dyn Host) {
         state.current_index.is_none() && !state.names.is_empty()
     };
     if nothing_selected {
-        let scope: Vec<usize> = read_state(selected_page_scope);
-        engine.send(Command::SetPageScope(scope));
+        send_shown_page(engine);
     }
     engine.send(Command::TogglePlay);
 }

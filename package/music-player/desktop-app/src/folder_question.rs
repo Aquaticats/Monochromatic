@@ -51,13 +51,8 @@ use std::path::{Path, PathBuf};
 /// The list is shared without a copy,
 /// and the flag is shared with the thread.
 use std::sync::{Arc, Mutex};
-/// The flag that says the folder was closed.
-use std::sync::atomic::{AtomicBool, Ordering};
 /// The channel the answers come back through.
 use std::sync::mpsc::Sender;
-/// The controller's thread,
-/// woken for each answer.
-use std::thread::Thread;
 
 /// A test's stand-in for a drive that does not answer.
 #[cfg(test)]
@@ -265,6 +260,9 @@ pub(crate) enum Answer {
         /// The files of those names,
         /// so that one can be played before the walk ends.
         paths: Vec<PathBuf>,
+        /// Whether the walk sends it because it waits for a folder,
+        /// so the window lists what it has although the rows have not doubled.
+        walk_waits: bool,
     },
     /// The whole folder was walked again.
     Walked {
@@ -312,35 +310,11 @@ pub(crate) enum Answer {
     },
 }
 
-/// Where the thread sends its answers.
-pub(crate) struct Reply {
-    /// The channel to the controller.
-    /// `Sender<T>` is the sending end of a queue between threads.
-    pub(crate) answers: Sender<Answer>,
-    /// The controller's thread,
-    /// woken after each send.
-    pub(crate) wake: Thread,
-    /// Set when the folder was closed:
-    /// the thread then tells the cache nothing more.
-    pub(crate) abandoned: Arc<AtomicBool>,
-}
-
-/// Sending to the controller.
-impl Reply {
-    /// Send one answer.
-    /// A failed send means the controller dropped the question,
-    /// so there is nobody to tell.
-    pub(crate) fn send(&self, answer: Answer) {
-        if self.answers.send(answer).is_ok() {
-            self.wake.unpark();
-        }
-    }
-
-    /// Whether the folder was closed meanwhile.
-    fn is_abandoned(&self) -> bool {
-        return self.abandoned.load(Ordering::Acquire);
-    }
-}
+/// The sending end of a question (`folder_question_reply.rs`).
+#[path = "folder_question_reply.rs"]
+mod reply;
+/// Passed on to the controller.
+pub(crate) use reply::Reply;
 
 /// Listener of a walk:
 /// size and time of every file,
@@ -367,10 +341,16 @@ struct Listener<'a> {
     pause: std::time::Duration,
 }
 
-/// What a walk on the asking thread does with each folder.
-impl BatchListener for Listener<'_> {
-    /// Show one batch of a plain open.
-    fn on_batch(&mut self, batch: &[PathBuf]) {
+/// Sending what a walk on the asking thread has found.
+impl Listener<'_> {
+    /// Send one batch of a plain open;
+    /// `walk_waits` says it goes because the walk waits for a folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// report(batch: string[], walkWaits: boolean): void
+    /// ```
+    fn report(&mut self, batch: &[PathBuf], walk_waits: bool) {
         if self.cache.is_none() {
             return;
         }
@@ -378,11 +358,36 @@ impl BatchListener for Listener<'_> {
             first_index: self.sent,
             names: crate::scan_stream::batch_names(self.root, batch),
             paths: batch.to_vec(),
+            walk_waits,
         });
         self.sent += batch.len();
         if !self.pause.is_zero() {
             std::thread::sleep(self.pause);
         }
+    }
+}
+
+/// What a walk on the asking thread does with each folder.
+impl BatchListener for Listener<'_> {
+    /// Ask the real drive,
+    /// and nothing more once the folder is closed.
+    fn how_folders_are_asked(&self) -> crate::folders_read_ahead::HowFoldersAreAsked {
+        return crate::folders_read_ahead::HowFoldersAreAsked {
+            // `Arc::clone` hands out another share of the flag.
+            abandoned: Arc::clone(&self.reply.abandoned),
+            // `.clone()` copies the handle for this walk.
+            ..crate::folders_read_ahead::HowFoldersAreAsked::telling(self.reply.known.clone())
+        };
+    }
+
+    /// Show one batch of a plain open.
+    fn on_batch(&mut self, batch: &[PathBuf]) {
+        self.report(batch, false);
+    }
+
+    /// Show what a plain open holds while it waits for a folder.
+    fn on_walk_waits(&mut self, batch: &[PathBuf]) {
+        self.report(batch, true);
     }
 
     /// Keep or pass on one folder's rows and record its files.

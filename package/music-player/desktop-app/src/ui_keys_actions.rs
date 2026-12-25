@@ -30,10 +30,7 @@ use crate::ui_keys::KeyContext;
 /// Imports the state accessors the playback actions read.
 use crate::ui_screen::{
     read_screen,
-    read_state,
 };
-/// Imports the page scope lookup the mode actions read.
-use crate::ui_screen_view::selected_page_scope;
 
 /// Seconds a plain seek moves.
 const SEEK_SHORT_SECONDS: f64 = 10.0;
@@ -174,8 +171,7 @@ fn set_mode(
     host: &dyn Host,
     mode: PlaybackMode,
 ) {
-    let scope = read_state(selected_page_scope);
-    host.send(Command::SetPageScope(scope));
+    crate::ui_wire::send_shown_page(host);
     host.send(Command::SetPlaybackMode(mode));
 }
 

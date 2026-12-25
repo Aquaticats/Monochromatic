@@ -54,7 +54,7 @@ fn worth_it(fewer: usize, more: usize, fewer_rate: f64, more_rate: f64) -> bool 
 }
 
 /// The search for the number of readers.
-pub(super) struct ReaderCount {
+pub(crate) struct ReaderCount {
     /// Never more than this.
     most: usize,
     /// The number that paid off so far.
@@ -78,7 +78,7 @@ pub(super) struct ReaderCount {
 /// the number of readers for the next window comes out.
 impl ReaderCount {
     /// A search that starts with one reader and never exceeds `most`.
-    pub(super) fn new(most: usize) -> ReaderCount {
+    pub(crate) fn new(most: usize) -> ReaderCount {
         // What:     a record literal; `most.max(1)` is at least one.
         // Why:      Without any reader nothing would ever be measured.
         return ReaderCount {
@@ -93,7 +93,7 @@ impl ReaderCount {
     }
 
     /// Readers allowed in the window that runs now.
-    pub(super) fn allowed(&self) -> usize {
+    pub(crate) fn allowed(&self) -> usize {
         // What:     `match` picks the number out of the trial.
         // Why:      A trial overrides the kept number while it runs.
         //
@@ -108,7 +108,7 @@ impl ReaderCount {
     }
 
     /// Takes the bytes per second of the window that just ended and returns the readers for the next.
-    pub(super) fn next(&mut self, rate: f64) -> usize {
+    pub(crate) fn next(&mut self, rate: f64) -> usize {
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {

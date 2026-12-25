@@ -109,17 +109,6 @@ class FolderWalkPackedListTest {
         )
     }
 
-    /** Returns the bytes of heap in use after full collections. */
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        /** The JVM's own account of its heap. */
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
-    }
-
     /** Walks into [holder], in its own frame so that the test's frame keeps no second reference. */
     private fun walkInto(holder: Array<FolderWalkResult?>) {
         holder[0] = walk()
@@ -147,10 +136,10 @@ class FolderWalkPackedListTest {
         assertEquals(SONGS, holder[0]!!.files.size)
         timeMakingEveryRow(holder[0]!!)
         /** Heap with the answer held. */
-        val with: Long = heapInUse()
+        val with: Long = liveHeapBytes()
         holder[0] = null
         /** Bytes the answer alone held for one song; the address strings stay in the process-wide maps. */
-        val perSong: Long = (with - heapInUse()) / SONGS
+        val perSong: Long = (with - liveHeapBytes()) / SONGS
         println("heap the walk's answer holds per song: $perSong bytes")
         assertTrue("the walk's answer holds $perSong bytes a song", perSong <= ANSWER_BYTES_PER_SONG_CEILING)
     }

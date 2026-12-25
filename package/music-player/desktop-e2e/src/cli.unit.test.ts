@@ -1,10 +1,13 @@
 /**
- Tests for the command line: the app directory flag.
+ Tests for the command line: the app directory flag, and the program as a person starts it.
  
  @module
  */
 
-import { resolve, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
 import {
   describe,
@@ -12,10 +15,35 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { parseCommandLine, } from './cli.ts';
+import { runCommand, } from './command.ts';
+
+/**
+ The program itself, which an import does not start.
+ */
+const CLI = join(
+  import.meta.dirname,
+  'cli.ts',
+);
+
+/**
+ A flag the program does not have.
+ */
+const UNKNOWN_FLAG = '--no-such-flag';
 
 await describe({
   name: parseCommandLine.name,
   children: [
+    it({
+      name: 'the started program ends with a failing status and names the flag it does not know',
+      fn: async ({ expect, }) => {
+        const result = await runCommand({
+          command: process.execPath,
+          args: [CLI, UNKNOWN_FLAG,],
+        },);
+        expect(result.status,).toBe(1,);
+        expect(result.stderr,).toContain(UNKNOWN_FLAG,);
+      },
+    },),
     it({
       name: 'defaults to the current directory',
       fn: async ({ expect, }) => {

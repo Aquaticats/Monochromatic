@@ -134,8 +134,20 @@ fn set_rows<'local>(
     let mut gains: Vec<f32> = Vec::new();
     let mut kinds: Vec<u8> = Vec::new();
     let mut peaks: Vec<f32> = Vec::new();
+    let mut sizes: Vec<i64> = Vec::new();
+    let mut times: Vec<i64> = Vec::new();
     for row in rows {
         paths.push(String::from_utf8_lossy(&row.path).into_owned());
+        // What:     `i64::try_from(..)` fits the wider number into Java's `long`; `unwrap_or` takes the largest one
+        //           when it does not fit.
+        // Why:      Java has no unsigned or 128-bit numbers, and no file is that large or that late.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sizes.push(Number(row.size));
+        // ```
+        sizes.push(i64::try_from(row.size).unwrap_or(i64::MAX));
+        times.push(i64::try_from(row.time_nanos).unwrap_or(i64::MAX));
         durations.push(row.duration_secs.unwrap_or(f64::NAN));
         peaks.push(row.level.map_or(f32::NAN, |found| return found.measured_peak));
         gains.push(row.level.map_or(f32::NAN, |found| return found.gain));
@@ -147,6 +159,12 @@ fn set_rows<'local>(
     let duration_array = env.new_double_array(durations.len())?;
     duration_array.set_region(env, 0, &durations)?;
     env.set_field(object, jni_str!("durations"), jni_sig!("[D"), JValue::Object(&duration_array))?;
+    let size_array = env.new_long_array(sizes.len())?;
+    size_array.set_region(env, 0, &sizes)?;
+    env.set_field(object, jni_str!("sizes"), jni_sig!("[J"), JValue::Object(&size_array))?;
+    let time_array = env.new_long_array(times.len())?;
+    time_array.set_region(env, 0, &times)?;
+    env.set_field(object, jni_str!("timesNanos"), jni_sig!("[J"), JValue::Object(&time_array))?;
     return set_level_arrays(env, object, &paths, &gains, &kinds);
 }
 
@@ -229,7 +247,17 @@ pub(crate) fn event_result_object<'local>(
         Event::Opened(opened) => {
             env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(1))?;
             match opened {
-                Ok(summary) => set_opened(env, &object, &summary)?,
+                Ok(summary) => {
+                    // What:     `Instant::now()` starts a clock, like `performance.now()`.
+                    // Why:      The log says what the handing over to Kotlin cost.
+                    let began: std::time::Instant = std::time::Instant::now();
+                    set_opened(env, &object, &summary)?;
+                    tracing::info!(
+                        tracks = summary.launch_list.len(),
+                        ms = began.elapsed().as_millis(),
+                        "handed the music folder's list to Kotlin"
+                    );
+                }
                 Err(problem) => set_problem(env, &object, &problem)?,
             }
         }

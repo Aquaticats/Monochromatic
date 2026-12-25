@@ -4,7 +4,7 @@
   "description": "Pi extension that runs ! commands in the background and pokes the model with their output when they finish",
   "type": "module",
   "private": true,
-  "version": "0.0.97",
+  "version": "0.0.98",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

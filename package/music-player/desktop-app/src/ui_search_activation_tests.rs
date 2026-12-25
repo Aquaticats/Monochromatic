@@ -20,6 +20,7 @@ fn track_result(index: usize) -> SearchResult {
         name: format!("Track {index}"),
         parent_context: None,
         index_in_library: Some(index),
+        name_in_library: crate::ui_test_support::LIBRARY[index].to_owned(),
         folder_name: "Abba".to_owned(),
         tier: 0,
         name_highlights: Vec::<SearchHighlight>::new(),
@@ -96,7 +97,7 @@ fn a_folder_result_still_opens_its_folder_without_a_track_command() {
         ..track_result(0)
     };
     let (sent, _route) = activate(vec![folder], Some(0), 0);
-    assert_eq!(sent, vec!["scope 2".to_string()]);
+    assert_eq!(sent, vec!["page folder:Beck".to_string()]);
 }
 
 // What:     A folder result that also carries a library position still opens its folder.
@@ -112,7 +113,7 @@ fn a_folder_result_with_a_library_position_still_opens_its_folder() {
         ..track_result(0)
     };
     let (sent, _route) = activate(vec![folder], Some(0), 0);
-    assert_eq!(sent, vec!["scope 2".to_string()]);
+    assert_eq!(sent, vec!["page folder:Beck".to_string()]);
 }
 
 // What:     With Auto-play on select on, a track result that is not current is selected and starts at once.
@@ -152,5 +153,34 @@ fn with_auto_play_on_a_folder_result_still_opens_its_folder_without_a_track_comm
         ..track_result(0)
     };
     let (sent, _route) = activate_with_setting(true, vec![folder], Some(0), 0);
-    assert_eq!(sent, vec!["scope 2".to_string()]);
+    assert_eq!(sent, vec!["page folder:Beck".to_string()]);
+}
+
+// What:     A result made before a newer list arrived, activated after it.
+// Why:      The result's row number counts in the list it was made from.
+#[test]
+fn a_search_result_of_an_older_list_reaches_the_song_it_names() {
+    use music_player::command::Update;
+    let (app, host) = fresh_window_at(850.0, 900.0);
+    load_library(&app);
+    let found = SearchResult {
+        name: "02 Fernando".to_owned(),
+        parent_context: Some("Abba".to_owned()),
+        ..track_result(1)
+    };
+    update_state(|state| {
+        state.route = Route::Search;
+        state.current_index = None;
+        state.search_ui.results = vec![found];
+    });
+    let mut names: Vec<String> = vec!["Abba/00 Intro.mp3".to_owned()];
+    names.extend(crate::ui_test_support::LIBRARY.iter().map(|name| return (*name).to_owned()));
+    let paths: Vec<std::path::PathBuf> = names
+        .iter()
+        .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
+        .collect();
+    crate::ui_screen::apply_update(&app, &Update::Library(paths.into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(names.into()));
+    activate_result(&app, host.as_ref(), 0);
+    assert_eq!(host.sent_texts(), ["select 2"]);
 }

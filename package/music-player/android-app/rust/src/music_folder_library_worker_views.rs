@@ -66,6 +66,8 @@ pub(crate) fn opened_entries(
         if let Some(path) = to_opened_path(opened_prefix, &entry.path) {
             out.push(LaunchEntry {
                 path,
+                size: entry.size,
+                time_nanos: entry.time_nanos,
                 duration_secs: entry.duration_secs,
                 level: entry.level,
             });
@@ -124,11 +126,15 @@ pub(crate) fn opened_rows(
         let row: LaunchEntry = match library.launch_entry(path) {
             Some(entry) => LaunchEntry {
                 path: opened,
+                size: entry.size,
+                time_nanos: entry.time_nanos,
                 duration_secs: entry.duration_secs,
                 level: entry.level,
             },
             None => LaunchEntry {
                 path: opened,
+                size: 0,
+                time_nanos: 0,
                 duration_secs: None,
                 level: None,
             },

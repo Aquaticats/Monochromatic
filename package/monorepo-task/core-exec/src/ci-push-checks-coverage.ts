@@ -17,6 +17,7 @@ import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
 import {
   anyPathMatches,
   folderOfPattern,
+  PATH_SEPARATOR,
 } from './ci-push-checks-paths.ts';
 import type {
   ChangedPaths,
@@ -33,6 +34,47 @@ import type {
 export const REASON_PATH_LIMIT = 3;
 
 /**
+ The package and crate folders one pattern names, whose dependencies the graph can follow.
+
+ A pattern that is one package or crate folder names it. A pattern that is a folder of packages, such as
+ `package/fs-id/`, names every package in it that declares a dependency; a package in it that declares none adds nothing
+ the pattern does not read already.
+
+ @param pattern - one pattern a check reads
+
+ @param graph - the dependency graph the coverage closes over
+
+ @returns each named folder, or none for a pattern that names no folder of packages
+
+ @example
+ ```ts
+ foldersNamedBy({ pattern: 'package/fs-id/', graph }); // ['package/fs-id/core-rust', 'package/fs-id/cli']
+ ```
+ */
+function foldersNamedBy({
+  pattern,
+  graph,
+}: {
+  readonly pattern: string;
+  readonly graph: DependencyGraph;
+},): readonly string[] {
+  /**
+   The one folder the pattern names, when it names exactly one.
+   */
+  const folder = folderOfPattern(pattern,);
+  if (folder.present) return [folder.value,];
+  if (!pattern.endsWith(PATH_SEPARATOR,)) return [];
+  /**
+   Every folder that declares a dependency.
+   */
+  const declaringFolders = [...graph.declares
+    .keys(),];
+  return declaringFolders.filter(function sitsUnder(declaring: string,): boolean {
+    return `${declaring}${PATH_SEPARATOR}`.startsWith(pattern,);
+  },);
+}
+
+/**
  Every path pattern one check reads, with the folders its named folders declare and the shared inputs every check reads.
 
  The shared inputs are the plan's own rule and not a pattern a check repeats: a change to a workflow,
@@ -44,7 +86,7 @@ export const REASON_PATH_LIMIT = 3;
  and adding them here changes nothing for it.
 
  A check no longer names the workflow file that used to run it either: the shared inputs cover that file, and the file a
- check names is the one that exists today.
+ check names is the one that exists today. A check that carries `sharedInputs` reads those in place of the shared inputs.
 
  @param check - the check whose patterns are read
 
@@ -66,22 +108,16 @@ export function patternsOfCheck({
   readonly graph: DependencyGraph;
 },): readonly string[] {
   /**
-   The check's own patterns that name one package or crate folder, which the graph can close over.
-   */
-  const named = check.reads
-    .map(function folderOf(pattern: string,) {
-      return folderOfPattern(pattern,);
-    },)
-    .filter(function namesFolder(found,) {
-      return found.present;
-    },);
-  /**
-   Every folder the check reads: the ones it names and the ones those declare.
+   Every folder the check reads: the ones its patterns name and the ones those declare.
    */
   const folders = coveredFoldersOf({
-    subjects: named.map(function folderOf(found,) {
-      return found.present ? found.value : '';
-    },),
+    subjects: check.reads
+      .flatMap(function foldersOf(pattern: string,): readonly string[] {
+        return foldersNamedBy({
+          pattern,
+          graph,
+        },);
+      },),
     graph,
   },);
   /**
@@ -98,7 +134,7 @@ export function patternsOfCheck({
   return [
     ...check.reads,
     ...fromGraph,
-    ...SHARED_INPUT_PATTERNS,
+    ...(check.sharedInputs ?? SHARED_INPUT_PATTERNS),
   ];
 }
 

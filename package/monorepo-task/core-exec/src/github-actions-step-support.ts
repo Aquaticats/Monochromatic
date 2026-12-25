@@ -98,6 +98,43 @@ export function sayOnStandardError(line: string,): void {
 //endregion Printing, like `echo`
 
 /**
+ Escapes text for the data of a GitHub Actions command, so no value can end the command or start another line.
+
+ A workflow command ends at a line break, and GitHub reads `%`, a carriage return and a line feed in its data as `%25`,
+ `%0D` and `%0A`. Text another program chose, such as a file name or an error message, goes through here before it is
+ placed in a command.
+
+ @param text - Text to place inside a command such as `::error::`
+
+ @returns The text with those three sequences encoded
+
+ @example
+ ```ts
+ const data = annotationDataOf({ text: 'a\nb', },); // 'a%0Ab'
+ ```
+ */
+export function annotationDataOf({ text, }: { readonly text: string; },): string {
+  /**
+   The text with percent signs encoded first, so that the encodings of the line breaks stay as written.
+   */
+  const percentEncoded = text.replaceAll(
+    '%',
+    '%25',
+  );
+  /**
+   The same without carriage returns.
+   */
+  const returnsEncoded = percentEncoded.replaceAll(
+    '\r',
+    '%0D',
+  );
+  return returnsEncoded.replaceAll(
+    '\n',
+    '%0A',
+  );
+}
+
+/**
  Prints an error line to standard error and ends the step, for the messages that name an input and the fix.
 
  @param message - The whole line, including its `::error::` command
@@ -122,6 +159,24 @@ export function failWith(
 ): never {
   sayOnStandardError(message,);
   throw new StepExitError(status,);
+}
+
+/**
+ Prints an error line to standard output, as `echo` does, and ends the step with status 1: the refusal of a step that
+ replaced a shell step which wrote its `::error::` line there.
+
+ @param message - The whole line, including its `::error::` command
+
+ @throws {@link StepExitError} Always, with status 1
+
+ @example
+ ```ts
+ refuseOnStandardOutput('::error::The APK is debuggable.',);
+ ```
+ */
+export function refuseOnStandardOutput(message: string,): never {
+  say(message,);
+  throw new StepExitError(1,);
 }
 
 //region Environment and the runner's files

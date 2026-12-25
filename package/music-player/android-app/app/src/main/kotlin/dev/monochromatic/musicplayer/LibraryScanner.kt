@@ -108,33 +108,56 @@ class LibraryScanner(
     suspend fun scan(
         source: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
         publish: (BuiltLibrary) -> Unit,
+        // What:     `() -> Boolean = { false }` is a function that answers yes or no, which is "no" when left out.
+        // Why:      only the source that returned knows whether its list replaces the batches it reported.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // replacesBatches: () => boolean = () => false
+        // ```
+        replacesBatches: () -> Boolean = { false },
     ): ScanOutcome {
         /** Identity of this scan, which only the newest scan holds. */
         val token = Any()
         current = token
-        /** Number of the empty library in the Search service that this scan fills. */
-        val generation: Long = searchHost.service.replaceLibrary(AppendedPathsAndAddresses())
-        /** Feed that appends the published tracks to that library. */
-        val feed = LibraryFeed(searchHost.service, generation)
-        /** The single thread on which the ingest sorts, builds and publishes. */
-        val executor = Executors.newSingleThreadScheduledExecutor { task ->
-            Thread(task, "library-ingest").also { thread -> thread.isDaemon = true }
+        // What:     `fun startIngest()` is a function inside this function, which sees its variables.
+        // Why:      a source whose list replaces its batches needs a second, empty ingest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const startIngest = (): LibraryIngest => new LibraryIngest(...);
+        // ```
+        /** A new ingest over an empty library of the Search service. */
+        fun startIngest(): LibraryIngest {
+            /** Number of the empty library in the Search service that this scan fills. */
+            val generation: Long = searchHost.service.replaceLibrary(AppendedPathsAndAddresses())
+            /** Feed that appends the published tracks to that library. */
+            val feed = LibraryFeed(searchHost.service, generation)
+            /** The single thread on which the ingest sorts, builds and publishes. */
+            val executor = Executors.newSingleThreadScheduledExecutor { task ->
+                Thread(task, "library-ingest").also { thread -> thread.isDaemon = true }
+            }
+            return LibraryIngest(
+                feed = feed,
+                install = { built -> installOnMain(token, built, publish) },
+                executor = executor,
+                playingUri = { controller.loadedUriSnapshot() },
+                logger = { line -> Log.i(SCANNER_LOG_TAG, line) },
+            )
         }
         /** Ingest that turns the scan's batches into published libraries. */
-        val ingest = LibraryIngest(
-            feed = feed,
-            install = { built -> installOnMain(token, built, publish) },
-            executor = executor,
-            playingUri = { controller.loadedUriSnapshot() },
-            logger = { line -> Log.i(SCANNER_LOG_TAG, line) },
-        )
+        var ingest: LibraryIngest = startIngest()
         /** Whether the ingest was handed to the caller, which then owns ending it. */
         var handedOver = false
         try {
             /** The source's result, whose tracks are the source's sorted list. */
             val loaded: FolderWalkResult = source { added -> ingest.accept(added) }
             ensureCurrent(token)
-            if (ingest.found != loaded.tracks.size) {
+            if (replacesBatches()) {
+                ingest.cancel()
+                ingest = startIngest()
+                ingest.accept(loaded.tracks)
+            } else if (ingest.found != loaded.tracks.size) {
                 Log.w(SCANNER_LOG_TAG, "scan reported ${ingest.found} tracks but returned ${loaded.tracks.size}")
                 /** The source's sorted list; a view of packed rows stays one. */
                 val returned: List<Track> = loaded.tracks

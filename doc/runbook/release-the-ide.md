@@ -252,7 +252,9 @@ Failures that belong to this workflow:
   the README section "What the host provides" and the release notes do not name.
   Decide whether that is intended,
   then update those texts and the expected list (`matrix.needed`,
-  one per architecture) or `GLIBC_FLOOR` in the step.
+  one per architecture) or `GLIBC_FLOOR` in the job `env`.
+  `INSTALL.txt` is `package/monorepo-task/core-exec/src/ide-release-install-text.ts`,
+  and the release notes are `package/monorepo-task/core-exec/src/ide-release-notes-text.ts`.
   The floor is one value for both architectures;
   if only one needs a newer glibc,
   the floor is raised for both or the check gets a per-architecture value,

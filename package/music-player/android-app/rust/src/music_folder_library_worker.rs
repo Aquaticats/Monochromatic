@@ -257,6 +257,9 @@ fn serve(
     if held.is_none() {
         return;
     }
+    // What:     `Instant::now()` reads a clock that only goes forward, like `performance.now()`.
+    // Why:      A start waits for this read, so the log says how long it took.
+    let began: std::time::Instant = std::time::Instant::now();
     let opened = (located.folders)()
         .and_then(|(cache, app)| return MusicFolderLibrary::open(cache, app, identity));
     // `mut` lets the next step change the library.
@@ -269,6 +272,15 @@ fn serve(
     };
     library.set_clock(located.clock);
     let mut session: Session = Session::new(library, located.opened_prefix, located.opened_path_of);
-    shared.events.push(Event::Opened(Ok(session.summary())));
+    let read_ms: u128 = began.elapsed().as_millis();
+    // What:     `session.summary()` copies the rows out of the library for the answer.
+    let summary = session.summary();
+    tracing::info!(
+        tracks = summary.launch_list.len(),
+        read_ms,
+        summary_ms = began.elapsed().as_millis() - read_ms,
+        "read the music folder's file"
+    );
+    shared.events.push(Event::Opened(Ok(summary)));
     session.run(&receiver, &shared.events);
 }

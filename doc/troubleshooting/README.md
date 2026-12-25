@@ -503,6 +503,8 @@ For common issues:
   → [Add virtio-gpu host-memory capsets](qemu-11-virtio-gpu-hostmem-capsets.md)
 - **Slint nested Wayland client still inherits host dark or light preference?**
   → [Serve a private XDG Settings portal](slint-nested-color-scheme-portal.md)
+- **A click on accessibility bounds misses after a scale change?**
+  → [Read the bounds before the scale changes](slint-accessibility-bounds-keep-the-old-scale-factor.md)
 - **Mise inline TypeScript task reports an already-declared imported binding?**
   → [Keep interpolated imports in one scope owner](mise-inline-task-import-collision.md)
 - **Mise inline Node task receives no declared usage arguments?**

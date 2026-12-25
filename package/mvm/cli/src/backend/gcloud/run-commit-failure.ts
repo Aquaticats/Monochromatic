@@ -14,6 +14,7 @@
 export type GcloudRunCommitFailureKind =
   | 'busy-template'
     | 'capacity'
+    | 'interrupted'
     | 'malformed-config'
     | 'name-taken'
     | 'outage'

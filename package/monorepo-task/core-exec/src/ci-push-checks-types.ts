@@ -72,7 +72,7 @@ export const WHOLE_TREE_START = 'whole-tree';
  The operating systems a check runs its job on.
 
  `linux` is the only one a push starts; `macos` and `windows` are the jobs the daily run starts when something they read
- changed during the day (owner, 2026-12-06: "Include other OSes only where relevant.").
+ changed since the daily run before it (owner, 2026-12-06: "Include other OSes only where relevant.").
  */
 export type CheckPlatform = 'linux' | 'macos' | 'windows';
 
@@ -159,6 +159,11 @@ export type PushCheck = {
    The Pants task the heavy job runs for this check, or no task for a check whose job runs its own steps.
    */
   readonly task?: string;
+  /**
+   The patterns that replace the shared inputs for this check, for one whose job costs too much to start on every change
+   to a workflow, a composite action, the task package or a root file. Absent means the shared inputs.
+   */
+  readonly sharedInputs?: readonly string[];
 };
 
 //endregion The words one check is described in

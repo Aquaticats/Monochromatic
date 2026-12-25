@@ -1,3 +1,28 @@
 {
-  "package/pi-plugin/auto-mode": "the module is a placeholder that exports nothing until the ground-up rebuild lands"
+  "package/claude-code-plugin/hook-type": {
+    "own-tests": "the package is type declarations only, which lint.types checks"
+  },
+  "package/done/variant-postcss": {
+    "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: its unit tests render the components without a browser"
+  },
+  "package/doodle-widget/app": {
+    "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: its unit tests read the built page without a browser"
+  },
+  "package/file-manager/variant-qt": {
+    "starts-the-command": {
+      "monochromatic-file-manager-qt": "open gap found on 2026-12-24, no branch closes it: no test starts the Qt window program"
+    }
+  },
+  "package/pi-plugin/auto-mode": {
+    "own-tests": "the module is a placeholder that exports nothing until the ground-up rebuild lands"
+  },
+  "package/pi-shared/subagent-driver": {
+    "starts-the-command": {
+      "check-a-start-after-a-merge-to-the-drivers-source": "open gap found on 2026-12-24, no branch closes it: no test starts it",
+      "hold-the-write-and-sync-probe": "open gap found on 2026-12-24, no branch closes it: its test reads the unit that would start it"
+    }
+  },
+  "package/rss/app": {
+    "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: no test loads a page it serves in a browser"
+  }
 }

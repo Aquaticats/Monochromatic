@@ -34,12 +34,8 @@ pub enum Mechanism {
     /// D:
     /// verification run records.
     Records,
-    /// Rootless Podman pause processes shown to be dead.
-    PauseProcesses,
     /// Dated nightly toolchains no checkout pins.
     Toolchains,
-    /// Unused Podman images and volumes.
-    Podman,
 }
 
 /// What the caller asked for.
@@ -60,29 +56,23 @@ pub struct RunOptions {
 /// the whole-folder step first,
 /// then the other short mechanisms,
 /// and the units pass last.
-/// The pause processes follow Podman:
-/// that pass stays the first after the whole-folder step,
-/// and by the time it ends its own `podman` commands have ended too.
 /// Why:
 /// one deadline covers the whole run (issue 7254),
-/// and the whole-folder step now comes first because the owner's rule of 2026-12-23
-/// makes it the fastest way to free space on a full drive;
-/// Podman follows it.
-/// The first run measured 2.5 minutes for records and toolchains together,
-/// 20.5 minutes for Podman,
+/// and the whole-folder step comes first because the owner's rule of 2026-12-23
+/// makes it the fastest way to free space on a full drive.
+/// The first run measured 2.5 minutes for records and toolchains together
 /// and hours for the units pass,
 /// which reached about 700 of several thousand profile directories in 40 minutes
 /// (2026-11-07,
 /// `doc/handover/cargo-shadow-lean-build-folders.md`,
 /// section "First run").
-/// In the plan's order the units pass came second and starved the Podman pass of the deadline.
 /// A pass that a deadline cuts off waits for the next run;
 /// a pass put last therefore starves only itself,
 /// so the whole-folder step and the other short mechanisms stand before the units pass.
-pub const RUN_ORDER: [Mechanism; 6] = [
+/// Podman's leftovers are not among them:
+/// `podman-lean` removes those (`package/podman/lean`).
+pub const RUN_ORDER: [Mechanism; 4] = [
     Mechanism::Trees,
-    Mechanism::Podman,
-    Mechanism::PauseProcesses,
     Mechanism::Records,
     Mechanism::Toolchains,
     Mechanism::Units,
@@ -97,7 +87,7 @@ pub const RUN_ORDER: [Mechanism; 6] = [
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const label = (mechanism: Mechanism): string => mechanism === 'Trees' ? 'build folders' : mechanism === 'Units' ? 'units' : mechanism === 'Records' ? 'run records' : mechanism === 'Toolchains' ? 'toolchains' : mechanism === 'Podman' ? 'podman' : 'podman pause processes';
+/// const label = (mechanism: Mechanism): string => mechanism === 'Trees' ? 'build folders' : mechanism === 'Units' ? 'units' : mechanism === 'Records' ? 'run records' : 'toolchains';
 /// ```
 pub fn label(mechanism: Mechanism) -> &'static str {
     return match mechanism {
@@ -105,8 +95,6 @@ pub fn label(mechanism: Mechanism) -> &'static str {
         Mechanism::Units => "units",
         Mechanism::Records => "run records",
         Mechanism::Toolchains => "toolchains",
-        Mechanism::Podman => "podman",
-        Mechanism::PauseProcesses => "podman pause processes",
     };
 }
 
@@ -144,10 +132,6 @@ pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism> {
 pub fn long_pass(mechanism: Mechanism) -> Option<LongPass> {
     return match mechanism {
         Mechanism::Units => Some(LongPass::Units),
-        Mechanism::Trees
-        | Mechanism::Records
-        | Mechanism::Toolchains
-        | Mechanism::Podman
-        | Mechanism::PauseProcesses => None,
+        Mechanism::Trees | Mechanism::Records | Mechanism::Toolchains => None,
     };
 }

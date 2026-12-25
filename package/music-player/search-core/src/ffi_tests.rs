@@ -303,6 +303,7 @@ fn answer_conversion_covers_every_state() {
             name: "Generated Folder".to_string(),
             parent_context: None,
             index_in_library: None,
+            name_in_library: String::new(),
             folder_name: "Generated Folder".to_string(),
             tier: 0,
             name_highlights: vec![SearchHighlight { start: 0, end: 9 }],

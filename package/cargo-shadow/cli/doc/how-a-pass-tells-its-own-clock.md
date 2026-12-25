@@ -15,7 +15,7 @@ Every bar of this tool weighs a file's own time against the wall clock's now:
 two days for a build unit,
 seven for a tree whose workspace is gone,
 fourteen for a run record,
-and seven for a Podman volume and for a dated nightly.
+and seven for a dated nightly.
 The wall clock can be set,
 and the shortest bar is two days,
 so a clock stepped two days or more forward puts every unit and every tree past its own bar at once,
@@ -100,7 +100,6 @@ The tolerance is also 2880 times smaller than the two days of the bar it protect
 `pass_now()` is what every mechanism that removes by age reads:
 the age rule and the older-compiler sweep,
 the size caps,
-the Podman grace,
 the run records,
 the idle trees,
 and the dated nightlies' seven-day grace.

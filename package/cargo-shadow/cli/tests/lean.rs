@@ -264,7 +264,7 @@ fn a_dry_run_removes_nothing_and_says_so() {
 }
 
 #[test]
-fn the_full_run_starts_only_podman_and_the_containment_probe_never_cargo_or_itself() {
+fn the_full_run_never_starts_podman_cargo_or_itself() {
     let world = make_world();
     let output: Output = run(&world, &world.repository, &["lean", "run", "--dry-run"]);
     assert_eq!(
@@ -289,11 +289,12 @@ fn the_full_run_starts_only_podman_and_the_containment_probe_never_cargo_or_itse
             "unexpected systemctl call: {line}"
         );
     }
+    // Podman's leftovers are removed by `podman-lean` (`package/podman/lean`), not by this program.
     assert!(
-        log.lines().any(|line| {
-            return line.starts_with("podman images ");
+        !log.lines().any(|line| {
+            return line.starts_with("podman ");
         }),
-        "the Podman listing must have been asked for: {log}"
+        "{log}"
     );
     assert!(!log.contains("cargo-shadow"), "{log}");
 }
@@ -319,10 +320,9 @@ fn a_full_run_prints_the_cheap_mechanisms_before_the_units_pass() {
     };
     // The units pass is the one the run's deadline cuts off, so it must be last;
     // the passes behind it in the plan's order are the ones that starved (measured 2026-11-08),
-    // and Podman comes first of the short steps because it frees the drive space they need (issue 7254).
-    let short_first: [&str; 5] = [
+    // and the build folders come first because they free the most space (issue 7254).
+    let short_first: [&str; 4] = [
         "build folders:",
-        "podman:",
         "run records:",
         "toolchains:",
         "older-compiler sweep:",
@@ -1439,11 +1439,6 @@ fn the_note_of_a_record_that_is_a_link_names_the_remedy_and_the_pass_after_it() 
 /// and two days short of the step the clock's own state is built with.
 const EIGHT_DAYS: u64 = 8 * 86_400;
 
-/// Two days and a minute:
-/// the step the wall clock takes forward in the clock's state,
-/// which is longer than the shortest bar of the tool.
-const TWO_DAYS_AND_A_MINUTE: u64 = 2 * 86_400 + 60;
-
 /// The record the last pass leaves about the two clocks it read.
 ///
 /// In TS you'd write (pseudocode):
@@ -1745,7 +1740,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         "the record the pass could not read is left as it was, so the file the line names is the file a person removes"
     );
     assert!(kept_tree.exists(), "the tree is still there");
-    // What: a whole run, which takes all five mechanisms, with the same record at the name it cannot be read at.
+    // What: a whole run, which takes all four mechanisms, with the same record at the name it cannot be read at.
     // Why: every mechanism weighs an age, so every one of their lines has to say it judged nothing; a mechanism that printed its own
     // counts here would read as one that looked and found nothing to remove.
     let whole: Output = run(&world, &world.repository, &["lean", "run", "--dry-run"]);
@@ -1755,13 +1750,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         silence.contains("could not be read") && silence.contains("lean-clock"),
         "one line names the record the whole run could not read: {silence}"
     );
-    for mechanism in [
-        "run records",
-        "toolchains",
-        "podman",
-        "build folders",
-        "units",
-    ] {
+    for mechanism in ["run records", "toolchains", "build folders", "units"] {
         assert!(
             silence.contains(&format!(
                 "{mechanism}: nothing is judged and nothing is removed"
@@ -2002,223 +1991,6 @@ fn a_build_base_whose_own_folder_is_not_there_retires_no_nightly_and_the_line_na
         started(&world)
     );
     assert!(installed.is_dir(), "the nightly is still installed");
-}
-
-//endregion
-
-//region The clock the Podman pass judges an image's age by
-
-/// The id of the image nothing uses,
-/// twelve characters,
-/// which is what `podman images` prints and what the inspect answer is cut to.
-const AN_OLD_IMAGE: &str = "aaaaaaaaaaaa";
-
-/// The id of the newest image of the same repository,
-/// which the judgement keeps as the repository's current one in either arm.
-const THE_NEWEST_IMAGE: &str = "bbbbbbbbbbbb";
-
-/// Writes a stand-in `podman` that answers the four calls the pass makes,
-/// and the log it appends to.
-/// Why:
-/// The pass is the real `run_podman`,
-/// which starts the `podman` its search path names,
-/// and this fixture's search path begins with the folder this program is written in.
-/// It is a stand-in built from the shapes `parse_images`,
-/// `parse_volumes` and `RealPodman::image_id_of` read,
-/// so no claim about this machine's Podman rests on it.
-fn a_podman_that_lists_two_images(
-    world: &World,
-    old_created: i64,
-    new_created: i64,
-) {
-    let images: String = format!(
-        "[{{\"Id\":\"{AN_OLD_IMAGE}\",\"Names\":[\"localhost/fixture:old\"],\"Created\":{old_created}}},\
-         {{\"Id\":\"{THE_NEWEST_IMAGE}\",\"Names\":[\"localhost/fixture:new\"],\"Created\":{new_created}}}]"
-    );
-    let program: PathBuf = world.fakes.join("podman");
-    std::fs::write(
-        &program,
-        format!(
-            "#!/bin/sh\n\
-             printf '%s\\n' \"$*\" >> \"{log}\"\n\
-             case \"$1\" in\n\
-             images) printf '%s\\n' '{images}' ;;\n\
-             ps) printf '%s\\n' '[]' ;;\n\
-             volume) printf '%s\\n' '[]' ;;\n\
-             image) case \"$5\" in localhost/fixture:old) printf '%s\\n' 'sha256:{AN_OLD_IMAGE}' ;; *) printf '%s\\n' 'sha256:{THE_NEWEST_IMAGE}' ;; esac ;;\n\
-             *) exit 0 ;;\n\
-             esac\n",
-            log = world.log.display()
-        ),
-    )
-    .expect("write the stand-in podman");
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
-}
-
-/// What:
-/// `fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock()` is the control of the clock the Podman pass
-/// reads:
-/// one image nothing uses and one tag of its repository that is newer,
-/// so the age alone decides the older one,
-/// with the wall clock set forward two days.
-/// Why:
-/// The eight-day-old image is six days old to the corrected clock and inside the seven-day grace,
-/// and eight days old to the wall clock,
-/// so a pass that read `now_seconds()` instead of `pass_now()` at `lean_run_steps.rs:374` would say it would remove it.
-/// Nothing in the suite set a step for this pass,
-/// which is M-2 of the second-pass read of `0.1.5-alpha.29`.
-#[test]
-fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock() {
-    let world: World = make_world();
-    let wall: i64 = i64::try_from(
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("a clock after the epoch")
-            .as_secs(),
-    )
-    .expect("a second the fixture can hold");
-    a_podman_that_lists_two_images(
-        &world,
-        wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
-        wall - 60,
-    );
-    // What: the first arm is a minute of ordinary time, which moved both of this machine's clocks and no step.
-    // Why: the image is eight days old and past the seven-day grace, so this arm shows the fixture removing and the pass reading
-    // the clock it was given.
-    record_the_clock(&world, 60, 60);
-    let ordinary: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "podman"],
-    );
-    let removing: String = everything(&ordinary);
-    assert_eq!(ordinary.status.code(), Some(0), "{removing}");
-    assert!(
-        started(&world).contains("images --all --format json"),
-        "the pass never listed the images this control wrote: {removing} {}",
-        started(&world)
-    );
-    assert!(
-        removing.contains("podman: would remove 1 images"),
-        "an image eight days old is past the seven-day grace while the two clocks agree: {removing}"
-    );
-    // What: the second arm is the same images with the wall clock set two days and a minute forward of the last pass's second.
-    // Why: the image is six days old to the corrected clock and inside the grace, and eight days old to the wall clock, so a pass
-    // that read the wall clock itself would still say it would remove it.
-    record_the_clock(&world, TWO_DAYS_AND_A_MINUTE, 60);
-    let stepped: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "podman"],
-    );
-    let keeping: String = everything(&stepped);
-    assert_eq!(stepped.status.code(), Some(0), "{keeping}");
-    assert!(
-        keeping.contains("podman: would remove 0 images"),
-        "an image six days old to the corrected clock was judged against the wall clock: {keeping}"
-    );
-}
-
-/// Writes a stand-in `podman` in which removing one image takes its parent with it.
-/// Why:
-/// `podman rmi` removes the untagged parents of the image it removes,
-/// so a later question of the same pass is about an image that no longer exists.
-/// The words and exit statuses are what `podman` 6.2.1 answered on 2026-12-23 for a made-up id:
-/// `image inspect` says `image not known` with status 125,
-/// `image exists` ends with status 1.
-/// The storage failure of the fourth image is made up.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aPodmanWhereARemovalTakesTheParent(world: World, created: number): void
-/// ```
-fn a_podman_where_a_removal_takes_the_parent(
-    world: &World,
-    created: i64,
-) {
-    let mut rows: Vec<String> = Vec::new();
-    for id in ["cccccccccccc", "dddddddddddd", "eeeeeeeeeeee"] {
-        rows.push(format!(
-            "{{\"Id\":\"{id}\",\"Names\":null,\"Created\":{created}}}"
-        ));
-    }
-    let images: String = format!("[{}]", rows.join(","));
-    let program: PathBuf = world.fakes.join("podman");
-    // What: the file `taken` is made by the removal of the child and is what makes the parent gone afterwards.
-    // Why: each call of the stand-in is its own process, so what one removed has to be on disk for the next to see it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (command === 'rmi' && id === child) writeFileSync(taken, '');
-    // ```
-    std::fs::write(
-        &program,
-        format!(
-            "#!/bin/sh\n\
-             printf '%s\\n' \"$*\" >> \"{log}\"\n\
-             gone() {{ [ \"$1\" = dddddddddddd ] && [ -e \"{taken}\" ]; }}\n\
-             case \"$1 $2\" in\n\
-             'images '*) printf '%s\\n' '{images}' ;;\n\
-             'ps '*|'volume '*) printf '%s\\n' '[]' ;;\n\
-             'rmi cccccccccccc') : > \"{taken}\" ;;\n\
-             'image exists') if gone \"$3\"; then exit 1; fi ;;\n\
-             'image inspect') if [ \"$4\" = '{{{{json .RepoTags}}}}' ]; then printf '[]\\n'; exit 0; fi\n\
-             if gone \"$5\"; then echo \"Error: $5: image not known\" >&2; exit 125; fi\n\
-             if [ \"$5\" = eeeeeeeeeeee ]; then echo 'Error: a made-up storage failure' >&2; exit 125; fi\n\
-             printf 'sha256:%s\\n' \"$5\" ;;\n\
-             *) exit 99 ;;\n\
-             esac\n",
-            log = world.log.display(),
-            taken = world.root().join("taken").display()
-        ),
-    )
-    .expect("write the stand-in podman");
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
-}
-
-/// What:
-/// `fn an_image_that_is_gone_is_counted_and_never_reported_as_kept()` is the control of an image a removal of the same pass took.
-/// Why:
-/// A real pass of 2026-12-23 printed 89 lines saying it kept images that did not exist.
-#[test]
-fn an_image_that_is_gone_is_counted_and_never_reported_as_kept() {
-    let world: World = make_world();
-    let wall: i64 = i64::try_from(
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("a clock after the epoch")
-            .as_secs(),
-    )
-    .expect("a second the fixture can hold");
-    a_podman_where_a_removal_takes_the_parent(
-        &world,
-        wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
-    );
-    record_the_clock(&world, 60, 60);
-    let output: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--only", "podman"],
-    );
-    let said: String = everything(&output);
-    assert!(
-        !said.contains("dddddddddddd"),
-        "the pass spoke of an image that was gone: {said}"
-    );
-    // What: the other failure of the same question is the control that a real failure still keeps and says why.
-    // Why: a pass that dropped every failed question would pass the check above.
-    assert!(
-        said.contains("keeping image eeeeeeeeeeee: the reference eeeeeeeeeeee could not be asked again: Error: a made-up storage failure"),
-        "{said}"
-    );
-    assert!(
-        said.contains("podman: removed 1 images, 0 working containers and 0 volumes; 1 images were gone when this run came to them; kept 1 images"),
-        "{said}"
-    );
-    assert!(
-        said.contains("kept 1 images, 0 working containers and 0 volumes; podman listed 3 images;"),
-        "{said}"
-    );
 }
 
 //endregion
@@ -2599,13 +2371,70 @@ fn a_world_with_a_worktree_on_its_own_mount(test: &str) -> MountedWorktree {
 /// One real run in the namespace,
 /// with the worktree mounted and its pin file written before the run starts.
 fn run_with_the_worktree_mounted(mounted: &MountedWorktree) -> String {
+    return run_in_the_namespace(mounted, r#"exec "$@""#);
+}
+
+/// One real run as `run_with_the_worktree_mounted` makes it,
+/// during which the worktree is unmounted and removed:
+/// after
+/// the run listed its checkouts and before it reads the mounts again for the nightlies.
+/// The run's standard output is a pipe filled to the last byte beforehand,
+/// so the run's first summary line,
+/// which it
+/// writes after the listing,
+/// holds it until the pipe is read;
+/// the shell waits for the kernel to say the run is waiting
+/// in that write,
+/// removes the worktree and then reads the pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWhileRemovingTheWorktree(mounted: MountedWorktree): string
+/// ```
+fn run_while_removing_the_worktree(mounted: &MountedWorktree) -> String {
+    let removal: String = format!(
+        r#"out='{out}'
+mkfifo "$out" && exec 3<>"$out" || exit 3
+dd if=/dev/zero of="$out" bs=4096 oflag=nonblock 2>/dev/null
+"$@" >"$out" 3>&- &
+run=$!
+tries=0
+until grep -q pipe_write /proc/$run/wchan 2>/dev/null; do
+    tries=$((tries+1)); [ "$tries" -lt 2000 ] || exit 4; sleep 0.01
+done
+umount '{folder}' && rmdir '{folder}' && rm -r '{registration}' && echo removed-the-worktree >> '{log}'
+exec 4<"$out" 3>&-
+cat <&4 | tr -d '\000'
+rm "$out"
+wait $run"#,
+        out = mounted.world.root().join("held-output").display(),
+        folder = mounted.worktree.display(),
+        registration = mounted.registration.display(),
+        log = mounted.world.log.display()
+    );
+    return run_in_the_namespace(mounted, &removal);
+}
+
+/// Mounts a file system on the worktree in a namespace of its own,
+/// writes the pin file,
+/// and hands the run's command
+/// line to `then` as `"$@"`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runInTheNamespace(mounted: MountedWorktree, then: string): string
+/// ```
+fn run_in_the_namespace(
+    mounted: &MountedWorktree,
+    then: &str,
+) -> String {
     let path: String = format!(
         "{}:{}",
         mounted.world.fakes.display(),
         std::env::var("PATH").unwrap_or_default()
     );
     let start: String = format!(
-        "mount -t tmpfs fixture \"$1\" && printf '[toolchain]\\nchannel = \"{THE_NIGHTLY}\"\\n' > \"$1/rust-toolchain.toml\" && shift && exec \"$@\""
+        "mount -t tmpfs fixture \"$1\" && printf '[toolchain]\\nchannel = \"{THE_NIGHTLY}\"\\n' > \"$1/rust-toolchain.toml\" && shift || exit 3\n{then}"
     );
     let output: Output = Command::new("unshare")
         .args([
@@ -2618,7 +2447,7 @@ fn run_with_the_worktree_mounted(mounted: &MountedWorktree) -> String {
         .args(["sh", "-c", &start, "sh"])
         .arg(&mounted.worktree)
         .arg(built_executable())
-        .args(["lean", "run", "--only", "trees,podman,toolchains"])
+        .args(["lean", "run", "--only", "trees,toolchains"])
         .current_dir(&mounted.world.repository)
         .env("PATH", path)
         .env("CARGO_HOME", &mounted.world.cargo_home)
@@ -2661,8 +2490,8 @@ fn a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins() {
 }
 
 /// The worktree is unmounted and removed after the run began and before the nightlies are judged:
-/// the fake `podman` does it,
-/// and the Podman step comes before the toolchain step.
+/// the shell around the run does it,
+/// while the run waits to write its first line.
 /// The line is forgotten when the judging begins,
 /// so the nightly goes in this run.
 #[test]
@@ -2670,17 +2499,7 @@ fn a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run() {
     let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
         "a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run",
     );
-    let folder: std::path::Display<'_> = mounted.worktree.display();
-    std::fs::write(
-        mounted.world.fakes.join("podman"),
-        format!(
-            "#!/bin/sh\nif umount '{folder}' 2>/dev/null; then rmdir '{folder}' && rm -r '{}'; echo removed-the-worktree >> '{}'; fi\nexit 0\n",
-            mounted.registration.display(),
-            mounted.world.log.display()
-        ),
-    )
-    .expect("a podman that removes the worktree");
-    let printed: String = run_with_the_worktree_mounted(&mounted);
+    let printed: String = run_while_removing_the_worktree(&mounted);
     assert!(
         started(&mounted.world).contains("removed-the-worktree"),
         "{printed}"
@@ -2711,7 +2530,7 @@ fn a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run() {
 const ANOTHER_NIGHTLY: &str = "nightly-2026-09-01-x86_64-unknown-linux-gnu";
 
 /// The last worktree of a repository is read by one real run and removed while the next one runs:
-/// the fake `podman` unmounts and removes it,
+/// the shell around the run unmounts and removes it,
 /// before the nightlies are judged.
 /// The folder of worktrees is then empty,
 /// which looks like a mount point with nothing mounted,
@@ -2743,17 +2562,7 @@ fn a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pin
     std::fs::create_dir_all(other.join("bin")).expect("another installed toolchain");
     std::fs::write(other.join("bin").join("rustc"), b"").expect("a program of it");
     age_everything(&other, THIRTY_DAYS);
-    let folder: std::path::Display<'_> = mounted.worktree.display();
-    std::fs::write(
-        mounted.world.fakes.join("podman"),
-        format!(
-            "#!/bin/sh\nif umount '{folder}' 2>/dev/null; then rmdir '{folder}' && rm -r '{}'; echo removed-the-worktree >> '{}'; fi\nexit 0\n",
-            mounted.registration.display(),
-            mounted.world.log.display()
-        ),
-    )
-    .expect("a podman that removes the worktree");
-    let printed: String = run_with_the_worktree_mounted(&mounted);
+    let printed: String = run_while_removing_the_worktree(&mounted);
     assert!(
         started(&mounted.world).contains("removed-the-worktree"),
         "{printed}"

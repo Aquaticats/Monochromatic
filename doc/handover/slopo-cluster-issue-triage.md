@@ -1089,7 +1089,8 @@ filed inside the issue that owns the surrounding duplication:
 - `vm-builder`'s two entry points chown an imported image to different owners (#644).
 - `wg-quicker`'s desired and installed route identities compute the same key,
   and one JSON parser drops its cause (#643).
-- The i18n Catalan renderer inherits the English `+ "s"` plural fallback (#639).
+- The i18n Catalan renderer inherited the English `+ "s"` plural fallback (#639);
+  it no longer does.
 - The music-player Android and desktop `PlayerError` enums have diverged in length (#623).
 
 ## Next action

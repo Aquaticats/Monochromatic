@@ -43,8 +43,6 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @param candidate - candidate disk state this run mutates
 
- @param detachSignals - removes this create's signal listeners
-
  @param dropCandidate - deletes the candidate disk and confirms it gone
 
  @param quotaWait - quota wait state
@@ -61,13 +59,12 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @example
  ```ts
- await runGcloudRunCommitAttempts({ abort, candidate, detachSignals, dropCandidate, quotaWait, request, rl, setup, state });
+ await runGcloudRunCommitAttempts({ abort, candidate, dropCandidate, quotaWait, request, rl, setup, state });
  ```
  */
 export async function runGcloudRunCommitAttempts({
   abort,
   candidate,
-  detachSignals,
   dropCandidate,
   iapNatGate,
   quotaWait,
@@ -78,7 +75,6 @@ export async function runGcloudRunCommitAttempts({
 }: {
   readonly abort: AbortController;
   readonly candidate: GcloudRunCommitCandidate;
-  readonly detachSignals: () => void;
   readonly dropCandidate: () => Promise<void>;
   readonly iapNatGate?: GcloudIapNatGate;
   readonly quotaWait: GcloudQuotaWaitState;
@@ -143,7 +139,6 @@ export async function runGcloudRunCommitAttempts({
       const answer = await tryGcloudRunCommitOption({
         abort,
         candidate,
-        detachSignals,
         dropCandidate,
         familyQuota: pass.familyQuota,
         option,

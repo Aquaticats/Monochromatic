@@ -193,7 +193,7 @@ fn moved_message() -> (String, String) {
 /// through the function the menu and the Delete key call,
 /// and says how long the window thread was held.
 fn choose_move_on_the_first_row(app: &AppWindow) -> Duration {
-    crate::ui_screen::write_screen().menu_index = Some(0);
+    crate::ui_screen::write_screen().aim_menu(Some(0));
     let asked = Instant::now();
     crate::ui_menu::run_action(app, &RecordingHost::default(), TrackMenuAction::MoveToTrash);
     return asked.elapsed();
@@ -433,4 +433,70 @@ fn the_systems_trash_is_what_the_app_asks() {
     let never = Path::new("/nonexistent-library/never-there.mp3");
     assert!(super::SystemTrash.move_to_trash(never).is_err());
     assert!(super::SystemTrash.put_back(never).is_err());
+}
+
+/// What:
+/// `newer_names` is `LIBRARY` with one song more in front,
+/// what the engine's next list holds.
+/// Why:
+/// every row number counts one further from it on.
+fn newer_names() -> Vec<String> {
+    let mut names: Vec<String> = vec!["Abba/00 Intro.mp3".to_owned()];
+    names.extend(LIBRARY.iter().map(|name| return (*name).to_owned()));
+    return names;
+}
+
+/// What:
+/// `apply_newer_paths` gives the window the newer list's paths and not yet its names,
+/// the first of the two messages the engine sends for a list.
+/// Why:
+/// a press can be answered between the two.
+fn apply_newer_paths(app: &AppWindow) {
+    let paths: Vec<PathBuf> = newer_names()
+        .iter()
+        .map(|name| return PathBuf::from("/nonexistent-library").join(name))
+        .collect();
+    crate::ui_screen::apply_update(app, &Update::Library(paths.into()));
+}
+
+/// What:
+/// `apply_newer_list` gives the window the whole newer list.
+/// Why:
+/// a menu stays open while it arrives.
+fn apply_newer_list(app: &AppWindow) {
+    apply_newer_paths(app);
+    crate::ui_screen::apply_update(app, &Update::Queue(newer_names().into()));
+}
+
+/// What:
+/// `trashed_after` asks for the second row's menu and lets `arrive` happen,
+/// before or after the menu is asked for,
+/// then chooses Move to trash and returns what the trash was asked.
+/// Why:
+/// the wrong file in the trash is the worst a stale row number does.
+fn trashed_after(arrive: fn(&AppWindow), before_the_menu: bool) -> Vec<String> {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, _answer) = play_a_trash();
+    if before_the_menu {
+        arrive(&rendered.app);
+    }
+    rendered.app.invoke_menu_request(1);
+    if !before_the_menu {
+        arrive(&rendered.app);
+    }
+    crate::ui_menu::run_action(&rendered.app, &RecordingHost::default(), TrackMenuAction::MoveToTrash);
+    wait_for_calls(&trash, 1);
+    return trash.calls();
+}
+
+#[test]
+fn a_menu_left_open_over_a_newer_list_trashes_the_song_it_was_opened_on() {
+    let calls = trashed_after(apply_newer_list, false);
+    assert_eq!(calls[0], "move 02 Fernando.mp3 starts");
+}
+
+#[test]
+fn a_menu_opened_between_the_two_messages_of_a_newer_list_trashes_the_song_on_screen() {
+    let calls = trashed_after(apply_newer_paths, true);
+    assert_eq!(calls[0], "move 02 Fernando.mp3 starts");
 }

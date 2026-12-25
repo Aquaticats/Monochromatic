@@ -1,0 +1,181 @@
+/**
+ Starts the committed bundle of guardrail the way its manifest does, and reads whether it lets a call through.
+
+ @module
+ */
+
+import {
+  answerOf,
+  commonEventFields,
+  type HookFixture,
+  makeHookFixture,
+  runAsTheManifestDoes,
+  timeAgainstDoingNothing,
+} from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { writeFile, } from 'node:fs/promises';
+import { resolve, } from 'node:path';
+
+/**
+ Folder of the plugin under test.
+ */
+const PLUGIN_ROOT = resolve(
+  import.meta.dirname,
+  '..',
+);
+
+/**
+ Most this hook's fastest answer may take, as a multiple of a Node hook that does nothing, timed in turns with it.
+
+ Twice the highest measured ratio, rounded up.
+ Measured 2026-12-24 (Linux workstation, Node 26.15.1): 1.96 to 3.04 over seven runs,
+ five of this file alone, one with the other plugins' test files running beside it and one through its Pants task.
+ */
+const MOST_TIMES_DOING_NOTHING = 7;
+
+/**
+ A stand-in PreToolUse event of a Bash call, after writing the empty transcript its thread has.
+
+ @param fixture - fixture whose work folder the event names
+
+ @param command - command the call would run
+
+ @param callNumber - tells one call of the thread from another
+
+ @returns the event
+
+ @example
+ ```ts
+ await bashCall({ fixture, command: 'ls', callNumber: 1, });
+ ```
+ */
+async function bashCall(
+  {
+    fixture,
+    command,
+    callNumber,
+  }: {
+    readonly fixture: HookFixture;
+    readonly command: string;
+    readonly callNumber: number;
+  },
+) {
+  /**
+   Fields every hook input carries.
+   */
+  const common = commonEventFields(fixture,);
+  await writeFile(
+    common.transcript_path,
+    '',
+  );
+  return {
+    ...common,
+    hook_event_name: 'PreToolUse',
+    tool_name: 'Bash',
+    tool_input: { command, },
+    tool_use_id: `toolu_fixture_${String(callNumber,)}`,
+  } as const;
+}
+
+await describe({
+  name: 'committed guardrail bundle',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'refuses a bun test call and says why',
+      fn: async function testRefuses(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        const run = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: await bashCall({
+            fixture,
+            command: 'bun test src/thing.unit.test.ts',
+            callNumber: 1,
+          },),
+        },);
+        const answer = answerOf(run,);
+        expect(answer.hookSpecificOutput?.permissionDecision,).toBe('deny',);
+        expect(answer.hookSpecificOutput?.permissionDecisionReason,).toContain('bun test',);
+      },
+    },),
+    it({
+      name: 'lets an ordinary command through without a decision',
+      fn: async function testAllows(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        const run = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: await bashCall({
+            fixture,
+            command: 'ls -la',
+            callNumber: 1,
+          },),
+        },);
+        expect(answerOf(run,),).toStrictEqual({},);
+      },
+    },),
+    it({
+      name: 'refuses the same call asked twice with nothing written between, remembering the first across processes',
+      fn: async function testPoll(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        const first = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: await bashCall({
+            fixture,
+            command: 'git status',
+            callNumber: 1,
+          },),
+        },);
+        expect(answerOf(first,),).toStrictEqual({},);
+        const second = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: await bashCall({
+            fixture,
+            command: 'git status',
+            callNumber: 2,
+          },),
+        },);
+        expect(answerOf(second,).hookSpecificOutput?.permissionDecision,).toBe('deny',);
+        expect(answerOf(second,).hookSpecificOutput?.permissionDecisionReason,).toContain('poll blocked',);
+      },
+    },),
+    it({
+      name: `lets a command through within ${String(MOST_TIMES_DOING_NOTHING,)} times a Node hook that does nothing`,
+      fn: async function testHowFast(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        /**
+         Calls timed so far; each names its own command, so none is taken for a poll of the one before.
+         */
+        const calls = { made: 0, };
+        const time = await timeAgainstDoingNothing({
+          fixture,
+          event: await bashCall({
+            fixture,
+            command: 'ls -la',
+            callNumber: 0,
+          },),
+          timeHook: async function timeHook() {
+            calls.made += 1;
+            return await runAsTheManifestDoes({
+              fixture,
+              pluginRoot: PLUGIN_ROOT,
+              event: await bashCall({
+                fixture,
+                command: `ls -la folder-${String(calls.made,)}`,
+                callNumber: calls.made,
+              },),
+            },);
+          },
+        },);
+        expect(time.ratio,).toBeLessThan(MOST_TIMES_DOING_NOTHING,);
+      },
+    },),
+  ],
+},);

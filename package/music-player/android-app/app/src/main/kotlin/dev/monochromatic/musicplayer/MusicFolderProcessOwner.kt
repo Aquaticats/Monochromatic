@@ -248,6 +248,10 @@ object MusicFolderProcessOwner {
     fun fileListOf(context: Context, folder: Uri): Deferred<List<Pair<String, String>>> =
         of(context).listOf(folder.toString())
 
+    /** Size and time by path as the folder's file gave them with its list; see [MusicFolderOwner.takeFileFacts]. */
+    internal fun fileFactsOf(context: Context, folder: Uri): Map<String, FileFacts> =
+        of(context).takeFileFacts(folder.toString())
+
     /** Tells about Android's media library, unless a chosen folder has gone. Returns at once. */
     fun mediaLibraryOpened(context: Context) {
         /** Context that lives as long as the process. */
