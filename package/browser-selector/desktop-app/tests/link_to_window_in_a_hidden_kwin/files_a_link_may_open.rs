@@ -1,0 +1,124 @@
+//! The files the client and the server may open for a link with a running server,
+//! each with its reason.
+//! Every other file is a new cost on the way of each link:
+//! a look on the disk that a busy machine makes slow.
+
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns.
+/// Why:
+///     The session's home is only read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
+
+/// What:
+///     A file or a kind of file a program may open,
+///     and why.
+///     A path ends in `ending`,
+///     and begins with `at`,
+///     which is empty where the folder does not matter.
+/// Why:
+///     A list of exact paths would differ between distributions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Allowed = { at: string; ending: string; why: string };
+/// ```
+#[derive(Clone, Debug)]
+pub struct Allowed {
+    /// The beginning of the path,
+    /// or empty for any.
+    pub at: String,
+    /// The end of the path.
+    pub ending: &'static str,
+    /// Why it is opened.
+    pub why: &'static str,
+}
+
+/// Saying whether a path is one of these.
+impl Allowed {
+    /// Whether `path` is this file.
+    pub fn covers(
+        &self,
+        path: &str,
+    ) -> bool {
+        // `&self.at` lends the text; `&&` is "and".
+        return path.starts_with(&self.at) && path.ends_with(self.ending);
+    }
+}
+
+/// What:
+///     A record for a file anywhere with this ending.
+///     `&'static str` is text built into the program.
+/// Why:
+///     System libraries stand in different folders on different systems.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anywhere = (ending: string, why: string): Allowed => ({ at: '', ending, why });
+/// ```
+fn anywhere(
+    ending: &'static str,
+    why: &'static str,
+) -> Allowed {
+    // `String::new()` is an empty text.
+    return Allowed {
+        at: String::new(),
+        ending,
+        why,
+    };
+}
+
+/// A record for a file below the session's home.
+fn in_home(
+    home: &Path,
+    ending: &'static str,
+    why: &'static str,
+) -> Allowed {
+    // `.display().to_string()` is the path as text.
+    return Allowed {
+        at: home.display().to_string(),
+        ending,
+        why,
+    };
+}
+
+/// What:
+///     What the client may open:
+///     what the loader and the Rust start-up need before its own first line.
+/// Why:
+///     The client only sends its request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allowedForTheClient(): Allowed[];
+/// ```
+pub fn allowed_for_the_client() -> Vec<Allowed> {
+    // `vec![...]` is a list written in place.
+    return vec![
+        anywhere("/etc/ld.so.cache", "the loader looks up the C library in it"),
+        anywhere("/libc.so.6", "the only library the client loads"),
+        anywhere("/proc/self/maps", "Rust's start-up finds the main thread's stack in it"),
+    ];
+}
+
+/// What:
+///     What the server may open for a link.
+/// Why:
+///     The server reads the browsers and profiles anew for each link,
+///     so that a change shows at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allowedForTheServer(home: string): Allowed[];
+/// ```
+pub fn allowed_for_the_server(home: &Path) -> Vec<Allowed> {
+    return vec![
+        in_home(home, "/.mozilla/firefox/profiles.ini", "Firefox's list of profiles"),
+        in_home(home, "/.config/net.imput.helium/Local State", "Helium's list of profiles"),
+    ];
+}

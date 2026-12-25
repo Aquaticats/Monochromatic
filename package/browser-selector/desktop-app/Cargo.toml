@@ -23,10 +23,10 @@ path = "src/picker_server.rs"
 
 [dependencies]
 anyhow = { workspace = true }
-browser-selector-shared-by-client-and-server = { version = "0.1.0", path = "../shared-by-client-and-server" }
+browser-selector-shared-by-client-and-server = { version = "=0.1.0", path = "../shared-by-client-and-server" }
 clap = { workspace = true, features = ["derive"] }
 gio = { workspace = true, features = ["v2_66"] }
-monochromatic-starting-and-watching-programs = { version = "0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
+monochromatic-starting-and-watching-programs = { version = "=0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
 rusqlite = { workspace = true }
 rustix = { workspace = true, features = ["fs", "stdio"] }
 serde_json = { workspace = true }
@@ -39,6 +39,8 @@ slint-build = { workspace = true }
 [dev-dependencies]
 # The tests run the programs in the nested compositor, and one takes a picture of its window when it fails.
 monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+# The test of a link's time runs the programs in a hidden KWin (tests/link_to_window_in_a_hidden_kwin).
+monochromatic-hidden-kwin-session-starting-a-program-in-a-test = { path = "../../hidden-kwin-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 tempfile = { workspace = true }
 
 [lints.clippy]
