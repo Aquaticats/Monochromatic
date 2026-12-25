@@ -126,8 +126,7 @@ Maven Central refused downloads with `Received status code 429 from server: Too 
 and two Android runs in a row ended before their first test on 2026-12-24.
 `mvm run-commit` therefore writes a Gradle init script on every machine it prepares for Gradle
 (`package/mvm/cli/src/backend/run-commit/run-commit-gradle-mirror.ts`):
-a repository that points at Maven Central loads from
-`https://maven-central.storage-download.googleapis.com/maven2/`,
+a repository that points at Maven Central loads from `https://maven-central.storage-download.googleapis.com/maven2/`,
 and Maven Central is added back as the last repository.
 
 Seen on Beam on 2026-12-24,
@@ -149,8 +148,7 @@ What it costs:
 - Google's repository,
   the plugin portal and the Gradle distribution keep their addresses.
 - A plugin of a settings file's own `plugins {}` block
-  and a classpath of a build file's `buildscript {}` block
-  are resolved before Maven Central is added back,
+  and a classpath of a build file's `buildscript {}` block   are resolved before Maven Central is added back,
   so they come from the mirror or another repository.
 - The downloads depend on a mirror that Maven Central's operator does not run.
 
