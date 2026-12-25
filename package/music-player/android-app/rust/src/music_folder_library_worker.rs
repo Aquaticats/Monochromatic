@@ -78,7 +78,6 @@ pub(crate) trait OpensFolders {
     fn open_folders(self: Box<Self>) -> io::Result<Folders>;
 }
 
-
 /// What finding the folder told the owner's thread.
 pub(crate) struct Located {
     /// Names the folder holding the cache;

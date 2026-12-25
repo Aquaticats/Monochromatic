@@ -123,7 +123,7 @@ pub(crate) fn hold_drive(
     // ```ts
     // return heldFrom(drive, length, room, () => turns.raise());
     // ```
-    return held_from(drive, length, room, move || return Box::new(turns.raise()));
+    return held_from(drive, length, room, move || -> Box<dyn Send> { return Box::new(turns.raise()); });
 }
 
 /// Reads `drive` ahead,
