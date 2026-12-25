@@ -421,9 +421,10 @@ await describe({
               },
             },);
             expect(red.status,).toBe(1,);
-            expect(red.stderr,).toContain('::error title=Check lint did not pass::',);
-            expect(red.stderr,).not.toContain('committed-file-drift',);
-            expect(red.stdout,).toContain('Failed in the job "quick": lint',);
+            // The annotation and the summary line share one stream, so the log keeps their order.
+            expect(red.stdout.startsWith('::error title=Check lint did not pass::',),).toBe(true,);
+            expect(red.stdout,).not.toContain('committed-file-drift',);
+            expect(red.stdout.trimEnd().endsWith('Failed in the job "quick": lint',),).toBe(true,);
             const green = runStepProgram({
               program: GATE_PROGRAM,
               environment: {
@@ -481,8 +482,8 @@ await describe({
               },
             },);
             expect(gate.status,).toBe(1,);
-            expect(gate.stderr,).toContain('%0Apants --no-pantsd export-codegen //package/logger/core:test.burst-capacity',);
-            expect(gate.stderr,).not.toContain('//package/logger/core:build',);
+            expect(gate.stdout,).toContain('%0Apants --no-pantsd export-codegen //package/logger/core:test.burst-capacity',);
+            expect(gate.stdout,).not.toContain('//package/logger/core:build',);
           },
         },),
       ],

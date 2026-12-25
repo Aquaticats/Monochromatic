@@ -26,7 +26,6 @@ import {
   requiredEnvironment,
   runStep,
   say,
-  sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
 
@@ -57,7 +56,8 @@ function runJobGate(): Promise<void> {
     say(`Every check the job "${job}" ran passed.`,);
     return Promise.resolve();
   }
-  for (const check of failed) sayOnStandardError(annotationLineOf({ check, },),);
+  // Standard output, as the summary line, so the log keeps the order they are written in.
+  for (const check of failed) say(annotationLineOf({ check, },),);
   say(`Failed in the job "${job}": ${failed.map(function idOf(check,): string {
     return check.id;
   },)
