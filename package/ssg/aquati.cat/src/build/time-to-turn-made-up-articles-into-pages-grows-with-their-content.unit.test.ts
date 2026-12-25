@@ -41,8 +41,9 @@ import {
 
 /**
  Time ratio per doubling that separates linear work from quadratic work. Linear work measures near 2 and quadratic
- work near 4. Measured on 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1): page
- writes 1.90, tag grouping 1.86, article rendering 1.53, code highlighting 1.57, feed generation 1.75.
+ work near 4. Measured on 2026-12-25 on a rented Google Cloud c3-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1): page
+ writes 1.94 at 200 to 400 articles and 2.01 at 1,000 to 2,000, tag grouping 2.00, article rendering 1.90, code
+ highlighting 1.44, feed generation 1.77.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
@@ -362,7 +363,7 @@ await describe({
             count,
             contentDir: folders.get(count,)
               ?? '',
-          },),
+          }),
           run: async ({ count, contentDir, },) => {
             /**
              Articles the loader read from the disposable fixture.
