@@ -26,8 +26,6 @@ import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
   setupScriptForPortOf,
-  type RunCommitArguments,
-  type RunCommitAttemptsInput,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
 import {
@@ -43,11 +41,10 @@ import type { CreatedMachine, } from '../types.ts';
 import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
-import {
-  reportRunCommit,
-  runCommitJobOf,
-} from './run-commit-report.ts';
+import { reportRunCommit, } from './run-commit-report.ts';
 import type { RunJob, } from '../run-report/job.ts';
+import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
+import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -83,17 +80,10 @@ export async function runCommitWithPorts({
   args,
   attemptsFor,
   logName = 'runCommit',
+  recordedSize,
   root = process.cwd(),
   validateName,
-}: {
-  readonly args: RunCommitArguments;
-  readonly attemptsFor: (
-    input: RunCommitAttemptsInput,
-  ) => readonly RunCommitAttempt[] | Promise<readonly RunCommitAttempt[]>;
-  readonly logName?: string;
-  readonly root?: string;
-  readonly validateName: (name: string,) => void;
-},): Promise<RunCommitOutcome> {
+}: WhatARunCommitCallIsGiven,): Promise<RunCommitOutcome> {
   // The command's own standard output belongs to the command; mvm's progress goes to standard error.
   process.env
     .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
@@ -119,6 +109,25 @@ export async function runCommitWithPorts({
     name: plan.templateName,
   },);
   /**
+   Job identity the run's record belongs to and arguments every attempt reads:
+   the recorded choice's numbers when the caller named neither and this provider
+   rents a virtual machine, else the caller's own.
+   */
+  const {
+    args: effectiveArgs,
+    job,
+  } = await runCommitJobAndArgs({
+    args,
+    commit: plan.source
+      .commit,
+    cwd: root,
+    knownRemoteUrl: plan.source
+      .remoteUrl,
+    ...((recordedSize === undefined) ? {} : { recordedSize, }),
+    temporaryNames: [plan.machineName,],
+    words: args.words,
+  },);
+  /**
    Offers passed over before any create, with why each could not run the job.
    */
   const passovers: string[] = [];
@@ -126,7 +135,7 @@ export async function runCommitWithPorts({
    Provider attempts in the order they are tried.
    */
   const attempts = await attemptsFor({
-    args,
+    args: effectiveArgs,
     notePassover: function notePassover(reason: string,): void {
       passovers.push(reason,);
     },
@@ -196,28 +205,11 @@ export async function runCommitWithPorts({
   } = chosen.attempt;
   if (answerLine !== undefined) rl.info(answerLine,);
   rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
-  /**
-   Milliseconds the host spent making the machine.
-   */
-  const machineCreateMilliseconds = performance.now() - createStartedAt;
-  /**
-   Job identity the run's record belongs to, absent when it cannot be derived
-   without failing the run.
-   */
-  const { job, } = await runCommitJobOf({
-    commit: plan.source
-      .commit,
-    cwd: root,
-    knownRemoteUrl: plan.source
-      .remoteUrl,
-    temporaryNames: [plan.machineName,],
-    words: args.words,
-  },);
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),
     commandScript: plan.commandScript,
-    machineCreateMilliseconds,
+    machineCreateMilliseconds: performance.now() - createStartedAt,
     machineName: plan.machineName,
     quietReport: args.quietReport === true,
     results: plan.results,
