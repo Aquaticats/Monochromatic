@@ -108,7 +108,7 @@ pub(crate) const SLOW_ITEMS_CEILING: usize = 4;
 /// ```ts
 /// const HOUSEKEEPING_ITEMS_CEILING = SLOW_ITEMS_CEILING - 1;
 /// ```
-pub(crate) const HOUSEKEEPING_ITEMS_CEILING: usize = SLOW_ITEMS_CEILING.saturating_sub(1).max(1);
+pub(crate) const HOUSEKEEPING_ITEMS_CEILING: usize = SLOW_ITEMS_CEILING - 1;
 
 /// The bytes one slow item of a work directory holds at its peak:
 /// the bytes the drain of one repository holds at its peak,
