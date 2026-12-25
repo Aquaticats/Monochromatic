@@ -734,9 +734,6 @@
   "package/typeface/aquaticat": {
     "nothing-takes-time": "it ships font files and metrics data only, so no runtime code of ours runs."
   },
-  "package/upstream-fork/conf": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/upstream-fork/deepmerge-ts.fuzz": {
     "nothing-takes-time": "it is a non-runtime verification sidecar that ships nothing and runs only as fuzz and property tests for a third-party package."
   },
