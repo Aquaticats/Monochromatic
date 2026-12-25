@@ -27,7 +27,7 @@ import {
 import { pauseStandIn, } from '../fixture.stand-in-pause.ts';
 import {
   LAST_RESORT_MS,
-} from '../fixture.test-limits.ts';
+} from '../fixture.test-limits-values.ts';
 
 /**
  What one invocation read, as the report line holds it.

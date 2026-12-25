@@ -11,6 +11,10 @@
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
 import {
+  runCommitCommandScriptOf,
+  runCommitSetupScriptOf,
+} from './run-commit-phase-scripts.ts';
+import {
   commitSourceOf,
   type CommitSource,
 } from './commit-source.ts';
@@ -45,6 +49,22 @@ export type RunCommitArguments = {
 };
 
 /**
+ Inputs that produce the ordered provider attempts for one preflight.
+ */
+export type RunCommitAttemptsInput = {
+  /**
+   Records one offer that cannot run the job, with why it was passed over.
+   */
+  readonly notePassover: (reason: string,) => void;
+  readonly plan: {
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly root: string;
+  };
+  readonly args: RunCommitArguments;
+};
+
+/**
  Everything the local preflight decides before a provider is chosen.
  */
 export type RunCommitPlan = {
@@ -72,6 +92,14 @@ export type RunCommitPlan = {
    Guest script checking out the commit, preparing the toolchain and running the command.
    */
   readonly script: string;
+  /**
+   Setup phase script for providers that save the template before the command.
+   */
+  readonly setupScript: string;
+  /**
+   Command phase script for providers that save the template before the command.
+   */
+  readonly commandScript: string;
 };
 
 //endregion Shapes
@@ -165,10 +193,15 @@ export async function prepareRunCommitPlan({
     words: args.words,
   },);
   return {
+    commandScript: runCommitCommandScriptOf({ words: args.words, },),
     machineName,
     results,
     root,
     script,
+    setupScript: runCommitSetupScriptOf({
+      preparation: preparationLines,
+      source,
+    },),
     source,
     templateName,
   };

@@ -304,6 +304,11 @@ fn is_no_deps_option(word: &str) -> bool {
     return word == NO_DEPS_OPTION;
 }
 
+/// Whether one command-line word asks `cargo install` to build a path package.
+fn is_install_path_word(word: &str) -> bool {
+    return word == "--path" || word.starts_with("--path=");
+}
+
 /// What:
 /// `pub fn is_fetch(arguments: &[OsString]) -> bool` says whether the command line is `cargo fetch`.
 /// Why:
@@ -395,6 +400,9 @@ pub fn treatment_of(arguments: &[OsString]) -> Treatment {
     }
     if CATALOG_WARNING_VERBS.contains(&verb.as_str()) {
         return Treatment::CatalogWarning;
+    }
+    if verb == "install" && words.iter().map(String::as_str).any(is_install_path_word) {
+        return Treatment::InstallStep;
     }
     if verb == "update" || verb == "generate-lockfile" {
         return Treatment::PnpmUpdate;

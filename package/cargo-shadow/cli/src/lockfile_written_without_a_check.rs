@@ -122,6 +122,10 @@ pub fn settle(
             let _ignored: std::io::Result<()> = fs::remove_file(&note);
             return None;
         }
+        Some(Preflight::Locked) => {
+            let _ignored: std::io::Result<()> = fs::remove_file(&note);
+            return Some(Preflight::Locked);
+        }
         Some(Preflight::Refused(text)) => return Some(Preflight::Refused(text)),
         Some(Preflight::Failed(text)) => text,
     };

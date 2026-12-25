@@ -16,8 +16,9 @@ import {
   readEnvLocalJson,
 } from '@monochromatic-dev/env-local-json-core/ts';
 
-import type {
-  BackendKind,
+import {
+  AUTO_BACKEND_KIND,
+  type BackendKind,
 } from './types.ts';
 
 //region Constants
@@ -44,7 +45,7 @@ export const CREDENTIAL_NAMES_BY_BACKEND: Readonly<Record<BackendKind, readonly 
   aws: [],
   hetzner: ['HCLOUD_TOKEN',],
   libvirt: [],
-  'local-beam-gcloud': [],
+  [AUTO_BACKEND_KIND]: [],
   podman: [],
   ovh: [
     'OVH_ENDPOINT',

@@ -66,8 +66,8 @@ The linked line numbers in this section and in the `beam` sections are those of 
    and rents nothing.
 - The same condition leaves Beam's container sandbox out of the virtual provider's
    offers when a container request names an image:
-   see the [Beam exclusion notes](../src/backend/local-beam-gcloud/beam-container-exclusion-notes.ts#L35-L41)
-   and [`create-offers.ts:395`](../src/backend/local-beam-gcloud/create-offers.ts#L395-L400).
+   see the [Beam exclusion notes](../src/backend/asks-each-place-in-turn/beam-container-exclusion-notes.ts#L35-L41)
+   and [`create-offers.ts:395`](../src/backend/asks-each-place-in-turn/create-offers.ts#L395-L400).
 - When no image is named,
    mvm runs `beam container create` with only `--name`,
    `--cpu`,

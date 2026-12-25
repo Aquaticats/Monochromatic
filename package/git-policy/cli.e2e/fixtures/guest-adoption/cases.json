@@ -345,10 +345,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
       "error": {
         "name": "Error",
-        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     "commands": [],
@@ -370,10 +370,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: unknown backend 'bogus': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+      "stderr": "Error: unknown backend 'bogus': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
       "error": {
         "name": "Error",
-        "message": "unknown backend 'bogus': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "message": "unknown backend 'bogus': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     "commands": [],

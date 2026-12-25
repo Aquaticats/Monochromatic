@@ -216,6 +216,11 @@ async function runRustTestsStep(): Promise<void> {
   await publishRedState({
     redPackages: red,
     shard,
+    // A manual run tests what it was asked and carries nothing over, so its record names what this leg looked at. A
+    // product release reads it (product-release-proof-needs.ts).
+    looked: process.env
+      .GITHUB_EVENT_NAME
+      === 'workflow_dispatch' ? folders : [],
   },);
   if (red.length === 0) return;
   await publishRepeatCommands(outcomes,);

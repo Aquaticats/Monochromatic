@@ -43,7 +43,7 @@ export async function runCommitInAMachine({
 },): Promise<void> {
   if (backend.runCommit === undefined) {
     throw new Error(
-      'mvm run-commit runs on the beam, gcloud, libvirt and local-beam-gcloud backends: select one with --backend beam, --backend gcloud, --backend libvirt, --backend local-beam-gcloud or MVM_BACKEND naming one of them',
+      'mvm run-commit runs on the beam, gcloud, libvirt and auto backends: select one with --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them',
     );
   }
   /**

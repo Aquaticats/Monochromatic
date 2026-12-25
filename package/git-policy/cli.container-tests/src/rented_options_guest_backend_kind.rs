@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
+//! type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh';
 //! ```
 
 /// What:
@@ -17,7 +17,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
+/// type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh';
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GuestBackendKind {
@@ -52,16 +52,16 @@ pub enum GuestBackendKind {
     /// ```
     Libvirt,
     /// What:
-    ///  `LocalBeamGcloud` is the virtual provider that lands on libvirt,
+    ///  `AsksEachPlaceInTurn` is the virtual provider that lands on libvirt,
     ///  Beam or Google Cloud.
     /// Why:
     ///  It asks for eight vCPUs and prints one line naming all three possible images.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// 'local-beam-gcloud';
+    /// 'auto';
     /// ```
-    LocalBeamGcloud,
+    AsksEachPlaceInTurn,
     /// What:
     ///  `Ovh` is OVHcloud's catalogue backend.
     /// Why:
@@ -100,7 +100,7 @@ impl GuestBackendKind {
             Self::Beam => "beam",
             Self::Gcloud => "gcloud",
             Self::Libvirt => "libvirt",
-            Self::LocalBeamGcloud => "local-beam-gcloud",
+            Self::AsksEachPlaceInTurn => "auto",
             Self::Ovh => "ovh",
         };
     }
@@ -112,7 +112,7 @@ impl GuestBackendKind {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const kinds = ['beam', 'gcloud', 'libvirt', 'local-beam-gcloud', 'ovh'] as const;
+    /// const kinds = ['beam', 'gcloud', 'libvirt', 'auto', 'ovh'] as const;
     /// kinds.find((kind) => kind === word);
     /// ```
     pub fn from_name(name: &str) -> Option<Self> {
@@ -120,7 +120,7 @@ impl GuestBackendKind {
             "beam" => Some(Self::Beam),
             "gcloud" => Some(Self::Gcloud),
             "libvirt" => Some(Self::Libvirt),
-            "local-beam-gcloud" => Some(Self::LocalBeamGcloud),
+            "auto" => Some(Self::AsksEachPlaceInTurn),
             "ovh" => Some(Self::Ovh),
             _other => None,
         };
