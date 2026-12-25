@@ -170,34 +170,6 @@ impl MarkdownPositions {
         return self.widths[count - 1].extra_bytes;
     }
 
-    /// What:
-    ///  The byte offset where the physical line holding `offset` begins.
-    /// Why:
-    ///  A rule that needs a line's start asks once by binary search
-    ///  instead of reading the paragraph before that line again for every line.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function lineStart(offset: number): number;
-    /// ```
-    pub(crate) fn line_start(
-        &self,
-        requested_offset: usize,
-    ) -> usize {
-        // Clamp like `span` so a past-the-end offset names the last line's start.
-        let offset: usize = requested_offset.min(self.length);
-        // What: `count` is how many line starts lie at or before `offset`.
-        // Why: The last of those starts is the physical line holding the offset.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const index = Math.max(0, countLineStartsAtOrBefore(offset) - 1);
-        // ```
-        let count: usize = starts_at_or_before(self.starts.as_slice(), offset);
-        let index: usize = count.saturating_sub(1);
-        return self.starts[index];
-    }
-
     /// Resolve a range without converting its byte length into character units.
     pub(crate) fn span(
         &self,

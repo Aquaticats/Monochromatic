@@ -285,23 +285,6 @@ impl MarkdownSource {
         return &self.source[start..end];
     }
 
-    /// What:
-    ///  The byte offset where the physical line holding `offset` begins.
-    /// Why:
-    ///  A paragraph rule reads each line's indentation from the position index
-    ///  instead of scanning the paragraph before that line again for every line.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function lineStart(offset: number): number;
-    /// ```
-    pub fn line_start(
-        &self,
-        offset: usize,
-    ) -> usize {
-        return self.positions.line_start(offset);
-    }
-
     /// Resolve original-source byte positions with Markdown's UTF-16 columns.
     pub fn span(
         &self,
