@@ -90,11 +90,6 @@ export function matcher(
     options: resolved,
   },);
   return sanitizedInputs.filter(function keepMatching(input: string,): boolean {
-    // PLANTED FAULT, for the growth test red proof only: a second walk over
-    // every input for every input.
-    for (const other of sanitizedInputs)
-      if (other.length === 0)
-        return false;
     return compiled.matches(input,);
   },);
 }
