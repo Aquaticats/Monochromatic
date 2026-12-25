@@ -42,8 +42,23 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     RemovePlan,
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::{
+    Phase,
+    SettleReason,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
+    given_up_clones,
+    given_up_folder,
+    given_up_key,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    binding_name,
+    home_folder,
+    open_or_create_home,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::IntentReading;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
     HeadWord,
@@ -1212,6 +1227,173 @@ fn a_settling_binding_with_a_copied_git_folder_is_not_refused_for_its_pointer() 
         stderr.contains("the lineage proof a removal makes passed without writing anything"),
         "the removal goes on with its proof: {stderr}"
     );
+}
+
+/// What:
+///  A forced removal of a slot whose add set its clone aside drops the add's binding,
+///  leaves the set-aside copy and its records standing,
+///  and removes the slot and its registration.
+/// Why:
+///  The checkout the add began after setting the clone aside may not have finished,
+///  and the clone the binding still named is no longer this slot's;
+///  a removal that took that clone from the record would destroy what somebody wrote into it before the service looked.
+#[test]
+fn a_forced_removal_leaves_a_set_aside_clone_standing_and_removes_the_slot() {
+    let one: RegisteredSlot = a_registered_slot("command-path-set-aside-given-up");
+    let common: &Path = one.common.as_path();
+    let slot_name: &str = "one";
+    let mut record = record_naming(
+        Phase::Settling,
+        one.slot.as_path(),
+        one.registration.as_path(),
+        Some(one.pointer.clone()),
+    );
+    record.settle_reason = Some(SettleReason::Proof);
+    record.repository = common.as_os_str().as_encoded_bytes().to_vec();
+    record.repository_identity =
+        FolderIdentity::of_folder(common).expect("the common directory's identity");
+    record.slot_identity =
+        Some(FolderIdentity::of_folder(one.slot.as_path()).expect("the slot's identity"));
+    record.registration_identity = Some(
+        FolderIdentity::of_folder(one.registration.as_path()).expect("the registration's identity"),
+    );
+    let home: std::fs::File = open_or_create_home(common).expect("the record home opens");
+    write_binding(&home, slot_name, &record).expect("the add's binding writes");
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
+    let given_up: PathBuf = given_up_folder(common).join(key.as_str());
+    std::fs::create_dir_all(given_up.as_path()).expect("the set-aside folder");
+    let given_up_home: std::fs::File =
+        std::fs::File::open(given_up.as_path()).expect("the set-aside folder opens");
+    write_binding(&given_up_home, key.as_str(), &record).expect("the set-aside binding writes");
+    let written: PathBuf = given_up.join("written-into-the-copy.txt");
+    std::fs::write(written.as_path(), b"somebody's work\n").expect("the copy's written file");
+    std::fs::write(one.slot.join("half.txt"), b"the checkout did not finish\n")
+        .expect("the half-filled slot");
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let answer: Option<BoundSlotRemovalAnswer> = the_removal_with(
+        &TheSlotRemoval {
+            target: one.slot.as_path(),
+            common_dir: common,
+            force: RemovalForce::of_count(1),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    );
+    assert_eq!(
+        answer, None,
+        "the set-aside clone is not this slot's, so ordinary Git removal takes the slot"
+    );
+    assert!(
+        !home_folder(common)
+            .join(binding_name(slot_name))
+            .exists(),
+        "the add's binding is dropped so the service may look through the set-aside copy"
+    );
+    let standing = given_up_clones(common);
+    assert_eq!(standing.len(), 1, "the set-aside copy's records stand");
+    assert_eq!(standing[0].record.clone_dataset, record.clone_dataset);
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the written file stays"),
+        b"somebody's work\n"
+    );
+    let removal = git(
+        one.repository.as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--force",
+            "--",
+            one.slot.to_str().expect("a UTF-8 slot path"),
+        ],
+    );
+    assert!(
+        removal.status.success(),
+        "the printed removal works: {}",
+        String::from_utf8_lossy(removal.stderr.as_slice())
+    );
+    assert!(!one.slot.exists(), "the slot is removed");
+    assert!(!one.registration.exists(), "the registration is removed");
+    assert!(
+        written.exists(),
+        "the set-aside copy's records stay for the service"
+    );
+    remove(one.root.as_path());
+}
+
+/// What:
+///  A mounted settling clone whose worktree holds a change still refuses an unforced removal.
+/// Why:
+///  The copied `.git` folder at a settling slot does not make the worktree the add never handed over,
+///  so the cleanliness proof is the guard that keeps a person's change in the clone without `--force`.
+#[test]
+fn a_settling_worktree_holding_changes_refuses_without_force() {
+    let mut fixture: RemovalFixture = RemovalFixture::healthy("settling-worktree-holds-changes");
+    fixture.binding_lines.retain(|line| return !line.starts_with("phase="));
+    let at: usize = fixture
+        .binding_lines
+        .iter()
+        .position(|line| return line.starts_with("checkoutDataset="))
+        .expect("the binding names its checkout dataset");
+    fixture.binding_lines.insert(at, String::from("settleReason=proof"));
+    fixture.binding_lines.insert(at, String::from("phase=settling"));
+    fixture.write_the_binding();
+    let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
+        row(1, 0, "/", "/", "zfs", "tank/ROOT"),
+        row(
+            40,
+            1,
+            "/",
+            fixture.slot_path.to_str().expect("a text path"),
+            "zfs",
+            CLONE,
+        ),
+    ]);
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let refusal: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeWithChanges,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a settling clone holding changes refuses the removal without force");
+    assert_eq!(refusal.code, REFUSED_EXIT_CODE);
+    assert!(
+        refusal.stderr.contains("modified or untracked files"),
+        "the cleanliness refusal is the one printed: {}",
+        refusal.stderr
+    );
+    assert!(
+        refusal.stderr.contains("git worktree remove --force"),
+        "the sentence names the way through: {}",
+        refusal.stderr
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
 }
 
 #[test]

@@ -311,8 +311,10 @@ fn the_service_settles_it(
 ///  here they would not run.
 ///  Either command says for itself what else it needs,
 ///  for example when a clone still stands.
-///  Before Git registered the worktree there is nothing for `git worktree remove` to remove,
-///  so that case names the add alone.
+///  A settling add is finished only by the add again,
+///  because its removal without a force is refused while its clone stands,
+///  and before Git registered the worktree there is nothing for `git worktree remove` to remove,
+///  so both cases name the add alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -420,7 +422,7 @@ fn standing_of_a_slot(
     return Standing::Refused(left_unfilled(
         slot_path,
         main,
-        matches!(record.phase, Phase::Registered | Phase::Settling),
+        record.phase == Phase::Registered,
     ));
 }
 
@@ -514,3 +516,8 @@ pub(super) fn is_the_adds_own(
     }
     return false;
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "refusing_a_command_in_the_folder_of_an_unfinished_add_tests.rs"]
+mod tests;
