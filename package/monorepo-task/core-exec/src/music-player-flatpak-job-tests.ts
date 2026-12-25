@@ -3,8 +3,8 @@
  in the freedesktop SDK from the very sources the Flatpak was just built from (its crates vendored, and patched where the
  manifest patches one) and run on the runtime the installed app runs on, `org.freedesktop.Platform`.
 
- The runtime lacks two programs tests start, `node` and `dbus-daemon`; each is put beside nextest, so what the tests run
- on stays the runtime's libraries.
+ The runtime lacks two programs tests start. `node` is copied beside nextest and runs on the runtime's libraries;
+ `dbus-daemon` is the runner's own, on the runner's libraries. The code under test runs on the runtime's alone.
 
  Needs the build step to have run with `--keep-build-dirs`, which keeps those sources.
 
@@ -17,6 +17,7 @@ import {
   mkdir,
   realpath,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import {
   basename,
@@ -50,6 +51,22 @@ const THEME_FIXTURE = 'package/music-player/android-app/app/src/test/resources/t
  Mode of a program its owner writes and everyone runs.
  */
 const PROGRAM_MODE = 0o755;
+
+/**
+ Where a sandbox granted `host-os` sees the runner's `/usr`.
+ */
+const RUNNER_USR = '/run/host/usr';
+
+/**
+ The `dbus-daemon` the notification tests find on `PATH`: the runner's own, started with the runner's loader and
+ libraries. Neither the SDK nor the runtime has one (run 51715586215), and it is only the bus those tests talk to, not
+ the code they test.
+ */
+const DBUS_DAEMON_STARTER = [
+  '#!/bin/sh',
+  `exec ${RUNNER_USR}/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path ${RUNNER_USR}/lib/x86_64-linux-gnu ${RUNNER_USR}/bin/dbus-daemon "$@"`,
+  '',
+].join('\n',);
 
 /**
  What one test run in the sandbox is started with: the options every `flatpak build` call of this step shares, and the
@@ -160,6 +177,23 @@ async function prepareSandbox(): Promise<Sandbox> {
     ),
     PROGRAM_MODE,
   );
+  await writeFile(
+    join(
+      kept,
+      'test-tools',
+      'dbus-daemon',
+    ),
+    DBUS_DAEMON_STARTER,
+    'utf8',
+  );
+  await chmod(
+    join(
+      kept,
+      'test-tools',
+      'dbus-daemon',
+    ),
+    PROGRAM_MODE,
+  );
   await mkdir(
     join(
       kept,
@@ -266,6 +300,8 @@ async function prepareSandbox(): Promise<Sandbox> {
       // granted as well, the player found a moved music folder under the other name (run 51711786408).
       '--nofilesystem=host:reset',
       `--bind-mount=${moduleFolder}=${kept}`,
+      // For `dbus-daemon` alone: see its starter.
+      '--filesystem=host-os:ro',
       `--build-dir=${moduleFolder}/${APP_FOLDER}`,
       ...variables.map(function asOption(variable: string,): string {
         return `--env=${variable}`;
@@ -341,6 +377,15 @@ export async function testInsideRuntime(): Promise<void> {
     'cargo-nextest',
     'nextest',
   ];
+  // Before the long compile: a bus daemon that will not start on the runtime ends the step here.
+  await inSandbox({
+    sandbox,
+    onRuntime: true,
+    command: [
+      'dbus-daemon',
+      '--version',
+    ],
+  },);
   await inSandbox({
     sandbox,
     onRuntime: false,
@@ -349,17 +394,6 @@ export async function testInsideRuntime(): Promise<void> {
       'archive',
       '--locked',
       `--archive-file=${archive}`,
-    ],
-  },);
-  // The notification tests start a private session bus with `dbus-daemon`, which the SDK has and the runtime does not
-  // (run 51711786408); it goes in beside the other test tools.
-  await inSandbox({
-    sandbox,
-    onRuntime: false,
-    command: [
-      'cp',
-      '/usr/bin/dbus-daemon',
-      `${sandbox.moduleFolder}/test-tools/dbus-daemon`,
     ],
   },);
   say('The tests run on this system:',);

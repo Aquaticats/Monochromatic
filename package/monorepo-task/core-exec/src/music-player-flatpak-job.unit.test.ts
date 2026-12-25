@@ -456,16 +456,14 @@ await describe({
             expect(compile?.args.includes('--runtime',),).toBe(false,);
             expect(tests?.args.includes('--runtime',),).toBe(true,);
             expect(tests?.args.includes('--no-fail-fast',),).toBe(true,);
-            // The bus daemon the notification tests start is copied from the SDK, which has it.
-            const daemon = builds.find(function copiesDaemon(call: Call,): boolean {
-              return call.args.includes('/usr/bin/dbus-daemon',);
-            },);
-            expect(daemon?.args.includes('--runtime',),).toBe(false,);
-            expect(daemon?.args.at(-1,),).toBe('/run/build/music-player/test-tools/dbus-daemon',);
-            // The kept folder is in the sandbox under one name.
-            expect(tests?.args.some(function grantsAnother(arg: string,): boolean {
+            // The bus daemon the notification tests start is tried on the runtime before the compile.
+            const tried = builds.at(0,);
+            expect(tried?.args.slice(-2,),).toEqual(['dbus-daemon', '--version',],);
+            expect(tried?.args.includes('--runtime',),).toBe(true,);
+            // The kept folder is in the sandbox under one name, and nothing else of the runner's files but its programs.
+            expect(tests?.args.filter(function grants(arg: string,): boolean {
               return arg.startsWith('--filesystem=',);
-            },),).toBe(false,);
+            },),).toEqual(['--filesystem=host-os:ro',],);
             const keptHere = join(
               disposable.checkout,
               APP,
@@ -480,6 +478,11 @@ await describe({
             expect(await exists({ fixture: disposable, path: `${kept}/tests-extracted`, },),).toBe(true,);
             expect(await exists({ fixture: disposable, path: `${kept}/test-tools/cargo-nextest`, },),).toBe(true,);
             expect(await exists({ fixture: disposable, path: `${kept}/test-tools/node`, },),).toBe(true,);
+            const starter = await readFile(
+              join(disposable.checkout, kept, 'test-tools/dbus-daemon',),
+              'utf8',
+            );
+            expect(starter,).toContain('/run/host/usr/bin/dbus-daemon "$@"',);
             expect(await exists({ fixture: disposable, path: `${kept}/${THEME_FIXTURE}`, },),).toBe(true,);
             expect(await exists({ fixture: disposable, path: `${kept}/${APP}/target/release`, },),).toBe(false,);
           },
