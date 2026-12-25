@@ -620,8 +620,14 @@ and a 4,096-byte input limit
 The containers that compile and lint the targets take more memory than the shared 2 GiB,
 because cargo-fuzz asks for one code generator for the whole wrapper library:
 the AddressSanitizer build of every target peaked at 4.71 GiB,
-and at 2 GiB the kernel killed the compiler of `monochromatic-git-policy-cli`
-(`BUILD_MEMORY` in the same file is the size it chose).
+and at 2 GiB the kernel killed the compiler of `monochromatic-git-policy-cli`.
+On 2026-12-25 an ordinary test build of that crate alone took 12.28 GiB on a rented machine,
+so `BUILD_MEMORY` in the same file is 13g:
+it holds one instrumented compiler with its Cargo driver,
+and leaves the rest of GitHub's 16 GiB machine for the runner itself.
+The build image sets `CARGO_BUILD_JOBS` to one (`BUILD_JOBS` in the same file),
+because with two jobs Cargo compiled `monochromatic-git-policy-cli` and `git-policy-cli-container-tests` side by side
+and the runner killed both compilers for memory.
 The containers that run a target keep the shared bound,
 which the manifest's `memory` records beside `buildMemory`.
 A target must exit 0 and report at least one executed unit.
