@@ -533,13 +533,17 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             // After `cargo add` or `cargo remove` succeeded, warn about dependencies that do not use the catalog; the exit
             // code stays cargo's.
             if code == 0 && treatment == Treatment::CatalogWarning && hops == 0 {
-                if let Some(snapshot) = &manifest_change_lock
-                    && let Err(message) = crate::shadow_step::restore_and_recheck_manifest_change(
+                if let Some(snapshot) = &manifest_change_lock {
+                    match crate::shadow_step::restore_and_recheck_manifest_change(
                         &arguments, snapshot,
-                    )
-                {
-                    eprintln!("{message}");
-                    return INSTALL_FAILED_EXIT_CODE;
+                    ) {
+                        Ok(Some(line)) => eprintln!("{line}"),
+                        Ok(None) => {}
+                        Err(message) => {
+                            eprintln!("{message}");
+                            return INSTALL_FAILED_EXIT_CODE;
+                        }
+                    }
                 }
                 warn_after_cargo(&arguments, &mut std::io::stderr());
             }

@@ -669,6 +669,40 @@ fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() 
     assert!(!lock(&old_enough).contains(DEPENDENCY), "{text}");
 }
 
+/// A `cargo add` whose policy check could not be made keeps the manifest cargo wrote,
+/// puts the lockfile back,
+/// says so,
+/// and the next cargo command writes the lockfile under the policy.
+#[test]
+fn cargo_add_whose_check_cannot_be_made_keeps_manifest_and_restores_lock() {
+    let world: World = make_world(Some(REFUSING_HISTORY));
+    fill_the_cache(&world);
+    let manifest: PathBuf = world.crate_root.join("Cargo.toml");
+    std::fs::write(
+        &manifest,
+        "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
+    )
+    .expect("manifest without the dependency");
+
+    let added: Output = run(&world, &["add", DEPENDENCY]);
+    let text: String = said(&added);
+    assert!(added.status.success(), "{text}");
+    assert!(text.contains("could not be made"), "{text}");
+    assert!(
+        std::fs::read_to_string(&manifest)
+            .expect("read manifest")
+            .contains(DEPENDENCY),
+        "the manifest lost the dependency cargo added: {text}"
+    );
+    assert_eq!(lock(&world), STALE_LOCK, "{text}");
+
+    write_history(&world, PASSING_HISTORY);
+    let built: Output = run(&world, &["check"]);
+    let built_text: String = said(&built);
+    assert!(built.status.success(), "{built_text}");
+    assert!(lock(&world).contains(DEPENDENCY), "{built_text}");
+}
+
 /// A typed `--locked`,
 /// `--offline` or `--frozen` reaches Cargo as typed.
 #[test]

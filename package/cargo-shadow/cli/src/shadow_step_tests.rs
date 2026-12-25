@@ -125,3 +125,167 @@ fn a_refusal_stops_the_command_and_a_failure_runs_it_locked() {
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(preflight_of(StepOutcome::FastPath, true), None);
 }
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+use super::{
+    Snapshot,
+    read_snapshot,
+    restore_snapshot,
+};
+use crate::journal_replace::{
+    KeepAs,
+    ReplaceOutcome,
+    Seams,
+    no_hook,
+    replace_with_seams,
+};
+use crate::test_scratch::scratch;
+
+fn kept_dir(root: &Path) -> std::path::PathBuf {
+    return root.join("kept");
+}
+
+#[test]
+fn a_manifest_edited_during_the_check_is_left_as_the_person_wrote_it() {
+    let root = scratch();
+    let path = root.path().join("Cargo.toml");
+    fs::write(&path, "old = 1\n").expect("old manifest");
+    let before: Snapshot = read_snapshot(&path);
+    fs::write(&path, "cargo = 1\n").expect("what cargo wrote");
+    let after: Snapshot = read_snapshot(&path);
+    fs::write(&path, "edited = 1\n").expect("the person's edit during the check");
+
+    let restored: bool = restore_snapshot(
+        &path,
+        &before,
+        &after,
+        false,
+        &kept_dir(root.path()),
+        ".manifest.displaced",
+    )
+    .expect("restore runs");
+
+    assert!(!restored, "a manifest edited during the check was put back");
+    assert_eq!(
+        fs::read_to_string(&path).expect("read"),
+        "edited = 1\n",
+        "the person's edit was lost"
+    );
+}
+
+#[test]
+fn an_unreadable_file_is_not_absent_and_a_manifest_is_never_deleted() {
+    let root = scratch();
+    let directory = root.path().join("Cargo.toml");
+    fs::create_dir(&directory).expect("folder in the manifest's place");
+    let directory_state: Snapshot = read_snapshot(&directory);
+    assert!(
+        matches!(directory_state, Snapshot::Unreadable),
+        "a folder in the manifest's place was read as {directory_state:?}"
+    );
+    let restored: bool = restore_snapshot(
+        &directory,
+        &Snapshot::Unreadable,
+        &Snapshot::Present("cargo = 1\n".to_string()),
+        false,
+        &kept_dir(root.path()),
+        ".manifest.displaced",
+    )
+    .expect("restore runs");
+    assert!(!restored, "an unreadable manifest was put back");
+    assert!(directory.is_dir(), "an unreadable manifest was deleted");
+
+    let absent_manifest = root.path().join("absent-Cargo.toml");
+    fs::write(&absent_manifest, "cargo = 1\n").expect("what cargo wrote");
+    let restored_manifest: bool = restore_snapshot(
+        &absent_manifest,
+        &Snapshot::Absent,
+        &Snapshot::Present("cargo = 1\n".to_string()),
+        false,
+        &kept_dir(root.path()),
+        ".manifest.displaced",
+    )
+    .expect("restore runs");
+    assert!(!restored_manifest, "a manifest absent before was removed");
+    assert!(
+        absent_manifest.is_file(),
+        "a manifest absent before was deleted"
+    );
+
+    let absent_lock = root.path().join("Cargo.lock");
+    fs::write(&absent_lock, "cargo = 1\n").expect("what cargo wrote");
+    let removed: bool = restore_snapshot(
+        &absent_lock,
+        &Snapshot::Absent,
+        &Snapshot::Present("cargo = 1\n".to_string()),
+        true,
+        &kept_dir(root.path()),
+        ".lockfile.displaced",
+    )
+    .expect("restore runs");
+    assert!(removed, "a lockfile absent before was not removed");
+    assert!(
+        !absent_lock.exists(),
+        "the lockfile written by cargo stayed"
+    );
+}
+
+#[test]
+fn putting_a_file_back_keeps_its_permissions_and_a_failed_swap_leaves_it_whole() {
+    let root = scratch();
+    let path = root.path().join("Cargo.toml");
+    fs::write(&path, "cargo = 1\n").expect("what cargo wrote");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).expect("mode");
+    let restored: bool = restore_snapshot(
+        &path,
+        &Snapshot::Present("old = 1\n".to_string()),
+        &Snapshot::Present("cargo = 1\n".to_string()),
+        false,
+        &kept_dir(root.path()),
+        ".manifest.displaced",
+    )
+    .expect("restore runs");
+    assert!(restored, "the file was not put back");
+    assert_eq!(fs::read_to_string(&path).expect("read"), "old = 1\n");
+    assert_eq!(
+        fs::metadata(&path).expect("meta").permissions().mode() & 0o777,
+        0o640,
+        "the permissions of the file that stood there were lost"
+    );
+
+    let seam_path = root.path().join("seam-Cargo.toml");
+    fs::write(&seam_path, "cargo = 1\n").expect("what cargo wrote");
+    let fail_swap = |_: &Path, _: &Path| -> std::io::Result<()> {
+        return Err(std::io::Error::other("killed before the exchange"));
+    };
+    let ok_link = |_: &Path, _: &Path| -> std::io::Result<()> { return Ok(()) };
+    let ok_sync = |_: &Path| -> std::io::Result<()> { return Ok(()) };
+    let seams = Seams {
+        between: &no_hook,
+        after_exchange: &no_hook,
+        swap: &fail_swap,
+        link: &ok_link,
+        sync_file: &ok_sync,
+        sync_dir: &ok_sync,
+    };
+    let outcome: ReplaceOutcome = replace_with_seams(
+        &seam_path,
+        "cargo = 1\n",
+        "old = 1\n",
+        &KeepAs::in_directory(&kept_dir(root.path()), ".manifest.displaced"),
+        &seams,
+    )
+    .expect("the failed swap is reported, not a half write");
+    assert!(
+        matches!(outcome, ReplaceOutcome::LeftAlone),
+        "a failed swap answered {outcome:?}"
+    );
+    assert_eq!(
+        fs::read_to_string(&seam_path).expect("read"),
+        "cargo = 1\n",
+        "a killed swap left a half-written file"
+    );
+}

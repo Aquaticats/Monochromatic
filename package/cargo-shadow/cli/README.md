@@ -135,6 +135,18 @@ the command is started with `--locked` added where the caller gave neither `--lo
 and the operational failure below adds the same option.
 `cargo add` and `cargo remove` restore the lockfile they changed before the install step writes it under the policy,
 and `cargo install --path` is judged while an install from a registry passes through.
+A refused policy check puts the lockfile and each manifest back to what they held before the command only when that file still holds exactly what cargo left there;
+an edit made meanwhile is left alone and named,
+with what to do next.
+A write failure is not absence and never deletes a file,
+a manifest is never deleted,
+and files are put back through the crate's atomic replace that keeps the old file's permissions.
+When the check could not be made at all (no network or a timeout),
+the manifest keeps the dependency cargo added and only the lockfile is put back,
+with a line saying the check could not be made:
+no work is lost,
+the lockfile stays as before,
+and the next cargo command that resolves dependencies checks it under the policy before anything is built.
 Outside a repository with a `rust-catalog.toml`,
 and in a package whose directory or `Cargo.lock` git ignores,
 it does nothing.
