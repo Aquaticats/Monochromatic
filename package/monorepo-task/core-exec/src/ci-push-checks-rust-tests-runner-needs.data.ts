@@ -76,8 +76,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       ...WINDOW_TEST_NEEDS,
       'apt:at-spi2-core',
+      'apt:strace',
     ],
-    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry',
+    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry, and those about a slow file delay one system call of the server with strace',
   },
   {
     folder: 'package/desktop-notification/core-rust',
