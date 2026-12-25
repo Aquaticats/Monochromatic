@@ -110,9 +110,6 @@
   "package/claude-code-plugin/verbose-tool-output": {
     "nothing-takes-time": "it holds a WONTFIX note from a withdrawn plugin and no code."
   },
-  "package/claude-cpu-cap/daemon": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/cloudflare-worker/rand": {
     "nothing-takes-time": "its time is R2, Cloudflare and the network's, not code of ours that runs on a machine."
   },
@@ -284,9 +281,6 @@
   "package/fuzz/coverage-gate": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/garage-file-sync/linux-client": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/git-executable/core": {
     "covered-by": {
       "package": "package/pi-plugin/guardrail",
@@ -298,9 +292,6 @@
   },
   "package/gradle/switch-library-sites": {
     "test-still-to-be-written": "a Gradle settings script that runs inside the Android app and Kotlin linter builds; its speed test is still to be written."
-  },
-  "package/hardware-error/watch": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/hidden-kwin-session/starting-a-program-in-a-test-rust": {
     "nothing-takes-time": "test support: what takes time is KWin and the program it starts, and the test that uses it times those."
@@ -563,9 +554,6 @@
   "package/pi-shared/model-review": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/pi-shared/subagent-driver": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/pipe/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -715,9 +703,6 @@
   },
   "package/wc/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/wg/cli-quicker": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/wg/core-allowedips": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
