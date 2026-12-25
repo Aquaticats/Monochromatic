@@ -16,11 +16,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
-import {
-  RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
-  RUN_COMMIT_NO_RECORD_EXIT_STATUS,
-} from './connection-gave-up.ts';
-import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
+import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
@@ -401,9 +397,7 @@ async function runOnChosenPort({
    Whether the command did not finish cleanly because its machine or its
    connection was lost, so nothing is left to pull or save.
    */
-  const commandWasLost = (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)
-    || (commandExitCode === RUN_COMMIT_NO_RECORD_EXIT_STATUS)
-    || (commandExitCode === RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS);
+  const commandWasLost = runCommitCommandWasLost(commandExitCode,);
   /**
    Result files that could not be copied out of the machine.
    */
