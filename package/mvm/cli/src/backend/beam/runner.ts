@@ -5,7 +5,7 @@
  input buffer and an optional deadline, and answers its status and both streams.
  The provider's identifiers, addresses, links and account names never travel
  further: {@link maskBeamText} replaces anything that looks like one before a
- message quotes the command's own words.
+ message quotes the command's own words, and cuts a long text to its two ends.
 
  @module
  */
@@ -21,6 +21,7 @@ import {
   ExecutableNotFoundError,
   isMissingExecutable,
 } from '../../spawn-errors.ts';
+import { excerptOfCommandOutput, } from '../command-output-excerpt.ts';
 import {
   BEAM_REMEDY,
   beamCommand,
@@ -269,11 +270,12 @@ function looksLikeAnIdentifier(token: string,): boolean {
 
  The scanner makes one linear pass over the text: URLs are masked whole, every
  other token is masked when it looks like an IPv4 or IPv6 address, a UUID, an
- email address or a long identifier, and every other character is kept.
+ email address or a long identifier, and every other character is kept. A long
+ text is cut to its two ends after masking, so no message quotes a whole output.
 
  @param text - text the command printed
 
- @returns the same text with such tokens replaced
+ @returns the same text with such tokens replaced, cut to its two ends when long
 
  @example
  ```ts
@@ -337,7 +339,7 @@ export function maskBeamText(text: string,): string {
         || (token.includes('@',) && token.includes('.',));
       out.push(masked ? '<masked>' : token,);
     }
-    return out.join('',);
+    return excerptOfCommandOutput(out.join('',),);
   })();
 }
 
@@ -367,6 +369,10 @@ export type BeamAnswer = {
    Everything the command wrote on standard error.
    */
   readonly stderr: string;
+  /**
+   Signal that ended the command, absent when it ended by itself.
+   */
+  readonly signalName?: string;
   /**
    Whether this call's deadline or abort signal ended the command.
    */
@@ -434,6 +440,7 @@ function failureAnswer({
       stderr: error.stderr,
       stdout: error.stdout,
       ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
       timedOut: error.isCanceled,
     };
   }
@@ -491,10 +498,15 @@ export async function runBeam({
    Command mvm runs for Beam, read at call time.
    */
   const [executable, ...leading] = beamCommand();
+  // The deadline is an abort signal of this call's own, not nano-spawn's `timeout`: nano-spawn's `isCanceled` tells of
+  // an abort signal alone, so a command that `timeout` ended read as one nothing had stopped.
   /**
-   When this call started, used to tell a deadline stop from a signal stop.
+   What may end the command before it ends by itself: the caller's signal and the deadline.
    */
-  const startedAt = Date.now();
+  const ends = [
+    ...((signal === undefined) ? [] : [signal,]),
+    ...((deadlineMs === undefined) ? [] : [AbortSignal.timeout(deadlineMs,),]),
+  ];
   /**
    The standard input option the command is started with, one source of input only.
    A stream is piped into the child's own standard input because only a stream
@@ -520,11 +532,8 @@ export async function runBeam({
       {
         ...stdinOption,
         ...(cwd === undefined ? {} : { cwd, }),
-        ...(deadlineMs === undefined ? {} : {
-          killSignal: 'SIGKILL' as const,
-          timeout: deadlineMs,
-        }),
-        ...(signal === undefined ? {} : { signal, }),
+        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
       },
     );
     /**
@@ -571,30 +580,10 @@ export async function runBeam({
     };
   }
   catch (error: unknown) {
-    /**
-     What the failed command answered.
-     */
-    const answer = failureAnswer({
+    return failureAnswer({
       error,
       executable,
     },);
-    if (answer.timedOut) {
-      /**
-       Whether the caller's own signal was what stopped this command.
-       */
-      const aborted = signal?.aborted === true;
-      if (!aborted) {
-        /**
-         Milliseconds since this call started, compared with its deadline.
-         */
-        const elapsed = Date.now() - startedAt;
-        return {
-          ...answer,
-          timedOut: (deadlineMs !== undefined) && (elapsed >= deadlineMs),
-        };
-      }
-    }
-    return answer;
   }
 }
 

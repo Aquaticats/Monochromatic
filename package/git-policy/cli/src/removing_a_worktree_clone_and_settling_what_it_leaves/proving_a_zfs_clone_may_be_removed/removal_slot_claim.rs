@@ -61,9 +61,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// import { readAttempt, askToGiveWay, withdrawTheWordToGiveWay } from './unfinished_add_attempt_record';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
-    AttemptState,
     ask_to_give_way,
-    read_attempt,
+    the_live_owner_is_a_try_to_settle,
     withdraw_the_word_to_give_way,
 };
 /// Import the bound of one bulk step.
@@ -271,10 +270,7 @@ fn a_try_holds(
     slot: &str,
     owner: i64,
 ) -> bool {
-    let Some(attempt) = read_attempt(home, slot, None) else {
-        return false;
-    };
-    return attempt.state == AttemptState::Running && i64::from(attempt.pid) == owner;
+    return the_live_owner_is_a_try_to_settle(home, slot, owner, None);
 }
 
 /// Wait on the runtime's timer,

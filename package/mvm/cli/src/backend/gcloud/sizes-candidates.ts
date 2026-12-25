@@ -6,7 +6,8 @@
  */
 
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
-import type { SizeRequest, } from '../size-request.ts';
+import { byHourlyPrice, } from '../offer-order.ts';
+import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   bootDiskTypeForMachineType,
   NO_PRICE_ROW,
@@ -115,64 +116,30 @@ export function candidateOf({
 }
 
 /**
- Whether a machine type meets the floors in effect.
+ The words telling candidates of equal size apart.
 
- @param type - machine type to test
+ @param candidate - candidate
 
- @param request - floors in effect; an absent floor constrains nothing
-
- @returns whether both present floors are met
-
- @example
- ```ts
- meetsFloors(type, { memoryGiB: 8, vcpus: 4 });
- ```
+ @returns machine type and zone
  */
-export function meetsFloors({
-  request,
-  type,
-}: {
-  readonly request: SizeRequest;
-  readonly type: GcloudMachineType;
-},): boolean {
-  if ((request.vcpus !== undefined) && (type.vcpus < request.vcpus))
-    return false;
-  if ((request.memoryGiB !== undefined) && (type.memoryGiB < request.memoryGiB))
-    return false;
-  return true;
+function typeThenZone(candidate: GcloudCandidate,): readonly string[] {
+  return [
+    candidate.machineType,
+    candidate.zone,
+  ];
 }
 
 /**
- Orders two candidates by size: vCPUs, then memory, then machine type name, then
- zone.
+ A candidate's pinned spot rate.
 
- @param left - first candidate
+ @param candidate - candidate
 
- @param right - second candidate
-
- @returns a negative value, zero or a positive value in ascending size order
-
- @example
- ```ts
- compareBySize({ left: bigger, right: smaller });
- ```
+ @returns USD per hour, or {@link NO_PRICE_RATE}
  */
-export function compareBySize({
-  left,
-  right,
-}: {
-  readonly left: GcloudCandidate;
-  readonly right: GcloudCandidate;
-},): number {
-  if (left.vcpus !== right.vcpus)
-    return left.vcpus - right.vcpus;
-  if (left.memoryGiB !== right.memoryGiB)
-    return left.memoryGiB - right.memoryGiB;
-  if (left.machineType !== right.machineType)
-    return left.machineType
-      .localeCompare(right.machineType,);
-  return left.zone
-    .localeCompare(right.zone,);
+function spotRate(candidate: GcloudCandidate,): number | typeof NO_PRICE_RATE {
+  return candidate.priceRow
+    ?.spotUsdPerHour
+    ?? NO_PRICE_RATE;
 }
 
 /**
@@ -190,42 +157,10 @@ export function byPinnedPrice(): (
   left: GcloudCandidate,
   right: GcloudCandidate,
 ) => number {
-  return function compare(
-    left,
-    right,
-  ) {
-    if ((left.priceRow
-      ?.spotUsdPerHour
-      !== undefined) && (right.priceRow
-        ?.spotUsdPerHour
-        !== undefined)) {
-      if (left.priceRow
-        .spotUsdPerHour
-        !== right.priceRow
-          .spotUsdPerHour) {
-        return left.priceRow
-          .spotUsdPerHour
-          - right.priceRow
-            .spotUsdPerHour;
-      }
-      return compareBySize({
-        left,
-        right,
-      },);
-    }
-    if (left.priceRow
-      ?.spotUsdPerHour
-      !== undefined)
-      return -1;
-    if (right.priceRow
-      ?.spotUsdPerHour
-      !== undefined)
-      return 1;
-    return compareBySize({
-      left,
-      right,
-    },);
-  };
+  return byHourlyPrice<GcloudCandidate>({
+    namesOf: typeThenZone,
+    priceOf: spotRate,
+  },);
 }
 
 //endregion Candidates

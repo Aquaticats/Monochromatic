@@ -446,7 +446,7 @@ fn recover(
         .then_some(None);
     };
     let (target, given_up): (&str, Option<WorkItem>) = match WorkItem::decode(text.as_str()) {
-        Ok(mut item) if item.id() == id || item.id_before_the_branch() == id => {
+        Ok(mut item) if item.matches_record_name(id) => {
             item.tries += 1;
             let rewritten: PathBuf = recovering.join(format!("{owned_name}{TEMPORARY_SUFFIX}"));
             let destination: &str = if item.tries >= max_tries {

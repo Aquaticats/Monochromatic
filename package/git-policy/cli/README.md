@@ -1045,13 +1045,23 @@ run the real Git unchanged.
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  When another mount namespace holds a copy of the clone that does not follow the host's unmount,
-  whether this account's own task table found it or the handler refused the unmount,
-  the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
+  When a program holds the copy as the add is about to throw it away
+  (a working folder or an open file in it,
+  a mount of it in another mount namespace,
+  or anything else the pool calls busy),
+  the add says that it waits and asks again for as long as a removal does,
+  so a holder that leaves costs the add only that time.
+  A holder that stays is not ended,
+  its mount is left alone and nothing is destroyed:
+  the clone stays,
+  or is mounted at its slot again,
+  and the add finishes the worktree from it with Git's own checkout,
   checking the same tree,
   keeping the clone and its snapshot as the worktree's own,
-  and naming the route in one line;
-  the holder's mount is not unmounted and the next ordinary removal takes the clone later.
+  and naming the holder and the route in one line;
+  the next ordinary removal takes the clone later.
+  A copy that counts more written space after a wait is not destroyed,
+  and goes the same way.
   A kill during either settle leaves a marker the next add at the same name finishes,
   including the marker at `next=fill` of a kept clone's fill.
   A next add that names the branch a stopped add made continues that add's record,
@@ -1063,6 +1073,25 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
+  Until the add has ended,
+  a Git command typed in the new folder does not run,
+  except the add or removal of that slot and `git worktree list`:
+  one line says what state of the add it met.
+  While a running `git worktree add` holds the slot's claim,
+  the line says the worktree is still being made,
+  by which process and since when,
+  and it is ready when `git worktree add` has ended with 0
+  (`git rev-parse HEAD` answering is no sign of that).
+  When the add was cut off and the commit service holds the claim to settle it,
+  the line says that the commit service is settling it,
+  and what a person can do meanwhile:
+  wait for it to finish,
+  or remove the slot from the main checkout,
+  which makes the try let go.
+  In the folder a failed add left with nobody holding it,
+  the line names `git worktree add` to finish it and `git worktree remove` to remove it,
+  typed from the main checkout.
+  Commands the add itself or the commit service starts run as usual.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
   open no folder of it and wait for no settle.
@@ -11257,10 +11286,13 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
 - `native.release` starts a wrapper release and `native.release.wait` follows it
   (`package/crate-release/cli/README.md`).
   A wrapper release runs two workflows:
-  `crate-release.yml` bumps the version,
-  checks the crate (an alpha is released without that check) and pushes the bump to `main`,
-  and the `cargo-publish.yml` run that its `publish` job dispatches publishes the crate and builds the tarballs of the
-  GitHub release.
+  `crate-release.yml` bumps the version on a release branch that starts at the released commit
+  (`--commit <sha>`,
+  or the head of `main` at the dispatch),
+  checks the crate (an alpha is released without that check),
+  and the `cargo-publish.yml` run that its `publish` job dispatches on that branch publishes the crate,
+  builds the tarballs of the GitHub release
+  and merges the bump into `main`.
   Both are followed to their own end,
   reading what each run says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
   a release run that passed is reported as passed,

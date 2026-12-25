@@ -67,7 +67,9 @@ fn a_real_orca_speaks_an_electron_window() -> Result<()> {
     let home = directory.path().join("home");
     std::fs::create_dir_all(&home).expect("creating the temporary home");
     let home_text = home.display().to_string();
-    let script = directory.path().join("electron-main.js");
+    // `.cjs`, because this folder can lie under a package whose manifest says `"type": "module"`, as it does in the test
+    // container, and Electron would then read a `.js` script as an ES module, which has no `require`.
+    let script = directory.path().join("electron-main.cjs");
     let script_text = ELECTRON_MAIN_SCRIPT
         .replace("__PROXY_URL__", &blocked_proxy_url())
         .replace("__PAGE_TITLE__", PAGE_TITLE)

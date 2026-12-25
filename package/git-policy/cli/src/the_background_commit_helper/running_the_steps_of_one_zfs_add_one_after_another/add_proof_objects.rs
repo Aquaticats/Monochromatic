@@ -13,6 +13,7 @@
 //! await destroyTheAddedObjects(steps, record);
 //! ```
 
+use super::add_proof_clone_written_record::say;
 use super::add_proof_compare_clone_cleanup::TheLiveCompareCloneCleanup;
 use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_left_over_comparison_clone::{
@@ -298,11 +299,102 @@ pub(crate) fn keep_a_tree_the_add_did_not_write_for(
 }
 
 /// What:
+///  What became of the clone a settle set out to destroy.
+/// Why:
+///  A clone that stays busy is not lost work:
+///  the add finishes the worktree from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheRecordedClone = 'gone' | 'still-busy';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum TheRecordedClone {
+    /// The clone this record names is destroyed,
+    /// or the record names none.
+    Gone,
+    /// The pool still called it busy when the add's wait was over,
+    /// so it stands.
+    StillBusy,
+}
+
+/// What:
+///  The written space the record's clone counts now,
+///  and nothing where the pool cannot say.
+/// Why:
+///  A settle reads it before the last proof of a copy,
+///  and asks the destroy again after a wait only while the copy still counts it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = writtenSpaceOfTheClone(steps, record); // number | undefined
+/// ```
+pub(crate) fn the_written_space_of_the_clone(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+) -> Option<u64> {
+    return steps.device.written_of_the_clone(
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+    );
+}
+
+/// What:
+///  Destroy the clone this record names,
+///  waiting for a passing holder,
+///  and say whether it stands because the pool still calls it busy.
+///  `written_before_the_last_proof` is the written space read before the proof that let the clone go,
+///  and nothing where that read failed,
+///  which leaves the destroy asked without a wait.
+/// Why:
+///  Both proof settles of an add ask this,
+///  and each then finishes the worktree from a clone that stays.
+///
+/// # Errors
+/// The destroy was refused for another reason than a busy clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function destroyTheAddedCloneUnlessItStaysBusy(steps, record, writtenBefore?): TheRecordedClone
+/// ```
+pub(crate) fn destroy_the_added_clone_unless_it_stays_busy(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    written_before_the_last_proof: Option<u64>,
+) -> Result<TheRecordedClone, StepRefusal> {
+    // What: `let ... else` takes both values out of their options, or leaves at once.
+    // Why:  a record without the pair names no clone to destroy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (record.cloneGuid === undefined || record.cloneCreatetxg === undefined) return 'gone';
+    // ```
+    let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) else {
+        return Ok(TheRecordedClone::Gone);
+    };
+    return match steps.device.destroy_the_clone_trying_again(
+        record.clone_dataset.as_str(),
+        Some((guid, txg)),
+        record.origin_snapshot.as_str(),
+        Some(steps.waiting()),
+        written_before_the_last_proof,
+    ) {
+        Ok(_guid) => Ok(TheRecordedClone::Gone),
+        Err(refusal) if refusal.busy => {
+            say(format!("{}; it is kept", refusal.message).as_str());
+            Ok(TheRecordedClone::StillBusy)
+        }
+        Err(refusal) => Err(StepRefusal::refused(refusal.message)),
+    };
+}
+
+/// What:
 ///  Destroy the clone and the origin snapshot this record names,
 ///  each by its recorded identity.
 /// Why:
 ///  Only objects this add made may be destroyed,
 ///  and an already absent object is done for a resumed settle.
+///  A clone that stays busy leaves its snapshot standing too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,17 +403,12 @@ pub(crate) fn keep_a_tree_the_add_did_not_write_for(
 pub(crate) fn destroy_the_added_objects(
     steps: &Steps<'_>,
     record: &BindingRecord,
-) -> Result<(), StepRefusal> {
-    if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
-        steps
-            .device
-            .destroy_the_added_clone(
-                record.clone_dataset.as_str(),
-                guid,
-                txg,
-                record.origin_snapshot.as_str(),
-            )
-            .map_err(StepRefusal::refused)?;
+    written_before_the_last_proof: Option<u64>,
+) -> Result<TheRecordedClone, StepRefusal> {
+    let clone: TheRecordedClone =
+        destroy_the_added_clone_unless_it_stays_busy(steps, record, written_before_the_last_proof)?;
+    if clone == TheRecordedClone::StillBusy {
+        return Ok(TheRecordedClone::StillBusy);
     }
     // A second clone that will not go goes to the service, and the snapshot it was made from with it.
     if !hand_over_a_second_clone_that_will_not_go(
@@ -333,7 +420,7 @@ pub(crate) fn destroy_the_added_objects(
     {
         destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
     }
-    return Ok(());
+    return Ok(TheRecordedClone::Gone);
 }
 
 /// Remove one record file,

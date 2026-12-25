@@ -319,18 +319,34 @@ pub(crate) fn remove_settle_marker(
 }
 
 /// What:
-///  The line a person waiting on the add sees when the handler refused the unmount because another mount namespace holds the clone,
+///  The line a person waiting on the add sees when its copy cannot be put away because something holds it,
 ///  so the clone stays mounted and the add finishes the worktree from it.
+///  It names each process the search for holders found.
 /// Why:
 ///  The person reads why the second snapshot is not taken and which route makes the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = kept_clone_started_line(slot);
+/// const line = kept_clone_started_line(slot, holders);
 /// ```
-pub(crate) fn kept_clone_started_line(slot: &str) -> String {
+pub(crate) fn kept_clone_started_line(
+    slot: &str,
+    holders: &[String],
+) -> String {
+    // What: `if` as a value, TypeScript's `? :`; `join` glues the list into one text.
+    // Why:  a search that names nobody adds no words about who.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const by = holders.length === 0 ? '' : ` by ${holders.join(' and ')}`;
+    // ```
+    let by: String = if holders.is_empty() {
+        String::new()
+    } else {
+        format!(" by {}", holders.join(" and "))
+    };
     return format!(
-        "monochromatic-git-policy-cli: another mount namespace holds the clone for `{slot}`, so the clone stays mounted and this add finishes the worktree from it with Git's own checkout\n"
+        "monochromatic-git-policy-cli: the clone for `{slot}` is still held{by}, so the clone stays mounted and this add finishes the worktree from it with Git's own checkout\n"
     );
 }
 
