@@ -1176,6 +1176,18 @@ On Linux the parts are:
   These are third-party tools;
   `Trial T14` checks the exact page path on this host's Plasma.
 
+### What the manifest holds for drives
+
+`--system-talk-name=org.freedesktop.UDisks2` (D168).
+What it is for:
+hearing that the drive of the opened folder is being ejected or unmounted,
+so the player closes what it holds there.
+What goes without it:
+the eject can answer "busy" for as long as the player has a file of the drive open,
+and nothing else changes.
+A person switches it off with
+`flatpak override --user --system-no-talk-name=org.freedesktop.UDisks2 dev.monochromatic.musicplayer`.
+
 ### How the player reads present state
 
 Inside the sandbox the effective context is at `/.flatpak-info`,
