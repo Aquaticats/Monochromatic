@@ -159,6 +159,8 @@ class ChargingSweepWorkersTest {
         }
         PeakSweepWorker.runFor = { appContext, limit, stopped -> runWith(appContext, limit, stopped) }
         screen(awake = true, locked = false)
+        shadowOf(context.getSystemService(PowerManager::class.java))
+            .setCurrentThermalStatus(PowerManager.THERMAL_STATUS_NONE)
         PlayerInFront.resetForTests()
     }
 
@@ -276,6 +278,33 @@ class ChargingSweepWorkersTest {
         } finally {
             player.pause().stop().destroy()
         }
+    }
+
+    /** Light warmth still uses every core; moderate heat or above lets one thread measure. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aHotPhoneMeasuresWithOneThread() {
+        assertTrue("the case needs a computer with several cores", CHARGING_SWEEP_WORKERS > 1)
+        screen(awake = false, locked = false)
+        /** What Android's power service tells about the phone's heat. */
+        val power = shadowOf(context.getSystemService(PowerManager::class.java))
+        for (status in intArrayOf(PowerManager.THERMAL_STATUS_NONE, PowerManager.THERMAL_STATUS_LIGHT)) {
+            power.setCurrentThermalStatus(status)
+            assertTrue("thermal status $status still uses every core", severalMayMeasure(context))
+        }
+        for (
+            status in intArrayOf(
+                PowerManager.THERMAL_STATUS_MODERATE,
+                PowerManager.THERMAL_STATUS_SEVERE,
+                PowerManager.THERMAL_STATUS_CRITICAL,
+                PowerManager.THERMAL_STATUS_EMERGENCY,
+                PowerManager.THERMAL_STATUS_SHUTDOWN,
+            )
+        ) {
+            power.setCurrentThermalStatus(status)
+            assertFalse("thermal status $status lets one thread measure", severalMayMeasure(context))
+        }
+        power.setCurrentThermalStatus(PowerManager.THERMAL_STATUS_MODERATE)
+        assertEquals(1, decodesAtOnce())
     }
 
     /** Each way the player is not the only app visible gives one decode at a time. */
