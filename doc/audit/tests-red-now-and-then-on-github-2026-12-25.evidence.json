@@ -1,0 +1,953 @@
+{
+  "read": "2026-12-25",
+  "workflow": ".github/workflows/push-checks.yml",
+  "since": "2026-12-11",
+  "tests": [
+    {
+      "test": "env-local-json: rejects a caller abort and kills a child that ignores SIGTERM",
+      "red": 46,
+      "runs": [
+        {
+          "run": "50961940143",
+          "job": "157328130503",
+          "at": "2026-12-22T03:18:53Z",
+          "commit": "f182591e671",
+          "branch": "main"
+        },
+        {
+          "run": "50967371838",
+          "job": "157345645130",
+          "at": "2026-12-22T03:55:24Z",
+          "commit": "fe6bdd1cc43",
+          "branch": "main"
+        },
+        {
+          "run": "50969274207",
+          "job": "157352204675",
+          "at": "2026-12-22T04:08:10Z",
+          "commit": "f2a726f54df",
+          "branch": "main"
+        },
+        {
+          "run": "50972615791",
+          "job": "157365698249",
+          "at": "2026-12-22T04:30:40Z",
+          "commit": "392d0f685a7",
+          "branch": "main"
+        },
+        {
+          "run": "50979644515",
+          "job": "157386030381",
+          "at": "2026-12-22T05:17:49Z",
+          "commit": "6ec385ca964",
+          "branch": "main"
+        },
+        {
+          "run": "50984457795",
+          "job": "157403323544",
+          "at": "2026-12-22T05:49:34Z",
+          "commit": "9c08b0f7bef",
+          "branch": "main"
+        },
+        {
+          "run": "50989511607",
+          "job": "157419103692",
+          "at": "2026-12-22T06:21:52Z",
+          "commit": "e2652f051af",
+          "branch": "main"
+        },
+        {
+          "run": "50995552928",
+          "job": "157440241725",
+          "at": "2026-12-22T06:59:27Z",
+          "commit": "2669be1f49e",
+          "branch": "main"
+        },
+        {
+          "run": "51001210000",
+          "job": "157456966495",
+          "at": "2026-12-22T07:32:49Z",
+          "commit": "0f77ef7860b",
+          "branch": "main"
+        },
+        {
+          "run": "51007391095",
+          "job": "157478257966",
+          "at": "2026-12-22T08:09:12Z",
+          "commit": "0e318325ea1",
+          "branch": "main"
+        },
+        {
+          "run": "51019430821",
+          "job": "157517678419",
+          "at": "2026-12-22T09:13:32Z",
+          "commit": "20819cbfa89",
+          "branch": "main"
+        },
+        {
+          "run": "51028909301",
+          "job": "157550555968",
+          "at": "2026-12-22T10:01:54Z",
+          "commit": "1a34fce6b24",
+          "branch": "main"
+        },
+        {
+          "run": "51036011051",
+          "job": "157575158065",
+          "at": "2026-12-22T10:37:32Z",
+          "commit": "307b651560e",
+          "branch": "main"
+        },
+        {
+          "run": "51039087045",
+          "job": "157593623567",
+          "at": "2026-12-22T10:53:27Z",
+          "commit": "879c2d54de1",
+          "branch": "main"
+        },
+        {
+          "run": "51044375239",
+          "job": "157602308618",
+          "at": "2026-12-22T11:20:30Z",
+          "commit": "e99db51cb4c",
+          "branch": "main"
+        },
+        {
+          "run": "51046003684",
+          "job": "157608061926",
+          "at": "2026-12-22T11:28:58Z",
+          "commit": "a289180b6ba",
+          "branch": "main"
+        },
+        {
+          "run": "51053134314",
+          "job": "157643854665",
+          "at": "2026-12-22T12:06:15Z",
+          "commit": "dc9a21cf6de",
+          "branch": "main"
+        },
+        {
+          "run": "51058399088",
+          "job": "157653544896",
+          "at": "2026-12-22T12:33:02Z",
+          "commit": "8665a328303",
+          "branch": "main"
+        },
+        {
+          "run": "51063337730",
+          "job": "157667322824",
+          "at": "2026-12-22T12:58:04Z",
+          "commit": "d4d20ed732a",
+          "branch": "main"
+        },
+        {
+          "run": "51065371923",
+          "job": "157677709181",
+          "at": "2026-12-22T13:08:09Z",
+          "commit": "3f0d8aa3558",
+          "branch": "main"
+        },
+        {
+          "run": "51070009639",
+          "job": "157706059531",
+          "at": "2026-12-22T13:30:42Z",
+          "commit": "269839d328f",
+          "branch": "main"
+        },
+        {
+          "run": "51078833597",
+          "job": "157725046360",
+          "at": "2026-12-22T14:12:20Z",
+          "commit": "0b697af5a5f",
+          "branch": "main"
+        },
+        {
+          "run": "51086637355",
+          "job": "157751669523",
+          "at": "2026-12-22T14:47:17Z",
+          "commit": "d06ba597549",
+          "branch": "main"
+        },
+        {
+          "run": "51102474399",
+          "job": "157803676415",
+          "at": "2026-12-22T15:56:48Z",
+          "commit": "5d0f363ab0e",
+          "branch": "main"
+        },
+        {
+          "run": "51116010543",
+          "job": "157853176762",
+          "at": "2026-12-22T16:56:15Z",
+          "commit": "56ab9fdca8c",
+          "branch": "main"
+        },
+        {
+          "run": "51122866852",
+          "job": "157878895533",
+          "at": "2026-12-22T17:26:49Z",
+          "commit": "e81118779c4",
+          "branch": "main"
+        },
+        {
+          "run": "51127677901",
+          "job": "157903917125",
+          "at": "2026-12-22T17:48:47Z",
+          "commit": "43f45f40d9a",
+          "branch": "main"
+        },
+        {
+          "run": "51135641586",
+          "job": "157921875229",
+          "at": "2026-12-22T18:25:24Z",
+          "commit": "bdd7ab9c839",
+          "branch": "main"
+        },
+        {
+          "run": "51162587484",
+          "job": "158016150245",
+          "at": "2026-12-22T20:31:31Z",
+          "commit": "0048ed77c26",
+          "branch": "main"
+        },
+        {
+          "run": "51175622278",
+          "job": "158060121568",
+          "at": "2026-12-22T21:33:57Z",
+          "commit": "ab8d95a4570",
+          "branch": "main"
+        },
+        {
+          "run": "51182344885",
+          "job": "158082266000",
+          "at": "2026-12-22T22:07:21Z",
+          "commit": "4c4df7411af",
+          "branch": "main"
+        },
+        {
+          "run": "51187350522",
+          "job": "158099463454",
+          "at": "2026-12-22T22:32:35Z",
+          "commit": "21ac8b5fea9",
+          "branch": "main"
+        },
+        {
+          "run": "51191065133",
+          "job": "158111984371",
+          "at": "2026-12-22T22:51:59Z",
+          "commit": "62d64669d92",
+          "branch": "main"
+        },
+        {
+          "run": "51192708396",
+          "job": "158118836435",
+          "at": "2026-12-22T23:00:56Z",
+          "commit": "f3013addc00",
+          "branch": "main"
+        },
+        {
+          "run": "51196109094",
+          "job": "158137200692",
+          "at": "2026-12-22T23:19:03Z",
+          "commit": "53a5eace34e",
+          "branch": "main"
+        },
+        {
+          "run": "51207648362",
+          "job": "158169618247",
+          "at": "2026-12-23T00:23:45Z",
+          "commit": "9aa3b154134",
+          "branch": "main"
+        },
+        {
+          "run": "51213686495",
+          "job": "158188649333",
+          "at": "2026-12-23T00:58:45Z",
+          "commit": "d88ace522e2",
+          "branch": "main"
+        },
+        {
+          "run": "51218829804",
+          "job": "158206492058",
+          "at": "2026-12-23T01:29:25Z",
+          "commit": "b60c9b72d51",
+          "branch": "main"
+        },
+        {
+          "run": "51223184642",
+          "job": "158223827755",
+          "at": "2026-12-23T01:56:33Z",
+          "commit": "58ed961e560",
+          "branch": "main"
+        },
+        {
+          "run": "51227955421",
+          "job": "158237564041",
+          "at": "2026-12-23T02:25:52Z",
+          "commit": "70fb9cba5f9",
+          "branch": "main"
+        },
+        {
+          "run": "51243805398",
+          "job": "158288542951",
+          "at": "2026-12-23T04:06:31Z",
+          "commit": "f359a96705d",
+          "branch": "main"
+        },
+        {
+          "run": "51248878509",
+          "job": "158308412282",
+          "at": "2026-12-23T04:39:13Z",
+          "commit": "aa3a388d40c",
+          "branch": "main"
+        },
+        {
+          "run": "51258393605",
+          "job": "158337053886",
+          "at": "2026-12-23T05:40:36Z",
+          "commit": "37d62ea1c6c",
+          "branch": "main"
+        },
+        {
+          "run": "51264860703",
+          "job": "158358622793",
+          "at": "2026-12-23T06:20:53Z",
+          "commit": "5189d3c1a3e",
+          "branch": "main"
+        },
+        {
+          "run": "51265027811",
+          "job": "158357804987",
+          "at": "2026-12-23T06:21:55Z",
+          "commit": "41c53e8ef1a",
+          "branch": "refactor/git-policy-cli-remove-the-typescript-that-rust-replaced"
+        },
+        {
+          "run": "51269938823",
+          "job": "158373835210",
+          "at": "2026-12-23T06:51:20Z",
+          "commit": "6256afe517d",
+          "branch": "fix/cargo-shadow-cli-suite-passes-on-githubs-machines"
+        }
+      ]
+    },
+    {
+      "test": "cargo-shadow: a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks",
+      "red": 16,
+      "runs": [
+        {
+          "run": "50551900683",
+          "job": "155983777277",
+          "at": "2026-12-19T23:08:37Z",
+          "commit": "ca707552658",
+          "branch": "main"
+        },
+        {
+          "run": "50632270579",
+          "job": "156235056776",
+          "at": "2026-12-20T13:37:55Z",
+          "commit": "ec7734ffa60",
+          "branch": "main"
+        },
+        {
+          "run": "50976439502",
+          "job": "157378732286",
+          "at": "2026-12-22T04:56:37Z",
+          "commit": "087dcb24c18",
+          "branch": "main"
+        },
+        {
+          "run": "51019430821",
+          "job": "157517678428",
+          "at": "2026-12-22T09:13:32Z",
+          "commit": "20819cbfa89",
+          "branch": "main"
+        },
+        {
+          "run": "51028909301",
+          "job": "157550556005",
+          "at": "2026-12-22T10:01:54Z",
+          "commit": "1a34fce6b24",
+          "branch": "main"
+        },
+        {
+          "run": "51044375239",
+          "job": "157602308521",
+          "at": "2026-12-22T11:20:30Z",
+          "commit": "e99db51cb4c",
+          "branch": "main"
+        },
+        {
+          "run": "51058399088",
+          "job": "157653544987",
+          "at": "2026-12-22T12:33:02Z",
+          "commit": "8665a328303",
+          "branch": "main"
+        },
+        {
+          "run": "51070009639",
+          "job": "157706059630",
+          "at": "2026-12-22T13:30:42Z",
+          "commit": "269839d328f",
+          "branch": "main"
+        },
+        {
+          "run": "51127677901",
+          "job": "157903917205",
+          "at": "2026-12-22T17:48:47Z",
+          "commit": "43f45f40d9a",
+          "branch": "main"
+        },
+        {
+          "run": "51182344885",
+          "job": "158082265790",
+          "at": "2026-12-22T22:07:21Z",
+          "commit": "4c4df7411af",
+          "branch": "main"
+        },
+        {
+          "run": "51202278354",
+          "job": "158152544483",
+          "at": "2026-12-22T23:53:26Z",
+          "commit": "818af05b287",
+          "branch": "main"
+        },
+        {
+          "run": "51213686495",
+          "job": "158188649180",
+          "at": "2026-12-23T00:58:45Z",
+          "commit": "d88ace522e2",
+          "branch": "main"
+        },
+        {
+          "run": "51282209317",
+          "job": "158414557612",
+          "at": "2026-12-23T08:03:21Z",
+          "commit": "a2a62ea9429",
+          "branch": "feat/packages-use-the-dev-tools-an-mvm-image-brings"
+        },
+        {
+          "run": "51291045443",
+          "job": "158445500121",
+          "at": "2026-12-23T08:51:36Z",
+          "commit": "119ee713b5c",
+          "branch": "main"
+        },
+        {
+          "run": "51328736509",
+          "job": "158575308133",
+          "at": "2026-12-23T12:10:01Z",
+          "commit": "f971b8859e9",
+          "branch": "main"
+        },
+        {
+          "run": "51431163694",
+          "job": "158927311319",
+          "at": "2026-12-23T20:29:55Z",
+          "commit": "c886afc3f96",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "pi-plugin/bash-poke: leaves a hidden command to Pi without a poke",
+      "red": 6,
+      "runs": [
+        {
+          "run": "50173139531",
+          "job": "154727638518",
+          "at": "2026-12-17T22:28:41Z",
+          "commit": "e8d6e21f0e9",
+          "branch": "main"
+        },
+        {
+          "run": "50196634469",
+          "job": "154808392575",
+          "at": "2026-12-18T00:55:04Z",
+          "commit": "e4427468ddd",
+          "branch": "main"
+        },
+        {
+          "run": "50198540716",
+          "job": "154814880842",
+          "at": "2026-12-18T01:08:12Z",
+          "commit": "645d8b0bdae",
+          "branch": "main"
+        },
+        {
+          "run": "50207288236",
+          "job": "154843947262",
+          "at": "2026-12-18T02:11:01Z",
+          "commit": "822747f34d1",
+          "branch": "main"
+        },
+        {
+          "run": "50232999003",
+          "job": "154928164115",
+          "at": "2026-12-18T05:32:22Z",
+          "commit": "868ab6e9bc7",
+          "branch": "main"
+        },
+        {
+          "run": "50241008589",
+          "job": "154954434415",
+          "at": "2026-12-18T06:34:02Z",
+          "commit": "b7a49898a0b",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "claude-code-plugin/source: log-lock-records.unit.test.ts",
+      "red": 5,
+      "runs": [
+        {
+          "run": "51682254846",
+          "job": "159761248784",
+          "at": "2026-12-24T22:57:27Z",
+          "commit": "9357513a5f6",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51688631828",
+          "job": "159783484550",
+          "at": "2026-12-24T23:45:49Z",
+          "commit": "7158e8355a6",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51698837273",
+          "job": "159816031261",
+          "at": "2026-12-25T01:05:03Z",
+          "commit": "bc7de3d2a23",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51706823465",
+          "job": "159843836012",
+          "at": "2026-12-25T02:07:19Z",
+          "commit": "fd2bd3dec96",
+          "branch": "main"
+        },
+        {
+          "run": "51707955343",
+          "job": "159850153459",
+          "at": "2026-12-25T02:16:08Z",
+          "commit": "5f3524075b6",
+          "branch": "test/multi-hooks-and-programs-at-every-prompt-have-speed-tests"
+        }
+      ]
+    },
+    {
+      "test": "repository-move/cli: guided-refresh-checkouts.unit.test.ts",
+      "red": 4,
+      "runs": [
+        {
+          "run": "51682254846",
+          "job": "159761248699",
+          "at": "2026-12-24T22:57:27Z",
+          "commit": "9357513a5f6",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51688631828",
+          "job": "159783484459",
+          "at": "2026-12-24T23:45:49Z",
+          "commit": "7158e8355a6",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51698837273",
+          "job": "159816031258",
+          "at": "2026-12-25T01:05:03Z",
+          "commit": "bc7de3d2a23",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51706823465",
+          "job": "159843836012",
+          "at": "2026-12-25T02:07:19Z",
+          "commit": "fd2bd3dec96",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "codex-plugin/bash-limit: refuses_arguments_that_are_not_utf8 and rejects_invalid_invocation",
+      "red": 4,
+      "runs": [
+        {
+          "run": "51689012866",
+          "job": "159783816373",
+          "at": "2026-12-24T23:48:51Z",
+          "commit": "dedf35adf17",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate"
+        },
+        {
+          "run": "51718966390",
+          "job": "159882767563",
+          "at": "2026-12-25T03:42:54Z",
+          "commit": "8d5a0497290",
+          "branch": "main"
+        },
+        {
+          "run": "51727000959",
+          "job": "159908380618",
+          "at": "2026-12-25T04:47:52Z",
+          "commit": "34f84869551",
+          "branch": "main"
+        },
+        {
+          "run": "51728132164",
+          "job": "159911635131",
+          "at": "2026-12-25T04:57:18Z",
+          "commit": "534a00691b9",
+          "branch": "test/multi-hooks-and-programs-count-their-disk-work"
+        }
+      ]
+    },
+    {
+      "test": "hardware-error/watch: watch-stop.unit.test.ts",
+      "red": 3,
+      "runs": [
+        {
+          "run": "51682254846",
+          "job": "159761248783",
+          "at": "2026-12-24T22:57:27Z",
+          "commit": "9357513a5f6",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51727000959",
+          "job": "159908380498",
+          "at": "2026-12-25T04:47:52Z",
+          "commit": "34f84869551",
+          "branch": "main"
+        },
+        {
+          "run": "51727517313",
+          "job": "159909829481",
+          "at": "2026-12-25T04:52:08Z",
+          "commit": "b686354afdb",
+          "branch": "fix/hardware-error-watch-its-deadline-test-holds-on-a-busy-machine"
+        }
+      ]
+    },
+    {
+      "test": "monorepo-task/core-exec: tsrs-filter probe not generated",
+      "red": 3,
+      "runs": [
+        {
+          "run": "50738819840",
+          "job": "156576551402",
+          "at": "2026-12-21T05:54:55Z",
+          "commit": "d021f332033",
+          "branch": "main"
+        },
+        {
+          "run": "50952253978",
+          "job": "157295902815",
+          "at": "2026-12-22T02:15:46Z",
+          "commit": "ee025812f98",
+          "branch": "main"
+        },
+        {
+          "run": "51277160885",
+          "job": "158398249610",
+          "at": "2026-12-23T07:33:49Z",
+          "commit": "d1076c8a88a",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "logger/core.fuzz: test:unit ended by a Pants InvalidFieldException",
+      "red": 2,
+      "runs": [
+        {
+          "run": "51706823465",
+          "job": "159843835809",
+          "at": "2026-12-25T02:07:19Z",
+          "commit": "fd2bd3dec96",
+          "branch": "main"
+        },
+        {
+          "run": "51718966390",
+          "job": "159882767538",
+          "at": "2026-12-25T03:42:54Z",
+          "commit": "8d5a0497290",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "electron-infra/core: wayland-control.unit.test.ts",
+      "red": 2,
+      "runs": [
+        {
+          "run": "51714066850",
+          "job": "159868265652",
+          "at": "2026-12-25T03:04:24Z",
+          "commit": "3c876f2b9b5",
+          "branch": "fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github"
+        },
+        {
+          "run": "51718966390",
+          "job": "159882767555",
+          "at": "2026-12-25T03:42:54Z",
+          "commit": "8d5a0497290",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "hardware-error/watch: kernel-buffer.unit.test.ts",
+      "red": 2,
+      "runs": [
+        {
+          "run": "51718966390",
+          "job": "159882767635",
+          "at": "2026-12-25T03:42:54Z",
+          "commit": "8d5a0497290",
+          "branch": "main"
+        },
+        {
+          "run": "51727000959",
+          "job": "159908380498",
+          "at": "2026-12-25T04:47:52Z",
+          "commit": "34f84869551",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "advisor/claude-code-mcp: reviewer-run.unit.test.ts",
+      "red": 1,
+      "runs": [
+        {
+          "run": "51727000959",
+          "job": "159908380478",
+          "at": "2026-12-25T04:47:52Z",
+          "commit": "34f84869551",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "git-policy: accepted_cases_match_evidence_and_cleanup",
+      "red": 5,
+      "runs": [
+        {
+          "run": "51291045443",
+          "job": "158445500121",
+          "at": "2026-12-23T08:51:36Z",
+          "commit": "119ee713b5c",
+          "branch": "main"
+        },
+        {
+          "run": "51367810378",
+          "job": "158709358982",
+          "at": "2026-12-23T15:22:52Z",
+          "commit": "8ce836f1893",
+          "branch": "main"
+        },
+        {
+          "run": "51614056522",
+          "job": "159538842671",
+          "at": "2026-12-24T15:23:32Z",
+          "commit": "b649c10b9ac",
+          "branch": "main"
+        },
+        {
+          "run": "51718966390",
+          "job": "159882767538",
+          "at": "2026-12-25T03:42:54Z",
+          "commit": "8d5a0497290",
+          "branch": "main"
+        },
+        {
+          "run": "51733266028",
+          "job": "159929415182",
+          "at": "2026-12-25T05:37:57Z",
+          "commit": "9ea675eab30",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "git-policy: captured_test_container_workflow_cases_match",
+      "red": 4,
+      "runs": [
+        {
+          "run": "51282209317",
+          "job": "158414557612",
+          "at": "2026-12-23T08:03:21Z",
+          "commit": "a2a62ea9429",
+          "branch": "feat/packages-use-the-dev-tools-an-mvm-image-brings"
+        },
+        {
+          "run": "51337607479",
+          "job": "158614671992",
+          "at": "2026-12-23T12:56:20Z",
+          "commit": "6b71d8928dc",
+          "branch": "main"
+        },
+        {
+          "run": "51416532790",
+          "job": "158876140223",
+          "at": "2026-12-23T19:15:54Z",
+          "commit": "f591ff2f120",
+          "branch": "main"
+        },
+        {
+          "run": "51439677519",
+          "job": "158956030016",
+          "at": "2026-12-23T21:14:38Z",
+          "commit": "0d53b7a0e20",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "git-policy: deadline_stops_the_stand_in_and_its_child",
+      "red": 4,
+      "runs": [
+        {
+          "run": "51269938823",
+          "job": "158373835182",
+          "at": "2026-12-23T06:51:20Z",
+          "commit": "6256afe517d",
+          "branch": "fix/cargo-shadow-cli-suite-passes-on-githubs-machines"
+        },
+        {
+          "run": "51299598245",
+          "job": "158478344914",
+          "at": "2026-12-23T09:36:31Z",
+          "commit": "19c3d069069",
+          "branch": "main"
+        },
+        {
+          "run": "51328736509",
+          "job": "158575308133",
+          "at": "2026-12-23T12:10:01Z",
+          "commit": "f971b8859e9",
+          "branch": "main"
+        },
+        {
+          "run": "51351594197",
+          "job": "158652323142",
+          "at": "2026-12-23T14:06:31Z",
+          "commit": "52b8687e66a",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "git-policy: remote_verification_machine_corpus_replays_every_case",
+      "red": 3,
+      "runs": [
+        {
+          "run": "51264860703",
+          "job": "158358622608",
+          "at": "2026-12-23T06:20:53Z",
+          "commit": "5189d3c1a3e",
+          "branch": "main"
+        },
+        {
+          "run": "51272807669",
+          "job": "158387040303",
+          "at": "2026-12-23T07:08:24Z",
+          "commit": "633949dcd65",
+          "branch": "main"
+        },
+        {
+          "run": "51337607479",
+          "job": "158614671992",
+          "at": "2026-12-23T12:56:20Z",
+          "commit": "6b71d8928dc",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "git-policy: check_guest_adoption_reference_cases",
+      "red": 2,
+      "runs": [
+        {
+          "run": "51264860703",
+          "job": "158358622608",
+          "at": "2026-12-23T06:20:53Z",
+          "commit": "5189d3c1a3e",
+          "branch": "main"
+        },
+        {
+          "run": "51272807669",
+          "job": "158387040303",
+          "at": "2026-12-23T07:08:24Z",
+          "commit": "633949dcd65",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "git-policy: rejected_check_cases_match_final_manifest_without_passed",
+      "red": 1,
+      "runs": [
+        {
+          "run": "51551797011",
+          "job": "159329537171",
+          "at": "2026-12-24T09:05:39Z",
+          "commit": "63de46ff308",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "git-policy: a_redirected_archive_arrives_whole",
+      "red": 1,
+      "runs": [
+        {
+          "run": "51476953431",
+          "job": "159083079904",
+          "at": "2026-12-24T00:51:44Z",
+          "commit": "2d559e62a73",
+          "branch": "main"
+        }
+      ]
+    },
+    {
+      "test": "mvm/cli: gcloud-round-3.unit.test.ts",
+      "red": 4,
+      "runs": [
+        {
+          "run": "51688631828",
+          "job": "159783484441",
+          "at": "2026-12-24T23:45:49Z",
+          "commit": "7158e8355a6",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51698837273",
+          "job": "159816031315",
+          "at": "2026-12-25T01:05:03Z",
+          "commit": "bc7de3d2a23",
+          "branch": "feat/monorepo-task-core-exec-push-checks-test-every-changed-package"
+        },
+        {
+          "run": "51706823465",
+          "job": "159843835925",
+          "at": "2026-12-25T02:07:19Z",
+          "commit": "fd2bd3dec96",
+          "branch": "main"
+        },
+        {
+          "run": "51718966390",
+          "job": "159882767625",
+          "at": "2026-12-25T03:42:54Z",
+          "commit": "8d5a0497290",
+          "branch": "main"
+        }
+      ]
+    }
+  ]
+}
