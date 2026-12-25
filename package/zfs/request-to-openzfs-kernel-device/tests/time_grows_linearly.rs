@@ -273,9 +273,7 @@ fn checking_a_long_name_is_linear() {
     // ```ts
     // const largest = NameField.CommandValue.max_bytes() - 1;
     // ```
-    let largest: usize = NameField::CommandValue
-        .max_bytes()
-        - 1;
+    let largest: usize = NameField::CommandValue.max_bytes() - 1;
     // What:     The smaller size is a quarter of the largest, so the measurement's larger size is that largest.
     // Why:      `NameField::CommandValue` holds at most `max_bytes()` bytes; larger names are refused for length.
     //
