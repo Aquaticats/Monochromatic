@@ -31,8 +31,9 @@ import { storageCalls, } from './trace.ts';
 
 /**
  Time ratio per doubling that separates the two growths. The bound is the
- repository's usual one; a Google Cloud run on 2026-12-25 measured 1.65 for a
- trace and 1.85 for `ldd` output.
+ repository's usual one; Google Cloud runs on 2026-12-25 measured 1.65 and
+ 2.10 for a trace, 1.85 and 2.06 for `ldd` output, and 2.55 for the chunk
+ read after its mend.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 

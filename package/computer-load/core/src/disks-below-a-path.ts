@@ -471,7 +471,7 @@ async function disksUnder({
       const found: string[] = [];
       for (const next of below) {
         // Siblings share one ancestor set, so they run one after another.
-        // oxlint-disable-next-line eslint/no-await-in-loop -- a shared ancestor set is updated and restored around each branch
+        // oxlint-disable-next-line eslint/no-await-in-loop -- one shared ancestor set serves every branch
         const under = await disksUnder({
           device: next,
           followed,

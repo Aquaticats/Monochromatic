@@ -31,8 +31,8 @@ import {
 
 /**
  Time ratio per doubling that separates the two growths. The bound is the
- repository's usual one; a Google Cloud run on 2026-12-25 measured 1.57 for
- reviewer text and 1.78 for refusal figures.
+ repository's usual one; Google Cloud runs on 2026-12-25 measured 1.56 to
+ 1.57 for reviewer text and 1.78 to 1.85 for refusal figures.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
