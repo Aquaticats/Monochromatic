@@ -426,7 +426,15 @@ fn gate_script_unit_invariants_hold() {
             }
         }
     }
-    assert!(checks.contains("grep --quiet ' CHECKS-END: test.unit 0$'"));
+    for name in [
+        "format.rust.check",
+        "cli.container-tests.test",
+        "cli.e2e.test",
+        "cli.mutation.test",
+        "lint.types",
+    ] {
+        assert!(checks.contains(&format!("grep --quiet ' CHECKS-END: {name} 0$'")));
+    }
     assert!(checks.contains("checks_failed=0"));
     assert!(checks.contains("exit \"$checks_failed\""));
     assert!(gate.contains("'../cli.container-tests/target/debug/run_remote_verification_program'"));
