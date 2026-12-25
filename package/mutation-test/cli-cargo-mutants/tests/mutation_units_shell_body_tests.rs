@@ -21,10 +21,10 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
-#[path = "mutation_units_support/string_reader.rs"]
-mod string_reader;
 #[path = "mutation_units_support/number_reader.rs"]
 mod number_reader;
+#[path = "mutation_units_support/string_reader.rs"]
+mod string_reader;
 #[path = "mutation_units_support/tooling_assert.rs"]
 mod tooling_assert;
 
@@ -49,16 +49,10 @@ fn shell_request_of(input: &Value) -> ShellBodyRequest {
         retry_marker: String::from(text_field(input, "retryMarker")),
         gate_slot_path: String::from(text_field(input, "gateSlotPath")),
         gate_slot_arguments: string_list(
-            input
-                .get("gateSlotArguments")
-                .expect("gate slot arguments"),
+            input.get("gateSlotArguments").expect("gate slot arguments"),
         ),
         task: String::from(text_field(input, "task")),
-        task_arguments: string_list(
-            input
-                .get("taskArguments")
-                .expect("task arguments"),
-        ),
+        task_arguments: string_list(input.get("taskArguments").expect("task arguments")),
     };
 }
 
@@ -116,10 +110,8 @@ async fn run_shell_body(input: &Value) -> (usize, Vec<String>) {
     fs::create_dir_all(bin.as_path()).expect("shell bin directory");
     // What: Stand in for rg with native grep and node with native printf.
     // Why: Both native utilities accept the invocation shape without a shell fixture script.
-    symlink(find_program("grep").as_path(), bin.join("rg"))
-        .expect("grep symlink");
-    symlink(find_program("printf").as_path(), bin.join("node"))
-        .expect("printf symlink");
+    symlink(find_program("grep").as_path(), bin.join("rg")).expect("grep symlink");
+    symlink(find_program("printf").as_path(), bin.join("node")).expect("printf symlink");
     // What: Use a printf format as the gate path so each delivered argument ends with SOH.
     // Why: This records exact argument boundaries including spaces and newlines.
     let format_path: &str = "%s\u{001f}";
@@ -170,17 +162,14 @@ async fn run_shell_body(input: &Value) -> (usize, Vec<String>) {
     }
     // What: Read the first attempt log and strip any precreated marker line.
     // Why: The remaining SOH-separated words are the arguments printf received.
-    let first_log: String = fs::read_to_string(format!("{log_base}.1"))
-        .expect("first attempt log readable");
+    let first_log: String =
+        fs::read_to_string(format!("{log_base}.1")).expect("first attempt log readable");
     let marker_prefix: &str = "FAILED   Unmutated baseline\n";
     let payload: &str = match first_log.strip_prefix(marker_prefix) {
         Some(rest) => rest,
         None => first_log.as_str(),
     };
-    let mut delivered: Vec<String> = payload
-        .split('\u{001f}')
-        .map(String::from)
-        .collect();
+    let mut delivered: Vec<String> = payload.split('\u{001f}').map(String::from).collect();
     // What: Drop the empty tail after the final separator.
     // Why: printf ends every argument with one separator.
     delivered.pop();
@@ -205,18 +194,14 @@ async fn captured_shell_body_cases_match_the_fixture() {
         let id: &str = text_field(row, "id");
         let function: &str = text_field(row, "function");
         let input: &Value = row.get("input").expect("shell row input");
-        let expected: &Value = row
-            .get("expected")
-            .expect("shell row expected");
+        let expected: &Value = row.get("expected").expect("shell row expected");
         if function == "buildShellBody" {
             let request = shell_request_of(input);
             match build_shell_body(&request) {
                 Ok(body) => {
                     assert_eq!(
                         body.as_str(),
-                        expected["value"]
-                            .as_str()
-                            .expect("expected body text"),
+                        expected["value"].as_str().expect("expected body text"),
                         "{id}: body differs"
                     );
                 }
