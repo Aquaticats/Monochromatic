@@ -38,7 +38,7 @@ function snapshot(root: string): readonly Entry[] {
     }
   }
   walk(root, '');
-  return entries.sort((left, right) => left[0].localeCompare(right[0]));
+  return entries.toSorted((left, right) => left[0].localeCompare(right[0]));
 }
 
 function fakeCargoSource(): string {
@@ -161,7 +161,7 @@ function assertOwnCopy(fixture: ReturnType<typeof makeFixture>): void {
   assert.deepEqual(snapshot(fixture.workspace), fixture.before);
   const records = recordsOf(fixture);
   assert.equal(records.length, 1);
-  const record = records[0];
+  const [record] = records;
   assert.ok(record !== undefined);
   assert.equal(record.inputs.length, 1);
   const [input] = record.inputs;
@@ -171,7 +171,8 @@ function assertOwnCopy(fixture: ReturnType<typeof makeFixture>): void {
   assert.ok(absolute.startsWith(`${resolve(fixture.home)}${sep}`));
   assert.deepEqual(record.before[input], ['seed-existing']);
   assert.equal(existsSync(absolute), false);
-  assert.ok(!existsSync(join(fixture.workspace, 'corpus')));
+  const corpus = join(fixture.workspace, 'corpus');
+  assert.ok(!existsSync(corpus));
 }
 
 void test('smoke writes its fuzzer output into its own work copy and leaves the package tree unchanged', () => {
@@ -205,7 +206,7 @@ void test('run replays a named input without creating a corpus directory', () =>
   );
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(snapshot(fixture.workspace), before);
-  const record = recordsOf(fixture)[0];
+  const [record] = recordsOf(fixture);
   assert.deepEqual(record?.inputs, [`artifacts/${FIXTURE_TARGET}/crash-sample`]);
 });
 
