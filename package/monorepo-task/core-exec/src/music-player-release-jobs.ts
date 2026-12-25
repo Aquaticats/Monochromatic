@@ -27,12 +27,17 @@ export type ReleaseJob = {
 /**
  Every job whose runners a platform selection decides.
 
- The Android job has no matrix of its own, so it is here too: its runner is skipped by the same rule.
+ The Flatpak and Android jobs have no matrix of their own, so they are here too: their runners are skipped by the same
+ rule.
  */
 export const RELEASE_JOBS: readonly ReleaseJob[] = [
   {
     id: 'build-desktop',
     covers: isDesktopLike,
+  },
+  {
+    id: 'build-flatpak',
+    covers: isFamily('flatpak',),
   },
   {
     id: 'build-android',

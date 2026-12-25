@@ -248,7 +248,7 @@ await describe({
             await put({ fixture, path: `assets/${CHECKSUMS_RELEASE_FILE}`, text: '', },);
             const run = await publish({ fixture, step: 'verify-checksums', },);
             expect(run.status,).toBe(1,);
-            expect(run.stderr,).toContain('holds no music-player-* file',);
+            expect(run.stderr,).toContain('holds no release file',);
           },
         },),
       ],
