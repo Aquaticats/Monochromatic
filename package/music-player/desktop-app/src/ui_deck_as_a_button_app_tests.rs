@@ -353,18 +353,18 @@ fn the_last_row_scrolls_clear_of_the_button() {
 
 #[test]
 fn a_card_taller_than_the_window_brings_every_control_into_view() {
-    let (app, _host) = app_at((360.0, 260.0));
+    let (app, _host) = app_at((360.0, 240.0));
     let (x, y, width, height) = box_of(&button(&app).expect("the button"));
     press(&app, x + width / 2.0, y + height / 2.0);
     advance(SETTLED_MS);
     // Each control the keyboard goes to scrolls into the window.
-    for (stop, control) in [("next", "Next"), ("mode-group", "Play in order"), ("previous", "Previous"), ("play", "Play")] {
+    for (stop, control) in [("next", "Next"), ("mode-group", "Shuffle all folders"), ("previous", "Previous"), ("play", "Play")] {
         while focus_label(&app) != stop {
             tap(&app, "Tab");
         }
         advance(SETTLED_MS);
         let (_, top, _, tall) = box_of(&named(&app, control).into_iter().next().unwrap_or_else(|| panic!("{control} is drawn")));
-        assert!(top >= -0.5 && top + tall <= 260.5, "{control}: {top} {tall}");
+        assert!(top >= -0.5 && top + tall <= 240.5, "{control}: {top} {tall}");
     }
 }
 
