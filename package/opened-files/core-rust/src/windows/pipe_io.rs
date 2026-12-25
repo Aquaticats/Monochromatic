@@ -430,7 +430,10 @@ pub(crate) enum PipeFailure {
     Closed,
     /// Windows or the protocol refused the operation,
     /// with the message saying why.
-    Failed(String),
+    Failed(
+        /// The diagnostic sentence explaining the failure.
+        String,
+    ),
 }
 
 /// What:

@@ -571,8 +571,7 @@ and `music-player` takes any number of songs and folders there.
   and the privacy question for a song in Downloads,
   Desktop or Documents;
   the steps are in the plan's list under "macOS".
-- On Windows every start goes to the player already running through a local named pipe named for the
-  application,
+- On Windows every start goes to the player already running through a local named pipe named for the application,
   the Windows session and the person's SID,
   with a DACL that allows only that person
   ([`opened-files`](../../opened-files/core-rust/README.md),

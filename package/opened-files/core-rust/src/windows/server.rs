@@ -181,6 +181,17 @@ use windows::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW,
     SDDL_REVISION_1,
 };
+/// Imports the security descriptor and security-attributes types.
+/// What:
+///     `PSECURITY_DESCRIPTOR` is the converted descriptor;
+///     `SECURITY_ATTRIBUTES` passes it to `CreateNamedPipeW`.
+/// Why:
+///     The pipe receives its per-person DACL through these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES } from 'win32-security';
+/// ```
 use windows::Win32::Security::{
     PSECURITY_DESCRIPTOR,
     SECURITY_ATTRIBUTES,
@@ -325,7 +336,10 @@ pub(crate) enum CreatePipeFailure {
     NameTaken,
     /// Creation failed for another reason,
     /// with Windows' words.
-    Other(String),
+    Other(
+        /// Windows' explanation of the creation failure.
+        String,
+    ),
 }
 
 /// What:

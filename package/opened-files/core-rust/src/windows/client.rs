@@ -64,21 +64,28 @@ use super::pipe_io::{
     remaining_millis,
     win32_code,
 };
-/// Imports the request writer,
-/// the answer byte constant and its reader.
+/// Imports the bounded reader for the one-byte answer.
+/// What:
+///     `read_exact_pipe` fills a buffer before a deadline.
+/// Why:
+///     The client waits for the running player's one-byte yes or refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readExactPipe } from '../pipe_io';
+/// ```
+use super::pipe_io::read_exact_pipe;
+/// Imports the request writer and the answer byte constant.
 /// What:
 ///     `write_request` sends the paths;
-///     `ACCEPTED_BYTE` is the one-byte yes;
-///     `read_exact_pipe` waits for that one byte.
+///     `ACCEPTED_BYTE` is the one-byte yes.
 /// Why:
 ///     The client speaks the same request format the server decodes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ACCEPTED_BYTE, write_request } from './wire';
-/// import { read_exact_pipe } from './pipe_io';
 /// ```
-use super::pipe_io::read_exact_pipe;
 use super::wire::{
     ACCEPTED_BYTE,
     write_request,
@@ -204,13 +211,19 @@ const WAIT_CHUNK_MILLIS: u32 = 100;
 /// ```
 pub(crate) enum ConnectOutcome {
     /// The pipe was opened and is ready for the request.
-    Connected(OwnedHandle),
+    Connected(
+        /// The opened pipe handle owned by this client.
+        OwnedHandle,
+    ),
     /// No pipe of that name exists.
     NoPipe,
     /// Every instance stayed busy until the deadline passed.
     TimedOut,
     /// Opening failed for another Windows reason.
-    Failed(String),
+    Failed(
+        /// Windows' explanation of the failure.
+        String,
+    ),
 }
 
 /// What:

@@ -37,8 +37,7 @@ use std::sync::Arc;
 
 /// Import the crate that talks to the session bus and the Windows pipe.
 /// What:
-///     `monochromatic_opened_files` is the in-repo crate for the single-instance
-///     hand-over;
+///     `monochromatic_opened_files` is the in-repo crate for the single-instance hand-over;
 ///     `HandedOver`,
 /// `Holding` and `Alone` are what a start became,
 ///     `STEP_BOUND` bounds one step,
@@ -293,8 +292,7 @@ pub(crate) fn deliver_opens_to(
 ///     songs and folders a person opens in Finder,
 ///     after Slint has made its event loop and before it runs.
 /// Why:
-///     macOS sends `application:openURLs:` to the running app's delegate instead of starting
-///     a second program;
+///     macOS sends `application:openURLs:` to the running app's delegate instead of starting a second program;
 ///     on Linux and Windows there is nothing to add and this does nothing.
 ///
 /// In TS you'd write (pseudocode):

@@ -822,10 +822,7 @@ fn main() -> Result<()> {
     // ```ts
     // const ownPathsAreGathered = holder !== null && cli.paths.length > 0; // Windows only
     // ```
-    #[cfg(windows)]
-    let own_paths_are_gathered = holder.is_some() && !cli.paths.is_empty();
-    #[cfg(not(windows))]
-    let own_paths_are_gathered = false;
+    let own_paths_are_gathered = cfg!(windows) && holder.is_some() && !cli.paths.is_empty();
 
     // What:     Install Slint's winit backend explicitly, with a window-attributes
     //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK

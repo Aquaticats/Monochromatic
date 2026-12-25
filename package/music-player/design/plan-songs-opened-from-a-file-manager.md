@@ -130,7 +130,16 @@ for every desktop system alike.
   takes each handed-over open as `Command::OpenNamed` with its own saved playback mode
   and Auto-play on select setting,
   and logs the activation token without using it yet.
-  On Windows each launch is still a player of its own.
+  On Windows the first start serves a local named pipe per application,
+  session and person;
+  a later start gives the foreground right,
+  sends its paths and `--start-playing` or an empty request and ends,
+  and a hung owner leaves it alone.
+  The owner gathers one burst (its own paths and later starts) into one sorted `Opened`,
+  so twenty Explorer processes arrive as one list (Written by Claude).
+  The Windows crate tests passed on a GitHub `windows-2025` runner (9 of 9,
+  2026-12-25);
+  the built-player trial on that runner was still building at the run's wall-clock end and is not shown.
   On macOS the player declares the audio document types and folders in
   [`Info.plist`](../desktop-app/macos/Info.plist)
   and receives open URLs through an added method on winit's delegate class

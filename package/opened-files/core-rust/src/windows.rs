@@ -13,8 +13,7 @@
 //! refuses or disappears before answering goes on as its own program.
 //!
 //! The owner gathers the paths that arrive in one short burst,
-//! so Explorer starting one process for each selected song delivers one list
-//! in a stable case-insensitive path order,
+//! so Explorer starting one process for each selected song delivers one list in a stable case-insensitive path order,
 //! up to twenty songs.
 
 /// Imports the owned path type.
