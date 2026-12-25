@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T16:33-05:00.
+as of 2026-12-25T17:08-05:00.
 
 With a writer:
 
@@ -54,7 +54,8 @@ With a writer:
   `no-arrow-function` on nested arrows stays a known red.
   They time Oxlint itself now,
   and both old defects turn them red;
-  They land when their last run on GitHub is green.
+  Six findings of style kept them out;
+  their next run is on GitHub.
 - the lint that hung for 28 minutes on `oxlint-plugin/test-support`:
   a function that calls `RuleTester.run` directly never ends with our configuration,
   and does with a minimal one,
@@ -64,7 +65,13 @@ With a writer:
   since 2026-12-25T15:19-05:00 such a lint is ended after 300 seconds.
 - `fix/multi-four-tests-hold-on-githubs-machines`:
   three tests that were red on `main` for the speed of GitHub's machines,
-  and two crates of the Windows firewall whose speed tests no job ran.
+  two crates of the Windows firewall whose speed tests no job ran,
+  and three tests of `core-exec` that landings of 2026-12-25 made red on `main`:
+  a crate the Windows job did not check out,
+  a library `crate-release` no longer uses,
+  and an import of built output.
+  The check before a landing runs those three tests now.
+  Everything else waits for it.
 - `perf/push-checks-the-plan-is-a-job-of-its-own`:
   the plan of the push checks as a job of its own,
   so that the heavy jobs do not wait for the quick checks.
@@ -72,19 +79,24 @@ With a writer:
   the longest job of a whole run,
   26 to 28 minutes,
   divided in two.
-- speed tests,
-  one writer for each group:
-  five commands and watchers,
-  eight shims and shared helpers,
-  and the first web page,
-  which is the model for six others.
+- speed tests:
+  a writer has five commands and watchers;
+  eight shims and shared helpers and the first web page are green on GitHub and wait to land,
+  and then the other six pages follow its model.
 - `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
   the smoke run of the scanner deleted files of its corpus that Pants lists,
   and Pants started it again each time.
   It works on a copy now,
-  which ended most restarts;
-  four are left (run 51841068519),
-  and a writer measures what still changes.
+  which ended most restarts.
+  The rest came from `cargo fuzz`,
+  which makes a folder below `artifacts/` for each target:
+  Pants does not read `.gitignore`,
+  so it saw them.
+  They are committed now,
+  as in `core.fuzz`,
+  and the task starts once (run 51851241489).
+  Green,
+  and waits to land.
   That run also brought libFuzzer's first crash,
   in the check and not in the scanner:
   its own reference did not know that `foo` and `./foo` are one path.
@@ -181,8 +193,8 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   - the lock check:
     the owner approved the four crates of the secret store whose repository moved
     (on `main` since 2026-12-25T15:25-05:00),
-    and what is left are `js-sys` and the `wasm-bindgen` family,
-    younger than the minimum release age until 2026-12-25T16:22-05:00;
+    and `js-sys` and the `wasm-bindgen` family were too young until 2026-12-25T16:22-05:00,
+    so the next whole run shows whether it is green;
   - the music player:
     one test of its reader for slow drives,
     one of 2,624 Android tests,

@@ -290,7 +290,19 @@ export async function createOnACloudOffer({
        The line naming the price, region and read date of the chosen offer.
        */
       const line = offerPriceLine(offer,);
-      rl.info(line,);
+      /**
+       What is different for a job a container could have run.
+       */
+      const different = machineInsteadOfContainerLines({
+        kind,
+        offer,
+      },);
+      // Said here too, because a run prints no notes of the machine it makes.
+      for (const text of [
+        line,
+        ...different,
+      ])
+        rl.info(text,);
       return {
         kind: 'made',
         made: {
@@ -301,10 +313,7 @@ export async function createOnACloudOffer({
               ?? []),
             ...plan.notes,
             line,
-            ...machineInsteadOfContainerLines({
-              kind,
-              offer,
-            },),
+            ...different,
           ],
         },
       };
