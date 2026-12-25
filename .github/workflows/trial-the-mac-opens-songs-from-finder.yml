@@ -41,6 +41,10 @@ jobs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-toolchain
 
+    - name: Add the clippy component
+      shell: bash
+      run: rustup component add clippy --toolchain "$RUSTUP_TOOLCHAIN"
+
     - name: Restore cargo and target caches
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
