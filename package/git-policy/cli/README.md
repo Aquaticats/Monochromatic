@@ -302,7 +302,7 @@ run the real Git unchanged.
   and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
   entry about locks that cannot be proven stale):
   a commit,
-  a merge or a `git add` in the computer's first process namespace that finds no process holding it removes it
+  a merge or a `git add` in the computer's first process and user namespaces that finds no process holding it removes it
   and goes on,
   and one it may not remove is waited for by a commit until the lock ceiling,
    which then says which file it is and the command that removes it (`SPEC.md`,
@@ -347,10 +347,12 @@ run the real Git unchanged.
   a process in another user namespace,
   or one the scan may not read,
   cannot be seen.
-  A forwarded command removes such a lock only when it runs in the computer's first process namespace,
-  where its scan lists every process this account may read:
-  in a sandbox or a container,
-  and where it cannot read which namespace it runs in,
+  A forwarded command removes such a lock only when it runs in the computer's first process namespace
+  and its first user namespace.
+  In a process namespace of its own it cannot list the processes outside,
+  and from a user namespace of its own the kernel refuses it their open files,
+  so in a sandbox or a container,
+  and where it cannot read which namespaces it runs in,
   it leaves the lock.
   The service's removal for a commit does not ask this,
   so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file.

@@ -2,7 +2,7 @@
 //!  Which user namespace and which process namespace this process stands in,
 //!  read from its own namespace links in the process table it was given.
 //!  The commit service asks before it judges a folder,
-//!  and a forwarded command asks about its process namespace before it removes a dead index lock
+//!  and a forwarded command asks about both before it removes a dead index lock
 //!  (`removing_a_dead_lock_before_a_command_begins.rs`).
 //! Why:
 //!  A service that stands in another user namespace than the machine's first one

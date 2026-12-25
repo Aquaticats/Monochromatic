@@ -13,10 +13,14 @@
 //!  where the command begins,
 //!  and never in a wait's loop,
 //!  because it reads every process's open files (issue 6424).
-//!  A command removes only when it stands in the computer's first process namespace,
-//!  where its scan lists every process this account may read.
-//!  In a sandbox or a container it sees only its own processes,
-//!  and an empty `index.lock` is what a live Git holds from its first moment until it writes,
+//!  A command removes only when it stands in the computer's first process namespace and first user namespace,
+//!  where its scan can read every process this account may read.
+//!  In a process namespace of its own it lists only its own processes,
+//!  and from a user namespace of its own the kernel refuses it the open files of a process outside
+//!  (`cap_ptrace_access_check` in `security/commoncap.c` asks for the same user namespace,
+//!  or the capability in the other one),
+//!  so a Git outside that holds the lock would be read as absent.
+//!  An empty `index.lock` is what a live Git holds from its first moment until it writes,
 //!  so there the lock stays
 //!  (the decision of 2026-12-24 on issue 7289).
 //!  The commit service's own removal does not ask this.
@@ -28,7 +32,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! removeADeadLockInTheWay(index, stderr) // first process namespace? removeIfUnheld, and tell the person when it removed
+//! removeADeadLockInTheWay(index, stderr) // first process and user namespace? removeIfUnheld, and tell the person when it removed
 //! ```
 
 /// Import the real filesystem steps of the index lock.
@@ -94,22 +98,23 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// import { theBoundedHolderScan } from './index_lock_evidence';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
-/// Import the reading of where this process's process namespace stands.
+/// Import the readings of where this process's process namespace and user namespace stand.
 /// What:
-///     `process_namespace_standing` answers `First`,
+///     `process_namespace_standing` and `user_namespace_standing` each answer `First`,
 ///     `Another` or `Unreadable`,
 ///     the three values of the type `NamespaceStanding`.
 /// Why:
-///     The commit service already asks this before it removes a folder,
-///     so a command asks the same function.
+///     The commit service already asks both before it removes a folder,
+///     so a command asks the same functions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { processNamespaceStanding, type NamespaceStanding } from './which_namespaces_this_process_stands_in';
+/// import { processNamespaceStanding, userNamespaceStanding, type NamespaceStanding } from './which_namespaces_this_process_stands_in';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
     NamespaceStanding,
     process_namespace_standing,
+    user_namespace_standing,
 };
 /// Import the one read of a test-only switch.
 /// What:
@@ -163,12 +168,12 @@ use std::path::PathBuf;
 use std::path::Path;
 
 /// What:
-///     The name of the switch with which a test names the process table whose `self/ns/pid` link says where a command
-///     stands.
+///     The name of the switch with which a test names the process table whose `self/ns/pid` and `self/ns/user` links
+///     say where a command stands.
 ///     `&str` is a borrowed text,
 ///     where `String` would own one.
 /// Why:
-///     A test reaches all three answers with a folder it wrote,
+///     A test reaches every answer with a folder it wrote,
 ///     while the scan of open files stays the real one.
 ///
 /// In TS you'd write (pseudocode):
@@ -187,7 +192,7 @@ const PROCESS_TABLE_SWITCH: &str = "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE";
 ///     No lock,
 ///     a lock with content,
 ///     a PID file beside it,
-///     a lock a process holds open and a command outside the first process namespace all change nothing.
+///     a lock a process holds open and a command outside the first process namespace or the first user namespace all change nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,7 +204,7 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
 ) {
     // What:     The process table is the switch's folder in a test build, and `/proc` otherwise.
     //           `match` on `Some` (a value) or `None` (nothing); `PathBuf::from` makes an owned path.
-    // Why:      Only the question of the namespace is read there.
+    // Why:      Only the questions about the namespaces are read there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -209,14 +214,19 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
         Some(named) => PathBuf::from(named),
         None => PathBuf::from("/proc"),
     };
-    // What:     `table.as_path()` lends the owned path; `!=` compares two values of `NamespaceStanding`.
-    // Why:      Before the scan: another namespace, or an unreadable answer, proves nothing about who holds the lock.
+    // What:     `table.as_path()` lends the owned path; `!=` compares two values of `NamespaceStanding`,
+    //           and `||` refuses when either differs.
+    // Why:      Before the scan: another namespace of either kind, or an unreadable answer, proves nothing about who
+    //           holds the lock. In a process namespace of its own the Gits outside are not listed; from a user namespace
+    //           of its own they are listed and their open files are refused, so the scan would count no holder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (processNamespaceStanding(table) !== 'first') return;
+    // if (processNamespaceStanding(table) !== 'first' || userNamespaceStanding(table) !== 'first') return;
     // ```
-    if process_namespace_standing(table.as_path()) != NamespaceStanding::First {
+    if process_namespace_standing(table.as_path()) != NamespaceStanding::First
+        || user_namespace_standing(table.as_path()) != NamespaceStanding::First
+    {
         return;
     }
     // What:     `&SYSTEM` and `&the_bounded_holder_scan` lend the real steps and the real scan (`&` borrows).

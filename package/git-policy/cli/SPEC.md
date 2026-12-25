@@ -16594,7 +16594,7 @@ on the commit path:
   a `git pull` also asks before the wait that precedes its own `read-tree`),
   tells the person on standard error when it removed the lock,
   and goes on.
-  It removes only from the computer's first process namespace
+  It removes only from the computer's first process and user namespaces
   (the bullet on an empty `index.lock` with no service marker says why).
   The wait that follows never asks again,
   because the proof reads every process's open files,
@@ -16892,13 +16892,16 @@ now inside these bounds:
   (`removing_a_dead_lock_before_a_command_begins.rs`,
   issue 7289),
   so the merge or the `git add` goes on.
-  A command removes the lock only when it stands in the computer's first process namespace,
-  where its scan lists every process this account may read
-  (`process_namespace_standing`,
-  asked before the scan;
+  A command removes the lock only when it stands in the computer's first process namespace and first user namespace
+  (`process_namespace_standing` and `user_namespace_standing`,
+  both asked before the scan;
   the decision of 2026-12-24 on issue 7289).
+  In a process namespace of its own it cannot list the processes outside,
+  and from a user namespace of its own the kernel refuses it their open files
+  (`cap_ptrace_access_check` in `security/commoncap.c`),
+  so a holder outside would be read as absent.
   In a sandbox or a container,
-  and where the namespace link cannot be read,
+  and where a namespace link cannot be read,
   the command leaves the lock,
   because an empty `index.lock` is what a live Git holds from its first moment until it writes.
   The service's removal for a commit does not ask this:
@@ -24023,7 +24026,7 @@ a Git that is mid-write holds it open and keeps it,
 and one that no process holds,
 with no Git lock PID file beside it,
 is removed by the next landing or by the next forwarded command that writes the index in the computer's first process
-namespace
+and user namespaces
 (see the bullet on an empty `index.lock` with no service marker).
 While it stays,
 a landing waits for it until `LANDING_LOCK_CEILING` and ends with `index-in-use`,

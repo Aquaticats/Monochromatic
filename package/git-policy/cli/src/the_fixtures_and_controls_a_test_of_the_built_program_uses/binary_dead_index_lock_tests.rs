@@ -7,7 +7,7 @@
 //!  Before issue 7289 only a landing commit asked whether such a lock was dead:
 //!  a merge saved itself behind it,
 //!  and a `git add` ended with Git's "Unable to create".
-//!  A command removes only from the computer's first process namespace,
+//!  A command removes only from the computer's first process namespace and first user namespace,
 //!  and the release gate runs these tests inside containers,
 //!  so a test that is about the lock names a process table of its own through a test-only switch.
 //!
@@ -48,42 +48,54 @@ use std::process::Command;
 /// The kernel's spelling of the computer's first process namespace.
 const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
 
+/// The kernel's spelling of the computer's first user namespace.
+const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
+
 /// What:
-///  Run one wrapped command that is told it stands where `namespace` says:
-///  the link's text,
-///  or nothing for a process table without the link.
+///  Run one wrapped command that is told it stands where `processes` and `users` say:
+///  each the text of a namespace link,
+///  or nothing for a process table without that link.
 /// Why:
-///  The switch names only the table the namespace is read from;
+///  The switch names only the table the namespaces are read from;
 ///  the scan of open files is the real one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// symlinkSync(namespace, `${table}/self/ns/pid`); return wrapped(args, { env: { CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE: table } });
+/// symlinkSync(processes, `${table}/self/ns/pid`); symlinkSync(users, `${table}/self/ns/user`); return wrapped(args, { env: { CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE: table } });
 /// ```
 fn run_standing_in(
     fixture: &Fixture,
     repo: &Path,
-    namespace: Option<&str>,
+    processes: Option<&str>,
+    users: Option<&str>,
     arguments: &[&str],
 ) -> Observed {
     let table: PathBuf = fixture.root.join("process-table-of-the-command");
     let links: PathBuf = table.join("self").join("ns");
     std::fs::create_dir_all(&links).expect("the namespace folder of the fixture");
-    if let Some(target) = namespace {
-        std::os::unix::fs::symlink(target, links.join("pid")).expect("the namespace link");
+    for (name, namespace) in [("pid", processes), ("user", users)] {
+        if let Some(target) = namespace {
+            std::os::unix::fs::symlink(target, links.join(name)).expect("the namespace link");
+        }
     }
     let mut command: Command = wrapped_commit(fixture, repo, arguments);
     command.env("CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE", table);
     return observe(&mut command, b"");
 }
 
-/// Run one wrapped command that stands in the computer's first process namespace.
+/// Run one wrapped command that stands in the computer's first process namespace and first user namespace.
 pub(super) fn run_in_the_first_process_namespace(
     fixture: &Fixture,
     repo: &Path,
     arguments: &[&str],
 ) -> Observed {
-    return run_standing_in(fixture, repo, Some(THE_FIRST_PROCESS_NAMESPACE), arguments);
+    return run_standing_in(
+        fixture,
+        repo,
+        Some(THE_FIRST_PROCESS_NAMESPACE),
+        Some(THE_FIRST_USER_NAMESPACE),
+        arguments,
+    );
 }
 
 /// The words of the line that says a lock was removed.
@@ -212,15 +224,26 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
 }
 
 /// A command in another process namespace,
-/// and one that cannot read which it stands in,
+/// one in another user namespace,
+/// and one that cannot read where it stands,
 /// leave an empty lock that nothing holds,
 /// and `git add` ends with Git's refusal.
-/// The third answer,
-/// the first namespace,
-/// is what every test of a removal in this file states.
+/// Both namespaces the first is what every test of a removal in this file states.
 #[test]
-fn an_add_outside_the_first_process_namespace_leaves_the_lock() {
-    for (name, namespace) in [("another", Some("pid:[4026532000]")), ("unreadable", None)] {
+fn an_add_outside_the_first_namespaces_leaves_the_lock() {
+    for (name, processes, users) in [
+        (
+            "another-process-namespace",
+            Some("pid:[4026532000]"),
+            Some(THE_FIRST_USER_NAMESPACE),
+        ),
+        (
+            "another-user-namespace",
+            Some(THE_FIRST_PROCESS_NAMESPACE),
+            Some("user:[4026532001]"),
+        ),
+        ("unreadable", None, None),
+    ] {
         let fixture: Fixture = fixture(format!("kept-lock-namespace-{name}").as_str());
         let repo: PathBuf = diverged(&fixture, "repo");
         std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
@@ -229,7 +252,8 @@ fn an_add_outside_the_first_process_namespace_leaves_the_lock() {
         let added = run_standing_in(
             &fixture,
             repo.as_path(),
-            namespace,
+            processes,
+            users,
             &["add", "--", "added.txt"],
         );
         let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
@@ -244,7 +268,7 @@ fn an_add_outside_the_first_process_namespace_leaves_the_lock() {
 /// inside a container,
 /// as in the release gate,
 /// the lock stays,
-/// and on the computer's first process namespace it is removed.
+/// and in the computer's first process and user namespaces it is removed.
 #[test]
 fn an_add_without_the_switch_judges_where_it_really_stands() {
     let fixture: Fixture = fixture("lock-namespace-without-the-switch");
@@ -252,8 +276,14 @@ fn an_add_without_the_switch_judges_where_it_really_stands() {
     std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(&lock, b"").expect("an empty lock nothing holds");
-    let first: bool = std::fs::read_link("/proc/self/ns/pid")
-        .is_ok_and(|target| return target == Path::new(THE_FIRST_PROCESS_NAMESPACE));
+    let first: bool = [
+        ("/proc/self/ns/pid", THE_FIRST_PROCESS_NAMESPACE),
+        ("/proc/self/ns/user", THE_FIRST_USER_NAMESPACE),
+    ]
+    .iter()
+    .all(|(link, spelling)| {
+        return std::fs::read_link(link).is_ok_and(|target| return target == Path::new(spelling));
+    });
     let added = run_commit(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
     let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
     assert_eq!(
