@@ -682,6 +682,12 @@ every run builds them from a clean registry and target directory
 which makes them the longest jobs of a release run;
 the Windows GNU time is in `doc/decision/music-player-releases.md`),
 and the repository's cap is not spent on them.
+The Flatpak job caches nothing either.
+Every run installs the freedesktop SDK,
+runtime and two SDK extensions from Flathub
+(5.6 GB once installed,
+more than one cache entry may hold)
+and fetches the crates of `Cargo.lock` (132 MB).
 The Windows GNU checks and packaging share MSYS2 downloads (about 70 MB,
 key `msys2-pkg-v1-...`).
 The notice step in `detect` caches only Cargo registry downloads (key `music-player-notices-v1-...`),
