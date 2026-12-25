@@ -486,9 +486,9 @@ pub(super) fn listen(
                         .info(move |info| {
                             if let Some(more) = info.props() {
                                 let card_device = number(more, "card.profile.device");
-                                let mut watch = told.lock();
-                                watch.sink_is(id, device, card_device);
-                                told.note(&watch);
+                                let mut more_watch = told.lock();
+                                more_watch.sink_is(id, device, card_device);
+                                told.note(&more_watch);
                             }
                         })
                         .register();
@@ -499,7 +499,7 @@ pub(super) fn listen(
                     watch.device_is(id);
                     heard.note(&watch);
                     drop(watch);
-                    let Ok(device) = owner.bind::<pw::device::Device, _>(global) else {
+                    let Ok(bound_device) = owner.bind::<pw::device::Device, _>(global) else {
                         return;
                     };
                     // What:     `Rc::new(device)` gives the object a shared owner; `Rc::downgrade` makes a
@@ -510,7 +510,7 @@ pub(super) fn listen(
                     // ```ts
                     // const weakDevice = new WeakRef(device);
                     // ```
-                    let device = Rc::new(device);
+                    let device = Rc::new(bound_device);
                     let again = Rc::downgrade(&device);
                     let told = Arc::clone(&heard);
                     let listener = device
