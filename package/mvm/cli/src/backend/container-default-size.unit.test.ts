@@ -73,7 +73,9 @@ const BEAM_DEFAULT_HOUR_USD = '0.0360';
  */
 function valueAfter(args: readonly string[], flag: string,): string {
   const at = args.indexOf(flag,);
-  return ((at === -1)) ? '' : (args[at + 1] ?? '');
+  if (at === -1)
+    return '';
+  return args[at + 1] ?? '';
 }
 
 //endregion Fixtures
