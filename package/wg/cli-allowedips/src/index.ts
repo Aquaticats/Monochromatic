@@ -11,7 +11,6 @@
  @module
  */
 
-import { execFileSync, } from 'node:child_process';
 import { readFile, } from 'node:fs/promises';
 import { parseArgs, } from 'node:util';
 
@@ -103,10 +102,6 @@ const {
 } = parseCliPaths({ argv: processArguments, },);
 l.debug(`reading allowed input from ${allowedPath}`,);
 l.debug(`reading disallowed input from ${disallowedPath}`,);
-execFileSync(
-  process.execPath,
-  ['--input-type=module', '--eval', '',],
-);
 /**
  Complete allowed and disallowed file texts read concurrently.
  */
