@@ -12,6 +12,8 @@
  - `rust:<component>`: the locked Rust toolchain with that component
  - `apt:<package>`: an Ubuntu package
  - `task:<address>`: a Pants task run before the package's tests
+ - `image:<reference>`: a container image pulled with Podman before the package's tests; a registry's refusal is the
+   package's red, not a skip
 
  Each entry rests on a line a run of the check printed without it, the first being run 51682254846.
 
@@ -45,10 +47,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'user-manager',
       'user-namespaces',
+      'image:docker.io/library/node:26-slim',
       'tool:age',
       'tool:sops',
     ],
-    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, and its test target runs age and sops',
+    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start a container of an image no test pulls, and its test target runs age and sops',
   },
   {
     folder: 'package/pnpm-override/shim-proper-lockfile',
@@ -93,10 +96,5 @@ export const PACKAGE_TEST_OWN_BUILDS: readonly PackageOwnBuild[] = [
     folder: 'package/config/pnpr',
     build: 'build.js',
     reason: 'its build target also builds a container image, which its unit tests do not read',
-  },
-  {
-    folder: 'package/music-player/android-app',
-    build: 'none',
-    reason: 'its build target builds the Android app with gradle, which its unit tests of the runner program do not read',
   },
 ];

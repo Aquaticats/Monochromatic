@@ -5286,3 +5286,38 @@ which did the same for the container tests.
   the tests beside them with a fixed limit stayed as they were and failed in the landing.
 - **Rounds:**
   One.
+
+### A test fails when what it needs is absent (two packages), 2026-12-24
+
+- **Asked:**
+  Tests that returned early without a manager,
+  Podman or a key counted as passed.
+  Make them fail,
+  and let a run say that it knows of the absence.
+- **Time:**
+  25 minutes,
+  378 tool calls.
+- **Done:**
+  Four commits,
+  a small helper with its own test in each of two packages,
+  every case shown in three states:
+  missing,
+  missing and said,
+  present.
+- **Report against diff:**
+  They agree,
+  down to the table of what was seen.
+- **Found by the session:**
+  Two things beside the task that it had named and rightly left alone:
+  the live Hetzner test ended by deleting every server of the account,
+  and three tasks could not start,
+  because Pants asked `scp` for a version it cannot tell.
+  The session repaired both on the same branch.
+  The helper stands twice,
+  which the rules forbid;
+  the brief had not said where it belongs.
+- **What to watch:**
+  Its list "found and not done" was worth as much as the change.
+  Without a place named for shared code it writes it twice.
+- **Rounds:**
+  None.

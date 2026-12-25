@@ -1,5 +1,6 @@
 /**
- One package of a shard: the tasks its needs name, the builds before its tests, and its `test.unit` target, judged.
+ One package of a shard: the tasks and images its needs name, the builds before its tests, and its `test.unit` target,
+ judged.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -14,6 +15,7 @@ import {
   buildLayoutOf,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
+import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
 import {
   failingLinesOf,
   redReasonOf,
@@ -113,10 +115,10 @@ function buildRefusalOf({
 }
 
 /**
- Runs one Pants task a package needs before its tests.
+ Meets one need of a package's tests: runs a Pants task, or pulls a container image.
  */
-export type NeededTaskRunner = (request: {
-  readonly task: string;
+export type NeededStepRunner = (request: {
+  readonly step: NeededStep;
   readonly cwd: string;
 }) => Promise<PackageTestRun>;
 
@@ -181,13 +183,13 @@ export type ShardTools = {
    */
   readonly buildOwn: (folder: string,) => Promise<OxlintProgramAnswer>;
   /**
-   The tasks one package needs run first.
+   What one package needs done before its tests.
    */
-  readonly tasksOf: (folder: string,) => readonly string[];
+  readonly stepsOf: (folder: string,) => readonly NeededStep[];
   /**
-   Runs one such task, once a run.
+   Does one such step, once a run.
    */
-  readonly runNeeded: (task: string,) => Promise<PackageTestRun>;
+  readonly runNeeded: (step: NeededStep,) => Promise<PackageTestRun>;
   /**
    Runs one package's unit test task.
    */
@@ -228,21 +230,26 @@ export async function outcomeOf({
     needsOf: tools.needsOf,
   },);
   /**
-   Everything run before the tests, in order: the tasks the package needs, its imported dependencies' builds, its own.
+   Everything run before the tests, in order: the tasks and images the package needs, its imported dependencies' builds,
+   its own.
    */
   const steps: readonly (() => Promise<Absence<BuildRefusal>>)[] = [
-    ...tools.tasksOf(folder,)
-      .map(function needed(task: string,) {
-        return async function runTask(): Promise<Absence<BuildRefusal>> {
+    ...tools.stepsOf(folder,)
+      .map(function needed(need: NeededStep,) {
+        return async function meetNeed(): Promise<Absence<BuildRefusal>> {
+          /**
+           What doing it left.
+           */
+          const ran = await tools.runNeeded(need,);
           return buildRefusalOf({
-            built: await tools.runNeeded(task,)
-              .then(function asAnswer(ran: PackageTestRun,): OxlintProgramAnswer {
-                return {
-                  status: redReasonOf({ run: ran, },) === '' ? 0 : 1,
-                  stdout: ran.output,
-                };
-              },),
-            named: `${task}, which its tests need,`,
+            built: {
+              // A Pants run that ran no target ends with status 0 and met nothing; a pull has no such line.
+              status: redReasonOf({ run: ran, },) === '' ? 0 : ran.status || 1,
+              stdout: ran.output,
+            },
+            named: need.kind === 'task'
+              ? `${need.target}, which its tests need,`
+              : `pulling ${need.target}, which its tests need,`,
           },);
         };
       },),

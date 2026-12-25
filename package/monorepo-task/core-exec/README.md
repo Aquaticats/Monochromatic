@@ -2162,7 +2162,8 @@ No list names the packages.
 The plan reads every package's `BUILD` file from the commit,
 and a package is testable when it declares a `test.unit` target that does not run `cargo`.
 Two things are left out:
-a task another check of the catalogue already runs,
+a task another check already runs,
+which is one the catalogue names or one of the Android app's host checks,
 compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists.
@@ -2174,8 +2175,10 @@ and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names 
   through the manifests or through a task its test target runs first.
 - Every package whose test declares that it reads a changed file:
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
-  and the entries of the test target's `workspace_invalidation_sources` beyond what the root `BUILD`'s
-  `sandbox_root_inputs` and `sandbox_tools` give every test.
+  and the `sources` and `workspace_invalidation_sources` of the test target and of every target it runs after,
+  beyond what the root `BUILD`'s `sandbox_root_inputs` and `sandbox_tools` give every test.
+  This is the reading `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the other checks to;
+  `src/ci-push-checks-package-tests.unit.test.ts` holds this check to it.
 - Every package the record names red.
   A red package that no longer declares a test target stays red;
   one that left the tree,
@@ -2227,15 +2230,39 @@ A leg whose package list is empty fails and records nothing.
 `ci-push-checks-tested-package-runner-needs.data.ts` holds one entry for each package whose tests need something before they start,
 with its reason:
 a lingering user manager,
-a tool of `chromapm.lock.json`
-or an Ubuntu package.
-`ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need.
+unprivileged user namespaces,
+the repository's history,
+a tool of `chromapm.lock.json`,
+a component of the locked Rust toolchain,
+an Ubuntu package,
+a Pants task run first
+or a container image pulled first.
+`ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
+and the test loop runs the tasks and pulls the images,
+so a task that fails or a pull a registry refuses is that package's red alone.
 
-#### Which packages are built first
+A package whose tests fail without what they need is given it,
+and no variable that says an absence is known is set for what a hosted runner can have.
+`package/pi-shared/subagent-driver` needs a user manager,
+Podman,
+which the runner image holds,
+its container test's image and `systemctl` and `systemd-run` in `/usr/bin`,
+which the runner image holds too,
+so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables.
 
-A package is built as far as its TypeScript files import built output,
-with each imported workspace package built before the one that imports it,
+#### What is built first
+
+The workspace packages whose built output a package's TypeScript files import are built first,
+each before the one that imports it,
 read the same way as for the Oxlint check.
+The package is then built by its own `build` target when it declares one,
+as its `buildAndTest` target does,
+because a test that runs the built program imports nothing a scan of imports can see.
+`ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
+each with its reason.
+
+Every package of a leg is built and tested in one checkout,
+so a test that walks the repository sees what the leg built before it.
 
 ### The closure rule check
 
@@ -3184,17 +3211,17 @@ What it reads is the union of three things:
   (`sharedInputs`),
   which `music-player-android-app` and `windows-firewall-tests` do
   (see "The Android app check" and "The Windows firewall tests check").
+  The checks that look at packages one by one apply them in their own selection,
+  because they never read `reads`:
+  `oxlint-packages` and `closure-rust` look at every package on such a change,
+  and `package-tests` reads the workflows,
+  the actions and the two lock files more closely (see "The package tests check").
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
 a pattern written without a wildcard names a tracked file,
 and every tracked file a check's tasks declare in their `BUILD` files selects the check,
 apart from the declared inputs the suite lists as not read,
 each with its reason.
-  The checks that look at packages one by one apply them in their own selection,
-  because they never read `reads`:
-  `oxlint-packages` and `closure-rust` look at every package on such a change,
-  and `package-tests` reads the workflows,
-  the actions and the two lock files more closely (see "The package tests check").
 
 Every replaced workflow's own `paths:` list is kept path by path,
 and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.

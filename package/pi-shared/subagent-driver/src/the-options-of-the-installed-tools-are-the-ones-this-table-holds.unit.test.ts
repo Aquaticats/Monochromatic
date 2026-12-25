@@ -8,7 +8,8 @@
  options changed shows up, since a guard that guesses an option's value would read the next word as that value and could let a word
  like `--user` pass as one.
 
- The test skips a machine whose tools are not there: the guard itself refuses to arm a run there
+ A machine whose tools are not there fails here, and is passed over only when the run states that it knows, through the variable of
+ `fail-or-skip-a-test-whose-need-is-absent-fixture.ts`. The guard itself refuses to arm a run there
  (`arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts`).
 
  @module
@@ -26,6 +27,11 @@ import {
   type OptionOfATool,
   type SystemManagerProgram,
 } from '../dist/final/node/index.mjs';
+import {
+  SYSTEM_MANAGER_TOOLS_ABSENT_VARIABLE,
+  type NeedProbe,
+  testWithItsNeeds,
+} from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 //region Constants
 
@@ -96,6 +102,29 @@ function isInstalled({ program, }: { readonly program: SystemManagerProgram },):
    */
   const run = spawnSync(`/usr/bin/${program}`, ['--version',], { encoding: 'utf8', },);
   return run.status === 0;
+}
+
+/**
+ What a test of one tool needs: the tool.
+
+ @param program - the tool's name
+
+ @returns the lack of the tool, or nothing when `/usr/bin` holds it
+
+ @example
+ ```ts
+ const { lack, } = probeTheTool({ program: 'systemctl', });
+ ```
+ */
+function probeTheTool({ program, }: { readonly program: SystemManagerProgram },): NeedProbe {
+  return isInstalled({ program, },)
+    ? {}
+    : {
+      lack: {
+        reason: `/usr/bin/${program} --version did not succeed, so this machine has no ${program} to probe`,
+        variable: SYSTEM_MANAGER_TOOLS_ABSENT_VARIABLE,
+      },
+    };
 }
 
 /**
@@ -214,15 +243,13 @@ await describe({
         return [
           it({
             name: `${tool.program} is here to be probed`,
-            skip: isInstalled({ program: tool.program, }) ? false : `this machine has no /usr/bin/${tool.program}`,
-            fn: async () => {
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
               expect(isInstalled({ program: tool.program, },),).toBe(true,);
-            },
+            }, },),
           },),
           it({
             name: `every long name ${tool.program} reads takes the value this table says it takes`,
-            skip: isInstalled({ program: tool.program, }) ? false : `this machine has no /usr/bin/${tool.program}`,
-            fn: async () => {
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
               /**
                The rows whose long name the tool and this table read differently.
                */
@@ -243,12 +270,11 @@ await describe({
                 return row.long ?? '';
               },);
               expect(disagreements,).toStrictEqual([],);
-            },
+            }, },),
           },),
           it({
             name: `every short letter ${tool.program} reads takes the value this table says it takes`,
-            skip: isInstalled({ program: tool.program, }) ? false : `this machine has no /usr/bin/${tool.program}`,
-            fn: async () => {
+            ...testWithItsNeeds({ ...probeTheTool({ program: tool.program, },), fn: async () => {
               /**
                The letters whose own handler answered first, so that the table can be held to the list of them.
                */
@@ -288,7 +314,7 @@ await describe({
                   return key.startsWith(`${tool.program} `,);
                 },).toSorted(),
               );
-            },
+            }, },),
           },),
         ];
       },),

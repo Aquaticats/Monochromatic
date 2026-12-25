@@ -4,8 +4,8 @@
  Marked `.expensive.` so `test:unit` skips it unless run with `--all` or by
  explicit path. It provisions a real, billed Compute Engine machine, so the
  owner has not authorized a billed run through this file and it only runs when
- `MVM_GCLOUD_LIVE_TEST` is `1`; otherwise it reports a skip. Run it
- deliberately, for example:
+ `MVM_GCLOUD_LIVE_TEST` is `1`; otherwise it fails and names the variable (see
+ `../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts`). Run it deliberately, for example:
 
  ```sh
  MVM_GCLOUD_LIVE_TEST=1 pants --no-pantsd export-codegen //package/mvm/cli:test.gcloud
@@ -42,6 +42,11 @@ import {
   selectBackend,
   type Backend,
 } from '../../../dist/final/node/index.mjs';
+import {
+  GCLOUD_PERMISSION_ABSENT_VARIABLE,
+  type NeedProbe,
+  testWithItsNeeds,
+} from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
 
 //region Names
 
@@ -63,22 +68,34 @@ const LIVE_ZONE = 'northamerica-northeast1-a';
 
 //endregion Names
 
+/**
+ What the live run needs: a person's explicit permission for a billed machine.
+
+ @returns the lack of the permission, or nothing when it was given
+
+ @example
+ ```ts
+ const { lack, } = probeThePermission();
+ ```
+ */
+function probeThePermission(): NeedProbe {
+  return (process.env[LIVE_TEST_ENV] === '1')
+    ? {}
+    : {
+      lack: {
+        reason: `${LIVE_TEST_ENV} is not 1, so nobody has permitted a billed Google Cloud machine`,
+        variable: GCLOUD_PERMISSION_ABSENT_VARIABLE,
+      },
+    };
+}
+
 await describe({
   name: 'gcloud live provisioning (expensive, billed)',
   concurrency: 1,
   children: [
     it({
-      name: 'creates one spot machine, lists it, destroys it and confirms it gone (or skips without explicit authorization)',
-      fn: async () => {
-        /**
-         Whether a person explicitly authorized this billed run.
-         */
-        const authorized = process.env[LIVE_TEST_ENV] === '1';
-        if (!authorized) {
-          // No explicit authorization: report a skip so `--all` runs pass.
-          expect(authorized,).toBe(false,);
-          return;
-        }
+      name: 'creates one spot machine, lists it, destroys it and confirms it gone',
+      ...testWithItsNeeds({ ...probeThePermission(), fn: async () => {
         /**
          Machine name generated at run time; no label is written in this file.
          */
@@ -128,7 +145,7 @@ await describe({
             return vm.name === name;
           },);
         expect(stillListed,).toBe(false,);
-      },
+      }, },),
       timeout: 900_000,
     },),
   ],

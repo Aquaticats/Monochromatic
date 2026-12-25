@@ -54,8 +54,9 @@ export {
 } from './ci-push-checks-package-tests-targets.ts';
 export {
   legNeedsOf,
-  tasksNeededBy,
+  stepsNeededBy,
   type LegNeeds,
+  type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
@@ -71,6 +72,7 @@ export {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
+export { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 export {
   lockImpactOf,
   type LockImpact,

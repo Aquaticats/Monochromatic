@@ -27,17 +27,18 @@ import {
   declaresOwnBuild,
   outcomeOf,
   type BuildDeclarationReader,
-  type NeededTaskRunner,
+  type NeededStepRunner,
   type PackageTestOutcome,
   type ShardTools,
 } from './ci-push-checks-package-tests-one-package.ts';
 import {
-  tasksNeededBy,
+  stepsNeededBy,
+  type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import {
+  runNeededStep,
   runPackageTest,
-  runPantsTask,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
@@ -84,7 +85,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param ownBuilds - the packages not built by their own `build` target
 
- @param runNeeded - runs one task a package needs
+ @param runNeeded - runs one task, or pulls one image, a package needs
 
  @param runTest - runs one package's unit test task
 
@@ -109,7 +110,7 @@ export async function testPackages({
   declaresBuild = declaresOwnBuild,
   needs = PACKAGE_TEST_RUNNER_NEEDS,
   ownBuilds = PACKAGE_TEST_OWN_BUILDS,
-  runNeeded = runPantsTask,
+  runNeeded = runNeededStep,
   runTest = runPackageTest,
   print = say,
   printError = sayOnStandardError,
@@ -123,7 +124,7 @@ export async function testPackages({
   readonly declaresBuild?: BuildDeclarationReader;
   readonly needs?: readonly PackageRunnerNeed[];
   readonly ownBuilds?: readonly PackageOwnBuild[];
-  readonly runNeeded?: NeededTaskRunner;
+  readonly runNeeded?: NeededStepRunner;
   readonly runTest?: PackageTestRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
@@ -177,7 +178,7 @@ export async function testPackages({
     return built;
   }
   /**
-   Results of the tasks packages need, each run once.
+   Results of the steps packages need, each done once.
    */
   const neededRuns = new Map<string, Promise<PackageTestRun>>();
   /**
@@ -212,27 +213,31 @@ export async function testPackages({
         useFullBuild: own === 'build',
       },);
     },
-    tasksOf: function tasksOf(folder: string,): readonly string[] {
-      return tasksNeededBy({
+    stepsOf: function stepsOf(folder: string,): readonly NeededStep[] {
+      return stepsNeededBy({
         folder,
         needs,
       },);
     },
-    runNeeded: function runOnce(task: string,): Promise<PackageTestRun> {
+    runNeeded: function runOnce(step: NeededStep,): Promise<PackageTestRun> {
+      /**
+       What names this step among the run's steps.
+       */
+      const key = `${step.kind} ${step.target}`;
       /**
        The run an earlier package already asked for.
        */
-      const held = neededRuns.get(task,);
+      const held = neededRuns.get(key,);
       if (held !== undefined) return held;
       /**
        This run.
        */
       const ran = runNeeded({
-        task,
+        step,
         cwd,
       },);
       neededRuns.set(
-        task,
+        key,
         ran,
       );
       return ran;
