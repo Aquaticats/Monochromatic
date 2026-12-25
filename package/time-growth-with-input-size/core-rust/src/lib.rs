@@ -709,8 +709,8 @@ pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
     // The reports and ratios of the series that were above the bound, in the order measured.
     let mut over_bound_reports: Vec<String> = Vec::new();
     let mut over_bound_ratios: Vec<f64> = Vec::new();
-    // At most `MOST_SERIES` series are measured; a green series returns at once.
-    for _series in 0..MOST_SERIES {
+    // Planted fault for the red test: only the first series is measured.
+    for _series in 0..1 {
         // The measurement of this one series.
         let growth: Growth =
             measure_growth_with_clock(first_size, &make_input, &mut run, &mut read_clock);
