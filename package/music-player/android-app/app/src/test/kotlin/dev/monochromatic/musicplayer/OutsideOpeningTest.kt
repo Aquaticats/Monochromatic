@@ -370,11 +370,11 @@ class OutsideOpeningTest {
     /** A rescan during a visit lists the visited folder: a new song appears, and the playing one goes on. */
     @Test
     fun aVisitIsListedAgainFromItsOwnFolder() {
-        assertFalse(runBlocking { relistVisit(app, controller) })
+        assertFalse(runBlocking { relistVisit(app, controller) {} })
         open("primary:Music/probe/two.flac")
         val loads: Int = engine.loadCount
         provider.files["primary:Music/probe/new.flac"] = "audio/flac"
-        assertTrue(runBlocking { relistVisit(app, controller) })
+        assertTrue(runBlocking { relistVisit(app, controller) {} })
         assertEquals(listOf("new.flac", "one.flac", "sub/deep.flac", "two.flac"), shownPaths())
         assertEquals(loads, engine.loadCount)
     }
@@ -383,7 +383,7 @@ class OutsideOpeningTest {
     @Test
     fun aVisitWithoutAFolderIsNotListedAgain() {
         open("primary:Download/four.flac")
-        assertTrue(runBlocking { relistVisit(app, controller) })
+        assertTrue(runBlocking { relistVisit(app, controller) {} })
         assertEquals(listOf("four.flac"), shownPaths())
     }
 

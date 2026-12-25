@@ -354,7 +354,11 @@ internal suspend fun walkOfOutsideFolder(context: Context, folder: OutsideFolder
  * async function relistVisit(context, controller): Promise<boolean>
  * ```
  */
-internal suspend fun relistVisit(context: Context, controller: PlayerController): Boolean {
+internal suspend fun relistVisit(
+    context: Context,
+    controller: PlayerController,
+    registerLevels: (List<Track>) -> Unit = { tracks -> TruePeakGain.registerViews(context, tracks) },
+): Boolean {
     /** The visit that is showing. */
     val visit: OutsideVisit = controller.visit ?: return false
     /** Its real folder, when it has one. */
@@ -364,7 +368,8 @@ internal suspend fun relistVisit(context: Context, controller: PlayerController)
     /** The folder's songs now. */
     val walk: FolderWalkResult = withContext(Dispatchers.IO) { walkOfOutsideFolder(context, folder) }
     if (walk.complete || walk.tracks.isNotEmpty()) {
-        TruePeakGain.registerViews(context, walk.tracks)
+        // The default registers the tracks with the native level store, which a test on the build computer has not.
+        registerLevels(walk.tracks)
         controller.reconcileFromScan(walk.tracks, since = since)
     }
     return true
