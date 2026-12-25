@@ -267,7 +267,9 @@ fn stale_branch_paths(
             continue;
         };
         let head_entry: Option<(String, String)> = head_entries.get(path).cloned();
-        if head_entry.as_ref() == Some(&worktree_entry) {
+        // A path the branch does not hold is never kept whole,
+        // and Git would walk the whole history to say that no commit names it.
+        if head_entry.is_none() || head_entry.as_ref() == Some(&worktree_entry) {
             continue;
         }
         let index_entry: Option<(String, String)> = index_entries_map.get(path).cloned();
@@ -512,3 +514,9 @@ pub(crate) fn paths_kept_whole(
         }
     };
 }
+
+/// The paths a person set back,
+/// read from a real repository.
+#[cfg(test)]
+#[path = "merge_isolation_stale_branch_paths_tests.rs"]
+mod tests;

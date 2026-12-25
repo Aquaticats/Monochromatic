@@ -144,6 +144,22 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
     tell_that_it_was_not_made,
     tell_that_it_waits,
 };
+/// Import why a saved merge waits.
+/// What:
+///  `TheWait` holds the cause and the two commits the merge was tried with,
+///  and `the_wait_of` reads it from the marker beside a record.
+/// Why:
+///  A merge of the same two commits that conflicted is not worked out again,
+///  and this file says each wait with the commits it depends on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type TheWait, theWaitOf } from '../the_record/notices_of_saved_merges_not_made_again';
+/// ```
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::{
+    TheWait,
+    the_wait_of,
+};
 
 /// What:
 ///  Make again every saved merge of this worktree whose target has moved,
@@ -224,7 +240,22 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
                 tell_that_it_waits(
                     record.as_path(),
                     &intent,
-                    why.as_str(),
+                    &TheWait {
+                        why,
+                        commits: None,
+                    },
+                    place.say_wait_each_command,
+                    out,
+                );
+            }
+            Attempt::WaitForACommit(why, commits) => {
+                tell_that_it_waits(
+                    record.as_path(),
+                    &intent,
+                    &TheWait {
+                        why,
+                        commits: Some(commits),
+                    },
                     place.say_wait_each_command,
                     out,
                 );
@@ -390,6 +421,9 @@ fn try_again_reading<W: Write + ?Sized>(
         return Ok(Attempt::Leave);
     };
     if head == intent.old_oid {
+        // The branch is where the merge was saved on, so recovery finishes it as it is.
+        // Recovery passes over a record whose marker says that it waits.
+        let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
         return Ok(Attempt::Leave);
     }
     // What: the branch already holds the saved merge, so the person landed it by hand or it landed earlier.
@@ -486,6 +520,19 @@ fn try_again_reading<W: Write + ?Sized>(
         };
         (tip, String::new())
     };
+    // What: two commits that conflicted are not worked out again while neither side moved.
+    // Why:  working a merge out takes seconds and holds the mark every other merge of the worktree waits for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theWaitOf(record)?.commits === commits) return { kind: 'waitForACommit', why, commits };
+    // ```
+    let commits: String = format!("{head} {typed_tip}");
+    if let Some(wait) = the_wait_of(record)
+        && wait.commits.as_ref() == Some(&commits)
+    {
+        return Ok(Attempt::WaitForACommit(wait.why, commits));
+    }
     // What: a target that already holds the branch gets no second merge.
     // Why:  the person made it by hand, and recovery ends the record as it does today.
     //
@@ -494,6 +541,16 @@ fn try_again_reading<W: Write + ?Sized>(
     // if (isBehind(tip, head)) return { kind: 'leave' };
     // ```
     if is_behind(session, typed_tip.as_str(), head.as_str())? {
+        // The branch that was typed may have been set back since, and then nothing but the side ref
+        // names the commit that was to be merged: the record ends, the side ref stays, and it is said.
+        let saved_second: String = format!("{}^2", intent.new_oid);
+        if !is_behind(session, saved_second.as_str(), head.as_str())? {
+            return Ok(Attempt::Not(format!(
+                "{} was set back to a commit {} already holds, so the commit that was to be merged is in neither",
+                short(typed),
+                short(target)
+            )));
+        }
         // The person typed the same merge again in the meantime and it landed: the saved one is done,
         // so no second merge is made and both its record and its side ref go.
         match answer(
@@ -559,6 +616,9 @@ fn try_again_reading<W: Write + ?Sized>(
         }
         Err(crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Wait(why)) => {
             Ok(Attempt::Wait(why))
+        }
+        Err(crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Conflict(why)) => {
+            Ok(Attempt::WaitForACommit(why, commits))
         }
         Err(crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Not(why)) => {
             Ok(Attempt::Not(why))

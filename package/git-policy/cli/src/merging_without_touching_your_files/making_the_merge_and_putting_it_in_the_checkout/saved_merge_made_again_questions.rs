@@ -101,6 +101,10 @@ pub(super) enum Attempt {
     /// The merge waits for a cause that can go away,
     /// so the record stays and the next command tries again.
     Wait(String),
+    /// The merge waits for a commit on either side:
+    /// why,
+    /// and the two commits it was tried with.
+    WaitForACommit(String, String),
     /// The merge cannot be made again,
     /// for this reason.
     Not(String),
@@ -117,11 +121,14 @@ pub(super) enum Attempt {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AgainStop = { kind: 'wait'; why: string } | { kind: 'not'; why: string };
+/// type AgainStop = { kind: 'wait' | 'conflict' | 'not'; why: string };
 /// ```
 pub(crate) enum AgainStop {
     /// The merge waits for this cause to go away.
     Wait(String),
+    /// The two sides conflict for this reason,
+    /// which only another commit on either side can change.
+    Conflict(String),
     /// The merge cannot be made again for this reason.
     Not(String),
 }

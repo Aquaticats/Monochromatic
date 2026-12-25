@@ -167,10 +167,29 @@ fn shapes_that_cannot_be_made_exact_are_forwarded() {
         vec!["f", "g"],
         vec![],
         vec!["--"],
+        vec!["--", "f", "g"],
+        vec!["--", "-f"],
     ] {
         let reason: String = unsupported(&words);
         assert!(!reason.is_empty(), "{words:?}");
     }
+}
+
+/// What:
+///  A merge typed with `--` before the commit is the same merge as without it.
+/// Why:
+///  The lines about a saved merge print the command that way,
+///  and native Git would refuse it over uncommitted changes this program carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(supported(['--no-ff', '--', 'feature']).reference).toBe('feature');
+/// ```
+#[test]
+fn a_commit_after_two_dashes_is_the_commit_to_merge() {
+    let shape: MergeShape = supported(&["--no-ff", "--", "feature"]);
+    assert_eq!(shape.reference, OsString::from("feature"));
+    assert_eq!(shape.fast_forward, FastForwardChoice::Never);
 }
 
 /// An option value that is not UTF-8 is not guessed at.

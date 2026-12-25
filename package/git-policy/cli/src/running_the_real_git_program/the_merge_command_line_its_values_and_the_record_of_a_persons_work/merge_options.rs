@@ -218,6 +218,24 @@ pub fn parse_merge_shape(region: &[OsString]) -> ParsedMerge {
             continue;
         }
         match text {
+            // What: after `--` every word is a commit name, as Git's own option reader has it.
+            // Why:  the lines this program prints write the command as `git merge -- <commit>`,
+            //       and that command must be this program's own merge.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case '--': positional.push(...rest); break;
+            // ```
+            "--" => {
+                for name in tokens.by_ref() {
+                    if name.as_encoded_bytes().starts_with(b"-") {
+                        return ParsedMerge::Unsupported(String::from(
+                            "a commit name that begins with a dash",
+                        ));
+                    }
+                    positional.push(name.clone());
+                }
+            }
             "--no-edit" => shape.no_edit = true,
             "-q" | "--quiet" => shape.quiet = true,
             "--ff" => shape.fast_forward = FastForwardChoice::Allowed,

@@ -17163,7 +17163,7 @@ on the commit path:
   and so does a branch that moves again between that step and recovery.
   A conflict with what the target now holds,
   uncommitted changes to a file the merge writes,
-  and a Git process that does not start
+  and a question about the merge that Git does not answer
   leave the record for the next command to try again,
   with one line saying that the saved merge still waits,
   what it waits for,
@@ -17171,6 +17171,12 @@ on the commit path:
   and the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
   Every command that moves or publishes a branch says that line at each run;
   other commands say it once beside the record for each cause.
+  A conflict is worked out again only after a commit on either side,
+  since the same two commits conflict again;
+  until then the marker beside the record,
+  which names both commits,
+  answers for it.
+  A target that is back at the commit the merge was saved on gets the saved merge as it is.
   Deleting the side ref with its expected value drops the record and its marker at the next command,
   and a merge made by hand that lands the saved commit drops them silently at the next command.
   If the hand merge conflicts,
@@ -17187,6 +17193,9 @@ on the commit path:
   and leaves the same words for the next command of the worktree that has the typed branch checked out,
   said once and only while the branch has not reached its target.
   A target that already holds the typed ref gets no second merge and no notice.
+  When the typed branch was set back since,
+  so that nothing but the side ref names the commit that was to be merged,
+  the command says so and the side ref stays.
   In every case that is not made again,
   a record with nothing installed goes,
   so no later command is stopped for it,
