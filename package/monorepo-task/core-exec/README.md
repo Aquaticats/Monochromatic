@@ -3043,7 +3043,7 @@ and a crate red for Clippy would have been checked again by the closure rule on 
 because the two would share one record.
 
 The two checks share no build as they stand:
-most targets lint the release profile,
+29 of the 83 `lint.clippy` targets lint the release profile (counted on 2026-12-25),
 and Pants hands a task no `CARGO_TARGET_DIR`.
 `cargo clippy` in the dev profile,
 run by hand in the folder the closure rule had just built,
@@ -3616,11 +3616,18 @@ a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the quick job's outputs.
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
-which `src/ci-push-checks-closure-package-times.ts` holds with the run it comes from.
-The assignment fills the longest package first onto the lightest part,
-so no part of the whole selection is estimated more than a quarter above the mean
-and every selected package is in exactly one part;
-`src/ci-push-checks-closure-rust.unit.test.ts` controls that property.
+which `src/ci-push-checks-closure-package-times.ts` holds with where it comes from.
+The packages of one folder below `package/`,
+such as the crates of `package/git-policy`,
+go to one shard:
+they depend on much the same,
+and a shard compiles a dependency they build alike once.
+Each such family goes,
+longest first,
+onto the lightest shard,
+so every selected package is in exactly one shard
+and no run starts more shards than it has families;
+`src/ci-push-checks-closure-rust.unit.test.ts` controls those properties.
 `src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
 fetches each package's locked Cargo dependencies,
 then runs `monochromatic-lint` over the package folder with the repository's own `monochromatic-lint.config.jsonc`,
@@ -3649,6 +3656,78 @@ The red packages are written into the record step's state token so the next push
 `src/ci-push-checks-closure-rust.unit.test.ts` controls the plan's selection cases,
 the judgement cases,
 and the system-library mapping.
+
+#### One target folder for the packages of a shard
+
+Written by Claude on 2026-12-25,
+no review by another vendor has read it,
+and no owner acceptance is recorded.
+
+`src/ci-push-checks-closure-build-folder.ts` names one folder under the runner's temporary folder,
+and `src/ci-push-checks-closure-changed.ts` gives it as `CARGO_TARGET_DIR` to the warm run and to every package.
+`cargo dylint` builds the rule's library under the target folder of the package it checks,
+and every Rust package here is a workspace of its own with a folder of its own,
+so before this each package compiled the library again,
+and every dependency another package already had.
+
+Measured on a rented 4-processor machine on 2026-12-25T04:50:00-05:00,
+each package into an empty folder of its own,
+as the job then did,
+over the 69 packages the job checked,
+5,023 s of linter time in all:
+
+- The rule's library,
+  about 32 s in every package:
+  2,204 s.
+- The packages' dependencies:
+  2,618 s.
+- The packages' own crates,
+  checked from scratch without the rule:
+  157 s.
+  With the rule,
+  after touching their sources,
+  they took 115 s,
+  so the rule itself costs nothing that these runs can show.
+
+With one folder the 57 packages that machine reached before its 19 GB disk filled took 1,781 s,
+where each in a folder of its own they took 4,290 s.
+
+On GitHub on 2026-12-25,
+over the same commit,
+every finding of both ways was printed and one violation was planted in `package/jsonc-edit/core-rust`:
+runs 51785226513 (a folder per package) and 51785346971 (one folder per shard) printed the same 2,642 finding lines
+for 71 packages,
+the planted one among them.
+They took 111 and 73 job minutes,
+and their longest shards 23 and 15 minutes,
+with the shards sized as before.
+Run 51794114335 kept the packages of one folder below `package/` together
+and sized three shards where there had been six:
+56 job minutes,
+and 22 minutes for the longest shard.
+Run 51798123629,
+with the times of run 51794114335 in the table as they are now,
+checked 72 packages in 54 job minutes,
+21 for its longest shard.
+The two `main` runs before this,
+51739747663 and 51733266028,
+took 104 and 113 job minutes on six shards,
+with 21 and 29 minutes for the longest.
+
+Two further savings were weighed and left:
+
+- Keeping the folder between runs.
+  The library's build folder is 160 MB,
+  and a shard spends about a minute and a half building the library and the Dylint driver,
+  so a cache would save a few job minutes a run.
+- Running the rule in the Rust lint job,
+  where Clippy compiles most of these crates.
+  It could share the dependency builds of the crates Clippy lints in the dev profile,
+  which hold most of what is left of this job's time.
+  It needs the Clippy tasks to be given the folder (Pants passes them no `CARGO_TARGET_DIR`),
+  one plan and one shard table for both checks with a record each,
+  and 29 crates lint the release profile,
+  which shares nothing with this check.
 
 ### The Android app check
 

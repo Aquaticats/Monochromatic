@@ -48,6 +48,33 @@ use super::a_request_and_its_postinstall::{
     decode_postinstall,
     is_tag_character,
 };
+/// What:
+/// Whether `text` is a relative archive path with no `..`,
+/// no empty segment and no NUL,
+/// made only of `/` separators.
+/// Why:
+/// The value becomes a path inside a `.deb`'s data archive and its basename becomes a file name in the
+/// version directory,
+/// so a leading `/` or a `..` segment would leave that directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isRelativeArchivePath(text: string): boolean {
+///   return !text.startsWith('/') && !text.includes('\0') && text.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+/// }
+/// ```
+fn is_relative_archive_path(text: &str) -> bool {
+    if text.starts_with('/') || text.contains('\0') {
+        return false;
+    }
+    for part in text.split('/') {
+        if part.is_empty() || part == "." || part == ".." {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// The options object at `path`.
 pub(super) fn decode_options(
     scope: ScopeKind,
@@ -70,6 +97,7 @@ pub(super) fn decode_options(
             "postinstall",
             "binAliases",
             "bootstrap",
+            "debProgram",
         ],
         path,
     )?;
@@ -149,6 +177,16 @@ pub(super) fn decode_options(
             pairs.push((alias.clone(), primary_name));
         }
         options.bin_aliases = Some(pairs);
+    }
+    if let Some(program) = map.get("debProgram") {
+        let program_path: String = format!("{path}.debProgram");
+        let text: String = as_nonempty_text(program, &program_path)?;
+        if !is_relative_archive_path(&text) {
+            return Err(format!(
+                "{program_path}: {text:?} must be a relative path of plain segments, like usr/local/bin/program"
+            ));
+        }
+        options.deb_program = Some(text);
     }
     if let Some(bootstrap) = map.get("bootstrap") {
         let boot_path: String = format!("{path}.bootstrap");

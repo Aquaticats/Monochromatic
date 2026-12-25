@@ -254,3 +254,22 @@ because the shadow writes its ledger only where it names the folder itself (sect
 - The hash program names the folder Cargo made for a new scratch workspace (section 1).
 - The same program found 698 of the folders above,
   which a wrong hash would not find once.
+
+## After the first pass
+
+- A folder goes with its worktree from release `0.1.5-alpha.64` of `cargo-shadow` on,
+  installed 2026-12-24T03:59-05:00.
+  Its first pass removed 474 folders of worktrees that were gone,
+  87.80 GiB,
+  and kept 2,740.
+  It names only the folders of worktrees that stood while a pass looked,
+  so those 657 GB went by the bar of a day:
+  1,312 folders went between 07:36 and 13:59 on 2026-12-24,
+  and issue 7254 is closed.
+- The home drive filled up at 2026-12-23T12:47-05:00.
+  94,862 build folders were removed by hand that afternoon,
+  and 2,453 GiB were free at its end.
+  A `git worktree add` took 143 to 273 seconds while that ran and 33 afterwards,
+  with the load near 50 both times:
+  the drive was the reason,
+  not the wrapper.

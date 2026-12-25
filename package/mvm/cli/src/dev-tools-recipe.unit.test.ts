@@ -535,6 +535,7 @@ await describe({
               .update(JSON.stringify({
                 cleanup,
                 ...('containerImage' in entry ? entry.containerImage : {}),
+                compiledProgramDeliveryVersion: 1,
                 packages,
                 pins,
               },),)

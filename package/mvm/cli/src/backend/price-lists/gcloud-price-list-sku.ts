@@ -66,6 +66,28 @@ const CPU_DESCRIPTION_MARKER = ' Instance Core running in ';
  */
 const RAM_DESCRIPTION_MARKER = ' Instance Ram running in ';
 
+/**
+ Resource groups whose rows price what mvm rents by the hour. Google files the processors and the memory of N1
+ under a group of their own, `N1Standard` (read from the catalog on 2026-12-25).
+ */
+const PRICED_RESOURCE_GROUPS: ReadonlySet<string> = new Set([
+  'CPU',
+  'GPU',
+  'N1Standard',
+  'RAM',
+],);
+
+/**
+ Words a family text may end with that are no part of the family's name: the processor's maker or kind, and
+ `Predefined`, which only the rows of N1 carry (`N1 Predefined Instance Core running in Americas`, read from
+ the catalog on 2026-12-25).
+ */
+const FAMILY_SUFFIXES = [
+  ' Arm',
+  ' AMD',
+  ' Predefined',
+] as const;
+
 //endregion Constants
 
 //region Parsing one SKU
@@ -119,7 +141,7 @@ function hourlyRateOfSku({
   resource,
   sku,
 }: {
-  readonly resource: 'CPU' | 'RAM';
+  readonly resource: 'CPU' | 'GPU' | 'RAM';
   readonly sku: Record<string, unknown>;
 },): number | typeof NO_PRICE_RATE {
   if (!Array.isArray(sku.pricingInfo,))
@@ -208,10 +230,84 @@ function hourlyRateOfSku({
     }
     return (usageUnit === 'h') ? amount : NO_PRICE_RATE;
   }
+  if (resource === 'GPU') {
+    if ((baseUnit === 's') && (factor > 0)) {
+      return amount * (SECONDS_PER_HOUR / factor);
+    }
+    return (usageUnit === 'h') ? amount : NO_PRICE_RATE;
+  }
   if ((baseUnit === 'By.s') && (factor > 0)) {
     return amount * ((BYTES_IN_GIBIBYTE * SECONDS_PER_HOUR) / factor);
   }
   return (usageUnit === 'GiBy.h') ? amount : NO_PRICE_RATE;
+}
+
+/**
+ Description marker an on-demand graphics-card SKU carries between the card name
+ and the region, as the live catalog read on 2026-12-25 wrote it: `Nvidia Tesla
+ T4 GPU running in Americas`.
+ */
+const GPU_ON_DEMAND_DESCRIPTION_MARKER = ' GPU running in ';
+
+/**
+ Description marker a spot graphics-card SKU carries between the card name and
+ the region, as the live catalog read on 2026-12-25 wrote it: `Nvidia Tesla T4
+ GPU attached to Spot Preemptible VMs running in Americas`.
+ */
+const GPU_SPOT_DESCRIPTION_MARKER = ' GPU attached to Spot Preemptible VMs running in ';
+
+/**
+ Reads the accelerator type name from one graphics-card SKU description, such as
+ `Nvidia Tesla T4 GPU running in Montreal` to `nvidia-tesla-t4`.
+
+ @param description - human-readable SKU description
+
+ @param usage - catalog usage type of the row
+
+ @returns accelerator type name, or {@link NO_PRICE_RATE} when the row names no card
+
+ @example
+ ```ts
+ acceleratorOfDescription({ description: 'Nvidia Tesla T4 GPU running in Montreal', usage: 'OnDemand' }); // 'nvidia-tesla-t4'
+ ```
+ */
+function acceleratorOfDescription({
+  description,
+  usage,
+}: {
+  readonly description: string;
+  readonly usage: 'OnDemand' | 'Preemptible';
+},): string | typeof NO_PRICE_RATE {
+  if (description.startsWith('Commitment',))
+    return NO_PRICE_RATE;
+  /**
+   Marker that ends the card name for this usage type: the spot rows say the GPU
+   is attached to Spot Preemptible VMs, and the on-demand rows name the GPU
+   directly.
+   */
+  const marker = (usage === 'Preemptible')
+    ? GPU_SPOT_DESCRIPTION_MARKER
+    : GPU_ON_DEMAND_DESCRIPTION_MARKER;
+  /**
+   Where the card name ends in the description.
+   */
+  const end = description.indexOf(marker,);
+  if (end <= 0)
+    return NO_PRICE_RATE;
+  /**
+   Lower-case card name with its spaces as hyphens, fit for `--accelerator=type=`.
+   */
+  const name = description.slice(
+    0,
+    end,
+  )
+    .trim()
+    .toLowerCase()
+    .replaceAll(
+    ' ',
+    '-',
+    );
+  return (name.startsWith('nvidia-',)) ? name : `nvidia-${name}`;
 }
 
 /**
@@ -237,7 +333,7 @@ function familyAndResourceOfDescription({
   readonly usage: 'OnDemand' | 'Preemptible';
 },): {
   readonly family: string;
-  readonly resource: 'CPU' | 'RAM'
+  readonly resource: 'CPU' | 'GPU' | 'RAM'
 } | typeof NO_PRICE_RATE {
   /**
    Description with its spot prefix removed when this is a spot row.
@@ -282,27 +378,21 @@ function familyAndResourceOfDescription({
       return NO_PRICE_RATE;
   }
   /**
-   Family text without its Arm suffix, when it carries one.
+   Lower-case family token, without the words that only describe it.
    */
-  const withoutArm = familyText.endsWith(' Arm',)
-    ? familyText.slice(
-      0,
-      -(' Arm'.length),
-    )
-    : familyText;
-  /**
-   Family text without its AMD suffix, when it carries one.
-   */
-  const withoutAmd = withoutArm.endsWith(' AMD',)
-    ? withoutArm.slice(
-      0,
-      -(' AMD'.length),
-    )
-    : withoutArm;
-  /**
-   Lower-case family token.
-   */
-  const family = withoutAmd.trim()
+  const family = FAMILY_SUFFIXES.reduce<string>(
+    function withoutSuffix(
+      name,
+      suffix,
+    ) {
+      return name.endsWith(suffix,) ? name.slice(
+        0,
+        -suffix.length,
+      ) : name;
+    },
+    familyText,
+  )
+    .trim()
     .toLowerCase();
   if (family === '')
     return NO_PRICE_RATE;
@@ -346,7 +436,7 @@ export function gcloudPriceEntriesFromSkus(
     const {category} = sku;
     if (category.resourceFamily !== 'Compute')
       continue;
-    if ((category.resourceGroup !== 'CPU') && (category.resourceGroup !== 'RAM'))
+    if (((typeof category.resourceGroup) !== 'string') || (!PRICED_RESOURCE_GROUPS.has(category.resourceGroup,)))
       continue;
     if ((typeof category.usageType) !== 'string')
       continue;
@@ -361,12 +451,32 @@ export function gcloudPriceEntriesFromSkus(
     if ((typeof sku.description) !== 'string')
       continue;
     /**
-     Family and resource kind the description names.
+     Family and resource kind the description names; a graphics-card row names
+     its accelerator type instead of a machine family.
      */
-    const parsed = familyAndResourceOfDescription({
-      description: sku.description,
-      usage,
-    },);
+    const parsed = (category.resourceGroup === 'GPU')
+      ? (function gpuRow(): {
+        readonly family: string;
+        readonly resource: 'GPU';
+      } | typeof NO_PRICE_RATE {
+        /**
+         Accelerator type the description names.
+         */
+        const accelerator = acceleratorOfDescription({
+          description: sku.description,
+          usage,
+        },);
+        return (accelerator === NO_PRICE_RATE)
+          ? NO_PRICE_RATE
+          : {
+            family: accelerator,
+            resource: 'GPU',
+          };
+      })()
+      : familyAndResourceOfDescription({
+        description: sku.description,
+        usage,
+      },);
     if (parsed === NO_PRICE_RATE)
       continue;
     /**
@@ -422,7 +532,8 @@ export function isGcloudPriceEntries(value: unknown,): value is GcloudPriceEntri
       return false;
     return ((typeof entry.family) === 'string')
       && ((typeof entry.region) === 'string')
-      && ((entry.resource === 'CPU') || (entry.resource === 'RAM'))
+      && ((entry.resource === 'CPU') || (entry.resource === 'GPU')
+        || (entry.resource === 'RAM'))
       && ((entry.usage === 'OnDemand') || (entry.usage === 'Preemptible'))
       && ((typeof entry.usdPerHour) === 'number')
       && Number.isFinite(entry.usdPerHour,);

@@ -132,6 +132,15 @@ export type GcloudCreateAttempt = {
    gives its guest a `/dev/kvm`; absent for a job that does not need one.
    */
   readonly nestedVirtualization?: true;
+  /**
+   Graphics card attached to the machine, absent for a job that needs none.
+   */
+  readonly graphicsCard?: {
+    readonly type: string;
+    readonly count: number;
+    readonly spotUsdPerHour?: number;
+    readonly standardUsdPerHour?: number;
+  };
 };
 
 /**
@@ -153,9 +162,15 @@ export type GcloudCreateOption = {
    */
   readonly model: GcloudProvisioningModel;
   /**
-   Hourly rate the price list gives this option, or absent when unpriced.
+   Hourly rate the price list gives this option (machine plus any graphics
+   card), or absent when unpriced.
    */
   readonly priceUsdPerHour?: number;
+  /**
+   Hourly rate of the graphics card alone for this option's model, when the job
+   needs one and the list prices it.
+   */
+  readonly graphicsCardUsdPerHour?: number;
 };
 
 /**

@@ -7,6 +7,7 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import {
   jsonAt,
   rawJsonTextOrEmpty,
@@ -55,6 +56,7 @@ export async function download(
     file: 'curl',
     args: [
       ...CURL_FLAGS,
+      ...curlDownloadRetryFlags(),
       '--output',
       output,
       url,

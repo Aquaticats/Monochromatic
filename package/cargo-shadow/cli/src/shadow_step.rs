@@ -248,6 +248,7 @@ use crate::options::{
     asserts_lock,
     cargo_net_offline,
     change_dir,
+    install_path,
     manifest_path,
 };
 /// What:
@@ -389,6 +390,10 @@ pub fn start_dir(
         if let Some(parent) = full.parent() {
             return parent.to_path_buf();
         }
+    }
+    if let Some(path) = install_path(arguments) {
+        let full: PathBuf = base.join(path);
+        return full;
     }
     return base;
 }
@@ -977,3 +982,355 @@ mod shadow_step_ignore_guard_tests;
 #[cfg(test)]
 #[path = "shadow_step_tests.rs"]
 mod shadow_step_tests;
+
+/// What one file held when it was read,
+/// without treating failure as absence.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Snapshot {
+    /// The file was read and held this text.
+    Present(String),
+    /// The file did not exist (`NotFound`).
+    Absent,
+    /// The file could not be read;
+    /// nothing is put back or deleted for it.
+    Unreadable,
+}
+
+/// Reads one file's text,
+/// distinguishing absence from a read failure.
+fn read_snapshot(path: &Path) -> Snapshot {
+    return match crate::file_owner::observe(path) {
+        Ok(Some(seen)) => Snapshot::Present(seen.text),
+        Ok(None) => Snapshot::Absent,
+        Err(_) => Snapshot::Unreadable,
+    };
+}
+
+/// The files as they stood before a command that edits the manifest and resolves.
+pub struct ManifestChangeLock {
+    /// The lockfile path.
+    pub lock: PathBuf,
+    /// The lockfile before the command.
+    pub before: Snapshot,
+    /// The manifests the command may edit and their state before it.
+    pub manifests: Vec<(PathBuf, Snapshot)>,
+    /// The quarantine directory for displaced files.
+    pub keep_dir: PathBuf,
+}
+
+/// Puts one file back without losing a newer write:
+/// only when it still holds the text cargo left.
+/// Answers `Ok(true)` when it was put back or removed,
+/// `Ok(false)` when it was left alone.
+fn restore_snapshot(
+    path: &Path,
+    before: &Snapshot,
+    expected: &Snapshot,
+    may_remove: bool,
+    keep_dir: &Path,
+    suffix: &str,
+    seams: Option<&crate::journal_replace::Seams<'_>>,
+) -> Result<bool, String> {
+    let current: Snapshot = read_snapshot(path);
+    if current == *before {
+        return Ok(false);
+    }
+    if current != *expected {
+        return Ok(false);
+    }
+    return match before {
+        Snapshot::Unreadable => Ok(false),
+        Snapshot::Absent => {
+            if !may_remove {
+                // A manifest is never deleted.
+                return Ok(false);
+            }
+            if let Snapshot::Present(_) = current {
+                let seen: Snapshot = read_snapshot(path);
+                if seen != current {
+                    return Ok(false);
+                }
+                return std::fs::remove_file(path)
+                    .map(|()| return true)
+                    .map_err(|error| return error.to_string());
+            }
+            Ok(false)
+        }
+        Snapshot::Present(old) => match current {
+            Snapshot::Present(now) => {
+                let keep: crate::journal_replace::KeepAs =
+                    crate::journal_replace::KeepAs::in_directory(keep_dir, suffix);
+                let outcome: crate::journal_replace::ReplaceOutcome = match seams {
+                    Some(named) => {
+                        crate::journal_replace::replace_with_seams(path, &now, old, &keep, named)
+                    }
+                    None => crate::journal_replace::replace_keeping(path, &now, old, &keep),
+                }
+                .map_err(|error| return error.to_string())?;
+                return Ok(matches!(
+                    outcome,
+                    crate::journal_replace::ReplaceOutcome::Replaced(_)
+                ));
+            }
+            _ => Ok(false),
+        },
+    };
+}
+
+/// The manifests of every package cargo metadata names in one workspace.
+fn workspace_package_manifests(
+    runner: &dyn crate::cargo_run::CargoRunner,
+    candidate: &Path,
+) -> Vec<PathBuf> {
+    let Some(directory) = candidate.parent() else {
+        return Vec::new();
+    };
+    let manifest_text: String = candidate.to_string_lossy().to_string();
+    let arguments: [String; 6] = [
+        "metadata".to_string(),
+        "--no-deps".to_string(),
+        "--offline".to_string(),
+        "--format-version".to_string(),
+        "1".to_string(),
+        "--manifest-path".to_string(),
+    ];
+    let mut full: Vec<String> = arguments.to_vec();
+    full.push(manifest_text);
+    let outcome: crate::cargo_run::CargoOutcome = match runner.run(directory, &full) {
+        Ok(found) => found,
+        Err(_) => return Vec::new(),
+    };
+    if !outcome.ok {
+        return Vec::new();
+    }
+    let parsed: serde_json::Value = match serde_json::from_str(&outcome.stdout) {
+        Ok(found) => found,
+        Err(_) => return Vec::new(),
+    };
+    let mut found: Vec<PathBuf> = Vec::new();
+    if let Some(packages) = parsed.get("packages").and_then(serde_json::Value::as_array) {
+        for package in packages {
+            if let Some(path) = package
+                .get("manifest_path")
+                .and_then(serde_json::Value::as_str)
+            {
+                let manifest: PathBuf = PathBuf::from(path);
+                if !found.contains(&manifest) {
+                    found.push(manifest);
+                }
+            }
+        }
+    }
+    return found;
+}
+
+/// Snapshots the lockfile and the manifests cargo may write before a command that edits a manifest and resolves.
+pub fn snapshot_manifest_change_lock(arguments: &[OsString]) -> Option<ManifestChangeLock> {
+    let prepared: Prepared = prepare(arguments).ok().flatten()?;
+    let crate_dir: &String = prepared.crate_dir.as_ref()?;
+    let lock: PathBuf = prepared.catalog_root.join(crate_dir).join(LOCKFILE_NAME);
+    let before: Snapshot = read_snapshot(&lock);
+    let cargo_root: PathBuf = find_cargo_root(&prepared.start)?;
+    let candidate: PathBuf = prepared
+        .start
+        .ancestors()
+        .map(|directory| return directory.join(MANIFEST_NAME))
+        .find(|path| return path.is_file())
+        .unwrap_or_else(|| return prepared.start.join(MANIFEST_NAME));
+    let mut manifest_paths: Vec<PathBuf> =
+        workspace_package_manifests(&prepared.runner, &candidate);
+    if !manifest_paths.contains(&candidate) {
+        manifest_paths.push(candidate);
+    }
+    let root_manifest: PathBuf = cargo_root.join(MANIFEST_NAME);
+    if !manifest_paths.contains(&root_manifest) {
+        manifest_paths.push(root_manifest);
+    }
+    let start_manifest: PathBuf = prepared.start.join(MANIFEST_NAME);
+    if !manifest_paths.contains(&start_manifest) {
+        manifest_paths.push(start_manifest);
+    }
+    manifest_paths.sort();
+    let manifests: Vec<(PathBuf, Snapshot)> = manifest_paths
+        .into_iter()
+        .map(|path| {
+            let state: Snapshot = read_snapshot(&path);
+            return (path, state);
+        })
+        .collect();
+    return Some(ManifestChangeLock {
+        lock,
+        before,
+        manifests,
+        keep_dir: prepared.catalog_root.join(crate::journal::QUARANTINE_DIR),
+    });
+}
+
+/// Puts the old lockfile back when the command changed it,
+/// and runs the install step over the new manifest so the shadow writes the lockfile under the policy.
+/// A refused check puts back only files that still hold what cargo left;
+/// a check that could not be made keeps the manifest and puts back only the lockfile.
+pub fn restore_and_recheck_manifest_change(
+    arguments: &[OsString],
+    snapshot: &ManifestChangeLock,
+) -> Result<Option<String>, String> {
+    let post_lock: Snapshot = read_snapshot(&snapshot.lock);
+    if post_lock == snapshot.before {
+        return Ok(None);
+    }
+    let post_manifests: Vec<Snapshot> = snapshot
+        .manifests
+        .iter()
+        .map(|(path, _)| return read_snapshot(path))
+        .collect();
+    let _lock_restored: Result<bool, String> = restore_snapshot(
+        &snapshot.lock,
+        &snapshot.before,
+        &post_lock,
+        true,
+        &snapshot.keep_dir,
+        ".lockfile.displaced",
+        None,
+    );
+    let outcome: Option<Preflight> = before_cargo(arguments);
+    return match outcome {
+        None | Some(Preflight::Locked) => Ok(None),
+        Some(Preflight::Failed(message)) => {
+            let _lock: Result<bool, String> = restore_snapshot(
+                &snapshot.lock,
+                &snapshot.before,
+                &post_lock,
+                true,
+                &snapshot.keep_dir,
+                ".lockfile.displaced",
+                None,
+            );
+            let names: Vec<String> = snapshot
+                .manifests
+                .iter()
+                .zip(post_manifests.iter())
+                .filter(|((_, before), after)| return *before != **after)
+                .map(|((path, _), _)| return path.display().to_string())
+                .collect();
+            if names.is_empty() {
+                return Ok(Some(format!(
+                    "{message}\ncargo-shadow: the policy check could not be made and the lockfile was put back; run the same cargo command again, or a cargo command that can make the check, so the lockfile is written under the policy"
+                )));
+            }
+            return Ok(Some(format!(
+                "{message}\ncargo-shadow: the policy check could not be made, so {} was kept with the dependency cargo added and the lockfile was put back; run the same cargo command again, or a cargo command that can make the check, so the lockfile is written under the policy",
+                names.join(" and ")
+            )));
+        }
+        Some(Preflight::Refused(message)) => {
+            let _lock: Result<bool, String> = restore_snapshot(
+                &snapshot.lock,
+                &snapshot.before,
+                &post_lock,
+                true,
+                &snapshot.keep_dir,
+                ".lockfile.displaced",
+                None,
+            );
+            let mut left_alone: Vec<String> = Vec::new();
+            for ((path, before), after) in snapshot.manifests.iter().zip(post_manifests.iter()) {
+                let restored: Result<bool, String> = restore_snapshot(
+                    path,
+                    before,
+                    after,
+                    false,
+                    &snapshot.keep_dir,
+                    ".manifest.displaced",
+                    None,
+                );
+                match restored {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        if read_snapshot(path) != *before {
+                            let why: &str = match before {
+                                Snapshot::Unreadable => {
+                                    "could not be read before the command, so it was left as it is"
+                                }
+                                _ => "changed while the dependency was being checked, so it was left as it is",
+                            };
+                            left_alone.push(format!(
+                                "cargo-shadow: {} {why} and still holds the dependency cargo added; edit it to the form you want and run a cargo command that resolves dependencies so the lockfile is checked under the policy",
+                                path.display()
+                            ));
+                        }
+                    }
+                    Err(error) => left_alone.push(format!(
+                        "cargo-shadow: {} could not be put back ({error}) and still holds the dependency cargo added; edit it to the form you want and run a cargo command that resolves dependencies so the lockfile is checked under the policy",
+                        path.display()
+                    )),
+                }
+            }
+            if left_alone.is_empty() {
+                return Err(message);
+            }
+            return Err(format!("{message}\n{}", left_alone.join("\n")));
+        }
+    };
+}
+
+/// A lockfile snapshot for a command that runs as typed after a failed install step
+/// (`cargo fetch` and `cargo metadata --offline`),
+/// so what it writes can be put back after fetching.
+pub struct UncheckedRunLock {
+    /// The lockfile path.
+    pub lock: PathBuf,
+    /// Its state before the run.
+    pub before: Snapshot,
+    /// The repo-relative crate directory for the message.
+    pub crate_dir: String,
+    /// The quarantine directory for displaced files.
+    pub keep_dir: PathBuf,
+}
+
+/// Snapshots the lockfile before a command that runs as typed after a failed step.
+pub fn snapshot_unchecked_run_lock(arguments: &[OsString]) -> Option<UncheckedRunLock> {
+    let current: PathBuf = std::env::current_dir().ok()?;
+    let start: PathBuf = start_dir(arguments, &current);
+    let catalog_root: PathBuf = find_catalog_root(&start)?;
+    let cargo_root: PathBuf = find_cargo_root(&start)?;
+    let crate_dir: String = relative_crate_dir(&catalog_root, &cargo_root)?;
+    let lock: PathBuf = cargo_root.join(LOCKFILE_NAME);
+    let before: Snapshot = read_snapshot(&lock);
+    return Some(UncheckedRunLock {
+        lock,
+        before,
+        crate_dir,
+        keep_dir: catalog_root.join(crate::journal::QUARANTINE_DIR),
+    });
+}
+
+/// Puts the lockfile away when an unchecked run changed it,
+/// with one line naming the next step.
+pub fn restore_unchecked_run_lock(snapshot: &UncheckedRunLock) -> Option<String> {
+    let post: Snapshot = read_snapshot(&snapshot.lock);
+    if post == snapshot.before {
+        return None;
+    }
+    return match restore_snapshot(
+        &snapshot.lock,
+        &snapshot.before,
+        &post,
+        true,
+        &snapshot.keep_dir,
+        ".lockfile.displaced",
+        None,
+    ) {
+        Ok(true) => Some(format!(
+            "cargo-shadow: {}/{} was put back to what it was before the unchecked run; the next cargo command writes it under the policy",
+            snapshot.crate_dir, LOCKFILE_NAME
+        )),
+        Ok(false) => Some(format!(
+            "cargo-shadow: {}/{} could not be put back because it changed after the unchecked run or its earlier content could not be read; the next cargo command checks it under the policy",
+            snapshot.crate_dir, LOCKFILE_NAME
+        )),
+        Err(error) => Some(format!(
+            "{WARNING_LEAD}the lockfile {} could not be put back after the unchecked run: {error}",
+            snapshot.lock.display()
+        )),
+    };
+}

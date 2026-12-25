@@ -891,7 +891,7 @@
     },
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.3.0-alpha.15",
+      "version": "0.3.0-alpha.16",
       "route": "archive",
       "bins": [
         "chromapm"
@@ -906,24 +906,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.15/monochromatic-chromapm-0.3.0-alpha.15-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "de2bf2a2ef405df434aef6e1b69722560e70ac85ee2a2aced0ff67425ad55f76"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "256c5045ed81788bf5e23a0470b2d47502f4d0bcd21b0b2e217c9c1ae61b246e"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.15/monochromatic-chromapm-0.3.0-alpha.15-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "5d5682d1184231c00cf30373a6018c1cc53e8233d0f306ccdfcc4393ea563595"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "33cc86d59d8c832b924a460a331b55807a0f251d93de7a63d5ed75ed196c0346"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.15/monochromatic-chromapm-0.3.0-alpha.15-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "77476a5efe652e3e23c3bb1302d4cdc6031d0d22025fa982b0b1131ace29c67b"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "81c1e8d17091dedca53e04696132166588487dd7924eec42f2475006e9e28ede"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.15/monochromatic-chromapm-0.3.0-alpha.15-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "57152e7fe01106f094f10d233f7f12c1df045355f2821ce05a0ab3d9a90a0d22"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "e0a5c8c3dd2dba4838d377f7c2897dff21e20aefb26f1aae87abcbdb539d5cfd"
         },
         "macos-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.15/monochromatic-chromapm-0.3.0-alpha.15-aarch64-apple-darwin.tar.gz",
-          "sha256": "67570a1662b878a109b2c6dfa5ef4ccc1b2ba60cd0becd23d5339d4053ecccb9"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.16/monochromatic-chromapm-0.3.0-alpha.16-aarch64-apple-darwin.tar.gz",
+          "sha256": "8f655880071d642251c4cfc2a3e5ed1ee54efe62dddaf4ce9405c8b9612f6d15"
         }
       }
     },
@@ -1783,7 +1783,40 @@
       "env": {},
       "options": {},
       "artifacts": {}
+    },
+    "session-manager-plugin": {
+      "request": "session-manager-plugin@latest",
+      "version": "1.2.936.0",
+      "route": "deb",
+      "bins": [
+        "session-manager-plugin"
+      ],
+      "os": [
+        "linux"
+      ],
+      "env": {},
+      "options": {
+        "debProgram": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
+      },
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+          "sha256": "487b4480f4f15855f2fe92c83688e727adabd8eba13b89b7e919318cb3c6ca35"
+        },
+        "linux-arm64-musl": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+          "sha256": "487b4480f4f15855f2fe92c83688e727adabd8eba13b89b7e919318cb3c6ca35"
+        },
+        "linux-x64": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+          "sha256": "f042771a760edf8397c05bcd163179b60016ef2c374cab8df3d9da91e5da6200"
+        },
+        "linux-x64-musl": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+          "sha256": "f042771a760edf8397c05bcd163179b60016ef2c374cab8df3d9da91e5da6200"
+        }
+      }
     }
   },
-  "digest": "sha256:a6c0478c4e4404d3b199355bc25dc321613214f850c4710db650d90ad7106aa1"
+  "digest": "sha256:09ff5f4488fa4467f04b89118acff62b40fd261e724b71cc6010653c492bffd9"
 }

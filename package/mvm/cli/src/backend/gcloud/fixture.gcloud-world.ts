@@ -41,6 +41,10 @@ export type WorldInstance = {
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
+  readonly accelerators?: readonly {
+    readonly acceleratorType: string;
+    readonly acceleratorCount?: number;
+  }[];
 };
 
 /**
@@ -184,6 +188,12 @@ export type GcloudWorld = {
   readonly holdBefore?: string;
   readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
+  readonly acceleratorTypes?: readonly string[];
+  readonly graphicsCardQuotas?: readonly {
+    readonly acceleratorType: string;
+    readonly limit: number;
+    readonly region: string;
+  }[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
@@ -203,6 +213,13 @@ export type GcloudWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  readonly diskListsBeforeGone?: number;
   readonly maxSessions?: number;
   readonly sshBindFails?: boolean;
   readonly closeAfterTrue?: boolean;
