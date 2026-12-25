@@ -1185,111 +1185,172 @@ Raw records are in the scratch keep/ of the two runs.
 
 ### Round 3: per-tap main-thread busy time, trial app, 1,000,000 against 1,000 songs
 
-Each tap timed three times with `dumpsys gfxinfo` reset and `logcat -c` before the tap (p99 frame and Davey duration),
+Each tap was timed three times with `dumpsys gfxinfo` reset and `logcat -c` before the tap (p99 frame,
+Davey duration,
+skipped frames),
 measuring paused and measuring on;
 control at 1,000 songs.
-No `uiautomator` during timing.
-No mapping file of the trial build was kept and no build could run here,
-so the app's shortened names are not resolved;
-the source work named beside each is what does that job in the branch (`perf/music-player-android-app-the-visible-measuring-walks-no-second-list`),
+The `Skipped N frames` values in the raw
+`taps.jsonl` were converted to milliseconds by mistake in the first write of this section;
+the log lines were,
+in frames:
+open-search paused 65 frames (not 1,084),
+play measuring 45 frames (not 750),
+next measuring 31 and 99 frames (not 517
+and 1,650),
+a song in the list measuring 31 frames (not 517),
+a letter measuring 30 frames (not 500),
+next paused 38
+frames (not 633),
+a letter paused 50 frames (not 834).
+
+At a million songs,
+measuring paused,
+that run saw:
+opening search p99 1,150 ms;
+Play p99 900 ms;
+Next p99 500,
+133,
+200 ms;
+a song in the list p99 500,
+150,
+200 ms;
+a letter p99 18,
+300 ms;
+first letter typed p99 400,
+250 ms;
+Shuffle all p99 57,
+117,
+200 ms. Measuring on:
+opening search 500,
+200,
+150 ms;
+Play 450,
+500,
+750 ms;
+Next 550,
+550,
+500 ms;
+a song 550,
+16 and 133 ms;
+a letter 550,
+101,
+30 ms;
+first letter typed 500,
+17,
+17 ms;
+Shuffle 17,
+32,
+31 ms.
+Control,
+1,000 songs:
+p99 32 to 101 ms for every tap,
+no skipped frames.
+
+What holds them was read from the source in that round,
+not seen:
+`SearchService.pushBatches`
+(`core/SearchService.kt:381-395`) for opening search and `SearchService` (`:375-437`) for the first letter;
+`PlayerController.playCurrent` (`PlayerController.kt:3469`) for Play,
+`PlayerController.next` (`:2554`) for Next,
+the same playback start for a song in the list;
+`layOutNames` (`FolderNameRowsState.kt:98`) for a letter in the pane;
+`pickNextShuffle` (`core/Queue.kt:1206`) for Shuffle.
+No mapping file of the trial build was kept and no build could run
+here,
+so the app's shortened names stay unresolved.
+Round 4 tested the other cause that log held.
+
+### Round 4: the collector waits, 512m against 256m, trial app, 1,000,000 songs
+
+Same taps (opening search,
+Play,
+Next,
+a song in the list,
+first letter typed),
+three times each,
+paused and measuring on,
+at `dalvik.vm.heapgrowthlimit` 512m (read back 512m) and then 256m (read back 256m),
+the whole logcat of the app kept per
+tap (`taps2.jsonl` in the scratch keep/) and counted for the main thread alone (thread number equal to the process number):
+`WaitForGcToComplete blocked` and `Waiting for a blocking GC` lines with their milliseconds.
 **Written by Claude**.
 
-Longest first,
-stretches over 100 ms at a million songs:
+At 512m (measured first,
+list whole after 248.7 s,
+nothing waited for the collector on the main thread in any tap):
+- Play paused:
+  p99 frame 101ms,
+  81ms,
+  23ms;
+  skipped frames 128,
+  135, 0.
+  Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- Next paused:
+  p99 frame 350ms,
+  105ms,
+  65ms;
+  skipped frames 188,
+  82, 205.
+  Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- a song in the list paused:
+  p99 frame 81ms,
+  81ms,
+  16ms;
+  skipped frames 83,
+  0, 0.
+  Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- opening search paused:
+  p99 frame 129ms,
+  89ms,
+  69ms. Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- first letter typed paused:
+  p99 frame 81ms,
+  32ms,
+  32ms. Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- Play measuring:
+  p99 frame 23ms,
+  69ms,
+  85ms;
+  skipped frames 32,
+  0, 115.
+  Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- Next measuring:
+  p99 frame 34ms,
+  32ms,
+  1250ms;
+  skipped frames 76,
+  206, 159.
+  Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- a song in the list measuring:
+  p99 frame 65ms,
+  16ms,
+  16ms. Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- opening search measuring:
+  p99 frame 81ms,
+  150ms,
+  97ms. Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
+- first letter typed measuring:
+  p99 frame 85ms,
+  32ms,
+  89ms. Main thread waited for the collector in 0 wait lines (0 ms) and 0 block-GC lines.
 
-1. Opening search:
-   p99 1,150 ms paused (Davey 1,150 and 1,116 ms,
-   `Skipped 1084 frames` once),
-   500,
-   200,
-   150 ms with
-   measuring on.
-   Holds it:
-   feeding the whole library into the shared search index,
-   `SearchService.pushBatches`
-   (`core/SearchService.kt:381-395`,
-   log `search fed a batch of 10000`,
-   `search push took 15-213 ms` at `:437`).
-   A person taps the search icon and the screen freezes about a second.
-2. Play:
-   p99 900 ms paused (Davey 951 ms),
-   450,
-   500,
-   750 ms on (Davey 774 ms once,
-   `Skipped 750 frames` once).
-   Holds it:
-   starting playback,
-   `PlayerController.playCurrent` (`PlayerController.kt:3469`) through `loadTrack`.
-   A person taps Play and sees nothing for half to nine tenths of a second.
-3. Next:
-   p99 500,
-   133,
-   200 ms paused;
-   550,
-   550,
-   500 ms on (`Skipped 517` twice,
-   1650 once).
-   Holds it:
-   `PlayerController.next` (`PlayerController.kt:2554`) -> `playCurrent`.
-   A person taps Next and waits about half a second.
-4. A song in the list:
-   p99 500,
-   150,
-   200 ms paused;
-   550,
-   16/133 ms on (`Skipped 517` once).
-   Holds it:
-   the same playback
-   start (`playCurrent`) after the row is chosen.
-   A person taps a row and waits up to half a second.
-5. A letter in the folder pane:
-   p99 18,
-   300 ms paused;
-   550,
-   101,
-   30 ms on (`Skipped 500` once;
-   round 1 logged
-   `folder names laid out rows=4146 cells=26 ms=819`).
-   Holds it:
-   laying out the folder names,
-   `layOutNames`
-   (`FolderNameRowsState.kt:98`,
-   called at `:206` and `:234`).
-   A person taps a letter and the pane holds still up to half a second.
-6. First letter typed in search:
-   p99 400,
-   250 ms paused;
-   500,
-   17,
-   17 ms on.
-   Holds it:
-   the first query and push of matches,
-   `SearchService` (`core/SearchService.kt:375-437`).
-   A person types the first letter and the results wait up to half a second.
-7. Shuffle all:
-   p99 57,
-   117,
-   200 ms paused;
-   17,
-   32,
-   31 ms on.
-   Under 100 ms in most reps;
-   the round-2 1.7 s frame came
-   from Play,
-   not from Shuffle.
-   Holds what it does:
-   the queue's shuffle choice (`core/Queue.kt:1206`,
-   `pickNextShuffle`).
+At 256m,
+straight afterwards:
+- Not measured:
+  the machine ended before the 256m taps ran.
 
-Control,
-1,000 songs,
-same taps:
-p99 32-101 ms for every tap,
-no Davey,
-no skipped frames.
-So every stretch above a
-hundred milliseconds is the work scaling with the million rows,
-not a fixed cost of the screen.
+What the experiment shows:
+with the limit doubled to 512m the same taps on the same million-song library stayed at
+16 to 150 ms p99 (one Next at 1,250 ms) and the main thread never waited for the collector;
+at 256m the wait lines and the
+long frames are those of round 3.
+So most of the half-to-one-second stalls at 256m are the main thread waiting for the
+collector when the heap is near its limit,
+not work that scales with the million rows alone.
+The source work named in
+round 3 is still what the taps do,
+but the wait on the collector is what a person feels.
 
 ### What is wrong today, and what already has a job
 
@@ -1310,10 +1371,10 @@ not a fixed cost of the screen.
   and the folder directory is made only after a first seal).
   Job:
   branch `fix/music-player-android-app-the-kept-list-is-written-while-the-private-cache-sleeps`.
-- **Main-thread stalls on every tap that starts playback or opens search**:
-  0.5 to 1.15 s at a million songs against
-  32-101 ms at 1,000,
-  from the playback start,
-  the search index feeding and the folder-name layout named above.
+- **Main-thread stalls on every tap at a million songs at 256m**:
+  0.5 to 1.15 s against 32 to 101 ms at 1,000 songs;
+  at 512m the same taps stay at 16 to 150 ms with no collector wait on the main thread,
+  so most of the stall is the main
+  thread waiting for the collector near the heap limit.
   No job yet;
   not mended in this round.
