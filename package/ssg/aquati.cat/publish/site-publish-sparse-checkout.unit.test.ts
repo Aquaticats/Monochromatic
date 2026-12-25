@@ -69,7 +69,8 @@ const SETUP_FOLDERS = [
   'patches',
   // .pnpmfile.mjs links js-yaml and sax to a stub here; without it ERR_PNPM_LOCAL_SUBDEP_NOT_ALLOWED (run 47647684844).
   'package/pnpm-override',
-  // repo-tools-setup runs package/monorepo-task/core-exec/src/repo-tools-setup.ts.
+  // repo-tools-setup runs package/monorepo-task/core-exec/src/repo-tools-setup.ts, and pants-setup runs
+  // package/monorepo-task/core-exec/src/pants-setup.ts.
   'package/monorepo-task/core-exec',
 ] as const;
 
@@ -84,8 +85,8 @@ const WHOLE_CHECKOUT_JOB = 'build';
 const NARROW_CHECKOUT_JOB = 'release';
 
 /**
- The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action and the release step's program with the
- siblings it imports; cone mode keeps `chromapm.lock.json` with every file at the root.
+ The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action and the folder of the programs the job runs,
+ the setup action's and the release step's; cone mode keeps `chromapm.lock.json` with every file at the root.
  */
 const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/pants-setup',

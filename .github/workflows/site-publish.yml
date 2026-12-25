@@ -239,9 +239,9 @@ jobs:
         persist-credentials: false
         filter: blob:none
         # Only what this job reads (the owner, 2026-12-06: "Check out only what it reads (Recommended)"): the pinned Node
-        # setup action, the folder of the release program, and chromapm.lock.json, which cone mode keeps with every file at
-        # the root.
-        # publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
+        # setup action, the folder of the programs that action and the release step run, and chromapm.lock.json, which cone
+        # mode keeps with every file at the root. publish/site-publish-sparse-checkout.unit.test.ts holds this job to that
+        # list.
         sparse-checkout: |
           .github/actions/pants-setup
           package/monorepo-task/core-exec/src
