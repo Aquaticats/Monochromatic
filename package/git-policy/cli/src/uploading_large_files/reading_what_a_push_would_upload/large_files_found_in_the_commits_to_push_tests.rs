@@ -190,6 +190,23 @@ fn without_known_tips_the_whole_history_is_scanned() {
     remove(root.as_path());
 }
 
+/// A confirmed tip this clone does not have as an object is still known to the destination
+/// and bounds nothing;
+/// it is not read,
+/// so the scan answers instead of declining.
+#[test]
+fn a_known_tip_not_stored_locally_does_not_decline_the_scan() {
+    let root = fixture("lfs-scan-missing-stop");
+    let (repo, [_base, _added, _removed, tip]) = history(root.as_path());
+    let missing: String = "f".repeat(40);
+    assert_eq!(
+        scan(repo.as_path(), &[tip.as_str()], &[missing.as_str()]),
+        Some(vec![oid(1), oid(2)]),
+        "the local history is still read; the missing tracking commit is never opened"
+    );
+    remove(root.as_path());
+}
+
 /// A merge of an old side branch names only the side branch's own pointer:
 /// the history behind the known tip is known.
 #[test]

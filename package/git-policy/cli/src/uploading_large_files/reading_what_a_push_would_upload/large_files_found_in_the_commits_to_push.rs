@@ -144,8 +144,16 @@ fn new_commits(
         unknown_queued: 0,
         expanded: HashSet::new(),
     };
+    // A confirmed tip whose commit this clone no longer stores is still known to the destination:
+    //  the destination reported that commit, so it holds it and everything behind it.
+    //  Recording it as known without queuing it bounds what its history reaches instead of declining the scan.
     for name in stop {
-        walk.mark(scan, name.as_slice(), true)?;
+        match scan.commit(name.as_slice()) {
+            Some(_) => walk.mark(scan, name.as_slice(), true)?,
+            None => {
+                walk.known.insert(name.clone(), true);
+            }
+        }
     }
     for name in include {
         walk.mark(scan, name.as_slice(), false)?;
