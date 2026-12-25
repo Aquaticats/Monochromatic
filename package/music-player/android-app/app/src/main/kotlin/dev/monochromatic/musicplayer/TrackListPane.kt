@@ -138,7 +138,10 @@ import dev.monochromatic.musicplayer.core.trackRowColumns
 // const ROW_MIN_HEIGHT = 48;
 // ```
 /** Smallest height of one track row or subfolder header, matching the 48dp touch target. */
-internal val ROW_MIN_HEIGHT: Dp = 48.dp
+private val ROW_MIN_HEIGHT: Dp = 48.dp
+
+/** The same height for the deck's stage, which judges a list without rows by it. */
+internal val TRACK_LIST_ROW_MIN_HEIGHT: Dp = 48.dp
 
 // What:     `internal const val TRACK_LIST_TAG: String = "track-list"` names the drawn list for tests.
 // Why:      The wiring tests measure the list's viewport to pin that a feedback message never resizes it (D83).

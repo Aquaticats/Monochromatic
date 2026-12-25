@@ -316,7 +316,7 @@ internal fun deckStage(
             state.dockedKey = key
         }
         // A list without rows, as in an empty library, is judged by the smallest row the player draws.
-        val row: Int = if (state.rowPx > 0) state.rowPx else ROW_MIN_HEIGHT.roundToPx()
+        val row: Int = if (state.rowPx > 0) state.rowPx else TRACK_LIST_ROW_MIN_HEIGHT.roundToPx()
         if (state.headerPx > 0) {
             state.short = isShortWindow(
                 listRoomPx = height - state.headerPx - state.dockedPx - between.roundToPx(),
