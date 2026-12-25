@@ -76,6 +76,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: WINDOW_TEST_REASON,
   },
   {
+    folder: 'package/desktop-notification/core-rust',
+    needs: ['apt:libkf6config-bin',],
+    reason: 'its tests read and write plasmanotifyrc with kreadconfig6 and kwriteconfig6 of KDE',
+  },
+  {
     folder: 'package/file-enforcer/cli',
     needs: [
       'apt:dbus',

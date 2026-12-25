@@ -43,7 +43,7 @@ use super::source_scan_tests::source_text;
 ///  and it is a document the crate's own tests cannot read where they run,
 ///  so the list copies it.
 ///  A file that leaves the crate stops the control with its path rather than passing unseen,
-///  and `THE_TWO_FILES_A_LATER_ROUND_ADDED` holds the two the table has no row for.
+///  and `THE_FILES_LATER_ROUNDS_ADDED` holds those the table has no row for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,21 +116,23 @@ const THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY: &[&str] = &[
 ];
 
 /// What:
-///  `THE_TWO_FILES_A_LATER_ROUND_ADDED` is the two release files of the library the plan's table has no row for:
+///  `THE_FILES_LATER_ROUNDS_ADDED` is each release file of the library the plan's table has no row for:
 ///  the start of a server as a process of its own,
-///  and the start of one through a service manager,
-///  which moved out of this crate after the library was lifted
+///  the start of one through a service manager,
+///  and the one call that puts the two in order and waits for the server,
+///  none of which was in the library when it was lifted
 ///  (issue 6449's picker is their second user).
 /// Why:
-///   The table's rows alone would leave the two out and the control would pass over them.
+///   The table's rows alone would leave them out and the control would pass over them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_TWO_FILES_A_LATER_ROUND_ADDED: readonly string[] = ['.../server_start_as_a_process_of_its_own.rs', '.../server_start_through_the_service_manager.rs'];
+/// const THE_FILES_LATER_ROUNDS_ADDED: readonly string[] = ['.../server_start_as_a_process_of_its_own.rs', '.../server_start_through_the_service_manager.rs', '.../server_start_that_waits_until_the_server_answers.rs'];
 /// ```
-const THE_TWO_FILES_A_LATER_ROUND_ADDED: &[&str] = &[
+const THE_FILES_LATER_ROUNDS_ADDED: &[&str] = &[
     "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_as_a_process_of_its_own.rs",
     "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
+    "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_that_waits_until_the_server_answers.rs",
 ];
 
 /// What:
@@ -323,7 +325,7 @@ const THE_PROGRAM_STEP_RECORD_FILES: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY.flatMap(findingsIn).concat(THE_TWO_FILES_A_LATER_ROUND_ADDED.flatMap(findingsIn))).toEqual([]);
+/// expect(THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY.flatMap(findingsIn).concat(THE_FILES_LATER_ROUNDS_ADDED.flatMap(findingsIn))).toEqual([]);
 /// ```
 #[test]
 fn no_library_file_names_a_program_step_record() {
@@ -346,7 +348,7 @@ fn no_library_file_names_a_program_step_record() {
     for file in THE_FILES_THE_PLAN_PLACES_IN_THE_LIBRARY
         .iter()
         .copied()
-        .chain(THE_TWO_FILES_A_LATER_ROUND_ADDED.iter().copied())
+        .chain(THE_FILES_LATER_ROUNDS_ADDED.iter().copied())
     {
         findings.extend(findings_in(file));
     }

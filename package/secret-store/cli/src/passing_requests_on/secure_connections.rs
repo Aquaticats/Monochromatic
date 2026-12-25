@@ -109,18 +109,26 @@ use crate::passing_requests_on::bodies_on_the_way::{
 };
 
 /// What:
+/// The site that a connection was opened for.
+/// Why:
+/// Requests for another one are not sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Site } from './a_site.ts';
+/// ```
+use crate::passing_requests_on::a_site::Site;
+
+/// What:
 /// Passing on one request.
 /// Why:
 /// Every request on this connection goes through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { passOn, Site } from './one_request.ts';
+/// import { passOn } from './one_request.ts';
 /// ```
-use crate::passing_requests_on::one_request::{
-    Site,
-    pass_on,
-};
+use crate::passing_requests_on::one_request::pass_on;
 
 /// What:
 /// Everything that a connection needs from the service.

@@ -43,9 +43,18 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { writeInOneStep } from './writing_a_file_in_one_step.ts';
+/// import { Access, writeInOneStep } from './writing_a_file_in_one_step.ts';
 /// ```
-use super::write_in_one_step;
+use super::{
+    Access,
+    write_in_one_step,
+};
+
+/// Who may use the files of these tests.
+const ASKED_FOR: Access = Access {
+    mode: 0o640,
+    group: None,
+};
 
 /// The new contents and the asked-for permissions are there afterwards,
 /// and the temporary file is gone.
@@ -55,7 +64,7 @@ fn a_file_is_replaced_whole() {
     let path = folder.join("file");
     let temporary = folder.join("file.new");
     fs::write(&path, "a much longer old text").expect("writes");
-    write_in_one_step(&path, &temporary, b"new", 0o640).expect("replaces");
+    write_in_one_step(&path, &temporary, b"new", ASKED_FOR).expect("replaces");
     assert_eq!(fs::read(&path).expect("reads"), b"new");
     assert_eq!(
         fs::metadata(&path).expect("is there").permissions().mode() & 0o777,
@@ -73,7 +82,7 @@ fn a_failure_leaves_no_unfinished_file() {
     let path = folder.join("in_the_way");
     let temporary = folder.join("file.new");
     fs::create_dir(&path).expect("makes a folder");
-    write_in_one_step(&path, &temporary, b"new", 0o640).expect_err("cannot replace a folder");
+    write_in_one_step(&path, &temporary, b"new", ASKED_FOR).expect_err("cannot replace a folder");
     assert!(path.is_dir());
     assert!(!temporary.exists());
 }

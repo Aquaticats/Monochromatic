@@ -1749,6 +1749,88 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop player's media controls looked at in a Windows guest, 2026-12-25
+
+- **Asked:**
+  what a person sees and does with the media panel,
+  the keys and the notifications on Windows,
+  in a guest and not on the owner's laptop,
+  and the player's name and icon in the panel.
+- **Time:**
+  three hours and 17 minutes,
+  ended by itself.
+- **Done:**
+  everything a guest can show,
+  with pictures,
+  a control for the claim that a short notification does not flash,
+  and the code it had written for the name taken back once the guest showed that it does nothing.
+- **Report against diff:**
+  held.
+  It named what was injected and not typed,
+  and which Windows the pictures are of.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The deck of the desktop player as a round button in a short window, 2026-12-25
+
+- **Asked:**
+  decision D162:
+  the deck becomes a round button in a short window and opens in its usual place,
+  with the motion of the owner's video and a page for the owner.
+  The owner's correction of the opened deck's place arrived while it ran.
+- **Time:**
+  three hours,
+  and 47 minutes for the second round,
+  each ended by itself.
+- **Done:**
+  everything that was asked,
+  the correction included,
+  with the geometry checked at every millisecond of the motion,
+  the frames of an opening counted,
+  and tall windows compared with the build before to the pixel.
+  The owner approved the page.
+- **Report against diff:**
+  held in both rounds.
+  It named the one place where a pointer could not close the deck and left it to the owner,
+  though the owner's sentence already answered it.
+- **Found by the session:**
+  in the smallest window the open deck covered the top row,
+  so nothing was left beside it to press;
+  sent back,
+  and mended with a fault of the keyboard found on the way.
+  It closed a browser session that another run was using,
+  and said so.
+- **Rounds:**
+  two.
+
+### A start with a million songs fits the heap of a phone, 2026-12-25
+
+- **Asked:**
+  steps of `package/music-player/design/plan-a-million-tracks-on-android.md`:
+  a start with a kept folder holds one list of songs,
+  shown by a test at a million.
+- **Time:**
+  two hours and 18 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  each of its mends undone once with a test seen failing,
+  and what it did not reach named with figures
+  (the folder pane,
+  a second list of other songs,
+  one changed file).
+- **Report against diff:**
+  held.
+  It marked what was computed and not measured,
+  and gave the one step that became slower.
+- **Found by the session:**
+  one sentence of the plan without its joining word;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The next missing piece of a held file is found without looking at each held one, 2026-12-25
 
 - **Asked:**
@@ -6659,3 +6741,75 @@ which did the same for the container tests.
   It found the cause in the code before it wrote anything,
   with the lines,
   as asked.
+
+### A fetch that would make the shared repository shallow is refused, 2026-12-24
+
+- **Asked:**
+  Refuse `git fetch --depth` and its kin in a repository whose history worktrees share,
+  and name `.git/shallow` where the wrapper stands down because of it.
+- **Time:**
+  79 minutes,
+  463 tool calls.
+- **Done:**
+  Seven commits.
+  A check that reads the options with Git's own table,
+  with its own override,
+  and a sentence that names the cause in place of "a layout the reader does not know".
+  Shown with the built program in the main checkout and a linked worktree.
+- **Report against diff:**
+  They agree.
+  It names what is not covered:
+  `git fetch-pack`,
+  a push into such a repository,
+  submodules.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It added three options Git hides from its help,
+  because an unknown one before `--depth` would have hidden that too.
+
+### One library call that starts a server and waits until it answers, 2026-12-25
+
+- **Asked:**
+  move the order of the Git wrapper's two starts into `starting-and-watching-programs`,
+  so that the browser picker's client needs one call.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  the call,
+  the wrapper on it,
+  and a source rule that finds such a call on the wrapper's runtime.
+- **Report against diff:**
+  the call bore it out,
+  and the wrapper's checks passed on a rented machine at the first try,
+  though the writer could not compile it.
+- **What to watch:**
+  it read 709,000 tokens.
+  An earlier start of the same agent met a half-made worktree,
+  because its brief named the wrong sign of a finished one.
+- **Rounds:**
+  one.
+
+### A picker server that opens a window for each request, 2026-12-25
+
+- **Asked:**
+  a server program for the browser picker,
+  with tests in the nested session.
+- **Time:**
+  159 minutes,
+  ended after the session closed its scope.
+- **Done:**
+  all of it,
+  a record of a GLib fault it met,
+  and a mend of an older test that read the owner's browser profiles.
+- **Report against diff:**
+  the parts the session read bore it out;
+  the review of the whole is still to come.
+- **What to watch:**
+  it ran far past an hour and read 785,000 tokens.
+  Program,
+  tests and record could have been three tasks.
+- **Rounds:**
+  one.

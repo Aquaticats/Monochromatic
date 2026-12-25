@@ -1,0 +1,142 @@
+Run on 2026-12-25 in a clean virtual machine with CachyOS and Linux 7.3.9.
+The sites are pretend ones on the same machine, and all keys are made up.
+
+### before it is installed
+secret: it is not installed for you yet; type: sudo secret install
+secret: it is not installed yet; in the folder with this program, type: ./secret install
+
+### install
+secret is installed for cachyos.
+
+  secret set NAME   adds a secret
+  secret rules      says which programs and sites get it
+  secret shell      starts a shell with stand-ins
+
+Your backup copies the secrets, but it cannot copy the key that opens them.
+Without the key they are lost. To see it and keep a copy elsewhere, type:
+  sudo cat ~/.config/secret/key
+exit 0
+-rwxr-sr-x 1 root secret-store 10510664 Dec 25 06:13 /usr/local/bin/secret
+drwxr-x--- 4 root cachyos 4096 Dec 25 06:13 /home/cachyos/.config/secret
+total 16
+drwxr-x--- 2 root cachyos 4096 Dec 25 06:13 app-passwords
+-rw------- 1 root root    2052 Dec 25 06:13 key
+-rw-r--r-- 1 root root     948 Dec 25 06:13 rules.jsonc
+drwxr-s--- 2 root cachyos 4096 Dec 25 06:13 secrets
+enabled
+active
+inactive
+
+### status starts the service
+The service works. It is version 0.1.0-alpha.1.
+No rule gives a shell a stand-in.
+active
+MainPID=3693 NRestarts=0 User=secret-store-1000
+USER                   GROUP    COMMAND
+secret-store-1000      secret-+ /usr/local/bin/secret service --files /run/secret-store-files --home /home/cac
+
+### secrets
+GH_TOKEN was added.
+WGET_KEY was added.
+PRINT_KEY was added.
+]3008;start=36073903c5f24a54becb9929ebb3274a;user=cachyos;hostname=secret-store-trial-2;machineid=a150c00247c74af39b0b51df91ccd5cc;bootid=234abea636ea4cf3bf79492774f5a828;pid=3733;pidfdid=5723;comm=sudo;targetuser=root;type=sessi
+TYPED was added.
+]3008;end=36073903c5f24a54becb9929ebb3274a\[exit 0 ]
+0000000   t   y   p   e   d   -   R   E   A   L   2
+0000013
+TYPED was removed.
+secret: "../x" cannot be the name of a secret: use the letters A to Z and a to z, digits and _, and do not start with a digit
+total 12
+-rw-r----- 1 root cachyos 1763 Dec 25 06:13 GH_TOKEN.age
+-rw-r----- 1 root cachyos 1841 Dec 25 06:13 PRINT_KEY.age
+-rw-r----- 1 root cachyos 1817 Dec 25 06:13 WGET_KEY.age
+
+### rules
++     // For a program that needs it for something else.
++     \"PRINT_KEY\": { \"realValueWithoutLimitsFor\": [\"/usr/bin/printenv\"] }
+Save these changes? (y or n) y
+Saved. The new rules count from now on.
+]3008;end=a704cc32791c4259ace1297ee1fed2b3\[exit 0 ]
+secrets.GH_TOKEN.goesTo[0]: a dot by itself matches any character: write [.] for a dot, or [^.]+ or [^/]+ for a part of a name
+secrets.WGET_KEY.goesTo[0]: a dot by itself matches any character: write [.] for a dot, or [^.]+ or [^/]+ for a part of a name
+These rules have a mistake and cannot be saved. Edit them again? (y or n) n
+secret: nothing was changed
+[exit 1 ]
+GH_TOKEN   goes to api[.]github[.]com
+PRINT_KEY  /usr/bin/printenv gets the real value without limits
+WGET_KEY   /usr/bin/wget gets the real value and can only reach api[.]github[.]com
+Everything is in order.
+
+### shell
+This shell has stand-ins for GH_TOKEN, GITHUB_TOKEN. To leave it, type: exit
+standin-GH_TOKEN-379
+same
+WGET_KEY=[]
+uid=1000(cachyos) gid=1000(cachyos) groups=1000(cachyos)
+TMPDIR=/var/tmp LD_LIBRARY_PATH=/opt/none
+api.github.com received: Bearer gh-REAL-5c0e
+api.github.com received: nothing
+thief.example received: Bearer standin-GH_TOKEN-3796-114907-
+secret: this connection is for api.github.com, and the request names another site, so it was not sent
+api.github.com received: Bearer gh-REAL-5c0e
+
+### a stand-in from a shell that is closed
+api.github.com received: Bearer standin-GH_TOKEN-3796-114907
+      3 api.github.com did not get GH_TOKEN: the rules do not say that this site gets it in the header x-note
+      3 api.github.com did not get GH_TOKEN: the shell it was made for is closed; open a new one with: secret shell
+
+### secret run: ignores the service
+api.github.com received: nothing
+uid=1000(cachyos) gid=1000(cachyos) groups=1000(cachyos)
+api.github.com received: Bearer gh-REAL-5c0e
+curl: (7) Failed to connect to 127.0.0.2:80 after 0 ms: Could not connect to server
+exit 7
+
+### secret run: real value, only its sites
+api.github.com received: Bearer none
+secret: blocked: this program has a real secret and may only reach api[.]github[.]com, not thief.example
+exit 4
+
+### secret run: real value without limits
+print-REAL-99
+/var/tmp
+/home/cachyos
+git version 2.56.1
+
+### a thief
+{"answer":"refused","why":"real values are only given to the installed secret command; if you did start that one, something around it switches off new rights, as some sandboxes do"}
+{"answer":"refused","why":"the message was not understood at column 20; if secret was just updated, type: sudo secret install"}
+{"answer":"refused","why":"the message was not understood at column 0; if secret was just updated, type: sudo secret install"}
+secret: real values are only given to the installed secret command; if you did start that one, something around it switches off new rights, as some sandboxes do
+secret: real values are only given to the installed secret command; if you did start that one, something around it switches off new rights, as some sandboxes do
+cat: /home/cachyos/.config/secret/key: Permission denied
+sh: line 1: /home/cachyos/.config/secret/rules.jsonc: Permission denied
+
+### a swapped folder
+2
+Stopping 'secret-store-1000.service', but its triggering units are still active:
+secret-store-1000.socket
+secret: the service cannot work: /home/cachyos/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+secret: /home/cachyos/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+The service works. It is version 0.1.0-alpha.1.
+
+### install again keeps everything
+secret is installed for cachyos.
+gh-REAL-5c0eThe service works. It is version 0.1.0-alpha.1.
+
+### opened with the standard program
+1.4.0
+gh-REAL-5c0e
+### uninstall
+secret is uninstalled for cachyos.
+Your secrets, the rules and the key are still in /home/cachyos/.config/secret.
+nothing is left over
+app-passwords
+key
+rules.jsonc
+secrets
+uid=1000(cachyos) gid=1000(cachyos) groups=1000(cachyos)
+
+### install after uninstall
+secret is installed for cachyos.
+gh-REAL-5c0esecret is uninstalled for cachyos.

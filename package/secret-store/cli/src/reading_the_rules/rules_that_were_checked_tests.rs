@@ -139,6 +139,11 @@ fn broken_syntax_is_told_with_its_line() {
 #[test]
 fn parts_that_need_each_other_are_asked_for() {
     has_one_mistake(
+        r#"{ "secrets": { "A": { "sshKey": true, "goesTo": ["a[.]example"], "sentIn": ["x"] } } }"#,
+        "secrets.A",
+        "never sent anywhere",
+    );
+    has_one_mistake(
         r#"{ "secrets": { "A": { "sentIn": ["authorization"] } } }"#,
         "secrets.A",
         "goesTo has to say",
