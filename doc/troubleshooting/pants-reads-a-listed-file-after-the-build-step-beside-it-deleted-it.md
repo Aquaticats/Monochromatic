@@ -45,6 +45,22 @@ or in two branches of one task.
 Pants lists a `files` target early and reads its files later.
 Nothing in `execution_dependencies` orders those two against a sibling's process.
 
+What each claim rests on:
+
+- Observed in the CI log:
+  the error and the list it names,
+  the warnings soon after the builds started,
+  two retries of `determine_source_files`,
+  and the error printed after the builds had ended.
+- Read in the source of Pants 2.34.0:
+  the files are listed before any dependency is hydrated,
+  they are read while the dependencies run,
+  and the failed count raises.
+- Inferred:
+  the browser build of `package/logger/core` removed the file between those two,
+  since it writes the folder the error names and empties it first.
+  The CI job itself was not reproduced.
+
 First,
 a task's dependencies are turned into targets,
 which expands every `files` generator into one target per matched file
@@ -177,6 +193,13 @@ retried `transitive_dependency_mapping` and finished the task.
 With `--no-watch-filesystem` it failed in every run tried.
 The watcher therefore decides the outcome by timing,
 and it is no guarantee.
+
+The mend does not end the retries.
+The passing `logger-fuzz` run of the mended branch still printed the retry
+and canceled and restarted both builds of `package/logger/core`.
+No listed file was at stake there.
+Inferred:
+a build creating its `dist` folder changes a directory that Pants had listed.
 
 ## Verification
 
@@ -368,13 +391,27 @@ What works:
   ([`workspace.rs`][workspace-outputs],
   [`local.rs`][output-root]),
   so `output_directories` alone collects nothing.
+  The order holds because a task's process is started only once all its dependencies are hydrated,
+  and hydrating the build runs it
+  ([`resolve_execution_environment`][resolve-environment]).
   Tradeoff:
   one more process in every run,
+  which took under half a second in the runs here,
   and the folder is copied once more.
 
 The guard is `package/monorepo-task/pants-build/src/no-task-lists-a-folder-while-it-is-built.unit.test.ts`.
 It reads every committed `BUILD` file and names the task,
 the build step and the list.
+The `BUILD` files are written by hand,
+so the guard is what keeps a new task from being set up this way.
+
+On the mended branch,
+GitHub run 51725482061 passed check `logger-fuzz`,
+`//package/logger/core.fuzz:test:unit` with it.
+One green run shows nothing about a race that did not strike every time.
+The claim that these lists can no longer end a task rests on the guard,
+which shows that no task names a list holding what its steps write,
+and on the throwaway project.
 
 ## What does not work
 
@@ -396,6 +433,8 @@ run many packages' tasks in one invocation,
 where one package's task lists a folder that another package's task builds.
 Leaving the folder out there would take it out of the key of a task that does not build it.
 The push checks run one task in each invocation and do not meet this.
+Two Pants processes working in one checkout are not guarded either:
+one can rebuild a folder while the other reads its list.
 Not tried:
 making the browser and client Rolldown configurations rename their files into place,
 as the Node ones do,
