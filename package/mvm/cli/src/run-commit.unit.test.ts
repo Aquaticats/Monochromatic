@@ -3256,14 +3256,14 @@ await describe({
                 diskQuotaRefusalsLeft: { [region]: 1, },
                 disks: [
                   {
-                    creationTimestamp: new Date(Date.now() - (2 * MS_PER_HOUR,),).toISOString(),
+                    creationTimestamp: new Date(Date.now() - (2 * MS_PER_HOUR),).toISOString(),
                     labels: { 'mvm-template': 'old-store', mvm: 'true', },
-                    lastDetachTimestamp: new Date(Date.now() - (2 * MS_PER_HOUR,),).toISOString(),
+                    lastDetachTimestamp: new Date(Date.now() - (2 * MS_PER_HOUR),).toISOString(),
                     name: 'mvm-old-store',
                     zone,
                   },
                   {
-                    creationTimestamp: new Date(Date.now() - MS_PER_HOUR,).toISOString(),
+                    creationTimestamp: new Date(Date.now() - MS_PER_HOUR).toISOString(),
                     labels: { 'mvm-template': 'new-store', mvm: 'true', },
                     lastDetachTimestamp: new Date(Date.now() - MS_PER_HOUR,).toISOString(),
                     name: 'mvm-new-store',
