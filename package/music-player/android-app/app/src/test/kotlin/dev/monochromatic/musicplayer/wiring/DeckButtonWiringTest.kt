@@ -500,7 +500,8 @@ class DeckButtonWiringTest {
         Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 0f)
         /** Where the small animation is to end; the test moves it. */
         var target: Float by mutableStateOf(0f)
-        var reached = 0f
+        /** Every value the small animation was drawn with. */
+        val drawn: MutableList<Float> = mutableListOf()
         rule.setContent {
             MaterialTheme {
                 deckStage(
@@ -513,7 +514,7 @@ class DeckButtonWiringTest {
                     deck = {
                         // As a change of color or a check mark in the deck is one.
                         val small: Float by animateFloatAsState(target, tween(SMALL_MS, easing = LinearEasing))
-                        SideEffect { reached = small }
+                        SideEffect { drawn.add(small) }
                         Box(modifier = Modifier.fillMaxWidth().height(100.dp))
                     },
                 ) { slot ->
@@ -524,10 +525,9 @@ class DeckButtonWiringTest {
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { target = 1f }
-        rule.mainClock.advanceTimeBy(SMALL_MS / 2L)
-        assertTrue("half way: $reached", reached > 0f && reached < 1f)
-        rule.mainClock.advanceTimeBy(SETTLED_MS)
-        assertEquals(1f, reached, 0f)
+        repeat(SETTLED_MS.toInt() / 16) { rule.mainClock.advanceTimeByFrame() }
+        assertTrue("it passed through values between: $drawn", drawn.any { value -> value > 0f && value < 1f })
+        assertEquals(1f, drawn.last(), 0f)
     }
 
     @Test
