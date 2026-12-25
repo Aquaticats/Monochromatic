@@ -602,6 +602,106 @@ fn poison<T>(mutex: &Mutex<T>) {
 }
 
 /// What:
+/// `a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring` shows the sweep of an ordinary opening
+/// skipping a saved level when the cache opened after its page peek.
+/// Why:
+/// a page lookup answered while the keystore answer is on its way carries no measures,
+/// so a worker must ask once more before it measures.
+#[test]
+fn a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring() {
+    let path = temp_cache("peek-closed");
+    let fixture = PathBuf::from("fixture/tone.flac");
+    let first = CacheHandle::open_counting_answering(
+        path.clone(),
+        Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        truepeak_core::KeystoreAnswer::Opened([0x11; 32]),
+        crate::peakcache_events::noop_keystore_notice_sink(),
+    );
+    let saved = Decision {
+        gain: 0.42,
+        kind: truepeak_core::DecisionKind::FullScanExact,
+        measured_peak: 0.9,
+        duration_secs: 0.1,
+    };
+    first.upsert_path(&fixture, saved);
+    first.flush();
+    let first_held = first.clone();
+    first.close();
+    first_held.close();
+    let asks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let cache = CacheHandle::open_counting_answering_when_released(
+        path.clone(),
+        Arc::clone(&asks),
+        truepeak_core::KeystoreAnswer::Opened([0x11; 32]),
+        crate::peakcache_events::noop_keystore_notice_sink(),
+        release_rx,
+    );
+    let (sink, reports) = collecting_sink();
+    let measured: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let sink_measured = Arc::clone(&measured);
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
+        )
+    )]
+    let notify: crate::sweep_report::MeasureNotify = Arc::new(
+        move |path: &Path, _stamp: crate::sweep_report::FileStamp, _decision: &Decision| {
+            sink_measured
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(path.to_path_buf());
+        },
+    );
+    let gate = Arc::new(SweepGate::new());
+    gate.set_paused(true);
+    spawn_queue_measurement(SweepJob {
+        tracks: vec![fixture.clone()],
+        current: None,
+        cache: cache.clone(),
+        sink,
+        generation: 1,
+        gate: Arc::clone(&gate),
+        sweeps: Arc::default(),
+        quiet: false,
+        listed: false,
+        announce: Vec::new(),
+        pages: Vec::new(),
+        refresh_id: None,
+        on_measured: Some(notify),
+        private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+        known_facts: Arc::default(),
+    });
+    assert!(
+        wait_for(10, || return asks.load(std::sync::atomic::Ordering::SeqCst) >= 1),
+        "the page peek did not ask the keystore"
+    );
+    release_tx.send(()).expect("the keystore answer waits");
+    assert!(
+        wait_for(10, || return cache.get_path(&fixture).is_some()),
+        "the cache did not open promptly with the saved level"
+    );
+    gate.set_paused(false);
+    assert!(
+        wait_for(20, || return final_progress_seen(&reports, 1)),
+        "the sweep never finished"
+    );
+    assert!(
+        !measured
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(&fixture),
+        "the sweep measured a song whose saved level the cache had once it opened"
+    );
+    let second_held = cache.clone();
+    cache.close();
+    second_held.close();
+    remove_cache_and_sidecars(&path);
+}
+
+/// What:
 /// `shared_for_poison_test` builds the sweep state with no tracks and the given sink.
 /// Why:
 /// the lock recovery tests call the claim,
@@ -623,6 +723,7 @@ fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
         quiet: false,
         on_measured: None,
         private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+        cache_unavailable: false,
     };
 }
 
