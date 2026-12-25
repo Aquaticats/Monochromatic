@@ -236,8 +236,10 @@ pub(crate) fn show_undo(
 pub(crate) fn offered_undo() -> Option<String> {
     let state = overlays().borrow();
     for message in state.queue.visible() {
-        if state.undo_targets.iter().any(|target| return target.0 == message.id()) {
-            return Some(message.id().to_string());
+        for target in state.undo_targets.iter() {
+            if target.0 == message.id() {
+                return Some(message.id().to_string());
+            }
         }
     }
     return None;
