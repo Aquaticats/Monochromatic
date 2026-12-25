@@ -586,12 +586,12 @@ class DeckButtonPlaceWiringTest {
             .fetchSemanticsNode().boundsInRoot.bottom - clearance)
     }
 
-    @Test
-    @Config(qualifiers = SPLIT_SCREEN)
-    fun aPressOnAMessageClosesTheDeckAndTheMessageStands() {
+    /** Shows the real host with one Undo message, whose clock stands still so the message stays. */
+    private fun showHostWithAMessage(): FeedbackHostState {
         val feedback = FeedbackHostState(clockMs = { 0L })
         val controller = PlayerController(ReportingAudioEngine())
         rule.setContent {
+            view = LocalView.current
             MaterialTheme {
                 playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
             }
@@ -614,6 +614,23 @@ class DeckButtonPlaceWiringTest {
             )
         }
         rule.waitForIdle()
+        return feedback
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h240dp-mdpi")
+    fun aMessageOverADeckThatTakesTheRestStaysUnderTheStatusBar() {
+        showHostWithAMessage()
+        insets(bottomBarPx = 0, keyboardPx = 0, statusBarPx = BAR_PX)
+        openDeck()
+        val message: Rect = bounds(FEEDBACK_MESSAGE_TAG)
+        assertTrue("the message starts at ${message.top}", message.top >= BAR_PX)
+    }
+
+    @Test
+    @Config(qualifiers = SPLIT_SCREEN)
+    fun aPressOnAMessageClosesTheDeckAndTheMessageStands() {
+        val feedback: FeedbackHostState = showHostWithAMessage()
         openDeck()
         val message: Rect = bounds(FEEDBACK_MESSAGE_TAG)
         assertTrue("the message stands above the open deck", message.bottom <= bounds(TRANSPORT_DECK_TAG).top)

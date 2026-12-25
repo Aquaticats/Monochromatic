@@ -70,6 +70,8 @@ import androidx.compose.ui.Alignment
 // ```ts
 // import type { Modifier } from "compose/ui";
 // ```
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 
@@ -181,12 +183,16 @@ internal const val FEEDBACK_OVERLAY_TAG: String = "feedback-overlay"
  *
  * @param lift height the messages stand above the bottom edge while there is room
  */
-private fun Modifier.liftedAsFarAsTheMessagesFit(lift: Dp): Modifier = layout { measurable, constraints ->
+private fun Modifier.liftedAsFarAsTheMessagesFit(lift: Dp, statusBar: WindowInsets): Modifier = layout {
+        measurable, constraints ->
     /** The messages at their own height, whatever room is left above the deck. */
     val placed = measurable.measure(constraints.copy(minHeight = 0))
-    /** Height left under the messages, never more than leaves them whole inside the window. */
+    // A deck opened over a low window's list is as high as all below the header, so what is lifted clear of it
+    // reaches the top, where the status bar's clock and signs stand (D162).
+    /** Height left under the messages, never more than leaves them whole under the status bar. */
     val under: Int = if (constraints.hasBoundedHeight) {
-        lift.roundToPx().coerceAtMost((constraints.maxHeight - placed.height).coerceAtLeast(0))
+        lift.roundToPx()
+            .coerceAtMost((constraints.maxHeight - placed.height - statusBar.getTop(this)).coerceAtLeast(0))
     } else {
         lift.roundToPx()
     }
@@ -267,7 +273,10 @@ internal fun BoxScope.feedbackOverlayPlacement(
             .testTag(FEEDBACK_OVERLAY_TAG)
             .align(Alignment.BottomStart)
             .padding(start = FEEDBACK_EDGE_INSET, end = FEEDBACK_EDGE_INSET)
-            .liftedAsFarAsTheMessagesFit(deckHeightDp + FEEDBACK_DECK_GAP),
+            .liftedAsFarAsTheMessagesFit(
+                lift = deckHeightDp + FEEDBACK_DECK_GAP,
+                statusBar = WindowInsets.statusBars,
+            ),
     ) {
         content()
     }
