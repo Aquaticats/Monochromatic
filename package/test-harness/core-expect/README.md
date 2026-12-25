@@ -47,6 +47,16 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   linear work at size 50,000 read zero thread-CPU time in many rounds,
   so raise the size until the base clears the floor.
 
+- `measureTwoSizeRatioAsync` and `expectLinearTimeGrowthAsync`,
+  the same measurement and bound for work that answers with a promise,
+  such as reading a file and parsing what it holds.
+  The clock is read again when the promise has settled,
+  so run one measurement at a time:
+  whatever else this thread does meanwhile is counted too.
+  Work on other threads,
+  such as the reading of a file itself,
+  is not counted by the thread CPU clock.
+
 Chai and Sinon remain implementation dependencies.
 Importing this package does not execute a test or install the runner's rejection observer.
 
