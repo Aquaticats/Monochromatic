@@ -47,10 +47,6 @@ as of 2026-12-25T11:26-05:00.
 
 With a writer:
 
-- `fix/multi-small-causes-that-keep-the-push-check-of-main-red`:
-  the small causes of the red `main` that no other session has,
-  in nine packages;
-  their tests run on GitHub.
 - `build/multi-a-test-task-builds-what-its-tests-read`:
   112 of 140 packages whose unit tests read their own built files do not build them first,
   so outside CI a test can judge an older build and be green or red for it.
@@ -133,7 +129,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     the ledger of container starts and two lines of Oxlint,
     all three with the session that owns `mvm`;
   - small causes in seven packages,
-    mended on `fix/multi-small-causes-that-keep-the-push-check-of-main-red`.
+    mended on `main` since 2026-12-25T12:01-05:00.
 - **A whole push run of `main` takes 60 minutes**
   (51794405876 and 51801349578)
   where the three before took 77 to 80.
