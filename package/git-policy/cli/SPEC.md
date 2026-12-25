@@ -19024,8 +19024,7 @@ and each would skip what another removed,
 so they would close up and then read the same records.
 A service of a release without the hold goes by the note's words alone,
 so a running sweep still writes that it runs,
-and a note of a running sweep that is older than ten minutes and that nobody holds
-is taken as a service that ended.
+and a note of a running sweep that is older than ten minutes and that nobody holds is taken as a service that ended.
 A note that cannot be held,
 because its name holds something else than a plain file
 or the file system cannot lock it,
