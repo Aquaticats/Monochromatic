@@ -83,6 +83,10 @@ export type DescribeOptions = {
    from `info` to `debug` for empty-name suites.
    Use empty name at the top level since the filename
    already identifies what is being tested.
+
+   A passing file of empty-name suites still says what it did: under Node, every test file that
+   passes ends with one line, `[PASS] <file>: <n> tests`, and a file none of whose tests ran or was
+   skipped fails.
    */
   readonly name: string;
   /**
@@ -242,7 +246,7 @@ async function runDescribe(
    
    @returns array of settled results matching `Promise.allSettled` format
    */
-  async function runSequential(): Promise<
+  async function runSequential(runCtx: DescriptorContext,): Promise<
     PromiseSettledResult<DescribeResult | ItResult>[]
     > {
     /**
@@ -256,7 +260,7 @@ async function runDescribe(
         /**
          Resolved child result captured so it can be wrapped in the fulfilled settled-result shape.
          */
-        const value = await child[RUN_WITH_CONTEXT](childCtx,);
+        const value = await child[RUN_WITH_CONTEXT](runCtx,);
         /* oxlint-enable no-await-in-loop */
         results.push({
           status: 'fulfilled',
@@ -300,12 +304,20 @@ async function runDescribe(
    default output; the suite still groups and times its children.
    
    @param runLabel - label suffix for repeated runs (empty string for single runs)
-   
+
+   @param runCtx - context this run's children inherit
+
    @returns whether every child was skipped, so a parent suite does not count this suite as passed
-   
+
    @throws Error wrapping child failures when any child rejects
    */
-  async function runOnce(runLabel: string,): Promise<boolean> {
+  async function runOnce({
+    runLabel,
+    runCtx,
+  }: {
+    readonly runLabel: string;
+    readonly runCtx: DescriptorContext;
+  },): Promise<boolean> {
     /**
      Optional repeat label normalized as message prefix after verdict tag.
      */
@@ -319,10 +331,10 @@ async function runDescribe(
      */
     const settleAll: Promise<PromiseSettledResult<DescribeResult | ItResult>[]> =
       isSequential
-        ? runSequential()
+        ? runSequential(runCtx,)
         : (isUnbounded
           ? Promise.allSettled(children.map(function mapChild(child,) {
-            return child[RUN_WITH_CONTEXT](childCtx,);
+            return child[RUN_WITH_CONTEXT](runCtx,);
           },),)
           : (function runLimited(): Promise<
             PromiseSettledResult<DescribeResult | ItResult>[]
@@ -333,7 +345,7 @@ async function runDescribe(
             const limit = pLimit(effectiveConcurrency,);
             return Promise.allSettled(children.map(function limitChild(child,) {
               return limit(function dispatchChild() {
-                return child[RUN_WITH_CONTEXT](childCtx,);
+                return child[RUN_WITH_CONTEXT](runCtx,);
               },);
             },),);
           }()));
@@ -533,8 +545,20 @@ async function runDescribe(
     const runLabel = totalRuns > 1
       ? ` [run ${String(run + 1,)}/${String(totalRuns,)}]`
       : '';
+    /**
+     Marks the children of a later run, and of a suite that is itself run again, so the file counts each test once.
+     */
+    const runCtx: DescriptorContext = (run > 0) || (ctx.isRepeat === true)
+      ? {
+        ...childCtx,
+        isRepeat: true,
+      }
+      : childCtx;
     // oxlint-disable-next-line no-await-in-loop -- sequential suite repetitions must run one at a time
-    allSkippedRuns.push(await runOnce(runLabel,),);
+    allSkippedRuns.push(await runOnce({
+      runLabel,
+      runCtx,
+    },),);
   }
 
   if (allSkippedRuns.at(-1,) === true) {
@@ -594,6 +618,8 @@ export function describe(opts: DescribeOptions,): TestDescriptor<DescribeResult>
       kind: 'suite',
       name: opts.name,
       ...logger === undefined ? {} : { logger, },
+      ...(opts.skip ?? false) === false ? {} : { isSkipped: true, },
+      ...ctx.isRepeat === true ? { isRepeat: true, } : {},
       run: function runObservedSuite(): Promise<DescribeResult> {
         return runDescribe({
           opts,
