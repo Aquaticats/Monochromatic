@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.musicplayer.coverTopRow
+import dev.monochromatic.musicplayer.unfoldedFoldersHeader
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,7 +59,7 @@ private const val FITTING_TITLE = "Music"
  */
 private const val MIDDLING_TITLE = "Aster Vale Studio"
 
-/** Title too long for either form of the action, which keeps the label because hiding it gains no whole title. */
+/** Title too long for either form of the action, which still takes the label's room (D166). */
 private const val TOO_LONG_TITLE = "Aster Vale with a very long invented folder name that cannot fit"
 
 // What:     `class OpenActionWiringTest` groups the D139 cases of the cover header.
@@ -126,10 +127,35 @@ class OpenActionWiringTest {
     }
 
     @Test
-    fun aTitleTooLongForEitherKeepsTheOpenLabel() {
+    fun aTitleTooLongForEitherStillDropsTheOpenLabel() {
         renderHeader(folderTitle = TOO_LONG_TITLE)
+        assertEquals("placed Open descriptions", 1, placedOpenDescriptionCount())
+        assertEquals("placed Open labels", 0, placedOpenLabelCount())
+    }
+
+    /** Renders the unfolded left pane header at the phone's width, titled [folderTitle]. */
+    private fun renderFoldersHeader(folderTitle: String) {
+        composeTestRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1f)) {
+                    unfoldedFoldersHeader(title = folderTitle, onOpen = { })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theFoldersHeaderKeepsTheOpenLabelBesideANameThatFits() {
+        renderFoldersHeader(folderTitle = FITTING_TITLE)
         assertEquals("placed Open labels", 1, placedOpenLabelCount())
         assertEquals("placed Open descriptions", 0, placedOpenDescriptionCount())
+    }
+
+    @Test
+    fun theFoldersHeaderDropsTheOpenLabelBesideACutName() {
+        renderFoldersHeader(folderTitle = TOO_LONG_TITLE)
+        assertEquals("placed Open descriptions", 1, placedOpenDescriptionCount())
+        assertEquals("placed Open labels", 0, placedOpenLabelCount())
     }
 
     @Test

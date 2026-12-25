@@ -46,7 +46,7 @@ private const val TITLE_ROOM_WITHOUT_LABEL_PX: Int = 156
 // ```ts
 // describe("openActionHidesLabel", () => { ... });
 // ```
-/** Verifies when the Open action shows its icon alone, which D139 ties to the folder title fitting. */
+/** Verifies when the Open action shows its icon alone, which D166 ties to a cut folder title gaining room. */
 class OpenActionLabelTest {
     // What:     `titleThatFitsKeepsTheLabel()` checks a title narrower than the labelled room.
     // Why:      Nothing is gained by dropping the label when the title already shows whole beside it.
@@ -87,22 +87,23 @@ class OpenActionLabelTest {
         )
     }
 
-    // What:     `titleTooWideForEitherRoomKeepsTheLabel()` checks the case the owner settled on 2026-12-02.
-    // Why:      Hiding the label would leave the title cut and lose the word that names the action, so it stays.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("a title that fits nowhere keeps the label", () => expect(openActionHidesLabel(200, 120, 156)).toBe(false));
-    // ```
-    /** A title too wide for either room keeps the label, which was the owner's choice over hiding it always. */
+    /** A title too wide for either room still takes the label's room (D166). */
     @Test
-    fun titleTooWideForEitherRoomKeepsTheLabel() {
-        assertFalse(
+    fun titleTooWideForEitherRoomDropsTheLabel() {
+        assertTrue(
             openActionHidesLabel(
                 triggerWidthPx = 200,
                 triggerRoomWithLabelPx = TITLE_ROOM_WITH_LABEL_PX,
                 triggerRoomWithoutLabelPx = TITLE_ROOM_WITHOUT_LABEL_PX,
             ),
+        )
+    }
+
+    /** Where neither form leaves the title any room, the label stays, because hiding it gives the title nothing. */
+    @Test
+    fun noRoomEitherWayKeepsTheLabel() {
+        assertFalse(
+            openActionHidesLabel(triggerWidthPx = 200, triggerRoomWithLabelPx = -60, triggerRoomWithoutLabelPx = -24),
         )
     }
 

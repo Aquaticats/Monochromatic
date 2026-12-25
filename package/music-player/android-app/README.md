@@ -749,9 +749,10 @@ They cover the Compose call sites that no pure function can reach:
   and no text stays on the tabletop hinge.
   Each case was seen failing with the code it guards taken out.
 - the narrow header's Open action,
-  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
-  a title that fits or fits nowhere keeps the word `Open`,
-  a title that only fits once the label is gone drops it,
+  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
+  a title that fits keeps the word `Open`,
+  a cut title drops it,
+  also in the unfolded left pane header,
   and the icon-only button keeps a 48 dp target and speaks `Open`.
   The header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
@@ -2225,8 +2226,8 @@ The template field,
 the help signature and the insert column of each field draw in the app's normal text font (D143),
 not a monospace face.
 
-A narrow cover header hides the Open action's label only when the folder title is cut beside the label
-and would show whole beside the icon alone (D139),
+The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
+beside the label and gets more room without it (D166),
 which `core/OpenActionLabel.kt` decides.
 The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
 

@@ -84,6 +84,7 @@ import dev.monochromatic.musicplayer.core.openActionHidesLabel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -250,8 +251,8 @@ private fun folderTitleContent(
 }
 
 // What:     `@Composable private fun openButton(...)` draws the tonal Open action with its folder glyph.
-// Why:      Open changes the folder, so it is a visible labeled action shared by both headers, and D139 lets it show
-//           the glyph alone when that is what makes the folder title fit.
+// Why:      Open changes the folder, so it is a visible labeled action shared by both headers, and D166 has it show
+//           the glyph alone when the folder title is cut and gets more room that way.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -389,7 +390,7 @@ fun coverTopRow(
         val roomWithLabelPx: Int = contentWidthPx - actionsWidthPx - labelledOpenWidthPx
         /** Pixel width the title trigger gains when the Open action keeps only its icon. */
         val roomWithoutLabelPx: Int = roomWithLabelPx + labelledOpenWidthPx - TOUCH_TARGET.roundToPx()
-        /** True when the Open action shows its icon alone, which D139 allows only when that makes the title fit. */
+        /** True when the Open action shows its icon alone: the title is cut and gains room that way (D166). */
         val hideOpenLabel: Boolean = openActionHidesLabel(
             triggerWidthPx = triggerWidthPx,
             triggerRoomWithLabelPx = roomWithLabelPx,
@@ -516,26 +517,75 @@ private fun coverTopRowContent(
  */
 @Composable
 fun unfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
+    SubcomposeLayout(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = TOP_BAR_MIN_HEIGHT)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(start = BAR_START_PADDING, end = paneEndInset(BAR_END_PADDING)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    ) { constraints ->
+        /** Pixel width the Open action takes while it shows its label; the probe is silent and never placed. */
+        val labelledOpenWidthPx: Int = subcompose(FoldersHeaderSlot.OPEN_LABEL_PROBE) {
+            Box(modifier = Modifier.clearAndSetSemantics { }) { openButton(onOpen = onOpen, showLabel = true) }
+        }.first().measure(Constraints()).width
+        /** Pixel width the folder name needs to show whole. */
+        val titleWidthPx: Int = subcompose(FoldersHeaderSlot.TITLE_PROBE) {
+            Text(
+                text = title,
+                modifier = Modifier.clearAndSetSemantics { },
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+            )
+        }.first().measure(Constraints()).width
+        /** Pixel width the folder name has beside the Open action with its label. */
+        val roomWithLabelPx: Int = constraints.maxWidth - ACTION_SPACING.roundToPx() - labelledOpenWidthPx
+        /** True when the Open action shows its icon alone: the name is cut and gains room that way (D166). */
+        val hideOpenLabel: Boolean = openActionHidesLabel(
+            triggerWidthPx = titleWidthPx,
+            triggerRoomWithLabelPx = roomWithLabelPx,
+            triggerRoomWithoutLabelPx = roomWithLabelPx + labelledOpenWidthPx - TOUCH_TARGET.roundToPx(),
         )
-        openButton(onOpen = onOpen, showLabel = true)
+        /** The row itself, with the Open action drawn as decided. */
+        val row = subcompose(FoldersHeaderSlot.ROW) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                openButton(onOpen = onOpen, showLabel = !hideOpenLabel)
+            }
+        }.first().measure(constraints.copy(minWidth = constraints.maxWidth))
+        layout(width = constraints.maxWidth, height = row.height) {
+            row.place(0, 0)
+        }
     }
+}
+
+// What:     `private enum class FoldersHeaderSlot` names the subcompositions of the left pane header.
+// Why:      The two probes are measured and never placed, and the row is drawn from what they read.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type FoldersHeaderSlot = "open-label-probe" | "title-probe" | "row";
+// ```
+/** Subcomposition slots of the left pane header. */
+private enum class FoldersHeaderSlot {
+    /** The Open action measured with its label. */
+    OPEN_LABEL_PROBE,
+
+    /** The folder name measured at its whole width. */
+    TITLE_PROBE,
+
+    /** The placed header row. */
+    ROW,
 }
 
 // What:     `@Composable fun unfoldedTrackHeader(...)` draws the right pane header with the folder title and actions.

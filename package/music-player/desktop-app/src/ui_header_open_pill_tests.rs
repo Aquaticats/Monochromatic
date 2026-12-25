@@ -6,14 +6,15 @@
 //! its label,
 //! the folder title's own width and the title's drawn box.
 //! Why:
-//! D139 spends the button's label only when that lets the folder title show whole,
-//! so the button and the title have to be measured together:
-//! a label that goes while the title stays cut is exactly what the decision forbids.
+//! D166 spends the button's label whenever the folder title is cut and gets more room without it,
+//! so the button and the title have to be measured together.
 //! Covered:
 //! a title that fits with the label,
 //! one that fits only with the glyph alone,
-//! and one that stays cut either way,
+//! one that stays cut either way,
 //! at 360 px;
+//! the same folder names over a run of widths,
+//! both ways;
 //! and the same decision on the unfolded left pane header.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
@@ -68,8 +69,9 @@ const FITS_ONLY_WITH_GLYPH_FOLDER: &str = "Abba Discography";
 /// What:
 /// `STAYS_CUT_FOLDER` is a folder title too wide for the header even with the glyph-only button.
 /// Why:
-/// it is the case where the label stays,
-/// because hiding it would leave the title cut anyway.
+/// it is the case D166 adds:
+/// the label goes although the title stays cut,
+/// because it gets more room.
 const STAYS_CUT_FOLDER: &str = "Abba Discography 1972 to 1982 Remastered Deluxe Edition";
 
 /// What:
@@ -265,22 +267,63 @@ fn the_glyph_only_pill_keeps_its_48_px_target() {
     assert_eq!(target.3, TARGET_PX, "the target's height");
 }
 
-/// D139:
-/// a title that stays cut even with the glyph alone keeps the label.
+/// D166:
+/// a title that stays cut even with the glyph alone still takes the label's room.
 #[test]
-fn a_title_that_stays_cut_either_way_keeps_the_label() {
+fn a_title_that_stays_cut_either_way_takes_the_label_away() {
     let app = folded_window(STAYS_CUT_FOLDER);
-    let pill = pill_width(&app, "CoverTopRow");
     let title = title_drawn_width(&app, "CoverTopRow");
     assert!(
         title < title_full_width(&app, "CoverTopRow") - 1.0,
         "the title stays cut even with the glyph alone"
     );
-    assert!(
-        pill > TARGET_PX,
-        "the pill keeps its label: {pill} px against the {TARGET_PX} px target"
-    );
-    assert_eq!(label_count(&app, "CoverTopRow"), 1, "the label is drawn");
+    assert_eq!(pill_width(&app, "CoverTopRow"), TARGET_PX, "the glyph alone");
+    assert_eq!(label_count(&app, "CoverTopRow"), 0, "the label is not drawn");
+    assert_eq!(spoken_names(&app), 1, "the button keeps its spoken name");
+
+    let unfolded = unfolded_window(STAYS_CUT_FOLDER);
+    assert_eq!(pill_width(&unfolded, "UnfoldedFoldersHeader"), TARGET_PX, "the two-pane header decides alike");
+}
+
+/// What:
+/// `forms_over` sets the folded window to each width in turn and reads the button's width there.
+/// Why:
+/// D166 decides from widths alone,
+/// so a width must give the same form however it was reached.
+fn forms_over(
+    app: &AppWindow,
+    widths: &[u16],
+) -> Vec<(u16, f32)> {
+    return widths
+        .iter()
+        .map(|width| {
+            app.window()
+                .set_size(slint::LogicalSize::new(f32::from(*width), WINDOW_HEIGHT_PX));
+            settle();
+            return (*width, pill_width(app, "CoverTopRow"));
+        })
+        .collect();
+}
+
+/// D166:
+/// the button does not flicker:
+/// each width gives one form,
+/// whether the window grew or shrank to it,
+/// and a title that shows whole keeps the label.
+#[test]
+fn a_width_gives_one_form_whichever_way_the_window_got_there() {
+    let widths: Vec<u16> = (360..=556).step_by(4).collect();
+    for folder in [FITTING_FOLDER, FITS_ONLY_WITH_GLYPH_FOLDER, STAYS_CUT_FOLDER] {
+        let app = folded_window(folder);
+        let growing = forms_over(&app, &widths);
+        let reversed: Vec<u16> = widths.iter().rev().copied().collect();
+        let mut shrinking = forms_over(&app, &reversed);
+        shrinking.reverse();
+        assert_eq!(growing, shrinking, "{folder}");
+        if folder == FITTING_FOLDER {
+            assert!(growing.iter().all(|(_, pill)| return *pill > TARGET_PX), "never changes: {growing:?}");
+        }
+    }
 }
 
 /// D139:

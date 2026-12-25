@@ -120,8 +120,8 @@ component IconTarget inherits Rectangle {
 
 // Tonal pill with the folder glyph and the Open folder label: 40 px tall visible inside a 48 px target.
 // Start padding 16 px, 18 px glyph, 8 px gap, 14 px label, and 24 px end padding, per the M3 tonal button with an icon.
-// With the glyph alone it is a 40 px circle inside the same 48 px target, so a narrow header keeps both the target and the
-// folder title (D139).
+// With the glyph alone it is a 40 px circle inside the same 48 px target, so a narrow header keeps the target and gives
+// the folder title more room (D139, D166).
 component OpenPill inherits Rectangle {
     // Key hint badge text; empty draws none.
     in property <string> badge;
@@ -242,9 +242,9 @@ export component CoverTopRow inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
-    // True when the title is cut with the label and would show whole with the glyph alone: only then does the label go
-    // (D139). A title that stays cut either way keeps it.
-    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && m-title.preferred-width <= root.title-room-icon;
+    // The label goes whenever the title is cut beside it and has more room without it (D166). Only widths decide, never
+    // the form shown now, so the button cannot flicker, and a title that is not cut never changes it.
+    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && root.title-room-icon > root.title-room-labeled;
 
     height: 56px;
     // Trigger: title then caret, as one button-role target. Its title elides before the caret.
@@ -395,11 +395,11 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     }
     // Room the title has with the Open pill's label shown.
     property <length> title-room-labeled: max(0px, root.width - 16px - 8px - open-pill.labeled-width - 8px);
-    // Room the title has with the Open pill's glyph alone (D139).
+    // Room the title has with the Open pill's glyph alone (D166).
     property <length> title-room-icon: max(0px, root.width - 16px - 8px - open-pill.icon-width - 8px);
-    // True when the title is cut with the label and would show whole with the glyph alone: only then does the label go
-    // (D139). A title that stays cut either way keeps it.
-    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && m-title.preferred-width <= root.title-room-icon;
+    // The label goes whenever the title is cut beside it and has more room without it (D166). Only widths decide, never
+    // the form shown now, so the button cannot flicker, and a title that is not cut never changes it.
+    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && root.title-room-icon > root.title-room-labeled;
 
     height: 56px;
     title-text := Text {
