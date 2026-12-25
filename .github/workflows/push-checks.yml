@@ -1,17 +1,604 @@
-# TEMPORARY, for one proof run of the Pants command guard on its branch. The next commit puts this file back.
+# The one workflow every push check runs: one quick job with the one checkout decides what the push needs, the heavy
+# jobs start only for what it selected, and the last job turns their results into the one status the commit gets.
+#
+# Design and the owner's answers of 2026-12-06:
+# doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md.
+# The selection program, the record contract and the semantics markers each check's record carries:
+# package/monorepo-task/core-exec/README.md, "The push-checks plan".
+#
+# Every step is one command, because a new workflow file gets the repository shell rules' default budget (two code
+# lines and no pipe, chain, substitution or separator). The logic lives in tested Node programs of this repository, and
+# a step runs on the runner's own Node, which runs the checked-in TypeScript directly.
+
 name: push-checks
 
+# A record is written only by a push to main, so the other events run the same checks and establish nothing.
 on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+  merge_group:
+    branches: ['main']
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
+# actions: read lets the plan read this workflow's own past runs for each check's last passing commit and the scan read
+# the baseline its own record names. Read-only: nothing here writes a status or a tag.
+  actions: read
+  attestations: read
   contents: read
 
+# One whole run at a time per event and ref, plus one newer run waiting, by the owner's answer of 2026-12-18 (Option A
+# of doc/planning/push-runs-on-main-finish.md): a newer push replaces only the waiting run before any of its jobs start,
+# and the running run finishes every job it selected. A replaced waiting commit gets no check run or status from this
+# workflow; the next run that starts covers its range. No job carries a concurrency group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  guard-linux:
-    name: Pants command guard on Linux
+  quick:
+    name: quick checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs:
+      event: ${{ steps.plan.outputs.event }}
+      head: ${{ steps.plan.outputs.head }}
+      records: ${{ steps.plan.outputs.records }}
+      checks-run: ${{ steps.plan.outputs.checks-run }}
+      checks-failed: ${{ steps.plan.outputs.checks-failed }}
+      check-build-forbidden-strings-cli-runs: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-runs }}
+      check-build-forbidden-strings-cli-since: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-since }}
+      check-build-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-record }}
+      check-build-forbidden-strings-cli-carry: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-carry }}
+      check-build-forbidden-strings-cli-fail: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-fail }}
+      check-build-forbidden-strings-cli-reason: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-reason }}
+      check-build-logger-core-runs: ${{ steps.plan.outputs.check-build-logger-core-runs }}
+      check-build-logger-core-since: ${{ steps.plan.outputs.check-build-logger-core-since }}
+      check-build-logger-core-record: ${{ steps.plan.outputs.check-build-logger-core-record }}
+      check-build-logger-core-carry: ${{ steps.plan.outputs.check-build-logger-core-carry }}
+      check-build-logger-core-fail: ${{ steps.plan.outputs.check-build-logger-core-fail }}
+      check-build-logger-core-reason: ${{ steps.plan.outputs.check-build-logger-core-reason }}
+      check-build-monochromatic-lint-runs: ${{ steps.plan.outputs.check-build-monochromatic-lint-runs }}
+      check-build-monochromatic-lint-since: ${{ steps.plan.outputs.check-build-monochromatic-lint-since }}
+      check-build-monochromatic-lint-record: ${{ steps.plan.outputs.check-build-monochromatic-lint-record }}
+      check-build-monochromatic-lint-carry: ${{ steps.plan.outputs.check-build-monochromatic-lint-carry }}
+      check-build-monochromatic-lint-fail: ${{ steps.plan.outputs.check-build-monochromatic-lint-fail }}
+      check-build-monochromatic-lint-reason: ${{ steps.plan.outputs.check-build-monochromatic-lint-reason }}
+      check-build-p-map-runs: ${{ steps.plan.outputs.check-build-p-map-runs }}
+      check-build-p-map-since: ${{ steps.plan.outputs.check-build-p-map-since }}
+      check-build-p-map-record: ${{ steps.plan.outputs.check-build-p-map-record }}
+      check-build-p-map-carry: ${{ steps.plan.outputs.check-build-p-map-carry }}
+      check-build-p-map-fail: ${{ steps.plan.outputs.check-build-p-map-fail }}
+      check-build-p-map-reason: ${{ steps.plan.outputs.check-build-p-map-reason }}
+      check-build-toml-edit-core-runs: ${{ steps.plan.outputs.check-build-toml-edit-core-runs }}
+      check-build-toml-edit-core-since: ${{ steps.plan.outputs.check-build-toml-edit-core-since }}
+      check-build-toml-edit-core-record: ${{ steps.plan.outputs.check-build-toml-edit-core-record }}
+      check-build-toml-edit-core-carry: ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
+      check-build-toml-edit-core-fail: ${{ steps.plan.outputs.check-build-toml-edit-core-fail }}
+      check-build-toml-edit-core-reason: ${{ steps.plan.outputs.check-build-toml-edit-core-reason }}
+      check-cargo-shadow-suite-runs: ${{ steps.plan.outputs.check-cargo-shadow-suite-runs }}
+      check-cargo-shadow-suite-since: ${{ steps.plan.outputs.check-cargo-shadow-suite-since }}
+      check-cargo-shadow-suite-record: ${{ steps.plan.outputs.check-cargo-shadow-suite-record }}
+      check-cargo-shadow-suite-carry: ${{ steps.plan.outputs.check-cargo-shadow-suite-carry }}
+      check-cargo-shadow-suite-fail: ${{ steps.plan.outputs.check-cargo-shadow-suite-fail }}
+      check-cargo-shadow-suite-reason: ${{ steps.plan.outputs.check-cargo-shadow-suite-reason }}
+      check-bash-poke-tui-runs: ${{ steps.plan.outputs.check-bash-poke-tui-runs }}
+      check-bash-poke-tui-since: ${{ steps.plan.outputs.check-bash-poke-tui-since }}
+      check-bash-poke-tui-record: ${{ steps.plan.outputs.check-bash-poke-tui-record }}
+      check-bash-poke-tui-carry: ${{ steps.plan.outputs.check-bash-poke-tui-carry }}
+      check-bash-poke-tui-fail: ${{ steps.plan.outputs.check-bash-poke-tui-fail }}
+      check-bash-poke-tui-reason: ${{ steps.plan.outputs.check-bash-poke-tui-reason }}
+      check-catalog-specifiers-runs: ${{ steps.plan.outputs.check-catalog-specifiers-runs }}
+      check-catalog-specifiers-since: ${{ steps.plan.outputs.check-catalog-specifiers-since }}
+      check-catalog-specifiers-record: ${{ steps.plan.outputs.check-catalog-specifiers-record }}
+      check-catalog-specifiers-carry: ${{ steps.plan.outputs.check-catalog-specifiers-carry }}
+      check-catalog-specifiers-fail: ${{ steps.plan.outputs.check-catalog-specifiers-fail }}
+      check-catalog-specifiers-reason: ${{ steps.plan.outputs.check-catalog-specifiers-reason }}
+      check-committed-file-drift-runs: ${{ steps.plan.outputs.check-committed-file-drift-runs }}
+      check-committed-file-drift-since: ${{ steps.plan.outputs.check-committed-file-drift-since }}
+      check-committed-file-drift-record: ${{ steps.plan.outputs.check-committed-file-drift-record }}
+      check-committed-file-drift-carry: ${{ steps.plan.outputs.check-committed-file-drift-carry }}
+      check-committed-file-drift-fail: ${{ steps.plan.outputs.check-committed-file-drift-fail }}
+      check-committed-file-drift-reason: ${{ steps.plan.outputs.check-committed-file-drift-reason }}
+      check-env-local-json-container-runs: ${{ steps.plan.outputs.check-env-local-json-container-runs }}
+      check-env-local-json-container-since: ${{ steps.plan.outputs.check-env-local-json-container-since }}
+      check-env-local-json-container-record: ${{ steps.plan.outputs.check-env-local-json-container-record }}
+      check-env-local-json-container-carry: ${{ steps.plan.outputs.check-env-local-json-container-carry }}
+      check-env-local-json-container-fail: ${{ steps.plan.outputs.check-env-local-json-container-fail }}
+      check-env-local-json-container-reason: ${{ steps.plan.outputs.check-env-local-json-container-reason }}
+      check-env-local-json-host-runs: ${{ steps.plan.outputs.check-env-local-json-host-runs }}
+      check-env-local-json-host-since: ${{ steps.plan.outputs.check-env-local-json-host-since }}
+      check-env-local-json-host-record: ${{ steps.plan.outputs.check-env-local-json-host-record }}
+      check-env-local-json-host-carry: ${{ steps.plan.outputs.check-env-local-json-host-carry }}
+      check-env-local-json-host-fail: ${{ steps.plan.outputs.check-env-local-json-host-fail }}
+      check-env-local-json-host-reason: ${{ steps.plan.outputs.check-env-local-json-host-reason }}
+      check-forbidden-strings-runs: ${{ steps.plan.outputs.check-forbidden-strings-runs }}
+      check-forbidden-strings-since: ${{ steps.plan.outputs.check-forbidden-strings-since }}
+      check-forbidden-strings-record: ${{ steps.plan.outputs.check-forbidden-strings-record }}
+      check-forbidden-strings-carry: ${{ steps.plan.outputs.check-forbidden-strings-carry }}
+      check-forbidden-strings-fail: ${{ steps.plan.outputs.check-forbidden-strings-fail }}
+      check-forbidden-strings-reason: ${{ steps.plan.outputs.check-forbidden-strings-reason }}
+      check-fs-id-linux-runs: ${{ steps.plan.outputs.check-fs-id-linux-runs }}
+      check-fs-id-linux-since: ${{ steps.plan.outputs.check-fs-id-linux-since }}
+      check-fs-id-linux-record: ${{ steps.plan.outputs.check-fs-id-linux-record }}
+      check-fs-id-linux-carry: ${{ steps.plan.outputs.check-fs-id-linux-carry }}
+      check-fs-id-linux-fail: ${{ steps.plan.outputs.check-fs-id-linux-fail }}
+      check-fs-id-linux-reason: ${{ steps.plan.outputs.check-fs-id-linux-reason }}
+      check-fs-id-macos-runs: ${{ steps.plan.outputs.check-fs-id-macos-runs }}
+      check-fs-id-macos-since: ${{ steps.plan.outputs.check-fs-id-macos-since }}
+      check-fs-id-macos-record: ${{ steps.plan.outputs.check-fs-id-macos-record }}
+      check-fs-id-macos-carry: ${{ steps.plan.outputs.check-fs-id-macos-carry }}
+      check-fs-id-macos-fail: ${{ steps.plan.outputs.check-fs-id-macos-fail }}
+      check-fs-id-macos-reason: ${{ steps.plan.outputs.check-fs-id-macos-reason }}
+      check-fs-id-windows-runs: ${{ steps.plan.outputs.check-fs-id-windows-runs }}
+      check-fs-id-windows-since: ${{ steps.plan.outputs.check-fs-id-windows-since }}
+      check-fs-id-windows-record: ${{ steps.plan.outputs.check-fs-id-windows-record }}
+      check-fs-id-windows-carry: ${{ steps.plan.outputs.check-fs-id-windows-carry }}
+      check-fs-id-windows-fail: ${{ steps.plan.outputs.check-fs-id-windows-fail }}
+      check-fs-id-windows-reason: ${{ steps.plan.outputs.check-fs-id-windows-reason }}
+      check-git-policy-cli-fuzz-runs: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-runs }}
+      check-git-policy-cli-fuzz-since: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-since }}
+      check-git-policy-cli-fuzz-record: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-record }}
+      check-git-policy-cli-fuzz-carry: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
+      check-git-policy-cli-fuzz-fail: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-fail }}
+      check-git-policy-cli-fuzz-reason: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-reason }}
+      check-lint-runs: ${{ steps.plan.outputs.check-lint-runs }}
+      check-lint-since: ${{ steps.plan.outputs.check-lint-since }}
+      check-lint-record: ${{ steps.plan.outputs.check-lint-record }}
+      check-lint-carry: ${{ steps.plan.outputs.check-lint-carry }}
+      check-lint-fail: ${{ steps.plan.outputs.check-lint-fail }}
+      check-lint-reason: ${{ steps.plan.outputs.check-lint-reason }}
+      check-local-file-drift-runs: ${{ steps.plan.outputs.check-local-file-drift-runs }}
+      check-local-file-drift-since: ${{ steps.plan.outputs.check-local-file-drift-since }}
+      check-local-file-drift-record: ${{ steps.plan.outputs.check-local-file-drift-record }}
+      check-local-file-drift-carry: ${{ steps.plan.outputs.check-local-file-drift-carry }}
+      check-local-file-drift-fail: ${{ steps.plan.outputs.check-local-file-drift-fail }}
+      check-local-file-drift-reason: ${{ steps.plan.outputs.check-local-file-drift-reason }}
+      check-logger-fuzz-runs: ${{ steps.plan.outputs.check-logger-fuzz-runs }}
+      check-logger-fuzz-since: ${{ steps.plan.outputs.check-logger-fuzz-since }}
+      check-logger-fuzz-record: ${{ steps.plan.outputs.check-logger-fuzz-record }}
+      check-logger-fuzz-carry: ${{ steps.plan.outputs.check-logger-fuzz-carry }}
+      check-logger-fuzz-fail: ${{ steps.plan.outputs.check-logger-fuzz-fail }}
+      check-logger-fuzz-reason: ${{ steps.plan.outputs.check-logger-fuzz-reason }}
+      check-oxlint-packages-runs: ${{ steps.plan.outputs.check-oxlint-packages-runs }}
+      check-oxlint-packages-since: ${{ steps.plan.outputs.check-oxlint-packages-since }}
+      check-oxlint-packages-packages: ${{ steps.plan.outputs.check-oxlint-packages-packages }}
+      check-oxlint-packages-matrix: ${{ steps.plan.outputs.check-oxlint-packages-matrix }}
+      check-oxlint-packages-record: ${{ steps.plan.outputs.check-oxlint-packages-record }}
+      check-oxlint-packages-carry: ${{ steps.plan.outputs.check-oxlint-packages-carry }}
+      check-oxlint-packages-fail: ${{ steps.plan.outputs.check-oxlint-packages-fail }}
+      check-oxlint-packages-reason: ${{ steps.plan.outputs.check-oxlint-packages-reason }}
+      check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
+      check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
+      check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
+      check-closure-rust-matrix: ${{ steps.plan.outputs.check-closure-rust-matrix }}
+      check-closure-rust-record: ${{ steps.plan.outputs.check-closure-rust-record }}
+      check-closure-rust-carry: ${{ steps.plan.outputs.check-closure-rust-carry }}
+      check-closure-rust-fail: ${{ steps.plan.outputs.check-closure-rust-fail }}
+      check-closure-rust-reason: ${{ steps.plan.outputs.check-closure-rust-reason }}
+      check-pnpr-config-drift-runs: ${{ steps.plan.outputs.check-pnpr-config-drift-runs }}
+      check-pnpr-config-drift-since: ${{ steps.plan.outputs.check-pnpr-config-drift-since }}
+      check-pnpr-config-drift-record: ${{ steps.plan.outputs.check-pnpr-config-drift-record }}
+      check-pnpr-config-drift-carry: ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
+      check-pnpr-config-drift-fail: ${{ steps.plan.outputs.check-pnpr-config-drift-fail }}
+      check-pnpr-config-drift-reason: ${{ steps.plan.outputs.check-pnpr-config-drift-reason }}
+      check-rust-cli-fy-runs: ${{ steps.plan.outputs.check-rust-cli-fy-runs }}
+      check-rust-cli-fy-since: ${{ steps.plan.outputs.check-rust-cli-fy-since }}
+      check-rust-cli-fy-record: ${{ steps.plan.outputs.check-rust-cli-fy-record }}
+      check-rust-cli-fy-carry: ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
+      check-rust-cli-fy-fail: ${{ steps.plan.outputs.check-rust-cli-fy-fail }}
+      check-rust-cli-fy-reason: ${{ steps.plan.outputs.check-rust-cli-fy-reason }}
+      check-rust-frozen-lockfile-runs: ${{ steps.plan.outputs.check-rust-frozen-lockfile-runs }}
+      check-rust-frozen-lockfile-since: ${{ steps.plan.outputs.check-rust-frozen-lockfile-since }}
+      check-rust-frozen-lockfile-record: ${{ steps.plan.outputs.check-rust-frozen-lockfile-record }}
+      check-rust-frozen-lockfile-carry: ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
+      check-rust-frozen-lockfile-fail: ${{ steps.plan.outputs.check-rust-frozen-lockfile-fail }}
+      check-rust-frozen-lockfile-reason: ${{ steps.plan.outputs.check-rust-frozen-lockfile-reason }}
+      check-semantic-bridge-linux-runs: ${{ steps.plan.outputs.check-semantic-bridge-linux-runs }}
+      check-semantic-bridge-linux-since: ${{ steps.plan.outputs.check-semantic-bridge-linux-since }}
+      check-semantic-bridge-linux-record: ${{ steps.plan.outputs.check-semantic-bridge-linux-record }}
+      check-semantic-bridge-linux-carry: ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
+      check-semantic-bridge-linux-fail: ${{ steps.plan.outputs.check-semantic-bridge-linux-fail }}
+      check-semantic-bridge-linux-reason: ${{ steps.plan.outputs.check-semantic-bridge-linux-reason }}
+      check-semantic-bridge-macos-runs: ${{ steps.plan.outputs.check-semantic-bridge-macos-runs }}
+      check-semantic-bridge-macos-since: ${{ steps.plan.outputs.check-semantic-bridge-macos-since }}
+      check-semantic-bridge-macos-record: ${{ steps.plan.outputs.check-semantic-bridge-macos-record }}
+      check-semantic-bridge-macos-carry: ${{ steps.plan.outputs.check-semantic-bridge-macos-carry }}
+      check-semantic-bridge-macos-fail: ${{ steps.plan.outputs.check-semantic-bridge-macos-fail }}
+      check-semantic-bridge-macos-reason: ${{ steps.plan.outputs.check-semantic-bridge-macos-reason }}
+      check-semantic-bridge-windows-runs: ${{ steps.plan.outputs.check-semantic-bridge-windows-runs }}
+      check-semantic-bridge-windows-since: ${{ steps.plan.outputs.check-semantic-bridge-windows-since }}
+      check-semantic-bridge-windows-record: ${{ steps.plan.outputs.check-semantic-bridge-windows-record }}
+      check-semantic-bridge-windows-carry: ${{ steps.plan.outputs.check-semantic-bridge-windows-carry }}
+      check-semantic-bridge-windows-fail: ${{ steps.plan.outputs.check-semantic-bridge-windows-fail }}
+      check-semantic-bridge-windows-reason: ${{ steps.plan.outputs.check-semantic-bridge-windows-reason }}
+      check-toml-edit-fuzz-runs: ${{ steps.plan.outputs.check-toml-edit-fuzz-runs }}
+      check-toml-edit-fuzz-since: ${{ steps.plan.outputs.check-toml-edit-fuzz-since }}
+      check-toml-edit-fuzz-record: ${{ steps.plan.outputs.check-toml-edit-fuzz-record }}
+      check-toml-edit-fuzz-carry: ${{ steps.plan.outputs.check-toml-edit-fuzz-carry }}
+      check-toml-edit-fuzz-fail: ${{ steps.plan.outputs.check-toml-edit-fuzz-fail }}
+      check-toml-edit-fuzz-reason: ${{ steps.plan.outputs.check-toml-edit-fuzz-reason }}
+      check-toolchain-lock-drift-runs: ${{ steps.plan.outputs.check-toolchain-lock-drift-runs }}
+      check-toolchain-lock-drift-since: ${{ steps.plan.outputs.check-toolchain-lock-drift-since }}
+      check-toolchain-lock-drift-record: ${{ steps.plan.outputs.check-toolchain-lock-drift-record }}
+      check-toolchain-lock-drift-carry: ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
+      check-toolchain-lock-drift-fail: ${{ steps.plan.outputs.check-toolchain-lock-drift-fail }}
+      check-toolchain-lock-drift-reason: ${{ steps.plan.outputs.check-toolchain-lock-drift-reason }}
+      check-tsrs-filter-runs: ${{ steps.plan.outputs.check-tsrs-filter-runs }}
+      check-tsrs-filter-since: ${{ steps.plan.outputs.check-tsrs-filter-since }}
+      check-tsrs-filter-record: ${{ steps.plan.outputs.check-tsrs-filter-record }}
+      check-tsrs-filter-carry: ${{ steps.plan.outputs.check-tsrs-filter-carry }}
+      check-tsrs-filter-fail: ${{ steps.plan.outputs.check-tsrs-filter-fail }}
+      check-tsrs-filter-reason: ${{ steps.plan.outputs.check-tsrs-filter-reason }}
+      check-unit-container-limit-core-runs: ${{ steps.plan.outputs.check-unit-container-limit-core-runs }}
+      check-unit-container-limit-core-since: ${{ steps.plan.outputs.check-unit-container-limit-core-since }}
+      check-unit-container-limit-core-record: ${{ steps.plan.outputs.check-unit-container-limit-core-record }}
+      check-unit-container-limit-core-carry: ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
+      check-unit-container-limit-core-fail: ${{ steps.plan.outputs.check-unit-container-limit-core-fail }}
+      check-unit-container-limit-core-reason: ${{ steps.plan.outputs.check-unit-container-limit-core-reason }}
+      check-unit-forbidden-strings-cli-runs: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-runs }}
+      check-unit-forbidden-strings-cli-since: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-since }}
+      check-unit-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-record }}
+      check-unit-forbidden-strings-cli-carry: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-carry }}
+      check-unit-forbidden-strings-cli-fail: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-fail }}
+      check-unit-forbidden-strings-cli-reason: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-reason }}
+      check-unit-git-policy-cli-runs: ${{ steps.plan.outputs.check-unit-git-policy-cli-runs }}
+      check-unit-git-policy-cli-since: ${{ steps.plan.outputs.check-unit-git-policy-cli-since }}
+      check-unit-git-policy-cli-record: ${{ steps.plan.outputs.check-unit-git-policy-cli-record }}
+      check-unit-git-policy-cli-carry: ${{ steps.plan.outputs.check-unit-git-policy-cli-carry }}
+      check-unit-git-policy-cli-fail: ${{ steps.plan.outputs.check-unit-git-policy-cli-fail }}
+      check-unit-git-policy-cli-reason: ${{ steps.plan.outputs.check-unit-git-policy-cli-reason }}
+      check-unit-logger-core-runs: ${{ steps.plan.outputs.check-unit-logger-core-runs }}
+      check-unit-logger-core-since: ${{ steps.plan.outputs.check-unit-logger-core-since }}
+      check-unit-logger-core-record: ${{ steps.plan.outputs.check-unit-logger-core-record }}
+      check-unit-logger-core-carry: ${{ steps.plan.outputs.check-unit-logger-core-carry }}
+      check-unit-logger-core-fail: ${{ steps.plan.outputs.check-unit-logger-core-fail }}
+      check-unit-logger-core-reason: ${{ steps.plan.outputs.check-unit-logger-core-reason }}
+      check-unit-monochromatic-lint-runs: ${{ steps.plan.outputs.check-unit-monochromatic-lint-runs }}
+      check-unit-monochromatic-lint-since: ${{ steps.plan.outputs.check-unit-monochromatic-lint-since }}
+      check-unit-monochromatic-lint-record: ${{ steps.plan.outputs.check-unit-monochromatic-lint-record }}
+      check-unit-monochromatic-lint-carry: ${{ steps.plan.outputs.check-unit-monochromatic-lint-carry }}
+      check-unit-monochromatic-lint-fail: ${{ steps.plan.outputs.check-unit-monochromatic-lint-fail }}
+      check-unit-monochromatic-lint-reason: ${{ steps.plan.outputs.check-unit-monochromatic-lint-reason }}
+      check-unit-p-map-runs: ${{ steps.plan.outputs.check-unit-p-map-runs }}
+      check-unit-p-map-since: ${{ steps.plan.outputs.check-unit-p-map-since }}
+      check-unit-p-map-record: ${{ steps.plan.outputs.check-unit-p-map-record }}
+      check-unit-p-map-carry: ${{ steps.plan.outputs.check-unit-p-map-carry }}
+      check-unit-p-map-fail: ${{ steps.plan.outputs.check-unit-p-map-fail }}
+      check-unit-p-map-reason: ${{ steps.plan.outputs.check-unit-p-map-reason }}
+      check-unit-toml-edit-core-runs: ${{ steps.plan.outputs.check-unit-toml-edit-core-runs }}
+      check-unit-toml-edit-core-since: ${{ steps.plan.outputs.check-unit-toml-edit-core-since }}
+      check-unit-toml-edit-core-record: ${{ steps.plan.outputs.check-unit-toml-edit-core-record }}
+      check-unit-toml-edit-core-carry: ${{ steps.plan.outputs.check-unit-toml-edit-core-carry }}
+      check-unit-toml-edit-core-fail: ${{ steps.plan.outputs.check-unit-toml-edit-core-fail }}
+      check-unit-toml-edit-core-reason: ${{ steps.plan.outputs.check-unit-toml-edit-core-reason }}
+      check-package-test-kinds-runs: ${{ steps.plan.outputs.check-package-test-kinds-runs }}
+      check-package-test-kinds-since: ${{ steps.plan.outputs.check-package-test-kinds-since }}
+      check-package-test-kinds-record: ${{ steps.plan.outputs.check-package-test-kinds-record }}
+      check-package-test-kinds-carry: ${{ steps.plan.outputs.check-package-test-kinds-carry }}
+      check-package-test-kinds-fail: ${{ steps.plan.outputs.check-package-test-kinds-fail }}
+      check-package-test-kinds-reason: ${{ steps.plan.outputs.check-package-test-kinds-reason }}
+      check-plugin-bundles-runs: ${{ steps.plan.outputs.check-plugin-bundles-runs }}
+      check-plugin-bundles-since: ${{ steps.plan.outputs.check-plugin-bundles-since }}
+      check-plugin-bundles-record: ${{ steps.plan.outputs.check-plugin-bundles-record }}
+      check-plugin-bundles-carry: ${{ steps.plan.outputs.check-plugin-bundles-carry }}
+      check-plugin-bundles-fail: ${{ steps.plan.outputs.check-plugin-bundles-fail }}
+      check-plugin-bundles-reason: ${{ steps.plan.outputs.check-plugin-bundles-reason }}
+      check-music-player-android-app-runs: ${{ steps.plan.outputs.check-music-player-android-app-runs }}
+      check-music-player-android-app-since: ${{ steps.plan.outputs.check-music-player-android-app-since }}
+      check-music-player-android-app-record: ${{ steps.plan.outputs.check-music-player-android-app-record }}
+      check-music-player-android-app-carry: ${{ steps.plan.outputs.check-music-player-android-app-carry }}
+      check-music-player-android-app-fail: ${{ steps.plan.outputs.check-music-player-android-app-fail }}
+      check-music-player-android-app-reason: ${{ steps.plan.outputs.check-music-player-android-app-reason }}
+      catalog-specifiers-outcome: ${{ steps.catalog-specifiers.outcome }}
+      committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
+      forbidden-strings-outcome: ${{ steps.forbidden-strings.outcome }}
+      lint-outcome: ${{ steps.lint.outcome }}
+      local-file-drift-outcome: ${{ steps.local-file-drift.outcome }}
+      pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
+      toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
+      unit-container-limit-core-outcome: ${{ steps.unit-container-limit-core.outcome }}
+      package-test-kinds-outcome: ${{ steps.package-test-kinds.outcome }}
+      plugin-bundles-outcome: ${{ steps.plugin-bundles.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+# A partial clone: the quick checks read file contents, never a blob of a commit they do not hold, and the fetch
+# below brings the commits their ranges are measured against.
+          filter: blob:none
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fetch the history the ranges are measured against
+        run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
+      - name: Decide which checks this run needs and where each one starts
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
+# A check with a known pass writes what the plan knows on into this run before any other quick work runs: an
+# unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
+# failed, cancelled or cut-off job cannot invent a pass and the pass outlives the run-list window.
+      - name: record build-forbidden-strings-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-forbidden-strings-cli-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-forbidden-strings-cli-carry != '' }}
+        run: echo build-forbidden-strings-cli carried forward its last pass at this commit
+      - name: record build-logger-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-logger-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-logger-core-carry != '' }}
+        run: echo build-logger-core carried forward its last pass at this commit
+      - name: record build-monochromatic-lint ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-monochromatic-lint-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-monochromatic-lint-carry != '' }}
+        run: echo build-monochromatic-lint carried forward its last pass at this commit
+      - name: record build-p-map ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-p-map-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-p-map-carry != '' }}
+        run: echo build-p-map carried forward its last pass at this commit
+      - name: record build-toml-edit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-toml-edit-core-carry != '' }}
+        run: echo build-toml-edit-core carried forward its last pass at this commit
+      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1 ${{ steps.plan.outputs.check-cargo-shadow-suite-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-cargo-shadow-suite-carry != '' }}
+        run: echo cargo-shadow-suite carried forward its last pass at this commit
+      - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1 ${{ steps.plan.outputs.check-bash-poke-tui-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-bash-poke-tui-carry != '' }}
+        run: echo bash-poke-tui carried forward its last pass at this commit
+      - name: record catalog-specifiers ci-push-checks-manifests-v1 ${{ steps.plan.outputs.check-catalog-specifiers-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-carry != '' }}
+        run: echo catalog-specifiers carried forward its last pass at this commit
+      - name: record committed-file-drift ci-push-checks-committed-outputs-v1 ${{ steps.plan.outputs.check-committed-file-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-carry != '' }}
+        run: echo committed-file-drift carried forward its last pass at this commit
+      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1 ${{ steps.plan.outputs.check-env-local-json-container-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-env-local-json-container-carry != '' }}
+        run: echo env-local-json-container carried forward its last pass at this commit
+      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1 ${{ steps.plan.outputs.check-env-local-json-host-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-env-local-json-host-carry != '' }}
+        run: echo env-local-json-host carried forward its last pass at this commit
+      - name: record forbidden-strings ci-push-checks-changed-tree-v1 ${{ steps.plan.outputs.check-forbidden-strings-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-carry != '' }}
+        run: echo forbidden-strings carried forward its last pass at this commit
+      - name: record fs-id-linux ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-linux-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-linux-carry != '' }}
+        run: echo fs-id-linux carried forward its last pass at this commit
+      - name: record fs-id-macos ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-macos-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-macos-carry != '' }}
+        run: echo fs-id-macos carried forward its last pass at this commit
+      - name: record fs-id-windows ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-carry != '' }}
+        run: echo fs-id-windows carried forward its last pass at this commit
+      - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1 ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-git-policy-cli-fuzz-carry != '' }}
+        run: echo git-policy-cli-fuzz carried forward its last pass at this commit
+      - name: record lint ci-push-checks-static-changed-v4 ${{ steps.plan.outputs.check-lint-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
+        run: echo lint carried forward its last pass at this commit
+      - name: record local-file-drift ci-push-checks-local-outputs-v1 ${{ steps.plan.outputs.check-local-file-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-carry != '' }}
+        run: echo local-file-drift carried forward its last pass at this commit
+      - name: record logger-fuzz ci-push-checks-logger-fuzz-v2 ${{ steps.plan.outputs.check-logger-fuzz-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-logger-fuzz-carry != '' }}
+        run: echo logger-fuzz carried forward its last pass at this commit
+      - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 ${{ steps.plan.outputs.check-music-player-android-app-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-music-player-android-app-carry != '' }}
+        run: echo music-player-android-app carried forward its last pass at this commit
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v4 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
+        run: echo oxlint-packages carried forward its last pass at this commit
+      - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
+        run: echo closure-rust carried forward its last pass at this commit
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-carry != '' }}
+        run: echo package-test-kinds carried forward its last pass at this commit
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-carry != '' }}
+        run: echo plugin-bundles carried forward its last pass at this commit
+      - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-carry != '' }}
+        run: echo pnpr-config-drift carried forward its last pass at this commit
+      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1 ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-rust-cli-fy-carry != '' }}
+        run: echo rust-cli-fy carried forward its last pass at this commit
+      - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
+        run: echo rust-frozen-lockfile carried forward its last pass at this commit
+      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
+        run: echo semantic-bridge-linux carried forward its last pass at this commit
+      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-macos-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-macos-carry != '' }}
+        run: echo semantic-bridge-macos carried forward its last pass at this commit
+      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-windows-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-windows-carry != '' }}
+        run: echo semantic-bridge-windows carried forward its last pass at this commit
+      - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1 ${{ steps.plan.outputs.check-toml-edit-fuzz-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-toml-edit-fuzz-carry != '' }}
+        run: echo toml-edit-fuzz carried forward its last pass at this commit
+      - name: record toolchain-lock-drift ci-push-checks-plan-lock-v1 ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-carry != '' }}
+        run: echo toolchain-lock-drift carried forward its last pass at this commit
+      - name: record tsrs-filter ci-push-checks-tsrs-filter-v1 ${{ steps.plan.outputs.check-tsrs-filter-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-tsrs-filter-carry != '' }}
+        run: echo tsrs-filter carried forward its last pass at this commit
+      - name: record unit-container-limit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-carry != '' }}
+        run: echo unit-container-limit-core carried forward its last pass at this commit
+      - name: record unit-forbidden-strings-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-forbidden-strings-cli-carry != '' }}
+        run: echo unit-forbidden-strings-cli carried forward its last pass at this commit
+      - name: record unit-git-policy-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-git-policy-cli-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-git-policy-cli-carry != '' }}
+        run: echo unit-git-policy-cli carried forward its last pass at this commit
+      - name: record unit-logger-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-logger-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-logger-core-carry != '' }}
+        run: echo unit-logger-core carried forward its last pass at this commit
+      - name: record unit-monochromatic-lint ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-monochromatic-lint-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-monochromatic-lint-carry != '' }}
+        run: echo unit-monochromatic-lint carried forward its last pass at this commit
+      - name: record unit-p-map ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-p-map-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-p-map-carry != '' }}
+        run: echo unit-p-map carried forward its last pass at this commit
+      - name: record unit-toml-edit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-toml-edit-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-toml-edit-core-carry != '' }}
+        run: echo unit-toml-edit-core carried forward its last pass at this commit
+      - name: Install the pinned forbidden-strings scanner
+# `gh attestation verify` needs the token as GH_TOKEN, and this step is one check's own prerequisite: `continue-on-error`
+# keeps its failure out of the job, and the scan below runs anyway and fails by itself, so the last job names that one
+# check as red instead of every check behind this step being skipped (run 47671949236).
+        id: scanner-install
+        if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-runs == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts
+      - name: Scan for forbidden strings
+# The plan gives the scan the commit its own record last passed at, so the scan reads the delta instead of asking
+# GitHub a second time; `whole-tree` and an unreadable record both make it scan everything, the coverage-safe answer.
+# A scan started outside this workflow reads the same record itself, and trusts a candidate commit only when that
+# commit's own copy of this file carries the scope marker below, so a revision whose push runs scanned their own range
+# alone can never stand as a baseline (doc/decision/forbidden-strings-ci-scan-watermark.md).
+# validated-tree-watermark-v1
+        id: forbidden-strings
+        if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-runs == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORBIDDEN_STRINGS_LIST: ${{ secrets.FORBIDDEN_STRINGS_LIST }}
+          FORBIDDEN_STRINGS_BASELINE: ${{ steps.plan.outputs.check-forbidden-strings-since }}
+        run: node package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts
+      - name: record forbidden-strings ci-push-checks-changed-tree-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-record == 'on-success' && steps.forbidden-strings.outcome == 'success' }}
+        run: echo The forbidden-strings scan passed at this commit
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the repository tools the quick checks run
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: file-enforcer chromapm monochromatic-lint
+      - name: Committed file drift
+        id: committed-file-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-runs == 'true' }}
+        continue-on-error: true
+        env:
+          DRIFT_CHECK: committed-file-outputs
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-drift-check.ts
+      - name: record committed-file-drift ci-push-checks-committed-outputs-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-record == 'on-success' && steps.committed-file-drift.outcome == 'success' }}
+        run: echo The committed file-enforcer outputs passed at this commit
+      - name: Toolchain lock drift
+        id: toolchain-lock-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-runs == 'true' }}
+        continue-on-error: true
+        env:
+          DRIFT_CHECK: toolchain-plan-and-lock
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-drift-check.ts
+      - name: record toolchain-lock-drift ci-push-checks-plan-lock-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-record == 'on-success' && steps.toolchain-lock-drift.outcome == 'success' }}
+        run: echo The toolchain plan and lock passed at this commit
+      - name: Lint the changed Markdown, Rust and workflow files
+        id: lint
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-runs == 'true' }}
+        continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-lint-since }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
+      - name: record lint ci-push-checks-static-changed-v4
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
+        run: echo The changed static files passed the repository linter at this commit
+      - name: Check that every package has the tests its kind needs
+        id: package-test-kinds
+        if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/package-test-kinds.ts
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-record == 'on-success' && steps.package-test-kinds.outcome == 'success' }}
+        run: echo Every package has the tests its kind needs at this commit
+      - name: Prepare the pnpm dependencies and the gitignored local outputs
+        run: pants --no-pantsd export-codegen //:prepare.pnpm
+      - name: Local file drift
+        id: local-file-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-runs == 'true' }}
+        continue-on-error: true
+        env:
+          DRIFT_CHECK: local-file-outputs
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-drift-check.ts
+      - name: record local-file-drift ci-push-checks-local-outputs-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-record == 'on-success' && steps.local-file-drift.outcome == 'success' }}
+        run: echo The local file-enforcer outputs passed at this commit
+      - name: pnpr config drift
+        id: pnpr-config-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-runs == 'true' }}
+        continue-on-error: true
+        env:
+          DRIFT_CHECK: pnpr-server-config
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-drift-check.ts
+      - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-record == 'on-success' && steps.pnpr-config-drift.outcome == 'success' }}
+        run: echo The pnpr server configuration passed at this commit
+      - name: Check every committed plugin bundle against its source
+        id: plugin-bundles
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-runs == 'true' }}
+        continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-plugin-bundles-since }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-record == 'on-success' && steps.plugin-bundles.outcome == 'success' }}
+        run: echo Every committed plugin bundle matches its source at this commit
+      - name: Run the container-limit ledger test, which reads every tracked file
+        id: unit-container-limit-core
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //package/container-limit/core:test.unit
+      - name: record unit-container-limit-core ci-push-checks-task-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-record == 'on-success' && steps.unit-container-limit-core.outcome == 'success' }}
+        run: echo The container-limit ledger test passed at this commit
+      - name: Install the git policy CLI pinned in chromapm.lock.json
+        if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-runs == 'true' }}
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: git-policy-cli
+      - name: Check every tracked manifest against the catalog policy
+        id: catalog-specifiers
+        if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-runs == 'true' }}
+        continue-on-error: true
+        env:
+          CLI_PROGRAM: monochromatic-git-policy-cli
+          CLI_WORD: monochromatic-git-policy-cli
+          CLI_SETTINGS: monochromatic-git-policy-cli.config.jsonc
+        run: |
+          "$CLI_PROGRAM" "$CLI_WORD" check --all --policy mono/catalog-specifiers
+          node package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts
+      - name: record catalog-specifiers ci-push-checks-manifests-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-record == 'on-success' && steps.catalog-specifiers.outcome == 'success' }}
+        run: echo Every tracked manifest passed the catalog policy at this commit
+# Every check step carries continue-on-error, so that the checks and record steps behind a failed one still run; this
+# last step of each job with a check turns the job red once they all have, names the checks that did not pass and the
+# commands that run them again. A job behind this one still starts, because its own if holds !cancelled().
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ steps.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  oxlint-packages:
+    name: Oxlint package lint (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# The linter is its own job, so no other check and no heavy job waits behind it; the last job still reads its outcome.
+    if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+# The plan sizes the shard count from the measured per-package times in the job log of run 50496832081: 206 packages
+# took 1,680.5 s of package work and 81.8 s of setup, so four round-robin shards hold at most 508.1 s of package work
+# each, about 9.8 minutes including setup under the 30-minute limit. A small selection stays one shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-oxlint-packages-matrix) }}
+    outputs:
+      oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -20,53 +607,732 @@ jobs:
           fetch-depth: 1
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
-      - name: Which pants a command finds
-        run: command -v pants
-      - name: The command that would run nothing is refused with status 2
-        run: |
-          status=0
-          pants --no-pantsd export-codegen //package/monorepo-task/core-exec:lint.oxlint || status=$?
-          echo "status $status"
-          test "$status" -eq 2
-      - name: Install the repository tool the preparation runs
+      - name: Install the repository tools the Oxlint check runs
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: file-enforcer
-      - name: An ordinary task goes through the guard
+      - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
-      - name: Build the package whose tests read the built copy
-        run: pants --no-pantsd export-codegen //package/monorepo-task/core-exec:build
-      - name: The guard's cases and the setup action's cases
+      - name: Lint the packages this push selected with Oxlint
+        id: oxlint-packages
+        if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-runs == 'true' }}
+        continue-on-error: true
         env:
-          MONOCHROMATIC_VERBOSE: 'true'
-        run: pants --no-pantsd run //:test -- package/monorepo-task/core-exec/src/pants-command-goal-guard.unit.test.ts package/monorepo-task/core-exec/src/pants-setup.unit.test.ts package/monorepo-task/core-exec/src/every-checkout-before-pants-setup-holds-its-programs.unit.test.ts
-  guard-macos:
-    name: Pants command guard on macOS
-    runs-on: macos-15
-    timeout-minutes: 15
+          SINCE: ${{ needs.quick.outputs.check-oxlint-packages-since }}
+          PACKAGES: ${{ needs.quick.outputs.check-oxlint-packages-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
+# The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
+# passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
+# and the plan reads the record only when every shard's part is present.
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v4 ${{ steps.oxlint-packages.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-record != 'never' && needs.quick.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
+        run: echo The Oxlint package check recorded its state at this commit
+# A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  closure-rust:
+    name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# The closure rule compiles each selected Rust package, so it runs in its own job with the Rust toolchain, the Dylint
+# tools and the system libraries the packages need. The quick job's lint step stays quick and skips the rule.
+    if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+# Shards are sized by the plan from the measured per-package times of the job logs of run 51378725186 on 2026-12-23: 282
+# seconds for package/git-policy/cli.mutation, 231 for cli.container-tests and cli.e2e, 201 for cli, 187 for
+# file-manager/variant-qt, 133 for before-enter/cli, and 26 to 60 seconds for most; a selection of one shard stays one shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-closure-rust-matrix) }}
+    outputs:
+      closure-rust-outcome: ${{ steps.closure-rust.outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Set up node and the task CLI
+      - name: Resolve the Ubuntu libraries the selected Rust packages need
+        id: closure-libraries
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-libraries.ts
+      - name: Install the system libraries the selected Rust packages need
+# The names come through an environment variable the previous step wrote, never through a shell expression. The step
+# bounds the whole APT download and switches the runner's mirror list when the bound is reached.
+        env:
+          LIBRARIES: ${{ steps.closure-libraries.outputs.libraries }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts
+      - name: Install the pinned Rust toolchain and the component the closure rule reads
+# The rule's driver and library are built by rustc with `rustc-dev`, which the lock's rust row installs; the rustup
+# proxies this action puts first on PATH are the cargo the driver build needs
+# (doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md).
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rustc-dev
+      - name: Install the repository tools the closure check runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: cargo-dylint dylint-link monochromatic-lint zig
+      - name: Prepare the packages that need more than Ubuntu packages
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-prepare.ts
+      - name: Check the selected Rust packages with the closure rule
+        id: closure-rust
+        if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts
+# The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
+# passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
+# and the plan reads the record only when every shard's part is present.
+      - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.closure-rust.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-record != 'never' && needs.quick.outputs.check-closure-rust-runs == 'true' && steps.closure-rust.outputs.record-state != '' }}
+        run: echo The closure rule check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  heavy-linux:
+    name: heavy Linux checks
+    needs: quick
+# It starts only for what the plan selected, whatever the quick job concluded: its if holds !cancelled(), so a failed
+# quick check skips no heavy job.
+    if: ${{ !cancelled() && (needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' || needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-cli-fy-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      cargo-shadow-suite-outcome: ${{ steps.cargo-shadow-suite.outcome }}
+      bash-poke-tui-outcome: ${{ steps.bash-poke-tui.outcome }}
+      build-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.build-forbidden-strings-cli-outcome }}
+      build-logger-core-outcome: ${{ steps.tasks.outputs.build-logger-core-outcome }}
+      build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
+      build-p-map-outcome: ${{ steps.tasks.outputs.build-p-map-outcome }}
+      build-toml-edit-core-outcome: ${{ steps.tasks.outputs.build-toml-edit-core-outcome }}
+      git-policy-cli-fuzz-outcome: ${{ steps.git-policy-cli-fuzz.outcome }}
+      logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
+      rust-cli-fy-outcome: ${{ steps.rust-cli-fy.outcome }}
+      rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
+      toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
+      tsrs-filter-outcome: ${{ steps.tsrs-filter.outcome }}
+      unit-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.unit-forbidden-strings-cli-outcome }}
+      unit-git-policy-cli-outcome: ${{ steps.tasks.outputs.unit-git-policy-cli-outcome }}
+      unit-logger-core-outcome: ${{ steps.tasks.outputs.unit-logger-core-outcome }}
+      unit-monochromatic-lint-outcome: ${{ steps.tasks.outputs.unit-monochromatic-lint-outcome }}
+      unit-p-map-outcome: ${{ steps.tasks.outputs.unit-p-map-outcome }}
+      unit-toml-edit-core-outcome: ${{ steps.tasks.outputs.unit-toml-edit-core-outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install the system prerequisites the Rust builds read
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config
+      - name: Install the pinned Rust toolchain and the components its checks read
+# The linter's semantic rule reads the standard library source and refuses to install the component itself, so the
+# toolchain the job compiles with carries `rust-src`
+# (doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md). The wrapper fuzz
+# sidecar's type check is a Clippy run, which the replaced git-policy-cli-fuzz.yml installed with
+# `--component clippy`, and the minimal profile carries no component: run 47671949236 ended that check with
+# "'cargo-clippy' is not installed for the toolchain". The wrapper package's TypeScript unit tests run the real
+# `rustfmt` over the files a fixture move rewrote, so the job carries `rustfmt` too.
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rust-src clippy rustfmt
+      - name: Restore Rust trust cache
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' }}
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .cache/cargo-shadow
+          key: rust-catalog-trust-${{ hashFiles('package/**/Cargo.lock') }}
+          restore-keys: |
+            rust-catalog-trust-
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the repository tools this job runs
+# The tests of the wrapper's tools start the repository linter on fixture trees, as the quick job's lint check does, so
+# this job installs it beside the tools its own steps run.
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: cargo-shadow nextest monochromatic-lint
+      - name: Fetch the locked crates the tests of the wrapper's tools compile against
+        if: ${{ needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' }}
+# Those tests run offline and locked, so every crate their manifests lock must be in the registry cache first.
+# Three crates and their tests build here at once. With debugging data and incremental caches that filled a disk of 50 GB on
+# a rented machine, so Cargo's settings turn both off. A file carries them, because Pants hands a task only the environment
+# variables its target names.
+# The file write and the three fetches are one tested Node program
+# (package/monorepo-task/core-exec/src/ci-push-checks-fetch-locked-crates.ts).
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-fetch-locked-crates.ts
+      - name: Run the fast-subset tasks this push selected
+# One loop, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every selected task
+# starts whatever the tasks before it did, and the step publishes which of them passed, so each task keeps its own
+# record.
+        id: tasks
+        continue-on-error: true
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
+      - name: record build-forbidden-strings-cli ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-forbidden-strings-cli-record == 'on-success' && needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' && steps.tasks.outputs.build-forbidden-strings-cli-outcome == 'success' }}
+        run: echo build-forbidden-strings-cli passed at this commit
+      - name: record build-logger-core ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-logger-core-record == 'on-success' && needs.quick.outputs.check-build-logger-core-runs == 'true' && steps.tasks.outputs.build-logger-core-outcome == 'success' }}
+        run: echo build-logger-core passed at this commit
+      - name: record build-monochromatic-lint ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' && steps.tasks.outputs.build-monochromatic-lint-outcome == 'success' }}
+        run: echo build-monochromatic-lint passed at this commit
+      - name: record build-p-map ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-p-map-record == 'on-success' && needs.quick.outputs.check-build-p-map-runs == 'true' && steps.tasks.outputs.build-p-map-outcome == 'success' }}
+        run: echo build-p-map passed at this commit
+      - name: record build-toml-edit-core ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-toml-edit-core-record == 'on-success' && needs.quick.outputs.check-build-toml-edit-core-runs == 'true' && steps.tasks.outputs.build-toml-edit-core-outcome == 'success' }}
+        run: echo build-toml-edit-core passed at this commit
+      - name: record unit-forbidden-strings-cli ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-forbidden-strings-cli-record == 'on-success' && needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' && steps.tasks.outputs.unit-forbidden-strings-cli-outcome == 'success' }}
+        run: echo unit-forbidden-strings-cli passed at this commit
+      - name: record unit-git-policy-cli ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-git-policy-cli-record == 'on-success' && needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' && steps.tasks.outputs.unit-git-policy-cli-outcome == 'success' }}
+        run: echo unit-git-policy-cli passed at this commit
+      - name: record unit-logger-core ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-logger-core-record == 'on-success' && needs.quick.outputs.check-unit-logger-core-runs == 'true' && steps.tasks.outputs.unit-logger-core-outcome == 'success' }}
+        run: echo unit-logger-core passed at this commit
+      - name: record unit-monochromatic-lint ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-monochromatic-lint-record == 'on-success' && needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' && steps.tasks.outputs.unit-monochromatic-lint-outcome == 'success' }}
+        run: echo unit-monochromatic-lint passed at this commit
+      - name: record unit-p-map ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-p-map-record == 'on-success' && needs.quick.outputs.check-unit-p-map-runs == 'true' && steps.tasks.outputs.unit-p-map-outcome == 'success' }}
+        run: echo unit-p-map passed at this commit
+      - name: record unit-toml-edit-core ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-toml-edit-core-record == 'on-success' && needs.quick.outputs.check-unit-toml-edit-core-runs == 'true' && steps.tasks.outputs.unit-toml-edit-core-outcome == 'success' }}
+        run: echo unit-toml-edit-core passed at this commit
+      - name: Fetch the commit the frozen-lockfile check starts at
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' && needs.quick.outputs.check-rust-frozen-lockfile-since != 'whole-tree' }}
+# The trust base is the commit the check's own record last passed at, so only the registry versions no lock held there
+# are checked. A run whose record was absent starts from the whole tree and validates every locked entry.
+        env:
+          SINCE: ${{ needs.quick.outputs.check-rust-frozen-lockfile-since }}
+        run: git fetch --no-tags --depth=1 origin $SINCE
+      - name: Rust lockfile frozen install
+        id: rust-frozen-lockfile
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          CARGO_SHADOW_TRUST_BASE: ${{ needs.quick.outputs.check-rust-frozen-lockfile-since != 'whole-tree' && needs.quick.outputs.check-rust-frozen-lockfile-since || '' }}
+        run: cargo-shadow install --frozen-lockfile
+      - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-record == 'on-success' && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' && steps.rust-frozen-lockfile.outcome == 'success' }}
+        run: echo Every Cargo lock matched its manifests at this commit
+      - name: Install strace and sqlite3 for the cargo-shadow private-namespace tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# The private Cargo namespace tests drive strace and sqlite3; Ubuntu 26.04's image already ships both and this step keeps
+# the requirement as a guard if a later image drops one.
+        run: sudo apt-get install --yes --no-install-recommends strace sqlite3
+      - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
+# tests re-execute under `unshare --user` and fail loudly if it is refused.
+        continue-on-error: true
+        run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Give the cargo-shadow suite a lingering user manager
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no
+# logind session, so enable a lingering manager for this user.
+        run: sudo loginctl enable-linger "$USER"
+      - name: Publish the lingering user manager's runtime directory and bus address
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# The later cargo-shadow step reads these through GITHUB_ENV and Pants forwards them into test.push-check.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts
+      - name: Run the cargo-shadow Rust test suite
+        id: cargo-shadow-suite
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check
+      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
+        run: echo cargo-shadow-suite passed at this commit
+      - name: Run the logger burst-capacity guard, fuzz smoke and its coverage gate
+        id: logger-fuzz
+        if: ${{ !cancelled() && needs.quick.outputs.check-logger-fuzz-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/logger/core:build
+            //package/logger/core:test:burst-capacity
+            //package/logger/core.fuzz:lint:types
+            //package/logger/core.fuzz:test:unit
+            //package/logger/core.fuzz:fuzz -- --budget 3000
+            //package/logger/core.fuzz:fuzz:coverage
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record logger-fuzz ci-push-checks-logger-fuzz-v2
+        if: ${{ !cancelled() && needs.quick.outputs.check-logger-fuzz-record == 'on-success' && needs.quick.outputs.check-logger-fuzz-runs == 'true' && steps.logger-fuzz.outcome == 'success' }}
+        run: echo logger-fuzz passed at this commit
+      - name: Run the toml-edit fuzz smoke, the conformance suite and the coverage gate
+        id: toml-edit-fuzz
+        if: ${{ !cancelled() && needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' }}
+# Its successful run took 46 s on the planning page (run 47699111456), while a hang held the job's 90-minute timeout:
+# ten minutes is about thirteen times the measured successful step and ends a hang here instead of holding every run.
+        timeout-minutes: 10
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/toml-edit/core:build
+            //package/toml-edit/core:lint:types
+            //package/toml-edit/core.conformance:lint:types
+            //package/toml-edit/core.conformance:test:unit
+            //package/toml-edit/core.fuzz:lint:types
+            //package/toml-edit/core:test:unit
+            //package/toml-edit/core.fuzz:test:unit
+            //package/toml-edit/core.fuzz:fuzz -- --budget 3000
+            //package/toml-edit/core.conformance:test:conformance
+            //package/toml-edit/core.fuzz:fuzz:coverage
+          # Workflow-provided job token: the public release lookup reads it to stay above GitHub's unauthenticated IP
+          # rate limit. The token exists only in this workflow environment, never in .env.local.json, and the program
+          # never prints it.
+          GH_TOKEN: ${{ github.token }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-toml-edit-fuzz-record == 'on-success' && needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' && steps.toml-edit-fuzz.outcome == 'success' }}
+        run: echo toml-edit-fuzz passed at this commit
+      - name: Restore the wrapper fuzz sidecar's build folder
+        id: fuzz-cache
+        if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
+# The sidecar's compile is the longest step of this job that nothing caches: 230 s uncached in run 47699111456, and
+# about 80 s with this folder restored, which two rented machines of the runner's size measured as 44 to 51 s against
+# 126 to 142 s. One entry of 253 MiB compressed pays for its own 2 to 15 s restore, so `doc/decision/ci-caching.md`
+# carries the measurement of 2026-12-06 as its `cargo-v2-cli-git-fuzz` family. The toolchain stands in the key as the
+# hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts; the restore prefix ends before
+# the lock hashes, so a push that moved one recompiles only what changed.
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/git-policy/cli.fuzz/target
+          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
+          restore-keys: |
+            cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-
+      - name: Fetch the locked crates the sidecar compiles against
+        if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
+# The sidecar's own type check runs offline and locked, so every crate both manifests lock must be in the registry
+# cache first, and a stale sidecar lock fails here too.
+        run: |
+          cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml
+          cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml
+      - name: Type-check the wrapper fuzz sidecar against the wrapper
+        id: git-policy-cli-fuzz
+        if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/git-policy/cli.fuzz:lint:types
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-record == 'on-success' && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' && steps.git-policy-cli-fuzz.outcome == 'success' }}
+        run: echo git-policy-cli-fuzz passed at this commit
+      - name: Save the wrapper fuzz sidecar's build folder
+# A cache entry is saved only from main, and only when the restored entry was no exact hit: an exact hit has nothing to
+# add, a half-built folder from a failed compile is what nothing wants, and every entry costs its share of the cache
+# limit (doc/decision/ci-caching.md).
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' && steps.git-policy-cli-fuzz.outcome == 'success' && steps.fuzz-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/git-policy/cli.fuzz/target
+          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
+      - name: Save Rust trust cache
+# A cache entry is saved only from main: a branch's entry would restore into work `main` never proved, and every
+# entry costs its share of the cache limit.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .cache/cargo-shadow
+          key: rust-catalog-trust-${{ hashFiles('package/**/Cargo.lock') }}
+      - name: Install tmux for the bash-poke terminal suite
+# Ubuntu 26.04's runner image installed-package list (actions/runner-images Ubuntu2604-Readme.md, read 2026-12-17) has no tmux.
+# The 2026-12-17 proof run (50088838082) found tmux 3.6a-2ubuntu0.2 already installed and this step upgraded it to .3 in 6 s.
+# The apt-get update of the earlier prerequisites step already refreshed the package lists in this job.
+        if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
+        run: sudo apt-get install --yes --no-install-recommends tmux
+      - name: Run the bash-poke terminal suite against a real Pi TUI
+        id: bash-poke-tui
+        if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui
+      - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-record == 'on-success' && needs.quick.outputs.check-bash-poke-tui-runs == 'true' && steps.bash-poke-tui.outcome == 'success' }}
+        run: echo bash-poke-tui passed at this commit
+      - name: Run the real-tsrs CLI integration tests of the tsrs wrapper
+        id: tsrs-filter
+        if: ${{ !cancelled() && needs.quick.outputs.check-tsrs-filter-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter
+      - name: record tsrs-filter ci-push-checks-tsrs-filter-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-tsrs-filter-record == 'on-success' && needs.quick.outputs.check-tsrs-filter-runs == 'true' && steps.tsrs-filter.outcome == 'success' }}
+        run: echo tsrs-filter passed at this commit
+      - name: Fetch the crates the rust-cli-fy fixtures resolve
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-runs == 'true' }}
+        continue-on-error: true
+# The suite resolves its disposable crates and fs-id dependency crates with Cargo offline,
+# so both manifests are fetched before the suite starts.
+        run: |
+          cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml
+          cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml
+      - name: Run the rust-cli-fy test suite
+        id: rust-cli-fy
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //package/fy/cli-rust:test
+      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-record == 'on-success' && needs.quick.outputs.check-rust-cli-fy-runs == 'true' && steps.rust-cli-fy.outcome == 'success' }}
+        run: echo rust-cli-fy passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  host-evidence-linux:
+    name: Linux host evidence checks
+    needs: quick
+# The four small Linux host-evidence checks share one checkout and one setup, and keep one record each: any one of them
+# selects this job, each check step starts only on its own plan answer, and each record step follows its own outcome.
+    if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-host-runs == 'true' || needs.quick.outputs.check-env-local-json-container-runs == 'true' || needs.quick.outputs.check-fs-id-linux-runs == 'true' || needs.quick.outputs.check-semantic-bridge-linux-runs == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      env-local-json-host-outcome: ${{ steps.env-local-json-host.outcome }}
+      env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
+      fs-id-linux-outcome: ${{ steps.fs-id-linux.outcome }}
+      semantic-bridge-linux-outcome: ${{ steps.semantic-bridge-linux.outcome }}
+    env:
+      # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
+      # there (run 42447009237 of music-player-release.yml, 2026-11-08, whose log reads
+      # `crun: opening file 'io.weight' for writing: No such file or directory`); this tells package/container-limit/core
+      # to leave it out.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install age and sops
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: age sops
+      - name: Verify podman
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-runs == 'true' }}
+        run: podman --version
+      - name: run the readonly semantic bridge host evidence on linux
+        id: semantic-bridge-linux
+        if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-linux-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/oxlint-plugin/prefer-readonly-parameter-type:build:js:node
+            //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
+            //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3
+        if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-linux-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-linux-runs == 'true' && steps.semantic-bridge-linux.outcome == 'success' }}
+        run: echo The readonly semantic bridge host evidence passed on linux at this commit
+      - name: run the filesystem identity host evidence on linux
+        id: fs-id-linux
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-runs == 'true' }}
+        continue-on-error: true
+        # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
+        shell: bash
+        run: node package/fs-id/core/bin/run-host-evidence.ts
+      - name: record fs-id-linux ci-push-checks-fs-id-v3
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-record == 'on-success' && needs.quick.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
+        run: echo The filesystem identity host evidence passed on linux at this commit
+      - name: run the env-local-json reader tests against real sops and age
+        id: env-local-json-host
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/test-harness/core-matrix:build
+            //package/test-harness/core-matrix:test
+            //package/env-local-json/core:build
+            //package/env-local-json/core:test:unit
+            //package/search-fetch/core:build
+            //package/search-fetch/core:test:unit
+            //package/search-fetch/mcp:buildAndTest
+            //package/search-fetch/pi-plugin:verify:extension
+            //package/search-fetch/cli:buildAndTest
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-record == 'on-success' && needs.quick.outputs.check-env-local-json-host-runs == 'true' && steps.env-local-json-host.outcome == 'success' }}
+        run: echo The env-local-json reader passed against real sops and age at this commit
+      - name: run the env-local-json reader container matrix
+        id: env-local-json-container
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/env-local-json/core:build
+            //package/env-local-json/core:test:container
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-record == 'on-success' && needs.quick.outputs.check-env-local-json-container-runs == 'true' && steps.env-local-json-container.outcome == 'success' }}
+        run: echo The env-local-json reader container matrix passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  semantic-bridge-macos:
+    name: readonly semantic bridge host evidence (macos)
+    needs: quick
+    if: ${{ !cancelled() && (needs.quick.outputs.check-semantic-bridge-macos-runs == 'true') }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    outputs:
+      semantic-bridge-macos-outcome: ${{ steps.semantic-bridge-macos.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: run the readonly semantic bridge host evidence on macos
+        id: semantic-bridge-macos
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-semantic-bridge-host.ts
+      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v3
+        if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-macos-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-macos-runs == 'true' && steps.semantic-bridge-macos.outcome == 'success' }}
+        run: echo The readonly semantic bridge host evidence passed on macos at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  semantic-bridge-windows:
+    name: readonly semantic bridge host evidence (windows)
+    needs: quick
+    if: ${{ !cancelled() && (needs.quick.outputs.check-semantic-bridge-windows-runs == 'true') }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      semantic-bridge-windows-outcome: ${{ steps.semantic-bridge-windows.outcome }}
+    steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: run the readonly semantic bridge host evidence on windows
+        id: semantic-bridge-windows
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-semantic-bridge-host.ts
+      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v3
+        if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-windows-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-windows-runs == 'true' && steps.semantic-bridge-windows.outcome == 'success' }}
+        run: echo The readonly semantic bridge host evidence passed on windows at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  fs-id-macos:
+    name: filesystem identity host evidence (macos)
+    needs: quick
+    if: ${{ !cancelled() && (needs.quick.outputs.check-fs-id-macos-runs == 'true') }}
+# The label the replaced fs-id.yml ran this evidence on, kept as it stood: `-latest` is the newest stable macOS GitHub
+# offers (macOS 26 Arm64 today, actions/runner-images README), where the semantic-bridge job pins macos-15 because
+# readonly-semantic-bridge.yml did. A pin here would quietly drop the newest macOS from the evidence.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    outputs:
+      fs-id-macos-outcome: ${{ steps.fs-id-macos.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: run the filesystem identity host evidence on macos
+        id: fs-id-macos
+        continue-on-error: true
+        # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
+        shell: bash
+        run: node package/fs-id/core/bin/run-host-evidence.ts
+      - name: record fs-id-macos ci-push-checks-fs-id-v3
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-macos-record == 'on-success' && needs.quick.outputs.check-fs-id-macos-runs == 'true' && steps.fs-id-macos.outcome == 'success' }}
+        run: echo The filesystem identity host evidence passed on macos at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  fs-id-windows:
+    name: filesystem identity host evidence (windows)
+    needs: quick
+    if: ${{ !cancelled() && (needs.quick.outputs.check-fs-id-windows-runs == 'true') }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      fs-id-windows-outcome: ${{ steps.fs-id-windows.outcome }}
+    steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: run the filesystem identity host evidence on windows
+        id: fs-id-windows
+        continue-on-error: true
+        # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
+        shell: bash
+        run: node package/fs-id/core/bin/run-host-evidence.ts
+      - name: record fs-id-windows ci-push-checks-fs-id-v3
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
+        run: echo The filesystem identity host evidence passed on windows at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  music-player-android-app:
+    name: Android music player checks
+    needs: quick
+# Every host check of the Android app, in a job of its own, because no other job has an Android SDK, a JDK and a cross
+# compiler. It starts only for what the plan selected: the app, a crate its native library is built from, its toolchain,
+# the job's own programs, and the daily run. Nothing here runs a test on a device; the instrumented APKs are built alone.
+    if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
+    runs-on: ubuntu-latest
+# The job took 21 minutes 24 seconds, 19 of them in the checks, in run 51681402680 on 2026-12-24, with the crates built
+# cold and the Gradle downloads restored from the release's entry.
+    timeout-minutes: 45
+    outputs:
+      music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+# The Gradle download cache that the Android job of music-player-release.yml saves (doc/decision/ci-caching.md, "Gradle
+# downloads for the player"). This job saves none: with what only the tests need, the entry is about 1.2 GB (run
+# 51681402680), over the 650 MB one entry may take. Maven Central refuses some runners' downloads with 429
+# (doc/troubleshooting/gradle-compose-plugin-rate-limit.md).
+      - name: Restore Gradle dependencies and wrapper
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-*
+            ~/.gradle/caches/modules-2/metadata-*
+            ~/.gradle/wrapper/dists/*/*/*
+            !~/.gradle/wrapper/dists/*/*/*.lck
+          key: music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/android-app/**/*.gradle.kts', 'package/music-player/android-app/gradle.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.jar', 'package/music-player/android-app/gradle/libs.versions.toml', 'package/music-player/android-app/**/gradle.lockfile') }}
+          restore-keys: |
+            music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-
+      - name: Set up node and Pants
         uses: ./.github/actions/pants-setup
         with:
           install-dependencies: 'false'
-      - name: Which pants a command finds
-        run: command -v pants && node --version
-      - name: The command that would run nothing is refused with status 2
-        run: |
-          status=0
-          pants --no-pantsd export-codegen //package/monorepo-task/core-exec:lint.oxlint || status=$?
-          echo "status $status"
-          test "$status" -eq 2
-      - name: An ordinary command goes through the guard to Pants
-        run: pants --no-pantsd list //package/monorepo-task/core-exec:lint.oxlint
-      - name: Pants' own failing status comes through
-        run: |
-          status=0
-          pants --no-pantsd list //package/monorepo-task/core-exec:no-such-target || status=$?
-          echo "status $status"
-          test "$status" -eq 1
+      - name: Install the pinned chromapm
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: chromapm
+      - name: Install the locked JDK, Android SDK, Rust toolchain and cargo tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+      - name: Check the Android music player
+        id: music-player-android-app
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
+      - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
+        run: echo The Android music player checks passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  status:
+    name: one status for this commit
+    needs:
+      - quick
+      - oxlint-packages
+      - closure-rust
+      - fs-id-macos
+      - fs-id-windows
+      - heavy-linux
+      - host-evidence-linux
+      - music-player-android-app
+      - semantic-bridge-macos
+      - semantic-bridge-windows
+# It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
+# job its own failed check turned red.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the program this step runs
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+# Only the folder the comparison program loads: this job reads no file of the tree it judges.
+          sparse-checkout: |
+            package/monorepo-task/core-exec/src/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Compare what was planned with what concluded
+        env:
+# One value per job, each exactly as the workflow above names it: the plan's own answers from the quick job, that job's
+# own conclusion, and every other job's conclusion and its checks' own outcomes.
+          PLAN: ${{ toJSON(needs.quick.outputs) }}
+          QUICK_RESULT: ${{ needs.quick.result }}
+          OXLINT_PACKAGES_RESULT: ${{ needs.oxlint-packages.result }}
+          OXLINT_PACKAGES_OUTPUTS: ${{ toJSON(needs.oxlint-packages.outputs) }}
+          CLOSURE_RUST_RESULT: ${{ needs.closure-rust.result }}
+          CLOSURE_RUST_OUTPUTS: ${{ toJSON(needs.closure-rust.outputs) }}
+          FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
+          FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
+          FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}
+          FS_ID_WINDOWS_OUTPUTS: ${{ toJSON(needs.fs-id-windows.outputs) }}
+          HEAVY_LINUX_RESULT: ${{ needs.heavy-linux.result }}
+          HEAVY_LINUX_OUTPUTS: ${{ toJSON(needs.heavy-linux.outputs) }}
+          HOST_EVIDENCE_LINUX_RESULT: ${{ needs.host-evidence-linux.result }}
+          HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
+          MUSIC_PLAYER_ANDROID_APP_RESULT: ${{ needs.music-player-android-app.result }}
+          MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
+          SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
+          SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
+          SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}
+          SEMANTIC_BRIDGE_WINDOWS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-windows.outputs) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts
