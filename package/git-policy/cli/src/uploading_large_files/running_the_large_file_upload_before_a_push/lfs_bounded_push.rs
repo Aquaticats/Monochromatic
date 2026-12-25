@@ -371,11 +371,13 @@ async fn upload_and_push_awaiting(
                 // The scan has no end of its own and reads the object store, so it is a job of the blocking pool and
                 //  never the task that other work of the round shares.
                 let narrowed_plan = run_blocking_job_within_the_budget(move || {
-                    return narrow_plan_with_commits(
-                        scan_plan,
-                        scan_layout.as_ref(),
-                        scan_commits.as_deref(),
-                    );
+                    return crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::around_blocking_job(|| {
+                        return narrow_plan_with_commits(
+                            scan_plan,
+                            scan_layout.as_ref(),
+                            scan_commits.as_deref(),
+                        );
+                    });
                 })
                 .await
                 .map_err(refused_job)?;
