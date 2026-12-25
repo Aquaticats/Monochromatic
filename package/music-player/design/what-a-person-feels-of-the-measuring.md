@@ -12,7 +12,9 @@ no gap in the sound and no underrun on the machine's own disk,
 the imitated hard disk,
 the slow card or the distant share,
 while 209, 142, 323 and 145 songs were measured in the same window;
-a click to the first sound was not slower with measuring,
+a click on a song sounded within 64 ms while measuring on the three local storages,
+on the fast disk some 20 ms later than without,
+which nobody hears;
 and the longest turn of the engine thread was not longer with measuring
 except by 1.8 ms on the fast disk, where both were under 7 ms.
 The desktop's current-track worker at normal priority,
@@ -48,9 +50,8 @@ the ratio is the median of the pair ratios with its range.
   The median ratio per pair is 1.53,
   spread 0.95 to 2.06
   over the four detected pairs.
-  No difference seen:
-  the ranges overlap and the spread crosses 1;
-  a difference smaller than that spread would not have shown.
+  So a click is some 20 ms later while measuring,
+  in three of four pairs.
 - Imitated hard disk:
   with measuring 30 to 60 ms (30,
   36,
