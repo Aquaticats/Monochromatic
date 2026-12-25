@@ -845,6 +845,13 @@ impl Output {
                     watched.tell(|watch| return watch.own_node_is(node));
                 }
                 lost_reports::note_state(&lost, &flow, &to_wake, &old, &new);
+                // A stream left without its sink while in doubt may still hold buffers it filled before the
+                // silence began; thrown away, they are not played on the sink it is linked to next.
+                if matches!(new, pw::stream::StreamState::Paused) && watched.held.load(Ordering::Acquire) {
+                    if let Err(error) = stream_now.flush(false) {
+                        tracing::warn!(error = %error, "the buffers of a lost sound output were not thrown away");
+                    }
+                }
             })
             .register()
             .at_step("listener")?;
