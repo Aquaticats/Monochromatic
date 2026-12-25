@@ -263,7 +263,11 @@ await describe({
           fn: async () => {
             for (const entry of PACKAGES_THAT_CANNOT_BUILD_FIRST) {
               expect(entry.reason,).not.toBe('',);
-              expect(existsSync(join(root, entry.folder,),),).toBe(true,);
+              /**
+               The folder of the excused package.
+               */
+              const folderPath = join(root, entry.folder,);
+              expect(existsSync(folderPath,),).toBe(true,);
             }
           },
         },),
