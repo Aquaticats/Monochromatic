@@ -45,6 +45,13 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     take_over,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice;
+/// Import the listing of registrations whose folder cannot be told.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { registrationsWhoseWorktreeCannotBeTold } from './worktreeLandedRegistrations';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::registrations_whose_worktree_cannot_be_told;
 use std::path::{
     Path,
     PathBuf,
@@ -56,6 +63,15 @@ pub const KEPT_NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/kept-workt
 /// First line of every record,
 /// which tells it from anything else written there.
 const MAGIC: &str = "monochromatic-git-policy-cli kept worktree 1";
+
+/// First line of a record that names a leftover registration;
+/// the line a person reads follows it.
+const LEFTOVER_MAGIC: &str = "monochromatic-git-policy-cli leftover registration 1\n";
+
+/// The file in a leftover registration that says its line was already said.
+/// It stands in the registration,
+/// so it goes when the registration does.
+const LEFTOVER_SAID: &str = "monochromatic-git-policy-cli/leftover-said";
 
 /// The line that names the worktree the record is about.
 const WORKTREE_FIELD: &str = "worktree: ";
@@ -133,6 +149,102 @@ fn words_of(
         branch,
         trim_reason(why)
     );
+}
+
+/// What:
+///  The line about each leftover registration that has not been said yet,
+///  recorded for the next command and answered for the log.
+///  A leftover is an unlocked registration whose record names no folder.
+/// Why:
+///  It keeps no other worktree,
+///  so nothing else would ever mention it;
+///  one line once names it and the commands that clear it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const line of leftoverRegistrationsSaidOnce(commonDir)) log(line);
+/// ```
+pub(crate) fn leftover_registrations_said_once(common_dir: &Path) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    // What:     `unwrap_or_default()` takes the list out of a success and answers an empty list for a failure.
+    // Why:      a listing that fails keeps worktrees in its own words; there is no leftover to name then.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let untold = []; try { untold = registrationsWhoseWorktreeCannotBeTold(commonDir); } catch {}
+    // ```
+    for one in registrations_whose_worktree_cannot_be_told(common_dir).unwrap_or_default() {
+        // What:     `continue` goes to the next registration.
+        // Why:      Git keeps a locked one, and a stray file in the folder is no registration to speak of.
+        if !one.admin.is_dir() || one.admin.join("locked").exists() {
+            continue;
+        }
+        let said: PathBuf = one.admin.join(LEFTOVER_SAID);
+        // What:     `if let Some(folder) = ..` runs the block when the path has a parent; the writer refuses a file
+        //           that is already there with the `AlreadyExists` kind.
+        // Why:      that refusal is what makes the line said once, with no lock between two sweeps. Any other failure
+        //           leaves the line said again by a later sweep, which is better than never.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { writeFileSync(said, '', { flag: 'wx' }); } catch (error) { if (error.code === 'EEXIST') continue; }
+        // ```
+        if let Some(folder) = said.parent() {
+            let _made: std::io::Result<()> = create_private_directory_all(folder);
+        }
+        if write_private_file_unsynced(said.as_path(), b"")
+            .is_err_and(|error| return error.kind() == std::io::ErrorKind::AlreadyExists)
+        {
+            continue;
+        }
+        let line: String = format!(
+            "the worktree registration {} names no worktree (the record of its folder {}), so it keeps no other worktree from being removed. If its folder still stands, `git worktree repair <folder>` writes the record again; otherwise `git worktree prune` forgets it, with every commit only it names (`git worktree prune --dry-run --verbose` lists what would go).",
+            one.admin.display(),
+            one.cause
+        );
+        // What:     the record of this line in the directory every command shows once.
+        // Why:      the service's log is not where a person looks.
+        let directory: PathBuf = kept_notice_directory(common_dir);
+        let record: PathBuf = directory.join(format!(
+            "leftover-{}{RECORD_SUFFIX}",
+            fnv_hex(one.admin.display().to_string().as_str())
+        ));
+        let written: std::io::Result<()> = create_private_directory_all(directory.as_path())
+            .and_then(|()| {
+                return write_private_file_unsynced(
+                    record.as_path(),
+                    format!("{LEFTOVER_MAGIC}{PREFIX}{line}\n").as_bytes(),
+                );
+            });
+        // What:     `if let Err(error) = ..` runs only for a failed write.
+        // Why:      the line still goes to the log below, with what kept it from the person.
+        if let Err(error) = written {
+            lines.push(format!("the notice about a leftover registration could not be written ({error})"));
+        }
+        lines.push(line);
+    }
+    return lines;
+}
+
+/// What:
+///  The words one record stands for,
+///  or nothing when this release did not write it.
+/// Why:
+///  A record is either a kept worktree's or a leftover registration's,
+///  and both are claimed and shown the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wordsIn(text: string): string | undefined;
+/// ```
+fn words_in(text: &str) -> Option<String> {
+    // What:     `if let Some(line) = text.strip_prefix(..)` runs the block when the text starts with that line.
+    // Why:      a leftover record holds its words ready.
+    if let Some(line) = text.strip_prefix(LEFTOVER_MAGIC) {
+        return Some(line.trim_end_matches('\n').to_owned());
+    }
+    let (worktree, branch, why) = parse_record(text)?;
+    return Some(words_of(worktree.as_path(), branch.as_str(), why.as_str()));
 }
 
 /// The reason without the trailing sentence break a caller may have given it.
@@ -335,7 +447,7 @@ pub fn kept_worktree_notices(common_dir: &Path) -> Vec<Notice> {
         }
         // The record is read before it is claimed, so a file this program did not write is neither shown nor moved:
         // renaming it first and finding it unreadable would take something of the person's out of its own name.
-        let Some((worktree, branch, why)) = parsed_file(path.as_path()) else {
+        let Some(words) = words_of_file(path.as_path()) else {
             continue;
         };
         let Some(claimed) = claim(path.as_path(), &token) else {
@@ -344,14 +456,14 @@ pub fn kept_worktree_notices(common_dir: &Path) -> Vec<Notice> {
         notices.push(Notice {
             record: path,
             claim: claimed,
-            text: words_of(worktree.as_path(), branch.as_str(), why.as_str()),
+            text: words,
         });
     }
     return notices;
 }
 
 /// What:
-///  The parts of the record at `path`,
+///  The words of the record at `path`,
 ///  or nothing when it is not one this release wrote.
 /// Why:
 ///   A reader that moved the file first and found it unreadable would take a person's file out of its own name,
@@ -359,12 +471,12 @@ pub fn kept_worktree_notices(common_dir: &Path) -> Vec<Notice> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const parsed = parsedFile(path); // [worktree, branch, why] | undefined
+/// const words = wordsOfFile(path); // string | undefined
 /// ```
-fn parsed_file(path: &Path) -> Option<(PathBuf, String, String)> {
+fn words_of_file(path: &Path) -> Option<String> {
     // A named pipe at a notice's name answers as unreadable at once instead of holding the command that shows notices.
     let text: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path).ok()?;
-    return parse_record(text.as_str());
+    return words_in(text.as_str());
 }
 
 /// What:
@@ -381,14 +493,14 @@ fn parsed_file(path: &Path) -> Option<(PathBuf, String, String)> {
 /// ```
 fn notice_at(claimed: &Path) -> Option<Notice> {
     let text: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(claimed).ok()?;
-    let (worktree, branch, why) = parse_record(text.as_str())?;
+    let words: String = words_in(text.as_str())?;
     let record: PathBuf = claimed.with_file_name(record_of_claim(
         claimed.file_name()?.to_string_lossy().as_ref(),
     )?);
     return Some(Notice {
         record,
         claim: claimed.to_path_buf(),
-        text: words_of(worktree.as_path(), branch.as_str(), why.as_str()),
+        text: words,
     });
 }
 
