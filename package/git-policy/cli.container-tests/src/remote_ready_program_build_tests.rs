@@ -9,6 +9,8 @@ use crate::container_image_gate_limits::{
     GATE_BUILD_MEMORY,
     processes_for_test_threads,
 };
+/// Import the processors the build may use.
+use crate::remote_ready_program_build_bounds::PROGRAM_BUILD_CPUS;
 
 /// A Git that answers one commit and a tree without changes.
 struct CleanTree;
@@ -120,7 +122,8 @@ fn reason_of_failed(
         failure: Some((verb, status, stderr)),
     };
     let ReadyProgram::NotBuilt {
-        reason, ..
+        reason,
+        ..
     } = build_through(&mut commands)
     else {
         panic!("a failed build is not built");
