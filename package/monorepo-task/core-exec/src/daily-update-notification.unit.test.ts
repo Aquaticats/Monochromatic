@@ -86,7 +86,7 @@ const PROGRAM = join(
 );
 
 /**
- The recording service, built once from the release build the notification package already made.
+ The recording service, built once.
  */
 const recordingService = process.platform === 'linux'
   ? await buildRecordingService()

@@ -110,7 +110,7 @@ export async function buildRustPrograms(): Promise<RustPrograms> {
 }
 
 /**
- Builds the recording service alone, from the release build the notification package already made.
+ Builds the recording service alone.
 
  @returns where the service is
 

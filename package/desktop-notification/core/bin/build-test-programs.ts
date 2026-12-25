@@ -2,7 +2,7 @@
 /**
  Builds the Rust programs this package's tests run and the library whose every post panics, and prints
  where each is as one line of JSON. Cargo builds only what changed. With `--recording-service` it builds
- only the recording service, from the release build the notification package already made.
+ only the recording service, in the debug profile the examples are made in.
 
  @module
  */
@@ -59,16 +59,15 @@ function builtFile({
 }
 
 /**
- Whether only the recording service is built, from the release build the notification package already made.
+ Whether only the recording service is built, in the debug profile the examples are made in.
  */
 const RECORDING_SERVICE_ONLY = process.argv.includes('--recording-service',);
 
 /**
- The two programs under `examples`, or only the recording service from the release profile.
+ The two programs under `examples`, or only the recording service.
  */
 const examples = await cargoBuiltFiles(RECORDING_SERVICE_ONLY
   ? [
-    '--release',
     '--locked',
     '--example',
     'recording_notification_service',
