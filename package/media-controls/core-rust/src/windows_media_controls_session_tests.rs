@@ -290,7 +290,7 @@ impl Player {
                 .TryGetMediaPropertiesAsync()
                 .and_then(|asked| return asked.join())
                 .and_then(|properties| return properties.Title());
-            if title.is_ok_and(|title| return title.to_string().starts_with(&self.prefix)) {
+            if title.is_ok_and(|title| return title.to_string_lossy().starts_with(&self.prefix)) {
                 return Some(entry);
             }
         }
@@ -356,27 +356,27 @@ fn a_second_process_reads_and_presses_the_controls() {
         .and_then(|asked| return asked.join())
         .expect("the texts");
     assert_eq!(
-        properties.Artist().expect("the artist").to_string(),
+        properties.Artist().expect("the artist").to_string_lossy(),
         "Folder"
     );
     let timeline = wait_for("the timeline", || {
         let timeline = entry.GetTimelineProperties().ok()?;
-        return (timeline.EndTime().ok()?.Duration != 0).then_some(timeline);
+        return (timeline.EndTime().ok()?.duration != 0).then_some(timeline);
     });
     let seconds = |ticks: i64| return ticks / TICKS_PER_SECOND;
     assert_eq!(
-        seconds(timeline.EndTime().expect("the end").Duration),
+        seconds(timeline.EndTime().expect("the end").duration),
         LENGTH.as_secs().cast_signed()
     );
     assert_eq!(
-        seconds(timeline.Position().expect("the position").Duration),
+        seconds(timeline.Position().expect("the position").duration),
         PLACE.as_secs().cast_signed()
     );
     // What:     `println!` writes to the test's own output.
     // Why:      The entry's id is what Windows would look a name and icon up by.
     println!(
         "source app user model id: {}",
-        entry.SourceAppUserModelId().expect("the source")
+        entry.SourceAppUserModelId().expect("the source").to_string_lossy()
     );
     // Each press goes through this entry alone; `true` means Windows accepted it.
     let accepted = |asked: windows::core::Result<bool>| {
