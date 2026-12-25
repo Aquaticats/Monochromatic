@@ -1,11 +1,11 @@
 /**
  The virtual provider's create chain: validate the name, refuse a name already
  held, try this machine when the `LXO` probe admits it, and otherwise ask the
- fitting Beam and Google Cloud offers in the order they are worth trying
- (`offers-worth-their-price.ts`) until one answers. This machine takes the job
- last when only its load passed it over.
+ fitting cloud offers, cheapest first (`offers-worth-their-price.ts`), until one
+ answers. This machine takes the job last when only its load passed it over.
 
- A capacity or quota refusal moves to the next offer; the all-full
+ A capacity or quota refusal moves to the next offer that draws on another quota,
+ and a wait the caller allowed is spent only when no offer is left; the all-full
  notification fires only when every cloud offer refused for capacity or quota
  while this workstation also had no room.
 
@@ -50,11 +50,16 @@ import {
   askOrder,
   type WorkstationStanding,
 } from './creation-order.ts';
-import { cloudOffersInTurn, } from './gather-offers.ts';
+import { gatherCloudOffers, } from './gather-offers.ts';
 import {
   imageExclusions,
   refuseImageNoPlaceMakes,
 } from './image-exclusions.ts';
+import {
+  offersLeftOpen,
+  quotaReachOf,
+} from './offers-a-full-quota-leaves-open.ts';
+import type { CloudOffer, } from './cloud-offer.ts';
 import {
   tryProvider,
   type VirtualCreateRequest,
@@ -82,9 +87,8 @@ export type {
 
 /**
  Creates a machine through the chain: this workstation first while the `LXO`
- lines admit the job, then every fitting Beam and Google Cloud offer in the
- order they are worth trying, then this workstation however full it is, when it
- was passed over only for its load.
+ lines admit the job, then every fitting cloud offer, cheapest first, then this
+ workstation however full it is, when it was passed over only for its load.
 
  @param ctx - virtual context
 
@@ -235,7 +239,10 @@ export async function createOverChain({
     beam: [],
     gcloud: [],
   };
-  for await (const offer of cloudOffersInTurn({
+  /**
+   Every fitting offer, cheapest first.
+   */
+  const plan = await gatherCloudOffers({
     args: {
       ...args,
       needs,
@@ -261,11 +268,46 @@ export async function createOverChain({
       refusals.push(failure,);
       notAboutRoom.push(failure,);
     },
-    note: function noteFallback(text,) {
-      notes.push(text,);
-      rl.info(text,);
-    },
-  },)) {
+  },);
+  for (const text of plan.notes) {
+    notes.push(text,);
+    rl.info(text,);
+  }
+  /**
+   Offers still to ask, and the first one a quota refused that the caller allowed
+   to wait for room.
+   */
+  const line: {
+    open: readonly CloudOffer[];
+    waitAt?: CloudOffer;
+  } = { open: plan.offers, };
+  for (;;) {
+    /**
+     Whether no offer is left to ask, so the allowed wait is spent now.
+     */
+    const waitsNow = line.open
+      .length
+      === 0;
+    /**
+     The offer asked now.
+     */
+    const offer = waitsNow ? line.waitAt : line.open[0];
+    if (offer === undefined)
+      break;
+    /**
+     The offers behind it.
+     */
+    const behind = line.open
+      .slice(1,);
+    /**
+     Whether the caller allowed this offer a wait it is not given yet.
+     */
+    const waitHeldBack = (!waitsNow) && (!workstationLast)
+      && ((offer.args
+        .quotaWaitSeconds
+        ?? 0) > 0);
+    if (waitsNow)
+      delete line.waitAt;
     /**
      Provider this offer would make the machine on.
      */
@@ -273,9 +315,10 @@ export async function createOverChain({
     /**
      What this priced offer's provider attempt answered.
      */
+    // oxlint-disable-next-line no-await-in-loop -- offers are asked one at a time, stopping at the first that answers
     const attempt = await tryProvider({
-      // A job this workstation was passed over for still has it to fall back on, so no place is waited for.
-      args: workstationLast
+      // Nobody waits at one place while another may have room, and a job this workstation was passed over for has it to fall back on.
+      args: (workstationLast || waitHeldBack)
         ? {
           ...offer.args,
           quotaWaitSeconds: 0,
@@ -328,6 +371,7 @@ export async function createOverChain({
     /**
      The listing check after the failed offer.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one refused machine is confirmed gone before the next offer is asked
     const cleanup = await discardFailedAttempt({
       ctx,
       name,
@@ -372,6 +416,26 @@ export async function createOverChain({
         `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; this ${failureKind} refusal is not a capacity, quota or outage refusal, so it was not moved to a dearer machine`,
       );
     }
+    /**
+     How far the quota that refused reaches.
+     */
+    const reach = quotaReachOf({
+      error: attempt.error,
+      provider,
+    },);
+    line.open = offersLeftOpen<CloudOffer>({
+      drawOf: function ofAnOffer(other,) {
+        return {
+          create: other.args,
+          provider: other.provider,
+        };
+      },
+      reach,
+      refused: offer,
+      rest: behind,
+    },);
+    if (waitHeldBack && (reach !== 'none'))
+      line.waitAt ??= offer;
     rl.info(
       `${offer.description} was refused (${failureKind}); trying the next price up`,
     );

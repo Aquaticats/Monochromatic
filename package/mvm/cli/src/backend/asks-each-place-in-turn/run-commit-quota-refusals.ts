@@ -1,24 +1,16 @@
 /**
- What one refused create of a virtual `run-commit` says about room: how far a
- quota reaches, which offers draw on the same one, and whether this workstation,
- Beam and Google Cloud are all full.
+ What the refused creates of a virtual `run-commit` say about room: the kind of
+ each, whether this workstation, Beam and Google Cloud are all full, and which
+ refusals the person is told of.
 
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-
-import { kindOfAwsCreateFailure, } from '../aws/refusal-kinds.ts';
 import { kindOfAwsRunCommitFailure, } from '../aws/run-commit-failure.ts';
 import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
-import {
-  NO_OPTION_QUOTA_REFUSAL,
-  optionQuotaRefusalOf,
-} from '../gcloud/failure.ts';
 import { kindOfGcloudRunCommitFailure, } from '../gcloud/run-commit-failure.ts';
 import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
 import { kindOfContainerRouteFailure, } from '../route-failure.ts';
-import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import { allProvidersFull, } from './create-all-full.ts';
 import {
   isNotAboutRoom,
@@ -42,117 +34,6 @@ export const WORKSTATION_PROVIDERS: ReadonlySet<string> = new Set([
   'libvirt',
   'podman',
 ],);
-
-/**
- How far one create refusal says a provider's quota reaches: not a quota at all,
- everything the provider offers, or one machine family of one Google Cloud
- region.
- */
-export type QuotaReach = 'none' | 'one-family' | 'whole-provider';
-
-/**
- Reads how far the quota behind one create refusal reaches.
-
- Google Cloud's own words in the message say whether the quota is the project's
- or one family's in one region, read as its own create reads them. A Beam account
- quota covers every tier.
-
- @param error - what the provider's create threw
-
- @param provider - provider that threw it
-
- @returns the reach of the quota
-
- @example
- ```ts
- quotaReachOf({ error: new BeamCreateFailureError({ kind: 'account-quota', message: 'full' }), provider: 'beam' }); // 'whole-provider'
- ```
- */
-export function quotaReachOf({
-  error,
-  provider,
-}: {
-  readonly error: unknown;
-  readonly provider: string;
-},): QuotaReach {
-  if (provider === 'beam') {
-    return (kindOfBeamCreateFailure(error,) === 'account-quota') ? 'whole-provider' : 'none';
-  }
-  if (provider === 'gcloud') {
-    if (kindOfGcloudRunCommitFailure(error,) !== 'quota')
-      return 'none';
-    return (optionQuotaRefusalOf({
-      status: 1,
-      stderr: caughtValueText(error,),
-      stdout: '',
-      timedOut: false,
-    },) === NO_OPTION_QUOTA_REFUSAL)
-      ? 'whole-provider'
-      : 'one-family';
-  }
-  if (provider === 'beam-container') {
-    return (kindOfContainerRouteFailure(error,) === 'quota') ? 'whole-provider' : 'none';
-  }
-  if (provider === 'aws') {
-    return (kindOfAwsCreateFailure(error,) === 'quota') ? 'whole-provider' : 'none';
-  }
-  return 'none';
-}
-
-/**
- Region, provisioning model and machine family one offer asks for, joined for
- comparing.
-
- @param create - create arguments of the offer, whose zone ends its region before the last hyphen
-
- @returns the joined words
-
- @example
- ```ts
- familyQuotaOf(attempt,); // 'us-east1/SPOT/n4'
- ```
- */
-function familyQuotaOf({ create, }: RunCommitAttempt,): string {
-  /**
-   Zone the offer pinned.
-   */
-  const location = create.location ?? '';
-  return [
-    location.slice(
-      0,
-      location.lastIndexOf('-',),
-    ),
-    create.provisioningModel ?? '',
-    (create.serverType ?? '').split('-',)[0],
-  ].join('/',);
-}
-
-/**
- Whether two offers draw on the same family quota: the same provider, region,
- provisioning model and machine family.
-
- @param refused - offer whose family quota refused
-
- @param other - offer still to be asked
-
- @returns whether asking the other would ask the same quota again
-
- @example
- ```ts
- drawsOnSameFamilyQuota({ other, refused });
- ```
- */
-export function drawsOnSameFamilyQuota({
-  other,
-  refused,
-}: {
-  readonly other: RunCommitAttempt;
-  readonly refused: RunCommitAttempt;
-},): boolean {
-  return (other.provider === refused.provider) && (familyQuotaOf(other,) === familyQuotaOf(refused,));
-}
-
-
 
 /**
  Reads the kind of one refused create as the all-full question asks it.

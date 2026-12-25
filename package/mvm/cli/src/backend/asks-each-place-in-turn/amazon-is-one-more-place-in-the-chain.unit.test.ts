@@ -410,6 +410,19 @@ await describe({
       },
     },),
     it({
+      name: 'takes Amazon for a job a container could run when it costs least, and says its commands are not root',
+      fn: async () => {
+        await using world = await buildWorld({
+          awsOffers: async function offers(): Promise<AwsChainOffers> {
+            return { offers: [amazonOfferAt(0.001,),], };
+          },
+        },);
+        const made = await world.backend.create({ name: 'dev-04', },);
+        expect(made.provider,).toBe('aws',);
+        expect((made.notes ?? []).join(' ',),).toContain('put sudo before one that needs root',);
+      },
+    },),
+    it({
       name: 'takes Amazon when Google Cloud is full and Amazon costs more',
       fn: async () => {
         await using world = await buildWorld({

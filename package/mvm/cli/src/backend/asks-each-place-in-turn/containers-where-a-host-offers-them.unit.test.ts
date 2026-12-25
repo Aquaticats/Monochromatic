@@ -1,8 +1,8 @@
 /**
  Controls for containers wherever a host offers them: a job that declares no
- virtual-machine need takes a container while one is worth its price and else the
- cheapest machine, a job that declares one takes the cheapest virtual-machine
- offer and never a container.
+ virtual-machine need takes the cheapest offer, container or machine, a job that
+ declares one takes the cheapest virtual-machine offer and never a container, and
+ a full quota or an allowed wait keeps no job from a place with room.
 
  Every provider is a stand-in, with fixture prices and a disposable record
  folder; no Podman, Beam or Google Cloud command is run.
@@ -381,34 +381,93 @@ const OVER_THE_LINE: LocalResourceProbe = {
   },
 };
 
+/**
+ What each Google Cloud machine of {@link googleMachinesIn} costs an hour, less
+ than Beam's container in the fixture prices.
+ */
+const CHEAPER_THAN_THE_CONTAINER_USD = 0.02;
+
+/**
+ A quota wait a caller allows; its length does not matter, because the stand-ins
+ wait for nothing.
+ */
+const ALLOWED_WAIT_SECONDS = 5;
+
+/**
+ Builds a listing of one Google Cloud machine in each zone, all cheaper than
+ Beam's container.
+
+ @param zones - zones, in the order they are offered
+
+ @returns the listing a world takes
+
+ @example
+ ```ts
+ await using world = await buildWorld({ gcloudOffers: googleMachinesIn(['us-east1-b',],), },);
+ ```
+ */
+function googleMachinesIn(zones: readonly string[],): () => Promise<readonly GcloudPricedOffer[]> {
+  return async function machines(): Promise<readonly GcloudPricedOffer[]> {
+    return zones.map(function machineIn(zone,): GcloudPricedOffer {
+      return {
+        custom: false,
+        machineType: 'n4-highcpu-4',
+        memoryGiB: 8,
+        model: 'SPOT',
+        priceReadOn: FIXTURE_PRICE_READ_ON,
+        priceStatus: 'current',
+        priceUsdPerHour: CHEAPER_THAN_THE_CONTAINER_USD,
+        region: zone.slice(
+          0,
+          zone.lastIndexOf('-',),
+        ),
+        vcpus: 4,
+        zone,
+      };
+    },);
+  };
+}
+
+/**
+ Zones Google Cloud's stand-in was asked for, in order.
+
+ @param world - world of the case
+
+ @returns the zones
+ */
+function zonesAsked(world: World,): readonly (string | undefined)[] {
+  return world.providers
+    .gcloud
+    .creates
+    .map(function zoneOf({ location, },) {
+      return location;
+    },);
+}
+
+/**
+ Quota waits Google Cloud's stand-in was given, in order.
+
+ @param world - world of the case
+
+ @returns the waits in seconds
+ */
+function waitsAsked(world: World,): readonly (number | undefined)[] {
+  return world.providers
+    .gcloud
+    .creates
+    .map(function waitOf({ quotaWaitSeconds, },) {
+      return quotaWaitSeconds;
+    },);
+}
+
 await describe({
   name: 'containers wherever a host offers them',
   concurrency: 1,
   children: [
     it({
-      name: 'runs a container job in a Beam container on the spot tier, which costs what the machine costs, and reads no Google catalogue',
+      name: 'runs a container job in a Beam container on the spot tier when no machine costs less',
       fn: async () => {
-        /**
-         How often Google Cloud's machines were listed.
-         */
-        const listed = { times: 0, };
-        await using world = await buildWorld({
-          gcloudOffers: async function cheapVm() {
-            listed.times += 1;
-            return [{
-              custom: false,
-              machineType: 'n4-highcpu-4',
-              memoryGiB: 8,
-              model: 'SPOT',
-              priceReadOn: FIXTURE_PRICE_READ_ON,
-              priceStatus: 'current',
-              priceUsdPerHour: 0.001,
-              region: 'northamerica-northeast1',
-              vcpus: 4,
-              zone: 'northamerica-northeast1-a',
-            },];
-          },
-        },);
+        await using world = await buildWorld();
         /**
          What the create answered.
          */
@@ -421,8 +480,105 @@ await describe({
         expect(world.providers.beam.creates.length,).toBe(0,);
         expect(world.providers.gcloud.creates.length,).toBe(0,);
         expect(world.providers['gcloud-run'].creates.length,).toBe(0,);
-        expect(listed.times,).toBe(0,);
         expect((made.notes ?? []).join(' ',),).toContain('0.0360 USD per hour',);
+        expect((made.notes ?? []).join(' ',),).not.toContain('sudo',);
+      },
+    },),
+    it({
+      name: 'gives a container job to a Google Cloud machine that costs less than every container, and says its commands are not root',
+      fn: async () => {
+        await using world = await buildWorld({ gcloudOffers: googleMachinesIn(['northamerica-northeast1-a',],), },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('gcloud',);
+        expect(world.providers['beam-container'].creates.length,).toBe(0,);
+        expect((made.notes ?? []).join(' ',),).toContain('put sudo before one that needs root',);
+      },
+    },),
+    it({
+      name: 'asks Google Cloud once when its whole quota is full, then takes the container',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: googleMachinesIn(['northamerica-northeast1-a', 'us-east1-b',],),
+        },);
+        world.providers.gcloud.createError = new GcloudCreateFailureError({
+          kind: 'quota',
+          message: "Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0 globally.",
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('beam-container',);
+        expect(zonesAsked(world,),).toEqual(['northamerica-northeast1-a',],);
+      },
+    },),
+    it({
+      name: 'after a quota of one machine family in one region, asks the next region and not that one again',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: googleMachinesIn(['northamerica-northeast1-a', 'northamerica-northeast1-b', 'us-east1-b',],),
+        },);
+        world.providers.gcloud.createError = new GcloudCreateFailureError({
+          kind: 'quota',
+          message: "Quota 'N4_CPUS' exceeded. Limit: 24.0 in region northamerica-northeast1.",
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', },);
+        expect(made.provider,).toBe('beam-container',);
+        expect(zonesAsked(world,),).toEqual(['northamerica-northeast1-a', 'us-east1-b',],);
+      },
+    },),
+    it({
+      name: 'waits at no full provider while another has room, whatever wait the caller allows',
+      fn: async () => {
+        await using world = await buildWorld({ gcloudOffers: googleMachinesIn(['northamerica-northeast1-a',],), },);
+        world.providers.gcloud.createError = new GcloudCreateFailureError({
+          kind: 'quota',
+          message: "Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0 globally.",
+        },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', quotaWaitSeconds: ALLOWED_WAIT_SECONDS, },);
+        expect(made.provider,).toBe('beam-container',);
+        expect(waitsAsked(world,),).toEqual([0,],);
+      },
+    },),
+    it({
+      name: 'spends the wait the caller allows once, at the first full provider, when no offer has room',
+      fn: async () => {
+        await using world = await buildWorld({
+          gcloudOffers: googleMachinesIn(['northamerica-northeast1-a', 'us-east1-b',],),
+        },);
+        world.providers.gcloud.createError = new GcloudCreateFailureError({
+          kind: 'quota',
+          message: "Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0 globally.",
+        },);
+        world.providers.beam.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'no room',
+        },);
+        for (const provider of ['beam-container', 'gcloud-run',] as const) {
+          world.providers[provider].createError = new ContainerRouteFailureError({
+            kind: 'capacity',
+            message: 'no room',
+          },);
+        }
+        let caught: unknown;
+        try {
+          await world.backend.create({ name: 'dev-01', quotaWaitSeconds: ALLOWED_WAIT_SECONDS, },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect(waitsAsked(world,),).toEqual([0, ALLOWED_WAIT_SECONDS,],);
+        expect(zonesAsked(world,),).toEqual(['northamerica-northeast1-a', 'northamerica-northeast1-a',],);
       },
     },),
     it({
@@ -463,7 +619,7 @@ await describe({
       },
     },),
     it({
-      name: 'gives a container job to the cheapest machine when the container worth its price has no room, and never asks for a dearer Beam container',
+      name: 'gives a container job to the next cheapest machine when the container has no room, and never asks for a dearer Beam container',
       fn: async () => {
         await using world = await buildWorld({
           gcloudOffers: async function cheapVm() {

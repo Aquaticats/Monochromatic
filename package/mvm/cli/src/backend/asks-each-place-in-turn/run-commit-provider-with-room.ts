@@ -24,10 +24,12 @@ import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import { tellOwnerAllFull, } from './create-all-full.ts';
 import {
-  drawsOnSameFamilyQuota,
+  offersLeftOpen,
+  quotaReachOf,
+} from './offers-a-full-quota-leaves-open.ts';
+import {
   everyPlaceFull,
   failureKindOf,
-  quotaReachOf,
   WORKSTATION_PROVIDERS,
   type ProviderRefusalKind,
   refusalsNotAboutRoom,
@@ -216,20 +218,16 @@ async function askOffers({
       if (reach === 'none')
         continue;
       quotaRefused.add(attempt.provider,);
-      if (reach === 'whole-provider') {
-        state.queue = rest.filter(function ofAnotherProvider(other,) {
-          return other.provider !== attempt.provider;
-        },);
-        continue;
-      }
       /**
-       Offers that another family, region or model may still take.
+       Offers that draw on another quota than the one that refused.
        */
-      const open = rest.filter(function asksAnotherQuota(other,) {
-        return !drawsOnSameFamilyQuota({
-          other,
-          refused: attempt,
-        },);
+      const open = offersLeftOpen<RunCommitAttempt>({
+        drawOf: function ofAnAttempt(other,) {
+          return other;
+        },
+        reach,
+        refused: attempt,
+        rest,
       },);
       state.queue = [
         ...open.filter(function ofAnotherProvider(other,) {

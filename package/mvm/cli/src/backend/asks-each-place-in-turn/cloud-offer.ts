@@ -57,12 +57,10 @@ export type CloudOffer = OfferWithAPrice & {
  The ordered cloud offers and the named fallback notes that go with them.
  */
 export type CloudOfferPlan = {
-  readonly offers: readonly CloudOffer[];
   /**
-   The containers among them that cost no more than the machine they replace,
-   which are tried before everything else.
+   The offers to try, cheapest first.
    */
-  readonly preferredContainers: readonly CloudOffer[];
+  readonly offers: readonly CloudOffer[];
   /**
    Containers never tried, because the same company's machine costs less.
    */
