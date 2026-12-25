@@ -470,6 +470,10 @@ internal class MusicFolderHeldListFiles(
                 shared.list = readFile(folder)
             } finally {
                 shared.done.countDown()
+                // A read that gave no list is not kept: the key store may answer the next time it is asked.
+                if (shared.list?.tracks.isNullOrEmpty()) {
+                    synchronized(reads) { reads.remove(folder, shared) }
+                }
             }
         } else {
             shared.done.await()

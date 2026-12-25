@@ -671,6 +671,21 @@ class MusicFolderHeldListTest {
         )
     }
 
+    /** A key store that answers only later: the read it refused is not kept, so the next one gives the list. */
+    @Test
+    fun aReadTheKeyStoreRefusedIsDoneAgain() {
+        /** Folder the sealed file lies in. */
+        val directory: File = scratch.newFolder()
+        assertTrue(files(directory).write(OTHER_FOLDER, HELD, sealed = true))
+        /** Whether the key store answers by now. */
+        var answers = false
+        /** The lists of one process. */
+        val lists = files(directory, unseal = { sealed -> if (answers) unscramble(sealed) else null })
+        assertEquals(emptyList<Pair<String, String>>(), lists.read(OTHER_FOLDER).tracks)
+        answers = true
+        assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
+    }
+
     @Test
     fun onlyTheOpenFoldersFileStays() {
         val lists = files(scratch.newFolder())
