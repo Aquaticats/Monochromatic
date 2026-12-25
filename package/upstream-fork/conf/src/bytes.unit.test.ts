@@ -32,9 +32,8 @@ await describe({
          */
         const hiBytes = stringToBytes('hi',);
 
-        // Broken on purpose for one manual run, to see the container tests check name a red task.
         expect(hiBytes,).toEqual(new Uint8Array([
-          255,
+          104,
           105,
         ],),);
         /**
