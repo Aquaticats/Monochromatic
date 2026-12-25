@@ -203,7 +203,10 @@ export async function prepareStandInGuest({
       { mode: 0o755, },
     ),
     ...Object.entries(programs,)
-      .map(async function install(entry: readonly [string, string],): Promise<void> {
+      .map(async function install(entry: readonly [
+        string,
+        string,
+      ],): Promise<void> {
         /**
          Name and shell lines of the program.
          */
@@ -234,7 +237,10 @@ export async function prepareStandInGuest({
         );
       },),
     ...Object.entries(links,)
-      .map(async function link(entry: readonly [string, string],): Promise<void> {
+      .map(async function link(entry: readonly [
+        string,
+        string,
+      ],): Promise<void> {
         /**
          Name and target of the link.
          */

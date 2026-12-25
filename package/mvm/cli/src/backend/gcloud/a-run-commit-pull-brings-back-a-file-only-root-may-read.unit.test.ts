@@ -352,11 +352,14 @@ await describe({
             run.work,
             name,
           ),)).equals(EVERY_BYTE,),).toBe(true,);
-          // Each case takes the way it names: the second is asked only when `scp` fails.
-          expect(positionOf({
+          /**
+           Whether the second way was asked, which only a failed `scp` does.
+           */
+          const askedOverSsh = positionOf({
             calls: run.calls,
             text: '\'base64\'',
-          },) === -1,).toBe(way === 'scp',);
+          },) >= 0;
+          expect(askedOverSsh,).toBe(way === 'SSH',);
           expect(await readdir(run.guest.temporary,),).toEqual([],);
         },
       },);
