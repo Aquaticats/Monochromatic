@@ -86,7 +86,10 @@ else {
       { loadConfig, },
       { printStartNotice, },
       { runSubcommand, },
-      { down, up, },
+      {
+        down,
+        up
+      },
     ] = await Promise.all([
       import('./config.ts',),
       import('./start-notice-terminal.ts',),
