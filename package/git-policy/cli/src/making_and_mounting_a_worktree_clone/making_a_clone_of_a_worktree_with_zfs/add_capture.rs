@@ -254,7 +254,9 @@ pub type CaptureRefusal = String;
 ///  and every read is below a held handle of the source root.
 ///
 /// # Errors
-/// A tracked path is not a regular file or a link,
+/// The index records a folder or a submodule,
+/// a folder stands where a tracked file or link is recorded,
+/// a folder on the way cannot be opened without following a link,
 /// a path is not a plain name,
 /// or one read of the source failed.
 struct CaptureWalk<'a, 'b> {
@@ -290,18 +292,9 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
                 entry.mode
             ));
         }
-        if (kind_bits == LINK_MODE) != (found.kind == super::add_capture_tree::FoundKind::Link) {
-            return Err(format!(
-                "the tracked path {} is {} in the index and {} on disk; Ways forward: check the source out again",
-                path.display(),
-                if kind_bits == LINK_MODE {
-                    "a link"
-                } else {
-                    "a regular file"
-                },
-                found.kind.word()
-            ));
-        }
+        // What stands on disk is recorded as it is, also when it is not what the index's mode says:
+        // nothing at all, a file where a link is tracked, or a link where a file is tracked.
+        // The proof compares the clone with this record, and the fill's restore writes what the commit holds.
         let captured_entry: CapturedEntry = CapturedEntry {
             path: entry.path.clone(),
             kind: match found.kind {
@@ -357,11 +350,24 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
         digests: &mut digests,
         tick,
     };
+    // What:     `.map_err(|reason| ...)` rewrites the error of a failed walk, and `?` returns it to the caller.
+    // Why:      A refusal here leaves the branch and the locked registration, and the same add continues from them,
+    //           which the person cannot know without being told.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { walk(); } catch (reason) { throw new Error(`${reason}. Once that is mended, ...`); }
+    // ```
     super::add_capture_tree::walk_paths_through_visitor(
         input.source_root,
         entries.iter(),
         &mut walk,
-    )?;
+    )
+    .map_err(|reason| {
+        return format!(
+            "{reason}. Once that is mended, run the same `git worktree add` command again: it continues where this one stopped"
+        );
+    })?;
     return Ok(Capture {
         nonce: input.nonce.clone(),
         repository: input.repository.as_os_str().as_bytes().to_vec(),

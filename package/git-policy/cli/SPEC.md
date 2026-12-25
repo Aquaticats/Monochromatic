@@ -6411,6 +6411,13 @@ and every step reads the state a kill at the step before it leaves:
   modification and change time,
   execute bit and link target,
   and the commit the new worktree checks out beside the source's own.
+  A tracked path is recorded as what stands there:
+  a file,
+  a link or nothing,
+  also where the index records the other of file and link,
+  because the fill's restore writes what the commit holds.
+  A path whose folder is gone or stands as a link refuses the capture,
+  and the refusal says the same add can be run again.
   The capture is flushed;
   a run that finds the snapshot standing and no capture is refused.
 - The checkout is snapshotted as `<checkout>@git-worktree-clone-origin-<nonce>`.
