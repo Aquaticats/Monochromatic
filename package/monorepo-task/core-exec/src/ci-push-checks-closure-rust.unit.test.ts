@@ -24,6 +24,7 @@ import {
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+  CLOSURE_SHARD_TARGET_MILLISECONDS,
   closureChangedPackages,
   closurePackageMillisecondsOf,
   closureRunJudgementOf,
@@ -74,6 +75,13 @@ const CARGO_FOLDERS: ReadonlySet<string> = new Set([
   'package/b/core',
   'package/c/core',
 ]);
+
+/**
+ How many unmeasured packages take twice the time one shard aims for, so a selection of them is past one shard.
+ */
+const PACKAGES_PAST_ONE_SHARD = Math.ceil(
+  (2 * CLOSURE_SHARD_TARGET_MILLISECONDS) / CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+);
 
 /**
  The closure rule check of the catalogue.
@@ -331,15 +339,65 @@ await describe({
             /**
              A large selection of many small packages, which needs more than one shard.
              */
-            const many = Array.from({ length: 40, },);
-            /**
-             A large selection over forty packages.
-             */
-            const large = many.map(function folderOf(_, at) {
+            const large = Array.from({ length: PACKAGES_PAST_ONE_SHARD, }, function folderOf(_, at) {
               return `package/p-${String(at,)}/core`;
             },)
               .join(' ',);
             expect(closureShardCountOf({ packages: large, },),).toBeGreaterThan(1,);
+          },
+        },),
+        it({
+          name: 'starts no more shards than there are families, so no leg is left without a package',
+          fn: async () => {
+            /**
+             Packages of one family whose times together are past what one shard aims for.
+             */
+            const oneFamily = Array.from({ length: PACKAGES_PAST_ONE_SHARD, }, function folderOf(_, at) {
+              return `package/one-family/crate-${String(at,)}`;
+            },)
+              .join(' ',);
+            expect(closureShardCountOf({ packages: oneFamily, },),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'keeps the packages of one folder below package/ in one shard, which compile much the same dependencies',
+          fn: async () => {
+            /**
+             The crates of one family, among enough other packages that the selection needs several shards.
+             */
+            const family: readonly string[] = [
+              'package/git-policy/cli',
+              'package/git-policy/cli.container-tests',
+              'package/git-policy/cli.e2e',
+              'package/git-policy/cli.mutation',
+            ];
+            /**
+             The whole selection.
+             */
+            const packages = [
+              ...family,
+              ...Array.from({ length: PACKAGES_PAST_ONE_SHARD, }, function folderOf(_, at) {
+                return `package/p-${String(at,)}/core`;
+              },),
+            ].join(' ',);
+            /**
+             How many shards the selection gets.
+             */
+            const shards = closureShardCountOf({ packages, },);
+            expect(shards,).toBeGreaterThan(1,);
+            /**
+             Each shard that holds a crate of the family.
+             */
+            const holding = Array.from({ length: shards, }, function partAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total: shards, }, },);
+            },)
+              .filter(function holdsSome(part: readonly string[],) {
+                return part.some(function ofFamily(folder: string,) {
+                  return family.includes(folder,);
+                },);
+              },);
+            expect(holding,).toHaveLength(1,);
+            for (const folder of family) expect(holding[0],).toContain(folder,);
           },
         },),
         it({

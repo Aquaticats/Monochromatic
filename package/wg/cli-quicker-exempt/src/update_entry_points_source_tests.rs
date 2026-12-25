@@ -349,6 +349,16 @@ fn is_internal_target(address: &str) -> bool {
     return local.starts_with('_');
 }
 
+/// Stand in for the module of `chromapm` the parser takes one option's name from.
+/// The real one reaches the rest of that crate,
+/// and this control reads commands and aliases,
+/// which the name of an option does not touch.
+mod compiling_on_this_computer {
+    /// The option's name,
+    /// under the constant the parser imports.
+    pub const THE_OPTION_THAT_ALLOWS_COMPILING: &str = "compile-on-this-computer";
+}
+
 /// Compile the actual parser in this repository-only control.
 #[path = "../../../chromapm/cli/src/toolchain/verb_grammar.rs"]
 mod command_line;

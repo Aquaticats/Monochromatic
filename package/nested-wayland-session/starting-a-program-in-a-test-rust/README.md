@@ -49,6 +49,15 @@ the file manager's tests set `GDK_DISABLE=vulkan`.
   the folders of one test.
 - [`src/lines_reporting_a_failure.rs`](src/lines_reporting_a_failure.rs):
   the lines of a log that report an error or a crash.
+- [`src/how_soon_the_first_window_shows.rs`](src/how_soon_the_first_window_shows.rs):
+  `CompositorForTimedStarts` and `TimedProgram`,
+  the compositor and program a timed test starts.
+- [`src/smallest_windows.rs`](src/smallest_windows.rs):
+  the smallest window of each toolkit,
+  to time the programs against.
+- [`src/comparing_first_windows.rs`](src/comparing_first_windows.rs):
+  the window tests' assertion,
+  which takes its turns and verdict from `package/speed-comparison-in-turns/core-rust`.
 
 ## What a failed test keeps
 
@@ -80,13 +89,15 @@ as further clients of the same compositor,
 so the compositor's own start is in none of the times.
 A time runs from a program's start until the compositor lists its window,
 which it does once the program has drawn into it.
-`expect_first_window_within_times_of` takes turns between the program under test and the smallest window
+`expect_first_window_within_times_of` times the program under test and the smallest window
 of its toolkit (`smallest_gtk_window`,
 `smallest_qt_window`,
-`smallest_slint_window`),
-after one uncounted turn of each,
-compares the fastest turn of each,
-and goes on to fifteen turns before it fails.
+`smallest_slint_window`) in turns through `package/speed-comparison-in-turns/core-rust`:
+one uncounted warm-up round,
+five counted rounds before the first verdict,
+fifteen at most,
+and the fastest turn of each arm as its figure.
+The shared crate runs the control twice and says the run says nothing when its two arms differ by more than 1.25.
 It prints every turn's time,
 so a passing run leaves its numbers in the log.
 

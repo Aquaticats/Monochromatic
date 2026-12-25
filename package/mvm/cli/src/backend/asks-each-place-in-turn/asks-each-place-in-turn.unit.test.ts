@@ -1793,7 +1793,7 @@ await describe({
             attempt: '2f6538fd-8417-4edc-97c8-de6005fe0770',
             createdAt: '2026-12-25T06:15:45-05:00',
             name: 'old-01',
-            pid: 1327249,
+            pid: 1_327_249,
             processStart: '46580840',
             provider: 'beam',
             providerName: 'mvm-old-01',

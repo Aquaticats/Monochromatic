@@ -4,28 +4,31 @@
  Given an HTML file inside a dist root, computes the total wire transfer
  size of the HTML itself plus every asset a browser would fetch to render it.
  */
-import { readFile, } from 'node:fs/promises';
-import {
-  dirname,
-  extname,
-  join,
-  resolve as pathResolve,
-} from 'node:path';
+import { extname, } from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 
 import { extractCssUrls, } from './css.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  documentBaseFile,
+  EXTERNAL_DOCUMENT_BASE,
+} from './document-base.ts';
 import { extractHtmlRefs, } from './html.ts';
 import {
   resolveReference,
   UNRESOLVABLE_REFERENCE,
 } from './resolve.ts';
 import {
-  wireSize,
   WIRE_SIZE_UNAVAILABLE,
 } from './size.ts';
-import { startsWithUriScheme, } from './url-detect.ts';
+import {
+  createWeighingCache,
+  readTextOnce,
+  type WeighingCache,
+  type WireSizeResult,
+  wireSizeOnce,
+} from './weighing-cache.ts';
 
 /**
  Result of weighing a single HTML page.
@@ -50,20 +53,6 @@ export type PageWeight = {
 };
 
 /**
- Reads a UTF-8 text file. Thin wrapper kept so callers read clearly.
- 
- @param absolutePath - absolute filesystem path
- 
- @returns file contents as a string
- */
-function readText(absolutePath: string,): Promise<string> {
-  return readFile(
-    absolutePath,
-    'utf8',
-  );
-}
-
-/**
  Sentinel returned by {@link readCssOrAbsent} when a CSS file cannot be read
  (missing, permissions, I/O). A `unique symbol`; callers narrow with
  `=== CSS_UNREADABLE` to skip dead links without aborting the walk.
@@ -79,11 +68,24 @@ const CSS_UNREADABLE: unique symbol = Symbol('page-weight CSS file cannot be rea
  
  @param absolutePath - absolute CSS path
  
+ @param reads - text reads already asked for, by path
+ 
  @returns CSS source, or {@link CSS_UNREADABLE} on read failure
  */
-async function readCssOrAbsent(absolutePath: string,): Promise<string | typeof CSS_UNREADABLE> {
+async function readCssOrAbsent(
+  {
+    absolutePath,
+    reads,
+  }: {
+    readonly absolutePath: string;
+    readonly reads: Map<string, Promise<string>>;
+  },
+): Promise<string | typeof CSS_UNREADABLE> {
   try {
-    return await readText(absolutePath,);
+    return await readTextOnce({
+      absolutePath,
+      reads,
+    },);
   }
   catch (error) {
     console.warn(
@@ -91,83 +93,6 @@ async function readCssOrAbsent(absolutePath: string,): Promise<string | typeof C
     );
     return CSS_UNREADABLE;
   }
-}
-
-/**
- Marker filename appended to a document base directory so the shared
- reference resolver, which resolves against a file's directory, receives the
- base directory as the reference's containing directory.
- */
-const BASE_MARKER_FILENAME = '__page_weight_document_base__';
-
-/**
- Sentinel returned by {@link documentBaseFile} when the document's
- `<base href>` names another origin, so every relative reference leaves this
- site.
- */
-const EXTERNAL_DOCUMENT_BASE: unique symbol = Symbol('page-weight document base is external',);
-
-/**
- Resolves the file whose directory the page's relative references resolve
- against: the document's first `<base href>` when it names a local path, the
- page itself when there is none, or {@link EXTERNAL_DOCUMENT_BASE} when the
- base points at another origin.
- 
- @param root - absolute dist root
- 
- @param htmlPath - absolute path of the HTML page
- 
- @param baseHref - the document's first `<base href>`, when present
- 
- @returns resolution base file, or {@link EXTERNAL_DOCUMENT_BASE}
- */
-function documentBaseFile(
-  {
-    root,
-    htmlPath,
-    baseHref,
-  }: {
-    readonly root: string;
-    readonly htmlPath: string;
-    readonly baseHref?: string;
-  },
-): string | typeof EXTERNAL_DOCUMENT_BASE {
-  if (baseHref === undefined)
-    return htmlPath;
-  /**
-   Base href with any fragment removed; a fragment does not select a path.
-   */
-  const withoutFragment = nonNullishOrThrow(baseHref.split('#',)[0],);
-  /**
-   Base href path with its query string removed.
-   */
-  const withoutQuery = nonNullishOrThrow(withoutFragment.split('?',)[0],);
-  /**
-   Base href path trimmed of surrounding whitespace.
-   */
-  const basePath = withoutQuery.trim();
-  if (basePath === '')
-    return htmlPath;
-  if (basePath.startsWith('//',) || startsWithUriScheme(basePath,))
-    return EXTERNAL_DOCUMENT_BASE;
-  /**
-   Absolute path the base URL names on disk.
-   */
-  const absoluteBase = basePath.startsWith('/')
-    ? pathResolve(
-      root,
-      `.${basePath}`,
-    )
-    : pathResolve(
-      dirname(htmlPath,),
-      basePath,
-    );
-  if (basePath.endsWith('/',))
-    return join(
-      absoluteBase,
-      BASE_MARKER_FILENAME,
-    );
-  return absoluteBase;
 }
 
 /**
@@ -192,10 +117,12 @@ async function walkCss(
     startPath,
     root,
     seen,
+    reads,
   }: {
     readonly startPath: string;
     readonly root: string;
     readonly seen: ReadonlySet<string>;
+    readonly reads: Map<string, Promise<string>>;
   },
 ): Promise<{
   readonly assets: readonly string[];
@@ -236,7 +163,10 @@ async function walkCss(
      CSS text, or `CSS_UNREADABLE` when the file cannot be read so dead links don't abort the walk.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- BFS over a queue that grows as each iteration parses imports; each step depends on the previous shift and the shared `visited` set, so parallelisation would race on dedup state.
-    const source = await readCssOrAbsent(cssPath,);
+    const source = await readCssOrAbsent({
+      absolutePath: cssPath,
+      reads,
+    },);
     if (source === CSS_UNREADABLE)
       continue;
 
@@ -296,6 +226,7 @@ async function collectReference(
     seen,
     assets,
     missing,
+    reads,
   }: {
     readonly ref: string;
     readonly root: string;
@@ -303,6 +234,7 @@ async function collectReference(
     readonly seen: Set<string>;
     readonly assets: string[];
     readonly missing: string[];
+    readonly reads: Map<string, Promise<string>>;
   },
 ): Promise<void> {
   /**
@@ -332,6 +264,7 @@ async function collectReference(
     startPath: resolved,
     root,
     seen,
+    reads,
   },);
   for (const asset of nested.assets) {
     seen.add(asset,);
@@ -354,7 +287,7 @@ async function collectReference(
     pick up fonts, background images, and chained `@import`s.
  4. For each `<style>` block, apply the same CSS `url()` scan and base
     resolution as the page itself.
- 5. Sum the unique wire sizes via {@link wireSize}, recording
+ 5. Sum the unique wire sizes via {@link wireSizeOnce}, recording
     {@link WIRE_SIZE_UNAVAILABLE} assets into `missing` instead.
  
  @param htmlPath - absolute path to the HTML file
@@ -380,6 +313,71 @@ export async function weighPage(
     readonly root: string;
   },
 ): Promise<PageWeight> {
+  return await weighPageWithCache({
+    htmlPath,
+    root,
+    cache: createWeighingCache(),
+  },);
+}
+
+/**
+ Weighs every HTML page of one dist root, sharing its reads and wire sizes so a file two pages name costs one.
+
+ @param htmlPaths - absolute paths of the pages to weigh
+
+ @param root - absolute dist root
+
+ @returns a `PageWeight` record for each page
+
+ @example
+ ```ts
+ const weights = await weighPages({ htmlPaths: ['/srv/dist/index.html',], root: '/srv/dist' });
+ ```
+ */
+export async function weighPages(
+  {
+    htmlPaths,
+    root,
+  }: {
+    readonly htmlPaths: readonly string[];
+    readonly root: string;
+  },
+): Promise<PageWeight[]> {
+  /**
+   Reads and wire sizes every page of this run shares.
+   */
+  const cache = createWeighingCache();
+  return await Promise.all(htmlPaths.map(function weigh(htmlPath: string,): Promise<PageWeight> {
+    return weighPageWithCache({
+      htmlPath,
+      root,
+      cache,
+    },);
+  },),);
+}
+
+/**
+ Computes the wire transfer size of one HTML page with a run's shared cache.
+
+ @param htmlPath - absolute path to the HTML file
+
+ @param root - absolute dist root
+
+ @param cache - reads and wire sizes shared by this run's pages
+
+ @returns a `PageWeight` record
+ */
+async function weighPageWithCache(
+  {
+    htmlPath,
+    root,
+    cache,
+  }: {
+    readonly htmlPath: string;
+    readonly root: string;
+    readonly cache: WeighingCache;
+  },
+): Promise<PageWeight> {
   /**
    Accumulator for unresolvable references, surfaced on the returned record.
    */
@@ -396,7 +394,10 @@ export async function weighPage(
   /**
    Raw HTML scanned for asset references.
    */
-  const htmlSource = await readText(htmlPath,);
+  const htmlSource = await readTextOnce({
+    absolutePath: htmlPath,
+    reads: cache.textReads,
+  },);
   /**
    Destructured pair so direct URLs and inline `<style>` blocks can be walked separately.
    */
@@ -453,6 +454,7 @@ export async function weighPage(
       seen,
       assets,
       missing,
+      reads: cache.textReads,
     },);
   }
 
@@ -460,8 +462,11 @@ export async function weighPage(
    Wire sizes per asset, computed in parallel; `WIRE_SIZE_UNAVAILABLE` slots are surfaced via `missing` below.
    */
   const sizes = await Promise.all(
-    assets.map(function measure(asset: string,): Promise<number | typeof WIRE_SIZE_UNAVAILABLE> {
-      return wireSize(asset,);
+    assets.map(function measure(asset: string,): Promise<WireSizeResult> {
+      return wireSizeOnce({
+        asset,
+        sizes: cache.wireSizes,
+      },);
     },),
   );
   /**

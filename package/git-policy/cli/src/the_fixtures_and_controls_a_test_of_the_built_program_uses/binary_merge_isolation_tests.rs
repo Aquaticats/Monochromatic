@@ -3162,9 +3162,9 @@ fn a_file_set_back_on_purpose_is_kept_whole_by_the_built_program() {
         assert_eq!(
             git_text(&fixture, repo.as_path(), &["show", ":a.txt"]),
             if staged {
-                "one\nD\nthree"
+                "one\nD\nthree\n"
             } else {
-                "one\nT\nthree"
+                "one\nT\nthree\n"
             },
             "the staged layer stays staged and the unsaved layer stays unsaved"
         );

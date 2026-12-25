@@ -46,6 +46,7 @@ import {
   runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
 import { prepareGcloudRunCommitDisk, } from './run-commit-machine-option-disk.ts';
+import type { GcloudDisk, } from './types.ts';
 import {
   classifyCreateFailure,
   removeFailedAttempt,
@@ -80,6 +81,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @param familyQuota - pass state whose refusals decide the next option asked
 
+ @param listedDisks - every disk the zones held when this run started
+
  @param option - priced option this call tries
 
  @param quotaWait - quota wait state
@@ -98,7 +101,7 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @example
  ```ts
- const answer = await tryGcloudRunCommitOption({ abort, candidate, dropCandidate, familyQuota, option, quotaWait, request, rl, setup, state });
+ const answer = await tryGcloudRunCommitOption({ abort, candidate, dropCandidate, familyQuota, listedDisks, option, quotaWait, request, rl, setup, state });
  ```
  */
 export async function tryGcloudRunCommitOption({
@@ -106,6 +109,7 @@ export async function tryGcloudRunCommitOption({
   candidate,
   dropCandidate,
   familyQuota,
+  listedDisks,
   option,
   quotaWait,
   request,
@@ -117,6 +121,7 @@ export async function tryGcloudRunCommitOption({
   readonly candidate: GcloudRunCommitCandidate;
   readonly dropCandidate: () => Promise<void>;
   readonly familyQuota: GcloudFamilyQuotaPass;
+  readonly listedDisks: readonly GcloudDisk[];
   readonly option: GcloudCreateOption;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
@@ -144,6 +149,7 @@ export async function tryGcloudRunCommitOption({
     const disk = await prepareGcloudRunCommitDisk({
       candidate,
       dropCandidate,
+      listedDisks,
       option,
       request,
       rl,

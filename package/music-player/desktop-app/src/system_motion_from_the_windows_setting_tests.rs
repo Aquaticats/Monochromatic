@@ -20,6 +20,11 @@ use super::listen_on_a_thread;
 
 #[test]
 fn what_windows_answers_is_told_at_once_and_at_every_change() {
+    // Wine creates no window without an X11 display, and the headless Wine test container has none.
+    if crate::wine_for_tests::runs_under_wine() {
+        eprintln!("skipped: under Wine a hidden window needs an X11 display, which the headless test container has none of");
+        return;
+    }
     let system = Arc::new(AtomicBool::new(true));
     let answered = Arc::clone(&system);
     let (told, heard) = mpsc::channel::<bool>();

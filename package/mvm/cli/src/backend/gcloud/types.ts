@@ -205,6 +205,17 @@ export type GcloudDisk = {
    Labels the disk carries, copying only text values.
    */
   readonly labels: Readonly<Record<string, string>>;
+  /**
+   Time Compute Engine says the disk was created, in milliseconds since the
+   Unix epoch, when the record carried a readable `creationTimestamp`.
+   */
+  readonly createdAtMs?: number;
+  /**
+   Time Compute Engine says the disk was last detached from a machine, in
+   milliseconds since the Unix epoch, when the record carried a readable
+   `lastDetachTimestamp`.
+   */
+  readonly lastDetachedAtMs?: number;
 };
 
 //endregion Shapes
