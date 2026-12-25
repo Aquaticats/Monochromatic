@@ -465,6 +465,91 @@ fn opening_ten_thousand_songs_is_within_the_stated_bar() {
 }
 
 #[test]
+fn a_folder_sweep_after_the_private_cache_opens_promptly_does_not_measure_a_saved_song_again() {
+    let tree = TempTree::new("opened-folder-sweep");
+    let private: PathBuf = tree.path("private");
+    put_song(&tree.path("one"), "a.flac");
+    put_song(&tree.path("two"), "b.flac");
+    std::fs::create_dir_all(tree.path("home")).expect("home");
+    let first_cache = CacheHandle::open_counting_answering(
+        private.clone(),
+        Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        truepeak_core::KeystoreAnswer::Opened([0xA5_u8; 32]),
+        crate::peakcache_events::noop_keystore_notice_sink(),
+    );
+    let (mut first, _first_updates, first_reports) = controller_with(&tree, first_cache);
+    let song_a: PathBuf = tree.path("one/a.flac");
+    let song_b: PathBuf = tree.path("two/b.flac");
+    first.named_paths_how = Some(HowToLook {
+        mount_points: vec![tree.path("one"), tree.path("two")],
+        ask: Arc::new(crate::named_paths::kind_of) as Ask,
+        wait: Duration::from_secs(5),
+    });
+    first.handle_command(Command::OpenNamed {
+        paths: vec![song_a.clone(), song_b.clone()],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let deadline = Instant::now() + PROMPT;
+    while !(first.queue.len() == 2
+        && first.peaks.get_path(&song_a).is_some()
+        && first.peaks.get_path(&song_b).is_some())
+    {
+        assert!(Instant::now() < deadline, "the first list did not take the levels");
+        drain_reports(&mut first, &first_reports);
+        first.poll_folder_wait();
+        first.heard_until_sound = None;
+        first.poll_music_folder_events();
+        first.poll_restore_events();
+        first.poll_pending_peak();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    first.peaks.flush();
+    let first_handle = first.peaks.clone();
+    first.close();
+    first_handle.close();
+
+    let cache_second = CacheHandle::open_counting_answering(
+        private,
+        Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        truepeak_core::KeystoreAnswer::Opened([0xA5_u8; 32]),
+        crate::peakcache_events::noop_keystore_notice_sink(),
+    );
+    let (mut second, second_updates, second_reports) = controller_with(&tree, cache_second);
+    let measured = note_what_is_measured(&mut second);
+    // An ordinary opening of a folder without its own library: the private cache holds the levels.
+    second.open_root_plain(tree.path("one"), None, false);
+    let folder_deadline = Instant::now() + PROMPT;
+    loop {
+        drain_reports(&mut second, &second_reports);
+        let finished: bool = second_updates.lock().expect("sink").iter().any(|update| {
+            return matches!(update, Update::Analysis { done, total } if *total > 0 && done >= total);
+        });
+        if second.queue.len() == 1 && finished {
+            break;
+        }
+        assert!(
+            Instant::now() < folder_deadline,
+            "the folder's list and sweep did not finish"
+        );
+        second.poll_folder_wait();
+        second.heard_until_sound = None;
+        second.poll_music_folder_events();
+        second.poll_restore_events();
+        second.poll_pending_peak();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        !measured.lock().expect("measured").contains(&song_a),
+        "the folder's sweep measured a song whose level the private cache held"
+    );
+    let second_handle = second.peaks.clone();
+    second.close();
+    second_handle.close();
+}
+
+#[test]
 fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     let tree = TempTree::new("opened-private-levels");
     let private: PathBuf = tree.path("private");
