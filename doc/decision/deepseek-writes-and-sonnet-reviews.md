@@ -29,6 +29,11 @@ DeepSeek's from 2026-12-09 to the swap and Sonnet's after it:
   and 14.6 of DeepSeek's.
   The ranges overlap,
   so this shows no difference.
+  Both figures were wrong:
+  part of Sonnet's commits had been missed.
+  The right ones,
+  and the comparison that was still running,
+  are in [Sonnet 5.6 against DeepSeek V4.1 Flash as writers](../research/sonnet-5-6-against-deepseek-v4-1-flash-as-writers-2026-12-25.md).
 - A run given one prompt took 47 minutes on Sonnet and 30 on DeepSeek at the median,
   on tasks that were not matched.
 - The weekly limit had stopped 31 Sonnet agents,
