@@ -333,7 +333,7 @@ pub(crate) fn firefox_profiles_at_following(
 
     for (database, anchor_platform) in groups {
         if let Some(folder) = database.parent() {
-            follow(folder);
+            follow(folder, SourceFolder::ProfileGroups);
         }
         let rows = group_profiles(&database);
         let mut members = Vec::new();
