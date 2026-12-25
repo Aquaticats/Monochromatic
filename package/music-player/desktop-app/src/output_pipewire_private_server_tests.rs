@@ -77,6 +77,15 @@ fn the_stream_and_its_connection_carry_the_players_names() {
     });
 }
 
+/// Stops the recorder also when a test fails.
+impl Drop for Recording {
+    /// Ends the program and waits for it.
+    fn drop(&mut self) {
+        drop(self.child.kill());
+        drop(self.child.wait());
+    }
+}
+
 /// A second sink,
 /// the one the session manager turns to when the first goes.
 const OTHER: &str = "othersink";
@@ -136,6 +145,10 @@ impl Recording {
             .args(["--raw", "--format=f32", "--rate=48000", "--channels=2", "--target", sink])
             .args(["-P", "{ stream.capture.sink=true node.name=recording }"])
             .arg(&file)
+            // The test's output is read to its end, which a recorder left holding it would put off for ever.
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
             .spawn()
             .expect("pw-record starts");
         wait_until("the recording", || return output_of("pw-link", &["--links"]).contains("recording:input_"));
