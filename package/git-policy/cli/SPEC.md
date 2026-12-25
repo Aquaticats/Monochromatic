@@ -16625,6 +16625,21 @@ on the commit path:
   the name still refers to it,
   and only then is it unlinked),
   and the merge goes on.
+  An empty lock with no Git lock PID file and no marker is not waited for at all:
+  a merge,
+  and every other forwarded command that writes the index,
+  asks the commit service's proof of disuse once before it begins (`remove_a_dead_lock_in_the_way`,
+  in `removing_a_dead_lock_before_a_command_begins.rs`,
+  calling `remove_if_unheld`;
+  a `git pull` also asks before the wait that precedes its own `read-tree`),
+  tells the person on standard error when it removed the lock,
+  and goes on.
+  It removes only from the computer's first process and user namespaces
+  (the bullet on an empty `index.lock` with no service marker says why).
+  The wait that follows never asks again,
+  because the proof reads every process's open files,
+  so a lock that becomes dead during a wait stays until the next command or commit.
+  Recovery of an earlier saved merge does not ask it either.
   A lock whose holder the wrapper's own record proves gone is removed before the merge looks at it
   (`SPEC.md`,
   "The lock files a killed command left,
@@ -16909,9 +16924,29 @@ now inside these bounds:
   that no process of a complete scan (Linux,
   every readable process,
   within `HOLDER_SCAN_TIME_BUDGET`) has open and this process has no other descriptor on,
-  is removed by the service and the commit lands (owner,
+  is removed and the commit lands (owner,
   2026-11-07,
   "Service removes it").
+  The service removes it for a commit,
+  and a forwarded command that writes the index removes it on the same proof before it begins
+  (`removing_a_dead_lock_before_a_command_begins.rs`,
+  issue 7289),
+  so the merge or the `git add` goes on.
+  A command removes the lock only when it stands in the computer's first process namespace and first user namespace
+  (`process_namespace_standing` and `user_namespace_standing`,
+  both asked before the scan;
+  the decision of 2026-12-24 on issue 7289).
+  In a process namespace of its own it cannot list the processes outside,
+  and from a user namespace of its own the kernel refuses it their open files
+  (`cap_ptrace_access_check` in `security/commoncap.c`),
+  so a holder outside would be read as absent.
+  In a sandbox or a container,
+  and where a namespace link cannot be read,
+  the command leaves the lock,
+  because an empty `index.lock` is what a live Git holds from its first moment until it writes.
+  The service's removal for a commit does not ask this:
+  a service inside a container finds no holder for the empty lock of a Git outside it,
+  and removes it when that Git wrote no PID file.
   That scan reads a descriptor's record only for a descriptor whose link text can be the lock,
   and takes at most four kibibytes of one
   (`doc/troubleshooting/git-policy-cli-descriptor-record-memory.md`,
@@ -23745,6 +23780,11 @@ reads the marker from that open file,
 takes its place in the claim chain beside the lock (below),
 checks that the name still refers to that file (device and inode),
 and only then unlinks the name.
+The removal of an empty lock that carries no marker (`remove_if_unheld`) takes no claim,
+because a claim is named from a marker.
+The service and any forwarded command may judge one such lock at the same time;
+each opens the lock before it scans and counts a process that has it open as a holder,
+so two that judge together see each other and at least one leaves the lock.
 Nothing is moved aside,
 so a live lock is never off its name.
 The chain is used on every file system and the `flock` on the stale lock's file is not taken any more (owner,
@@ -24021,9 +24061,14 @@ as plain Git leaves one
 (`unable_to_lock_message`,
 `lockfile.c` lines 254 to 267,
 tells the person to remove it).
-It may be a Git that is mid-write,
-so nothing here removes it:
-a wrapped `git add` meets it as Git does,
+It is judged like any other empty lock without a marker:
+a Git that is mid-write holds it open and keeps it,
+and one that no process holds,
+with no Git lock PID file beside it,
+is removed by the next landing or by the next forwarded command that writes the index in the computer's first process
+and user namespaces
+(see the bullet on an empty `index.lock` with no service marker).
+While it stays,
 a landing waits for it until `LANDING_LOCK_CEILING` and ends with `index-in-use`,
 and the words at the ceiling name the file and the command that clears it.
 A kill after the marker is written leaves the whole marker of a gone process,

@@ -299,10 +299,13 @@ run the real Git unchanged.
   so a commit lands there as it does with plain Git.
   A kill between the two steps leaves a lock without its marker,
   as plain Git leaves one:
-  the wrapper never removes it (it may be a Git that is still writing),
-  a wrapped `git add` meets it as Git does,
-  and a commit waits for it until the lock ceiling and
-   then says which file it is and the command that removes it (`SPEC.md`,
+  and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
+  entry about locks that cannot be proven stale):
+  a commit,
+  a merge or a `git add` in the computer's first process and user namespaces that finds no process holding it removes it
+  and goes on,
+  and one it may not remove is waited for by a commit until the lock ceiling,
+   which then says which file it is and the command that removes it (`SPEC.md`,
   "Placement and its refusals").
   A killed service's lock with its whole marker is removed by the next landing only where a claim file can be placed;
   on such a file system the notice names the file to remove.
@@ -325,18 +328,34 @@ run the real Git unchanged.
   "Service removes it"):
   an empty `index.lock` with no marker,
   no Git lock PID file beside it and no process that a complete scan of every readable process finds with it open
-  is removed by the service that waits for it,
-  and the commit lands.
+  is removed,
+  and what met it goes on:
+  the service that waits for it lands the commit,
+  and a forwarded command that writes the index (`git merge`,
+  `git add` and the rest) asks the same proof once,
+  before it waits or starts Git.
+  A command that is already waiting does not ask again,
+  because the proof reads every process's open files.
   The scan runs on Linux only,
   and its bound is `HOLDER_SCAN_TIME_BUDGET`;
   a scan that did not finish removes nothing.
   The removal is journaled with the lock's device,
   inode and size,
-  and the person is told in the waiting notices.
+  and the person is told in the waiting notices,
+  or by a forwarded command on its standard error.
   Limit:
   a process in another user namespace,
   or one the scan may not read,
   cannot be seen.
+  A forwarded command removes such a lock only when it runs in the computer's first process namespace
+  and its first user namespace.
+  In a process namespace of its own it cannot list the processes outside,
+  and from a user namespace of its own the kernel refuses it their open files,
+  so in a sandbox or a container,
+  and where it cannot read which namespaces it runs in,
+  it leaves the lock.
+  The service's removal for a commit does not ask this,
+  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
