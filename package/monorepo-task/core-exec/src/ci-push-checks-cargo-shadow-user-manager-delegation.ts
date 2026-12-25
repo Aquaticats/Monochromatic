@@ -39,7 +39,7 @@ const DROP_IN_PATH = `${DROP_IN_DIRECTORY}/10-delegate.conf`;
 /**
  The drop-in text: `Delegate=` overrides `user@.service`'s `pids memory cpu` list with the same controllers plus `io`.
  */
-const DROP_IN_TEXT = '[Service]\nDelegate=pids memory cpu io\n';
+const DROP_IN_TEXT = '[Service]\nDelegate=pids memory cpu\n';
 
 //endregion The drop-in
 
