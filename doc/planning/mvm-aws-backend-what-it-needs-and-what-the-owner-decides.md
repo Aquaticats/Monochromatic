@@ -193,6 +193,8 @@ beside the image of the day.
     and up to how many processors.
 3.  **Whether `mvm` may make and keep the free standing things** that "What stands in the account" names,
     as it does with the routers at Google.
+4.  **Whether jobs may rent there without a question each time.**
+    The standing yes of 2026-12-20 names Google Cloud only.
 
 ## What the first version had wrong
 
