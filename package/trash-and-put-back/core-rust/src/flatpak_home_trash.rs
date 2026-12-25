@@ -16,18 +16,6 @@
 //! Whatever fails leaves the original where it was,
 //! and what was made is removed again.
 
-/// Imports the open file type.
-/// What:
-///     `File` is an open file;
-/// it closes when the value goes away.
-/// Why:
-///     The file is copied from one open file to another and forced to the drive.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FileHandle } from 'node:fs/promises';
-/// ```
-use std::fs::File;
 /// Imports the text type of a file name as the system stores it.
 /// What:
 ///     `OsString` owns a name that need not be valid UTF-8;
@@ -41,6 +29,18 @@ use std::fs::File;
 /// // A string.
 /// ```
 use std::ffi::OsString;
+/// Imports the open file type.
+/// What:
+///     `File` is an open file;
+/// it closes when the value goes away.
+/// Why:
+///     The file is copied from one open file to another and forced to the drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
 /// Imports the way to write into an open file.
 /// What:
 ///     The trait `Write` gives a file its `write_all`.
@@ -129,14 +129,26 @@ pub(crate) fn host_path(path: &Path) -> Option<PathBuf> {
     // ```ts
     // const length = getxattrLength(path, HOST_PATH_ATTRIBUTE);
     // ```
-    let length = unsafe { libc::getxattr(text.as_ptr(), HOST_PATH_ATTRIBUTE.as_ptr(), std::ptr::null_mut(), 0) };
+    let length = unsafe {
+        libc::getxattr(
+            text.as_ptr(),
+            HOST_PATH_ATTRIBUTE.as_ptr(),
+            std::ptr::null_mut(),
+            0,
+        )
+    };
     // `try_from` fails for the -1 that means "no such attribute".
     let size = usize::try_from(length).ok()?;
     // `vec![0_u8; size]` is a run of `size` zero bytes.
     let mut value = vec![0_u8; size];
     // `as_mut_ptr().cast()` hands C the run's address. Sound: it holds `size` bytes.
     let read = unsafe {
-        libc::getxattr(text.as_ptr(), HOST_PATH_ATTRIBUTE.as_ptr(), value.as_mut_ptr().cast(), size)
+        libc::getxattr(
+            text.as_ptr(),
+            HOST_PATH_ATTRIBUTE.as_ptr(),
+            value.as_mut_ptr().cast(),
+            size,
+        )
     };
     value.truncate(usize::try_from(read).ok()?);
     if value.is_empty() {
@@ -161,7 +173,8 @@ pub(crate) fn is_the_persons(
     let (Ok(there), Ok(own)) = (std::fs::metadata(trash), std::fs::metadata(sandbox_root)) else {
         return false;
     };
-    return std::os::unix::fs::MetadataExt::dev(&there) != std::os::unix::fs::MetadataExt::dev(&own);
+    return std::os::unix::fs::MetadataExt::dev(&there)
+        != std::os::unix::fs::MetadataExt::dev(&own);
 }
 
 /// What:
@@ -186,7 +199,13 @@ const SANDBOX_ONLY: &[&str] = &["/app", "/etc", "/run", "/tmp", "/usr", "/var"];
 /// removable drives,
 /// and the home and mount folders of systems whose `/home` and `/mnt` are links into `/var`
 /// (Fedora Silverblue).
-const SHARED_BELOW_THEM: &[&str] = &["/run/media", "/var/home", "/var/media", "/var/mnt", "/var/run/media"];
+const SHARED_BELOW_THEM: &[&str] = &[
+    "/run/media",
+    "/var/home",
+    "/var/media",
+    "/var/mnt",
+    "/var/run/media",
+];
 
 /// Whether a file at `path`,
 /// which holds no link,
@@ -194,8 +213,12 @@ const SHARED_BELOW_THEM: &[&str] = &["/run/media", "/var/home", "/var/media", "/
 pub(crate) fn has_the_same_path_outside(path: &Path) -> bool {
     // `iter().any` asks whether one item of the list passes the test, as TS's `some`; `starts_with` on a path
     // compares whole names, so `/runner` does not start with `/run`.
-    let shadowed = SANDBOX_ONLY.iter().any(|folder| return path.starts_with(folder));
-    let shared = SHARED_BELOW_THEM.iter().any(|folder| return path.starts_with(folder));
+    let shadowed = SANDBOX_ONLY
+        .iter()
+        .any(|folder| return path.starts_with(folder));
+    let shared = SHARED_BELOW_THEM
+        .iter()
+        .any(|folder| return path.starts_with(folder));
     return shared || !shadowed;
 }
 
@@ -229,9 +252,13 @@ pub(crate) fn path_outside(
 pub(crate) fn trash_failure(problem: std::io::Error) -> MoveFailure {
     // `match` picks by the kind of refusal; `|` is "or".
     return match problem.kind() {
-        std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => MoveFailure::TrashFull,
+        std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
+            MoveFailure::TrashFull
+        }
         // `format!` builds text; `{problem}` puts the error into it.
-        _ => MoveFailure::Other(format!("the file could not be written into the trash: {problem}")),
+        _ => MoveFailure::Other(format!(
+            "the file could not be written into the trash: {problem}"
+        )),
     };
 }
 
@@ -332,7 +359,12 @@ fn reserve(
         note_name.push(".trashinfo");
         let note_path = trash.join("info").join(&note_name);
         // `create_new` is `O_EXCL`: it fails when the name is taken, so two programs never share a note.
-        match std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&note_path) {
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&note_path)
+        {
             // `symlink_metadata` succeeding means a file without a note already has the name.
             Ok(note) => {
                 if std::fs::symlink_metadata(trash.join("files").join(&chosen)).is_err() {
@@ -343,7 +375,11 @@ fn reserve(
             }
             Err(problem) if problem.kind() == std::io::ErrorKind::AlreadyExists => number += 1,
             // The system says when a name is too long, so no length is written here; the stem loses a byte.
-            Err(problem) if problem.kind() == std::io::ErrorKind::InvalidFilename && cut < name.len() => cut += 1,
+            Err(problem)
+                if problem.kind() == std::io::ErrorKind::InvalidFilename && cut < name.len() =>
+            {
+                cut += 1
+            }
             Err(problem) => return Err(problem),
         }
     }
@@ -354,17 +390,27 @@ fn copy_whole(
     source: &mut File,
     partial: &Path,
 ) -> std::io::Result<()> {
-    let mut copy = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(partial)?;
+    let mut copy = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(partial)?;
     // `io::copy` answers how many bytes it moved.
     let written = std::io::copy(source, &mut copy)?;
     // Asked again after the copy, so a file that changed meanwhile is noticed.
     let facts = source.metadata()?;
     if written != facts.len() {
-        return Err(std::io::Error::other("the copy and the file differ in size"));
+        return Err(std::io::Error::other(
+            "the copy and the file differ in size",
+        ));
     }
     copy.set_permissions(facts.permissions())?;
     // `FileTimes` collects the dates to set.
-    copy.set_times(std::fs::FileTimes::new().set_modified(facts.modified()?).set_accessed(facts.accessed()?))?;
+    copy.set_times(
+        std::fs::FileTimes::new()
+            .set_modified(facts.modified()?)
+            .set_accessed(facts.accessed()?),
+    )?;
     // Kept (FSY): this copy is about to be the only one, and the original is removed next.
     return copy.sync_all();
 }
@@ -389,11 +435,19 @@ fn write_entry(
     made.push(note_path.clone());
     // `unwrap_or_default` gives an empty date when the system cannot say; the entry is still a good one.
     let date = local_time_now().unwrap_or_default();
-    note.write_all(format!("[Trash Info]\nPath={}\nDeletionDate={date}\n", percent_encoded(host)).as_bytes())?;
+    note.write_all(
+        format!(
+            "[Trash Info]\nPath={}\nDeletionDate={date}\n",
+            percent_encoded(host)
+        )
+        .as_bytes(),
+    )?;
     // Kept (FSY): without the note on the drive the only copy would be one nothing can put back.
     note.sync_all()?;
     // A short hidden name of its own: `std::process::id()` tells two programs apart.
-    let partial = trash.join("files").join(format!(".partial-{}", std::process::id()));
+    let partial = trash
+        .join("files")
+        .join(format!(".partial-{}", std::process::id()));
     // A leftover of the same number from a program that was killed holds nothing anybody waits for.
     if std::fs::remove_file(&partial).is_ok() {
         tracing::info!("removed an unfinished copy left in the trash");
@@ -433,13 +487,22 @@ pub(crate) fn move_into(
 ) -> Result<flatpak_put_back::Entry, MoveFailure> {
     // `file_name` is "a name or none"; `let .. else` leaves early on "none".
     let Some(name) = host.file_name() else {
-        return Err(MoveFailure::Other("the file's path outside the sandbox names no file".to_string()));
+        return Err(MoveFailure::Other(
+            "the file's path outside the sandbox names no file".to_string(),
+        ));
     };
     // `O_NOFOLLOW` refuses a symbolic link.
-    let opened = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path);
+    let opened = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path);
     let mut source = match opened {
         Ok(source) => source,
-        Err(problem) => return Err(MoveFailure::Other(format!("the file could not be read: {problem}"))),
+        Err(problem) => {
+            return Err(MoveFailure::Other(format!(
+                "the file could not be read: {problem}"
+            )));
+        }
     };
     // `Vec::new()` is an empty list, filled by `write_entry`.
     let mut made = Vec::new();
@@ -454,13 +517,19 @@ pub(crate) fn move_into(
     // The entry is described before the original goes, so nothing can fail between the two that would lose it.
     let Some(entry) = flatpak_put_back::Entry::of(file, note) else {
         take_back(&made);
-        return Err(MoveFailure::Other("the copy in the trash could not be looked at".to_string()));
+        return Err(MoveFailure::Other(
+            "the copy in the trash could not be looked at".to_string(),
+        ));
     };
     if let Err(problem) = std::fs::remove_file(path) {
         take_back(&made);
         return Err(match problem.kind() {
-            std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem => MoveFailure::NotAllowed,
-            _ => MoveFailure::Other(format!("the file is in no trash and could not be removed: {problem}")),
+            std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem => {
+                MoveFailure::NotAllowed
+            }
+            _ => MoveFailure::Other(format!(
+                "the file is in no trash and could not be removed: {problem}"
+            )),
         });
     }
     return Ok(entry);

@@ -11,17 +11,17 @@
 package dev.monochromatic.musicplayer.core
 
 // What:     `internal fun openActionHidesLabel(...)` decides the icon-only Open action.
-// Why:      D139 hides the label only when the folder title is cut beside the labelled action and would show whole
-//           beside the icon alone, so the action never loses the word that names it without gaining the title.
+// Why:      D166 hides the label whenever the folder title is cut beside the labelled action and gets more room
+//           beside the icon alone. Only widths are read, never the form now shown, so the button cannot flicker.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const openActionHidesLabel = (triggerWidthPx, roomWithLabelPx, roomWithoutLabelPx) =>
-//   triggerWidthPx > roomWithLabelPx && triggerWidthPx <= roomWithoutLabelPx;
+//   triggerWidthPx > roomWithLabelPx && roomWithoutLabelPx > Math.max(roomWithLabelPx, 0);
 // ```
 /**
- * Returns whether the Open action shows its icon alone: the title does not fit beside the labelled action, and it does
- * fit once the action keeps only its icon.
+ * Returns whether the Open action shows its icon alone: the title does not fit beside the labelled action, and it gets
+ * more room once the action keeps only its icon.
  *
  * @param triggerWidthPx width the folder title and its caret need to show whole
  * @param triggerRoomWithLabelPx width the title has beside the action with its label
@@ -31,4 +31,4 @@ internal fun openActionHidesLabel(
     triggerWidthPx: Int,
     triggerRoomWithLabelPx: Int,
     triggerRoomWithoutLabelPx: Int,
-): Boolean = triggerWidthPx > triggerRoomWithLabelPx && triggerWidthPx <= triggerRoomWithoutLabelPx
+): Boolean = triggerWidthPx > triggerRoomWithLabelPx && triggerRoomWithoutLabelPx > maxOf(triggerRoomWithLabelPx, 0)

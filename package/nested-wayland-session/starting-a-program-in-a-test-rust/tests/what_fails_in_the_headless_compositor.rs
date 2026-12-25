@@ -1,0 +1,308 @@
+//! What a test is told when the program it started does not do what a window program does:
+//! it ends without a window,
+//! never shows one,
+//! ends with a failure or never ends,
+//! and that a session left behind is ended.
+//!
+//! Run through
+//! `pants --no-pantsd export-codegen //package/nested-wayland-session/starting-a-program-in-a-test-rust:test.wayland`,
+//! which builds the compositor first.
+//! The window tests of the terminal and of the file manager cover a program that does what it should.
+
+/// The crate under test.
+/// What:
+///     `use ... as headless;` brings the whole crate in under a shorter name.
+/// Why:
+///     The window tests write it the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as headless from '../dist/final/node/index.mjs';
+/// ```
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test as headless;
+/// Set a file's permission bits.
+/// What:
+///     `PermissionsExt` is the Unix addition to `std::fs::Permissions` that builds one from mode bits.
+/// Why:
+///     A fixture program has to be executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmod } from 'node:fs/promises';
+/// ```
+use std::os::unix::fs::PermissionsExt;
+/// A length of time.
+/// What:
+///     `Duration` is a span of time with its unit in the type.
+/// Why:
+///     A test of a wait that must fail shortens the wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `const limitMs: number = 5_000`.
+/// ```
+use std::time::Duration;
+
+/// What:
+///     How long the waits that must fail are given.
+///     `from_secs(5)` builds the `Duration` from a count of seconds.
+/// Why:
+///     Long enough for the compositor to start its program on a slow runner,
+///     short enough that the test does not sit for the usual minute.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHORT_LIMIT_MS = 5_000;
+/// ```
+const SHORT_LIMIT: Duration = Duration::from_secs(5);
+
+/// What:
+///     Writes a shell script into the test's folder and makes it executable.
+///     `&headless::TestFolder` and `&str` lend the folder and the script's text;
+///     `->` names the type of the answer,
+///     `String`,
+///     owned text.
+/// Why:
+///     Each test starts a program that fails in its own way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fixtureProgram(folder: TestFolder, script: string): string
+/// ```
+fn fixture_program(
+    folder: &headless::TestFolder,
+    script: &str,
+) -> String {
+    // `.join` appends a name to the folder's path.
+    let program: std::path::PathBuf = folder.path.join("fixture-program");
+    // What:     `std::fs::write` writes a whole file and `.expect(text)` stops the test with that text on failure.
+    //           `format!` builds text from a template; the `!` marks a macro, code that writes code, and
+    //           `{script}` is the variable of that name. `&program` lends the path.
+    // Why:      The first line makes the system run the file with the shell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(program, `#!/bin/sh\n${script}\n`);
+    // ```
+    std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).expect("write the fixture program");
+    // What:     `from_mode(0o755)` is "owner may write, everyone may read and run"; `0o` starts an octal number.
+    // Why:      A file that cannot be run is not a program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(program, 0o755);
+    // ```
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))
+        .expect("make the fixture program executable");
+    // What:     `.to_str()` views the path as text, `None` when it is not valid UTF-8, and `.to_owned()` copies it.
+    // Why:      `start` takes the program's path as text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return program;
+    // ```
+    return program
+        .to_str()
+        .expect("the fixture's path is text")
+        .to_owned();
+}
+
+/// What:
+///     A test that a wait for a window fails when the program ends without one,
+///     also with exit status 0.
+///     `#[ignore = "..."]` leaves it out of an ordinary run and says why,
+///     and `#[should_panic(expected = "...")]` passes it only when it stops with that text.
+/// Why:
+///     A program that returns at once must not pass a window test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => session.waitUntil('window', ...)).toThrow('before any window');
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+#[should_panic(expected = "before any window of the fixture")]
+fn a_program_that_ends_without_a_window_fails_the_wait_for_one() {
+    // What:     `env!("CARGO_TARGET_TMPDIR")` is a folder under Cargo's build folder for a test's files, written
+    //           into the test while it is built. `::` walks a path of names, as `.` walks an object.
+    // Why:      A start needs the test's folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using folder = headless.TestFolder.create(buildFolderForTests, 'ends-without-a-window');
+    // ```
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "ends-without-a-window");
+    // What:     `let mut` declares a local that may change. `&folder` lends the record and `&[]` an empty list.
+    // Why:      The wait below moves the session's state on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const session = headless.start(folder, '/bin/true', []);
+    // ```
+    let mut session: headless::Session = headless::start(&folder, "/bin/true", &[]);
+    // What:     `|current| ...` is a function without a name that takes the session.
+    // Why:      It asks for a window that will never be there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // session.waitUntil('window of the fixture', (current) => current.windows().startsWith('ok 1'));
+    // ```
+    session.wait_until("window of the fixture", |current| {
+        return current.windows().starts_with("ok 1");
+    });
+}
+
+/// What:
+///     A test that a wait for a window fails at its limit when the program runs and draws none.
+/// Why:
+///     A program that hangs before its window must not hang the test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => session.waitUntil(...)).toThrow('no window of the fixture within 5s');
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+#[should_panic(expected = "no window of the fixture within 5s")]
+fn a_program_that_never_shows_a_window_fails_the_wait_at_its_limit() {
+    // The test's folders.
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "never-shows-a-window");
+    // A program that runs and opens no window; it ends by itself if the test fails to end it.
+    let program: String = fixture_program(&folder, "exec sleep 120");
+    // The started program.
+    let mut session: headless::Session = headless::start(&folder, &program, &[]);
+    // What:     `session.step_limit = ...` changes the record's field.
+    // Why:      The wait below is meant to fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // session.stepLimit = SHORT_LIMIT_MS;
+    // ```
+    session.step_limit = SHORT_LIMIT;
+    // The wait that has to give up.
+    session.wait_until("window of the fixture", |current| {
+        return current.windows().starts_with("ok 1");
+    });
+}
+
+/// What:
+///     A test that an end with a failure fails the test,
+///     with the status named.
+/// Why:
+///     The window tests require exit status 0.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => session.waitForEnd()).toThrow('the program ended with exit status: 3');
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+#[should_panic(expected = "the program ended with exit status: 3")]
+fn a_program_that_ends_with_a_failure_fails_the_test() {
+    // The test's folders.
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "ends-with-a-failure");
+    // A program that ends with status 3.
+    let program: String = fixture_program(&folder, "exit 3");
+    // What:     `.wait_for_end()` waits, requires status 0 and answers the program's log.
+    //           `let _log` with a leading underscore says the answer is not used.
+    // Why:      The wait itself has to fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // headless.start(folder, program, []).waitForEnd();
+    // ```
+    let _log: String = headless::start(&folder, &program, &[]).wait_for_end();
+}
+
+/// What:
+///     A test that a wait for the end fails at its limit when the program keeps running.
+/// Why:
+///     A program that ignores the request to end must not hang the test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => session.waitForEnd()).toThrow('the program did not end within 5s');
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+#[should_panic(expected = "the program did not end within 5s")]
+fn a_program_that_never_ends_fails_the_wait_for_its_end() {
+    // The test's folders.
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "never-ends");
+    // A program that keeps running.
+    let program: String = fixture_program(&folder, "exec sleep 120");
+    // The started program.
+    let mut session: headless::Session = headless::start(&folder, &program, &[]);
+    // The wait below is meant to fail.
+    session.step_limit = SHORT_LIMIT;
+    // The wait that has to give up.
+    let _log: String = session.wait_for_end();
+}
+
+/// What:
+///     A test that dropping a session ends the compositor's program.
+/// Why:
+///     A test that fails halfway must leave no program running.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// session[Symbol.dispose](); expect(existsSync(`/proc/${pid}`)).toBe(false);
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+fn a_program_still_running_when_its_session_is_dropped_is_ended() {
+    // The test's folders.
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "dropped-while-running");
+    // What:     The script writes its process number (`$$`) into a file in its `HOME`, whole, by writing
+    //           another name and renaming it, and then becomes `sleep` with the same number.
+    // Why:      The test has to know which process to look for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = fixtureProgram(folder, 'echo $$ >"$HOME/number.new"; mv ...; exec sleep 120');
+    // ```
+    let program: String = fixture_program(
+        &folder,
+        "echo $$ >\"$HOME/number.new\" && mv \"$HOME/number.new\" \"$HOME/number\"\nexec sleep 120",
+    );
+    // Where the script writes its number.
+    let number_file: std::path::PathBuf = folder.home().join("number");
+    // The started program.
+    let mut session: headless::Session = headless::start(&folder, &program, &[]);
+    // Wait until the program has said which process it is.
+    session.wait_until("process number of the fixture", |_current| {
+        return number_file.exists();
+    });
+    // What:     `read_to_string` reads the file and `.trim()` drops the newline. `Path::new(...)` views text as
+    //           a path; `/proc/<number>` exists exactly while that process does.
+    // Why:      The check before the drop shows the look can see the process at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processFolder = `/proc/${readFileSync(numberFile, 'utf8').trim()}`;
+    // ```
+    let number: String = std::fs::read_to_string(&number_file).expect("read the process number");
+    let process_folder: String = format!("/proc/{}", number.trim());
+    assert!(
+        std::path::Path::new(&process_folder).exists(),
+        "the fixture program runs"
+    );
+    // What:     `drop(session)` ends the record here and runs its clean-up.
+    // Why:      The clean-up is what is tested.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // session[Symbol.dispose]();
+    // ```
+    drop(session);
+    // `!` before a value is "not".
+    assert!(
+        !std::path::Path::new(&process_folder).exists(),
+        "the fixture program is ended with its session"
+    );
+}

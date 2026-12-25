@@ -1,22 +1,22 @@
 //! Check the actual archive contract against the captured TypeScript comparisons.
 //! A Cargo executable missing from the archive makes cargo-binstall reject the whole release.
-//! Keep the workflow job,
-//! release registry and tool lock in sync.
+//! Keep Cargo.toml,
+//! the release registry and the tool lock in sync.
+//!
+//! The publish workflow builds and packs exactly the binaries the registry entry's `checkBins` names,
+//! for the targets its `githubRelease.builds` lists.
+//! That the build job does so is held by the test "builds and packs exactly the binaries the entry's checkBins names,
+//! through the detect job's own plan" of
+//! `package/monorepo-task/core-exec/src/crate-release-archive-step.unit.test.ts`.
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The release job is a shell program embedded in the workflow.
-/// The reference reads exactly these markers and the argument after each standalone --bin.
-const BUILD: &str = "  gpc-build-binary:";
-const NEXT: &str = "  gpc-create-release:";
-
 /// Inputs of one comparison.
 /// Both live and recorded cases go through this path.
 struct Inputs {
     manifest: String,
-    workflow: String,
     release: Value,
     lock: Value,
 }
@@ -34,12 +34,10 @@ fn read(relative: &str) -> String {
 
 fn inputs(paths: &Value) -> Inputs {
     let manifest = read(paths["manifest"].as_str().expect("manifest path"));
-    let workflow = read(paths["workflow"].as_str().expect("workflow path"));
     let registry = read(paths["releasable"].as_str().expect("release registry path"));
     let lock_text = read(paths["lock"].as_str().expect("tool lock path"));
     return Inputs {
         manifest,
-        workflow,
         release: serde_json::from_str(&registry).expect("valid release registry"),
         lock: serde_json::from_str(&lock_text).expect("valid chromapm lock"),
     };
@@ -67,44 +65,67 @@ fn manifest_bins(text: &str) -> Result<Vec<String>, String> {
     return Ok(names);
 }
 
-/// Retain duplicated words.
-/// An extra build or packaging line is a disagreement.
-fn workflow_bins(text: &str) -> Result<(Vec<String>, Vec<String>), String> {
-    let job = text
-        .split_once(BUILD)
-        .and_then(|(_, after)| return after.split_once(NEXT));
-    let Some((body, _)) = job else {
+/// What:
+///     `fn require_builds(release: &Value, name: &str) -> Result<(), String>`
+///     reads the entry `name` of the release registry,
+///     and succeeds only when its `githubRelease.builds` names at least one target.
+///     `&Value` and `&str` are borrowed:
+///     the function only reads them.
+///     `Result<(), String>` is either success,
+///     which carries nothing (`()`),
+///     or the sentence that says what is missing.
+/// Why:
+///     The publish workflow builds and packs an entry's `checkBins` only for the targets listed there,
+///     so an entry without them releases no archive however well the name lists agree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requireBuilds(release: Registry, name: string): void {
+///   const builds = release[name]?.githubRelease?.builds
+///   if (builds === undefined || Object.keys(builds).length === 0) {
+///     throw new Error(`releasable-crates.json entry ${name} has no githubRelease.builds, ...`)
+///   }
+/// }
+/// ```
+fn require_builds(
+    release: &Value,
+    name: &str,
+) -> Result<(), String> {
+    // What: `release[name]["githubRelease"]["builds"]` reads three levels of the JSON,
+    //  and a key that is absent reads as JSON `null` instead of panicking.
+    //  `.as_object()` answers `Some(map)` for a JSON object and `None` for anything else,
+    //  the present-or-absent pair Rust has where TS has `T | undefined`.
+    // Why: An absent release, an absent `builds` and a value of another shape all name no target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const builds = release[name]?.githubRelease?.builds
+    // ```
+    let builds = release[name]["githubRelease"]["builds"].as_object();
+    // What: `is_none_or(..)` is true when `builds` is `None`, and otherwise asks the closure `|targets| ...`,
+    //  Rust's arrow function, which answers whether the object holds no entry.
+    // Why: An empty object names no target either.
+    if builds.is_none_or(|targets| return targets.is_empty()) {
+        // What: `return Err(format!(..))` leaves at once with the failure holding the sentence;
+        //  `format!` fills `{name}` in, like a template literal.
+        // Why: The sentence names the entry and the missing field, so a reader knows what to add.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(`releasable-crates.json entry ${name} has no githubRelease.builds, ...`)
+        // ```
         return Err(format!(
-            "cargo-publish.yml has no {} job followed by {}",
-            BUILD.trim(),
-            NEXT.trim()
+            "releasable-crates.json entry {name} has no githubRelease.builds, so no release builds or packs the binaries its checkBins lists"
         ));
-    };
-    let mut built = Vec::new();
-    let mut packaged = Vec::new();
-    for line in body.lines() {
-        let trimmed = line.trim();
-        // A program the job runs to check the release is no part of it.
-        if trimmed.starts_with("run: cargo run ") {
-            continue;
-        }
-        let mut takes_name = false;
-        for word in trimmed.split(' ') {
-            if word.is_empty() {
-                continue;
-            }
-            if takes_name {
-                built.push(word.to_owned());
-            }
-            takes_name = word == "--bin";
-        }
-        if let Some(quoted) = trimmed.strip_prefix("bin='")
-            && let Some(name) = quoted.strip_suffix('\'')
-        {
-            packaged.push(name.to_owned());
-        }
     }
-    return Ok((built, packaged));
+    // What: `Ok(())` is the success holding the empty value.
+    // Why: There is something to build.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return
+    // ```
+    return Ok(());
 }
 
 /// A missing registry entry acts as an empty list,
@@ -119,13 +140,13 @@ fn listed(value: &Value) -> Result<Vec<String>, String> {
 
 fn disagreements(source: &Inputs) -> Result<Vec<String>, String> {
     let declared = manifest_bins(&source.manifest)?;
-    let (built, packaged) = workflow_bins(&source.workflow)?;
     let name = PROGRAM.current;
+    // What: the trailing `?` passes a failure of `require_builds` straight on to this function's caller.
+    // Why: Name lists that agree release nothing when the entry names no target.
+    require_builds(&source.release, name)?;
     let checked = listed(&source.release[name]["checkBins"])?;
     let installed = listed(&source.lock["tools"][format!("cargo:{name}")]["bins"])?;
     let lists = [
-        ("the release job builds (cargo build --bin)", built),
-        ("the release job packages (bin=)", packaged),
         ("releasable-crates.json checkBins lists", checked),
         ("chromapm.lock.json installs", installed),
     ];
@@ -212,13 +233,14 @@ fn repeat_the_planted_changes_to_the_real_release_inputs() {
                 source.lock["tools"][format!("cargo:{name}")]["bins"] = old;
             }
             "stale-releasable-check-bins" => source.release[name]["checkBins"] = old,
-            "absent-job" => {
-                source.workflow = source
-                    .workflow
-                    .replace(BUILD, "  gpc-build-binary-removed:");
-            }
-            "empty-job" => {
-                source.workflow = format!("{BUILD}\n{NEXT}\n");
+            // What: `.as_object_mut()` gives the JSON object for writing, `.expect(..)` ends the test when there is
+            //  none, and `.remove("builds")` deletes that key, like `delete` in TS.
+            // Why: Plant the one state the new rule refuses.
+            "release-without-builds" => {
+                source.release[name]["githubRelease"]
+                    .as_object_mut()
+                    .expect("the captured entry has a githubRelease")
+                    .remove("builds");
             }
             unknown => panic!("compare the newly captured release case {unknown}"),
         }
@@ -227,13 +249,32 @@ fn repeat_the_planted_changes_to_the_real_release_inputs() {
 }
 
 #[test]
-fn a_missing_bin_or_job_cannot_pass_as_matching_empty_lists() {
+fn a_missing_bin_or_build_list_cannot_pass_as_matching_empty_lists() {
     assert!(manifest_bins("[package]\nname = 'empty'\n").is_err());
     assert!(manifest_bins("[[bin]]\npath = 'missing.rs'\n").is_err());
     assert!(manifest_bins("not toml").is_err());
     assert!(manifest_bins("bin=[]").is_err());
-    assert!(workflow_bins(BUILD).is_err());
-    assert!(workflow_bins(NEXT).is_err());
     assert!(listed(&Value::from("not an array")).is_err());
     assert!(listed(&Value::Null).expect("an absent list").is_empty());
+    // What: `for text in [..]` walks a list written in place; `r#"..."#` is a string that may hold quotes.
+    // Why: Each is a way an entry can name no target: no entry, no release, no list, an empty one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const text of ['{}', '{"a":{}}', ...]) expect(() => requireBuilds(JSON.parse(text), 'a')).toThrow()
+    // ```
+    for text in [
+        r#"{}"#,
+        r#"{"a":{"checkBins":["a"]}}"#,
+        r#"{"a":{"githubRelease":{}}}"#,
+        r#"{"a":{"githubRelease":{"builds":{}}}}"#,
+    ] {
+        // What: `serde_json::from_str` parses the text into a JSON value, `::<Value>` naming the type wanted.
+        // Why: The rule reads parsed JSON, as the real registry gives it.
+        let release = serde_json::from_str::<Value>(text).expect("JSON written above");
+        assert!(require_builds(&release, "a").is_err(), "{text}");
+    }
+    let one = r#"{"a":{"githubRelease":{"builds":{"x86_64-unknown-linux-gnu":"ubuntu-24.04"}}}}"#;
+    let release = serde_json::from_str::<Value>(one).expect("JSON written above");
+    assert!(require_builds(&release, "a").is_ok());
 }

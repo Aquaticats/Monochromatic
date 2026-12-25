@@ -23,14 +23,14 @@ use crate::measure_git_support::{
     normalize_text,
     string_value,
 };
-/// The root builder under replay.
-use git_policy_cli_bench::measure_git_root::make_root;
 /// The evidence reader under replay.
 use git_policy_cli_bench::measure_git_evidence::{
     Evidence,
     collect_evidence,
     parse_records,
 };
+/// The root builder under replay.
+use git_policy_cli_bench::measure_git_root::make_root;
 /// Ordered collections for compared names and links.
 use std::collections::BTreeMap;
 /// File-system error kinds used by metadata checks.
@@ -112,7 +112,10 @@ fn make_root_matches_captured_layout() {
         let git_link = std::fs::read_link(root.join("bin").join("git")).expect("git link reads");
         let actual_git_link: String = normalize_text(
             git_link.to_string_lossy().as_ref(),
-            &[(root_text.as_str(), "<root>"), (temp_text.as_str(), "<scratch>")],
+            &[
+                (root_text.as_str(), "<root>"),
+                (temp_text.as_str(), "<scratch>"),
+            ],
         );
         assert_eq!(
             actual_git_link,
@@ -135,7 +138,10 @@ fn make_root_matches_captured_layout() {
             let target = std::fs::read_link(found_entry.path()).expect("tool link reads");
             let normalized_target: String = normalize_text(
                 target.to_string_lossy().as_ref(),
-                &[(root_text.as_str(), "<root>"), (temp_text.as_str(), "<scratch>")],
+                &[
+                    (root_text.as_str(), "<root>"),
+                    (temp_text.as_str(), "<scratch>"),
+                ],
             );
             tool_links.insert(name, normalized_target);
         }

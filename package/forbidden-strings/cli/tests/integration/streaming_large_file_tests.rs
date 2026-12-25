@@ -84,7 +84,6 @@ fn write_large_text_fixture(path: &std::path::Path) {
 /// ```ts
 /// command.preExec(() => setrlimit(RLIMIT_AS, ADDRESS_SPACE_LIMIT_BYTES));
 /// ```
-#[cfg(unix)]
 fn limit_address_space(command: &mut ProcessCommand) {
     use std::os::unix::process::CommandExt;
 
@@ -112,7 +111,6 @@ fn limit_address_space(command: &mut ProcessCommand) {
 // test("large text file is scanned under a bounded address space", () => { ... });
 // ```
 #[test]
-#[cfg(unix)]
 fn large_text_file_is_scanned_under_a_bounded_address_space() {
     let dir = unique_tmp("stream-large-file",);
     let rules = dir.join("rules.txt",);
