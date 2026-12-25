@@ -15,16 +15,6 @@
 /// ```
 use i_slint_backend_testing::ElementHandle;
 /// What:
-///     `Command` is what the window asks the engine for.
-/// Why:
-///     A press that acts sends one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Command } from './command';
-/// ```
-use music_player::command::Command;
-/// What:
 ///     `ComponentHandle` gives a window its `window` and `global` methods.
 /// Why:
 ///     The tests size the window.
@@ -197,16 +187,12 @@ fn a_window_resized_across_the_limit_takes_the_deck_over_by_the_motion() {
         advance(150);
         let growing = decks(&app);
         assert_eq!(growing.len(), 1, "{width}");
-        assert!((growing[0].1 - laid_out.1).abs() > 1.0, "{width}: still on the way {growing:?} {laid_out:?}");
-        advance(1);
-        let before_arrival = growing[0];
-        advance(231);
-        let last = decks(&app)[0];
+        assert!(!app.get_deck_in_place(), "{width}: still on the way {growing:?}");
         advance(SETTLED_MS);
+        assert!(app.get_deck_in_place(), "{width}: arrived");
         let settled = decks(&app)[0];
-        assert!(before_arrival != settled, "{width}");
-        for (one, other) in [(settled.0, laid_out.0), (settled.1, laid_out.1), (settled.2, laid_out.2), (settled.3, laid_out.3), (last.0, laid_out.0), (last.1, laid_out.1), (last.2, laid_out.2)] {
-            assert!((one - other).abs() < 1.0, "{width}: it ends where the deck stands {settled:?} {last:?} {laid_out:?}");
+        for (one, other) in [(settled.0, laid_out.0), (settled.1, laid_out.1), (settled.2, laid_out.2), (settled.3, laid_out.3)] {
+            assert!((one - other).abs() < 1.0, "{width}: it ends where the deck stands {settled:?} {laid_out:?}");
         }
     }
 }
@@ -221,7 +207,7 @@ fn a_press_beside_the_open_deck_closes_it_and_plays_the_row_it_hits() {
     assert!(card.1 > row_middle, "the card leaves the first row in view {card:?}");
     press(&app, 100.0, row_middle);
     assert!(!app.get_deck_open(), "the press closes the deck");
-    assert!(host.sent_texts().iter().any(|sent| return sent.contains("Play") || sent.contains("Select")), "{:?}", host.sent_texts());
+    assert!(host.sent_texts().iter().any(|sent| return sent.starts_with("select")), "{:?}", host.sent_texts());
 }
 
 #[test]

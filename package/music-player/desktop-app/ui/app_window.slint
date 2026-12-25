@@ -149,8 +149,8 @@ export component AppWindow inherits Window {
     // How much more room than that a short window has to gain before the deck comes back, so a window resized to and
     // fro at the limit does not change form each time.
     property <length> short-slack: 8px;
-    property <length> room-above-deck: root.unfolded ? root.height - 56px - side-deck.full-height
-        : root.height - cover-top.preferred-height - deck.full-height;
+    // The top row and the headers are 56 px high.
+    property <length> room-above-deck: root.height - 56px - (root.unfolded ? side-deck.full-height : deck.full-height);
     property <bool> was-short;
     out property <bool> deck-short: root.height > 0px
         && root.room-above-deck < root.two-track-rows + (root.was-short ? root.short-slack : 0px);
@@ -165,7 +165,7 @@ export component AppWindow inherits Window {
     // The system asks for less motion.
     in property <bool> reduced-motion;
     // True while the deck stands in its own place: not short, and no card still travelling there.
-    property <bool> deck-in-place: !root.deck-short && deck-button.arrived;
+    out property <bool> deck-in-place: !root.deck-short && deck-button.arrived;
     // The room at the foot of a list the button floats over.
     property <length> under-button: root.deck-short ? deck-button.button-room + 8px : 0px;
 

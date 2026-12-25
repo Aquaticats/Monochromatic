@@ -44,3 +44,44 @@ fn clips_the_closed_button_to_a_circle() {
     assert_ne!(inside, background, "the disc is drawn");
     assert_eq!(corner, background, "the box's corner is clipped away");
 }
+
+/// Frames drawn in steps of 16 ms over `milliseconds`.
+fn frames(rendered: &crate::ui_render_support::Rendered, milliseconds: u64) -> u64 {
+    return (0..milliseconds / FRAME_MS).filter(|_| return rendered.frame_after(FRAME_MS)).count() as u64;
+}
+
+/// One frame of a 60 Hz screen,
+/// in whole milliseconds.
+const FRAME_MS: u64 = 16;
+/// Longer than the longest motion with its delay.
+const SETTLED_MS: u64 = 640;
+/// How long the longest motion of an opening takes:
+/// the centre's travel.
+const OPENING_MS: u64 = 383;
+
+/// A closed button costs nothing:
+/// no frame is drawn while time passes,
+/// nor when the hidden deck's position moves.
+/// The control:
+/// a change the button does show draws one,
+/// and an opening draws a frame for each step of its way and
+/// then stops.
+#[test]
+fn draws_no_frame_while_closed_and_one_for_each_step_of_an_opening() {
+    let rendered = crate::ui_render_support::Rendered::new(370, 427);
+    let app = &rendered.app;
+    assert!(app.get_deck_short(), "a short window");
+    let _ = frames(&rendered, SETTLED_MS);
+    assert_eq!(frames(&rendered, SETTLED_MS), 0, "time passing draws nothing");
+    app.set_position(150.0);
+    app.set_position_text("2:30".into());
+    assert_eq!(frames(&rendered, SETTLED_MS), 0, "the position of a hidden deck draws nothing");
+    app.set_playing(true);
+    assert!(frames(&rendered, SETTLED_MS) > 0, "the button shows what plays");
+    app.set_deck_open(true);
+    let opening = frames(&rendered, SETTLED_MS);
+    let steps = OPENING_MS / FRAME_MS;
+    assert!(opening >= steps && opening <= steps + 3, "{opening} frames for {steps} steps");
+    println!("frames of an opening: {opening}");
+    assert_eq!(frames(&rendered, SETTLED_MS), 0, "an open deck at rest draws nothing");
+}
