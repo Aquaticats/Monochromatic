@@ -486,7 +486,7 @@ await describe({
             const release = jobOf('release',);
             const lines = release.lines.join('\n',);
             const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
-            const create = lines.indexOf('Create the GitHub pre-release',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
             expect(check,).toBeGreaterThan(-1,);
             expect(create,).toBeGreaterThan(-1,);
             const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);

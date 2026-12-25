@@ -6,7 +6,8 @@
 
  - `verify-checksums`
  - `write-notes`
- - `create-release`
+
+ The release itself is created by `create-github-pre-release.ts`, which the releases of this repository share.
 
  @example
  ```bash
@@ -18,7 +19,6 @@ import {
   failWith,
   runStep,
 } from './github-actions-step-support.ts';
-import { createRelease, } from './music-player-release-create.ts';
 import { writeReleaseNotes, } from './music-player-release-notes.ts';
 import { verifyReleaseChecksums, } from './music-player-release-verify-checksums.ts';
 
@@ -28,7 +28,6 @@ import { verifyReleaseChecksums, } from './music-player-release-verify-checksums
 const STEPS: Readonly<Record<string, () => Promise<void>>> = {
   'verify-checksums': verifyReleaseChecksums,
   'write-notes': writeReleaseNotes,
-  'create-release': createRelease,
 };
 
 await runStep(async function musicPlayerReleasePublish() {

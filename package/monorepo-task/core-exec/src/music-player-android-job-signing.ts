@@ -12,16 +12,14 @@
  */
 
 import { randomBytes, } from 'node:crypto';
-import { open, } from 'node:fs/promises';
 
 import {
   appendToRunnerFile,
   requiredEnvironment,
-  runProgram,
   runProgramOrEnd,
   say,
-  StepExitError,
 } from './github-actions-step-support.ts';
+import { runProgramIntoFileOrEnd, } from './run-program-into-file.ts';
 
 //region Names
 
@@ -44,11 +42,6 @@ const THROWAWAY_ALIAS = 'throwaway';
  The mask that keeps every file these steps make readable by the runner's user only, as `umask 077` does.
  */
 const PRIVATE_UMASK = 0o077;
-
-/**
- Permissions of a keystore file: read and write for its owner.
- */
-const KEYSTORE_MODE = 0o600;
 
 /**
  How many random bytes the throwaway password is made of.
@@ -143,28 +136,13 @@ export async function restoreReleaseKey(): Promise<void> {
    Where the keystore goes.
    */
   const keystore = `${requiredEnvironment('RUNNER_TEMP',)}/${RELEASE_KEYSTORE_FILE}`;
-  {
-    /**
-     The keystore file, closed before the step goes on.
-     */
-    await using handle = await open(
-      keystore,
-      'w',
-      KEYSTORE_MODE,
-    );
-    /**
-     How the decoding ended.
-     */
-    const { status, } = await runProgram({
-      file: 'base64',
-      args: ['--decode',],
-      input: encoded,
-      stdoutFd: handle.fd,
-      cwd: process.cwd(),
-    },);
-    if (status !== 0)
-      throw new StepExitError(status,);
-  }
+  await runProgramIntoFileOrEnd({
+    file: 'base64',
+    args: ['--decode',],
+    input: encoded,
+    outputFile: keystore,
+    cwd: process.cwd(),
+  },);
   await exportSigningValues({
     keystore,
     storePassword,

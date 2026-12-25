@@ -1,9 +1,10 @@
 /**
- Exercises the steps of the Music Player release job that create a release: `music-player-release-publish.ts` is run as
- the workflow runs it, and the notes text and the quoting are read from the built entry point.
+ Exercises the steps of the Music Player release job that check the files and write the notes:
+ `music-player-release-publish.ts` is run as the workflow runs it, and the notes text is read from the built entry point.
+ The step that creates the release is shared with the other releases and tested in
+ `release-publication-programs.unit.test.ts`.
 
- `gh` is a stand-in that records its arguments; `sha256sum`, `tar` and `ls` are the machine's own, and `bash` is asked
- how it quotes a word.
+ `sha256sum` and `tar` are the machine's own.
 
  @module
  */
@@ -27,15 +28,12 @@ import {
 
 import {
   alpineBranchOf,
-  bashQuotedWord,
   CHECKSUMS_RELEASE_FILE,
   PLATFORMS,
   releaseFilesOf,
   releaseNotes,
 } from '../dist/final/node/testing-music-player-release.mjs';
 
-import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
-import { collect, } from './github-actions-step-fixture-process.ts';
 import {
   createStepFixture,
   type StepFixture,
@@ -72,7 +70,6 @@ const JOB = {
   TAG,
   REPO: REPOSITORY,
   SHA: 'the-commit',
-  REF: 'refs/heads/main',
   RUN_URL: 'https://example.invalid/runs/1',
   DRY_RUN: 'true',
   EXPECTED_ANDROID_CERT_SHA256: 'project-release-certificate-digest',
@@ -176,65 +173,6 @@ async function publish(
     command: [process.execPath, PROGRAM, step,],
     env: { ...JOB, ...env, },
   },);
-}
-
-/**
- Writes a stand-in `gh`, which records each call and answers the tag lookup.
-
- @param fixture - The disposable runner
- @param tagExists - Whether the lookup finds the tag
-
- @example
- ```ts
- await writeGh({ fixture, tagExists: false, },);
- ```
- */
-async function writeGh(
-  {
-    fixture,
-    tagExists,
-  }: {
-    readonly fixture: StepFixture;
-    readonly tagExists: boolean;
-  },
-): Promise<void> {
-  await fixture.writeProgram({
-    name: 'gh',
-    source: `
-const fs = require('node:fs');
-const path = require('node:path');
-const argv = process.argv.slice(2);
-fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'gh.jsonl'), JSON.stringify(argv) + '\\n');
-if (argv[0] === 'api') process.exit(${tagExists ? 0 : 1});
-`,
-  },);
-}
-
-/**
- The calls a stand-in `gh` recorded.
-
- @param fixture - The disposable runner
-
- @returns One argument vector per call
-
- @example
- ```ts
- const calls = await ghCalls(fixture,);
- ```
- */
-async function ghCalls(fixture: StepFixture,): Promise<readonly (readonly string[])[]> {
-  const run = await collect({
-    command: ['cat', join(fixture.records, 'gh.jsonl',),],
-    env: {},
-    cwd: fixture.checkout,
-  },);
-  return run.stdout.split('\n',)
-    .filter(function isCall(line: string,) {
-      return line !== '';
-    },)
-    .map(function parse(line: string,) {
-      return JSON.parse(line,) as readonly string[];
-    },);
 }
 
 /**
@@ -399,133 +337,13 @@ await describe({
 
     //endregion Notes
 
-    //region Creating the release
-
-    describe({
-      name: 'create-release',
-      children: [
-        it({
-          name: 'prints the command of a dry run, every file attached, and calls gh not at all',
-          fn: async function dryRun() {
-            await using fixture = await createStepFixture();
-            await putRelease(fixture,);
-            await writeGh({ fixture, tagExists: false, },);
-            const run = await publish({ fixture, step: 'create-release', env: { REF: 'refs/heads/branch', }, },);
-            expect(run.status,).toBe(0,);
-            expect(run.stdout,).toContain(`DRY RUN, would run: gh release create ${TAG} ${EVERY_FILE.map(function pathOf(name: string,) {
-              return `assets/${name}`;
-            },)
-              .join(' ',)} --repo ${REPOSITORY} --title Music\\ Player\\ ${VERSION}\\ \\(pre-release\\) --notes-file notes.md --target ${JOB.SHA} --prerelease\n`,);
-            expect(await ghCalls(fixture,),).toEqual([],);
-          },
-        },),
-        it({
-          name: 'creates the pre-release with every file in one call on main',
-          fn: async function creates() {
-            await using fixture = await createStepFixture();
-            await putRelease(fixture,);
-            await writeGh({ fixture, tagExists: false, },);
-            const run = await publish({ fixture, step: 'create-release', env: { DRY_RUN: 'false', }, },);
-            expect(run.status,).toBe(0,);
-            expect(await ghCalls(fixture,),).toEqual([
-              ['api', `repos/${REPOSITORY}/git/ref/tags/${TAG}`,],
-              [
-                'release',
-                'create',
-                TAG,
-                ...EVERY_FILE.map(function pathOf(name: string,) {
-                  return `assets/${name}`;
-                },),
-                '--repo',
-                REPOSITORY,
-                '--title',
-                `Music Player ${VERSION} (pre-release)`,
-                '--notes-file',
-                'notes.md',
-                '--target',
-                JOB.SHA,
-                '--prerelease',
-              ],
-            ],);
-          },
-        },),
-        it({
-          name: 'leaves a tag that exists by now alone',
-          fn: async function tagExists() {
-            await using fixture = await createStepFixture();
-            await putRelease(fixture,);
-            await writeGh({ fixture, tagExists: true, },);
-            const run = await publish({ fixture, step: 'create-release', env: { DRY_RUN: 'false', }, },);
-            expect(run.status,).toBe(0,);
-            expect(run.stdout,).toContain(`::notice::Tag ${TAG} exists now; leaving it alone.`,);
-            expect((await ghCalls(fixture,)).length,).toBe(1,);
-          },
-        },),
-        ...([
-          ['a real run off main', { DRY_RUN: 'false', REF: 'refs/heads/branch', }, '::error::A real release runs only from main, not refs/heads/branch.',],
-          ['a DRY_RUN that is neither true nor false', { DRY_RUN: '', }, '::error::DRY_RUN is "", not true or false.',],
-        ] as const).map(function refusal([label, env, message,]) {
-          return it({
-            name: `refuses ${label} and calls gh not at all`,
-            fn: async function refuses() {
-              await using fixture = await createStepFixture();
-              await putRelease(fixture,);
-              await writeGh({ fixture, tagExists: false, },);
-              const run = await publish({ fixture, step: 'create-release', env, },);
-              expect(run.status,).toBe(1,);
-              expect(`${run.stdout}${run.stderr}`,).toContain(message,);
-              expect(await ghCalls(fixture,),).toEqual([],);
-            },
-          },);
-        },),
-      ],
-    },),
-    describe({
-      name: bashQuotedWord.name,
-      children: [
-        it({
-          name: 'quotes every printable ASCII character, at the start of a word and inside it, as bash does',
-          fn: async function likeBash() {
-            const printable = Array.from({ length: 95, }, function characterAt(_unused: unknown, index: number,) {
-              return String.fromCodePoint(32 + index,);
-            },);
-            const words = [
-              '',
-              'Music Player 0.1.21 (pre-release)',
-              ...printable.flatMap(function forms(character: string,) {
-                return [`${character}a`, `a${character}b`,];
-              },),
-            ];
-            const run = await collect({
-              command: ['bash', '-c', String.raw`for word in "$@"; do printf "%q\n" "$word"; done`, 'bash', ...words,],
-              env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8', },
-              cwd: '/',
-            },);
-            expect(words.map(function quoted(word: string,) {
-              return bashQuotedWord(word,);
-            },),).toEqual(run.stdout.split('\n',).slice(0, words.length,),);
-          },
-        },),
-        it({
-          name: 'refuses a control character',
-          fn: async function control() {
-            expect(function quoteLineBreak() {
-              bashQuotedWord('a\nb',);
-            },).toThrow('control character',);
-          },
-        },),
-      ],
-    },),
-
-    //endregion Creating the release
-
     it({
       name: 'refuses a step it does not know, naming the ones it does',
       fn: async function unknownStep() {
         await using fixture = await createStepFixture();
         const run = await publish({ fixture, step: 'publish', },);
         expect(run.status,).toBe(1,);
-        expect(run.stderr,).toContain('Unknown step "publish". This program runs one of: verify-checksums, write-notes, create-release.',);
+        expect(run.stderr,).toContain('Unknown step "publish". This program runs one of: verify-checksums, write-notes.',);
       },
     },),
   ],

@@ -38,7 +38,7 @@ import {
 /**
  File the notes are written into, which the step that creates the release reads.
  */
-export const NOTES_FILE = 'notes.md';
+const NOTES_FILE = 'notes.md';
 
 /**
  Folder that holds one changelog entry per version.

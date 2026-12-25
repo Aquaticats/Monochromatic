@@ -12,7 +12,6 @@
 import {
   copyFile,
   mkdir,
-  open,
 } from 'node:fs/promises';
 
 import {
@@ -23,7 +22,6 @@ import {
   refuseOnStandardOutput,
   requiredEnvironment,
   runProgram,
-  runProgramOrEnd,
   say,
   StepExitError,
   withoutTrailingLineBreaks,
@@ -42,6 +40,7 @@ import {
   androidApkReleaseFile,
   type AndroidAbi,
 } from './music-player-release-platforms.ts';
+import { runProgramIntoFileOrEnd, } from './run-program-into-file.ts';
 
 //region Where Gradle and the notices task write
 
@@ -179,25 +178,16 @@ async function checkPackagedNotices(
     readonly unpacked: string;
   },
 ): Promise<void> {
-  {
-    /**
-     The file the packaged notices go into, closed before it is read.
-     */
-    await using handle = await open(
-      unpacked,
-      'w',
-    );
-    await runProgramOrEnd({
-      file: 'unzip',
-      args: [
-        '-p',
-        `${STAGE_DIRECTORY}/${asset}`,
-        PACKAGED_NOTICES_ENTRY,
-      ],
-      stdoutFd: handle.fd,
-      cwd: process.cwd(),
-    },);
-  }
+  await runProgramIntoFileOrEnd({
+    file: 'unzip',
+    args: [
+      '-p',
+      `${STAGE_DIRECTORY}/${asset}`,
+      PACKAGED_NOTICES_ENTRY,
+    ],
+    outputFile: unpacked,
+    cwd: process.cwd(),
+  },);
   /**
    How the byte comparison ended; `cmp` prints where the two differ.
    */

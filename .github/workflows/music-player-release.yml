@@ -610,4 +610,6 @@ jobs:
       run: node package/monorepo-task/core-exec/src/music-player-release-publish.ts write-notes
 
     - name: Create the GitHub pre-release with all assets (a dry run only prints the command)
-      run: node package/monorepo-task/core-exec/src/music-player-release-publish.ts create-release
+      env:
+        TITLE: Music Player ${{ needs.detect.outputs.version }} (pre-release)
+      run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts
