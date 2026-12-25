@@ -1731,12 +1731,24 @@ impl EventListener for AnsweringShellQueries {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ScreenSnapshot = { rows: string[]; cursorRow: number; cursorColumn: number };
+/// type ScreenSnapshot = { rows: string[]; rowsThatContinue: boolean[]; cursorRow: number; cursorColumn: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ScreenSnapshot {
     /// The text of every screen row from top to bottom.
     pub rows: Vec<String>,
+    /// What:
+    /// One flag for each row of `rows`:
+    /// `true` when the text of that row ran past the right edge and goes on in the next row.
+    /// `Vec<bool>` is an owned growable list
+    /// (sibling:
+    /// `[bool; N]`,
+    /// a fixed length known while compiling,
+    /// which a screen size chosen by each test is not).
+    /// Why:
+    /// A line wider than the window stands on two rows,
+    /// and a check for a text has to see it whole wherever the window happened to cut it.
+    pub rows_that_continue: Vec<bool>,
     /// The cursor's zero-based screen row.
     pub cursor_row: usize,
     /// The cursor's zero-based column.
@@ -1756,6 +1768,40 @@ impl ScreenSnapshot {
     pub fn text(&self) -> String {
         // `.join("\n")` makes one owned text with a line feed between rows.
         return self.rows.join("\n");
+    }
+
+    /// What:
+    /// Joins the rows the way the program wrote them:
+    /// a row that continues in the next one is joined to it with nothing between,
+    /// and every other row ends with a line feed.
+    /// `String` is owned text
+    /// (sibling:
+    /// `&str`,
+    /// borrowed).
+    /// Why:
+    /// A notice names a file by its full path,
+    /// and where the window cuts it depends on where the checkout is,
+    /// so `text()` would find a name in it on one computer and not on another.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function textWithWrappedRowsJoined(self: ScreenSnapshot): string {
+    ///   return self.rows.map((row, index) => self.rowsThatContinue[index] ? row : row + '\n').join('');
+    /// }
+    /// ```
+    pub fn text_with_wrapped_rows_joined(&self) -> String {
+        // `String::new()` starts the owned text the rows are added to.
+        let mut text: String = String::new();
+        // `.iter().zip(...)` walks each row together with its flag, both lent.
+        for (row, continues) in self.rows.iter().zip(&self.rows_that_continue) {
+            // `push_str` adds the row's text to the end.
+            text.push_str(row);
+            // `!*continues` reads the lent flag; a row that ends here gets its line feed.
+            if !*continues {
+                text.push('\n');
+            }
+        }
+        return text;
     }
 }
 
@@ -2000,6 +2046,33 @@ impl ScreenSession {
     }
 
     /// What:
+    /// Reads for every screen row whether its text goes on in the next row.
+    /// The terminal marks the last cell of such a row with `Flags::WRAPLINE`
+    /// when a character past the right edge moves to the next row.
+    /// Why:
+    /// The snapshot keeps the flags beside the row texts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function rowsThatContinue(self: ScreenSession): boolean[] {
+    ///   return Array.from({ length: self.screenLines }, (_, row) => self.terminal.grid()[row].at(-1).wraps);
+    /// }
+    /// ```
+    fn rows_that_continue(&self) -> Vec<bool> {
+        // `self.terminal.grid()` borrows the terminal's cell grid.
+        let grid = self.terminal.grid();
+        // `Vec::new()` starts the owned list of flags.
+        let mut continues: Vec<bool> = Vec::new();
+        for row in 0..self.screen_lines {
+            // `Point::new` names the row's last cell.
+            let last: Point = Point::new(Line(row as i32), Column(self.columns - 1));
+            // `grid[last]` borrows that cell, and `contains` asks for the wrap mark.
+            continues.push(grid[last].flags.contains(Flags::WRAPLINE));
+        }
+        return continues;
+    }
+
+    /// What:
     /// Reads the cursor's zero-based screen row and column.
     /// `(usize, usize)` is the pair (siblings:
     /// a `Point`,
@@ -2034,7 +2107,7 @@ impl ScreenSession {
     /// function snapshot(self: ScreenSession): ScreenSnapshot {
     ///   self.feedPending();
     ///   const [cursorRow, cursorColumn] = self.cursor();
-    ///   return { rows: self.rows(), cursorRow, cursorColumn };
+    ///   return { rows: self.rows(), rowsThatContinue: self.rowsThatContinue(), cursorRow, cursorColumn };
     /// }
     /// ```
     pub fn snapshot(&mut self) -> ScreenSnapshot {
@@ -2043,6 +2116,7 @@ impl ScreenSession {
         let (cursor_row, cursor_column): (usize, usize) = self.cursor();
         return ScreenSnapshot {
             rows: self.rows(),
+            rows_that_continue: self.rows_that_continue(),
             cursor_row,
             cursor_column,
         };

@@ -971,8 +971,11 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
                 return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
             });
             // `shown_notice` asks whether the configuration notice is on the screen.
-            let shown_notice: bool = screen.text().contains("prompt.jsonc")
-                && screen.text().contains("gcloud");
+            // The notice names the file by its full path, so its rows are joined first: where the window cuts the path
+            // depends on where the checkout is.
+            let notice_text: String = screen.text_with_wrapped_rows_joined();
+            let shown_notice: bool = notice_text.contains("prompt.jsonc")
+                && notice_text.contains("gcloud");
             return prompt_is_current
                 && segment_row_matches
                 && prompt_rows_counted
@@ -980,8 +983,8 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
                 && shown_notice;
         },
     );
-    // `shown` is the whole screen text, including configuration notices.
-    let shown: String = after_result.text();
+    // `shown` is the whole screen text with wrapped rows joined, so no name is hidden by the window's edge.
+    let shown: String = after_result.text_with_wrapped_rows_joined();
     assert!(
         !shown.contains(account),
         "the raw account must never reach the screen:\n{shown}"
