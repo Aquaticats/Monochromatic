@@ -16,7 +16,7 @@
 //!  No reclaimer is chosen with the claim chain (`choosing_one_reclaimer_of_a_stale_lock.rs`):
 //!  that chain is named from a service's marker,
 //!  and a lock that carries one is not judged here.
-//!  Two commands that judge one lock together each hold it open while they scan,
+//!  Two that judge one lock together each open it before they scan and count an open descriptor as a holder,
 //!  so at least one of them sees the other and leaves the lock.
 //!
 //! In TS you'd write (pseudocode):

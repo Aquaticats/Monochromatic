@@ -9,8 +9,7 @@
 //! so a kill between the two leaves a lock without its marker,
 //! which plain Git leaves too.
 //! That lock is empty and no process holds it,
-//! so a wrapped `git add` meets it as Git does and leaves it,
-//! and the next commit through a service removes it (owner,
+//! so the next commit through a service removes it (owner,
 //! 2026-11-07,
 //! "Service removes it") and lands with nothing lost.
 //!  A kill at any other instant leaves a lock with the whole marker,
@@ -34,7 +33,6 @@ use super::super::fault::{
 };
 use super::super::fault_run::{
     end_the_pressure,
-    run_unsettled,
     run_watched,
     unbounded_wrapper,
 };

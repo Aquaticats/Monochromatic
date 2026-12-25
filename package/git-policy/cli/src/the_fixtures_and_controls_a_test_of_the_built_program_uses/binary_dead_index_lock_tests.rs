@@ -137,8 +137,8 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
             .then(|| return hold_the_index_open_until_the_scan_sees_it(lock.as_path()));
         let added = run_commit(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
         if let Some(mut running) = holder {
+            // The test process's owner reaps it; an unbounded wait here would be one more wait to bound.
             running.kill().expect("the holder ends");
-            running.wait().expect("the holder is reaped");
         }
         let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
         assert_eq!(added.code, Some(128), "{kind}: {said}");
