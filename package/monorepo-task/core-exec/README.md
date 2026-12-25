@@ -1401,8 +1401,14 @@ so it hides no other program.
 The package declares no `pants` bin:
 publishing it must not install a `pants` command.
 
-A shell or unit that composed its `PATH` before the folder was listed keeps running Pants directly,
-until it composes it again.
+Which shells find it differs on a development computer.
+The environment launcher composes `PATH` with the folders in the declared order.
+The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
+`.cache/path.fish`)
+append a folder only when it is absent,
+so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
+It finds the guard once it starts from a `PATH` without the checkout's folders,
+as a new login does.
 
 ### What it refuses
 
