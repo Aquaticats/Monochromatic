@@ -2,9 +2,9 @@
  Tests the campaign driver's round limit, failure stop, and round validation
  without a container.
 
- Each test runs `src/campaign.ts` in a child process over a small fixture
- under the package's build directory, so the real property files and the
- podman container are left alone.
+ Each test runs `src/campaign.ts` in a child process over a small fixture in
+ the shared test scratch root, so the real property files and the podman
+ container are left alone and the fixture is never discovered as a test file.
 
  @module
  */
@@ -18,6 +18,7 @@ import {
   mkdtempDisposable,
   readFile,
   readdir,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, resolve, } from 'node:path';
@@ -27,6 +28,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 //region Fixtures
 
@@ -102,9 +104,10 @@ function campaignEnvironment({
 }
 
 /**
- Create a fixture directory under the package build folder.
+ Create a fixture directory in the shared test scratch root.
 
- @returns Disposable fixture directory with an empty `src/`.
+ @returns Disposable fixture directory with an empty `src/` and a link to the
+   package's installed modules for the preload.
 
  @example
  ```ts
@@ -113,21 +116,10 @@ function campaignEnvironment({
  */
 async function createFixture(): Promise<Fixture> {
   /**
-   Build folder holding test fixtures.
-   */
-  const dist = join(
-    PACKAGE_ROOT,
-    'dist',
-  );
-  await mkdir(
-    dist,
-    { recursive: true, },
-  );
-  /**
    New disposable fixture directory.
    */
   const fixture = await mkdtempDisposable(join(
-    dist,
+    scratchRoot(),
     'campaign-test-',
   ),);
   await mkdir(
@@ -136,6 +128,17 @@ async function createFixture(): Promise<Fixture> {
       'src',
     ),
     { recursive: true, },
+  );
+  await symlink(
+    join(
+      PACKAGE_ROOT,
+      'node_modules',
+    ),
+    join(
+      fixture.path,
+      'node_modules',
+    ),
+    'dir',
   );
   return fixture;
 }
