@@ -1,10 +1,14 @@
 /**
- Tests for the notify-send sender: a notification the server accepted, one it refused,
- and a notify-send that never ran.
+ Tests for the sender of the two notices, through a stand-in for `postNotification`: what each notice asks the
+ desktop for, and what a refusal reports.
 
  @module
  */
 
+import {
+  DesktopNotificationError,
+  type PostNotificationOptions,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   describe,
   expect,
@@ -12,18 +16,12 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import type { Notification, } from './alert-message.ts';
 import {
-  NOTIFY_TIMEOUT_MS,
+  type NotificationPoster,
   notificationSender,
-  notifySendArguments,
 } from './alert-notify.ts';
-import type {
-  CommandRequest,
-  CommandResult,
-  CommandRunner,
-} from './run-command.ts';
 
 /**
- The notice every test in this file sends.
+ The failure notice the tests send.
  */
 const FAILURE_NOTICE: Notification = {
   kind: 'failure',
@@ -32,18 +30,37 @@ const FAILURE_NOTICE: Notification = {
 };
 
 /**
- Builds a command runner that reports one result and records what it was asked to run.
-
- @param result - what the command reports
-
- @param requests - list the requests are appended to
-
- @returns the runner
+ The recovery notice the tests send.
  */
-function fakeRunner(result: CommandResult, requests: CommandRequest[],): CommandRunner {
-  return async function report(command,) {
-    requests.push(command,);
-    return result;
+const RECOVERY_NOTICE: Notification = {
+  kind: 'recovery',
+  summary: 'Garage sync recovered',
+  body: 'The run finished.',
+};
+
+/**
+ Builds a stand-in for `postNotification` that the desktop takes, recording what it was asked to post.
+
+ @param posted - list the requests are appended to
+
+ @returns the stand-in
+ */
+function recordingPoster(posted: PostNotificationOptions[],): NotificationPoster {
+  return async function record(options,) {
+    posted.push(options,);
+  };
+}
+
+/**
+ Builds a stand-in for `postNotification` that fails.
+
+ @param failure - what it throws
+
+ @returns the stand-in
+ */
+function failingPoster(failure: Error,): NotificationPoster {
+  return async function refuse() {
+    throw failure;
   };
 }
 
@@ -51,74 +68,89 @@ await describe({
   name: notificationSender.name,
   children: [
     it({
-      name: 'reports a sent notification, and asks notify-send for this notice, when it exits 0',
-      fn: async function sent() {
+      name: 'posts a failure on the channel "File sync failed", critical and staying, with the error icon',
+      fn: async function postsAFailure() {
         /**
-         Requests the sender made.
+         What the stand-in was asked to post.
          */
-        const requests: CommandRequest[] = [];
+        const posted: PostNotificationOptions[] = [];
         /**
-         The sender under test.
+         What the sender reported.
          */
-        const sendNotification = notificationSender(fakeRunner({
-          stdout: '',
-          stderr: '',
-          exitCode: 0,
-        }, requests,),);
-        /**
-         What notify-send reported.
-         */
-        const outcome = await sendNotification(FAILURE_NOTICE,);
+        const outcome = await notificationSender(recordingPoster(posted,),)(FAILURE_NOTICE,);
         expect(outcome,).toEqual({ sent: true, },);
-        expect(requests,).toHaveLength(1,);
-        expect(requests[0]?.command,).toBe('notify-send',);
-        expect(requests[0]?.args,).toEqual(notifySendArguments(FAILURE_NOTICE,),);
-        expect(requests[0]?.timeoutMs,).toBe(NOTIFY_TIMEOUT_MS,);
-      },
-    },),
-    it({
-      name: 'reports the refusal with its exit status and stderr when notify-send exits non-zero',
-      fn: async function refused() {
-        /**
-         The sender under test, whose notify-send has no server to talk to.
-         */
-        const sendNotification = notificationSender(fakeRunner({
-          stdout: '',
-          stderr: 'no notification server\n',
-          exitCode: 1,
-        }, [],),);
-        /**
-         What notify-send reported.
-         */
-        const outcome = await sendNotification(FAILURE_NOTICE,);
-        expect(outcome,).toEqual({
-          sent: false,
-          problem: 'notify-send exited 1: no notification server',
+        expect(posted,).toHaveLength(1,);
+        expect(posted[0],).toMatchObject({
+          appName: 'Garage sync',
+          appIcon: 'dialog-error',
+          title: 'Garage sync failed',
+          body: 'disk full',
+          urgency: 'critical',
+          stays: true,
+          channel: {
+            name: 'monochromatic-file-sync-failed',
+            title: 'File sync failed',
+            icon: 'dialog-error',
+            startsWithoutPopUp: false,
+          },
         },);
       },
     },),
     it({
-      name: 'reports the runner problem unchanged when notify-send could not run',
-      fn: async function couldNotRun() {
+      name: 'posts a recovery on the channel "File sync recovered", normal and not staying, with the information icon',
+      fn: async function postsARecovery() {
         /**
-         The runner's own report, which the sender must pass on.
+         What the stand-in was asked to post.
          */
-        const problem = 'notify-send could not be run or was stopped after 30000 ms: Error: spawn notify-send ENOENT';
+        const posted: PostNotificationOptions[] = [];
         /**
-         The sender under test.
+         What the sender reported.
          */
-        const sendNotification = notificationSender(fakeRunner({
-          stdout: '',
-          stderr: '',
-          problem,
-        }, [],),);
+        const outcome = await notificationSender(recordingPoster(posted,),)(RECOVERY_NOTICE,);
+        expect(outcome,).toEqual({ sent: true, },);
+        expect(posted,).toHaveLength(1,);
+        expect(posted[0],).toMatchObject({
+          appName: 'Garage sync',
+          appIcon: 'dialog-information',
+          title: 'Garage sync recovered',
+          body: 'The run finished.',
+          urgency: 'normal',
+          stays: false,
+          channel: {
+            name: 'monochromatic-file-sync-recovered',
+            title: 'File sync recovered',
+            icon: 'dialog-information',
+            startsWithoutPopUp: false,
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'reports why the desktop did not take a notice, with the package\'s reason',
+      fn: async function reportsARefusal() {
         /**
-         What notify-send reported.
+         What the sender reported.
          */
-        const outcome = await sendNotification(FAILURE_NOTICE,);
+        const outcome = await notificationSender(failingPoster(new DesktopNotificationError({
+          reason: 'no-service',
+          words: 'no notification service',
+        },),),)(FAILURE_NOTICE,);
         expect(outcome,).toEqual({
           sent: false,
-          problem,
+          problem: 'no-service: the desktop notification was not shown: no notification service',
+        },);
+      },
+    },),
+    it({
+      name: 'reports any other error of a post instead of letting it end the entry',
+      fn: async function reportsAnyOtherError() {
+        /**
+         What the sender reported.
+         */
+        const outcome = await notificationSender(failingPoster(new TypeError('a defect',),),)(FAILURE_NOTICE,);
+        expect(outcome,).toEqual({
+          sent: false,
+          problem: 'TypeError: a defect',
         },);
       },
     },),
