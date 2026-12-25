@@ -74,16 +74,19 @@ lane() {
 # Planted standstills: each stops one program around the player, twice over, and nothing else is run.
 if [ -n "$plants" ]; then
   number=10
-  for plant in $plants; do
-    for turn in 1 2; do
+  for spec in $plants; do
+    plant="${spec%:*}"
+    for turn in $(seq "${spec#*:}"); do
       number=$((number + 1))
       deadline=$((SECONDS + 1))
-      lane "$number" 2 2 "$plant"
+      lane "$number" 2 2 "$plant" >/dev/null
       out="$(ls -d "$work"/out/l"$number"-r1-*)"
-      grep '^PLANTED' "$out/trial.log"
+      grep '^PLANTED' "$out/trial.log" || tail -3 "$out/trial.log"
       if [ "$turn" = 1 ]; then
-        for file in "$out"/stacks-*.txt; do echo "=== $plant $(basename "$file")"; grep -v '^\[New\|^Downloading' "$file" | grep '^Thread \|^#' | cut -c1-220 | head -420; done
-        echo "=== $plant player.log"; grep -v ' DEBUG ' "$out/player.log" | tail -25 | cut -c1-240
+        for file in "$out"/stacks-*.txt; do
+          echo "=== $plant $(basename "$file") window thread"
+          sed -n '/^Thread 1 /,/ALL-THREADS/p' "$file" | grep '^Thread \|^#' | cut -c1-200 | head -40
+        done
       fi
     done
   done

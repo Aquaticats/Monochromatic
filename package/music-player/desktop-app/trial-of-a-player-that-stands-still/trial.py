@@ -39,7 +39,7 @@ PLANT = os.environ.get("PLANT", "")
 def stacks(label):
     with open(f"{OUT}/stacks-{label}.txt", "w") as out:
         subprocess.run(["timeout", "90", "gdb", "-p", str(player.pid), "-batch", "-nx",
-                        "-ex", "set pagination off", "-ex", "thread apply all bt 30"],
+                        "-ex", "set pagination off", "-ex", "thread apply 1 bt 40", "-ex", "echo ALL-THREADS\\n", "-ex", "thread apply all bt 30"],
                        stdout=out, stderr=subprocess.STDOUT)
 
 

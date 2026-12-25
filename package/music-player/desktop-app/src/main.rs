@@ -1169,7 +1169,7 @@ fn main() -> Result<()> {
     // ```ts
     // mediaControlsFeed.start(app, engine);
     // ```
-    media_controls_feed::start(&app, Rc::clone(&engine) as Rc<dyn ui_host::Host>);
+    media_controls_feed::start(&app, Rc::clone(&engine) as Rc<dyn ui_host::Host>, engine.quit_handle());
 
     // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional positional path.
     // Why:      A named path takes precedence over the saved session.

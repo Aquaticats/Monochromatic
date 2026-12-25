@@ -111,6 +111,37 @@ use music_player::command::Command;
 /// import * as identity from './identity';
 /// ```
 use music_player::identity;
+/// Import the quit that a thread other than the window's can run,
+/// and how long the window has for one.
+/// What:
+///     `EngineQuit` is the engine's quit apart from the window;
+///     `WINDOW_LEAVE_WAIT` is how long the window has to leave its event loop.
+/// Why:
+///     The quit of a media control must end the app even when the window answers nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EngineQuit, WINDOW_LEAVE_WAIT } from './engine';
+/// ```
+use music_player::engine::{
+    EngineQuit,
+    WINDOW_LEAVE_WAIT,
+};
+/// Import the flag two threads read and write without taking turns.
+/// What:
+///     `AtomicBool` is a `bool` that several threads may read and write at once;
+///     `Ordering` says what else a reader of it is sure to see.
+/// Why:
+///     The thread of a media control's quit asks whether the window left its event loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: there is one thread, so a plain boolean does.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Import the trait that gives a window its `as_weak` handle.
 /// What:
 ///     `ComponentHandle` is Slint's set of methods every generated window type has.
@@ -222,6 +253,18 @@ struct Feed {
 // ```ts
 // let feed: Feed | undefined;
 // ```
+/// Whether the window has left its event loop.
+/// What:
+///     `static` is one value for the whole program.
+/// Why:
+///     The window's thread sets it and the thread of a press reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let windowLeft = false;
+/// ```
+static WINDOW_LEFT: AtomicBool = AtomicBool::new(false);
+
 thread_local! {
     static FEED: Cell<Option<Feed>> = const { Cell::new(None) };
 }
@@ -246,6 +289,7 @@ thread_local! {
 pub(crate) fn start(
     app: &AppWindow,
     host: Rc<dyn Host>,
+    quit: EngineQuit,
 ) {
     // `as_weak` is a handle that does not keep the window alive; the arrow function below takes it along.
     #[cfg(windows)]
@@ -258,27 +302,28 @@ pub(crate) fn start(
     // ```ts
     // const controls = new ControlsFromTheFirstWindowHandle(
     //   () => { const app = window.deref(); return app && windowHandle(app); },
-    //   (handle) => MediaControlsThread.spawn(whoWeAre(handle), hear));
+    //   (handle) => MediaControlsThread.spawn(whoWeAre(handle), presses(quit)));
     // ```
     #[cfg(windows)]
     let controls = crate::media_controls_start::ControlsFromTheFirstWindowHandle::new(
         Box::new(move || {
             return crate::ui_progress::window_handle(&window.upgrade()?);
         }),
-        Box::new(|handle: u64| {
-            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), hear));
+        Box::new(move |handle: u64| {
+            // `clone()` gives this thread a handle of its own on the quit.
+            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), presses(quit.clone())));
         }),
     );
-    // What:     `hear`, named without parentheses, hands the function itself over; the crate calls it on its thread.
+    // What:     `presses(quit)` returns the function the crate calls on its thread for each press.
     //           `None` is "no window handle".
     // Why:      Each press is handed to the window's thread; Linux and macOS need no handle.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const controls = MediaControlsThread.spawn(whoWeAre(undefined), hear);
+    // const controls = MediaControlsThread.spawn(whoWeAre(undefined), presses(quit));
     // ```
     #[cfg(not(windows))]
-    let controls = MediaControlsThread::spawn(who_we_are(None), hear);
+    let controls = MediaControlsThread::spawn(who_we_are(None), presses(quit));
     // `Box::new` here too, as `dyn Publisher` needs.
     install(app, host, Box::new(controls));
 }
@@ -311,6 +356,36 @@ fn who_we_are(window_handle: Option<u64>) -> Identity {
         app_id,
         windows_app_user_model_id: identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
         windows_window_handle: window_handle,
+    };
+}
+
+/// What:
+///     The function the media controls' thread calls for each press.
+///     `impl Fn(Request) + Send + 'static` is "some function of a request that may be moved to another thread".
+/// Why:
+///     A quit is also watched from that thread:
+///     a window that waits for a compositor which stopped answering handles no press,
+///     and the app still has to end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function presses(quit: EngineQuit): (request: Request) => void
+/// ```
+fn presses(quit: EngineQuit) -> impl Fn(Request) + Send + 'static {
+    // What:     `move |request| { .. }` is an arrow function that takes `quit` with it and is returned.
+    //           `matches!` asks whether a value has a given shape.
+    // Why:      Only a quit ends the app without the window; every press still goes to the window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (request) => { if (request === 'quit') watch(); hear(request); };
+    // ```
+    return move |request: Request| {
+        if matches!(request, Request::Quit) {
+            // `&WINDOW_LEFT` lends the program-wide flag; `|| exit(0)` ends the process with success.
+            quit.end_unless_the_window_leaves(WINDOW_LEAVE_WAIT, &WINDOW_LEFT, || std::process::exit(0));
+        }
+        hear(request);
     };
 }
 
@@ -389,6 +464,9 @@ pub(crate) fn install(
 /// function stop(): void { feed = undefined; }
 /// ```
 pub(crate) fn stop() {
+    // What:     `store` writes the flag; `Ordering::Release` makes everything done before it visible to the reader.
+    // Why:      The window left its event loop, so the rest of the close is bounded and no other thread need end the app.
+    WINDOW_LEFT.store(true, Ordering::Release);
     // What:     `FEED.take()` moves the value out and leaves `None`; `drop` frees it here.
     // Why:      The controls are let go now, not at the thread's end.
     drop(FEED.take());
