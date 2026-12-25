@@ -3900,10 +3900,7 @@ and `--arcstats-file`.
 It starts each waiting brief of a folder's queue as soon as it is queued,
 with no agent count:
 where work runs follows `AGENTS.md` rule `LXO`,
-use local resources first and,
-once 60% or more of any one is in use or when work cannot run locally,
-prefer external ones,
-because work never waits for room.
+and work never waits for room.
 Each start stands for itself so a slow start holds up no other.
 It is the scratch script `fill-each-place.py` as a command of this package,
 so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.

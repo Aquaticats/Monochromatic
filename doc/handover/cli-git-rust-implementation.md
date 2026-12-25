@@ -855,11 +855,9 @@ and each stays in force until the owner changes it.
 - At 2026-12-10T11:49:04-05:00 the owner declared the split finished.
   The [split handover][split-result] records the passing tree check and the decision.
   Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
-- Use local resources first.
-  Once any local resource is at 60% or more,
-  and for work that cannot run here,
-  use `beam`,
-  on spot capacity and on on-demand capacity when spot is unavailable.
+- Where work runs follows `AGENTS.md` rule `LXO`.
+  Rented work goes to spot capacity first,
+  and to on-demand capacity when spot is unavailable.
   Use guests only when required and install verified prebuilt archives.
   The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.
