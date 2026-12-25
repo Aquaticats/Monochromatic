@@ -283,9 +283,8 @@ fn a_file_read_and_found_to_hold_other_content_goes_to_git() {
         git_here(repo.as_path(), &["cat-file", "blob", "HEAD:other.bin"]),
     )
     .expect("the other pointer");
-    // Written again with its own bytes, so `git add` runs the clean filter, which here names the other content.
+    // `--renormalize` runs the clean filter on the unchanged file again, which here names the other content.
     // Git runs no clean command while `filter.lfs.process` is set, so that key is taken out for this one `add`.
-    tracked(repo.as_path(), LONG, long_content().as_slice());
     git_here(repo.as_path(), &["config", "--unset", "filter.lfs.process"]);
     git_here(
         repo.as_path(),
@@ -295,7 +294,7 @@ fn a_file_read_and_found_to_hold_other_content_goes_to_git() {
             "cat >/dev/null; cat .git/other-pointer",
         ],
     );
-    git_here(repo.as_path(), &["add", LONG]);
+    git_here(repo.as_path(), &["add", "--renormalize", LONG]);
     for (key, value) in STOCK_SETTINGS {
         git_here(repo.as_path(), &["config", key, value]);
     }
